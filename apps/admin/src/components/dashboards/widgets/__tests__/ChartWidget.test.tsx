@@ -16,7 +16,7 @@
  * Covers:
  * - Renders the chart widget container with data (line/bar/area).
  * - Each chartType renders its specific container (chart-line/chart-bars/chart-area).
- * - Renders the label from `widget.label.es`.
+ * - Renders the label from `widget.label`.
  * - Renders the chart-type badge.
  * - Shows skeleton while loading.
  * - Shows error state + retry button on error; clicking retry does not throw.
@@ -307,7 +307,7 @@ describe('ChartWidget', () => {
 
     // ── Data — shared content ─────────────────────────────────────────────
 
-    it('renders the widget label from widget.label.es', async () => {
+    it('renders the widget label', async () => {
         mockResolveForScope.mockReturnValue({
             found: true,
             options: stubQueryOptions(CHART_DATA)

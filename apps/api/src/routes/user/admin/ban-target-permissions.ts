@@ -1,7 +1,8 @@
 /**
- * The target-permission reader of the admin ban routes (HOS-2766 D-10).
+ * The target-permission reader of the admin ban, delete and restore routes (HOS-2766 D-10,
+ * HOS-4437).
  *
- * `UserService.banUser` / `unbanUser` refuse a target who can block users
+ * `UserService.banUser` / `unbanUser` / `softDeleteAccount` / `restoreAccount` refuse a target who can block users
  * unless the actor holds `USER_BLOCK_PRIVILEGED`. They ask the caller for the
  * target's EFFECTIVE set through a port; this module is that port. It reads
  * through the ONE resolver the actor middleware uses
@@ -17,7 +18,7 @@ import { getUserRoles } from '@repo/service-core';
 import { resolveEffectivePermissions } from '../../../middlewares/actor';
 
 /**
- * Reads the effective permissions of a ban target.
+ * Reads the effective permissions of the target of a ban, an unban, a deletion or a restore.
  *
  * @param input - `{ userId, ctx? }`; a supplied `ctx.tx` is joined by the role read.
  * @returns `{ permissions }`, the target's effective set.

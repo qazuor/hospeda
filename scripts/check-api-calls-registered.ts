@@ -30,12 +30,6 @@ const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const WILDCARD = '${*}';
 export const KNOWN_UNREGISTERED_CALLS: readonly KnownCall[] = [
     {
-        file: 'apps/admin/src/components/entity-form/fields/entity-selects/utils/post-sponsorship-api.utils.ts',
-        route: '/api/v1/admin/post-sponsorships',
-        owner: 'unknown',
-        reason: 'Existing client path has no registered API route; outside this cleanup.'
-    },
-    {
         file: 'apps/admin/src/lib/dashboard-sources/host.ts',
         route: '/api/v1/admin/reviews',
         owner: 'unknown',
@@ -50,18 +44,6 @@ export const KNOWN_UNREGISTERED_CALLS: readonly KnownCall[] = [
     {
         file: 'apps/admin/src/lib/revalidation-http-adapter/index.ts',
         route: '/api/v1/admin/revalidation',
-        owner: 'unknown',
-        reason: 'Existing client path has no registered API route; outside this cleanup.'
-    },
-    {
-        file: 'apps/admin/src/routes/_authed/analytics/debug.tsx',
-        route: '/api/v1/health',
-        owner: 'unknown',
-        reason: 'Existing client path has no registered API route; outside this cleanup.'
-    },
-    {
-        file: 'apps/admin/src/routes/_authed/analytics/debug.tsx',
-        route: '/api/v1/health/db',
         owner: 'unknown',
         reason: 'Existing client path has no registered API route; outside this cleanup.'
     },

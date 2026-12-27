@@ -63,7 +63,7 @@ covers:
   - "entitlement:publish_venue"
   - "entitlement:publish_experience"
 entryFor: []
-reviewedAt: "2026-12-24"
+reviewedAt: "2026-12-26"
 ---
 
 ## Qué podés hacer

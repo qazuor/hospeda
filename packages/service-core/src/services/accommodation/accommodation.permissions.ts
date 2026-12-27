@@ -61,7 +61,7 @@ export function checkCanCreate(actor: Actor, data: AccommodationCreateInput): vo
  * @param entity The accommodation entity to be updated.
  * @throws {ServiceError} If the permission check fails.
  */
-export function checkCanUpdate(actor: Actor, entity: Accommodation): void {
+export function checkCanUpdate(actor: Actor, entity: Pick<Accommodation, 'ownerId'>): void {
     checkGenericPermission(
         actor,
         PermissionEnum.ACCOMMODATION_UPDATE_ANY,
@@ -81,7 +81,10 @@ export function checkCanUpdate(actor: Actor, entity: Accommodation): void {
  * @param entity The accommodation entity to be written.
  * @returns `true` when action 15 authorizes the write; `false` to fall back to {@link checkCanUpdate}.
  */
-export function checkAction15CanUpdate(actor: Actor, entity: Accommodation): boolean {
+export function checkAction15CanUpdate(
+    actor: Actor,
+    entity: Pick<Accommodation, 'ownerId'>
+): boolean {
     return isAction15AuthorizedFor({ actor, ownerId: entity.ownerId });
 }
 

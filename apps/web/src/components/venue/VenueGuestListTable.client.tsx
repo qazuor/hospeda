@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/noRedundantRoles: the card layout changes `display`, which drops implicit table roles
 /**
  * @file VenueGuestListTable.client.tsx
  * @description The sign-ups of one date of a venue guest list, with the venue's
@@ -7,6 +8,10 @@
  * The API never sends an email, so there is nothing here that could show one.
  * The actions a row offers follow the service transition table
  * (`availableEntryActions`); the API stays the authority.
+ *
+ * On a narrow container each row turns into a card (CSS only, one DOM): the
+ * venue uses this at the door with a phone. The explicit ARIA roles keep the
+ * table semantics that `display: block` would otherwise drop.
  */
 
 import type { VenueGuestListMarkAction, VenueGuestListRow } from '@repo/schemas';
@@ -67,31 +72,79 @@ export function VenueGuestListTable({
 
     return (
         <div className={styles.tableWrap}>
-            <table className={styles.table}>
-                <thead>
-                    <tr>
-                        <th scope="col">{t('venue.guestList.owner.colName', 'Nombre')}</th>
-                        <th scope="col">{t('venue.guestList.owner.colPeople', 'Personas')}</th>
-                        <th scope="col">{t('venue.guestList.owner.colStatus', 'Estado')}</th>
-                        <th scope="col">{t('venue.guestList.owner.colRegistered', 'Anotado')}</th>
-                        <th scope="col">{t('venue.guestList.owner.colActions', 'Acciones')}</th>
+            <table
+                className={styles.table}
+                role="table"
+            >
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th
+                            scope="col"
+                            role="columnheader"
+                        >
+                            {t('venue.guestList.owner.colName', 'Nombre')}
+                        </th>
+                        <th
+                            scope="col"
+                            role="columnheader"
+                        >
+                            {t('venue.guestList.owner.colPeople', 'Personas')}
+                        </th>
+                        <th
+                            scope="col"
+                            role="columnheader"
+                        >
+                            {t('venue.guestList.owner.colStatus', 'Estado')}
+                        </th>
+                        <th
+                            scope="col"
+                            role="columnheader"
+                        >
+                            {t('venue.guestList.owner.colRegistered', 'Anotado')}
+                        </th>
+                        <th
+                            scope="col"
+                            role="columnheader"
+                        >
+                            {t('venue.guestList.owner.colActions', 'Acciones')}
+                        </th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     {rows.map((row) => {
                         const actions = availableEntryActions({ status: row.status });
                         return (
                             <tr
                                 key={row.id}
+                                role="row"
                                 data-testid="guest-list-row"
                             >
-                                <td>
+                                <td
+                                    role="cell"
+                                    className={styles.nameCell}
+                                >
                                     {row.displayName}
                                     <span className={styles.code}> {row.shortCode}</span>
                                 </td>
-                                <td>{row.partySize}</td>
-                                <td>{t(`venue.guestList.status.${row.status}`, row.status)}</td>
-                                <td>
+                                <td role="cell">
+                                    <span
+                                        className={styles.cellLabel}
+                                        aria-hidden="true"
+                                    >
+                                        {t('venue.guestList.owner.colPeople', 'Personas')}:{' '}
+                                    </span>
+                                    {row.partySize}
+                                </td>
+                                <td role="cell">
+                                    {t(`venue.guestList.status.${row.status}`, row.status)}
+                                </td>
+                                <td role="cell">
+                                    <span
+                                        className={styles.cellLabel}
+                                        aria-hidden="true"
+                                    >
+                                        {t('venue.guestList.owner.colRegistered', 'Anotado')}:{' '}
+                                    </span>
                                     {formatDate({
                                         date: new Date(row.registeredAt),
                                         locale,
@@ -103,7 +156,10 @@ export function VenueGuestListTable({
                                         }
                                     })}
                                 </td>
-                                <td>
+                                <td
+                                    role="cell"
+                                    className={styles.actionsCell}
+                                >
                                     <div className={styles.rowActions}>
                                         {actions.map((action) => (
                                             <Button

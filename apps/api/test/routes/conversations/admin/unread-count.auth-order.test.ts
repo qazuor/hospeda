@@ -83,7 +83,7 @@ describe('admin conversations auth order (HOS-972)', () => {
         const app = buildApp({
             id: '11111111-1111-4111-8111-111111111111',
             roles: [RoleEnum.ADMIN],
-            permissions: [PermissionEnum.ACCOMMODATION_CREATE]
+            permissions: [PermissionEnum.ACCESS_PANEL_ADMIN, PermissionEnum.ACCOMMODATION_CREATE]
         });
         const res = await app.request('/unread-count');
         const body = await res.json();
@@ -98,7 +98,7 @@ describe('admin conversations auth order (HOS-972)', () => {
         const app = buildApp({
             id: '11111111-1111-4111-8111-111111111111',
             roles: [RoleEnum.ADMIN],
-            permissions: [PermissionEnum.CONVERSATION_VIEW_OWN]
+            permissions: [PermissionEnum.ACCESS_PANEL_ADMIN, PermissionEnum.CONVERSATION_VIEW_OWN]
         });
         const res = await app.request('/unread-count');
         const body = await res.json();

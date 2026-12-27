@@ -3418,6 +3418,8 @@ export function toExperienceDetailPageProps({
         // has ONE "nothing to show" value to test: a listing whose meeting point
         // is an empty string must not render a heading over nothing.
         meetingPoint: normalizeMeetingPoint(item.meetingPoint),
+        // HOS-806. Same parser as venue: no street means no address.
+        location: toVenueDetailLocation(item.location),
         // `typeof === 'number'`, NOT `Number(x) || null`: a coordinate of 0 is a
         // real place (the Gulf of Guinea) and the falsy check would erase it.
         meetingPointLat: typeof item.meetingPointLat === 'number' ? item.meetingPointLat : null,

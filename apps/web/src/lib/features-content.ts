@@ -18,7 +18,6 @@ import {
     BriefcaseIcon,
     BuildingsIcon,
     CalendarIcon,
-    ChatIcon,
     ClockIcon,
     CloudSunIcon,
     CreditCardIcon,
@@ -380,12 +379,6 @@ export const SOON_ITEMS: readonly SoonItem[] = [
         Icon: UserIcon,
         titleKey: 'features.proximamente.items.hostProfile.title',
         descriptionKey: 'features.proximamente.items.hostProfile.description'
-    },
-    {
-        id: 'review-replies',
-        Icon: ChatIcon,
-        titleKey: 'features.proximamente.items.reviewReplies.title',
-        descriptionKey: 'features.proximamente.items.reviewReplies.description'
     },
     {
         id: 'review-photos',

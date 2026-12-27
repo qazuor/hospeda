@@ -124,9 +124,9 @@ export function buildGeneralDashboardLinks({
                 isHost || isOwner
                     ? 'account.pages.dashboard.nav.myMessagesListingDesc'
                     : 'account.pages.dashboard.nav.myMessagesDesc',
-            // HOS-2756 AC-14: only accommodations have an inbox (conversations link to
-            // them alone), so an accommodation owner reads enquiries in the owner inbox.
-            path: isHost ? 'mi-cuenta/consultas-propietario' : 'mi-cuenta/consultas',
+            // HOS-2756 AC-14: whoever owns a listing (accommodation, venue or
+            // experience) reads its enquiries in the owner inbox.
+            path: isHost || isOwner ? 'mi-cuenta/consultas-propietario' : 'mi-cuenta/consultas',
             icon: 'chat'
         },
         {

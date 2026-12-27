@@ -1,5 +1,6 @@
 import { AccommodationIcon, DestinationIcon, EventIcon } from '@repo/icons';
 import { Link } from '@tanstack/react-router';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { cn } from '@/lib/utils';
 import type { Post } from '../schemas/posts.schemas';
 
@@ -31,7 +32,7 @@ export const RelatedEntitiesCell = ({ row }: { readonly row: Post }) => {
         <div className="flex flex-col items-start gap-1">
             {accommodation?.id && (
                 <Link
-                    to="/accommodations/$id"
+                    to={ADMIN_ROUTES.accommodations.detail}
                     params={{ id: accommodation.id }}
                     title={accommodation.name || 'Alojamiento'}
                     className={cn(LINK_BASE, ACCOMMODATION_CLASSES)}
@@ -42,7 +43,7 @@ export const RelatedEntitiesCell = ({ row }: { readonly row: Post }) => {
             )}
             {destination?.id && (
                 <Link
-                    to="/destinations/$id"
+                    to={ADMIN_ROUTES.destinations.detail}
                     params={{ id: destination.id }}
                     title={destination.name || 'Destino'}
                     className={cn(LINK_BASE, DESTINATION_CLASSES)}
@@ -53,7 +54,7 @@ export const RelatedEntitiesCell = ({ row }: { readonly row: Post }) => {
             )}
             {event?.id && (
                 <Link
-                    to="/events/$id"
+                    to={ADMIN_ROUTES.events.detail}
                     params={{ id: event.id }}
                     title={event.name || 'Evento'}
                     className={cn(LINK_BASE, EVENT_CLASSES)}

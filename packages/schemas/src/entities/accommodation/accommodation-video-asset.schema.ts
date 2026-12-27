@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PaginationResultSchema } from '../../common/pagination.schema.js';
 
 /**
  * Schemas of the own-MP4 upload of an accommodation (HOS-2033).
@@ -70,16 +71,30 @@ export const AccommodationVideoReviewItemSchema = AccommodationVideoAssetOwnerSc
     accommodationId: z.string().uuid()
 });
 
-/** Review queue page (admin). */
+/** Listing and owner details shared by admin review queues. */
+const reviewContext = {
+    listing: z.object({ id: z.uuid(), name: z.string(), slug: z.string() }),
+    owner: z.object({ id: z.uuid(), displayName: z.string().nullable() })
+};
+const reviewPagination = PaginationResultSchema(z.unknown()).shape.pagination;
+
+/** Review queue page of an accommodation, enriched independently of PATCH. */
 export const AccommodationVideoReviewListSchema = z.object({
-    items: z.array(AccommodationVideoReviewItemSchema)
+    items: z.array(AccommodationVideoReviewItemSchema.extend(reviewContext)),
+    pagination: reviewPagination
 });
 
 /** Admin moderation body. */
 export const AccommodationVideoModerationBodySchema = z
     .object({
         decision: z.enum(['APPROVED', 'REJECTED', 'PENDING']),
-        rejectionReason: z.string().trim().min(1).max(500).optional()
+        rejectionReason: z.string().trim().min(1).max(500).optional(),
+        /**
+         * The state the moderator saw (HOS-4143). A video that is no longer in it answers 409
+         * `MODERATION_ALREADY_RESOLVED` and nothing is written. Without it the decision applies
+         * over whatever state the video is in.
+         */
+        expectedState: z.enum(['APPROVED', 'REJECTED', 'PENDING']).optional()
     })
     .refine((value) => value.decision !== 'REJECTED' || value.rejectionReason !== undefined, {
         message: 'A rejection needs a reason',
@@ -134,7 +149,8 @@ export const ListingVideoReviewItemSchema = AccommodationVideoAssetOwnerSchema.e
 
 /** Admin review queue page of a venue or experience vertical. */
 export const ListingVideoReviewListSchema = z.object({
-    items: z.array(ListingVideoReviewItemSchema)
+    items: z.array(ListingVideoReviewItemSchema.extend(reviewContext)),
+    pagination: reviewPagination
 });
 
 /** Admin moderation body of a hosted video of any listing vertical. */

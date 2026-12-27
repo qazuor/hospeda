@@ -60,7 +60,12 @@ const querySchema = z.object(triggerConfig.requestQuery ?? {});
 /** Runs the request query through the route schema, then the handler, like the factory does. */
 const trigger = async (rawQuery: Record<string, string>) => {
     const parsed = querySchema.parse(rawQuery);
-    return (await triggerConfig.handler({}, { jobName: 'demo' }, {}, parsed)) as {
+    return (await triggerConfig.handler(
+        { get: () => undefined },
+        { jobName: 'demo' },
+        {},
+        parsed
+    )) as {
         dryRun: boolean;
         details?: Record<string, unknown>;
     };

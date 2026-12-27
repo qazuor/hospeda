@@ -21,6 +21,23 @@ export const checkCanManagePostSponsor = (actor: Actor, _entity?: PostSponsor): 
 };
 
 /**
+ * Checks if the actor can restore a deleted PostSponsor (HOS-3810).
+ * The admin route and the list button ask for the same POST_SPONSOR_RESTORE permission.
+ * Throws ServiceError(FORBIDDEN) if not allowed.
+ */
+export const checkCanRestorePostSponsor = (actor: Actor, _entity?: PostSponsor): void => {
+    if (!actor) {
+        throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Forbidden: no actor');
+    }
+    if (!hasPermission(actor, PermissionEnum.POST_SPONSOR_RESTORE)) {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'Permission denied to restore post sponsors'
+        );
+    }
+};
+
+/**
  * Checks if an actor has the POST_SPONSOR_VIEW permission for admin list operations.
  * Requires POST_SPONSOR_VIEW permission in addition to admin access
  * (admin access is verified by the base class default).

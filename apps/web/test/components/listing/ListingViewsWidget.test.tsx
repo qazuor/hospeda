@@ -536,6 +536,8 @@ describe('ListingViewsWidget (HOS-734)', () => {
             );
 
             const stubs = await screen.findAllByTestId('listing-views-daily-chart-stub');
+            // `findAllBy*` resolves on commit; the island's mount effect is passive.
+            await act(async () => undefined);
             expect(stubs).toHaveLength(2);
             expect(stubs[0]).toHaveAttribute('data-vertical', 'venue');
             expect(stubs[1]).toHaveAttribute('data-vertical', 'experience');

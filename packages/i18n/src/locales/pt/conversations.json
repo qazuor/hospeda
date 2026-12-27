@@ -67,8 +67,8 @@
     "filters": {
         "all": "Todos",
         "clear": "Limpar filtros",
-        "guestEmail": "E-mail do hóspede",
-        "guestEmailPlaceholder": "Filtrar por e-mail...",
+        "guestEmail": "Buscar por e-mail ou nome do hóspede",
+        "guestEmailPlaceholder": "Buscar por e-mail ou nome...",
         "status": "Status"
     },
     "form": {
@@ -186,6 +186,6 @@
     },
     "ownerLocked": {
         "feature": "Mensagens de hóspedes",
-        "description": "Esta caixa recebe as consultas sobre as hospedagens que você publica. Ela é liberada quando sua conta é de anfitrião."
+        "description": "Esta caixa recebe as consultas sobre suas hospedagens, locais e experiências publicados. Ela é liberada quando sua conta pode receber consultas."
     }
 }

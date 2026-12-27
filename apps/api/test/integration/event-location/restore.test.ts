@@ -16,7 +16,7 @@ import {
 delete process.env.CI;
 
 /**
- * POST /api/v1/admin/event-locations/:id/restore. The route gate asks for EVENT_LOCATION_RESTORE and the service asks for EVENT_LOCATION_UPDATE.
+ * POST /api/v1/admin/event-locations/:id/restore. The route gate and the service both ask for EVENT_LOCATION_RESTORE.
  */
 describe('POST /admin/event-locations/:id/restore', () => {
     let app: ReturnType<typeof initApp>;
@@ -24,8 +24,7 @@ describe('POST /admin/event-locations/:id/restore', () => {
     const NONEXISTENT_UUID = 'a0000000-0000-4000-8000-000000000001';
     const restorer: readonly PermissionEnum[] = [
         ...ADMIN_GATE_PERMISSIONS,
-        PermissionEnum.EVENT_LOCATION_RESTORE,
-        PermissionEnum.EVENT_LOCATION_UPDATE
+        PermissionEnum.EVENT_LOCATION_RESTORE
     ];
     const without = (permission: PermissionEnum): readonly PermissionEnum[] =>
         restorer.filter((candidate) => candidate !== permission);
@@ -135,10 +134,10 @@ describe('POST /admin/event-locations/:id/restore', () => {
         expect(await readDeletedAt(deletedRowId)).toBeInstanceOf(Date);
     });
 
-    it('answers 403 when the actor lacks the service permission (EVENT_LOCATION_UPDATE)', async () => {
+    it('answers 403 when the actor only holds EVENT_LOCATION_UPDATE', async () => {
         const res = await restore({
             id: deletedRowId,
-            permissions: without(PermissionEnum.EVENT_LOCATION_UPDATE)
+            permissions: [...ADMIN_GATE_PERMISSIONS, PermissionEnum.EVENT_LOCATION_UPDATE]
         });
         expect(res.status).toBe(403);
         expect(await readDeletedAt(deletedRowId)).toBeInstanceOf(Date);

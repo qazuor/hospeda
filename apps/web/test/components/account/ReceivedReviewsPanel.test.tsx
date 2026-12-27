@@ -125,7 +125,10 @@ describe('ReceivedReviewsPanel', () => {
                 content: 'Gracias por tu visita'
             })
         );
-        expect(await screen.findByText('Gracias por tu visita')).toBeInTheDocument();
+        // `p`: while saving, the same text is still in the textarea about to unmount.
+        expect(
+            await screen.findByText('Gracias por tu visita', { selector: 'p' })
+        ).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Editar respuesta' })).toBeInTheDocument();
     });
 
@@ -212,7 +215,8 @@ describe('ReceivedReviewsPanel', () => {
                 expect.objectContaining({ content: 'Texto nuevo' })
             )
         );
-        expect(await screen.findByText('Texto nuevo')).toBeInTheDocument();
+        // `p`: while saving, the same text is still in the textarea about to unmount.
+        expect(await screen.findByText('Texto nuevo', { selector: 'p' })).toBeInTheDocument();
         expect(screen.getByText(/editada/)).toBeInTheDocument();
         expect(api.create).not.toHaveBeenCalled();
     });

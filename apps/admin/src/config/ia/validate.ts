@@ -51,9 +51,9 @@ import { AdminIAConfigSchema } from './schema';
  * import { validatedConfig } from '@/config/ia/validate';
  *
  * // Navigate the fully-typed config:
- * const hostRole = validatedConfig.roles['HOST'];
- * if (hostRole?.enabled) {
- *   console.log(hostRole.mainMenu); // string[]
+ * const adminRole = validatedConfig.roles['ADMIN'];
+ * if (adminRole?.enabled) {
+ *   console.log(adminRole.mainMenu); // string[]
  * }
  * ```
  */

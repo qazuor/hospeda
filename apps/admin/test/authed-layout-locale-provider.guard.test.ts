@@ -18,8 +18,7 @@ describe('_authed layout locale wiring', () => {
         );
     });
 
-    it('feeds the provider the user id and the server-read admin language', () => {
-        expect(source).toMatch(/userId=\{authState\.userId/);
-        expect(source).toMatch(/initialLanguage=\{authState\.languageAdmin\}/);
+    it('mounts the provider without the account language', () => {
+        expect(source).toContain('<AdminLocaleProvider>');
     });
 });

@@ -13,6 +13,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import { EntityType } from '@/components/table/DataTable';
 import { createListingListConfig } from '@/features/listing';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createExperienceColumns } from './experience.columns';
 
 // ---------------------------------------------------------------------------
@@ -95,7 +96,7 @@ export const experienceListConfig = createListingListConfig<ExperienceListItem>(
     entityKey: 'experience',
     entityType: EntityType.EXPERIENCE,
     apiEndpoint: '/api/v1/admin/experiences',
-    basePath: '/experiences',
+    basePath: ADMIN_ROUTES.experiences.list,
     detailPath: '/experiences/[id]',
     // Use the admin LIST schema, which keeps the eager-loaded `owner` and
     // `destination` relation summaries. The base admin schema strips them, so the

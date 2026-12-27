@@ -198,14 +198,16 @@
             "tooManyRequests": "Demasiadas solicitudes. Espere un momento.",
             "serverError": "Error del servidor. Intente de nuevo más tarde.",
             "serviceUnavailable": "Este servicio todavía no está configurado. Contactá al administrador del sistema.",
-            "invalidResponse": "La respuesta del servidor no es válida. Reintentá en unos segundos."
+            "invalidResponse": "La respuesta del servidor no es válida. Reintentá en unos segundos.",
+            "unexpectedFormat": "La respuesta del servidor no tiene el formato esperado."
         }
     },
     "entityForm": {
         "noAccessibleFields": "No hay campos accesibles disponibles.",
         "noDataToDisplay": "No hay datos para mostrar.",
         "noAccessibleSections": "No hay secciones accesibles disponibles.",
-        "noPermission": "No tiene permiso para ver este contenido."
+        "noPermission": "No tiene permiso para ver este contenido.",
+        "catalogIdsUnavailable": "No pudimos cargar las comodidades. Recargá la página."
     },
     "relativeTime": {
         "justNow": "Justo ahora",
@@ -355,6 +357,7 @@
         }
     },
     "validationError": {
+        "internal": "No pudimos validar el formulario. Recargá la página y probá de nuevo.",
         "field": {
             "invalidType": "Tipo de dato inválido para este campo"
         }
@@ -365,6 +368,17 @@
         "messageFor": "Tenés cambios en {entity} que todavía no guardaste. Si salís ahora los vas a perder.",
         "stay": "Seguir editando",
         "leave": "Descartar y salir"
+    },
+    "detailStates": {
+        "loadErrorTitle": "No pudimos cargar esta ficha.",
+        "notFound": "No encontramos esta ficha",
+        "usageError": "No pudimos comprobar en cuántos lugares se usa",
+        "accountError": "No pudimos cargar los datos de esta cuenta",
+        "totalsError": "No pudimos cargar los totales"
+    },
+    "sessionRead": {
+        "title": "No pudimos conectar con el servidor",
+        "description": "Probá de nuevo en un momento."
     },
     "listStates": {
         "loadErrorTitle": "No pudimos cargar la lista.",

@@ -201,6 +201,25 @@ describe('createSessionCreateBefore', () => {
         expect(result.data.surface).toBe('admin');
     });
 
+    it.each([
+        { case: 'shortens an expiry past the limit', hours: 24, expected: 12 },
+        { case: 'keeps an expiry inside the limit', hours: 1, expected: 1 }
+    ])('HOS-4417: $case', async ({ hours, expected }) => {
+        // Arrange
+        const hook = createSessionCreateBefore({ surface: 'admin', maxLifetimeSeconds: 43_200 });
+        const hour = 60 * 60 * 1000;
+
+        // Act
+        const result = await hook(
+            { userId: 'u-1', expiresAt: new Date(Date.now() + hours * hour) },
+            null
+        );
+
+        // Assert
+        const left = (result.data.expiresAt.getTime() - Date.now()) / hour;
+        expect(left).toBeCloseTo(expected, 2);
+    });
+
     it('overrides a surface already present on the incoming data', async () => {
         // Arrange
         const hook = createSessionCreateBefore({ surface: 'admin' });

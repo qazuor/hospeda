@@ -1,6 +1,7 @@
 import type { QrCode, QrCodeCreateHttp, QrCodeUpdateHttp } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
 import { type ReactNode, useState } from 'react';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import { hasFormChanges } from '@/lib/form-changes';
 import { QrCodeRenderFields } from './QrCodeRenderFields';
 import { QrCodeTagPicker } from './QrCodeTagPicker';
 import {
@@ -67,6 +69,8 @@ export type QrCodeFormProps = {
      * picker is not rendered.
      */
     readonly tagIds?: readonly string[];
+    /** Enables navigation protection and reports changes to the route-owned tags. */
+    readonly hasTagChanges?: () => boolean;
     readonly onTagIdsChange?: (next: readonly string[]) => void;
 };
 
@@ -77,6 +81,7 @@ export function QrCodeForm({
     onCancel,
     isSaving = false,
     tagIds = [],
+    hasTagChanges,
     onTagIdsChange
 }: QrCodeFormProps) {
     const { t } = useTranslations();
@@ -124,6 +129,12 @@ export function QrCodeForm({
             }}
             className="space-y-6"
         >
+            {hasTagChanges && (
+                <UnsavedChangesGuard
+                    isDirty={() => hasFormChanges({ form }) || hasTagChanges()}
+                    isSaving={() => form.state.isSubmitting || isSaving}
+                />
+            )}
             {submitError ? (
                 <output
                     className="block rounded-md border border-destructive bg-destructive/10 px-4 py-3 text-destructive text-sm"

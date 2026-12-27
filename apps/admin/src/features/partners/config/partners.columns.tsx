@@ -5,6 +5,7 @@ import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/typ
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { partnerTypeName } from '@/hooks/use-partner-types';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { Partner } from '../schemas/partners.schemas';
 
 /**
@@ -37,7 +38,7 @@ export const createPartnersColumns = (t: ColumnTFunction): readonly ColumnConfig
             enableSorting: true,
             columnType: ColumnType.ENTITY,
             entityOptions: { entityType: EntityType.PARTNER },
-            linkHandler: (row: Partner) => ({ to: `/partners/${row.id}` }),
+            linkHandler: (row: Partner) => ({ to: `${ADMIN_ROUTES.partners.list}/${row.id}` }),
             startVisibleOnTable: true,
             startVisibleOnGrid: true
         },
@@ -86,7 +87,7 @@ export const createPartnersColumns = (t: ColumnTFunction): readonly ColumnConfig
                     createElement(
                         Link,
                         {
-                            to: `/partners/${row.id}`,
+                            to: `${ADMIN_ROUTES.partners.list}/${row.id}`,
                             className: 'text-primary hover:underline text-sm',
                             'aria-label': 'Ver'
                         },
@@ -95,7 +96,7 @@ export const createPartnersColumns = (t: ColumnTFunction): readonly ColumnConfig
                     createElement(
                         Link,
                         {
-                            to: `/partners/${row.id}/edit`,
+                            to: `${ADMIN_ROUTES.partners.list}/${row.id}/edit`,
                             className: 'text-muted-foreground hover:underline text-sm',
                             'aria-label': 'Editar'
                         },

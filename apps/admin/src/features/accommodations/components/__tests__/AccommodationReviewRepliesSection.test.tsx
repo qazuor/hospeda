@@ -115,6 +115,7 @@ describe('AccommodationReviewRepliesSection', () => {
 
         render(<AccommodationReviewRepliesSection accommodationId="acc-1" />);
 
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Es publicidad' } });
         fireEvent.click(screen.getByText('admin-pages.accommodations.reviews.replies.reject'));
 
         expect(mocks.mutate).toHaveBeenCalledWith(

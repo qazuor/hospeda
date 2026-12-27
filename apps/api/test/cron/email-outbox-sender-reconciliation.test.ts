@@ -26,6 +26,7 @@ function row(template: string, payload: Record<string, unknown>): EmailOutboxRow
         providerMessageId: null,
         lastError: null,
         correlationId: null,
+        resentFromId: null,
         createdAt: new Date('2026-10-07T12:00:00.000Z'),
         updatedAt: new Date('2026-10-07T12:00:00.000Z')
     };
@@ -178,7 +179,7 @@ describe('HOS-1971 reconciliation summary wiring in the production sender', () =
         const result = await render({ row: row('billing.reconciliation-summary', payload) });
         const html = renderToStaticMarkup(result.react);
         expect(html).toContain('[STAGING] Resumen de conciliación de billing');
-        expect(html).toContain('https://admin.hospeda.test/billing/reconciliation/');
+        expect(html).toContain('"https://admin.hospeda.test/billing/reconciliation"');
     });
 
     it('sends the bare item when the subject lookup throws', async () => {

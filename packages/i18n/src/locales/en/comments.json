@@ -26,10 +26,6 @@
         "restore": "Restore",
         "hardDelete": "Delete permanently"
     },
-    "homeCard": {
-        "title": "Recent comments",
-        "empty": "No recent comments"
-    },
     "list": {
         "loading": "Loading comments…",
         "error": "Failed to load comments. Please try again.",

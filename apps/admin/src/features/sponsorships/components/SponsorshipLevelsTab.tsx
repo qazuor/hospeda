@@ -4,7 +4,6 @@
  * Displays and manages sponsorship levels in a data table.
  */
 
-import type { ApiErrorShape } from '@repo/i18n';
 import { formatCurrency } from '@repo/i18n';
 import { AddIcon } from '@repo/icons';
 import { useState } from 'react';
@@ -16,14 +15,12 @@ import {
 } from '@/components/table/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
     useSponsorshipLevelsQuery,
     useToggleLevelActiveMutation
 } from '@/features/sponsorships/hooks/useSponsorshipQueries';
 import type { SponsorshipLevel } from '@/features/sponsorships/types';
 import { useTranslations } from '@/hooks/use-translations';
-import { translateAdminApiError } from '@/lib/errors';
 
 /**
  * Sponsorship Levels Tab
@@ -33,15 +30,17 @@ export function SponsorshipLevelsTab() {
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
 
-    const { data, isLoading, error } = useSponsorshipLevelsQuery({
+    const { data, isLoading, error, refetch } = useSponsorshipLevelsQuery({
         page,
         pageSize
     });
 
     const toggleActiveMutation = useToggleLevelActiveMutation();
 
-    const formatPrice = (amount: number) => {
-        return formatCurrency({ value: amount, locale, currency: 'ARS' });
+    // `priceAmount` is stored in integer centavos; print pesos and keep the
+    // row's own currency, which the schema carries per row (HOS-3957).
+    const formatPrice = (amount: number, currency: string) => {
+        return formatCurrency({ value: amount / 100, locale, currency });
     };
 
     const columns: DataTableColumn<SponsorshipLevel>[] = [
@@ -109,7 +108,11 @@ export function SponsorshipLevelsTab() {
             id: 'price',
             header: t('admin-billing.sponsorships.columns.price'),
             enableSorting: true,
-            cell: ({ row }) => <span className="font-medium">{formatPrice(row.priceAmount)}</span>
+            cell: ({ row }) => (
+                <span className="font-medium">
+                    {formatPrice(row.priceAmount, row.priceCurrency)}
+                </span>
+            )
         },
         {
             id: 'status',
@@ -154,23 +157,6 @@ export function SponsorshipLevelsTab() {
         }
     ];
 
-    if (error) {
-        return (
-            <Card>
-                <CardContent className="py-8">
-                    <div className="text-center">
-                        <p className="text-muted-foreground">
-                            {t('admin-billing.sponsorships.errors.loadLevels')}
-                        </p>
-                        <p className="mt-2 text-destructive text-sm">
-                            {translateAdminApiError({ error: error as ApiErrorShape, t })}
-                        </p>
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    }
-
     const levels = (data?.items as SponsorshipLevel[] | undefined) ?? [];
     const total = (data?.pagination?.total as number | undefined) ?? 0;
 
@@ -195,6 +181,8 @@ export function SponsorshipLevelsTab() {
                 total={total}
                 rowId={(row) => row.id}
                 loading={isLoading}
+                error={error ?? undefined}
+                onRetry={() => void refetch()}
                 page={page}
                 pageSize={pageSize}
                 onPageChange={setPage}

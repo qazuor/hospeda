@@ -1,5 +1,6 @@
 import { NewsletterCampaignLocaleFilterEnum, NewsletterContentTypeEnum } from '@repo/schemas';
-import type { TiptapDocument } from '@/components/newsletter/RichTextEditor';
+import type { Ref } from 'react';
+import type { RichTextEditorHandle, TiptapDocument } from '@/components/newsletter/RichTextEditor';
 import { RichTextEditor } from '@/components/newsletter/RichTextEditor';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -50,6 +51,7 @@ export function AutosaveIndicator({ status }: { readonly status: AutosaveStatus 
 
 /** Campaign fields and their autosave notifications, independent of page actions. */
 export function CampaignEditorFields({
+    editorRef,
     form,
     isReadOnly,
     isSending,
@@ -57,6 +59,7 @@ export function CampaignEditorFields({
     schedulePreviewUpdate
 }: {
     readonly form: CampaignEditorForm;
+    readonly editorRef?: Ref<RichTextEditorHandle>;
     readonly isReadOnly: boolean;
     readonly isSending: boolean;
     readonly scheduleAutosave: (value: CampaignFormValues) => void;
@@ -243,6 +246,7 @@ export function CampaignEditorFields({
                             <span className="ml-1 text-destructive">*</span>
                         </Label>
                         <RichTextEditor
+                            ref={editorRef}
                             value={field.state.value as TiptapDocument | null}
                             onChange={(next) => {
                                 field.handleChange(next);

@@ -95,6 +95,14 @@ pnpm test             # Run all tests
 pnpm test:watch       # Watch mode
 pnpm test:coverage    # Coverage report
 
+# New test location (HOS-3703): in every workspace package that has a src/,
+# *.test.ts(x) and *.spec.ts(x) files live under the package's own test/
+# folder (apps/admin/test/, packages/schemas/test/, ...). The guard
+# `pnpm check:new-test-location` freezes the ~530 tests that predate the rule
+# in scripts/guards/test-location-allowlist.json (shrink-only, prune with
+# --prune). Exempt: packages without src/ (apps/e2e), the scripts/ and docs/
+# trees, and apps/web/integrations/<name>/test/ harnesses.
+
 # Code Quality
 pnpm lint             # Biome linting
 pnpm format           # Biome formatting

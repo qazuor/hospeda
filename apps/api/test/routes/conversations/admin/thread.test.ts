@@ -26,12 +26,12 @@ describe('GET /api/v1/admin/conversations/:id', () => {
 
     const adminViewAnyHeaders = actorHeaders({
         role: 'ADMIN',
-        permissions: ['conversation.view.own', 'conversation.view.any']
+        permissions: ['access.panelAdmin', 'conversation.view.own', 'conversation.view.any']
     });
 
     const insufficientHeaders = actorHeaders({
         role: 'HOST',
-        permissions: ['accommodation.create']
+        permissions: ['access.panelAdmin', 'accommodation.create']
     });
 
     const get = (path: string, headers: Record<string, string>) =>

@@ -10,6 +10,10 @@ import type { EmailUnverifiedAllowedOperation } from '@repo/verticals';
 import type { MiddlewareHandler } from 'hono';
 import { type ActAsClass, describeActAs } from '../middlewares/act-as-class';
 import {
+    type AdminMutationAuditDeclaration,
+    adminMutationAudit
+} from '../middlewares/admin-mutation-audit';
+import {
     adminAuthMiddleware,
     protectedAuthMiddleware,
     publicAuthMiddleware
@@ -158,6 +162,8 @@ export interface AdminRouteOptions extends CreateOpenApiRouteInterface {
      * is strictly AND and cannot express that. See `AuthorizationConfig`.
      */
     anyOfPermissions?: readonly (readonly PermissionEnum[])[];
+    /** How the audit register names this change, when its method and path say it wrong (HOS-3792). */
+    audit?: AdminMutationAuditDeclaration;
     /** Override default tags to include "Admin" prefix */
     adminTag?: boolean;
 }
@@ -357,6 +363,7 @@ export const createAdminRoute = (options: AdminRouteOptions) => {
         requiredPermissions,
         anyOfPermissions,
         listingAccess,
+        audit,
         ...routeOptions
     } = options;
 
@@ -400,6 +407,10 @@ export const createAdminRoute = (options: AdminRouteOptions) => {
                     gate: adminAuthMiddleware(requiredPermissions, anyOfPermissions),
                     listingAccess
                 }),
+                // Right after the gate: a refused request is not a change (HOS-3792).
+                ...(options.method === 'get'
+                    ? []
+                    : [adminMutationAudit({ audit, requestBody: options.requestBody })]),
                 ...(routeOptions.options?.middlewares || [])
             ]
         }

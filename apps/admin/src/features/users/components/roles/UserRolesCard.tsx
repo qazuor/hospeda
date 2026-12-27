@@ -24,7 +24,12 @@
  */
 
 import { AddIcon, DeleteIcon, UserSwitchIcon } from '@repo/icons';
-import { LAST_ROLE_REVOKE_REASON, NON_ASSIGNABLE_ROLES, RoleEnum } from '@repo/schemas';
+import {
+    LAST_ROLE_REVOKE_REASON,
+    LAST_SUPER_ADMIN_REVOKE_REASON,
+    NON_ASSIGNABLE_ROLES,
+    RoleEnum
+} from '@repo/schemas';
 import { useMemo, useState } from 'react';
 import {
     AlertDialog,
@@ -228,6 +233,9 @@ export function UserRolesCard({ userId }: UserRolesCardProps) {
 
         if (reason === LAST_ROLE_REVOKE_REASON) {
             return t('admin-pages.access.users.roles.cannotRevokeLast');
+        }
+        if (reason === LAST_SUPER_ADMIN_REVOKE_REASON) {
+            return t('admin-pages.access.users.roles.cannotRevokeLastSuperAdmin');
         }
 
         return error instanceof Error && error.message

@@ -37,6 +37,7 @@ import { resolveCookieDomain } from './auth-cookie-domain';
 import { logAuthEmailOutcome } from './auth-email-log';
 import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-review';
 import { createSessionCreateBefore, sessionCreateAfter } from './auth-session-hooks';
+import type { SessionPolicy } from './auth-session-policy';
 import { parseTrustedOriginsFromConfig } from './auth-trusted-origins';
 import { accountCreateBefore, sendClaimLinkInstead } from './auth-unclaimed-guard';
 import { userCreateAfter, userCreateBefore } from './auth-user-hooks';
@@ -46,15 +47,6 @@ const logger = createLogger('auth');
 
 /** Bcrypt salt rounds for password hashing */
 const BCRYPT_SALT_ROUNDS = 12;
-
-/** Session expiry: 7 days in seconds */
-const SESSION_EXPIRES_IN = 60 * 60 * 24 * 7;
-
-/** Session refresh threshold: 1 day in seconds */
-const SESSION_UPDATE_AGE = 60 * 60 * 24;
-
-/** Cookie cache duration: 5 minutes in seconds */
-const COOKIE_CACHE_MAX_AGE = 5 * 60;
 
 /**
  * Input for {@link buildBaseAuthOptions}. RO-RO.
@@ -70,6 +62,8 @@ export interface BaseAuthOptionsInput {
     readonly cookiePrefix: string;
     /** True only for web: password-reset mail and its AI-connection hook. */
     readonly accountLifecycle: boolean;
+    /** How long this surface's sessions live and whether they renew (HOS-4417). */
+    readonly sessionPolicy: SessionPolicy;
     /**
      * Extra Drizzle tables the instance's plugins need (the MCP OAuth tables
      * on web). Merged after the four core tables.
@@ -184,12 +178,7 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                  */
                 surface: { type: 'string', required: false, input: false, defaultValue: 'web' }
             },
-            cookieCache: {
-                enabled: true,
-                maxAge: COOKIE_CACHE_MAX_AGE
-            },
-            expiresIn: SESSION_EXPIRES_IN,
-            updateAge: SESSION_UPDATE_AGE
+            ...input.sessionPolicy
         },
 
         emailAndPassword: {
@@ -213,6 +202,7 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
             // the account lifecycle does (web).
             ...(input.accountLifecycle
                 ? {
+                      revokeSessionsOnPasswordReset: true,
                       // HOS-2184: fires only for the forgot-password reset (never for a
                       // change-password while signed in). When the user has AI assistants
                       // connected it records the reset so the web can OFFER, on the next
@@ -375,7 +365,10 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
         databaseHooks: {
             session: {
                 create: {
-                    before: createSessionCreateBefore({ surface: input.surface }),
+                    before: createSessionCreateBefore({
+                        surface: input.surface,
+                        maxLifetimeSeconds: input.sessionPolicy.expiresIn
+                    }),
                     after: sessionCreateAfter
                 }
             },

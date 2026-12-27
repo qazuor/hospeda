@@ -1,11 +1,13 @@
 import type { TranslationKey } from '@repo/i18n';
 import { DeleteIcon, EditIcon, EyeIcon, LocationIcon } from '@repo/icons';
 import type { ReactNode } from 'react';
+import { isDeletedRow } from '@/components/entity-list/DeletedRowBadge';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import type { DataTableColumn } from '@/components/table/DataTable';
 import { renderCellByType } from '@/components/table/DataTable';
 import { Button } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
+import { cn } from '@/lib/utils';
 
 /**
  * Props for the polished generic GridCard component.
@@ -143,7 +145,10 @@ export const GridCard = <TData,>({
 
     return (
         <article
-            className="group relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/40 hover:shadow-md"
+            className={cn(
+                'group relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/40 hover:shadow-md',
+                isDeletedRow(item) && 'bg-muted/50 text-muted-foreground'
+            )}
             data-testid="grid-card"
         >
             {/* ── Header: primary field + badges ── */}

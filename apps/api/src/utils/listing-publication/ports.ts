@@ -34,6 +34,7 @@ import { getListingAccessPorts } from '../listing-access/ports';
 import { apiLogger } from '../logger';
 import { buildTrialCampaignOutbox } from '../trial/trial-campaign-outbox';
 import { buildTrialStartReader } from './trial-start-reader';
+import { buildUnitPublicationPorts } from './unit-ports';
 
 const LISTING_TABLE_BY_VERTICAL: Readonly<Record<PublicationVertical, string>> = {
     accommodation: 'accommodations',
@@ -172,6 +173,7 @@ export function getListingPublicationPorts(options?: {
                         });
                     },
                     ...buildTrialStartReader({ client: tx }),
+                    ...buildUnitPublicationPorts({ tx, effectiveSet: access.effectiveSet }),
                     async enqueueRestitutionNotice(input) {
                         const [owner] = await tx
                             .select({ email: users.email })

@@ -23,11 +23,12 @@
  * Mirrors UnpublishButton.client.tsx (same inline-confirm UX, shared CSS module).
  */
 
-import type { ListingLostAddon } from '@repo/schemas';
+import { type ListingLostAddon, VENUE_RESERVATION_REASONS } from '@repo/schemas';
 import { MARKET_TIMEZONE } from '@repo/utils';
 import { type JSX, useEffect, useMemo, useRef, useState } from 'react';
 import { ActAsBlocked } from '@/components/shared/act-as/ActAsBlocked.client';
 import { type PublishVerticalSlug, publishApi } from '@/lib/api/endpoints-protected';
+import { translateApiError } from '@/lib/api-errors';
 import { formatDate, formatPrice } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './UnpublishButton.module.css';
@@ -178,7 +179,13 @@ function DeleteButtonFlow({
         const result = await publishApi.purge({ vertical, id: listingId });
 
         if (!result.ok) {
-            setApiError(errorText);
+            // HOS-2275: a venue with confirmed reservations cannot be deleted, and
+            // only that reason tells the owner what to do first.
+            setApiError(
+                result.error.reason === VENUE_RESERVATION_REASONS.HAS_CONFIRMED_RESERVATIONS
+                    ? translateApiError({ error: result.error, t, fallback: errorText })
+                    : errorText
+            );
             setState('error');
             onPendingChange?.(false);
             return;

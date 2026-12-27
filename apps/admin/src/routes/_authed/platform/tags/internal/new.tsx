@@ -33,7 +33,7 @@ function InternalTagNewPage() {
 
     async function handleSubmit(values: Omit<TagCreateInput, 'type' | 'ownerId'>) {
         await createMutation.mutateAsync(values);
-        navigate({ to: '/platform/tags/internal' });
+        await navigate({ to: '/platform/tags/internal' });
     }
 
     return (

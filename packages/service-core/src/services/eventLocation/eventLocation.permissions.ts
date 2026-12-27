@@ -72,6 +72,22 @@ export function checkCanDeleteEventLocation(actor: Actor): void {
 }
 
 /**
+ * Checks if the actor can restore a soft-deleted event location.
+ *
+ * @param actor - The actor attempting to restore an event location
+ * @throws {ServiceError} When actor is missing or lacks EVENT_LOCATION_RESTORE
+ */
+export function checkCanRestoreEventLocation(actor: Actor): void {
+    if (!actor) throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Forbidden: no actor');
+    if (!hasPermission(actor, PermissionEnum.EVENT_LOCATION_RESTORE)) {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'Permission denied to restore event location'
+        );
+    }
+}
+
+/**
  * Checks if an actor has permission to admin-list this entity type.
  * @throws {ServiceError} If the permission check fails.
  */

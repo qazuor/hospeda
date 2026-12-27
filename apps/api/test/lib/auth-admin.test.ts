@@ -9,7 +9,8 @@
  * secret and rate-limit store.
  */
 
-import { ADMIN_AUTH_BASE_PATH } from '@repo/config';
+import { randomUUID } from 'node:crypto';
+import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
 import type { BetterAuthOptions } from 'better-auth';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,6 +32,7 @@ vi.mock('@repo/db', async () => {
     return createRealAuthDbMock();
 });
 
+import { resetAuth } from '../../src/lib/auth';
 import {
     ADMIN_AUTH_DISABLED_PATHS,
     buildAdminAuth,
@@ -39,7 +41,7 @@ import {
 } from '../../src/lib/auth-admin';
 import { getAuthForSurface } from '../../src/lib/auth-instance';
 import { env, validateApiEnv } from '../../src/utils/env';
-import { resetAuthMemoryStore } from '../helpers/mcp-real-auth';
+import { authMemoryStore, resetAuthMemoryStore } from '../helpers/mcp-real-auth';
 
 const API = 'http://localhost:3001';
 
@@ -174,5 +176,152 @@ describe('admin Better Auth instance', () => {
         expect(again).toBe(first);
         expect(viaSurface).toBe(first);
         expect(rebuilt).not.toBe(first);
+    });
+});
+
+/** One hour in milliseconds. */
+const HOUR = 60 * 60 * 1000;
+
+const PASSWORD = `Pw-${randomUUID()}-Aa1!`;
+
+const SURFACES = {
+    admin: { basePath: ADMIN_AUTH_BASE_PATH, origin: 'http://localhost:3000' },
+    web: { basePath: WEB_AUTH_BASE_PATH, origin: 'http://localhost:4321' }
+} as const;
+
+describe('session lifetime per surface (HOS-4417, AC-F5-5.3)', () => {
+    const start = new Date('2026-06-01T08:00:00.000Z');
+
+    beforeAll(() => {
+        validateApiEnv();
+    });
+
+    beforeEach(async () => {
+        vi.useFakeTimers({ toFake: ['Date'], now: start });
+        resetAuthMemoryStore();
+        resetAdminAuth();
+        resetAuth();
+        const { password } = await getAdminAuth().$context;
+        const now = new Date();
+        authMemoryStore.user?.push({
+            id: 'u-1',
+            email: 'staff@example.com',
+            name: 'Staff',
+            emailVerified: true,
+            createdAt: now,
+            updatedAt: now
+        });
+        authMemoryStore.account?.push({
+            id: 'a-1',
+            userId: 'u-1',
+            accountId: 'u-1',
+            providerId: 'credential',
+            password: await password.hash(PASSWORD),
+            createdAt: now,
+            updatedAt: now
+        });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        resetAdminAuth();
+        resetAuth();
+    });
+
+    const call = ({
+        surface,
+        path,
+        init = {}
+    }: {
+        surface: keyof typeof SURFACES;
+        path: string;
+        init?: RequestInit;
+    }) =>
+        getAuthForSurface({ surface }).handler(
+            new Request(`${API}${SURFACES[surface].basePath}${path}`, {
+                ...init,
+                headers: {
+                    'content-type': 'application/json',
+                    origin: SURFACES[surface].origin,
+                    ...(init.headers ?? {})
+                }
+            })
+        );
+
+    /** Signs in and returns the browser's cookies. */
+    const signIn = async (surface: keyof typeof SURFACES, rememberMe = true) => {
+        const response = await call({
+            surface,
+            path: '/sign-in/email',
+            init: {
+                method: 'POST',
+                body: JSON.stringify({
+                    email: 'staff@example.com',
+                    password: PASSWORD,
+                    rememberMe
+                })
+            }
+        });
+        expect(response.status).toBe(200);
+        return response.headers.getSetCookie().map((line) => line.split(';')[0] ?? '');
+    };
+
+    /** Whether the session behind the cookies is still accepted after `hours`. */
+    const isAliveAfter = async (
+        surface: keyof typeof SURFACES,
+        cookies: readonly string[],
+        hours: number
+    ) => {
+        vi.setSystemTime(start.getTime() + hours * HOUR);
+        const response = await call({
+            surface,
+            path: '/get-session',
+            init: {
+                headers: {
+                    cookie: cookies.filter((pair) => !pair.includes('session_data')).join('; ')
+                }
+            }
+        });
+        return (await response.json()) !== null;
+    };
+
+    it('ends an admin session 12 hours after sign-in even when it is used all along', async () => {
+        // Arrange
+        const cookies = await signIn('admin');
+
+        // Act / Assert
+        for (const hours of [1, 6, 11, 11.9]) {
+            expect(await isAliveAfter('admin', cookies, hours), `${hours} h`).toBe(true);
+        }
+        expect(await isAliveAfter('admin', cookies, 12.01)).toBe(false);
+    });
+
+    it('ends an admin session at 12 hours also without "remember me"', async () => {
+        // Arrange: Better Auth gives these a fixed 24 hours of its own.
+        const cookies = await signIn('admin', false);
+
+        // Act / Assert
+        expect(await isAliveAfter('admin', cookies, 11.9)).toBe(true);
+        expect(await isAliveAfter('admin', cookies, 12.01)).toBe(false);
+    });
+
+    it('sets no session cache cookie on the admin', async () => {
+        // Act
+        const cookies = await signIn('admin');
+
+        // Assert
+        expect(cookies.some((pair) => /session_data=./.test(pair))).toBe(false);
+    });
+
+    it('keeps the web at 7 days, renewed with use, with its cache cookie', async () => {
+        // Arrange
+        const idle = await signIn('web');
+        const used = await signIn('web');
+
+        // Act / Assert
+        expect(idle.some((pair) => /session_data=./.test(pair))).toBe(true);
+        expect(await isAliveAfter('web', used, 6 * 24)).toBe(true);
+        expect(await isAliveAfter('web', idle, 7 * 24 + 0.1)).toBe(false);
+        expect(await isAliveAfter('web', used, 12 * 24)).toBe(true);
     });
 });

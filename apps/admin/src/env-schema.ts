@@ -230,7 +230,6 @@ export const AdminEnvSchema = z.object({
         .boolean()
         .default(false)
         .describe('Enable debug logging for lazy-loaded sections'),
-    VITE_DEBUG_ACTOR_ID: z.string().optional().describe('Override actor ID for debugging purposes'),
     VITE_ENABLE_LOGGING: z.coerce
         .boolean()
         .default(false)

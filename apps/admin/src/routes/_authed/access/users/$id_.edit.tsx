@@ -6,7 +6,6 @@ import { EntityEditContent } from '@/components/entity-pages/EntityEditContent';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
 import { PageTabs, userTabs } from '@/components/layout/PageTabs';
 import { InternalAccountCard } from '@/features/users/components/InternalAccountCard';
-import { UserEditDirtyGuard } from '@/features/users/components/UserEditDirtyGuard';
 import { useUserHeaderProps } from '@/features/users/hooks/useUserHeaderProps';
 import { useUserPage } from '@/features/users/hooks/useUserPage';
 import { useDeleteUserMutation } from '@/features/users/hooks/useUserQuery';
@@ -85,7 +84,6 @@ function UserEditPage() {
                         isInternalAccount={userEntity.isInternalAccount === true}
                     />
                 )}
-                <UserEditDirtyGuard />
             </EntityPageBase>
         </RoutePermissionGuard>
     );

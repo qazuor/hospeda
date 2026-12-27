@@ -43,6 +43,7 @@ import {
     createListingOperationalSection,
     createListingPoliciesSection
 } from '@/features/listing';
+import { createListingAddressFields } from '@/features/listing/config/listingAddressFields';
 
 // ---------------------------------------------------------------------------
 // Experience-specific field options
@@ -214,89 +215,74 @@ function createExperienceSpecificSection(
 // ---------------------------------------------------------------------------
 
 /**
- * Builds the meeting-point section — where the experience STARTS.
+ * Builds the meeting-point section (HOS-1048, map and address since HOS-806):
  *
- * Its own section rather than three more fields in "Detalles de Experiencia",
- * because it answers a different question from type and price, and staff
- * correcting an address should not have to read past the pricing to find it.
+ *  - `meetingPoint`     — where the experience starts, free text.
+ *  - `location.*`       — optional postal address (street, number, floor,
+ *                         apartment); no coordinates of its own.
+ *  - `meetingPointLat`  — the COORDINATES field, which reads and writes the two
+ *                         number columns `meetingPointLat`/`meetingPointLong`.
  *
- * Fields:
- *  - `meetingPoint`     — address or landmark (TEXT, optional).
- *  - `meetingPointLat`  — latitude in decimal degrees (NUMBER, optional).
- *  - `meetingPointLong` — longitude in decimal degrees (NUMBER, optional).
- *
- * All three are optional and independent: an experience may describe its
- * meeting point in words and never pin it. Null is "no coordinate", not an
- * error — the columns are nullable all the way down.
+ * All are optional and independent; clearing the map leaves no pin.
  *
  * The permissions are the ordinary listing ones. There is NO entitlement gate
  * here and there must not be one: the owner decided (2026-09-01) that the
- * meeting point is ficha data available from the basic tier. Only the map that
- * draws these coordinates is paid (HOS-1049).
+ * meeting point is ficha data available from the basic tier. Only the public
+ * map that draws these coordinates is paid (HOS-1049).
  *
+ * @param t - Translation function.
  * @returns A `ConsolidatedSectionConfig` for the meeting-point fields.
  */
-function createMeetingPointSection(): ConsolidatedSectionConfig {
+function createMeetingPointSection(
+    t: ReturnType<typeof useTranslations>['t']
+): ConsolidatedSectionConfig {
+    const permissions = {
+        view: [PermissionEnum.EXPERIENCE_VIEW_ALL],
+        edit: [PermissionEnum.EXPERIENCE_EDIT_ALL]
+    };
     return {
         id: 'experience-meeting-point',
-        title: 'Punto de Encuentro',
-        description: 'Dónde arranca la experiencia',
+        title: t('admin-entities.fields.experienceMeetingPoint.title'),
+        description: t('admin-entities.fields.experienceMeetingPoint.description'),
         layout: LayoutTypeEnum.GRID,
         modes: ['view', 'edit', 'create'],
-        permissions: {
-            view: [PermissionEnum.EXPERIENCE_VIEW_ALL],
-            edit: [PermissionEnum.EXPERIENCE_EDIT_ALL]
-        },
+        permissions,
         fields: [
             {
                 id: 'meetingPoint',
                 type: FieldTypeEnum.TEXT,
                 required: false,
                 modes: ['view', 'edit', 'create'],
-                label: 'Punto de Encuentro',
-                description:
-                    'Dirección o referencia del lugar donde arranca la experiencia. Puede ser un punto de referencia y no una calle.',
-                placeholder: 'Ej: Muelle 3 del puerto, frente a la caseta azul',
-                permissions: {
-                    view: [PermissionEnum.EXPERIENCE_VIEW_ALL],
-                    edit: [PermissionEnum.EXPERIENCE_EDIT_ALL]
-                },
+                label: t('admin-entities.fields.experienceMeetingPoint.meetingPoint.label'),
+                description: t(
+                    'admin-entities.fields.experienceMeetingPoint.meetingPoint.description'
+                ),
+                placeholder: t(
+                    'admin-entities.fields.experienceMeetingPoint.meetingPoint.placeholder'
+                ),
+                permissions,
                 typeConfig: {}
             },
+            ...createListingAddressFields({ t, permissions }).fields,
             {
                 id: 'meetingPointLat',
-                type: FieldTypeEnum.NUMBER,
+                type: FieldTypeEnum.COORDINATES,
                 required: false,
                 modes: ['view', 'edit', 'create'],
-                label: 'Latitud',
-                description: 'Latitud en grados decimales (WGS84). Opcional.',
-                placeholder: '-32.4825',
-                permissions: {
-                    view: [PermissionEnum.EXPERIENCE_VIEW_ALL],
-                    edit: [PermissionEnum.EXPERIENCE_EDIT_ALL]
-                },
+                label: t('admin-entities.fields.listingCoordinates.label'),
+                description: t('admin-entities.fields.listingCoordinates.description'),
+                permissions,
                 typeConfig: {
-                    min: -90,
-                    max: 90,
-                    step: 0.000001
-                }
-            },
-            {
-                id: 'meetingPointLong',
-                type: FieldTypeEnum.NUMBER,
-                required: false,
-                modes: ['view', 'edit', 'create'],
-                label: 'Longitud',
-                description: 'Longitud en grados decimales (WGS84). Opcional.',
-                placeholder: '-58.2333',
-                permissions: {
-                    view: [PermissionEnum.EXPERIENCE_VIEW_ALL],
-                    edit: [PermissionEnum.EXPERIENCE_EDIT_ALL]
-                },
-                typeConfig: {
-                    min: -180,
-                    max: 180,
-                    step: 0.000001
+                    type: 'COORDINATES',
+                    valueMapping: { lat: 'meetingPointLat', long: 'meetingPointLong' },
+                    addressFields: {
+                        street: 'location.street',
+                        number: 'location.number',
+                        destinationId: 'destinationId'
+                    },
+                    geocodingCountryCodes: ['ar'],
+                    // An experience's public map is exact, not an approximate area.
+                    hidePrivacyNotice: true
                 }
             }
         ]
@@ -380,7 +366,7 @@ function createPracticalDetailsSection(): ConsolidatedSectionConfig {
  * Section order:
  *  1. Listing identity section (shared — name, slug, summary, description, …)
  *  2. Experience-specific section (type, priceUnit, priceFrom, isPriceOnRequest)
- *  3. Meeting-point section (HOS-1048 — meetingPoint + optional lat/long)
+ *  3. Meeting-point section (HOS-1048, HOS-806 — text, address and map)
  *  4. Practical-details section (HOS-898 / HOS-1047 / HOS-1056)
  *  5. Listing operational section (shared — contact, social, media, hours, …)
  *
@@ -396,7 +382,7 @@ export const createExperienceConsolidatedConfig = (
     sections: [
         createListingIdentitySection('experience', t),
         createExperienceSpecificSection(t),
-        createMeetingPointSection(),
+        createMeetingPointSection(t),
         createPracticalDetailsSection(),
         createListingPoliciesSection({ vertical: 'experience', t }).section,
         createListingOperationalSection('experience')

@@ -4,6 +4,7 @@ import type { ApplicableVertical } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import { IconNameCell } from '@/components/entity-list/IconNameCell';
 import { InlineFeaturedCell } from '@/components/entity-list/InlineFeaturedCell';
@@ -11,11 +12,17 @@ import {
     type InlineStateOption,
     InlineStateSelectCell
 } from '@/components/entity-list/InlineStateSelectCell';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { WeightBarCell } from '@/components/entity-list/WeightBarCell';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { AmenityTypeBadge } from '../components/AmenityTypeBadge';
-import { useDeleteAmenityMutation, useUpdateAmenityMutation } from '../hooks/useAmenityQuery';
+import {
+    useDeleteAmenityMutation,
+    useRestoreAmenityMutation,
+    useUpdateAmenityMutation
+} from '../hooks/useAmenityQuery';
 import type { Amenity } from '../schemas/amenities.schemas';
 
 /**
@@ -88,13 +95,13 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
             entityType: EntityType.AMENITY,
             color: BadgeColor.CYAN
         },
-        linkHandler: (row) => ({ to: `/content/accommodation-amenities/${row.id}` }),
+        linkHandler: (row) => ({ to: `${ADMIN_ROUTES.amenities.list}/${row.id}` }),
         widgetRenderer: (row) => {
             const displayName = resolveAmenityLabel(row.slug, row.id);
             return createElement(
                 Link,
                 {
-                    to: '/content/accommodation-amenities/$id' as never,
+                    to: ADMIN_ROUTES.amenities.detail as never,
                     params: { id: row.id } as never,
                     className:
                         'inline-flex max-w-xs items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium text-sm ring-1 ring-inset bg-cyan-50 text-cyan-700 ring-cyan-700/20 hover:bg-cyan-100 dark:bg-cyan-900/20 dark:text-cyan-400 dark:ring-cyan-400/30 dark:hover:bg-cyan-900/30 truncate'
@@ -206,19 +213,21 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
         enableSorting: true,
         columnType: ColumnType.WIDGET,
         widgetRenderer: (row) =>
-            createElement(InlineStateSelectCell<Partial<Amenity>>, {
-                entityId: row.id,
-                entityName: resolveAmenityLabel(row.slug, row.id),
-                entityLabelKey: 'admin-entities.entities.amenity.singular',
-                field: 'lifecycleState',
-                currentValue: row.lifecycleState,
-                successMessageKey: 'admin-entities.messages.stateChanged',
-                options: LIFECYCLE_OPTIONS(t),
-                permission: PermissionEnum.AMENITY_LIFECYCLE_CHANGE,
-                useUpdateMutation: useUpdateAmenityMutation,
-                confirmValues: ['ARCHIVED'],
-                confirmCopyKey: 'archive'
-            })
+            row.deletedAt
+                ? createElement(DeletedRowBadge)
+                : createElement(InlineStateSelectCell<Partial<Amenity>>, {
+                      entityId: row.id,
+                      entityName: resolveAmenityLabel(row.slug, row.id),
+                      entityLabelKey: 'admin-entities.entities.amenity.singular',
+                      field: 'lifecycleState',
+                      currentValue: row.lifecycleState,
+                      successMessageKey: 'admin-entities.messages.stateChanged',
+                      options: LIFECYCLE_OPTIONS(t),
+                      permission: PermissionEnum.AMENITY_LIFECYCLE_CHANGE,
+                      useUpdateMutation: useUpdateAmenityMutation,
+                      confirmValues: ['ARCHIVED'],
+                      confirmCopyKey: 'archive'
+                  })
     },
     {
         id: 'createdAt',
@@ -229,6 +238,9 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
     },
     {
         // SPEC-117 D-CONTENT.1 — Row actions: Edit + Delete with confirmation.
+        // HOS-3812 — a deleted row offers Restore instead of Delete. There is no
+        // AMENITY_RESTORE permission: the restore route (and so this button) asks
+        // for AMENITY_DELETE, the very same permission Delete uses.
         id: 'actions',
         header: t('admin-entities.columns.actions'),
         accessorKey: 'id',
@@ -241,7 +253,7 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
                 createElement(
                     Link,
                     {
-                        to: '/content/accommodation-amenities/$id/edit' as never,
+                        to: ADMIN_ROUTES.amenities.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -249,15 +261,25 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
                     } as never,
                     createElement(EditIcon, { size: 16 })
                 ),
-                createElement(DeleteRowButton, {
-                    entityId: row.id,
-                    entityName: resolveAmenityLabel(row.slug, row.id),
-                    entityLabel: t('admin-entities.entities.amenity.singular'),
-                    permission: PermissionEnum.AMENITY_DELETE,
-                    useDeleteMutation: useDeleteAmenityMutation,
-                    variant: 'icon',
-                    entityGender: 'f'
-                })
+                row.deletedAt
+                    ? createElement(RestoreRowButton, {
+                          entityId: row.id,
+                          entityName: resolveAmenityLabel(row.slug, row.id),
+                          entityLabel: t('admin-entities.entities.amenity.singular'),
+                          permission: PermissionEnum.AMENITY_DELETE,
+                          useRestoreMutation: useRestoreAmenityMutation,
+                          variant: 'icon',
+                          entityGender: 'f'
+                      })
+                    : createElement(DeleteRowButton, {
+                          entityId: row.id,
+                          entityName: resolveAmenityLabel(row.slug, row.id),
+                          entityLabel: t('admin-entities.entities.amenity.singular'),
+                          permission: PermissionEnum.AMENITY_DELETE,
+                          useDeleteMutation: useDeleteAmenityMutation,
+                          variant: 'icon',
+                          entityGender: 'f'
+                      })
             )
     }
 ];

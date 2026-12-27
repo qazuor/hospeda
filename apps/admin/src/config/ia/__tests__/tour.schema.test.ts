@@ -55,7 +55,7 @@ const makeContextualTour = (overrides: Record<string, unknown> = {}) => ({
     id: 'host.misAlojamientos',
     roles: ['HOST'] as ['HOST'],
     kind: 'contextual' as const,
-    route: '/me/accommodations',
+    route: '/accommodations',
     version: 1,
     trigger: 'auto-first-visit' as const,
     showWelcomeModal: false,

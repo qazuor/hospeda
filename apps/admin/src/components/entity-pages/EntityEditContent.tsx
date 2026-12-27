@@ -1,7 +1,7 @@
 import { useTranslations } from '@repo/i18n';
 import { AlertCircleIcon } from '@repo/icons';
 import * as React from 'react';
-import { EntityFormSection, useEntityForm } from '@/components/entity-form';
+import { EntityFormSection, FormModeEnum, useEntityForm } from '@/components/entity-form';
 import {
     SectionAccordion,
     SectionAccordionItem
@@ -290,6 +290,8 @@ export const EntityEditContent = ({
                 }}
                 disabled={isSaving}
                 entityData={values}
+                // HOS-3884: EDIT disables catalog id fields whose ids are missing.
+                mode={FormModeEnum.EDIT}
                 userPermissions={userPermissions}
                 fieldHandlers={fieldHandlers}
                 fieldAddons={fieldAddons}

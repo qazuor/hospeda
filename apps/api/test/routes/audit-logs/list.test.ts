@@ -70,25 +70,21 @@ describe('admin audit/security-logs list routes (SPEC-162)', () => {
     });
 
     describe('logType injection (privilege isolation)', () => {
-        it('audit route injects logType=audit regardless of query', async () => {
+        it.each([
+            [AUDIT, 'audit', 'security'],
+            [SECURITY, 'security', 'audit']
+        ])('%s lists its own logType and refuses one sent by the client', async (route, own, other) => {
             mockListEntries.mockResolvedValue({ data: { items: [], total: 0 } });
+            const handler = capturedHandlers.get(route) as CapturedHandler;
 
-            const handler = capturedHandlers.get(AUDIT) as CapturedHandler;
-            // Even if a client tries to smuggle logType, the route ignores it.
-            await handler(fakeCtx, undefined, undefined, { logType: 'security' });
+            await handler(fakeCtx, undefined, undefined, {});
+            expect(mockListEntries).toHaveBeenCalledTimes(1);
+            expect(mockListEntries.mock.calls[0]?.[0]).toMatchObject({ logType: own });
 
-            const callArg = mockListEntries.mock.calls[0]?.[0] as { logType: string };
-            expect(callArg.logType).toBe('audit');
-        });
-
-        it('security route injects logType=security regardless of query', async () => {
-            mockListEntries.mockResolvedValue({ data: { items: [], total: 0 } });
-
-            const handler = capturedHandlers.get(SECURITY) as CapturedHandler;
-            await handler(fakeCtx, undefined, undefined, { logType: 'audit' });
-
-            const callArg = mockListEntries.mock.calls[0]?.[0] as { logType: string };
-            expect(callArg.logType).toBe('security');
+            await expect(
+                handler(fakeCtx, undefined, undefined, { logType: other })
+            ).rejects.toThrow('logType');
+            expect(mockListEntries).toHaveBeenCalledTimes(1);
         });
     });
 

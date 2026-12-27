@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { formatUsd } from '../format';
 import { useWhatsAppSpendQuery } from '../hooks';
 
@@ -65,7 +66,7 @@ export function WhatsAppSpendBanner() {
         >
             <p className="flex-1">{message}</p>
             <Link
-                to="/ai/whatsapp-spend"
+                to={ADMIN_ROUTES.whatsappSpend.list}
                 className="font-medium underline"
             >
                 {t('admin-pages.whatsappSpend.banner.view')}

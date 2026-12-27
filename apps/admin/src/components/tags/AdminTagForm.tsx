@@ -1,6 +1,7 @@
 import type { TagCreateInput, TagUpdateInput } from '@repo/schemas';
 import { LifecycleStatusEnum, TagColorEnum, TagUpdateInputSchema } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +13,8 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { useTranslations } from '@/hooks/use-translations';
 import { PostTagColorBadge } from './PostTagColorBadge';
 
 /** Color options for the color select. */
@@ -107,6 +110,8 @@ const TAG_TYPE_LABELS: Readonly<Record<AdminTagType, string>> = {
  * @see D-002, D-012
  */
 export function AdminTagForm(props: AdminTagFormProps) {
+    const { addToast } = useToast();
+    const { t } = useTranslations();
     const isCreate = props.mode === 'create';
     const typeLabel = TAG_TYPE_LABELS[props.tagType];
 
@@ -148,12 +153,23 @@ export function AdminTagForm(props: AdminTagFormProps) {
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                form.handleSubmit();
+                void form.handleSubmit().catch(() => {
+                    addToast({
+                        message: t('admin-common.errorBoundary.generic.description'),
+                        variant: 'error'
+                    });
+                });
             }}
             className="space-y-6"
             noValidate
             aria-label={isCreate ? `Crear ${typeLabel}` : `Editar ${typeLabel}`}
         >
+            <UnsavedChangesGuard
+                isDirty={() =>
+                    JSON.stringify(form.state.values) !== JSON.stringify(form.options.defaultValues)
+                }
+                isSaving={() => form.state.isSubmitting}
+            />
             {/* Name */}
             <form.Field name="name">
                 {(field) => (

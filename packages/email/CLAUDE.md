@@ -35,7 +35,7 @@ packages/email/
 │   ├── client.ts               # createEmailClient({ apiKey, baseUrl? }) → opaque EmailClient (Brevo)
 │   ├── attribution.ts          # applyEmailAttribution, EmailAttribution (HOS-2359)
 │   ├── render.ts               # renderEmailBodies({ react, attribution }) → { html, text }
-│   ├── send.ts                 # sendEmail(input) → { success, messageId?, error? } (never throws)
+│   ├── send.ts                 # sendEmail(input) → { success, messageId?, error?, failure? } (never throws; store `failure`, never `error`)
 │   ├── subjects.ts             # RESET_PASSWORD_EMAIL_SUBJECT, VERIFY_EMAIL_SUBJECT
 │   ├── templates/
 │   │   ├── email-layout.tsx    # EmailLayout: dispatches on `variant` + EMAIL_* URL constants

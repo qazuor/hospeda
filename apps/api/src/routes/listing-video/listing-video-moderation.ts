@@ -15,9 +15,11 @@ import type { ListingVideoAssetRow } from '@repo/db';
 import {
     ListingVideoModerationBodySchema,
     type ListingVideoReviewItem,
-    ListingVideoReviewItemSchema
+    ListingVideoReviewItemSchema,
+    type ListingVideoReviewListSchema
 } from '@repo/schemas';
 import type { Context } from 'hono';
+import type { z } from 'zod';
 import { toOwnerView } from '../../services/accommodation-video/accommodation-video.service';
 import {
     getListingVideoModel,
@@ -26,7 +28,8 @@ import {
 import { resolveVideoProvider } from '../../utils/accommodation-video/resolve-video-provider';
 import { getActorFromContext } from '../../utils/actor';
 import { getListingPublicationPorts } from '../../utils/listing-publication/ports';
-import { createErrorResponse } from '../../utils/response-helpers';
+import { getPaginationResponse } from '../../utils/pagination';
+import { videoModerationRefusalResponse } from '../../utils/video-moderation-refusal';
 
 /** Default and maximum page size of the review queue. */
 const DEFAULT_PAGE_SIZE = 20;
@@ -54,15 +57,24 @@ export async function handleListPendingListingVideos(input: {
     readonly ctx: Context;
     readonly vertical: ListingVideoStoreVertical;
     readonly query: Record<string, unknown> | undefined;
-}): Promise<{ readonly items: readonly ListingVideoReviewItem[] }> {
+}): Promise<z.infer<typeof ListingVideoReviewListSchema>> {
     input.ctx.header('Cache-Control', 'no-store');
     const page = Number(input.query?.page ?? 1);
     const pageSize = Number(input.query?.pageSize ?? DEFAULT_PAGE_SIZE);
-    const rows = await getListingVideoModel({ vertical: input.vertical }).listPendingReview({
+    const { rows, total } = await getListingVideoModel({
+        vertical: input.vertical
+    }).listPendingReview({
         limit: pageSize,
         offset: (page - 1) * pageSize
     });
-    return { items: rows.map(toReviewItem) };
+    return {
+        items: rows.map(({ asset, listing, owner }) => ({
+            ...toReviewItem(asset),
+            listing,
+            owner
+        })),
+        pagination: getPaginationResponse(total, { page, pageSize })
+    };
 }
 
 /**
@@ -71,14 +83,15 @@ export async function handleListPendingListingVideos(input: {
  *
  * A video that is not live on that listing (another listing's id, a deleted or unprocessed
  * video) answers 404: the decision is never applied across listings, and an owner's delete
- * wins the race against a review.
+ * wins the race against a review. With `expectedState`, a video somebody else already resolved
+ * answers 409 (HOS-4143). Neither refusal revalidates the listing.
  *
  * @param input.ctx - Request context.
  * @param input.vertical - Venue or experience.
  * @param input.listingId - Path listing id.
  * @param input.assetId - Path video id.
  * @param input.body - The request body (validated again here).
- * @returns The reviewed video, or a 404 response.
+ * @returns The reviewed video, or a 404 or 409 response.
  */
 export async function handleModerateListingVideo(input: {
     readonly ctx: Context;
@@ -90,19 +103,20 @@ export async function handleModerateListingVideo(input: {
     const { ctx, vertical, listingId } = input;
     ctx.header('Cache-Control', 'no-store');
     const parsed = ListingVideoModerationBodySchema.parse(input.body);
-    const row = await getListingVideoModel({ vertical }).recordModeration({
+    const outcome = await getListingVideoModel({ vertical }).recordModeration({
         id: input.assetId,
         listingId,
         decision: parsed.decision,
         reviewerId: getActorFromContext(ctx).id,
-        rejectionReason: parsed.rejectionReason ?? null
+        rejectionReason: parsed.rejectionReason ?? null,
+        expectedState: parsed.expectedState
     });
-    if (row === null) {
-        return createErrorResponse({ code: 'NOT_FOUND', message: 'Video not found' }, ctx, 404);
+    if (outcome.kind !== 'updated') {
+        return videoModerationRefusalResponse({ ctx, refusal: outcome });
     }
     await getListingPublicationPorts().afterCommit.revalidate({
         vertical,
         listingIds: [listingId]
     });
-    return toReviewItem(row);
+    return toReviewItem(outcome.row);
 }

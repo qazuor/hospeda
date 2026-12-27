@@ -3,6 +3,12 @@ export {
     canUseAccommodationFamilies,
     type FlagEvaluator
 } from './accommodation-families-flag';
+export {
+    AccommodationUnitGroupService,
+    type AccommodationUnitGroupServiceModels,
+    type CreatedUnitGroup,
+    type UnitGroupWithAmenities
+} from './accommodation-unit-group.service';
 export { findAccommodationsWithReadyUnit } from './ready-unit.loader';
 export {
     type RecomputeUnitDerivedFieldsInput,
@@ -18,6 +24,11 @@ export {
     UNIT_DERIVED_EXTRA_INFO_KEYS,
     type UnitDerivedFields
 } from './unit-derived-fields';
+export {
+    type LockedUnitListing,
+    MAX_UNIT_GROUPS_PER_LISTING,
+    MAX_UNITS_PER_LISTING
+} from './unit-listing-lock';
 export {
     hasReadyUnit,
     type ReadinessGroup,

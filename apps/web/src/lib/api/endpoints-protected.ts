@@ -3375,6 +3375,26 @@ export const publishApi = {
     },
 
     /**
+     * Unpublish one listing the caller owns (PB6, `PUBLISHED` → `DRAFT`), in any
+     * publish vertical. It stops appearing on the public site immediately.
+     *
+     * @param params.vertical - Listing vertical.
+     * @param params.id - Listing identifier.
+     * @returns The updated listing or a typed API error.
+     */
+    unpublish({
+        vertical,
+        id
+    }: {
+        readonly vertical: PublishVerticalSlug;
+        readonly id: string;
+    }): Promise<ApiResult<Record<string, unknown>>> {
+        return apiClient.postProtected({
+            path: `${PROTECTED}/${LISTING_VERTICAL_PLURAL[vertical]}/${id}/unpublish`
+        });
+    },
+
+    /**
      * Precheck publishing in one vertical for the current actor.
      *
      * @param params.vertical - Which vertical to precheck.
@@ -3649,26 +3669,6 @@ export const accommodationEditApi = {
         return apiClient.patch({
             path: `${PROTECTED}/accommodations/${id}`,
             body: data
-        });
-    },
-
-    /**
-     * Unpublish an accommodation (ACTIVE → INACTIVE).
-     * The accommodation will stop appearing on the public site immediately.
-     * Only the owner or a user with ACCOMMODATION_UPDATE_ANY can call this.
-     *
-     * @param params - Accommodation ID to unpublish
-     * @returns The updated accommodation record
-     *
-     * @example
-     * ```ts
-     * const result = await accommodationEditApi.unpublish({ id: 'acc-uuid' });
-     * if (result.ok) console.log('Accommodation is now paused');
-     * ```
-     */
-    unpublish({ id }: { readonly id: string }): Promise<ApiResult<Record<string, unknown>>> {
-        return apiClient.postProtected({
-            path: `${PROTECTED}/accommodations/${id}/unpublish`
         });
     },
 

@@ -4,6 +4,7 @@
  * pseudonymises the owner's past events and scrubs the owner's failed facts.
  * Each test runs in one rolled-back transaction.
  */
+import { createHash } from 'node:crypto';
 import {
     accountClosureModel,
     and,
@@ -55,7 +56,14 @@ describe('AC-22 account closure', () => {
             await tx.delete(integrationFacts).where(eq(integrationFacts.rowId, accommodationId));
 
             // Act: the closure write, the pseudonymisation, then a later listing edit.
-            await accountClosureModel.closeAccount({ tx, userId, actorId: userId, at: new Date() });
+            await accountClosureModel.closeAccount({
+                tx,
+                userId,
+                actorId: userId,
+                at: new Date(),
+                fingerprintAddress: ({ address }) =>
+                    createHash('sha256').update(address).digest('hex')
+            });
             const rewritten = await pseudonymiseIntegrationDataOfUser({ tx, userId });
             await tx.execute(
                 sql`UPDATE accommodations SET name = 'After closure' WHERE id = ${accommodationId}`
@@ -147,7 +155,14 @@ describe('AC-22 account closure', () => {
                 .then((result) => result.rows);
 
             // Act
-            await accountClosureModel.closeAccount({ tx, userId, actorId: userId, at: new Date() });
+            await accountClosureModel.closeAccount({
+                tx,
+                userId,
+                actorId: userId,
+                at: new Date(),
+                fingerprintAddress: ({ address }) =>
+                    createHash('sha256').update(address).digest('hex')
+            });
             const result = await pseudonymiseIntegrationDataOfUser({ tx, userId });
 
             // Assert: the owner's failed facts carry no personal value any more.

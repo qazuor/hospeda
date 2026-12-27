@@ -4,7 +4,6 @@
  * Displays and manages sponsorships in a data table with filtering.
  */
 
-import type { ApiErrorShape } from '@repo/i18n';
 import { AddIcon, CheckIcon, CloseIcon } from '@repo/icons';
 import { LifecycleStatusEnum, SponsorshipStatusEnum } from '@repo/schemas';
 import { useState } from 'react';
@@ -15,7 +14,6 @@ import {
     type DataTableColumn
 } from '@/components/table/DataTable';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { CreateSponsorshipDialog } from '@/features/sponsorships/components/CreateSponsorshipDialog';
 import {
     useSponsorshipsQuery,
@@ -23,7 +21,6 @@ import {
 } from '@/features/sponsorships/hooks/useSponsorshipQueries';
 import type { Sponsorship } from '@/features/sponsorships/types';
 import { useTranslations } from '@/hooks/use-translations';
-import { translateAdminApiError } from '@/lib/errors';
 import { formatCalendarShortDate } from '@/lib/format-helpers';
 
 /**
@@ -40,7 +37,7 @@ export function SponsorshipsTab() {
     }>({});
     const [createOpen, setCreateOpen] = useState(false);
 
-    const { data, isLoading, error } = useSponsorshipsQuery({
+    const { data, isLoading, error, refetch } = useSponsorshipsQuery({
         page,
         pageSize,
         ...filters
@@ -205,23 +202,6 @@ export function SponsorshipsTab() {
         }
     ];
 
-    if (error) {
-        return (
-            <Card>
-                <CardContent className="py-8">
-                    <div className="text-center">
-                        <p className="text-muted-foreground">
-                            {t('admin-billing.sponsorships.errors.loadSponsorships')}
-                        </p>
-                        <p className="mt-2 text-destructive text-sm">
-                            {translateAdminApiError({ error: error as ApiErrorShape, t })}
-                        </p>
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    }
-
     const sponsorships = (data?.items as Sponsorship[] | undefined) ?? [];
     const total = (data?.pagination?.total as number | undefined) ?? 0;
 
@@ -328,6 +308,8 @@ export function SponsorshipsTab() {
                 total={total}
                 rowId={(row) => row.id}
                 loading={isLoading}
+                error={error ?? undefined}
+                onRetry={() => void refetch()}
                 page={page}
                 pageSize={pageSize}
                 onPageChange={setPage}

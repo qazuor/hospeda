@@ -253,7 +253,7 @@ describe('StatusWidget', () => {
 
     // ── Data — label ──────────────────────────────────────────────────────
 
-    it('renders the widget label from widget.label.es', async () => {
+    it('renders the widget label', async () => {
         mockResolveForScope.mockReturnValue({
             found: true,
             options: stubQueryOptions({ status: 'up' })

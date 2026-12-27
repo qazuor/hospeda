@@ -118,3 +118,19 @@ describe('TEST:1704:17 CreatePlanDialog', () => {
         );
     });
 });
+
+describe('CreatePlanDialog Escape (HOS-3928)', () => {
+    it('closes an untouched dialog and asks before dropping a draft', async () => {
+        fetchApi.mockResolvedValue({ data: { data: { vertical: 'accommodation', plans: [] } } });
+        renderScreen();
+        await screen.findByText(es.planCatalogEditor.empty);
+        openDialog();
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+        openDialog();
+        fillPlan();
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    });
+});

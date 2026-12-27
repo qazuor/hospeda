@@ -24,12 +24,38 @@ export interface UnsavedChangesGuardProps extends UseUnsavedChangesInput {
  * the router (links, sidebar, browser back) and the closing of the tab.
  */
 export function UnsavedChangesGuard({ isDirty, isSaving, entityLabel }: UnsavedChangesGuardProps) {
-    const { t } = useTranslations();
     const { isBlocked, stay, leave } = useUnsavedChanges({ isDirty, isSaving });
-
     return (
-        <AlertDialog open={isBlocked}>
-            <AlertDialogContent>
+        <UnsavedChangesConfirmation
+            open={isBlocked}
+            stay={stay}
+            leave={leave}
+            entityLabel={entityLabel}
+        />
+    );
+}
+
+/** Shared confirmation for navigation and dialog dismissal. */
+export function UnsavedChangesConfirmation({
+    open,
+    stay,
+    leave,
+    entityLabel
+}: {
+    readonly open: boolean;
+    readonly stay: () => void;
+    readonly leave: () => void;
+    readonly entityLabel?: string;
+}) {
+    const { t } = useTranslations();
+    return (
+        <AlertDialog open={open}>
+            <AlertDialogContent
+                onEscapeKeyDown={(event) => {
+                    event.preventDefault();
+                    stay();
+                }}
+            >
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t('admin-common.unsavedChanges.title')}</AlertDialogTitle>
                     <AlertDialogDescription>

@@ -143,6 +143,34 @@ it('shows the catalog add-on and secondary plan action after a create limit erro
     expect(screen.getByRole('link', { name: 'View my subscription' })).toBeInTheDocument();
 });
 
+it('builds the departure form from kit fields with associated labels', async () => {
+    // Arrange
+    vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
+        ok: true,
+        data: { enabled: true, count: 0, limit: 5, items: [] }
+    });
+    render(
+        <ExperienceDeparturesEditor
+            id="listing"
+            locale="en"
+            plans={[]}
+        />
+    );
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: 'Add departure' }));
+
+    // Assert: the ids come from the kit `Field`; layout itself is not provable here.
+    for (const name of ['startsAt', 'capacity', 'status', 'notes']) {
+        const control = document.getElementById(`departure-${name}`);
+        expect(control).toHaveAttribute('name', name);
+        expect(document.querySelector(`label[for="departure-${name}"]`)).not.toBeNull();
+    }
+    expect(document.getElementById('departure-startsAt')).toBeRequired();
+    expect(document.getElementById('departure-capacity')).not.toBeRequired();
+    expect(document.getElementById('departure-notes')).toHaveAttribute('maxlength', '300');
+});
+
 it('renders only a nonempty public block and marks full departures without a client island', () => {
     const source = readFileSync('src/components/experience/ExperienceDepartures.astro', 'utf8');
     const rows = transformExperienceDepartures({

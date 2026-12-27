@@ -46,12 +46,20 @@ const toSelectOption = (item: UserOptionItem): SelectOption => ({
 });
 
 /**
+ * `&roles=` fragment for the /options endpoint (comma-separated, any of them),
+ * or an empty string when there is no role filter.
+ */
+const rolesParam = (roleFilter?: readonly string[]): string =>
+    roleFilter?.length ? `&roles=${roleFilter.map(encodeURIComponent).join(',')}` : '';
+
+/**
  * Search users by query string via the /options lightweight endpoint.
+ * A failure is logged and thrown, so the field shows it instead of "nobody matches".
  * Requires ACCESS_PANEL_ADMIN (no USER_READ_ALL needed).
  */
 export const searchUsers = async (
     query: string,
-    _options?: {
+    options?: {
         roleFilter?: string[];
         statusFilter?: string[];
     }
@@ -60,7 +68,7 @@ export const searchUsers = async (
 
     try {
         const response = await fetchApi<OptionsResponse>({
-            path: `/api/v1/admin/users/options?q=${encodeURIComponent(query)}&limit=20`,
+            path: `/api/v1/admin/users/options?q=${encodeURIComponent(query)}&limit=20${rolesParam(options?.roleFilter)}`,
             method: 'GET'
         });
 
@@ -71,7 +79,7 @@ export const searchUsers = async (
             'Error searching users (options):',
             error instanceof Error ? error.message : String(error)
         );
-        return [];
+        throw error;
     }
 };
 
@@ -125,13 +133,13 @@ export const loadUsersByIds = async (ids: string[]): Promise<SelectOption[]> => 
  * Load initial users (first 10) via the /options endpoint.
  * Requires ACCESS_PANEL_ADMIN (no USER_READ_ALL needed).
  */
-export const loadInitialUsers = async (_options?: {
+export const loadInitialUsers = async (options?: {
     roleFilter?: string[];
     statusFilter?: string[];
 }): Promise<SelectOption[]> => {
     try {
         const response = await fetchApi<OptionsResponse>({
-            path: '/api/v1/admin/users/options?limit=10',
+            path: `/api/v1/admin/users/options?limit=10${rolesParam(options?.roleFilter)}`,
             method: 'GET'
         });
 
@@ -142,7 +150,7 @@ export const loadInitialUsers = async (_options?: {
             'Error loading initial users (options):',
             error instanceof Error ? error.message : String(error)
         );
-        return [];
+        throw error;
     }
 };
 

@@ -6,8 +6,8 @@ import pt from '@repo/i18n/locales/pt/admin-billing.json';
 import type { StuckRefund } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatMinorUnits } from '@/lib/format-helpers';
 import { buildStuckRefundsPath } from '../../hooks/useStuckRefunds';
-import { formatProposedRefundAmount } from '../../refund-amount';
 import { formatStuckRefundAge } from '../../stuck-refund-format';
 import { StuckRefundsWorkspace } from '../StuckRefundsWorkspace';
 
@@ -123,7 +123,7 @@ describe('StuckRefundsWorkspace', () => {
         // The currency format uses a non-breaking space, which the matcher does not equate with ' '.
         const accepted = copy.stuck.accepted.replace(
             '{{amount}}',
-            formatProposedRefundAmount({ amountMinor: 4000, currency: 'ARS', locale: 'es' })
+            formatMinorUnits({ amountMinor: 4000, currency: 'ARS' })
         );
         expect(within(settle).getByTestId('stuck-refund-accepted').textContent).toBe(accepted);
         expect(within(settle).getAllByRole('button')).toHaveLength(1);

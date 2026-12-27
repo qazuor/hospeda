@@ -1,7 +1,7 @@
 /**
  * Outbound integrations vault (HOS-2780 spec 7.7), pinned to
  * `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY`: its own blast radius, separate from the
- * AI and social vaults.
+ * AI vault.
  *
  * - The client signing secret is encrypted with the shared AES-256-GCM helper
  *   (`secret-vault-crypto.ts`), whose AES key is `sha256(masterKey)`.

@@ -15,7 +15,9 @@ import {
     DialogHeader,
     DialogTitle
 } from '@/components/ui/dialog';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
+import { hasFormChanges } from '@/lib/form-changes';
 import { AddonVersionFields } from './AddonVersionFields';
 import { useCreateAddon, useCreateAddonProduct } from './hooks/useAddonCatalog';
 import { addonCatalogErrorMessage } from './lib/addon-catalog-error';
@@ -121,10 +123,22 @@ export function CreateAddonDialog({
             }
         }
     });
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        // Once the add-on exists nothing is lost on close: the draft stays for the product retry.
+        isDirty: () => !created && hasFormChanges({ form }),
+        onOpenChange: (next) => {
+            if (!next && !created) {
+                form.reset();
+                setError(null);
+            }
+            onOpenChange(next);
+        }
+    });
     return (
         <Dialog
             open={open}
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
@@ -316,6 +330,7 @@ export function CreateAddonDialog({
                     </Button>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

@@ -3,6 +3,7 @@
  * @description The fixed notice of a stay in a customer's account (HOS-354, AC-12).
  */
 
+import { readFileSync } from 'node:fs';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,6 +54,14 @@ describe('ActAsBar', () => {
         vi.useRealTimers();
     });
 
+    // Static check only: it does not prove the name is visually complete.
+    it('never truncates the name of the account holder', () => {
+        const css = readFileSync('src/components/shared/act-as/ActAsBar.module.css', 'utf8');
+        const rule = css.match(/\n\.name \{([^}]*)\}/)?.[1] ?? '';
+        expect(rule).toContain('overflow-wrap: anywhere;');
+        expect(rule).not.toMatch(/nowrap|ellipsis|overflow: hidden/);
+    });
+
     it('renders nothing for an ordinary session', async () => {
         fetchAuthMe.mockResolvedValue(snapshot());
         const { container } = render(<ActAsBar locale="es" />);
@@ -71,8 +80,11 @@ describe('ActAsBar', () => {
         expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
             'Salir'
         ]);
-        expect(root.hasAttribute('data-act-as-bar')).toBe(true);
-        expect(root.hasAttribute('data-acting-as')).toBe(true);
+        // An effect marks the page, and it can run after the text is painted.
+        await waitFor(() => {
+            expect(root.hasAttribute('data-act-as-bar')).toBe(true);
+            expect(root.hasAttribute('data-acting-as')).toBe(true);
+        });
     });
 
     it('leaves the account, and says so when it could not', async () => {
@@ -108,6 +120,8 @@ describe('ActAsBar', () => {
             );
         render(<ActAsBar locale="es" />);
         await screen.findByText('Queda 1 minuto');
+        // The countdown starts in an effect of the same render that marks the page.
+        await waitFor(() => expect(root.hasAttribute('data-act-as-bar')).toBe(true));
 
         await act(async () => {
             await vi.advanceTimersByTimeAsync(75_000);

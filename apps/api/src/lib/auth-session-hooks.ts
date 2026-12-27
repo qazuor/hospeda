@@ -72,6 +72,27 @@ export interface CreateSessionCreateBeforeInput {
      * (HOS-2766 AC-5): a web sign-in never evicts an admin session.
      */
     readonly surface: AuthSurface;
+    /**
+     * Longest life of a new session, in seconds. Better Auth gives a sign-in
+     * with `rememberMe: false` a fixed 24 hours whatever `session.expiresIn`
+     * says, which is longer than an admin session may last (HOS-4417).
+     */
+    readonly maxLifetimeSeconds?: number;
+}
+
+/**
+ * Shortens an expiry that goes past the longest life allowed. Never extends it.
+ */
+function capExpiry({
+    expiresAt,
+    maxLifetimeSeconds
+}: {
+    readonly expiresAt: unknown;
+    readonly maxLifetimeSeconds: number | undefined;
+}): { readonly expiresAt?: Date } {
+    if (maxLifetimeSeconds === undefined || !(expiresAt instanceof Date)) return {};
+    const latest = new Date(Date.now() + maxLifetimeSeconds * 1000);
+    return expiresAt > latest ? { expiresAt: latest } : {};
 }
 
 /**
@@ -86,11 +107,15 @@ export interface CreateSessionCreateBeforeInput {
  *   eviction). Never blocks session creation.
  * - Records how the session was authenticated (`authMethod`) and which app
  *   minted it (`surface`).
+ * - Caps the expiry at the surface's session lifetime.
  *
  * @param input - {@link CreateSessionCreateBeforeInput}
  * @returns The hook to install under `databaseHooks.session.create.before`.
  */
-export function createSessionCreateBefore({ surface }: CreateSessionCreateBeforeInput) {
+export function createSessionCreateBefore({
+    surface,
+    maxLifetimeSeconds
+}: CreateSessionCreateBeforeInput) {
     return async <TSession extends { readonly userId: string }>(
         session: TSession,
         context: SessionHookContext | null | undefined
@@ -148,6 +173,10 @@ export function createSessionCreateBefore({ surface }: CreateSessionCreateBefore
         return {
             data: {
                 ...session,
+                ...capExpiry({
+                    expiresAt: (session as { readonly expiresAt?: unknown }).expiresAt,
+                    maxLifetimeSeconds
+                }),
                 authMethod: resolveSessionAuthMethod({
                     path: context?.path,
                     providerId: context?.params?.providerId ?? context?.params?.id

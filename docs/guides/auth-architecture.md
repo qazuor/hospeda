@@ -118,6 +118,15 @@ admin secret is shorter than 32 characters (AC-8).
   the other way round. The `surface` column (migration
   `0290_hos2766_session_surface_and_user_block_privileged.sql`, `NOT NULL DEFAULT 'web'`) is written by
   `session.create.before` and cannot be set by a client.
+- **Session lifetime** (`apps/api/src/lib/auth-session-policy.ts`, HOS-4417):
+  a web session lasts 7 days and renews with use; an admin session lasts 12
+  hours from sign-in and never renews. The web keeps a 5-minute signed cookie
+  cache; the admin has none, so a closed session stops working at once.
+- **Sign-in lockout** (`apps/api/src/middlewares/auth-lockout.ts`, HOS-4424):
+  counted per app. One counter is per email and connection
+  (`HOSPEDA_AUTH_LOCKOUT_MAX_ATTEMPTS`), the other per email from anywhere, ten
+  times higher. A stranger failing with somebody's email locks only their own
+  connection.
 - **Rate limit**: the admin instance keeps its Better Auth rate-limit buckets
   in its own storage (`apps/api/src/lib/auth-rate-limit-storage.ts`), so
   exhausting web sign-ins does not lock the admin sign-in, and vice versa.
@@ -227,9 +236,10 @@ sessions in BOTH apps:
 - Cookie cache: `authMiddleware` checks `isUserAccessRefused`
   (`apps/api/src/lib/auth-deleted-user-guard.ts`: deleted, missing or actively
   banned) on every request, so a banned user's still-cached cookie resolves as
-  a guest on every `/api/v1/*` route at once. `GET /api/{admin-}auth/get-session`
+  a guest on every `/api/v1/*` route at once. `GET /api/auth/get-session` (web)
   may keep returning the cached session for up to 5 minutes; that residue is
-  accepted.
+  accepted. The admin has no cookie cache (HOS-4417): a deleted session row
+  stops working on the next request.
 - A new sign-in on either instance answers 403 `BANNED_USER`.
 - The admin screen for banning is a follow-up (HOS-2954).
 
