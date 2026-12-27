@@ -142,8 +142,8 @@ interface UserAdminMutationEntry extends BaseAuditEntry {
 /**
  * Audit entry for generic HTTP mutation requests.
  *
- * Emitted by the audit middleware for any state-changing HTTP method
- * (POST, PUT, PATCH, DELETE) that is not covered by a more specific event type.
+ * Emitted by the integrations for a state-changing request that no more specific event
+ * type covers. A change made from the panel is an `admin.mutation` instead.
  */
 interface RouteMutationEntry extends BaseAuditEntry {
     readonly auditEvent: typeof AuditEventType.ROUTE_MUTATION;

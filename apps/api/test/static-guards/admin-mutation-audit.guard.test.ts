@@ -24,6 +24,8 @@
  * @module test/static-guards/admin-mutation-audit
  */
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { Hono } from 'hono';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../src/app';
@@ -153,6 +155,21 @@ describe('HOS-3786 static guard: every admin change is recorded', () => {
             frozenExemptions: EXEMPT
         });
         expect(violations, violations.join('\n')).toEqual([]);
+    });
+});
+
+describe('HOS-3803 static guard: nobody brings back the audit that stored the body', () => {
+    it('no source file names auditMiddleware', () => {
+        const src = resolve(import.meta.dirname, '../../src');
+        const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((file) =>
+            file.endsWith('.ts')
+        );
+        expect(files.length).toBeGreaterThan(MIN_CHANGES_CHECKED);
+        expect(
+            files.filter((file) =>
+                /\bauditMiddleware\b/.test(readFileSync(join(src, file), 'utf8'))
+            )
+        ).toEqual([]);
     });
 });
 
