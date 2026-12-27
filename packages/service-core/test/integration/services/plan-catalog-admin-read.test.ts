@@ -64,6 +64,7 @@ describe('TEST:1704:3 admin plan catalog reader', () => {
                 .insert(plans)
                 .values({
                     vertical: 'accommodation',
+                    family: 'SINGLE',
                     slug: `hos1704-empty-${suffix}`,
                     name: 'No current version',
                     pricingOrder: 901
@@ -185,7 +186,7 @@ describe('TEST:1704:3 admin plan catalog reader', () => {
                     description: null,
                     pricingOrder: 901,
                     role: null,
-                    family: null,
+                    family: 'SINGLE',
                     currentVersion: null
                 }
             ]);

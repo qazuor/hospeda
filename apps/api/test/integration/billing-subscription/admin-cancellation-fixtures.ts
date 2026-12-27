@@ -150,6 +150,7 @@ export async function seedAdminChargebackActive(input: {
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `admin-chargeback-${crypto.randomUUID()}`,
             name: 'Admin chargeback fixture'
         })

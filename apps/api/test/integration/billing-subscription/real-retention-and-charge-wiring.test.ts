@@ -83,6 +83,7 @@ async function seedSubscription(input: {
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `b43-retention-${crypto.randomUUID()}`,
             name: 'B4.3 retention and charge'
         })

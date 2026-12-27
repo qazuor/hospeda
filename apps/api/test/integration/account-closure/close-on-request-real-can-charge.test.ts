@@ -77,6 +77,7 @@ async function subscription(input: {
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `b43-close-${crypto.randomUUID()}`,
             name: 'B4.3 action 24'
         })

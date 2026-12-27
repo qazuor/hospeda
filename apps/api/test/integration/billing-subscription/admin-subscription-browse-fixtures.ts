@@ -73,6 +73,7 @@ export async function seedBrowseSubscription(label: string): Promise<SeededBrows
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `browse-${crypto.randomUUID()}`,
             name: BROWSE_PLAN_NAME
         })

@@ -43,6 +43,7 @@ async function fixture() {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `hos1741-owner-${crypto.randomUUID()}`,
             name: 'Owner'
         })

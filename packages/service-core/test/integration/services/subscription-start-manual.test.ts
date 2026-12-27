@@ -44,6 +44,7 @@ async function seedChoice(vertical: 'partner' | 'accommodation' = 'partner') {
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             slug: `manual-start-${crypto.randomUUID()}`,
             name: 'Manual signup plan'
         })

@@ -58,6 +58,7 @@ async function addGrant(input: {
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `offers-${crypto.randomUUID()}`,
             name: 'Offers floor'
         })

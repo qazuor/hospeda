@@ -36,7 +36,12 @@ async function insertCurrentPlan(args: {
     return getDb().transaction(async (tx) => {
         const [plan] = await tx
             .insert(plans)
-            .values({ vertical: 'accommodation', slug: args.slug, name: `Plan ${args.slug}` })
+            .values({
+                vertical: 'accommodation',
+                family: 'SINGLE',
+                slug: args.slug,
+                name: `Plan ${args.slug}`
+            })
             .returning({ id: plans.id });
         if (!plan) throw new Error('Missing plan');
         const [version] = await tx

@@ -77,7 +77,9 @@ export async function insertPlan(args: {
             vertical: args.vertical,
             slug: args.slug,
             name: `Plan ${args.slug}`,
-            role: args.role ?? null
+            role: args.role ?? null,
+            // ck_plan_family (0343): an ordinary accommodation plan needs a family.
+            family: args.vertical === 'accommodation' && args.role == null ? 'SINGLE' : null
         })
         .returning({ id: plans.id });
     if (!row) throw new Error('no plan');
@@ -235,6 +237,32 @@ function readMigrationStatements(args: { file: string }): string[] {
 /** Comment lines a migration statement may start with (the file header). */
 const LEADING_COMMENTS = /^(?:--[^\n]*\n)*/;
 
+/** The `plan` columns 0144 inserts, without `family` (which 0144 predates). */
+const PLAN_INSERT_COLUMNS = '"id", "vertical", "slug", "name", "pricing_order", "role"';
+
+/**
+ * Rewrites the 0144 `plan` INSERT so it carries the family the CHECK (0343)
+ * requires: `SINGLE` on the three ordinary accommodation plans, `NULL` on every
+ * other plan. It cannot be fixed with an UPDATE afterwards — the immutability
+ * trigger of extras 080 rejects it — so the value travels inside the INSERT.
+ * @param statement - The 0144 `INSERT INTO "plan" ... VALUES ...;` statement.
+ * @returns The same rows replayed through a `SELECT` that computes `family`.
+ */
+function restorePlanFamily(statement: string): string {
+    const body = statement.replace(LEADING_COMMENTS, '');
+    const prefix = `INSERT INTO "plan" (${PLAN_INSERT_COLUMNS}) VALUES`;
+    if (!body.startsWith(prefix)) {
+        throw new Error(`restore: unexpected plan INSERT shape: ${body.slice(0, 60)}`);
+    }
+    const tuples = body.slice(prefix.length).replace(/;\s*$/, '');
+    return (
+        `INSERT INTO "plan" (${PLAN_INSERT_COLUMNS}, "family") ` +
+        `SELECT "id"::uuid, "vertical", "slug", "name", "pricing_order", "role", ` +
+        `CASE WHEN "vertical" = 'accommodation' AND "role" IS NULL THEN 'SINGLE' ELSE NULL END ` +
+        `FROM (VALUES${tuples}) AS t(${PLAN_INSERT_COLUMNS})`
+    );
+}
+
 /**
  * Restores the production catalog after these suites truncate it for isolated
  * fixtures, so later integration suites see the catalog seeded by migration 0144
@@ -245,7 +273,11 @@ const LEADING_COMMENTS = /^(?:--[^\n]*\n)*/;
  */
 export async function restoreProductionPlanCatalog(): Promise<void> {
     const statements = [
-        ...readMigrationStatements({ file: '0144_production_plan_catalog.sql' }),
+        ...readMigrationStatements({ file: '0144_production_plan_catalog.sql' }).map((statement) =>
+            statement.replace(LEADING_COMMENTS, '').startsWith('INSERT INTO "plan"')
+                ? restorePlanFamily(statement)
+                : statement
+        ),
         ...readMigrationStatements({ file: '0176_production_catalog_prices_addons.sql' }).filter(
             (statement) =>
                 statement.replace(LEADING_COMMENTS, '').startsWith('INSERT INTO "billing_option"')

@@ -58,6 +58,7 @@ async function seedVersion(
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             role: null,
             slug: randomUUID(),
             name: 'Authorization fixture'

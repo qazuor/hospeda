@@ -62,6 +62,7 @@ async function seedSubscription(ownerId: string): Promise<string> {
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `b53-route-${crypto.randomUUID()}`,
             name: 'B5.3 route'
         })

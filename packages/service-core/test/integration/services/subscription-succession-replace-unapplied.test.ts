@@ -472,8 +472,13 @@ describe('HOS-2218: replace unapplied successor', () => {
         const choice = await seedSuccessionChoice();
         const alternativePlanId = (
             await getServiceTestPool().query<{ id: string }>(
-                'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-                ['accommodation', `succession-alt-${crypto.randomUUID()}`, 'Alternative plan']
+                'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+                [
+                    'accommodation',
+                    `succession-alt-${crypto.randomUUID()}`,
+                    'Alternative plan',
+                    'SINGLE'
+                ]
             )
         ).rows[0]?.id;
         if (!alternativePlanId) throw new Error('Alternative plan missing');

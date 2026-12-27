@@ -102,11 +102,14 @@ beforeAll(async () => {
     const user = await db.query<{ id: string }>(
         "INSERT INTO users (slug, email) VALUES ('b3-over-data', 'b3-over-data@example.test') RETURNING id"
     );
+    // HOS-55 (HOS-4008): the fixture is a venue plan so `ck_plan_family` (0343) accepts its
+    // NULL family. An accommodation sellable plan would now need a family, which the fixture
+    // cannot carry (it is inserted before 0337 adds the column).
     const plan = await db.query<{ id: string }>(
-        "INSERT INTO plan (vertical, slug, name) VALUES ('accommodation', 'b3-over-data', 'B3 fixture') RETURNING id"
+        "INSERT INTO plan (vertical, slug, name) VALUES ('venue', 'b3-over-data', 'B3 fixture') RETURNING id"
     );
     const version = await db.query<{ id: string }>(
-        "INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause) VALUES ($1, 'accommodation', 100, true, true, 0, true) RETURNING id",
+        "INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause) VALUES ($1, 'venue', 100, true, true, 0, true) RETURNING id",
         [plan.rows[0]?.id]
     );
     await db.query(

@@ -35,8 +35,8 @@ async function seedPlan(name: string) {
     const pool = getServiceTestPool();
     const planId = (
         await pool.query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `hos2665-${crypto.randomUUID()}`, name]
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `hos2665-${crypto.randomUUID()}`, name, 'SINGLE']
         )
     ).rows[0]?.id;
     if (!planId) throw new Error('No plan');

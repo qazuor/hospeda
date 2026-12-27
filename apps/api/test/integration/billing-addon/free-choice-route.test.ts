@@ -48,6 +48,7 @@ async function grant(
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `free-${crypto.randomUUID()}`,
             name: 'Free floor'
         })

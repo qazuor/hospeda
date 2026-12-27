@@ -100,6 +100,7 @@ export async function seedCancelActive(input: {
             .insert(plans)
             .values({
                 vertical: 'accommodation',
+                family: 'SINGLE',
                 slug: `s11-${crypto.randomUUID()}`,
                 name: 'S11 test'
             })

@@ -85,7 +85,12 @@ async function seedPlan(args: {
     const vertical = args.vertical ?? VERTICAL;
     const [plan] = await args.tx
         .insert(plans)
-        .values({ vertical, slug: `p-${randomUUID()}`, name: 'Plan' })
+        .values({
+            vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: `p-${randomUUID()}`,
+            name: 'Plan'
+        })
         .returning({ id: plans.id });
     return (plan as { id: string }).id;
 }

@@ -42,6 +42,7 @@ async function anchor(tx: DrizzleClient, rank = 1) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `recon-${crypto.randomUUID()}`,
             name: 'Reconciliation fixture'
         })

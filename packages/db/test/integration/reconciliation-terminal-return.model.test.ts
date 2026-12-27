@@ -21,6 +21,7 @@ async function anchor(tx: DrizzleClient) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `terminal-${crypto.randomUUID()}`,
             name: 'Terminal return test'
         })

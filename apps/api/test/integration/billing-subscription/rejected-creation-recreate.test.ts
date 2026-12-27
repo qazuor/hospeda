@@ -57,6 +57,7 @@ describe('TEST:1732:19 rejected creation retry route', () => {
             .insert(plans)
             .values({
                 vertical: 'accommodation',
+                family: 'SINGLE',
                 slug: `retry-${crypto.randomUUID()}`,
                 name: 'Basic'
             })

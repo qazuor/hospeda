@@ -73,6 +73,7 @@ async function startPending(
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             slug: `b3-signup-${crypto.randomUUID()}`,
             name: 'Plan real'
         })

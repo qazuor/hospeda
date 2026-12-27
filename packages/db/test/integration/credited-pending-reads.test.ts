@@ -27,6 +27,7 @@ describe('TEST:1740:1 credited pending selector', () => {
                 .insert(plans)
                 .values({
                     vertical: 'accommodation',
+                    family: 'SINGLE',
                     slug: `credited-${crypto.randomUUID()}`,
                     name: 'Plan'
                 })

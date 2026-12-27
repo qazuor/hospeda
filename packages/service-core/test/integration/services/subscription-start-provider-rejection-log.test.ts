@@ -67,6 +67,7 @@ async function attempt(error: PaymentProviderError, payerEmail?: string) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `provider-rejection-${crypto.randomUUID()}`,
             name: 'Basic'
         })

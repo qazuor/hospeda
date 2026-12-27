@@ -94,6 +94,7 @@ async function seedVersions(
                 .insert(plans)
                 .values({
                     vertical,
+                    family: vertical === 'accommodation' ? 'SINGLE' : null,
                     slug: `cache-${randomUUID()}`,
                     name: 'Cache integration'
                 })

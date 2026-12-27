@@ -45,6 +45,7 @@ export async function seedCyclePriceVersion(graceDays = 10) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `cycle-${crypto.randomUUID()}`,
             name: 'Básico'
         })

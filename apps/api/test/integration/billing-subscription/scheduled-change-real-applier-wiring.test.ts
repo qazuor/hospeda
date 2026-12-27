@@ -63,6 +63,7 @@ async function queueChange(tx: DrizzleClient, subscriptionId: string, downgrade 
             .insert(plans)
             .values({
                 vertical: source.vertical,
+                family: source.vertical === 'accommodation' ? 'SINGLE' : null,
                 slug: `downgrade-${crypto.randomUUID()}`,
                 name: 'Downgrade plan'
             })

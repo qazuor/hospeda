@@ -26,6 +26,7 @@ async function fixture() {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `b3-signup-window-${crypto.randomUUID()}`,
             name: 'Básico'
         })

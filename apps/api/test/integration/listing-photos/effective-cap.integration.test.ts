@@ -77,7 +77,12 @@ async function seedPlanVersion(args: {
 }): Promise<string> {
     const [plan] = await args.tx
         .insert(plans)
-        .values({ vertical: args.vertical, slug: `hos2495-${randomUUID()}`, name: 'Photo plan' })
+        .values({
+            vertical: args.vertical,
+            family: args.vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: `hos2495-${randomUUID()}`,
+            name: 'Photo plan'
+        })
         .returning({ id: plans.id });
     const [version] = await args.tx
         .insert(planVersions)

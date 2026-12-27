@@ -32,7 +32,12 @@ export async function seedGrantPlan(
 ): Promise<{ readonly planId: string; readonly floorPlanVersionId: string }> {
     const [plan] = await tx
         .insert(plans)
-        .values({ vertical, slug: `grant-${crypto.randomUUID()}`, name: 'Grant plan' })
+        .values({
+            vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: `grant-${crypto.randomUUID()}`,
+            name: 'Grant plan'
+        })
         .returning({ id: plans.id });
     if (!plan) throw new Error('grant fixture plan missing');
     const [version] = await tx

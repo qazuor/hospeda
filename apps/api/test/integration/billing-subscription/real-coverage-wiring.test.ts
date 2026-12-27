@@ -75,6 +75,7 @@ async function seedActiveSubscription(args: { readonly userId: string; readonly 
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `b4-real-coverage-${crypto.randomUUID()}`,
             name: 'B4 real coverage'
         })

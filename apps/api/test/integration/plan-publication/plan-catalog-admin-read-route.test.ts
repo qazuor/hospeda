@@ -93,7 +93,7 @@ describe('TEST:1704:4 admin plan catalog read route', () => {
                 description: null,
                 pricingOrder: 0,
                 role: null,
-                family: null,
+                family: 'SINGLE',
                 currentVersion: {
                     versionId: currentVersionId,
                     rank: 18,
@@ -114,7 +114,7 @@ describe('TEST:1704:4 admin plan catalog read route', () => {
                 description: null,
                 pricingOrder: 0,
                 role: null,
-                family: null,
+                family: 'SINGLE',
                 currentVersion: null
             }
         ]);
