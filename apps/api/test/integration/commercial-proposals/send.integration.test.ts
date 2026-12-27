@@ -264,6 +264,22 @@ describe('commercial proposal send', () => {
         expect(provider.bodies).toHaveLength(1);
     });
 
+    it('replays the stored result once the version can no longer be sent', async () => {
+        const id = await createIssued();
+        const body = email();
+        await sendEmail(id, body);
+        const opened = await request('POST', `/${id}/versions`);
+        await issue(id, (await opened.json()).data.updatedAt);
+
+        const repeated = await sendEmail(id, body);
+
+        expect(repeated.status).toBe(200);
+        expect((await repeated.json()).data).toEqual({ status: 'sent', error: null });
+        // A new send of that same version is refused: only the repeat goes through.
+        expect((await sendEmail(id, email())).status).toBe(409);
+        expect(provider.bodies).toHaveLength(1);
+    });
+
     it('moves the send with the Brevo webhook: delivered, opened, bounced (AC-3.7)', async () => {
         const id = await createIssued();
         const body = email();
