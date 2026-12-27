@@ -164,6 +164,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5574
+    {
+        id: '2026-12-27-ai-search-shows-similar-results',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'La búsqueda con IA te muestra resultados parecidos si no hay exactos',
+            en: 'AI search shows similar results when there is no exact match',
+            pt: 'A busca com IA mostra resultados parecidos quando não há um exato'
+        },
+        body: {
+            es: 'Si buscás una salida como «kayak al atardecer en el río», la IA ya no la confunde con un alquiler. Y cuando no encuentra exactamente lo que pediste en experiencias, te muestra resultados parecidos y te avisa.',
+            en: 'If you search for an outing such as «kayak al atardecer en el río» (sunset kayaking on the river), the AI no longer mistakes it for a rental. And when it cannot find exactly what you asked for in experiences, it shows similar results and tells you so.',
+            pt: 'Se você busca um passeio como «kayak al atardecer en el río» (caiaque ao pôr do sol no rio), a IA não o confunde mais com um aluguel. E quando não encontra exatamente o que você pediu em experiências, mostra resultados parecidos e avisa.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5562
     {
         id: '2026-12-27-promotion-end-date-shows-last-valid-day',
