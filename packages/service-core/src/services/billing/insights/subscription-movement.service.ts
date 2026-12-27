@@ -20,6 +20,7 @@ import {
     type SubscriptionStatusChangedData,
     SubscriptionStatusChangedDataSchema
 } from '@repo/schemas';
+import { alias } from 'drizzle-orm/pg-core';
 import type { Actor } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
 import { assertAdminSubscriptionReadPermitted } from '../subscription/admin-subscription-read-authorization.js';
@@ -70,11 +71,13 @@ type MovementEvent =
 
 interface MovedSubscription {
     readonly class: string;
-    /** It took over from another one: its start is a plan change, not a signup. */
+    /** False for a signup nobody finished, declined on its first charge included. */
+    readonly started: boolean;
+    /** It took over from a started one: its start is a plan change, not a signup. */
     readonly succeeds: boolean;
     /**
-     * Its end is no loss: another one took over, or it never replaced the one it was going to and
-     * the customer keeps that one.
+     * Its end is no loss: a started one took over, or it never replaced the one it was going to
+     * and the customer keeps that one.
      */
     readonly endsInSuccession: boolean;
 }
@@ -99,15 +102,19 @@ const CANCELLED_FROM = {
     CANCELLED: null
 } as const satisfies Record<SubscriptionStatusChangedData['from'], keyof StatusMovement | null>;
 
+/** As the subscriber population tells an unfinished signup. */
+const isStarted = (status: string): boolean =>
+    !['PENDING_AUTHORIZATION', 'ABANDONED', 'CHARGE_DECLINED'].includes(status);
+
 const isCharging = (status: string): boolean => status === 'ACTIVE' || status === 'GRACE_PERIOD';
 
 /** What a status change counts as; null when it is no movement. */
 function movementOf(
     { from, to }: SubscriptionStatusChangedData,
-    { succeeds, endsInSuccession }: MovedSubscription
+    { started, succeeds, endsInSuccession }: MovedSubscription
 ): keyof StatusMovement | null {
     if (isCharging(to)) {
-        if (from === 'PENDING_AUTHORIZATION') return succeeds ? null : 'signups';
+        if (from === 'PENDING_AUTHORIZATION') return started && !succeeds ? 'signups' : null;
         return from === 'SUSPENDED' || from === 'PAUSED' || from === 'CANCEL_SCHEDULED'
             ? 'reactivations'
             : null;
@@ -165,30 +172,39 @@ async function readMoved(input: {
     const { db } = input;
     const ids = [...input.ids];
     if (ids.length === 0) return new Map();
+    const successor = alias(subscriptions, 'successor');
     const rows = await db
         .select({
             id: subscriptions.id,
             class: subscriptions.class,
+            status: subscriptions.status,
             succeedsId: subscriptions.succeedsId,
-            succeededById: subscriptions.succeededById
+            succeededById: subscriptions.succeededById,
+            successorStatus: successor.status
         })
         .from(subscriptions)
         .innerJoin(users, eq(users.id, subscriptions.userId))
+        .leftJoin(successor, eq(successor.id, subscriptions.succeededById))
         .where(
             and(
                 eq(users.isInternalAccount, false),
                 or(inArray(subscriptions.id, ids), inArray(subscriptions.succeededById, ids))
             )
         );
-    const successors = new Set(rows.map((row) => row.succeededById));
+    const successors = new Set(
+        rows.filter((row) => isStarted(row.status)).map((row) => row.succeededById)
+    );
     return new Map(
         rows.map((row) => [
             row.id,
             {
                 class: row.class,
+                started: isStarted(row.status),
                 succeeds: row.succeedsId !== null || successors.has(row.id),
                 // Closing a succession clears `succeeds_id`: whoever keeps it never took over.
-                endsInSuccession: row.succeededById !== null || row.succeedsId !== null
+                endsInSuccession:
+                    row.succeedsId !== null ||
+                    (row.successorStatus !== null && isStarted(row.successorStatus))
             }
         ])
     );
@@ -214,7 +230,10 @@ function countMovement(input: {
         const subscription = input.moved.get(subscriptionIdOf(event));
         if (!subscription) continue;
         if (event.kind === 'PLAN') {
-            planChanges[PLAN_CHANGE[event.data.direction]] += 1;
+            // A succession links the new one while it is still pending: no change until it starts.
+            const inPlace = event.data.fromSubscriptionId === event.data.toSubscriptionId;
+            if (subscription.started && (inPlace || subscription.succeeds))
+                planChanges[PLAN_CHANGE[event.data.direction]] += 1;
             continue;
         }
         const movement = movementOf(event.data, subscription);
@@ -229,7 +248,8 @@ function countMovement(input: {
  * do not cover whole answers `counts: null` and why.
  *
  * A plan change made by succession closes one subscription and starts another. The rows as they
- * are now tell so, whatever month it closes in: it counts once, as a change.
+ * are now tell so, whatever month it closes in: it counts once, as a change. Until the new one
+ * starts, or if it never does, the old one counts as the loss it is.
  *
  * @param input.actor - Whoever reads; needs `BILLING_SUBSCRIPTION_INSPECT`.
  * @param input.month - `YYYY-MM` in Argentina; the current month without one.
