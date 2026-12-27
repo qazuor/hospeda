@@ -2642,5 +2642,39 @@
             "revokeConfirm": "Revoke",
             "revokeError": "The link could not be revoked."
         }
+    },
+    "experienceDepartures": {
+        "title": "Departures",
+        "empty": "This experience has no departures.",
+        "loadError": "The departures could not be loaded.",
+        "statusScheduled": "Scheduled",
+        "statusFull": "Full",
+        "statusCancelled": "Cancelled",
+        "capacity": "Seats",
+        "confirmed": "Confirmed",
+        "pending": "Pending",
+        "guide": "Guide",
+        "reservations": "Reservations",
+        "cancel": "Cancel departure",
+        "reasonLabel": "Cancellation reason",
+        "reasonHelp": "It is sent to the travellers and the provider.",
+        "cancelError": "The departure could not be cancelled.",
+        "confirmCancel": "Confirm cancellation",
+        "keep": "Back",
+        "reservationsError": "The reservations could not be loaded.",
+        "noReservations": "This departure has no reservations.",
+        "name": "Name",
+        "seats": "Seats",
+        "status": "Status",
+        "previous": "Previous",
+        "next": "Next",
+        "reservationStatus": {
+            "REQUESTED": "Pending",
+            "CONFIRMED": "Confirmed",
+            "REJECTED": "Rejected",
+            "EXPIRED": "Expired",
+            "CANCELLED_BY_GUEST": "Cancelled by the traveller",
+            "CANCELLED_BY_OWNER": "Cancelled by the provider"
+        }
     }
 }

@@ -2642,5 +2642,39 @@
             "revokeConfirm": "Revogar",
             "revokeError": "Não foi possível revogar o link."
         }
+    },
+    "experienceDepartures": {
+        "title": "Saídas",
+        "empty": "Esta experiência não tem saídas.",
+        "loadError": "Não foi possível carregar as saídas.",
+        "statusScheduled": "Programada",
+        "statusFull": "Completa",
+        "statusCancelled": "Cancelada",
+        "capacity": "Vagas",
+        "confirmed": "Confirmados",
+        "pending": "Pendentes",
+        "guide": "Guia",
+        "reservations": "Reservas",
+        "cancel": "Cancelar saída",
+        "reasonLabel": "Motivo do cancelamento",
+        "reasonHelp": "É enviado aos viajantes e ao prestador.",
+        "cancelError": "Não foi possível cancelar a saída.",
+        "confirmCancel": "Confirmar cancelamento",
+        "keep": "Voltar",
+        "reservationsError": "Não foi possível carregar as reservas.",
+        "noReservations": "Esta saída não tem reservas.",
+        "name": "Nome",
+        "seats": "Lugares",
+        "status": "Status",
+        "previous": "Anterior",
+        "next": "Próxima",
+        "reservationStatus": {
+            "REQUESTED": "Pendente",
+            "CONFIRMED": "Confirmada",
+            "REJECTED": "Recusada",
+            "EXPIRED": "Vencida",
+            "CANCELLED_BY_GUEST": "Cancelada pelo viajante",
+            "CANCELLED_BY_OWNER": "Cancelada pelo prestador"
+        }
     }
 }

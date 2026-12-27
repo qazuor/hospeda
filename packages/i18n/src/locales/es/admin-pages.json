@@ -2681,5 +2681,39 @@
             "events": "Ver los eventos de este destino",
             "attractions": "Ver el catálogo de atracciones"
         }
+    },
+    "experienceDepartures": {
+        "title": "Salidas",
+        "empty": "Esta experiencia no tiene salidas.",
+        "loadError": "No se pudieron cargar las salidas.",
+        "statusScheduled": "Programada",
+        "statusFull": "Completa",
+        "statusCancelled": "Cancelada",
+        "capacity": "Cupo",
+        "confirmed": "Confirmados",
+        "pending": "Pendientes",
+        "guide": "Guía",
+        "reservations": "Reservas",
+        "cancel": "Cancelar salida",
+        "reasonLabel": "Motivo de la cancelación",
+        "reasonHelp": "Se envía a los viajeros y al prestador.",
+        "cancelError": "No se pudo cancelar la salida.",
+        "confirmCancel": "Confirmar cancelación",
+        "keep": "Volver",
+        "reservationsError": "No se pudieron cargar las reservas.",
+        "noReservations": "Esta salida no tiene reservas.",
+        "name": "Nombre",
+        "seats": "Lugares",
+        "status": "Estado",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "reservationStatus": {
+            "REQUESTED": "Pendiente",
+            "CONFIRMED": "Confirmada",
+            "REJECTED": "Rechazada",
+            "EXPIRED": "Vencida",
+            "CANCELLED_BY_GUEST": "Cancelada por el viajero",
+            "CANCELLED_BY_OWNER": "Cancelada por el prestador"
+        }
     }
 }
