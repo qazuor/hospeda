@@ -143,8 +143,7 @@ describe('coverage recalculation by family (HOS-55)', () => {
     it('the surplus and the restoration only touch common listings', async () => {
         const archivedComplex = '00000000-0000-4000-8000-000000000014';
         const harness = makeHarness({
-            // Room to spare, so only the family keeps the complex and the hotel out.
-            limit: 5,
+            limit: 2,
             listings: [
                 record(COMPLEX, S.PUBLISHED, 'COMPLEX'),
                 record(HOTEL, S.UNPUBLISHED_BY_BILLING, 'HOTEL'),
@@ -160,6 +159,23 @@ describe('coverage recalculation by family (HOS-55)', () => {
         expect([...result.restored].sort()).toEqual([listingId, COMMON].sort());
         expect(result.restoredFromArchived).toEqual([]);
         expect(result.lowered).toEqual([]);
+    });
+
+    it('with room to spare, complexes and hotels still do not come back by the common cap', async () => {
+        const harness = makeHarness({
+            limit: 5,
+            listings: [
+                record(HOTEL, S.UNPUBLISHED_BY_BILLING, 'HOTEL'),
+                record(COMPLEX, S.ARCHIVED, 'COMPLEX'),
+                record(COMMON, S.UNPUBLISHED_BY_BILLING)
+            ],
+            archiveOrigins: new Map([[COMPLEX, S.PUBLISHED]])
+        });
+
+        const result = await recalculate(harness);
+
+        expect(result.restored).toEqual([COMMON]);
+        expect(result.restoredFromArchived).toEqual([]);
     });
 
     it('losing coverage lowers every family', async () => {
