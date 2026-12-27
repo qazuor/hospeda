@@ -101,20 +101,34 @@ const normalizePlaceName = (name: string): string =>
         .trim()
         .toLowerCase();
 
+/** Words OSM puts before a town's short name, as in "Puerto Ibicuy". */
+const LOCALITY_PREFIXES = ['puerto', 'pueblo', 'villa', 'colonia'] as const;
+
 /**
- * Whether a result lies in `locality`. OSM also names a town's outskirts
- * "Límite de Ejido de Municipio de <town>". A result naming no town at all is
- * accepted: the bounding box is then the only filter.
+ * Whether a result lies in `locality`: its town is the name itself, the name
+ * behind one of {@link LOCALITY_PREFIXES}, or the town's outskirts, which OSM
+ * names "Límite de Ejido de Municipio de <town>". Any other name that merely
+ * contains it is another town.
+ *
+ * A result naming no town at all passes only in a bounded search, where the
+ * box is then the filter.
  */
-function isInLocality(address: RawNominatimAddress | undefined, locality: string): boolean {
+function isInLocality({
+    address,
+    locality,
+    isBounded
+}: {
+    readonly address: RawNominatimAddress | undefined;
+    readonly locality: string;
+    readonly isBounded: boolean;
+}): boolean {
     const wanted = normalizePlaceName(locality);
+    const accepted = new Set([wanted, ...LOCALITY_PREFIXES.map((prefix) => `${prefix} ${wanted}`)]);
     const names = [address?.city, address?.town, address?.village, address?.municipality]
         .filter((name): name is string => Boolean(name))
         .map(normalizePlaceName);
-    return (
-        names.length === 0 ||
-        names.some((name) => name === wanted || name.endsWith(`municipio de ${wanted}`))
-    );
+    if (names.length === 0) return isBounded;
+    return names.some((name) => accepted.has(name) || name.endsWith(`municipio de ${wanted}`));
 }
 
 /**
@@ -177,7 +191,9 @@ export async function geocodeForward(
     const places = data as RawNominatimPlace[];
     const { locality, number } = params;
     const candidates = locality
-        ? places.filter((place) => isInLocality(place.address, locality))
+        ? places.filter((place) =>
+              isInLocality({ address: place.address, locality, isBounded: Boolean(params.near) })
+          )
         : places;
     const first =
         (locality && number

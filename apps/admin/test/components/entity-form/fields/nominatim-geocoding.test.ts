@@ -82,6 +82,41 @@ describe('geocodeForward — inside the destination city (HOS-4515)', () => {
         expect(result).not.toBeNull();
     });
 
+    it.each([
+        ['Ibicuy', 'Puerto Ibicuy'],
+        ['Libertad', 'Pueblo Libertad'],
+        ['Elisa', 'Villa Elisa'],
+        ['Avellaneda', 'Colonia Avellaneda']
+    ])('accepts %s answered as «%s»', async (locality, village) => {
+        stubSearch([{ ...FEDERACION, address: { village } }]);
+
+        const result = await geocodeForward({ ...PARAMS, locality });
+
+        expect(result).not.toBeNull();
+    });
+
+    it.each([
+        'San José de Federación',
+        'Puerto Federación Norte',
+        'Federacioncita'
+    ])('rejects the other town «%s» that contains the name', async (village) => {
+        stubSearch([{ ...FEDERACION, address: { village } }]);
+
+        expect(await geocodeForward(PARAMS)).toBeNull();
+    });
+
+    it('accepts a result naming no town inside the bounded area', async () => {
+        stubSearch([{ ...FEDERACION, address: { road: 'Avenida San Martín' } }]);
+
+        expect(await geocodeForward(PARAMS)).not.toBeNull();
+    });
+
+    it('rejects a result naming no town when the search is not bounded', async () => {
+        stubSearch([{ ...FEDERACION, address: { road: 'Avenida San Martín' } }]);
+
+        expect(await geocodeForward({ ...PARAMS, near: undefined })).toBeNull();
+    });
+
     it('prefers the requested house number among results in the city', async () => {
         stubSearch([
             FEDERACION,
