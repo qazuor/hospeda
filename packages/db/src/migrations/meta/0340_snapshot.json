@@ -1,6 +1,6 @@
 {
-  "id": "f3c5ce49-f979-456f-834b-3153ad7e4076",
-  "prevId": "71278cc4-5ad6-4d3d-85b0-44d256949cbb",
+  "id": "361910d3-9f9f-4a61-b4d3-4f60f3fa680d",
+  "prevId": "25c8488f-a366-45b0-a0ad-1169caee0e92",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -15251,6 +15251,12 @@
         "meeting_point": {
           "name": "meeting_point",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location": {
+          "name": "location",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

@@ -777,6 +777,45 @@
             "invalidType": "Invalid file type.",
             "fallbackAriaLabel": "User initials"
         },
+        "listingAddress": {
+            "street": {
+                "label": "Street",
+                "description": "Street name",
+                "placeholder": "e.g. Av. Costanera"
+            },
+            "number": {
+                "label": "Number",
+                "description": "Street number. Leave it empty if there is none",
+                "placeholder": "1234"
+            },
+            "floor": {
+                "label": "Floor",
+                "description": "Building floor (optional)",
+                "placeholder": "3"
+            },
+            "apartment": {
+                "label": "Unit or shop",
+                "description": "Unit (optional)",
+                "placeholder": "e.g. B"
+            }
+        },
+        "listingCoordinates": {
+            "label": "Coordinates",
+            "description": "Point on the map. Drag the marker or click to place it. You can also type latitude and longitude by hand."
+        },
+        "venueLocation": {
+            "title": "Location",
+            "description": "Address of the business. It is shown on the public listing."
+        },
+        "experienceMeetingPoint": {
+            "title": "Meeting point",
+            "description": "Where the experience starts. The address is optional and is shown on the public listing.",
+            "meetingPoint": {
+                "label": "Meeting point",
+                "description": "Address or landmark where the experience starts. It can be a landmark rather than a street.",
+                "placeholder": "E.g. Pier 3 at the port, next to the blue booth"
+            }
+        },
         "coordinates": {
             "latLabel": "Latitude",
             "lngLabel": "Longitude",
@@ -793,6 +832,8 @@
             "geocodingReverseFilled": "Address found: {address}",
             "geocodingReverseKept": "The address matches what you already entered ({address}).",
             "geocodingReverseNotFound": "No address could be resolved for this point.",
+            "geocodingDestinationError": "We could not read the selected destination, so we did not search the map. Try again.",
+            "invalidNumber": "Enter a number, for example -32.4825. The pin stays where it was.",
             "geocodingNetworkError": "Could not reach the geocoding service. Try again.",
             "reverseDialogTitle": "Load address",
             "reverseDialogIntro": "We found: {address}",

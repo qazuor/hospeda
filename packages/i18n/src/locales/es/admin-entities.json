@@ -763,6 +763,45 @@
             "invalidType": "Tipo de archivo no válido.",
             "fallbackAriaLabel": "Iniciales del usuario"
         },
+        "listingAddress": {
+            "street": {
+                "label": "Calle",
+                "description": "Nombre de la calle",
+                "placeholder": "Av. Costanera"
+            },
+            "number": {
+                "label": "Número",
+                "description": "Altura. Dejalo vacío si es s/n",
+                "placeholder": "1234"
+            },
+            "floor": {
+                "label": "Piso",
+                "description": "Piso del edificio (opcional)",
+                "placeholder": "3"
+            },
+            "apartment": {
+                "label": "Departamento o local",
+                "description": "Unidad (opcional)",
+                "placeholder": "B"
+            }
+        },
+        "listingCoordinates": {
+            "label": "Coordenadas",
+            "description": "Punto en el mapa. Arrastrá el marcador o hacé click para ubicarlo. También podés ingresar latitud y longitud manualmente."
+        },
+        "venueLocation": {
+            "title": "Ubicación",
+            "description": "Dirección del local. Se muestra en la ficha pública."
+        },
+        "experienceMeetingPoint": {
+            "title": "Punto de encuentro",
+            "description": "Dónde arranca la experiencia. La dirección es opcional y se muestra en la ficha pública.",
+            "meetingPoint": {
+                "label": "Punto de encuentro",
+                "description": "Dirección o referencia del lugar donde arranca la experiencia. Puede ser un punto de referencia y no una calle.",
+                "placeholder": "Ej: Muelle 3 del puerto, frente a la caseta azul"
+            }
+        },
         "coordinates": {
             "latLabel": "Latitud",
             "lngLabel": "Longitud",
@@ -779,6 +818,8 @@
             "geocodingReverseFilled": "Dirección obtenida: {address}",
             "geocodingReverseKept": "La dirección coincide con la que ya cargaste ({address}).",
             "geocodingReverseNotFound": "No se pudo obtener una dirección para este punto.",
+            "geocodingDestinationError": "No pudimos leer el destino elegido, así que no buscamos en el mapa. Probá de nuevo.",
+            "invalidNumber": "Ingresá un número, por ejemplo -32,4825. El pin queda donde estaba.",
             "geocodingNetworkError": "No pudimos contactar al servicio de geocoding. Probá de nuevo.",
             "reverseDialogTitle": "Cargar dirección",
             "reverseDialogIntro": "Encontramos: {address}",

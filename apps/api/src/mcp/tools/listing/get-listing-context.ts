@@ -14,11 +14,13 @@
  *   and with selection state, stays in `get_listing_amenities`.
  */
 
+import { VerticalEnum } from '@repo/schemas';
 import { DestinationService } from '@repo/service-core';
 import { amenityLabel, featureLabel } from '../../../services/ai-context/listing-labels';
 import { createGuestActor } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import type { ListingCatalogRef } from './get-listing';
+import type { ListingToolVertical } from './listing-services';
 
 /** Most amenity (and, separately, feature) names `get_listing` returns. */
 export const GET_LISTING_MAX_CATALOG_NAMES = 30;
@@ -66,12 +68,23 @@ interface AddressSource {
  * accommodation or venue, the meeting point for an experience.
  *
  * @param args.row - The owned row
+ * @param args.vertical - The listing's vertical. An experience never reports its
+ * `location` (HOS-806): only its meeting point.
  * @returns One line, or `null` when the row has no address
  */
-export function formatListingAddress({ row }: { readonly row: AddressSource }): string | null {
+export function formatListingAddress({
+    row,
+    vertical
+}: {
+    readonly row: AddressSource;
+    readonly vertical: ListingToolVertical;
+}): string | null {
     const meetingPoint = row.meetingPoint?.trim();
     if (meetingPoint) {
         return meetingPoint;
+    }
+    if (vertical === VerticalEnum.EXPERIENCE) {
+        return null;
     }
     const { street, number, floor, apartment } = row.location ?? {};
     const streetLine = [street, number]
@@ -117,16 +130,18 @@ async function readDestinationName({
  * Builds the location and catalog summary of an owned listing.
  *
  * @param args.row - The owned row, already admitted by the get-own gate
+ * @param args.vertical - The listing's vertical
  * @param args.amenities - The listing's amenity refs
  * @param args.features - The listing's feature refs
  * @returns The context to merge into the `get_listing` result
  */
 export async function buildListingContext(args: {
     readonly row: AddressSource & { readonly destinationId?: string | null };
+    readonly vertical: ListingToolVertical;
     readonly amenities: readonly ListingCatalogRef[];
     readonly features: readonly ListingCatalogRef[];
 }): Promise<ListingContext> {
-    const { row, amenities, features } = args;
+    const { row, vertical, amenities, features } = args;
     const amenityNames = summarize({
         refs: amenities,
         labelOf: (slug) => amenityLabel({ slug, locale: NAMES_LOCALE }).label
@@ -139,7 +154,7 @@ export async function buildListingContext(args: {
         amenityNames.total > amenityNames.names.length ||
         featureNames.total > featureNames.names.length;
     return {
-        address: formatListingAddress({ row }),
+        address: formatListingAddress({ row, vertical }),
         destination: await readDestinationName({ destinationId: row.destinationId }),
         amenityNames,
         featureNames,

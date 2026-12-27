@@ -114,6 +114,30 @@ describe('createVenueConsolidatedConfig', () => {
         }
     });
 
+    it('geocodes with the city of the selected destination, on create too (HOS-806)', () => {
+        const config = createVenueConsolidatedConfig(t);
+        const map = config.sections
+            .find((s) => s.id === 'venue-location')
+            ?.fields.find((field) => field.id === 'location.coordinates');
+
+        expect(map?.typeConfig).toMatchObject({
+            addressFields: { destinationId: 'destinationId' }
+        });
+    });
+
+    it('takes every location label from i18n (HOS-806)', () => {
+        const config = createVenueConsolidatedConfig(t);
+        const section = config.sections.find((s) => s.id === 'venue-location');
+
+        for (const text of [
+            section?.title,
+            section?.description,
+            ...(section?.fields ?? []).flatMap((field) => [field.label, field.description])
+        ]) {
+            expect(text).toMatch(/^admin-entities\.fields\./);
+        }
+    });
+
     it('should include metadata with entityName and entityNamePlural', () => {
         const config = createVenueConsolidatedConfig(t);
         expect(config.metadata?.entityName).toBeTruthy();

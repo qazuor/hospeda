@@ -259,6 +259,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                 schema: ExperienceAdminCreateInputSchema as unknown as Parseable,
                 tier: 'admin',
                 accepts: fields(`
+                    location
                     adminInfo averageRating contactInfo
                     description descriptionI18n destinationId durationMinutes faqs isPriceOnRequest
                     media meetingPoint meetingPointDirections meetingPointLat meetingPointLong name
@@ -273,6 +274,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                 schema: ExperienceUpdateInputSchema as unknown as Parseable,
                 tier: 'admin',
                 accepts: fields(`
+                    location
                     adminInfo contactInfo description
                     descriptionI18n destinationId durationMinutes faqs isPriceOnRequest meetingPoint
                     meetingPointDirections meetingPointLat meetingPointLong name nameI18n openingHours
@@ -292,6 +294,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                 // listing is created before the provider has any subscription
                 // at all. The schema omits it; the gated PATCH writes it.
                 accepts: fields(`
+                    location
                     contactInfo description descriptionI18n
                     destinationId durationMinutes faqs isPriceOnRequest meetingPoint
                     meetingPointLat meetingPointLong name nameI18n openingHours priceFrom priceUnit
@@ -307,6 +310,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                 // HOS-2658: the four listing *I18n columns left the owner PATCH;
                 // their en/pt values are written only by PUT /{id}/translations.
                 accepts: fields(`
+                    location
                     contactInfo description
                     destinationId durationMinutes isPriceOnRequest meetingPoint
                     meetingPointDirections meetingPointLat meetingPointLong name

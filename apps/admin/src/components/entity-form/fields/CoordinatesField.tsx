@@ -21,7 +21,9 @@ import {
 import { Input, Label } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
 import { cn } from '@/lib/utils';
+import { loadDestinationsByIds } from './entity-selects/utils/destination-api.utils';
 import { geocodeForward, geocodeReverse } from './nominatim-geocoding';
+import { parseCoordinateText, useCoordinatesValue } from './use-coordinates-value';
 
 /**
  * The Leaflet view lives in its own module and is loaded via
@@ -80,16 +82,6 @@ const DEFAULT_TILE_ATTRIBUTION =
     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const DEFAULT_ZOOM = 15;
 const DEFAULT_FALLBACK_ZOOM = 12;
-
-/**
- * Parses a `string` lat/long into a finite number, or `null` when the value
- * is missing or unparseable. Strings come from the form state directly.
- */
-function parseCoord(input: string | undefined): number | null {
-    if (input === undefined || input === '') return null;
-    const n = Number(input);
-    return Number.isFinite(n) ? n : null;
-}
 
 /** Formats a number coordinate as a six-decimal string for storage. */
 function formatCoord(n: number): string {
@@ -175,40 +167,54 @@ export function CoordinatesField({
     const latId = `${fieldId}-lat`;
     const lngId = `${fieldId}-long`;
 
-    const latNum = parseCoord(value?.lat);
-    const lngNum = parseCoord(value?.long);
+    const formContext = useEntityFormContext();
+    const { point, emit, invalid } = useCoordinatesValue({
+        mapping: typeConfig?.valueMapping,
+        value,
+        onChange,
+        values: formContext.values,
+        setFieldValue: formContext.setFieldValue
+    });
+
+    const latNum = parseCoordinateText(point?.lat ?? '') ?? null;
+    const lngNum = parseCoordinateText(point?.long ?? '') ?? null;
     const hasValidValue = latNum !== null && lngNum !== null;
 
     const handleLatChange = (raw: string) => {
-        onChange?.({ lat: raw, long: value?.long ?? '' });
+        emit({ lat: raw, long: point?.long ?? '' });
     };
     const handleLngChange = (raw: string) => {
-        onChange?.({ lat: value?.lat ?? '', long: raw });
+        emit({ lat: point?.lat ?? '', long: raw });
     };
     const handleMapMove = React.useCallback(
         (lat: number, lng: number) => {
             if (!isLatValid(lat) || !isLngValid(lng)) return;
-            onChange?.({ lat: formatCoord(lat), long: formatCoord(lng) });
+            emit({ lat: formatCoord(lat), long: formatCoord(lng) });
         },
-        [onChange]
+        [emit]
     );
     const handleClear = () => {
-        onChange?.(null);
+        emit(null);
     };
 
     // ------------------------------------------------------------------
     // Geocoding (Nominatim)
     // ------------------------------------------------------------------
-    const formContext = useEntityFormContext();
     const addressFields = typeConfig?.addressFields;
     const hasAddressWiring = Boolean(
-        addressFields?.street || addressFields?.number || addressFields?.cityContext
+        addressFields?.street ||
+            addressFields?.number ||
+            addressFields?.cityContext ||
+            addressFields?.destinationId
     );
 
     const streetValue = readNestedString(formContext.values, addressFields?.street);
     const numberValue = readNestedString(formContext.values, addressFields?.number);
     const cityValue = readNestedString(formContext.values, addressFields?.cityContext);
-    const geocodeReady = Boolean(streetValue || cityValue);
+    const destinationId = readNestedString(formContext.values, addressFields?.destinationId);
+    // With a destination the search needs a street: the city alone would only
+    // pin the middle of town.
+    const geocodeReady = Boolean(streetValue || (!destinationId && cityValue));
     const geocodeTooltip = [
         streetValue ? (numberValue ? `${streetValue} ${numberValue}` : streetValue) : undefined,
         cityValue
@@ -239,10 +245,25 @@ export function CoordinatesField({
             // Nominatim's free-text matcher happily treats a city name like
             // "Concepción del Uruguay" as a street if it finds one anywhere
             // in the country.
+            // Searching without the city can land in another town (HOS-806),
+            // so a destination whose name cannot be read stops the search.
+            let city = cityValue;
+            if (destinationId) {
+                const [destination] = await loadDestinationsByIds([destinationId]);
+                if (controller.signal.aborted) return;
+                if (!destination) {
+                    setGeocodeMessage({
+                        kind: 'error',
+                        text: t('admin-entities.fields.coordinates.geocodingDestinationError')
+                    });
+                    return;
+                }
+                city = destination.label;
+            }
             const result = await geocodeForward({
                 street: streetValue,
                 number: numberValue,
-                city: cityValue,
+                city,
                 country: 'Argentina',
                 countryCodes: typeConfig?.geocodingCountryCodes ?? ['ar'],
                 signal: controller.signal
@@ -255,7 +276,7 @@ export function CoordinatesField({
                 });
                 return;
             }
-            onChange?.({ lat: formatCoord(result.lat), long: formatCoord(result.lng) });
+            emit({ lat: formatCoord(result.lat), long: formatCoord(result.lng) });
             // If the user supplied a number but OSM had no exact match for it
             // on that road, Nominatim falls back to the street centreline and
             // drops the housenumber from the result. Flag that so the user
@@ -294,7 +315,8 @@ export function CoordinatesField({
         streetValue,
         numberValue,
         cityValue,
-        onChange,
+        destinationId,
+        emit,
         t,
         typeConfig?.geocodingCountryCodes
     ]);
@@ -429,7 +451,7 @@ export function CoordinatesField({
                     Spell out that web only renders an approximate area so the
                     operator feels safe entering the precise point. Skipped in
                     view mode (no point reassuring the reader). */}
-                    {!disabled && (
+                    {!disabled && !typeConfig?.hidePrivacyNotice && (
                         <div className="flex items-start gap-2 border-b bg-primary/5 px-3 py-2 text-xs">
                             <InfoIcon
                                 className="mt-0.5 h-4 w-4 flex-none text-primary"
@@ -452,7 +474,7 @@ export function CoordinatesField({
                             </Label>
                             <Input
                                 id={latId}
-                                value={value?.lat ?? ''}
+                                value={point?.lat ?? ''}
                                 onChange={(e) => handleLatChange(e.target.value)}
                                 onBlur={onBlur}
                                 onFocus={onFocus}
@@ -471,7 +493,7 @@ export function CoordinatesField({
                             </Label>
                             <Input
                                 id={lngId}
-                                value={value?.long ?? ''}
+                                value={point?.long ?? ''}
                                 onChange={(e) => handleLngChange(e.target.value)}
                                 onBlur={onBlur}
                                 onFocus={onFocus}
@@ -482,6 +504,15 @@ export function CoordinatesField({
                             />
                         </div>
                     </div>
+
+                    {invalid && (
+                        <p
+                            role="alert"
+                            className="border-b px-3 py-2 text-destructive text-xs"
+                        >
+                            {t('admin-entities.fields.coordinates.invalidNumber')}
+                        </p>
+                    )}
 
                     {/* Leaflet map — lazy-loaded after client mount */}
                     <div className="relative h-72 w-full bg-muted sm:h-80">

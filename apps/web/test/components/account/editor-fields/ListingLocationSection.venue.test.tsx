@@ -214,8 +214,8 @@ describe('venue location (ListingLocationSection)', () => {
     });
 });
 
-describe('venue location — what only the accommodation has', () => {
-    it('renders no address search and no «use my location» (HOS-2496)', () => {
+describe('venue location — address search (HOS-806)', () => {
+    it('offers the address search and «use my location», like accommodation', () => {
         render(
             <VenueLocationSection
                 locale="es"
@@ -225,8 +225,8 @@ describe('venue location — what only the accommodation has', () => {
             />
         );
 
-        expect(screen.queryByLabelText('Buscar en el mapa')).not.toBeInTheDocument();
-        expect(screen.queryByText(/Usar mi ubicación actual/)).not.toBeInTheDocument();
+        expect(screen.getByLabelText('Buscar en el mapa')).toBeInTheDocument();
+        expect(screen.getByText(/Usar mi ubicación actual/)).toBeInTheDocument();
     });
 });
 
