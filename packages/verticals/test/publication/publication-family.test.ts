@@ -143,7 +143,8 @@ describe('coverage recalculation by family (HOS-55)', () => {
     it('the surplus and the restoration only touch common listings', async () => {
         const archivedComplex = '00000000-0000-4000-8000-000000000014';
         const harness = makeHarness({
-            limit: 2,
+            // Room to spare, so only the family keeps the complex and the hotel out.
+            limit: 5,
             listings: [
                 record(COMPLEX, S.PUBLISHED, 'COMPLEX'),
                 record(HOTEL, S.UNPUBLISHED_BY_BILLING, 'HOTEL'),
