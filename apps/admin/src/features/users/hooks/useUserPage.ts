@@ -44,7 +44,8 @@ export const useUserPage = (entityId: string) => {
     const permissions = useMemo(
         () => ({
             view: [PermissionEnum.USER_READ_ALL],
-            edit: [PermissionEnum.USER_UPDATE_ROLES],
+            // What PATCH /admin/users/:id demands. Roles are changed elsewhere (UserRolesCard).
+            edit: [PermissionEnum.MANAGE_USERS],
             create: [PermissionEnum.USER_CREATE],
             delete: [PermissionEnum.USER_DELETE]
         }),

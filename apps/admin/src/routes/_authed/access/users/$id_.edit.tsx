@@ -62,9 +62,7 @@ function UserEditPage() {
     );
 
     return (
-        <RoutePermissionGuard
-            permissions={[PermissionEnum.USER_UPDATE_ROLES, PermissionEnum.USER_CREATE]}
-        >
+        <RoutePermissionGuard permissions={[PermissionEnum.MANAGE_USERS]}>
             <EntityPageBase
                 entityType="user"
                 entityId={id}

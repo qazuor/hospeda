@@ -88,5 +88,6 @@ export {
 // Admin-side adapter for translateApiError (SPEC-183)
 export {
     type TranslateAdminApiErrorInput,
-    translateAdminApiError
+    translateAdminApiError,
+    translateRefusalReason
 } from './translate-api-error';
