@@ -487,6 +487,7 @@ async function startCardSubscription(
                 authorizationWindowDeadlineVersion: deadlines.version,
                 authorizationWindowEndsAt
             },
+            inheritsTouristVip: choice.inheritsTouristVip,
             promoCode,
             now: ports.clock.now()
         });

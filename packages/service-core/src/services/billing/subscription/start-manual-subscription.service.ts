@@ -12,6 +12,7 @@ import { extractPostgresErrorCause } from '../../../utils';
 import { isAgreementChildRow, verticalInAgreement } from '../agreement/agreement-errors';
 import { assertVerticalNotInAgreement } from '../agreement/assert-vertical-not-in-agreement';
 import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service';
+import { lockCustomerForVipPlanPurchase } from './assert-no-agreement-tourist-line-for-vip-plan';
 import { enqueueManualInstallmentOpenedNotice } from './manual-installment-opened-notice';
 import { openManualInstallmentInTx } from './manual-installment-opening';
 import { enqueueManualInstallmentUnpaidNotice } from './manual-installment-unpaid-notice';
@@ -132,6 +133,11 @@ export async function startManualSubscription(
     );
     try {
         const create = async (tx: DrizzleClient): Promise<StartManualSubscriptionResult> => {
+            await lockCustomerForVipPlanPurchase({
+                tx,
+                userId: parsed.userId,
+                inheritsTouristVip: choice.inheritsTouristVip
+            });
             const subscription = await createManualPendingAuthorization({
                 userId: parsed.userId,
                 vertical: choice.vertical,

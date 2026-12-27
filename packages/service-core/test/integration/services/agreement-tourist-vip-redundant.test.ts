@@ -6,6 +6,7 @@ import {
     inArray,
     plans,
     planVersions,
+    subscriptionModel,
     subscriptions,
     users
 } from '@repo/db';
@@ -13,6 +14,8 @@ import type { PaymentProvider } from '@repo/payments';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import type { VerticalValue } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { activateAgreementPayer } from '../../../src/services/billing/agreement/activate-agreement-payer.js';
+import { lockCustomerRow } from '../../../src/services/billing/agreement/lock-customer-row.js';
 import { startManualSubscription } from '../../../src/services/billing/subscription/start-manual-subscription.service.js';
 import {
     startSubscription,
@@ -25,6 +28,7 @@ import {
     seedAgreement
 } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import { waitForBlockedBackends } from './support/lock-waiters.js';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { noTouristVip, touristVipInheritanceFromDb } from './support/tourist-vip.js';
 
@@ -141,7 +145,7 @@ function recordingPorts(inheritance = noTouristVip) {
                 return Reflect.apply(value, target, args);
             };
         }
-    }) as unknown as PaymentProvider;
+    }) as unknown as PaymentProvider & Pick<FakePaymentProvider, 'approve'>;
     return {
         calls,
         ports: {
@@ -303,5 +307,134 @@ describe('the symmetric case (D26)', () => {
             reason: 'TOURIST_VIP_INHERITED'
         });
         expect(calls).toEqual([]);
+    });
+});
+
+/**
+ * M5: the purchase and the birth of an agreement, in two real transactions. The other session
+ * holds the customer's row, signs a tourist agreement and activates it; the purchase, which
+ * already passed its unlocked check, must wait for it and then refuse.
+ */
+async function whileAnAgreementIsSigned(userId: string, purchase: () => Promise<unknown>) {
+    let settled: ReturnType<typeof settle> | undefined;
+    await getServiceTestDb().transaction(async (tx) => {
+        await lockCustomerRow({ tx, userId });
+        settled = settle(purchase());
+        await waitForBlockedBackends(1);
+        const agreement = await seedAgreement({
+            tx,
+            userId,
+            state: 'PENDING',
+            lines: [{ vertical: 'tourist' }]
+        });
+        const { ports } = recordingPorts();
+        const activation = await activateAgreementPayer(
+            { subscriptionId: agreement.payerId, now: agreementFixtureNow, tx },
+            ports
+        );
+        expect(activation.activated).toBe(true);
+    });
+    if (!settled) throw new Error('The purchase never started');
+    return settled;
+}
+
+const liveRows = async (userId: string) =>
+    (await written(userId))
+        .filter((row) => !['CANCELLED', 'ABANDONED', 'CHARGE_DECLINED'].includes(row.status))
+        .map((row) => `${row.class}:${row.vertical}:${row.status}`)
+        .sort();
+
+describe('a purchase racing the signature of a tourist agreement (M5)', () => {
+    it.each([
+        {
+            name: 'card checkout',
+            vertical: 'accommodation' as const,
+            paymentMethods: ['CARD'] as ('CARD' | 'MANUAL')[],
+            start: (input: { userId: string; billingOptionId: string }, ports: Ports) =>
+                startSubscription({ ...input, returnUrl }, ports)
+        },
+        {
+            name: 'manual signup',
+            vertical: 'partner' as const,
+            paymentMethods: ['CARD', 'MANUAL'] as ('CARD' | 'MANUAL')[],
+            start: (input: { userId: string; billingOptionId: string }, ports: Ports) =>
+                startManualSubscription(input, ports)
+        }
+    ])('$name: the purchase refuses and nothing is charged', async (entry) => {
+        const userId = await seedCustomer();
+        const billingOptionId = await seedOption({
+            vertical: entry.vertical,
+            paymentMethods: entry.paymentMethods,
+            inheritsTouristVip: true
+        });
+        const { ports, calls } = recordingPorts();
+
+        const { error } = await whileAnAgreementIsSigned(userId, () =>
+            entry.start({ userId, billingOptionId }, ports)
+        );
+
+        expect(error).toMatchObject(REFUSAL);
+        expect(await liveRows(userId)).toEqual(['ACUERDO:null:ACTIVE', 'PRINCIPAL:tourist:ACTIVE']);
+        expect(calls).toEqual([]);
+    });
+
+    it('plan change: the predecessor stays and no successor is authorized', async () => {
+        const userId = await seedCustomer();
+        const { ports, calls } = recordingPorts();
+        const plain = await seedOption({ vertical: 'accommodation', paymentMethods: ['CARD'] });
+        const bought = await startSubscription(
+            { userId, billingOptionId: plain, returnUrl, payerEmail: 'payer@example.test' },
+            ports
+        );
+        await ports.provider.approve({ authorizationId: bought.authorizationId });
+        await subscriptionModel.activatePendingAuthorization({
+            subscriptionId: bought.subscriptionId,
+            now: agreementFixtureNow
+        });
+        const vip = await seedOption({
+            vertical: 'accommodation',
+            paymentMethods: ['CARD'],
+            inheritsTouristVip: true
+        });
+        calls.length = 0;
+
+        const { error } = await whileAnAgreementIsSigned(userId, () =>
+            startSuccession(
+                {
+                    userId,
+                    predecessorSubscriptionId: bought.subscriptionId,
+                    billingOptionId: vip,
+                    returnUrl,
+                    payerEmail: 'payer@example.test'
+                },
+                ports as Parameters<typeof startSuccession>[1]
+            )
+        );
+
+        expect(error).toMatchObject(REFUSAL);
+        expect(await liveRows(userId)).toEqual([
+            'ACUERDO:null:ACTIVE',
+            'PRINCIPAL:accommodation:ACTIVE',
+            'PRINCIPAL:tourist:ACTIVE'
+        ]);
+        expect(calls).not.toContain('authorize');
+    });
+
+    it('a plan without the inheritance does not wait for the customer row', async () => {
+        const userId = await seedCustomer();
+        const billingOptionId = await seedOption({
+            vertical: 'accommodation',
+            paymentMethods: ['CARD']
+        });
+
+        const bought = await getServiceTestDb().transaction(async (tx) => {
+            await lockCustomerRow({ tx, userId });
+            return startSubscription(
+                { userId, billingOptionId, returnUrl },
+                recordingPorts().ports
+            );
+        });
+
+        expect(bought.checkoutUrl).toEqual(expect.any(String));
     });
 });

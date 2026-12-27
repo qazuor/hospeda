@@ -16,6 +16,7 @@ import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.servi
 import type { MirrorDelegates } from '../notice/provider-notice-ports.js';
 import { exitPlanMigration } from '../plan-migration/plan-migration-exit.js';
 import { admitSuccessionPredecessor } from './admit-succession-predecessor.js';
+import { lockCustomerForVipPlanPurchase } from './assert-no-agreement-tourist-line-for-vip-plan.js';
 import { floorToWholeSecond } from './first-charge-precision.js';
 import { readCycleDeadlines } from './plan-change-cycle-deadlines.js';
 import { assertSelfServiceCardCheckout } from './plan-payment-methods.js';
@@ -301,6 +302,11 @@ export async function startSuccession(
     let pending: PendingAuthorizationRow;
     try {
         pending = await getDb().transaction(async (tx) => {
+            await lockCustomerForVipPlanPurchase({
+                tx,
+                userId: input.userId,
+                inheritsTouristVip: choice.inheritsTouristVip
+            });
             await revalidateSuccessorWindow({
                 tx,
                 predecessorId: admitted.predecessorId,
