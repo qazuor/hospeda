@@ -124,7 +124,7 @@ export function compact(node: ts.Node): string {
     const visit = (current: ts.Node): void => {
         const children = current.getChildren(sf);
         if (children.length === 0) {
-            if (current.kind < ts.SyntaxKind.FirstJSDocNode) parts.push(current.getText(sf));
+            parts.push(current.getText(sf));
             return;
         }
         for (const child of children) if (!ts.isJSDoc(child)) visit(child);

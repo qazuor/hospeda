@@ -272,6 +272,7 @@ describe('check-agreement-propagation-coverage', () => {
             for (const text of [
                 source('row.gone'),
                 source(`row.gone /* ${guard} */`),
+                source('row.gone').replace(' tx.', ` /** ${guard} */\n tx.`),
                 `${source('row.gone')}\nexport const g = (row: Row) => ${guard};`
             ])
                 expect(check(text, refuses({ code: guard })).output).toContain(
