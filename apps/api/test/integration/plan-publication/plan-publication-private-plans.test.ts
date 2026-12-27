@@ -398,6 +398,8 @@ describe('publishing a public plan with private plans based on it (HOS-2211, D45
             const { planId, privatePlanId, privateVersionId } = await seedPlans({
                 complementPhotos: 40
             });
+            // A private plan of another public plan is not reached.
+            await seedPlans({ rank: 12 });
             const before = await stored(privateVersionId);
 
             const result = await post(previewUrl({ planId }), previewBody({ overrides: NEXT }));
