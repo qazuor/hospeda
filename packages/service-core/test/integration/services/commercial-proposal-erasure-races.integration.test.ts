@@ -4,6 +4,7 @@
  * explicit barrier or for PostgreSQL to report the wait, never for time.
  */
 import { createHash, randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import {
     CommercialProposalErasureModel,
     CommercialProposalModel,
@@ -189,9 +190,11 @@ describe.each(
         await locked.reached;
         // Still overdue for every other connection: only the lock protects it.
         expect((await read(id)).proposal.lastActivityAt).toEqual(AT);
-        const during = await eraseAll();
+        // An erasure that waits for the lock must fail here, not hang the run.
+        const erasing = eraseAll();
+        const during = await Promise.race([erasing, setTimeout(5000, 'waited for the lock')]);
         locked.open();
-        const result = await acting;
+        const [result] = await Promise.all([acting, erasing]);
         const after = await eraseAll();
 
         expect(during).toEqual({ candidates: 1, erased: 0, errors: 0 });
