@@ -55,7 +55,6 @@ export interface AgreementOfferPorts {
 function assertOfferPermitted(actor: Actor | undefined): asserts actor is Actor {
     if (
         !actor ||
-        !Array.isArray(actor.permissions) ||
         isSystemActor(actor) ||
         !isAdministrativeActionPermitted({
             action: AGREEMENT_OFFER_ACTION,
