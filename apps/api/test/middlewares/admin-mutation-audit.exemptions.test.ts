@@ -21,6 +21,7 @@ describe('admin audit exemptions (HOS-3797)', () => {
 
     it.each([
         ['/api/v1/admin/accommodations', '/batch'],
+        ['/api/v1/admin/commercial-proposals', '/{id}/versions/{number}/email-preview'],
         ['/api/v1/admin/direct-emails', '/check-recipients'],
         ['/api/v1/admin/newsletter', '/schedules/{id}/simulate']
     ])('%s%s runs and leaves no row', async (mountAt, path) => {

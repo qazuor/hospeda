@@ -49,6 +49,7 @@ const EXEMPT: readonly string[] = [
     'POST /api/v1/admin/billing-permanent-grants/:permanentGrantId/anchors/preview',
     'POST /api/v1/admin/billing-permanent-grants/preview',
     'POST /api/v1/admin/billing-prices/preview',
+    'POST /api/v1/admin/commercial-proposals/:id/versions/:number/email-preview',
     'POST /api/v1/admin/destinations/batch',
     'POST /api/v1/admin/direct-emails/check-recipients',
     'POST /api/v1/admin/direct-emails/preview',

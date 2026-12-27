@@ -71,6 +71,11 @@ export const READS_SENT_AS_ADMIN_POST: readonly AdminAuditExemption[] = [
     },
     {
         method: 'POST',
+        pattern: '/api/v1/admin/commercial-proposals/:id/versions/:number/email-preview',
+        reason: 'Renders the mail of a version and returns the HTML; it stores and sends nothing'
+    },
+    {
+        method: 'POST',
         pattern: '/api/v1/admin/destinations/batch',
         reason: 'Loads the destinations of a list of ids for the pickers; only calls getById'
     },
