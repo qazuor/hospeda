@@ -276,6 +276,7 @@ export function EntityCreatePageBase({
                         config={entityConfig}
                         mode={FormModeEnum.CREATE}
                         initialValues={initialValues}
+                        values={values}
                         userPermissions={userPermissions as PermissionEnum[]}
                         onSave={handleSave}
                         // Route programmatic provider writes (e.g. the AI

@@ -23,7 +23,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { cn } from '@/lib/utils';
 import { loadDestinationsByIds } from './entity-selects/utils/destination-api.utils';
 import { geocodeForward, geocodeReverse } from './nominatim-geocoding';
-import { useCoordinatesValue } from './use-coordinates-value';
+import { parseCoordinateText, useCoordinatesValue } from './use-coordinates-value';
 
 /**
  * The Leaflet view lives in its own module and is loaded via
@@ -82,16 +82,6 @@ const DEFAULT_TILE_ATTRIBUTION =
     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const DEFAULT_ZOOM = 15;
 const DEFAULT_FALLBACK_ZOOM = 12;
-
-/**
- * Parses a `string` lat/long into a finite number, or `null` when the value
- * is missing or unparseable. Strings come from the form state directly.
- */
-function parseCoord(input: string | undefined): number | null {
-    if (input === undefined || input === '') return null;
-    const n = Number(input);
-    return Number.isFinite(n) ? n : null;
-}
 
 /** Formats a number coordinate as a six-decimal string for storage. */
 function formatCoord(n: number): string {
@@ -178,7 +168,7 @@ export function CoordinatesField({
     const lngId = `${fieldId}-long`;
 
     const formContext = useEntityFormContext();
-    const { point, emit } = useCoordinatesValue({
+    const { point, emit, invalid } = useCoordinatesValue({
         mapping: typeConfig?.valueMapping,
         value,
         onChange,
@@ -186,8 +176,8 @@ export function CoordinatesField({
         setFieldValue: formContext.setFieldValue
     });
 
-    const latNum = parseCoord(point?.lat);
-    const lngNum = parseCoord(point?.long);
+    const latNum = parseCoordinateText(point?.lat ?? '') ?? null;
+    const lngNum = parseCoordinateText(point?.long ?? '') ?? null;
     const hasValidValue = latNum !== null && lngNum !== null;
 
     const handleLatChange = (raw: string) => {
@@ -222,7 +212,9 @@ export function CoordinatesField({
     const numberValue = readNestedString(formContext.values, addressFields?.number);
     const cityValue = readNestedString(formContext.values, addressFields?.cityContext);
     const destinationId = readNestedString(formContext.values, addressFields?.destinationId);
-    const geocodeReady = Boolean(streetValue || cityValue || destinationId);
+    // With a destination the search needs a street: the city alone would only
+    // pin the middle of town.
+    const geocodeReady = Boolean(streetValue || (!destinationId && cityValue));
     const geocodeTooltip = [
         streetValue ? (numberValue ? `${streetValue} ${numberValue}` : streetValue) : undefined,
         cityValue
@@ -262,7 +254,7 @@ export function CoordinatesField({
                 if (!destination) {
                     setGeocodeMessage({
                         kind: 'error',
-                        text: t('admin-entities.fields.coordinates.geocodingNetworkError')
+                        text: t('admin-entities.fields.coordinates.geocodingDestinationError')
                     });
                     return;
                 }
@@ -512,6 +504,15 @@ export function CoordinatesField({
                             />
                         </div>
                     </div>
+
+                    {invalid && (
+                        <p
+                            role="alert"
+                            className="border-b px-3 py-2 text-destructive text-xs"
+                        >
+                            {t('admin-entities.fields.coordinates.invalidNumber')}
+                        </p>
+                    )}
 
                     {/* Leaflet map — lazy-loaded after client mount */}
                     <div className="relative h-72 w-full bg-muted sm:h-80">

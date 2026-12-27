@@ -97,6 +97,36 @@ describe('CoordinatesField — value mapping (HOS-806)', () => {
         expect(values().meetingPointLat).toBe(-32);
     });
 
+    it('reads a comma as the decimal separator', () => {
+        render(<Harness initial={{ meetingPointLat: -32, meetingPointLong: -58 }} />);
+
+        fireEvent.change(latInput(), { target: { value: '-32,48' } });
+
+        expect(latInput()).toHaveValue('-32,48');
+        expect(values().meetingPointLat).toBe(-32.48);
+    });
+
+    it('keeps the pin and says so when the text is not a number', () => {
+        render(<Harness initial={{ meetingPointLat: -32.5, meetingPointLong: -58.2 }} />);
+
+        fireEvent.change(latInput(), { target: { value: '32° S' } });
+
+        expect(latInput()).toHaveValue('32° S');
+        expect(values()).toMatchObject({ meetingPointLat: -32.5, meetingPointLong: -58.2 });
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            'admin-entities.fields.coordinates.invalidNumber'
+        );
+    });
+
+    it('writes null only for an emptied input', () => {
+        render(<Harness initial={{ meetingPointLat: -32.5, meetingPointLong: -58.2 }} />);
+
+        fireEvent.change(latInput(), { target: { value: '' } });
+
+        expect(values()).toMatchObject({ meetingPointLat: null, meetingPointLong: -58.2 });
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('leaves no pin when emptied', () => {
         render(<Harness initial={{ meetingPointLat: -32.5, meetingPointLong: -58.2 }} />);
 
@@ -151,13 +181,19 @@ describe('CoordinatesField — city from the destination (HOS-806)', () => {
         );
     });
 
+    it('waits for a street before searching in a destination', () => {
+        render(<Harness initial={{ destinationId: 'a' }} />);
+
+        expect(locate()).toBeDisabled();
+    });
+
     it('does not search without the city when the destination cannot be read', async () => {
         vi.mocked(loadDestinationsByIds).mockResolvedValue([]);
         render(<Harness initial={{ 'location.street': 'Mitre', destinationId: 'a' }} />);
 
         fireEvent.click(locate());
 
-        await screen.findByText('admin-entities.fields.coordinates.geocodingNetworkError');
+        await screen.findByText('admin-entities.fields.coordinates.geocodingDestinationError');
         expect(geocodeForward).not.toHaveBeenCalled();
     });
 });

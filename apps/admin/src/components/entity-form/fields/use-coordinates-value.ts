@@ -19,21 +19,38 @@ export interface CoordinatesValueMapping {
     readonly long: string;
 }
 
-/** A typed coordinate as a number; `null` when empty or not (yet) a number. */
-function toNumber(raw: string | undefined): number | null {
-    if (raw === undefined || raw.trim() === '') return null;
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) ? parsed : null;
+/**
+ * Reads a typed coordinate, with a dot or a comma as the decimal separator.
+ *
+ * @returns The number, `null` for an empty input, or `undefined` when the text
+ * is not a number.
+ */
+export function parseCoordinateText(raw: string): number | null | undefined {
+    const text = raw.trim().replace(',', '.');
+    if (text === '') return null;
+    const parsed = Number(text);
+    return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+/** What was typed in one mapped input, and the stored value it was typed over. */
+interface AxisDraft {
+    readonly text: string;
+    readonly over: unknown;
 }
 
 /**
  * The text of one mapped input: what is being typed while it still means the
- * stored number (so «-32.» is not rewritten to «-32»), the stored number
- * otherwise.
+ * stored number (so «-32.» is not rewritten to «-32») or is not a number yet
+ * and nothing else changed the pin; the stored number otherwise.
  */
-function mappedText({ draft, stored }: { readonly draft: string; readonly stored: unknown }) {
+function mappedText({ draft, stored }: { readonly draft?: AxisDraft; readonly stored: unknown }) {
     const number = typeof stored === 'number' ? stored : null;
-    if (toNumber(draft) === number) return draft;
+    if (draft) {
+        const parsed = parseCoordinateText(draft.text);
+        if (parsed === number || (parsed === undefined && Object.is(draft.over, stored))) {
+            return draft.text;
+        }
+    }
     return number === null ? '' : String(number);
 }
 
@@ -44,9 +61,11 @@ function mappedText({ draft, stored }: { readonly draft: string; readonly stored
  * @param input.value - The field's own value (unmapped case).
  * @param input.onChange - The field's own change handler (unmapped case).
  * @param input.values - Live form values (mapped case).
- * @param input.setFieldValue - Form writer (mapped case). Writes `null` for an
- * empty input, so clearing removes the pin.
- * @returns `point` to render and `emit` to change it.
+ * @param input.setFieldValue - Form writer (mapped case). Writes `null` only for
+ * an empty input, so clearing removes the pin; text that is not a number writes
+ * nothing.
+ * @returns `point` to render, `emit` to change it and `invalid` when a mapped
+ * input holds text that is not a number.
  */
 export function useCoordinatesValue({
     mapping,
@@ -63,8 +82,12 @@ export function useCoordinatesValue({
 }): {
     readonly point: CoordinatesPoint | undefined;
     readonly emit: (next: CoordinatesPoint | null) => void;
+    readonly invalid: boolean;
 } {
-    const [draft, setDraft] = React.useState<CoordinatesPoint>({ lat: '', long: '' });
+    const [draft, setDraft] = React.useState<{
+        readonly lat?: AxisDraft;
+        readonly long?: AxisDraft;
+    }>({});
     const latId = mapping?.lat;
     const longId = mapping?.long;
 
@@ -75,11 +98,16 @@ export function useCoordinatesValue({
                 return;
             }
             const text = next ?? { lat: '', long: '' };
-            setDraft(text);
-            setFieldValue(latId, toNumber(text.lat));
-            setFieldValue(longId, toNumber(text.long));
+            setDraft({
+                lat: { text: text.lat, over: values[latId] },
+                long: { text: text.long, over: values[longId] }
+            });
+            const lat = parseCoordinateText(text.lat);
+            const long = parseCoordinateText(text.long);
+            if (lat !== undefined) setFieldValue(latId, lat);
+            if (long !== undefined) setFieldValue(longId, long);
         },
-        [latId, longId, onChange, setFieldValue]
+        [latId, longId, onChange, setFieldValue, values]
     );
 
     const point =
@@ -90,5 +118,12 @@ export function useCoordinatesValue({
               }
             : value;
 
-    return { point, emit };
+    const invalid = Boolean(
+        latId &&
+            point &&
+            (parseCoordinateText(point.lat) === undefined ||
+                parseCoordinateText(point.long) === undefined)
+    );
+
+    return { point, emit, invalid };
 }

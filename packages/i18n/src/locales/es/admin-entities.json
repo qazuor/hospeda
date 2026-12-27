@@ -816,6 +816,8 @@
             "geocodingReverseFilled": "Dirección obtenida: {address}",
             "geocodingReverseKept": "La dirección coincide con la que ya cargaste ({address}).",
             "geocodingReverseNotFound": "No se pudo obtener una dirección para este punto.",
+            "geocodingDestinationError": "No pudimos leer el destino elegido, así que no buscamos en el mapa. Probá de nuevo.",
+            "invalidNumber": "Ingresá un número, por ejemplo -32,4825. El pin queda donde estaba.",
             "geocodingNetworkError": "No pudimos contactar al servicio de geocoding. Probá de nuevo.",
             "reverseDialogTitle": "Cargar dirección",
             "reverseDialogIntro": "Encontramos: {address}",

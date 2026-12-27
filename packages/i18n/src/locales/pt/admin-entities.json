@@ -832,6 +832,8 @@
             "geocodingReverseFilled": "Endereço obtido: {address}",
             "geocodingReverseKept": "O endereço coincide com o que você já preencheu ({address}).",
             "geocodingReverseNotFound": "Não foi possível obter um endereço para este ponto.",
+            "geocodingDestinationError": "Não foi possível ler o destino selecionado, por isso não buscamos no mapa. Tente novamente.",
+            "invalidNumber": "Digite um número, por exemplo -32,4825. O pino permanece onde estava.",
             "geocodingNetworkError": "Não conseguimos contatar o serviço de geocoding. Tente novamente.",
             "reverseDialogTitle": "Carregar endereço",
             "reverseDialogIntro": "Encontramos: {address}",
