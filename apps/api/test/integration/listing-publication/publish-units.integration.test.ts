@@ -256,27 +256,44 @@ describe('with a plan', () => {
     });
 
     it('publishes the same units again and keeps their first publication (AC-4.12)', async () => {
-        const ownerId = await ownerWithPlan({ [LimitKeyEnum.MAX_COMPLEX_UNITS]: 2 });
-        const { listingId } = await seedUnits({ ownerId, published: 2, drafts: 1 });
-        const ports = getListingPublicationPorts();
-        await unpublishListing({
-            ...ports,
-            userId: ownerId,
-            vertical,
-            listingId,
-            correlationId: randomUUID()
+        const ownerId = await ownerWithPlan({ [LimitKeyEnum.MAX_COMPLEX_UNITS]: 3 });
+        const { listingId, published, drafts } = await seedUnits({
+            ownerId,
+            published: 2,
+            drafts: 1
         });
+        const [kept = ''] = published;
+        const unpublish = () =>
+            unpublishListing({
+                ...getListingPublicationPorts(),
+                userId: ownerId,
+                vertical,
+                listingId,
+                correlationId: randomUUID()
+            });
+        await unpublish();
         const hidden = await stateOf({ ownerId, listingId });
         expect(hidden.listing?.status).toBe(DRAFT);
         expect(statuses(hidden)).toEqual(['PUBLISHED', 'PUBLISHED', 'DRAFT']);
 
         expect(await publish({ ownerId, listingId })).toMatchObject({ published: true });
-        const state = await stateOf({ ownerId, listingId });
-        expect(statuses(state)).toEqual(['PUBLISHED', 'PUBLISHED', 'DRAFT']);
-        expect(state.units.map(({ firstPublishedAt }) => firstPublishedAt)).toEqual([
-            FIRST_PUBLISHED,
-            FIRST_PUBLISHED,
-            null
+        expect(statuses(await stateOf({ ownerId, listingId }))).toEqual(statuses(hidden));
+
+        // The second one goes back to draft, and comes back with its first date.
+        await unpublish();
+        await publish({ ownerId, listingId, unitIds: [kept, ...drafts] });
+        expect(statuses(await stateOf({ ownerId, listingId }))).toEqual([
+            'PUBLISHED',
+            'DRAFT',
+            'PUBLISHED'
+        ]);
+        await unpublish();
+        await publish({ ownerId, listingId, unitIds: [...published, ...drafts] });
+        const { units } = await stateOf({ ownerId, listingId });
+        expect(units.map(({ status, firstPublishedAt }) => [status, firstPublishedAt])).toEqual([
+            ['PUBLISHED', FIRST_PUBLISHED],
+            ['PUBLISHED', FIRST_PUBLISHED],
+            ['PUBLISHED', NOW]
         ]);
     });
 });
