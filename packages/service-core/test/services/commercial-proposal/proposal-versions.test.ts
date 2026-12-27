@@ -59,6 +59,7 @@ const LATEST_VERSION = {
 interface World {
     readonly found?: boolean;
     readonly erased?: boolean;
+    readonly converted?: boolean;
     readonly draft?: boolean;
     readonly latest?: typeof LATEST_VERSION | null;
 }
@@ -66,10 +67,18 @@ interface World {
 function world({
     found = true,
     erased = false,
+    converted = false,
     draft = false,
     latest = LATEST_VERSION
 }: World = {}) {
-    const row = found ? { id: PROPOSAL, number: 7, erasedAt: erased ? NOW : null } : null;
+    const row = found
+        ? {
+              id: PROPOSAL,
+              number: 7,
+              erasedAt: erased ? NOW : null,
+              agreementId: converted ? 'agreement-id' : null
+          }
+        : null;
     const proposalModel = {
         findById: vi.fn(async ({ id }: { id: string }) => (id === PROPOSAL ? row : null)),
         lockById: vi.fn(async ({ id }: { id: string }) => (id === PROPOSAL ? row : null)),
@@ -176,6 +185,11 @@ describe('CommercialProposalService.createVersion', () => {
     it.each([
         ['an unknown proposal', { found: false }, 'PROPOSAL_NOT_FOUND'],
         ['an erased proposal', { erased: true }, 'PROPOSAL_ERASED'],
+        [
+            'a converted proposal before its open draft',
+            { converted: true, draft: true },
+            'PROPOSAL_ALREADY_CONVERTED'
+        ],
         ['an open draft', { draft: true }, 'PROPOSAL_DRAFT_EXISTS'],
         ['no issued version', { latest: null }, 'PROPOSAL_NOT_ISSUED']
     ] as const)('refuses %s', async (_name, state, reason) => {

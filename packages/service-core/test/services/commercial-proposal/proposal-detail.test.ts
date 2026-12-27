@@ -65,11 +65,13 @@ const send = (id: string, status: DirectEmailRecipientStatusEnum, errorMessage: 
 
 function service({
     erasedAt = null,
+    agreementId = null,
     versions = [version(V2, 2, 'DRAFT'), version(V1, 1, 'ISSUED')],
     found = true,
     emailCopy
 }: {
     erasedAt?: Date | null;
+    agreementId?: string | null;
     versions?: ReturnType<typeof version>[];
     found?: boolean;
     emailCopy?: {
@@ -108,6 +110,7 @@ function service({
                               outcomeAt: null,
                               outcomeBy: null,
                               erasedAt,
+                              agreementId,
                               createdAt: AT,
                               updatedAt: AT
                           }
@@ -173,6 +176,15 @@ describe('CommercialProposalService.getDetail', () => {
 
         expect(result.data).toMatchObject({ status: 'EXPIRED', warnings: [] });
         expect(readCatalog).not.toHaveBeenCalled();
+    });
+
+    it('shows a proposal with an agreement as CONVERTED, even with a draft', async () => {
+        const result = await service({ agreementId: OTHER }).service.getDetail({
+            actor,
+            id: PROPOSAL
+        });
+
+        expect(result.data?.status).toBe('CONVERTED');
     });
 
     it('returns an erased proposal with every personal field empty', async () => {

@@ -35,11 +35,12 @@ async function seedUser(tx: DrizzleClient): Promise<string> {
     return user.id;
 }
 
+/** An active agreement of a new customer: each one has at most one. */
 async function seedAgreement(tx: DrizzleClient, userId: string): Promise<string> {
     const [row] = await tx
         .insert(agreements)
         .values({
-            customerUserId: userId,
+            customerUserId: await seedUser(tx),
             tradeName: 'Acuerdo de prueba',
             status: 'ACTIVE',
             createdBy: userId
@@ -112,7 +113,7 @@ describe('commercial_proposal conversion (HOS-3327)', () => {
     });
 
     it('rejects a conversion missing its converted_by', async () => {
-        const constraint = await rejectedBy(async ({ tx, userId, proposalId, agreementId }) => {
+        const constraint = await rejectedBy(async ({ tx, proposalId, agreementId }) => {
             await tx
                 .update(commercialProposals)
                 .set({

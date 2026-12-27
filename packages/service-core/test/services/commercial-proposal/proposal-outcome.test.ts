@@ -15,6 +15,7 @@ import { catalog, catalogPlan } from './proposal-draft.fixtures.js';
 const STAFF = '00000000-0000-4000-8000-0000000000a1';
 const PROPOSAL = '00000000-0000-4000-8000-0000000000b1';
 const LATEST = '00000000-0000-4000-8000-0000000000c1';
+const AGREEMENT = '00000000-0000-4000-8000-0000000000e1';
 
 const NOW = new Date('2026-03-17T02:30:00.000Z');
 
@@ -34,6 +35,8 @@ afterEach(() => {
 
 interface World {
     readonly found?: boolean;
+    readonly erased?: boolean;
+    readonly converted?: boolean;
     readonly outcome?: 'ACCEPTED' | 'REJECTED' | null;
     readonly draft?: boolean;
     readonly issued?: { versionNumber: number; validUntil: string } | null;
@@ -41,21 +44,23 @@ interface World {
 
 function world({
     found = true,
+    erased = false,
+    converted = false,
     outcome = null,
     draft = false,
     issued = { versionNumber: 1, validUntil: '2026-03-20' }
 }: World = {}) {
+    const row = {
+        id: PROPOSAL,
+        number: 7,
+        outcome,
+        outcomeVersionId: LATEST,
+        erasedAt: erased ? NOW : null,
+        agreementId: converted ? AGREEMENT : null
+    };
     const proposalModel = {
-        findById: vi.fn(async ({ id }: { id: string }) =>
-            found && id === PROPOSAL
-                ? { id: PROPOSAL, number: 7, outcome, outcomeVersionId: LATEST, erasedAt: null }
-                : null
-        ),
-        lockById: vi.fn(async ({ id }: { id: string }) =>
-            found && id === PROPOSAL
-                ? { id: PROPOSAL, number: 7, outcome, outcomeVersionId: LATEST, erasedAt: null }
-                : null
-        ),
+        findById: vi.fn(async ({ id }: { id: string }) => (found && id === PROPOSAL ? row : null)),
+        lockById: vi.fn(async ({ id }: { id: string }) => (found && id === PROPOSAL ? row : null)),
         setOutcome: vi.fn(async (_input: unknown) => true),
         clearOutcome: vi.fn(async (_input: unknown) => true),
         touchActivity: vi.fn(async (_input: unknown) => true)
@@ -155,6 +160,12 @@ describe('CommercialProposalService.setOutcome', () => {
     });
 
     it.each([
+        ['an erased one, even converted', { erased: true, converted: true }, 'PROPOSAL_ERASED'],
+        [
+            'a converted one before its state',
+            { converted: true, draft: true, outcome: 'ACCEPTED' },
+            'PROPOSAL_ALREADY_CONVERTED'
+        ],
         ['an open draft', { draft: true }, 'PROPOSAL_DRAFT_EXISTS'],
         ['no issued version', { issued: null }, 'PROPOSAL_NOT_ISSUED'],
         [
@@ -300,6 +311,7 @@ describe('CommercialProposalService.clearOutcome', () => {
 
     it.each([
         ['an unknown id', { found: false }, 'PROPOSAL_NOT_FOUND'],
+        ['a converted one', { converted: true, outcome: 'ACCEPTED' }, 'PROPOSAL_ALREADY_CONVERTED'],
         ['no answer', { outcome: null }, 'PROPOSAL_NO_OUTCOME']
     ] as const)('refuses %s', async (_name, state, reason) => {
         const { service, proposalModel } = world(state);

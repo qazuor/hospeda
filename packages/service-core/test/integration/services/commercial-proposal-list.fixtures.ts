@@ -52,12 +52,12 @@ export interface ProposalSeed {
     readonly converted?: boolean;
 }
 
-/** Inserts an active agreement and returns its id. */
+/** Inserts an active agreement of a new customer (one active each) and returns its id. */
 async function seedAgreement(tx: DrizzleClient, userId: string): Promise<string> {
     const [agreement] = await tx
         .insert(agreements)
         .values({
-            customerUserId: userId,
+            customerUserId: await seedUser(tx),
             tradeName: 'Acuerdo convertido',
             status: 'ACTIVE',
             createdBy: userId
