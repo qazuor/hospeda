@@ -14,10 +14,18 @@ import { UNIT_STATUSES } from '../../enums/index.js';
 export const UnitStatusSchema = z.enum(UNIT_STATUSES);
 
 /** A unit name: no leading/trailing spaces, 1 to 60. */
-export const UnitNameSchema = z.string().trim().min(1).max(60);
+export const UnitNameSchema = z
+    .string({ message: 'zodError.accommodationUnit.name.invalid' })
+    .trim()
+    .min(1, { message: 'zodError.accommodationUnit.name.min' })
+    .max(60, { message: 'zodError.accommodationUnit.name.max' });
 
 /** How many units an alta creates at once, 1 to 50. */
-export const UnitCountSchema = z.number().int().min(1).max(50);
+export const UnitCountSchema = z
+    .number({ message: 'zodError.accommodationUnit.count.invalid' })
+    .int({ message: 'zodError.accommodationUnit.count.invalid' })
+    .min(1, { message: 'zodError.accommodationUnit.count.min' })
+    .max(50, { message: 'zodError.accommodationUnit.count.max' });
 
 /**
  * The owner-editable fields of a unit. `status` and dates are absent: the
@@ -26,7 +34,9 @@ export const UnitCountSchema = z.number().int().min(1).max(50);
 export const UnitInputSchema = z
     .object({
         name: UnitNameSchema,
-        outOfService: z.boolean().default(false)
+        outOfService: z
+            .boolean({ message: 'zodError.accommodationUnit.outOfService.invalid' })
+            .default(false)
     })
     .strict();
 export type UnitInput = z.infer<typeof UnitInputSchema>;
@@ -39,7 +49,9 @@ export type UnitInput = z.infer<typeof UnitInputSchema>;
 export const UnitUpdateSchema = z
     .object({
         name: UnitNameSchema.optional(),
-        outOfService: z.boolean().optional()
+        outOfService: z
+            .boolean({ message: 'zodError.accommodationUnit.outOfService.invalid' })
+            .optional()
     })
     .strict();
 export type UnitUpdateInput = z.infer<typeof UnitUpdateSchema>;

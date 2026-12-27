@@ -67,8 +67,11 @@ function hasAtMostTwoDecimals(value: number): boolean {
 /** One bed line of a group: a kind and how many of it. */
 export const UnitGroupBedSchema = z
     .object({
-        kind: z.enum(BED_KINDS),
-        count: z.number().int().min(1)
+        kind: z.enum(BED_KINDS, { message: 'zodError.accommodationUnitGroup.beds.kind' }),
+        count: z
+            .number({ message: 'zodError.accommodationUnitGroup.beds.count' })
+            .int({ message: 'zodError.accommodationUnitGroup.beds.count' })
+            .min(1, { message: 'zodError.accommodationUnitGroup.beds.count' })
     })
     .strict();
 export type UnitGroupBed = z.infer<typeof UnitGroupBedSchema>;
@@ -84,18 +87,116 @@ export type UnitGroupBed = z.infer<typeof UnitGroupBedSchema>;
  * is rejected as an issue instead of throwing `RangeError`.
  */
 const unitGroupPriceSchema = z
-    .number()
-    .positive()
+    .number({ message: 'zodError.accommodationUnitGroup.price.invalid' })
+    .positive({ message: 'zodError.accommodationUnitGroup.price.positive' })
     .refine(hasAtMostTwoDecimals, {
-        message: 'Price must have at most two decimal places.'
+        message: 'zodError.accommodationUnitGroup.price.decimals'
     })
     .refine((value) => Math.round(value * 100) <= UNIT_GROUP_MAX_PRICE_MINOR, {
-        message: 'Price exceeds the maximum that can be stored.'
+        message: 'zodError.accommodationUnitGroup.price.max'
     });
+
+/** Group name, no leading/trailing spaces, 1 to 80. */
+const unitGroupNameSchema = z
+    .string({ message: 'zodError.accommodationUnitGroup.name.invalid' })
+    .trim()
+    .min(1, { message: 'zodError.accommodationUnitGroup.name.min' })
+    .max(80, { message: 'zodError.accommodationUnitGroup.name.max' });
+
+/** Detail, up to 1000. */
+const unitGroupDescriptionSchema = z
+    .string({ message: 'zodError.accommodationUnitGroup.description.invalid' })
+    .trim()
+    .max(1000, { message: 'zodError.accommodationUnitGroup.description.max' });
+
+const unitGroupSaleModeSchema = z.enum(UNIT_SALE_MODES, {
+    message: 'zodError.accommodationUnitGroup.saleMode.invalid'
+});
+
+const unitGroupBathroomKindSchema = z.enum(UNIT_BATHROOM_KINDS, {
+    message: 'zodError.accommodationUnitGroup.bathroomKind.invalid'
+});
+
+/** People per unit, 1 to 100. */
+const unitGroupCapacitySchema = z
+    .number({ message: 'zodError.accommodationUnitGroup.capacity.invalid' })
+    .int({ message: 'zodError.accommodationUnitGroup.capacity.invalid' })
+    .min(1, { message: 'zodError.accommodationUnitGroup.capacity.min' })
+    .max(100, { message: 'zodError.accommodationUnitGroup.capacity.max' });
+
+/** Bedrooms, 0 to 50. */
+const unitGroupBedroomsSchema = z
+    .number({ message: 'zodError.accommodationUnitGroup.bedrooms.invalid' })
+    .int({ message: 'zodError.accommodationUnitGroup.bedrooms.invalid' })
+    .min(0, { message: 'zodError.accommodationUnitGroup.bedrooms.min' })
+    .max(50, { message: 'zodError.accommodationUnitGroup.bedrooms.max' });
+
+/** Own bathrooms, 0 to 50. */
+const unitGroupBathroomsSchema = z
+    .number({ message: 'zodError.accommodationUnitGroup.bathrooms.invalid' })
+    .int({ message: 'zodError.accommodationUnitGroup.bathrooms.invalid' })
+    .min(0, { message: 'zodError.accommodationUnitGroup.bathrooms.min' })
+    .max(50, { message: 'zodError.accommodationUnitGroup.bathrooms.max' });
+
+/** Surface in m², above 0, up to `smallint` max. */
+const unitGroupAreaSchema = z
+    .number({ message: 'zodError.accommodationUnitGroup.areaM2.invalid' })
+    .int({ message: 'zodError.accommodationUnitGroup.areaM2.invalid' })
+    .positive({ message: 'zodError.accommodationUnitGroup.areaM2.min' })
+    .max(UNIT_GROUP_MAX_AREA_M2, { message: 'zodError.accommodationUnitGroup.areaM2.max' });
+
+/** Refuses a group with a shared bathroom that declares bathrooms of its own. */
+function refineSharedBathroom(
+    value: { bathroomKind?: UnitBathroomKind; bathrooms?: number | null },
+    ctx: z.RefinementCtx
+): void {
+    if (value.bathroomKind === 'SHARED' && value.bathrooms !== undefined && value.bathrooms !== 0) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['bathrooms'],
+            message: 'zodError.accommodationUnitGroup.bathrooms.shared'
+        });
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Group create input (alta)
 // ---------------------------------------------------------------------------
+
+/**
+ * A group as an HTTP client sends it on creation: the rules of {@link UnitGroupInputSchema} with
+ * the price still in pesos. A route hands its handler the PARSED body and the service parses again,
+ * so the body schema must not convert.
+ */
+export const UnitGroupInputBodySchema = z
+    .object({
+        /** Group name, no leading/trailing spaces, 1 to 80. */
+        name: unitGroupNameSchema,
+        /** Optional detail, up to 1000. */
+        description: unitGroupDescriptionSchema.optional(),
+        /** Whole unit or one bed at a time. Defaults to `UNIT`. */
+        saleMode: unitGroupSaleModeSchema.default('UNIT'),
+        /** Own bathroom or shared. Defaults to `PRIVATE`. */
+        bathroomKind: unitGroupBathroomKindSchema.default('PRIVATE'),
+        /** Price in pesos, above 0, at most 2 decimals. */
+        price: unitGroupPriceSchema.optional(),
+        /** Currency, defaults to `ARS`. */
+        currency: PriceCurrencyEnumSchema.default(PriceCurrencyEnum.ARS),
+        /** People per unit, 1 to 100. */
+        capacity: unitGroupCapacitySchema.optional(),
+        /** Bedrooms, 0 to 50. */
+        bedrooms: unitGroupBedroomsSchema.optional(),
+        /** Own bathrooms, 0 to 50. */
+        bathrooms: unitGroupBathroomsSchema.optional(),
+        /** Beds, defaults to none. */
+        beds: z.array(UnitGroupBedSchema).default([]),
+        /** Surface in m², above 0, up to `smallint` max. */
+        areaM2: unitGroupAreaSchema.optional(),
+        /** How many units to create with this group, 1 to 50. */
+        unitCount: UnitCountSchema
+    })
+    .strict()
+    .superRefine(refineSharedBathroom);
 
 /**
  * A group as the owner submits it on creation.
@@ -105,47 +206,10 @@ const unitGroupPriceSchema = z
  * the group cannot declare its own bathrooms. Whether `BED` is allowed at all
  * belongs to the service, which knows the listing's family.
  */
-export const UnitGroupInputSchema = z
-    .object({
-        /** Group name, no leading/trailing spaces, 1 to 80. */
-        name: z.string().trim().min(1).max(80),
-        /** Optional detail, up to 1000. */
-        description: z.string().trim().max(1000).optional(),
-        /** Whole unit or one bed at a time. Defaults to `UNIT`. */
-        saleMode: z.enum(UNIT_SALE_MODES).default('UNIT'),
-        /** Own bathroom or shared. Defaults to `PRIVATE`. */
-        bathroomKind: z.enum(UNIT_BATHROOM_KINDS).default('PRIVATE'),
-        /** Price in pesos, above 0, at most 2 decimals. */
-        price: unitGroupPriceSchema.optional(),
-        /** Currency, defaults to `ARS`. */
-        currency: PriceCurrencyEnumSchema.default(PriceCurrencyEnum.ARS),
-        /** People per unit, 1 to 100. */
-        capacity: z.number().int().min(1).max(100).optional(),
-        /** Bedrooms, 0 to 50. */
-        bedrooms: z.number().int().min(0).max(50).optional(),
-        /** Own bathrooms, 0 to 50. */
-        bathrooms: z.number().int().min(0).max(50).optional(),
-        /** Beds, defaults to none. */
-        beds: z.array(UnitGroupBedSchema).default([]),
-        /** Surface in m², above 0, up to `smallint` max. */
-        areaM2: z.number().int().positive().max(UNIT_GROUP_MAX_AREA_M2).optional(),
-        /** How many units to create with this group, 1 to 50. */
-        unitCount: UnitCountSchema
-    })
-    .strict()
-    .superRefine((value, ctx) => {
-        if (value.bathroomKind === 'SHARED' && (value.bathrooms ?? 0) !== 0) {
-            ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                path: ['bathrooms'],
-                message: 'A shared-bathroom group cannot declare its own bathrooms.'
-            });
-        }
-    })
-    .transform(({ price, ...rest }) => ({
-        ...rest,
-        priceMinor: price === undefined ? undefined : pesosToMinor(price)
-    }));
+export const UnitGroupInputSchema = UnitGroupInputBodySchema.transform(({ price, ...rest }) => ({
+    ...rest,
+    priceMinor: price === undefined ? undefined : pesosToMinor(price)
+}));
 
 export type UnitGroupInput = z.input<typeof UnitGroupInputSchema>;
 export type UnitGroupOutput = z.output<typeof UnitGroupInputSchema>;
@@ -153,6 +217,28 @@ export type UnitGroupOutput = z.output<typeof UnitGroupInputSchema>;
 // ---------------------------------------------------------------------------
 // Group edit input (edición)
 // ---------------------------------------------------------------------------
+
+/** An edit as an HTTP client sends it: {@link UnitGroupUpdateSchema} with the price in pesos. */
+export const UnitGroupUpdateBodySchema = z
+    .object({
+        name: unitGroupNameSchema.optional(),
+        description: unitGroupDescriptionSchema.nullish(),
+        saleMode: unitGroupSaleModeSchema.optional(),
+        bathroomKind: unitGroupBathroomKindSchema.optional(),
+        price: unitGroupPriceSchema.nullish(),
+        currency: PriceCurrencyEnumSchema.optional(),
+        capacity: unitGroupCapacitySchema.nullish(),
+        bedrooms: unitGroupBedroomsSchema.nullish(),
+        bathrooms: unitGroupBathroomsSchema.nullish(),
+        beds: z.array(UnitGroupBedSchema).optional(),
+        areaM2: unitGroupAreaSchema.nullish(),
+        version: z
+            .number({ message: 'zodError.accommodationUnitGroup.version.invalid' })
+            .int({ message: 'zodError.accommodationUnitGroup.version.invalid' })
+            .positive({ message: 'zodError.accommodationUnitGroup.version.invalid' })
+    })
+    .strict()
+    .superRefine(refineSharedBathroom);
 
 /**
  * A group as the owner edits it: every field optional, plus the `version` the
@@ -167,39 +253,10 @@ export type UnitGroupOutput = z.output<typeof UnitGroupInputSchema>;
  * value, `undefined` leaves it untouched. Fields whose column is `NOT NULL`
  * (`name`, `saleMode`, `currency`, `bathroomKind`, `beds`) reject `null`.
  */
-export const UnitGroupUpdateSchema = z
-    .object({
-        name: z.string().trim().min(1).max(80).optional(),
-        description: z.string().trim().max(1000).nullish(),
-        saleMode: z.enum(UNIT_SALE_MODES).optional(),
-        bathroomKind: z.enum(UNIT_BATHROOM_KINDS).optional(),
-        price: unitGroupPriceSchema.nullish(),
-        currency: PriceCurrencyEnumSchema.optional(),
-        capacity: z.number().int().min(1).max(100).nullish(),
-        bedrooms: z.number().int().min(0).max(50).nullish(),
-        bathrooms: z.number().int().min(0).max(50).nullish(),
-        beds: z.array(UnitGroupBedSchema).optional(),
-        areaM2: z.number().int().positive().max(UNIT_GROUP_MAX_AREA_M2).nullish(),
-        version: z.number().int().positive()
-    })
-    .strict()
-    .superRefine((value: { bathroomKind?: UnitBathroomKind; bathrooms?: number | null }, ctx) => {
-        if (
-            value.bathroomKind === 'SHARED' &&
-            value.bathrooms !== undefined &&
-            value.bathrooms !== 0
-        ) {
-            ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                path: ['bathrooms'],
-                message: 'A shared-bathroom group cannot declare its own bathrooms.'
-            });
-        }
-    })
-    .transform(({ price, ...rest }) => ({
-        ...rest,
-        priceMinor: price === undefined || price === null ? price : pesosToMinor(price)
-    }));
+export const UnitGroupUpdateSchema = UnitGroupUpdateBodySchema.transform(({ price, ...rest }) => ({
+    ...rest,
+    priceMinor: price === undefined || price === null ? price : pesosToMinor(price)
+}));
 
 export type UnitGroupUpdateInput = z.input<typeof UnitGroupUpdateSchema>;
 export type UnitGroupUpdateOutput = z.output<typeof UnitGroupUpdateSchema>;
