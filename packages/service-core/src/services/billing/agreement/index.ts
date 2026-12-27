@@ -17,4 +17,6 @@ export * from './manual-agreement-calendar.ts';
 export * from './map-payer-status.ts';
 export * from './payer-transition.ts';
 export * from './propagate-payer-transition.ts';
+export * from './realign-agreement-children.service.ts';
+export * from './resolve-agreement-payer.ts';
 export * from './resolve-authorization-terms.ts';

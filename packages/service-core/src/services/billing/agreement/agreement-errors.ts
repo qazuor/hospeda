@@ -11,7 +11,9 @@ export type AgreementRefusalReason =
     | 'AGREEMENT_NOT_CARD'
     | 'VERTICAL_IN_AGREEMENT'
     | 'PERMANENT_GRANT_VERTICAL_IN_AGREEMENT'
-    | 'AGREEMENT_TOURIST_VIP_REDUNDANT';
+    | 'AGREEMENT_TOURIST_VIP_REDUNDANT'
+    | 'AGREEMENT_NO_PAYER'
+    | 'AGREEMENT_PAYER_STATE_UNSUPPORTED';
 
 function conflict(
     reason: AgreementRefusalReason,
@@ -52,6 +54,13 @@ export const agreementTouristVipRedundant = (): ServiceError =>
         undefined,
         'AGREEMENT_TOURIST_VIP_REDUNDANT'
     );
+
+/** The realign act ran on an agreement that never had a payer (AC-6.12). */
+export const agreementNoPayer = (): ServiceError => conflict('AGREEMENT_NO_PAYER');
+
+/** The realign act cannot map the payer's status (PAUSED, unreachable in V1) (AC-6.12). */
+export const agreementPayerStateUnsupported = (): ServiceError =>
+    conflict('AGREEMENT_PAYER_STATE_UNSUPPORTED');
 
 /** A staff act on an agreement row without the agreements permission (D25). No details. */
 export const agreementStaffForbidden = (): ServiceError =>
