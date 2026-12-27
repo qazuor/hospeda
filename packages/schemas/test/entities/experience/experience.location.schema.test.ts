@@ -15,7 +15,7 @@ import {
     ExperienceOwnerUpdateInputSchema,
     ExperienceUpdateInputSchema
 } from '../../../src/entities/experience/experience.crud.schema.js';
-import { ExperienceAddressSchema } from '../experience.schema.js';
+import { ExperienceAddressSchema } from '../../../src/entities/experience/experience.schema.js';
 
 const ADDRESS = { street: 'Av. Costanera', number: '1234', floor: '1', apartment: 'B' };
 
