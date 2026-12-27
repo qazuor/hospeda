@@ -21,6 +21,7 @@ import {
 import { eq } from 'drizzle-orm';
 import type { PublicationVertical } from '../../../../../packages/verticals/src/publication/publication-types';
 import { PUBLICATION_LIMIT_KEYS } from '../../../../../packages/verticals/src/publication/publication-types';
+import type { UnitVisibilityDenial } from '../../../../../packages/verticals/src/publication/unit-publication';
 import { emitTrialAnalyticsFact } from '../../utils/analytics/analytics-facts';
 import { getClock } from '../../utils/clock';
 import { getListingPublicationPorts } from '../../utils/listing-publication/ports';
@@ -182,6 +183,7 @@ export class ListingPublicationService {
             throw error;
         }
         if (!result.published) {
+            if (isUnitPublishDenial(result)) throw mapUnitPublishDenial(result);
             if (isTrialStartDeniedReason(result.reason)) {
                 const destination = await resolveSubscribeDestinationForUser({
                     userId: ownerId,
@@ -361,6 +363,48 @@ export function mapListingPublishDenial(
             FIRST_PUBLISH_PAUSED_REASON
         );
     return new ServiceError(ServiceErrorCode.FORBIDDEN, 'subscription_required');
+}
+
+/**
+ * Whether a refusal is about the units of a complex or hotel (HOS-55). `LIMIT_REACHED` is also
+ * the refusal of the listing cap, which carries no numbers.
+ */
+function isUnitPublishDenial(denial: { readonly reason: string }): denial is UnitVisibilityDenial {
+    return (
+        'limitKey' in denial ||
+        ['NOT_FOUND', 'UNIT_INCOMPLETE', 'LAST_OPERATIVE_UNIT'].includes(denial.reason)
+    );
+}
+
+/**
+ * Maps a refusal about the units of a complex or hotel to the HTTP contract (HOS-55).
+ *
+ * @param denial - The refusal of the publication rules
+ */
+export function mapUnitPublishDenial(denial: UnitVisibilityDenial): ServiceError {
+    switch (denial.reason) {
+        case 'NOT_FOUND':
+            return new ServiceError(ServiceErrorCode.NOT_FOUND, 'Unit not found');
+        case 'UNIT_INCOMPLETE':
+            return new ServiceError(ServiceErrorCode.UNIT_INCOMPLETE, 'Units are incomplete', {
+                units: denial.units
+            });
+        case 'LIMIT_REACHED':
+            return new ServiceError(ServiceErrorCode.LIMIT_REACHED, 'Unit limit reached', {
+                limitKey: denial.limitKey,
+                currentCount: denial.currentCount,
+                maxAllowed: denial.maxAllowed
+            });
+        case 'LAST_OPERATIVE_UNIT':
+            return new ServiceError(
+                ServiceErrorCode.LAST_OPERATIVE_UNIT,
+                'The listing needs a unit in service'
+            );
+        default: {
+            const exhaustiveCheck: never = denial;
+            throw new Error(`Unsupported unit refusal: ${String(exhaustiveCheck)}`);
+        }
+    }
 }
 
 function isTrialStartDeniedReason(reason: string): boolean {

@@ -1,8 +1,11 @@
-import { ServiceErrorCode } from '@repo/schemas';
+import { LimitKeyEnum, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
 import { describe, expect, it } from 'vitest';
 import { createErrorHandler } from '../../../src/middlewares/response';
-import { mapListingPublishDenial } from '../../../src/services/listing-publication/listing-publication.service';
+import {
+    mapListingPublishDenial,
+    mapUnitPublishDenial
+} from '../../../src/services/listing-publication/listing-publication.service';
 import { createRouter } from '../../../src/utils/create-app';
 
 describe('listing publication HTTP mapping', () => {
@@ -52,5 +55,26 @@ describe('listing publication HTTP mapping', () => {
             success: false,
             error: { code: ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN }
         });
+    });
+
+    it('maps the refusals about units to their own codes, with their details (HOS-55)', () => {
+        const cap = {
+            limitKey: LimitKeyEnum.MAX_COMPLEX_UNITS,
+            currentCount: 0,
+            maxAllowed: 2
+        };
+        const units = [{ id: 'a', missing: ['photo'] }];
+        expect(mapUnitPublishDenial({ reason: 'LIMIT_REACHED', ...cap })).toMatchObject({
+            code: ServiceErrorCode.LIMIT_REACHED,
+            details: cap
+        });
+        expect(mapUnitPublishDenial({ reason: 'UNIT_INCOMPLETE', units })).toMatchObject({
+            code: ServiceErrorCode.UNIT_INCOMPLETE,
+            details: { units }
+        });
+        expect(mapUnitPublishDenial({ reason: 'NOT_FOUND' }).code).toBe(ServiceErrorCode.NOT_FOUND);
+        expect(mapUnitPublishDenial({ reason: 'LAST_OPERATIVE_UNIT' }).code).toBe(
+            ServiceErrorCode.LAST_OPERATIVE_UNIT
+        );
     });
 });
