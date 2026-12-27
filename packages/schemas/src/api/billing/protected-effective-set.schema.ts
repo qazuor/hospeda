@@ -13,6 +13,7 @@ export const ProtectedEffectiveSetQuerySchema = z.object({ vertical: VerticalEnu
  * effective set's own values.
  */
 export const ProtectedEffectiveSetResponseSchema = AdminEffectiveSetResponseSchema.extend({
+    hasLiveNonTrialTitle: z.boolean(),
     preTrialDraftLimits: z.record(z.string(), EffectiveSetValueSchema).optional()
 });
 export type ProtectedEffectiveSetQuery = z.infer<typeof ProtectedEffectiveSetQuerySchema>;

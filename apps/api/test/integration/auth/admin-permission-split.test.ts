@@ -47,6 +47,21 @@ const REFUSED: readonly RefusedRequest[] = [
         missing: PermissionEnum.BILLING_SETTINGS_VIEW
     },
     {
+        name: 'SEO defaults',
+        path: '/api/v1/admin/platform-settings/seo.defaults',
+        missing: PermissionEnum.SETTINGS_GENERAL_VIEW
+    },
+    {
+        name: 'the effective set of another vertical',
+        path: `/api/v1/admin/users/${TARGET_USER_ID}/effective-set?vertical=venue`,
+        missing: PermissionEnum.BILLING_SUBSCRIPTION_INSPECT
+    },
+    {
+        name: 'the free trial summary',
+        path: `/api/v1/admin/users/${TARGET_USER_ID}/trial-summary?vertical=accommodation`,
+        missing: PermissionEnum.BILLING_SUBSCRIPTION_INSPECT
+    },
+    {
         name: 'role changes',
         path: `/api/v1/admin/users/${TARGET_USER_ID}/roles`,
         missing: PermissionEnum.USER_UPDATE_ROLES,
@@ -58,6 +73,10 @@ const ALLOWED: ReadonlyArray<{ readonly name: string; readonly path: string }> =
     { name: 'attractions', path: '/api/v1/admin/attractions' },
     { name: 'owner promotions', path: '/api/v1/admin/owner-promotions' },
     { name: 'the audit log', path: '/api/v1/admin/audit-logs' },
+    {
+        name: 'what the accommodation form of an owner opens',
+        path: `/api/v1/admin/users/${TARGET_USER_ID}/effective-set?vertical=accommodation`
+    },
     { name: 'the security log', path: '/api/v1/admin/security-logs' }
 ];
 
