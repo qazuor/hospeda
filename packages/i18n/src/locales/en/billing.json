@@ -1311,5 +1311,13 @@
             "monthly": "{{plan}} — monthly",
             "annual": "{{plan}} — yearly"
         }
+    },
+    "agreements": {
+        "errors": {
+            "VERTICAL_IN_AGREEMENT": "You already have a plan agreed with Hospeda that covers this vertical. If you want to change something, write to us."
+        },
+        "blocked": {
+            "AGREEMENT_TOURIST_VIP_REDUNDANT": "Your plan already includes the Tourist VIP benefits, so there is no need to buy it separately."
+        }
     }
 }

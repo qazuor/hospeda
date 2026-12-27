@@ -177,6 +177,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'billing.addon',
     'billing.addonPurchase',
     'billing.addons',
+    // HOS-3587: the checkout and add-on islands say why an agreement refuses the purchase.
+    'billing.agreements',
     'billing.checkout',
     'billing.common',
     // HOS-2713 — the plan-change offer island builds its plan cards with the pricing

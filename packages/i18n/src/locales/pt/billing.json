@@ -1311,5 +1311,13 @@
             "monthly": "{{plan}} — mensal",
             "annual": "{{plan}} — anual"
         }
+    },
+    "agreements": {
+        "errors": {
+            "VERTICAL_IN_AGREEMENT": "Você já tem um plano acordado com a Hospeda que inclui esta categoria. Se quiser mudar algo, fale com a gente."
+        },
+        "blocked": {
+            "AGREEMENT_TOURIST_VIP_REDUNDANT": "Seu plano já inclui os benefícios de Turista VIP, então não é preciso contratá-lo à parte."
+        }
     }
 }

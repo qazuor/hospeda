@@ -21,6 +21,7 @@ import {
 import { BILLING_CYCLE_MONTHS, type BillingCycle, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils';
+import { assertVerticalNotInAgreement } from '../agreement/assert-vertical-not-in-agreement';
 import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service';
 import { buildProviderReason } from '../plan-display-name';
 import { readAnchoredBillingOption } from '../read-anchored-billing-option';
@@ -386,6 +387,9 @@ async function startCardSubscription(
     await assertNewPaidSignupsOpen({
         freeze: ports.paidSignupsFreeze ?? platformPaidSignupsFreeze
     });
+
+    // AC-7.6: before any cleanup and before the reuse decision, which would answer COMMITMENT_TAKEN.
+    await assertVerticalNotInAgreement({ userId: input.userId, vertical: choice.vertical });
 
     await closeDeclinedAttempts({ userId: input.userId, vertical: choice.vertical }, ports);
     const promoCode = input.promoCode?.trim() || undefined;

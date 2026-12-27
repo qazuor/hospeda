@@ -351,6 +351,16 @@ const REJECTION_BY_REASON: Record<
         messageKey: 'billing.checkout.signup.rejection.providerUnavailable',
         retryable: true,
         showPlansLink: false
+    },
+    VERTICAL_IN_AGREEMENT: {
+        messageKey: 'billing.agreements.errors.VERTICAL_IN_AGREEMENT',
+        retryable: false,
+        showPlansLink: false
+    },
+    AGREEMENT_TOURIST_VIP_REDUNDANT: {
+        messageKey: 'billing.agreements.blocked.AGREEMENT_TOURIST_VIP_REDUNDANT',
+        retryable: false,
+        showPlansLink: false
     }
 };
 
