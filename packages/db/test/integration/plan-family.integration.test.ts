@@ -140,6 +140,13 @@ describe('plan.family CHECK (ck_plan_family, 0343)', () => {
         ['an accommodation plan as SINGLE', 'accommodation', null, 'SINGLE', true],
         ['an accommodation plan as COMPLEX', 'accommodation', null, 'COMPLEX', true],
         ['an accommodation plan as HOTEL', 'accommodation', null, 'HOTEL', true],
+        [
+            'an accommodation plan with a value outside the list',
+            'accommodation',
+            null,
+            'CABIN',
+            false
+        ],
         ['a venue plan without a family', 'venue', null, null, true],
         ['a venue plan with a family', 'venue', null, 'SINGLE', false],
         ['an accommodation trial plan without a family', 'accommodation', 'trial', null, true],
@@ -166,27 +173,36 @@ describe('plan.family CHECK (ck_plan_family, 0343)', () => {
     });
 });
 
-describe('plan.family CHECK migration (0343) over an orphan plan', () => {
-    it('fails naming the accommodation plans without a family, not with a generic error', async () => {
+describe('plan.family CHECK migration (0343) over orphan plans', () => {
+    it('fails naming every accommodation plan without a family, not with a generic error', async () => {
         await inRolledBackTransaction(async (client) => {
             await client.query('ALTER TABLE plan DROP CONSTRAINT IF EXISTS ck_plan_family');
-            const slug = `orphan-${randomUUID()}`;
-            await client.query(
-                "INSERT INTO plan (vertical, slug, name) VALUES ('accommodation', $1, 'Orphan fixture')",
-                [slug]
-            );
+            const slugs = [`orphan-${randomUUID()}`, `orphan-${randomUUID()}`];
+            for (const [index, slug] of slugs.entries()) {
+                await client.query(
+                    "INSERT INTO plan (vertical, slug, name) VALUES ('accommodation', $1, $2)",
+                    [slug, `Orphan fixture ${index + 1}`]
+                );
+            }
 
             const statements = readFileSync(CHECK_MIGRATION, 'utf8').split(
                 '--> statement-breakpoint'
             );
+            let message = '';
             await expect(
                 (async () => {
-                    for (const statement of statements) await client.query(statement);
+                    try {
+                        for (const statement of statements) await client.query(statement);
+                    } catch (error) {
+                        message = (error as { message: string }).message;
+                        throw error;
+                    }
                 })()
-            ).rejects.toMatchObject({
-                code: 'P0001',
-                message: expect.stringContaining(slug)
-            });
+            ).rejects.toMatchObject({ code: 'P0001' });
+            for (const slug of slugs) {
+                expect(message).toContain(slug);
+            }
+            expect(message).toContain('immutable');
         });
     });
 });

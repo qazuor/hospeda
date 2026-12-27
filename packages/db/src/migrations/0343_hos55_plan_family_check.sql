@@ -17,7 +17,7 @@ BEGIN
      WHERE vertical = 'accommodation' AND role IS NULL AND family IS NULL;
 
     IF affected IS NOT NULL THEN
-        RAISE EXCEPTION 'ck_plan_family: accommodation plans without a family: %', affected
+        RAISE EXCEPTION 'ck_plan_family: accommodation plans without a family: % (plan.family is immutable: classify each with a follow-up data migration, not an UPDATE)', affected
             USING ERRCODE = 'P0001';
     END IF;
 END
