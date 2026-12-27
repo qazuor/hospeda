@@ -1,0 +1,68 @@
+[
+    {
+        "file": "apps/api/src/cron/jobs/provider-watch-battery.job.ts",
+        "symbol": "createProviderWatchBatteryJob.handler",
+        "sites": 1,
+        "reason": "Not the provider: reads the authorization header of our own Mercado Pago account."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/addon/confirm-one-time-page-by-reference.ts",
+        "symbol": "confirmOneTimePageByReference",
+        "sites": 2,
+        "reason": "Looks up the charges of a one-time add-on page by the order reference of its instance, and passes on the charge ids the provider answered. An add-on instance is not a subscription."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/addon/one-time-payment-page.ts",
+        "symbol": "openOneTimePaymentPage",
+        "sites": 1,
+        "reason": "Creates the page of a one-time add-on, by the order reference of its instance."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/addon/purchase-addon-complement.ts",
+        "symbol": "authorizePendingComplement",
+        "sites": 1,
+        "reason": "Creates the authorization of a COMPLEMENTO row it was just given."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/notice/process-provider-notice.service.ts",
+        "symbol": "processProviderNotice",
+        "sites": 6,
+        "reason": "The resource id of a notice is the provider's own id of a charge or an authorization."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/reconciliation/creations/creation-lookup.ts",
+        "symbol": "searchCreationCandidates",
+        "sites": 1,
+        "reason": "Searches by payer email, not by a subscription. Only the creations sweep calls it, and its page is CARD rows, so never a child."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/reconciliation/creations/creations-sweep.service.ts",
+        "symbol": "runCreationsSweep",
+        "sites": 2,
+        "reason": "The winner is the authorization id of a candidate the provider answered."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/reconciliation/sweep/comparisons/listed-charges.ts",
+        "symbol": "readListedCharges",
+        "sites": 1,
+        "reason": "The method is listCharges, taken from the capability list; its key is the authorization id of a fresh provider read."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/reconciliation/sweep/page-payments-check.ts",
+        "symbol": "checkPurchase",
+        "sites": 3,
+        "reason": "Same as the page confirmation: searches by the order reference of an add-on instance and passes on the charge ids answered."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/reconciliation/sweep/sweep-provider-pacing.ts",
+        "symbol": "createSweepPacedProvider.call",
+        "sites": 1,
+        "reason": "Wraps every method of the provider and passes the input on untouched; the calls made on the wrapper are checked where they are made."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/subscription/start-subscription.service.ts",
+        "symbol": "authorizePendingSubscription",
+        "sites": 1,
+        "reason": "Creates the authorization of a pending row, by its id. The callers hand it the row they just inserted (PRINCIPAL or payer), the live attempt of S1, which refuses a child, or a row of the creations sweep, whose page is CARD only."
+    }
+]
