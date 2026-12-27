@@ -2409,6 +2409,13 @@
       "when": 1798344504000,
       "tag": "0344_hos2211_manage_agreements_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 345,
+      "version": "7",
+      "when": 1798392128151,
+      "tag": "0345_hos3250_commercial_proposal_conversion",
+      "breakpoints": true
     }
   ]
 }
