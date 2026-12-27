@@ -5,7 +5,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlockDialog } from '@/features/conversations/components/BlockDialog';
@@ -145,9 +145,13 @@ describe('conversation dialogs when the API fails', () => {
             ).toBeDisabled()
         );
 
-        fireEvent.click(
-            within(screen.getByRole('alertdialog')).getByRole('button', { name: entry.confirm })
-        );
+        const confirm = within(screen.getByRole('alertdialog')).getByRole('button', {
+            name: entry.confirm
+        });
+        expect(confirm).toBeDisabled();
+        fireEvent.click(confirm);
+        // The form validates before it submits: a second request would start a moment later.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
         finish({ data: { success: true } });
 
         await waitFor(() => expect(onSuccess).toHaveBeenCalled());
