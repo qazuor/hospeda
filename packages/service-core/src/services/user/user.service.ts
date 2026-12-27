@@ -619,7 +619,14 @@ export class UserService extends BaseCrudService<
                 ...runCtx,
                 hookState: { ...runCtx?.hookState, updateId: id }
             });
-        return data.email === undefined || ctx?.tx ? run(ctx) : withServiceTransaction(run, ctx);
+        if (data.email === undefined || ctx?.tx) return run(ctx);
+        try {
+            return await withServiceTransaction(run, ctx);
+        } catch (error) {
+            // Thrown only to roll back the transaction opened here: the caller gets a result.
+            if (error instanceof ServiceError) return { error };
+            throw error;
+        }
     }
 
     /** Refuses restoring a closed account, whoever calls `restore` (HOS-4501). */

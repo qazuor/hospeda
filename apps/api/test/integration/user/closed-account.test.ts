@@ -4,6 +4,7 @@
  */
 import { accountClosureModel, domainEventModel, getDb, sql, withTransaction } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { UserService } from '@repo/service-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
@@ -81,6 +82,20 @@ describe.each(
         const id = await createClosed();
 
         expect(await request(id, method, { email: newEmail() })).toEqual(REFUSED);
+        expect(await readUser(id)).toEqual(pseudonymOf(id));
+    });
+
+    it('the service returns the refusal of a new email instead of throwing it', async () => {
+        const id = await createClosed();
+        const actor = {
+            id: actorId,
+            roles: [RoleEnum.SUPER_ADMIN],
+            permissions: Object.values(PermissionEnum)
+        };
+
+        const result = await new UserService({}).update(actor, id, { email: newEmail() });
+
+        expect(result.error).toMatchObject({ code: REFUSED.code, reason: REFUSED.reason });
         expect(await readUser(id)).toEqual(pseudonymOf(id));
     });
 
