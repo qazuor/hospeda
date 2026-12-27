@@ -14,6 +14,7 @@ import {
     retireAgreements
 } from './support/agreement-lifecycle-fixtures.js';
 import {
+    approveAndActivate,
     authorizedAmount,
     type CheckoutFixture,
     checkout,
@@ -22,7 +23,8 @@ import {
     makeReferee,
     pointProgramAtRefereeCode,
     redemptionsOf,
-    refereeRowsOf
+    refereeRowsOf,
+    statusOf
 } from './support/checkout-promo-fixtures.js';
 
 afterEach(retireAgreements);
@@ -153,5 +155,19 @@ describe('a referee without an agreement', () => {
             eligible: true
         });
         expect(await anotherPurchase(fixture)).toEqual(discounted);
+    });
+
+    it('keeps it while an ordinary subscription is active and not paid yet', async () => {
+        const fixture = await refereeWithDiscount();
+        const started = await checkout(fixture, { billingOptionId: fixture.monthlyOptionId });
+        await approveAndActivate(fixture, started);
+        expect(await statusOf(started.subscriptionId)).toBe('ACTIVE');
+        expect((await readRefereeEligibility({ userId: fixture.user.id })).eligible).toBe(true);
+    });
+
+    it('keeps it when the agreement in course is of another customer', async () => {
+        await linkedAgreement({ state: 'ACTIVE' });
+        const fixture = await refereeWithDiscount();
+        expect((await readRefereeEligibility({ userId: fixture.user.id })).eligible).toBe(true);
     });
 });
