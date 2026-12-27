@@ -8,13 +8,21 @@
  * token reached the revocation endpoint.
  */
 import { randomUUID } from 'node:crypto';
-import { accommodationCalendarSync, accommodations, eq, getDb } from '@repo/db';
+import {
+    accommodationCalendarSync,
+    accommodationCalendarSyncModel,
+    accommodations,
+    eq,
+    getDb,
+    sql
+} from '@repo/db';
 import { OccupancySourceEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import {
     type CalendarConnectionRevocationPort,
     cascadeCalendarConnectionsOnAccommodationDelete,
     disconnectCalendarConnection,
     getCalendarConnectionRevocationPort,
+    REVOCATION_FAILURE_PREFIX,
     setCalendarConnectionRevocationPort
 } from '@repo/service-core';
 import { runRemoteDeletionRetry } from '@repo/verticals';
@@ -399,6 +407,85 @@ describe('closing the local credential when Google is skipped (HOS-4082)', () =>
         expect(await getGoogleCredential({ accommodationId, unitId: null })).toMatchObject({
             isActive: false,
             refreshToken: 'refresh-last'
+        });
+    });
+});
+
+describe('deleting inside the transaction of the caller (HOS-4082)', () => {
+    /** Deletes the calendars of a listing inside a transaction, as a caller with `tx` does. */
+    const cascadeInTransaction = (accommodationId: string) =>
+        getDb().transaction(async (tx) => {
+            // A write from another connection would wait for this transaction forever.
+            await tx.execute(sql`SET LOCAL idle_in_transaction_session_timeout = '5s'`);
+            return cascadeCalendarConnectionsOnAccommodationDelete({
+                accommodationId,
+                tx,
+                logger: apiLogger
+            });
+        });
+
+    it('two units closing together are not siblings, so the account is revoked', async () => {
+        const { accommodationId, coral, ceibo } = await seedComplex({ ownerId });
+        await connectGoogle({ accommodationId, unitId: coral, account: 'tx' });
+        await connectGoogle({ accommodationId, unitId: ceibo, account: 'tx' });
+
+        const result = await cascadeInTransaction(accommodationId);
+
+        expect(result).toMatchObject({ deactivated: 2, revoked: 2, revocationFailures: 0 });
+        expect(new Set(google.revoked)).toEqual(new Set(['refresh-tx']));
+    });
+
+    it('units closing together are not siblings even if their deactivation failed', async () => {
+        const { accommodationId, coral, ceibo } = await seedComplex({ ownerId });
+        await connectGoogle({ accommodationId, unitId: coral, account: 'both' });
+        await connectGoogle({ accommodationId, unitId: ceibo, account: 'both' });
+        vi.spyOn(
+            accommodationCalendarSyncModel,
+            'deactivateAllByAccommodation'
+        ).mockRejectedValueOnce(new Error('deadlock detected'));
+
+        const result = await cascadeCalendarConnectionsOnAccommodationDelete({
+            accommodationId,
+            logger: apiLogger
+        });
+
+        expect(result).toMatchObject({ deactivated: 0, revoked: 2, closedLocally: 0 });
+        expect(new Set(google.revoked)).toEqual(new Set(['refresh-both']));
+    });
+
+    it('a failed revocation is stamped on the row and keeps its credential', async () => {
+        const accommodationId = await seedCommonListing({ ownerId });
+        await connectGoogle({ accommodationId, unitId: null, account: 'tx' });
+        google.refuses.add('refresh-tx');
+
+        const result = await cascadeInTransaction(accommodationId);
+
+        expect(result).toMatchObject({ deactivated: 1, revoked: 0, revocationFailures: 1 });
+        const [row] = await connectionsOf(accommodationId);
+        expect(row?.lastErrorMessage).toContain(REVOCATION_FAILURE_PREFIX);
+        expect(await getGoogleCredential({ accommodationId, unitId: null })).toMatchObject({
+            refreshToken: 'refresh-tx'
+        });
+    });
+
+    it('a rollback restores the credential that was closed locally', async () => {
+        const accommodationId = await seedCommonListing({ ownerId });
+        await connectGoogle({ accommodationId, unitId: null, account: 'tx', withDigest: false });
+
+        await expect(
+            getDb().transaction(async (tx) => {
+                await cascadeCalendarConnectionsOnAccommodationDelete({
+                    accommodationId,
+                    tx,
+                    logger: apiLogger
+                });
+                throw new Error('rolled back');
+            })
+        ).rejects.toThrow('rolled back');
+
+        expect(await getGoogleCredential({ accommodationId, unitId: null })).toMatchObject({
+            isActive: true,
+            refreshToken: 'refresh-tx'
         });
     });
 });

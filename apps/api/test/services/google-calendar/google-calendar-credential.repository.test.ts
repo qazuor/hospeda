@@ -185,7 +185,7 @@ describe('google-calendar-credential.repository', () => {
 
             const result = await getGoogleCredentialByConnection({ connectionId: 'conn-ceibo' });
 
-            expect(mockFindById).toHaveBeenCalledWith('conn-ceibo');
+            expect(mockFindById).toHaveBeenCalledWith('conn-ceibo', undefined);
             expect(result).toMatchObject({
                 connectionId: 'conn-ceibo',
                 unitId: 'unit-ceibo',

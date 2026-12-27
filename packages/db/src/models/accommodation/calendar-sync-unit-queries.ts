@@ -7,7 +7,7 @@
  * the model delegates to them and keeps the logging and the error contract.
  */
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
-import { and, eq, isNull, not, type SQL } from 'drizzle-orm';
+import { and, eq, isNull, notInArray, type SQL } from 'drizzle-orm';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -266,18 +266,23 @@ export interface AccountRevocationContext {
  * Reads what the "revoke only with the account's last connection" rule needs.
  *
  * The owner is the listing's owner (`accommodations.owner_id`), never `created_by_id`, which
- * may be a support actor. Only active Google connections of the same owner count as siblings.
+ * may be a support actor. Only active Google connections of the same owner count as siblings,
+ * and never one that closes in the same operation: it will not use the account either, so
+ * counting it would leave the grant open with nobody left to revoke it.
  *
- * @param input.db - The client to run on.
+ * @param input.db - The client or transaction to run on.
  * @param input.connectionId - The connection being revoked.
+ * @param input.closingConnectionIds - The connections the same operation closes, if several.
  * @returns The context, or `null` when the connection row does not exist.
  */
 export async function findAccountRevocationContext({
     db,
-    connectionId
+    connectionId,
+    closingConnectionIds = []
 }: {
     readonly db: DrizzleClient;
     readonly connectionId: string;
+    readonly closingConnectionIds?: readonly string[];
 }): Promise<AccountRevocationContext | null> {
     const ownRows = await db
         .select({
@@ -301,7 +306,7 @@ export async function findAccountRevocationContext({
                 isNull(accommodations.deletedAt),
                 eq(accommodationCalendarSync.provider, OccupancySourceEnum.GOOGLE_CALENDAR),
                 eq(accommodationCalendarSync.isActive, true),
-                not(eq(accommodationCalendarSync.id, connectionId))
+                notInArray(accommodationCalendarSync.id, [connectionId, ...closingConnectionIds])
             )
         );
     return {

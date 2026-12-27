@@ -33,6 +33,7 @@
 import {
     accommodationCalendarSyncModel,
     type CredentialMark,
+    type DrizzleClient,
     type StoredCalendarConnection
 } from '@repo/db';
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
@@ -157,13 +158,15 @@ export async function getGoogleCredential(params: {
  * Reads and decrypts the Google Calendar credential of ONE connection row.
  *
  * @param params.connectionId - The connection to read.
+ * @param params.tx - The caller's transaction, if any.
  * @returns The decrypted {@link GoogleCredential}, or `null` when the row does not exist
  * or is not a Google Calendar connection.
  */
 export async function getGoogleCredentialByConnection(params: {
     connectionId: string;
+    tx?: DrizzleClient;
 }): Promise<GoogleCredential | null> {
-    const row = await accommodationCalendarSyncModel.findById(params.connectionId);
+    const row = await accommodationCalendarSyncModel.findById(params.connectionId, params.tx);
     return row === null || row.provider !== GOOGLE_PROVIDER ? null : decryptRow(row);
 }
 

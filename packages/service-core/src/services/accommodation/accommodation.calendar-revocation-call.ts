@@ -13,6 +13,7 @@
  * runtime cycle, because the cascade imports this file.
  */
 
+import type { DrizzleClient } from '@repo/db';
 import type { OccupancySourceEnum } from '@repo/schemas';
 import type {
     CalendarConnectionRevocationPort,
@@ -27,6 +28,10 @@ export interface AskPortToRevokeInput {
     readonly connectionId: string;
     /** The connection's provider. */
     readonly provider: OccupancySourceEnum;
+    /** Every connection the same operation closes, when it closes several. */
+    readonly closingConnectionIds?: readonly string[];
+    /** The caller's transaction, if any. */
+    readonly tx?: DrizzleClient;
 }
 
 /**
@@ -56,7 +61,7 @@ export interface AskPortToRevokeInput {
 export async function askPortToRevoke(
     input: AskPortToRevokeInput
 ): Promise<CalendarConnectionRevocationResult> {
-    const { port, connectionId, provider } = input;
+    const { port, ...request } = input;
 
     if (port === undefined) {
         return { revoked: false, reason: 'no revocation adapter registered' };
@@ -64,7 +69,7 @@ export async function askPortToRevoke(
 
     let raw: unknown;
     try {
-        raw = await port.revoke({ connectionId, provider });
+        raw = await port.revoke(request);
     } catch (error) {
         return {
             revoked: false,

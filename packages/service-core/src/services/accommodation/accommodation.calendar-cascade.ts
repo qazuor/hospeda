@@ -183,6 +183,14 @@ export interface CalendarConnectionRevocationPort {
         /** The connection row whose credential to revoke. */
         readonly connectionId: string;
         readonly provider: OccupancySourceEnum;
+        /**
+         * Every connection the same operation closes. They do not count as users of the
+         * provider account, so the last ones to use it do revoke it (HOS-4082).
+         */
+        readonly closingConnectionIds?: readonly string[];
+        /** The caller's transaction. Our own reads and writes must run on it, or they miss
+         * its uncommitted deactivations and wait for the rows it holds. */
+        readonly tx?: DrizzleClient;
     }): Promise<CalendarConnectionRevocationResult>;
 }
 
@@ -328,22 +336,27 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
         return { ...empty, deactivated };
     }
 
-    // ---- 3. Revocation. OUTSIDE the caller's transaction, in parallel. ----
+    // ---- 3. Revocation, in parallel. ----
     //
-    // No `tx` is forwarded past this point, and that is a rule rather than an
-    // omission: these calls do outbound HTTP, and this repo's own "no HTTP in a
-    // transaction" rule (see `destination-weather-fetch.job.ts`, and the note
-    // in both calendar sync crons) exists because holding a Postgres
-    // transaction open across a third-party round trip pins a connection for as
-    // long as that third party feels like taking. Forwarding `tx` here reads
-    // like participation and behaves like a pin. The failure stamps skip the
-    // transaction for the same reason, and because a stamp that rolls back
-    // takes the only record of an irreversible revocation with it.
+    // The caller's `tx` IS forwarded, for our own reads and writes only
+    // (HOS-4082). Skipping it does not shorten the transaction, because this
+    // function is awaited inside it either way, and it breaks two things:
+    // another client still sees the connections deactivated in step 1 as active,
+    // so none of them would be the last one of its account; and a write to one
+    // of those rows from another client waits for the lock this transaction
+    // holds, which it only releases after this function returns.
+    //
+    // A rollback undoes a local close and a failure stamp together with the
+    // deactivation, which is right: the connection is in use again. The ERROR
+    // log of a failed revocation does not depend on the transaction.
     //
     // Parallel rather than serial: each revocation is independently bounded by
     // its own timeout, so N connections cost one timeout, not N. This is on the
     // synchronous path of the user's DELETE.
     const port = getCalendarConnectionRevocationPort();
+    const closingConnectionIds = connections.flatMap((connection) =>
+        connection?.id ? [connection.id] : []
+    );
 
     const outcomes = await Promise.all(
         connections.map(async (connection) => {
@@ -368,7 +381,9 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
             const outcome = await askPortToRevoke({
                 port,
                 connectionId: connection.id,
-                provider
+                provider,
+                closingConnectionIds,
+                tx
             });
             return {
                 provider,
@@ -459,10 +474,13 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
         // Persist it. A failure that lives only in a log line is a failure
         // nobody will find when they need the list of still-live grants.
         try {
-            const stamped = await accommodationCalendarSyncModel.markRevocationFailed({
-                connectionId,
-                errorMessage: `${REVOCATION_FAILURE_PREFIX}: ${outcome.reason}`
-            });
+            const stamped = await accommodationCalendarSyncModel.markRevocationFailed(
+                {
+                    connectionId,
+                    errorMessage: `${REVOCATION_FAILURE_PREFIX}: ${outcome.reason}`
+                },
+                tx
+            );
             if (stamped === null) {
                 // The row vanished between the read and the stamp. Say so,
                 // rather than letting a silent no-op stand in for a record.
