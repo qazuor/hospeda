@@ -5,7 +5,7 @@
  * restoring it follows the same privileged-target rule as banning and deleting it.
  */
 
-import { UserModel } from '@repo/db';
+import { accountClosureModel, UserModel } from '@repo/db';
 import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { UserService } from '../../../src/services/user/user.service';
@@ -38,6 +38,7 @@ describe('UserService.restoreAccount (HOS-4437)', () => {
         readTargetPermissions.mockResolvedValue({
             permissions: new Set([PermissionEnum.USER_UPDATE_PROFILE])
         });
+        vi.spyOn(accountClosureModel, 'isClosed').mockResolvedValue(false);
         model = createTypedModelMock(UserModel, ['findById', 'restore']);
         asMock(model.findById).mockResolvedValue(
             createUser({ id: targetId, deletedAt: new Date() })
@@ -73,6 +74,16 @@ describe('UserService.restoreAccount (HOS-4437)', () => {
                 })
             )
         );
+    });
+
+    it('refuses a closed account, through any caller of `restore` (HOS-4501)', async () => {
+        vi.spyOn(accountClosureModel, 'isClosed').mockResolvedValue(true);
+
+        for (const result of [await restore(), await service.restore(admin, targetId)]) {
+            expect(result.error?.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+            expect(result.error?.reason).toBe('ACCOUNT_CLOSED');
+        }
+        expect(asMock(model.restore)).not.toHaveBeenCalled();
     });
 
     it('fails closed when the target permissions cannot be read', async () => {

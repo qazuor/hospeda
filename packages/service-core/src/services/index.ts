@@ -518,6 +518,7 @@ export * from './tag/post-tag.service';
 export * from './tag/tag.service';
 export * from './trial';
 export { CANNOT_BAN_SELF } from './user/user.ban';
+export { ACCOUNT_CLOSED } from './user/user.closed-account';
 export {
     assertNotLastSuperAdmin,
     CANNOT_BAN_LAST_SUPER_ADMIN,

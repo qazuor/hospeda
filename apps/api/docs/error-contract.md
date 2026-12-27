@@ -1074,6 +1074,20 @@ of the rule: it does not decide who can sign in.
 existence (404): a deleted account keeps its roles, so restoring a privileged one gives
 that power back.
 
+## A closed account does not come back (HOS-4501)
+
+Action 24 (below) and the removal of an account nobody claimed replace its mailbox and
+delete its credentials for good. After permission, shape, existence and the
+privileged-target rule, these answer **409** `ALREADY_EXISTS` with
+`error.reason: ACCOUNT_CLOSED`, and write nothing:
+
+- `POST /api/v1/admin/users/{id}/restore`;
+- `PUT` and `PATCH /api/v1/admin/users/{id}` with an `email` other than the current one.
+
+What decides is what the closure wrote (the `account.closed_on_request` event, or the
+pseudonym of that account), read by `accountClosureModel.isClosed`. An account deleted
+any other way is still restored.
+
 ## Action 24 (V8a.3, HOS-1494)
 
 `GET` and `POST /api/v1/admin/users/{id}/close-on-request`: administrative

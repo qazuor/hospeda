@@ -52,6 +52,7 @@ import {
     UserSetPermissionsInputSchema,
     type UserUpdateAvatarInput,
     UserUpdateAvatarInputSchema,
+    type UserUpdateInput,
     UserUpdateInputSchema
 } from '@repo/schemas';
 import { resolveRoleAssignmentAction } from '@repo/verticals';
@@ -72,6 +73,7 @@ import type {
 import { listOptionsSchema, ServiceError } from '../../types';
 import { entityNotFoundError, normalizePhoneNumber, serviceLogger } from '../../utils';
 import { checkCanFindOptions, hasPermission } from '../../utils/permission';
+import { withServiceTransaction } from '../../utils/transaction';
 import { USER_ENTITY_NAME } from '../entity-names';
 import { grantRole } from '../user-role/user-role.service.js';
 import {
@@ -81,6 +83,7 @@ import {
     UserBanServiceInputSchema,
     UserUnbanServiceInputSchema
 } from './user.ban';
+import { assertAccountNotClosed, assertCanChangeEmail } from './user.closed-account';
 import {
     assertCanMarkInternalAccount,
     executeSetInternalAccount,
@@ -602,7 +605,36 @@ export class UserService extends BaseCrudService<
     }
 
     /**
-     * Normalizes a user patch before updating.
+     * Updates a user. A patch that carries an email runs in a transaction, so that
+     * `_beforeUpdate` can hold the account while it decides (HOS-4501).
+     */
+    public override async update(
+        actor: Actor,
+        id: string,
+        data: UserUpdateInput,
+        ctx?: ServiceContext<UserHookState>
+    ): Promise<ServiceOutput<User>> {
+        const run = (runCtx?: ServiceContext) =>
+            super.update(actor, id, data, {
+                ...runCtx,
+                hookState: { ...runCtx?.hookState, updateId: id }
+            });
+        return data.email === undefined || ctx?.tx ? run(ctx) : withServiceTransaction(run, ctx);
+    }
+
+    /** Refuses restoring a closed account, whoever calls `restore` (HOS-4501). */
+    protected async _beforeRestore(
+        id: string,
+        _actor: Actor,
+        ctx: ServiceContext<UserHookState>
+    ): Promise<string> {
+        await assertAccountNotClosed({ userId: id, tx: ctx.tx });
+        return id;
+    }
+
+    /**
+     * Normalizes a user patch before updating, and refuses a new email on a closed
+     * account (HOS-4501).
      *
      * `mode: 'update'` is load-bearing: it is what stops a rename from
      * regenerating `users.slug`. That slug is the public author URL
@@ -614,8 +646,12 @@ export class UserService extends BaseCrudService<
     protected async _beforeUpdate(
         data: Partial<User>,
         _actor: Actor,
-        _ctx: ServiceContext
+        ctx: ServiceContext<UserHookState>
     ): Promise<Partial<User>> {
+        const updateId = ctx.hookState?.updateId;
+        if (data.email !== undefined && updateId && ctx.tx) {
+            await assertCanChangeEmail({ userId: updateId, email: data.email, tx: ctx.tx });
+        }
         // Remove bookmarks before normalization to avoid type errors
         const { bookmarks, ...rest } = data;
         return (await normalizeUserInput({ input: rest, mode: 'update' })) as Partial<User>;

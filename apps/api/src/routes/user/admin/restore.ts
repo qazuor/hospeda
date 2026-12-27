@@ -3,7 +3,8 @@
  *
  * Restoring follows the same target rule as banning and deleting (HOS-4437). Error
  * contract, in order: 401 → 403 `FORBIDDEN` (no `USER_RESTORE`) → 400 (id not a UUID)
- * → 404 (missing) → 403 `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`.
+ * → 404 (missing) → 403 `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`
+ * → 409 `ACCOUNT_CLOSED` (HOS-4501).
  */
 import { PermissionEnum, UserAdminSchema, UserIdSchema } from '@repo/schemas';
 import { ServiceError, UserService } from '@repo/service-core';
@@ -28,7 +29,7 @@ export const adminRestoreUserRoute = createAdminRoute({
     description:
         'Restores a soft-deleted user. Requires USER_RESTORE; restoring a user who holds ' +
         'USER_BLOCK or USER_BLOCK_PRIVILEGED also requires USER_BLOCK_PRIVILEGED (403 ' +
-        'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED).',
+        'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED). A closed account is refused (409 ACCOUNT_CLOSED).',
     tags: ['Users'],
     requiredPermissions: [PermissionEnum.USER_RESTORE],
     requestParams: { id: UserIdSchema },
