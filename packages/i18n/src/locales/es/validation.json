@@ -2058,6 +2058,9 @@
                 "required": "Escribí el motivo del borrado.",
                 "max": "El motivo no puede superar los 2000 caracteres."
             }
+        },
+        "text": {
+            "unstorable": "El texto tiene caracteres que no se pueden guardar."
         }
     },
     "contact": {

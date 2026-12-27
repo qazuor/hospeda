@@ -88,6 +88,8 @@ export * from './review.schema.js';
 export * from './safe-external-url.schema.js';
 export * from './seo.schema.js';
 export * from './social.schema.js';
+// Text PostgreSQL can store: no NUL, no lone surrogate (HOS-3250)
+export * from './storable-text.js';
 export * from './tags.schema.js';
 // Per-vertical rating breakdowns (the dimensions only make sense per vertical)
 export * from './visibility.schema.js';

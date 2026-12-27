@@ -2058,6 +2058,9 @@
                 "required": "Write the reason for the deletion.",
                 "max": "The reason cannot exceed 2000 characters."
             }
+        },
+        "text": {
+            "unstorable": "The text contains characters that cannot be saved."
         }
     },
     "contact": {

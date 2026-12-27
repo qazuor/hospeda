@@ -12,6 +12,7 @@
 
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
+import { storableText } from '../../common/storable-text.js';
 import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
 import { DirectEmailAddressSchema, hasTiptapContent } from '../direct-email/index.js';
 import { TiptapDocumentSchema } from '../newsletter/newsletter-campaign.schema.js';
@@ -172,18 +173,18 @@ const singleLineMessage = { message: 'zodError.entity.commercialProposal.subject
 
 /**
  * Body of `POST /{id}/versions/{number}/send`. The message is validated node by
- * node, as in the preview: a malformed one is a 400, not a failed send.
+ * node, as in the preview: a malformed one, or one with text that cannot be
+ * stored, is a 400, not a failed send.
  */
 export const CommercialProposalSendInputSchema = z
     .object({
         to: DirectEmailAddressSchema,
-        subject: z
-            .string()
+        subject: storableText(z.string())
             .refine(isProposalSingleLine, singleLineMessage)
             .trim()
             .min(1)
             .max(SUBJECT_MAX_LENGTH),
-        bodyJson: NewsletterDocumentSchema.refine(hasTiptapContent, {
+        bodyJson: storableText(NewsletterDocumentSchema).refine(hasTiptapContent, {
             message: 'zodError.entity.directEmail.body.empty'
         }),
         idempotencyKey: z.string().uuid()
@@ -200,12 +201,11 @@ export type CommercialProposalSendInput = z.infer<typeof CommercialProposalSendI
  */
 export const CommercialProposalEmailPreviewInputSchema = z
     .object({
-        subject: z
-            .string()
+        subject: storableText(z.string())
             .refine(isProposalSingleLine, singleLineMessage)
             .trim()
             .max(SUBJECT_MAX_LENGTH),
-        bodyJson: NewsletterDocumentSchema
+        bodyJson: storableText(NewsletterDocumentSchema)
     })
     .strict();
 
