@@ -1,5 +1,5 @@
 /** HOS-55 U13.6 — what a conversion will do: what stays, moves, is lost and is stored. */
-import { type ConversionPlan, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
+import { type ConversionPlan, PriceCurrencyEnum, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
     type BuildConversionPreviewInput,
@@ -184,7 +184,12 @@ describe('conversion preview', () => {
                 }
             ],
             priceCorrections: [
-                { listingId: uuid(1), priceMinor: 100, currency: 'ARS', reason: 'Asked' }
+                {
+                    listingId: uuid(1),
+                    priceMinor: 100,
+                    currency: PriceCurrencyEnum.ARS,
+                    reason: 'Asked'
+                }
             ]
         };
         expect(preview(source, { plan }).notices).toEqual([

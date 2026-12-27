@@ -116,7 +116,7 @@ beforeEach(async () => {
     conversionId = conversion.id;
 });
 
-describe('fingerprint of a conversion (AC-18.3)', () => {
+describe('fingerprint of a conversion (AC-18.3, AC-18.21)', () => {
     it('changes when a photo is uploaded, though the listing row does not move', async () => {
         const db = getServiceTestDb();
         const conversion = await readConversion(db, conversionId);
@@ -222,7 +222,7 @@ describe('fingerprint of a conversion (AC-18.3)', () => {
     });
 });
 
-describe('the hash is the one of the server (AC-18.21)', () => {
+describe('the hash is the one of the server', () => {
     const save = (plan: unknown, extra: object = {}) =>
         service.savePlan({
             actor: staffActor(adminId),

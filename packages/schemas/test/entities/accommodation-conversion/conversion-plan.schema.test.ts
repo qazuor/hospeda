@@ -5,6 +5,7 @@ import {
     ConversionPlanSchema,
     SaveConversionPlanInputSchema
 } from '../../../src/entities/accommodation-conversion/index.js';
+import { PriceCurrencyEnum } from '../../../src/enums/currency.enum.js';
 
 const uuid = (number: number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const [target, origin, groupA, groupB, unitA, unitB, cover, other, amenity] = Array.from(
@@ -18,7 +19,7 @@ const group = (id: string, sourceListingId: string): ConversionPlan['groups'][nu
     name: 'Cabin',
     saleMode: 'UNIT',
     priceMinor: 100_000,
-    currency: 'ARS',
+    currency: PriceCurrencyEnum.ARS,
     capacity: 4,
     bedrooms: 1,
     bathrooms: 1,

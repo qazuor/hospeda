@@ -10,7 +10,7 @@ import {
     accommodationCommonAreas,
     accommodationConversionModel,
     accommodationFaqs,
-    accommodationMedia,
+    accommodationMediaModel,
     accommodationReviews,
     accommodations,
     accommodationUnitGroups,
@@ -233,23 +233,11 @@ export async function readConversionSource({
         .select(LISTING_COLUMNS)
         .from(accommodations)
         .where(inArray(accommodations.id, ids));
-    const photos = await tx
-        .select({
-            id: accommodationMedia.id,
-            accommodationId: accommodationMedia.accommodationId,
-            updatedAt: accommodationMedia.updatedAt,
-            state: accommodationMedia.state,
-            isFeatured: accommodationMedia.isFeatured,
-            sortOrder: accommodationMedia.sortOrder
-        })
-        .from(accommodationMedia)
-        .where(
-            and(
-                inArray(accommodationMedia.accommodationId, ids),
-                isNull(accommodationMedia.deletedAt),
-                isNull(accommodationMedia.remoteDeletionPendingAt)
-            )
-        );
+    const photos = await accommodationMediaModel.findByAccommodations({
+        accommodationIds: ids,
+        owner: 'all',
+        tx
+    });
     const faqs = await tx
         .select({
             id: accommodationFaqs.id,
@@ -305,7 +293,6 @@ export async function readConversionSource({
     const firstPublications = await readFirstPublications(tx, ids);
     const countsOf = await readCounts(tx, ids);
 
-    const photosOf = byListing(photos);
     const faqsOf = byListing(faqs);
     const amenitiesOf = byListing(amenities);
     const groupsOf = byListing(groups);
@@ -321,7 +308,15 @@ export async function readConversionSource({
                 (listing.publicationStatus === PublicationStatusEnum.PUBLISHED
                     ? listing.createdAt
                     : null),
-            photos: photosOf(listing.id),
+            photos: (photos.get(listing.id) ?? []).map(
+                ({ id, updatedAt, state, isFeatured, sortOrder }) => ({
+                    id,
+                    updatedAt,
+                    state,
+                    isFeatured,
+                    sortOrder
+                })
+            ),
             faqs: faqsOf(listing.id),
             amenityIds: amenitiesOf(listing.id).map(({ amenityId }) => amenityId),
             groups: groupsOf(listing.id),

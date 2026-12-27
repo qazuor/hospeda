@@ -1,5 +1,10 @@
 /** HOS-55 U13.6 — the plan the admin starts from, and which plans fit a conversion. */
-import { AccommodationTypeEnum, type ConversionPlan, ConversionPlanSchema } from '@repo/schemas';
+import {
+    AccommodationTypeEnum,
+    type ConversionPlan,
+    ConversionPlanSchema,
+    PriceCurrencyEnum
+} from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
     buildConversionProposal,
@@ -24,7 +29,7 @@ describe('conversion proposal', () => {
             name: 'Cabin 2',
             saleMode: 'UNIT',
             priceMinor: 200_000,
-            currency: 'ARS',
+            currency: PriceCurrencyEnum.ARS,
             capacity: 4,
             bedrooms: 1,
             bathrooms: 1,
@@ -208,7 +213,12 @@ describe('a plan that does not fit its conversion', () => {
             'corrects the price of a foreign listing',
             {
                 priceCorrections: [
-                    { listingId: foreign, priceMinor: 100, currency: 'ARS', reason: 'Seen' }
+                    {
+                        listingId: foreign,
+                        priceMinor: 100,
+                        currency: PriceCurrencyEnum.ARS,
+                        reason: 'Seen'
+                    }
                 ]
             },
             'UNKNOWN_LISTING'
