@@ -201,3 +201,32 @@ describe('EntitySelectField - clearing a single select (HOS-3140)', () => {
         expect(onChange).toHaveBeenCalledWith(undefined);
     });
 });
+
+describe('EntitySelectField - unmount', () => {
+    it('leaves no pending search behind when it closes right after opening', async () => {
+        vi.useFakeTimers();
+        try {
+            const base = buildConfig({
+                type: FieldTypeEnum.ENTITY_SELECT,
+                multiple: false,
+                loadByIdsFn: vi.fn<LoadByIdsFn>(async () => []),
+                loadAllFn: vi.fn<LoadAllFn>(async () => OPTIONS)
+            }) as unknown as { typeConfig: Record<string, unknown> };
+            const config = {
+                ...base,
+                typeConfig: { ...base.typeConfig, showAllWhenEmpty: true }
+            } as unknown as FieldConfig;
+            let unmount = (): void => undefined;
+            await act(async () => {
+                ({ unmount } = render(<EntitySelectField config={config} />));
+            });
+            expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+            unmount();
+
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});

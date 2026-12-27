@@ -43,6 +43,13 @@ export const AssignableRoleEnumSchema = RoleEnumSchema.refine(
 export const LAST_ROLE_REVOKE_REASON = 'LAST_ROLE_REVOKE';
 
 /**
+ * Machine-readable `reason` carried by the `VALIDATION_ERROR` that `revokeRole`
+ * raises when asked to take SUPER_ADMIN from the last active account holding it
+ * (HOS-4437): nobody would be left able to grant it back.
+ */
+export const LAST_SUPER_ADMIN_REVOKE_REASON = 'LAST_SUPER_ADMIN_REVOKE';
+
+/**
  * Zod schema for a single row of `user_role` — one hat held by one user
  * (HOS-296).
  *

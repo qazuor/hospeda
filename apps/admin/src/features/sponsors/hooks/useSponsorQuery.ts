@@ -60,6 +60,18 @@ async function deleteSponsor(id: string) {
 }
 
 /**
+ * Restore a deleted sponsor. The API answers 200 too when somebody else had already
+ * restored it (HOS-3810).
+ */
+async function restoreSponsor(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `/api/v1/admin/post-sponsors/${id}/restore`,
+        method: 'POST'
+    });
+    return true;
+}
+
+/**
  * Hook to fetch a single sponsor
  */
 export const useSponsorQuery = (id: string, options?: { enabled?: boolean }) => {
@@ -115,6 +127,22 @@ export const useDeleteSponsorMutation = () => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: sponsorQueryKeys.detail(id) });
             // Invalidate list queries
+            queryClient.invalidateQueries({ queryKey: sponsorQueryKeys.lists() });
+        }
+    });
+};
+
+/**
+ * Hook to restore a deleted sponsor
+ */
+export const useRestoreSponsorMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restoreSponsor(id),
+        meta: { errorNotice: 'silent' },
+        onSuccess: (_data, id) => {
+            queryClient.invalidateQueries({ queryKey: sponsorQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: sponsorQueryKeys.lists() });
         }
     });

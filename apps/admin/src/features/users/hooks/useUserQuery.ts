@@ -62,6 +62,18 @@ async function deleteUser(id: string) {
 }
 
 /**
+ * Restore a deleted user. The API answers 200 too when somebody else had already
+ * restored it (HOS-3811).
+ */
+async function restoreUser(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `${API_PATH}/${id}/restore`,
+        method: 'POST'
+    });
+    return true;
+}
+
+/**
  * Hook to fetch a single user by ID
  */
 export const useUserQuery = (id: string, options?: { enabled?: boolean }) => {
@@ -136,6 +148,27 @@ export const useDeleteUserMutation = () => {
         },
         onError: (error, id) => {
             adminLogger.error('[UserMutation] Failed to delete user', { id, error });
+        }
+    });
+};
+
+/**
+ * Hook to restore a deleted user
+ */
+export const useRestoreUserMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restoreUser(id),
+        meta: { errorNotice: 'silent' },
+        onSuccess: (_data, id) => {
+            adminLogger.debug('[UserMutation] User restored successfully', { id });
+
+            queryClient.invalidateQueries({ queryKey: userQueryKeys.detail(id) });
+            queryClient.invalidateQueries({ queryKey: userQueryKeys.lists() });
+        },
+        onError: (error, id) => {
+            adminLogger.error('[UserMutation] Failed to restore user', { id, error });
         }
     });
 };

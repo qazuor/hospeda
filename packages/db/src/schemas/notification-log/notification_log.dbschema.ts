@@ -30,6 +30,12 @@ export const notificationLog = pgTable(
         type: varchar('type', { length: 100 }).notNull(),
         channel: varchar('channel', { length: 50 }).notNull(),
         recipient: varchar('recipient', { length: 255 }).notNull(),
+        /**
+         * Keyed fingerprint of the address of a closed account (HOS-4494), with `recipient`
+         * empty: on its `bounced` rows it keeps the address suppressed; on its
+         * `account_closed` mark it suppresses nothing. Never return it nor log it.
+         */
+        recipientFingerprint: varchar('recipient_fingerprint', { length: 64 }),
         subject: varchar('subject', { length: 500 }).notNull(),
         templateId: varchar('template_id', { length: 100 }),
         status: varchar('status', { length: 50 }).notNull().default('queued'),
@@ -52,6 +58,10 @@ export const notificationLog = pgTable(
         notificationLog_recipientLower_idx: index('notificationLog_recipientLower_idx').on(
             sql`lower(${table.recipient})`
         ),
+        /** Suppression of the address of a closed account (HOS-4494). */
+        notificationLog_recipientFingerprint_idx: index(
+            'notificationLog_recipientFingerprint_idx'
+        ).on(table.recipientFingerprint),
         /** Joins a delivery notice to its send (HOS-3774). */
         notificationLog_messageId_idx: index('notificationLog_messageId_idx').on(
             sql`(${table.metadata}->>'messageId')`

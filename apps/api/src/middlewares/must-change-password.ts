@@ -1,10 +1,11 @@
 /**
  * Must-Change-Password Gate Middleware (SPEC-239 T-041)
  *
- * Enforces a password-change requirement on ALL protected routes when the
- * authenticated user has `mustChangePassword = true` in their user record.
- * Venue or experience owner accounts are provisioned with this flag set to force the
- * owner to choose a personal password before accessing any protected feature.
+ * Enforces a password-change requirement on ALL protected and admin routes when
+ * the authenticated user has `mustChangePassword = true` in their user record.
+ * Venue or experience owner accounts, and the seeded SUPER_ADMIN, are provisioned
+ * with this flag set to force the person to choose a personal password before
+ * using any protected feature or the admin panel.
  *
  * ## Behaviour
  * - If `mustChangePassword` is false (or missing) → pass through.
@@ -15,10 +16,15 @@
  *   a locked account without a real DB row.
  *
  * ## Mount point
- * Apply this middleware AFTER `pastDueGraceMiddleware` on `/api/v1/protected/*`
- * so auth + actor resolution have already run. The exempt path list below must
- * be kept in sync with the change-password endpoint registration in
- * `routes/auth/index.ts`.
+ * `routes/index.ts` mounts it on `/api/v1/protected/*` and on `/api/v1/admin/*`
+ * (HOS-4427), each time before the first route of the tier, because Hono runs
+ * middleware in registration order. Auth and actor resolution are global and have
+ * already run. The exempt path list below must be kept in sync with the
+ * change-password endpoint registration in `routes/index.ts`.
+ *
+ * Nothing on the admin tier is exempt. Reading the session, signing in and signing
+ * out live under `/api/v1/public/auth/*` and the two Better Auth base paths, which
+ * no mount of this gate covers.
  *
  * @module middlewares/must-change-password
  */
@@ -28,11 +34,12 @@ import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
 
 /**
- * Path suffixes that are EXEMPT from the gate.
- * The change-password endpoints must be in this list so the user can clear
- * the flag without triggering the very gate they need to bypass.
+ * Paths that are EXEMPT from the gate, compared whole.
+ * The change-password endpoint, shared by the web and the admin panel, must be in
+ * this list so the user can clear the flag without triggering the very gate they
+ * need to bypass.
  */
-const EXEMPT_PATH_SUFFIXES = ['/auth/change-password', '/auth/change-password-required'] as const;
+const EXEMPT_PATHS: ReadonlySet<string> = new Set(['/api/v1/protected/auth/change-password']);
 
 /**
  * Response body returned (with a 403) when the gate blocks a request.
@@ -70,7 +77,7 @@ export function isPasswordChangeRequired(input: {
 }
 
 /**
- * Middleware factory: blocks any protected route for users whose
+ * Middleware factory: blocks any protected or admin route for users whose
  * `mustChangePassword` flag is true.
  *
  * The flag is read from two sources (in order):
@@ -88,8 +95,7 @@ export function mustChangePasswordGate(): AppMiddleware {
     return async (c, next) => {
         // Allow recovery paths through unconditionally
         const requestPath = c.req.path;
-        const isExempt = EXEMPT_PATH_SUFFIXES.some((suffix) => requestPath.endsWith(suffix));
-        if (isExempt) {
+        if (EXEMPT_PATHS.has(requestPath)) {
             await next();
             return;
         }
@@ -125,7 +131,7 @@ export function mustChangePasswordGate(): AppMiddleware {
         // object carries `mustChangePassword` when it is declared as an
         // `additionalField` in `lib/auth.ts`. If the user is not authenticated
         // (guest) there is no `user` object and the flag is vacuously false —
-        // the protected auth gate upstream will already have rejected guests.
+        // the auth check of the route answers a guest with 401.
         const sessionUser = c.get('user') as
             | (Record<string, unknown> & { mustChangePassword?: boolean | null })
             | undefined

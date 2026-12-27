@@ -105,7 +105,6 @@ export type FieldTypeConfig =
     | EventLocationSelectFieldConfig
     | EventOrganizerSelectFieldConfig
     | PostSelectFieldConfig
-    | PostSponsorshipSelectFieldConfig
     | FeatureSelectFieldConfig
     | AmenitySelectFieldConfig
     | TagSelectFieldConfig
@@ -439,11 +438,6 @@ export type EventLocationSelectFieldConfig = BaseEntitySelectFieldConfig;
  * Event organizer select field configuration
  */
 export type EventOrganizerSelectFieldConfig = BaseEntitySelectFieldConfig;
-
-/**
- * Post sponsorship select field configuration
- */
-export type PostSponsorshipSelectFieldConfig = BaseEntitySelectFieldConfig;
 
 /**
  * Post select field specific configuration

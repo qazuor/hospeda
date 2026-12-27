@@ -1,9 +1,10 @@
 /**
- * @file mi-cuenta-seguridad-index.test.ts
+ * @file account-security-index.test.ts
  * @description Source-based tests for the security area landing page
- * created in SPEC-156 PR-2 (T-016). Verifies the page links to the
- * existing password-change route and renders the deferred-feature stubs
- * with a coming-soon disclosure (2FA, sessions, login history, change email).
+ * (SPEC-156 PR-2 T-016, updated by HOS-4178). The page links to the
+ * existing password-change route and no longer shows the deferred-feature
+ * stubs: the four «próximamente» features (2FA, sessions, login history,
+ * change email) land with F5.84 and F5.102.
  */
 
 import { readFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ const landingSrc = readFileSync(
     'utf8'
 );
 
-describe('account/security/index.tsx (T-016)', () => {
+describe('account/security/index.tsx (T-016, HOS-4178)', () => {
     it('registers the new route path', () => {
         expect(landingSrc).toContain("createFileRoute('/_authed/account/security/')");
     });
@@ -29,28 +30,12 @@ describe('account/security/index.tsx (T-016)', () => {
         expect(landingSrc).toContain("t('admin-pages.security.changePassword.title')");
     });
 
-    describe('coming-soon stubs (AC-6)', () => {
-        const stubs = ['twoFactorAuth', 'activeSessions', 'loginHistory', 'changeEmail'];
-
-        it('lists all four deferred features', () => {
-            for (const id of stubs) {
-                expect(landingSrc).toContain(`id: '${id}'`);
-            }
-        });
-
-        it('binds each stub to a translation title key', () => {
-            for (const id of stubs) {
-                expect(landingSrc).toContain(`admin-pages.security.stubs.${id}.title`);
-            }
-        });
-
-        it('marks the stub rows as aria-disabled with visual dim styling', () => {
-            expect(landingSrc).toContain('aria-disabled');
-            expect(landingSrc).toContain('opacity-60');
-        });
-
-        it('renders an inline (próximamente) label using comingSoon translation', () => {
-            expect(landingSrc).toContain("t('admin-common.comingSoon.title').toLowerCase()");
-        });
+    it('no longer shows the coming-soon stubs', () => {
+        for (const id of ['twoFactorAuth', 'activeSessions', 'loginHistory', 'changeEmail']) {
+            expect(landingSrc).not.toContain(`id: '${id}'`);
+            expect(landingSrc).not.toContain(`admin-pages.security.stubs.${id}.title`);
+        }
+        expect(landingSrc).not.toContain('aria-disabled');
+        expect(landingSrc).not.toContain('admin-common.comingSoon');
     });
 });

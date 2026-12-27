@@ -103,7 +103,15 @@ router.get('/', async (c) => {
             page: query.page,
             pageSize: query.pageSize,
             status: query.conversationStatus,
-            search: query.guestEmail ?? query.search
+            search: query.guestEmail ?? query.search,
+            // Guest email search needs the scope that sees every conversation.
+            // A VIEW_OWN actor on this route is host-inbox-shaped: it only
+            // resolves its own accommodations, so letting it look guests up by
+            // email would expose guest identities through the search box
+            // without any panel-side gate (HOS-3951 round 3, I1; the panel
+            // access control itself is HOS-4499). The host inbox route below
+            // omits the flag entirely.
+            searchGuestEmails: hasViewAll
         });
 
         if (result.error) {

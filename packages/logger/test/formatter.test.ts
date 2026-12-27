@@ -110,27 +110,21 @@ describe('formatter', () => {
         });
 
         it('should handle circular references with "[Circular]" via expandObject', () => {
-            // NOTE: redactSensitiveData (called first inside formatValue) has no
-            // cycle detection, so passing a truly circular object to formatValue
-            // causes a stack overflow. To test the expandObject circular-ref logic
-            // we must call expandObject indirectly by constructing an object whose
-            // circular reference is created AFTER redaction. We can't do that with
-            // the public API alone, so instead we test that formatValue gracefully
-            // handles the error case by returning an error string.
+            // HOS-4500: redactSensitiveData (called first inside formatValue)
+            // is cycle-safe now, so a truly circular object reaches
+            // expandObject as a plain acyclic clone whose repeated reference
+            // carries the redactor's "[Circular]" marker — formatValue must
+            // neither throw nor crash the process.
             const inner: Record<string, unknown> = { value: 'ok' };
             const outer: Record<string, unknown> = { child: inner };
             inner.parent = outer; // circular
 
-            // formatValue will hit the stack overflow in redactSensitiveData
-            // and the function may throw. We verify it doesn't crash the process.
-            let threw = false;
-            try {
-                formatValue(outer, 5, false);
-            } catch {
-                threw = true;
-            }
-            // Known limitation: circular refs overflow in redactSensitiveData
-            expect(threw).toBe(true);
+            let result: string | undefined;
+            expect(() => {
+                result = formatValue(outer, 5, false);
+            }).not.toThrow();
+            expect(result).toContain('[Circular]');
+            expect(result).toContain('ok');
         });
 
         // Sensitive data redaction through formatValue

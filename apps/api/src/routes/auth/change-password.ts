@@ -2,7 +2,8 @@
  * Change Password Endpoint
  * Allows authenticated users to change their password.
  * Also clears the passwordChangeRequired flag and the mustChangePassword
- * column (SPEC-239 T-041: venue or experience owner forced-password-change gate).
+ * column (SPEC-239 T-041: venue or experience owner forced-password-change gate), and
+ * closes every other session of the account, of the web and of the panel (HOS-4419).
  */
 import { accounts, getDb, UserModel, users } from '@repo/db';
 import {
@@ -10,13 +11,13 @@ import {
     ChangePasswordResponseSchema,
     ServiceErrorCode
 } from '@repo/schemas';
-import { ServiceError, withServiceTransaction } from '@repo/service-core';
+import { revokeUserSessions, ServiceError, withServiceTransaction } from '@repo/service-core';
 import { compare, hash } from 'bcryptjs';
 import { and, eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { declareActAs } from '../../middlewares/act-as-class';
-import { getClientIp } from '../../middlewares/rate-limit';
+import { resolveClientIp } from '../../middlewares/rate-limit';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
 import { describeErrorSafely } from '../../utils/describe-error-safely';
 import { apiLogger } from '../../utils/logger';
@@ -27,12 +28,20 @@ export const changePasswordRoute = createSimpleRoute({
     path: '/change-password',
     options: { middlewares: [declareActAs('DENY')] },
     summary: 'Change current user password',
-    description: 'Changes the authenticated user password and clears forced password change flag.',
+    description:
+        'Changes the authenticated user password, clears the forced password change flag and closes every other session of the account.',
     tags: ['Auth'],
     responseSchema: ChangePasswordResponseSchema,
     handler: async (c: Context) => {
         const user = c.get('user');
         if (!user?.id) {
+            throw new HTTPException(401, { message: 'Authentication required' });
+        }
+
+        // The change keeps THIS session and closes the others: without knowing which one
+        // it is, it would close them all or none.
+        const currentSessionId = c.get('session')?.id;
+        if (!currentSessionId) {
             throw new HTTPException(401, { message: 'Authentication required' });
         }
 
@@ -73,7 +82,7 @@ export const changePasswordRoute = createSimpleRoute({
         // 4 & 5. Atomically update accounts + clear passwordChangeRequired flag.
         // Both writes must succeed together: a partial update (password changed but
         // flag not cleared, or vice-versa) would leave the user in an inconsistent state.
-        await withServiceTransaction(async (ctx) => {
+        const { revokedCount } = await withServiceTransaction(async (ctx) => {
             // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
             const tx = ctx.tx!;
 
@@ -114,6 +123,14 @@ export const changePasswordRoute = createSimpleRoute({
                 });
                 // Non-fatal: password update must still commit even if flag clear fails
             }
+
+            // 6. Close the other sessions (HOS-4419). Fatal, so outside the `try`: a new
+            //    password that leaves a stolen session alive must not be reported as done.
+            return revokeUserSessions({
+                userId: user.id,
+                exceptSessionId: currentSessionId,
+                tx
+            });
         });
 
         apiLogger.info({ message: `Password changed for user ${user.id}` });
@@ -121,10 +138,16 @@ export const changePasswordRoute = createSimpleRoute({
         auditLog({
             auditEvent: AuditEventType.AUTH_PASSWORD_CHANGED,
             actorId: user.id,
-            ip: getClientIp({ c }),
-            surface: c.get('authSurface')
+            // Never the rate-limit key, which can be a header the caller wrote.
+            ip: resolveClientIp({ c }).trustedIp,
+            surface: c.get('authSurface'),
+            revokedCount
         });
 
-        return { success: true, message: 'Password changed successfully' };
+        return {
+            success: true,
+            message: 'Password changed successfully',
+            otherSessionsClosed: revokedCount
+        };
     }
 });

@@ -11,7 +11,8 @@
  * or deleted user) → 422 `VALIDATION_ERROR` with `reason: CANNOT_BAN_SELF` →
  * 403 `FORBIDDEN` with `reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10:
  * the target holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED` and the actor lacks
- * `USER_BLOCK_PRIVILEGED`; read through {@link readBanTargetPermissions}).
+ * `USER_BLOCK_PRIVILEGED`; read through {@link readBanTargetPermissions}) → 422
+ * `VALIDATION_ERROR` with `reason: CANNOT_BAN_LAST_SUPER_ADMIN` (HOS-4437).
  *
  * Both routes live on their own path, so each one's `USER_BLOCK` gate is not
  * shared with any other method (route middlewares are per path).
@@ -22,31 +23,25 @@
 import type { UserBanResponse } from '@repo/schemas';
 import {
     PermissionEnum,
-    ServiceErrorCode,
     UserBanInputSchema,
     UserBanResponseSchema,
     UserIdSchema
 } from '@repo/schemas';
 import type { ServiceOutput } from '@repo/service-core';
-import {
-    CANNOT_BAN_SELF,
-    ServiceError,
-    TARGET_REQUIRES_USER_BLOCK_PRIVILEGED,
-    UserService
-} from '@repo/service-core';
+import { ServiceError, UserService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
 import { apiLogger } from '../../../utils/logger';
-import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { readBanTargetPermissions } from './ban-target-permissions';
+import { createTargetRuleResponse } from './target-rule-response';
 
 const userService = new UserService({ logger: apiLogger });
 
 /**
  * Turns a service outcome into the route answer: the data on success, a 422
- * for the self-ban business rule, a 403 carrying the reason for the D-10
+ * for the business rules, a 403 carrying the reason for the D-10
  * privileged-target rule, and the mapped status for anything else.
  */
 const toRouteResult = ({
@@ -57,30 +52,8 @@ const toRouteResult = ({
     readonly result: ServiceOutput<UserBanResponse>;
 }) => {
     if (result.error) {
-        if (result.error.reason === CANNOT_BAN_SELF) {
-            return createErrorResponse(
-                {
-                    code: ServiceErrorCode.VALIDATION_ERROR,
-                    message: result.error.message,
-                    details: { reason: CANNOT_BAN_SELF },
-                    reason: CANNOT_BAN_SELF
-                },
-                ctx,
-                422
-            );
-        }
-        if (result.error.reason === TARGET_REQUIRES_USER_BLOCK_PRIVILEGED) {
-            return createErrorResponse(
-                {
-                    code: ServiceErrorCode.FORBIDDEN,
-                    message: result.error.message,
-                    details: { reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED },
-                    reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
-                },
-                ctx,
-                403
-            );
-        }
+        const refused = createTargetRuleResponse({ ctx, error: result.error });
+        if (refused) return refused;
         throw new ServiceError(result.error.code, result.error.message);
     }
     return result.data;

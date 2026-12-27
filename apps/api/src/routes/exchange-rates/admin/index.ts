@@ -1,4 +1,4 @@
-import { ExchangeRateModel } from '@repo/db';
+import { type CurrentExchangeRateFilters, ExchangeRateModel } from '@repo/db';
 /**
  * Admin exchange rate routes
  * Requires admin role + appropriate permissions
@@ -187,6 +187,61 @@ const adminUpdateConfigRoute = createAdminRoute({
     }
 });
 
+/** HTTP schema for current-rates query (HOS-3955). */
+const ExchangeRateCurrentHttpSchema = z.object({
+    fromCurrency: PriceCurrencyEnumSchema.optional(),
+    toCurrency: PriceCurrencyEnumSchema.optional(),
+    rateType: ExchangeRateTypeEnumSchema.optional(),
+    source: ExchangeRateSourceEnumSchema.optional(),
+    isManualOverride: z
+        .enum(['true', 'false'], { message: 'zodError.exchangeRate.isManualOverride.invalid' })
+        .transform((value) => value === 'true')
+        .optional()
+});
+
+/** GET /api/v1/admin/exchange-rates - List the rates in force (HOS-3955) */
+const adminCurrentRoute = createAdminListRoute({
+    method: 'get',
+    path: '/',
+    summary: 'List current exchange rates',
+    description:
+        'Returns one row per currency pair and rate type among the rates in force (automatic or manual override). Requires admin role and EXCHANGE_RATE_VIEW permission.',
+    tags: ['Exchange Rates'],
+    requiredPermissions: [PermissionEnum.EXCHANGE_RATE_VIEW],
+    requestQuery: ExchangeRateCurrentHttpSchema.shape,
+    responseSchema: ExchangeRateSchema,
+    handler: async (
+        ctx: Context,
+        _params: Record<string, unknown>,
+        _body: Record<string, unknown>,
+        query?: Record<string, unknown>
+    ) => {
+        const actor = getActorFromContext(ctx);
+        const { page, pageSize } = extractPaginationParams(query || {});
+        const filters: CurrentExchangeRateFilters = {};
+        if (query?.fromCurrency) filters.fromCurrency = query.fromCurrency as PriceCurrencyEnum;
+        if (query?.toCurrency) filters.toCurrency = query.toCurrency as PriceCurrencyEnum;
+        if (query?.rateType) filters.rateType = query.rateType as ExchangeRateTypeEnum;
+        if (query?.source) filters.source = query.source as ExchangeRateSourceEnum;
+        if (query?.isManualOverride !== undefined) {
+            filters.isManualOverride = query.isManualOverride as boolean;
+        }
+
+        const result = await exchangeRateService.listCurrentRates(actor, {
+            page,
+            pageSize,
+            filters
+        });
+        if (result.error) {
+            throw new ServiceError(result.error.code, result.error.message);
+        }
+        return {
+            items: result.data?.items || [],
+            pagination: getPaginationResponse(result.data?.total || 0, { page, pageSize })
+        };
+    }
+});
+
 /** HTTP schema for history query */
 const ExchangeRateHistoryHttpSchema = z.object({
     fromCurrency: PriceCurrencyEnumSchema.optional(),
@@ -241,6 +296,11 @@ const adminHistoryRoute = createAdminListRoute({
 
 const router = createRouter();
 
+// HOS-3955: the current-rates list (GET /) is registered on the router like
+// every sibling route. Registration order is not load-bearing here: GET /
+// matches only the empty path and cannot be captured by /{id}, which requires
+// a non-empty id segment.
+router.route('/', adminCurrentRoute);
 router.route('/', adminCreateRoute);
 router.route('/', adminDeleteRoute);
 router.route('/', adminFetchNowRoute);
