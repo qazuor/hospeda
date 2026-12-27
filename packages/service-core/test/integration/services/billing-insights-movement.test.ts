@@ -9,9 +9,10 @@ import {
     eq,
     integrationEvents,
     integrationFacts,
+    sql,
     subscriptions
 } from '@repo/db';
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { INTEGRATION_EVENT_VERSION, PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { readSubscriptionMovement } from '../../../src/index.js';
 import {
@@ -352,11 +353,12 @@ describe('AC-F7a-7.11: a month that is not covered has no numbers', () => {
     it('when an event of the month was quarantined', async () => {
         await alone(async (tx) => {
             const { id, userId } = await seedMoved(tx, [['ACTIVE', JANUARY]]);
+            // The counts never read this type: only the coverage can notice it.
             await insertIntegrationEvents({
                 tx,
                 drafts: [
                     {
-                        type: 'subscription.status_changed',
+                        type: 'subscription.created',
                         occurredAt: FEBRUARY,
                         subject: { userId, vertical: 'accommodation' },
                         naturalKey: `movement-test:quarantined:${id}`,
@@ -367,6 +369,25 @@ describe('AC-F7a-7.11: a month that is not covered has no numbers', () => {
 
             expect(await gapOf(tx, '2031-02')).toBe('INVALID_EVENTS');
             expect((await read(tx, '2031-03')).complete).toBe(true);
+        });
+    });
+
+    it('when a stored event does not fit its contract', async () => {
+        await alone(async (tx) => {
+            const { id, userId } = await seedMoved(tx, [['ACTIVE', JANUARY]]);
+            // The writer would quarantine it: this is one stored under an older contract.
+            await tx.insert(integrationEvents).values({
+                seq: sql<number>`nextval('integration_event_seq')`,
+                version: INTEGRATION_EVENT_VERSION,
+                type: 'subscription.status_changed',
+                occurredAt: FEBRUARY,
+                subjectUserId: userId,
+                subjectVertical: 'accommodation',
+                naturalKey: `movement-test:old-contract:${id}`,
+                data: { subscriptionId: id }
+            });
+
+            expect(await gapOf(tx, '2031-02')).toBe('INVALID_EVENTS');
         });
     });
 });
