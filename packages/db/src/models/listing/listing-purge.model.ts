@@ -118,6 +118,8 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'owner_promotions', fk: 'entity_id', entityType: 'venue' }
     ],
     experience: [
+        // HOS-1040: reservations hold a traveller's contact data and RESTRICT the departure.
+        { table: 'experience_departure_reservation', fk: 'experience_id' },
         { table: 'experience_departures', fk: 'experience_id' },
         { table: 'accommodation_external_listings', fk: 'experience_id' },
         { table: 'accommodation_external_reputation', fk: 'experience_id' },

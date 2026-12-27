@@ -40,6 +40,8 @@ export { destinationWeatherFetchJob } from './destination-weather-fetch.job.js';
 export { emailOutboxSenderJob } from './email-outbox-sender.job.js';
 export { entityViewsPurgeJob } from './entity-views-purge.job.js';
 export { exchangeRateFetchJob } from './exchange-rate-fetch.job.js';
+export { experienceReservationExpiryJob } from './experience-reservation-expiry.job.js';
+export { experienceReservationRetentionJob } from './experience-reservation-retention.job.js';
 export { hostTradeStatsReconcileJob } from './host-trade-stats-reconcile.job.js';
 export { hostTradeUsageExpiryJob } from './host-trade-usage-expiry.job.js';
 export { hostTradeUsageReminderJob } from './host-trade-usage-reminder.job.js';

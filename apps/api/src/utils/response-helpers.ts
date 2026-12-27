@@ -735,6 +735,8 @@ const buildRouteErrorResponse = (error: unknown, c: Context) => {
                     error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
                     error.reason === MODERATION_ALREADY_RESOLVED_REASON ||
                     isVenueReservationReason(error.reason) ||
+                    // HOS-1040: the editor needs `details.confirmed`.
+                    error.reason === 'CAPACITY_BELOW_CONFIRMED' ||
                     (error.code === ServiceErrorCode.VALIDATION_ERROR &&
                         error.reason === NO_SOURCE_TEXT_REASON)
                         ? error.details

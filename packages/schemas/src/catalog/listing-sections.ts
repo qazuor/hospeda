@@ -328,7 +328,8 @@ export const LISTING_SECTIONS = {
                 'requirements',
                 // HOS-1040: the yearly season is basic ficha data.
                 'seasonStart',
-                'seasonEnd'
+                'seasonEnd',
+                'acceptsReservations'
             ],
             order: 3,
             group: 'property'

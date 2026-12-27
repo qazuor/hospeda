@@ -15,6 +15,8 @@ import {
     AccommodationCalendarFeedBroken,
     AllianceClaimInvite,
     AllianceLeadDecision,
+    ExperienceReservationNotice,
+    type ExperienceReservationNoticeKind,
     HostTradeRevoked,
     ListingLocationExceptionDecision,
     ListingReviewReceived,
@@ -38,6 +40,7 @@ import type {
     AccommodationCalendarFeedBrokenPayload,
     AllianceClaimInvitePayload,
     AllianceLeadDecisionPayload,
+    ExperienceReservationNoticePayload,
     HostTradeReplyModeratedPayload,
     HostTradeReviewReceivedPayload,
     HostTradeRevokedPayload,
@@ -55,6 +58,14 @@ import type {
     VipPromotionsWeeklyDigestPayload
 } from '../../types/notification.types.js';
 import type { NotificationTemplateSelector, NotificationTemplateSelectors } from './types.js';
+
+/** Renders one of the departure reservation notices (HOS-1040). */
+const experienceReservationSelector =
+    (kind: ExperienceReservationNoticeKind): NotificationTemplateSelector =>
+    ({ payload }) => {
+        const p = payload as ExperienceReservationNoticePayload;
+        return ExperienceReservationNotice({ ...p, kind, recipientName: payload.recipientName });
+    };
 
 /** Renders one of the seven reservation notices (HOS-2275). */
 const venueReservationSelector =
@@ -230,6 +241,17 @@ export const COMMUNITY_NOTIFICATION_TEMPLATES: NotificationTemplateSelectors = {
             editorUrl: p.editorUrl
         });
     },
+    experience_reservation_requested: experienceReservationSelector('requested'),
+    experience_reservation_new: experienceReservationSelector('new'),
+    experience_reservation_confirmed: experienceReservationSelector('confirmed'),
+    experience_reservation_rejected: experienceReservationSelector('rejected'),
+    experience_reservation_expired: experienceReservationSelector('expired'),
+    experience_reservation_cancelled_by_owner: experienceReservationSelector('cancelledByOwner'),
+    experience_reservation_cancelled_by_guest: experienceReservationSelector('cancelledByGuest'),
+    experience_reservation_rescheduled: experienceReservationSelector('rescheduled'),
+    experience_reservation_cancelled_by_staff: experienceReservationSelector('cancelledByStaff'),
+    experience_reservation_cancelled_by_staff_owner:
+        experienceReservationSelector('cancelledByStaffOwner'),
     venue_reservation_requested: venueReservationSelector('requested'),
     venue_reservation_new: venueReservationSelector('new'),
     venue_reservation_accepted: venueReservationSelector('accepted'),

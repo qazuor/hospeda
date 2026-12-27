@@ -1,4 +1,9 @@
-import { ExperienceDepartureModel, ExperienceGuideModel, experienceModel } from '@repo/db';
+import {
+    ExperienceDepartureModel,
+    ExperienceGuideModel,
+    ExperienceReservationModel,
+    experienceModel
+} from '@repo/db';
 import { ServiceErrorCode, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExperienceDepartureService } from '../../../src/services/experience/experience-departure.service';
@@ -18,7 +23,14 @@ const past = '2000-10-01T18:00:00.000Z';
 const model = new ExperienceDepartureModel();
 const gate = { enforce: vi.fn(), allowance: vi.fn() };
 const guideModel = new ExperienceGuideModel();
-const service = new ExperienceDepartureService({ logger: serviceLogger }, gate, model, guideModel);
+const reservations = new ExperienceReservationModel();
+const service = new ExperienceDepartureService(
+    { logger: serviceLogger },
+    gate,
+    model,
+    guideModel,
+    reservations
+);
 
 function row(startsAt: string, status: 'SCHEDULED' | 'FULL' | 'CANCELLED') {
     return {
@@ -29,6 +41,7 @@ function row(startsAt: string, status: 'SCHEDULED' | 'FULL' | 'CANCELLED') {
         capacity: null,
         notes: 'Private',
         guideId: null,
+        manuallyFull: status === 'FULL',
         adminInfo: null,
         createdAt: new Date(past),
         updatedAt: new Date(past),
@@ -53,6 +66,58 @@ describe('Experience departure service', () => {
         >);
         vi.spyOn(model, 'lockOwner').mockResolvedValue(undefined);
         create.mockResolvedValue(row(future, 'SCHEDULED'));
+        vi.spyOn(reservations, 'lockDeparture').mockResolvedValue(row(future, 'SCHEDULED'));
+        vi.spyOn(reservations, 'tallies').mockResolvedValue(new Map());
+        vi.spyOn(reservations, 'listRecords').mockResolvedValue([]);
+        vi.spyOn(reservations, 'cancelLiveForDeparture').mockResolvedValue([]);
+        vi.spyOn(reservations, 'moveDeadlines').mockResolvedValue(undefined);
+    });
+
+    it.each([
+        [3, 4, ServiceErrorCode.ALREADY_EXISTS, undefined],
+        [4, 4, undefined, 'FULL'],
+        [null, 4, undefined, 'SCHEDULED']
+    ])('sets capacity %s against %i confirmed seats', async (capacity, confirmed, code, status) => {
+        find.mockResolvedValue(row(future, 'SCHEDULED'));
+        vi.spyOn(reservations, 'tallies').mockResolvedValue(
+            new Map([[departureId, { confirmed, pending: 0 }]])
+        );
+        const update = vi.spyOn(model, 'update').mockResolvedValue(row(future, 'SCHEDULED'));
+
+        const result = await service.patchOwn({
+            actor,
+            experienceId,
+            departureId,
+            data: { capacity }
+        });
+
+        expect(result.error?.code).toBe(code);
+        if (status) expect(update.mock.calls[0]?.[1]).toMatchObject({ status, capacity });
+        else expect(update).not.toHaveBeenCalled();
+    });
+
+    it('cancels the live reservations when the departure is cancelled', async () => {
+        find.mockResolvedValue(row(future, 'SCHEDULED'));
+        vi.spyOn(model, 'update').mockResolvedValue(row(future, 'CANCELLED'));
+
+        await service.patchOwn({ actor, experienceId, departureId, data: { status: 'CANCELLED' } });
+
+        expect(reservations.cancelLiveForDeparture).toHaveBeenCalledWith(
+            expect.objectContaining({ departureId, actorId: actor.id })
+        );
+    });
+
+    it('refuses deleting a departure that holds live reservations', async () => {
+        find.mockResolvedValue(row(future, 'SCHEDULED'));
+        vi.spyOn(reservations, 'tallies').mockResolvedValue(
+            new Map([[departureId, { confirmed: 0, pending: 1 }]])
+        );
+        const remove = vi.spyOn(model, 'softDelete');
+
+        const result = await service.deleteOwn({ actor, experienceId, departureId });
+
+        expect(result.error?.reason).toBe('HAS_ACTIVE_RESERVATIONS');
+        expect(remove).not.toHaveBeenCalled();
     });
 
     it('answers the same 404 for missing and foreign listings before checking the plan', async () => {
@@ -134,6 +199,7 @@ describe('Experience departure service', () => {
         expect(result.data?.items).toEqual([
             {
                 id: departureId,
+                bookable: false,
                 startsAt: future,
                 capacity: null,
                 status: 'FULL',

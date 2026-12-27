@@ -1,6 +1,7 @@
 import type { AdminInfoType } from '@repo/schemas';
 import { EXPERIENCE_DEPARTURE_STATUSES } from '@repo/schemas';
 import {
+    boolean,
     index,
     integer,
     jsonb,
@@ -32,6 +33,8 @@ export const experienceDepartures = pgTable(
         capacity: integer('capacity'),
         status: experienceDepartureStatus('status').default('SCHEDULED').notNull(),
         notes: varchar('notes', { length: 300 }),
+        /** The owner marked it full by hand; confirmed seats can also make it FULL. */
+        manuallyFull: boolean('manually_full').default(false).notNull(),
         guideId: uuid('guide_id').references(() => experienceGuides.id, { onDelete: 'set null' }),
         adminInfo: jsonb('admin_info').$type<AdminInfoType>(),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

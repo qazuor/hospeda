@@ -405,6 +405,7 @@ export const ExperienceProtectedSchema = ExperienceSchema.pick({
     durationMinutes: true,
     seasonStart: true,
     seasonEnd: true,
+    acceptsReservations: true,
     whatToBring: true,
     requirements: true,
     // HOS-2060: structured house rules, round-tripped to the owner editor.

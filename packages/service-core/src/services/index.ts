@@ -441,6 +441,7 @@ export * from './eventOrganizer/eventOrganizer.service';
 export * from './exchange-rate';
 export * from './experience';
 export type { ExperienceHookState } from './experience/experience.types';
+export * from './experience-reservation';
 export * from './feature/feature.normalizers';
 export * from './feature/feature.service';
 export * from './feature-flags';

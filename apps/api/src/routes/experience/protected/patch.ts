@@ -17,7 +17,9 @@
  * Owner updates use the effective edit_experience_info capability.
  */
 
+import { experienceModel } from '@repo/db';
 import {
+    EntitlementKeyEnum,
     type ExperienceOwnerUpdateInput,
     ExperienceOwnerUpdateInputSchema,
     ExperienceProtectedSchema,
@@ -38,6 +40,7 @@ import {
     experienceOwnerEditSections,
     experienceOwnerEditSectionTraits
 } from '../../../utils/listing-access/owner-edit-listing-access';
+import { enforceUserGate } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
@@ -88,6 +91,22 @@ export const protectedPatchExperienceRoute = createProtectedRoute({
         body: Record<string, unknown>
     ) => {
         const actor = getActorFromContext(ctx);
+        // HOS-1040: turning reservations ON needs the departures capability; an
+        // already-on flag resent after a downgrade, and turning it off, do not.
+        if (body.acceptsReservations === true) {
+            const listing = await experienceModel.findOne({
+                id: params.id as string,
+                ownerId: actor.id,
+                deletedAt: null
+            });
+            if (listing && !listing.acceptsReservations) {
+                await enforceUserGate({
+                    userId: actor.id,
+                    vertical: VerticalEnum.EXPERIENCE,
+                    keys: [EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES]
+                });
+            }
+        }
         const result = await experienceService.updateOwn(
             params.id as string,
             body as ExperienceOwnerUpdateInput,

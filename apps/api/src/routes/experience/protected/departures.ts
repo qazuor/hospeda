@@ -12,6 +12,7 @@ import {
     ExperienceDepartureSchema,
     OwnerExperienceDeparturesSchema
 } from '@repo/schemas';
+import { notifyExperienceReservation } from '../../../lib/experience-reservation-notifications';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { departureResult, departureService, departureWriteResult } from '../departure-service';
@@ -71,8 +72,8 @@ export const protectedPatchDepartureRoute = createProtectedRoute({
     requestParams: ExperienceDepartureParamsSchema.shape,
     requestBody: ExperienceDeparturePatchSchema,
     responseSchema: ExperienceDepartureSchema,
-    handler: async (ctx, params, body) =>
-        departureWriteResult({
+    handler: async (ctx, params, body) => {
+        const { notices, ...departure } = departureWriteResult({
             experienceId: params.experienceId as string,
             result: await departureService.patchOwn({
                 actor: getActorFromContext(ctx),
@@ -80,7 +81,16 @@ export const protectedPatchDepartureRoute = createProtectedRoute({
                 departureId: params.departureId as string,
                 data: body as ExperienceDeparturePatch
             })
-        })
+        });
+        // Committed: the notifiers swallow their own errors.
+        for (const record of notices?.cancelled ?? []) {
+            await notifyExperienceReservation({ kind: 'cancelledByOwner', record });
+        }
+        for (const record of notices?.rescheduled ?? []) {
+            await notifyExperienceReservation({ kind: 'rescheduled', record });
+        }
+        return departure;
+    }
 });
 
 /** Copies a departure weekly up to a date. */

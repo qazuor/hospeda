@@ -3114,6 +3114,11 @@
             "format": "A data da temporada deve ter o formato mês-dia",
             "day": "Esse dia não existe nesse mês",
             "pair": "A temporada precisa de início e fim"
+        },
+        "reservation": {
+            "phone": {
+                "invalid": "Informe um telefone válido"
+            }
         }
     },
     "experienceCertificate": {

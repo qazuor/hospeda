@@ -71,6 +71,8 @@ export const PublicExperienceDepartureSchema = ExperienceDepartureSchema.omit({
 }).extend({
     guide: PublicExperienceGuideSchema.nullable(),
     status: z.enum(['SCHEDULED', 'FULL']),
+    /** A traveller may request seats on it right now. */
+    bookable: z.boolean(),
     /** Free seats; `null` when the departure declares no capacity. */
     remaining: z.int().nonnegative().nullable()
 });
@@ -80,7 +82,14 @@ export const PublicExperienceDeparturesSchema = z.object({
 });
 /** Owner collection and effective quota. Null limit means unlimited. */
 export const OwnerExperienceDeparturesSchema = z.object({
-    items: z.array(ExperienceDepartureSchema),
+    items: z.array(
+        ExperienceDepartureSchema.extend({
+            /** Seats of confirmed reservations. */
+            confirmed: z.int().nonnegative(),
+            /** Requests waiting for an answer. */
+            pending: z.int().nonnegative()
+        })
+    ),
     enabled: z.boolean(),
     count: z.int().nonnegative(),
     limit: z.int().nonnegative().nullable()

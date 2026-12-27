@@ -340,6 +340,9 @@ export const ExperienceSchema = z.object({
     seasonStart: ExperienceSeasonDaySchema.nullish(),
     seasonEnd: ExperienceSeasonDaySchema.nullish(),
 
+    /** Whether the owner takes departure reservation requests (HOS-1040). */
+    acceptsReservations: z.boolean().optional(),
+
     /**
      * What the traveller has to BRING — repellent, closed shoes, swimsuit
      * (HOS-1046). One free-text line per item.

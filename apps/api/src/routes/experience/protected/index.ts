@@ -66,6 +66,12 @@ import { protectedReorderExperienceFaqsRoute } from './reorderFaqs';
 import { protectedReorderExperienceMediaRoute } from './reorderMedia';
 import { protectedExperienceReportFixedRoute } from './reportFixed';
 import {
+    protectedAcceptExperienceReservationRoute,
+    protectedCancelExperienceReservationRoute,
+    protectedListExperienceReservationsRoute,
+    protectedRejectExperienceReservationRoute
+} from './reservations';
+import {
     protectedCreateExperienceReviewReplyRoute,
     protectedDeleteExperienceReviewReplyRoute,
     protectedEditExperienceReviewReplyRoute,
@@ -90,6 +96,10 @@ app.route('/', protectedCreateDepartureRoute);
 app.route('/', protectedPatchDepartureRoute);
 app.route('/', protectedDeleteDepartureRoute);
 app.route('/', protectedRepeatDepartureRoute);
+app.route('/', protectedListExperienceReservationsRoute);
+app.route('/', protectedAcceptExperienceReservationRoute);
+app.route('/', protectedRejectExperienceReservationRoute);
+app.route('/', protectedCancelExperienceReservationRoute);
 
 // POST / — Owner self-service create (HOS-166 §7.2). Root path, so it cannot
 // collide with any /{id}/... route.

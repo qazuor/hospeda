@@ -99,9 +99,9 @@ it('purges the parent experience tag on every successful write, but not on reads
 });
 
 it('serves a full departure on the guest route and rejects an invalid listing UUID', async () => {
-    const upcoming = vi
-        .spyOn(departureService, 'listUpcoming')
-        .mockResolvedValue({ data: { items: [{ ...publicRow, guide: null, remaining: null }] } });
+    const upcoming = vi.spyOn(departureService, 'listUpcoming').mockResolvedValue({
+        data: { items: [{ ...publicRow, guide: null, bookable: false, remaining: null }] }
+    });
     const app = new Hono<AppBindings>();
     app.use(async (ctx, next) => {
         ctx.set('actor', createGuestActor());
@@ -113,7 +113,7 @@ it('serves a full departure on the guest route and rejects an invalid listing UU
     const response = await app.request(base);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
-        data: { items: [{ ...publicRow, guide: null, remaining: null }] }
+        data: { items: [{ ...publicRow, guide: null, bookable: false, remaining: null }] }
     });
 });
 

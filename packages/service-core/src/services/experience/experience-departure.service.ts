@@ -3,10 +3,13 @@ import {
     ExperienceDepartureModel,
     type ExperienceDepartureRow,
     ExperienceGuideModel,
+    ExperienceReservationModel,
+    type ExperienceReservationRecord,
     experienceModel,
     withTransaction
 } from '@repo/db';
 import {
+    EXPERIENCE_RESERVATION_REASONS,
     type ExperienceDepartureCreate,
     ExperienceDepartureCreateSchema,
     ExperienceDepartureParamsSchema,
@@ -20,13 +23,16 @@ import {
     PermissionEnum,
     PublicationStatusEnum,
     type PublicExperienceDepartures,
-    ServiceErrorCode
+    ServiceErrorCode,
+    VENUE_RESERVATION_EXPIRY_BEFORE_ARRIVAL_HOURS,
+    VENUE_RESERVATION_RESPONSE_WINDOW_HOURS
 } from '@repo/schemas';
 import { BaseCrudService } from '../../base/base.crud.service';
 import type { Actor, ServiceConfig, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
+import { departureStatusFor, hasBookingLead } from '../experience-reservation/rules';
 import { remainingSeats } from './experience-departure.capacity';
 import { weeklyCopies } from './experience-departure.repeat';
 import { guideProjection } from './experience-guide.service';
@@ -39,7 +45,13 @@ export interface ExperienceDepartureGate {
 
 type ListingInput = { actor: Actor; experienceId: string };
 type DepartureInput = ListingInput & { departureId: string };
-type OwnerDeparture = OwnerExperienceDepartures['items'][number];
+type OwnerDeparture = Omit<OwnerExperienceDepartures['items'][number], 'confirmed' | 'pending'>;
+
+/** Travellers a departure edit must tell (mails are sent at the API boundary). */
+export interface DepartureEditNotices {
+    readonly cancelled: readonly ExperienceReservationRecord[];
+    readonly rescheduled: readonly ExperienceReservationRecord[];
+}
 
 const ownerProjection = ({
     id,
@@ -80,7 +92,8 @@ export class ExperienceDepartureService extends BaseCrudService<
         config: ServiceConfig,
         private readonly gate: ExperienceDepartureGate,
         protected readonly model = new ExperienceDepartureModel(),
-        private readonly guides = new ExperienceGuideModel()
+        private readonly guides = new ExperienceGuideModel(),
+        private readonly reservations = new ExperienceReservationModel()
     ) {
         super(config, 'experienceDeparture');
     }
@@ -186,7 +199,18 @@ export class ExperienceDepartureService extends BaseCrudService<
                     this.model.countForOwner({ ownerId: actor.id, now: new Date() }),
                     this.gate.allowance({ userId: actor.id })
                 ]);
-                return { ...allowance, count, items: items.map(ownerProjection) };
+                const tallies = await this.reservations.tallies({
+                    departureIds: items.map((item) => item.id)
+                });
+                return {
+                    ...allowance,
+                    count,
+                    items: items.map((item) => ({
+                        ...ownerProjection(item),
+                        confirmed: tallies.get(item.id)?.confirmed ?? 0,
+                        pending: tallies.get(item.id)?.pending ?? 0
+                    }))
+                };
             }
         });
     }
@@ -208,7 +232,8 @@ export class ExperienceDepartureService extends BaseCrudService<
                     const row = {
                         ...data,
                         startsAt: new Date(data.startsAt),
-                        status: data.status ?? 'SCHEDULED'
+                        status: data.status ?? 'SCHEDULED',
+                        manuallyFull: data.status === 'FULL'
                     } as const;
                     const now = new Date();
                     await this.gate.enforce({
@@ -232,7 +257,7 @@ export class ExperienceDepartureService extends BaseCrudService<
     /** Updates one outing; only a transition into a counted state spends a slot. */
     patchOwn(
         input: DepartureInput & { data: ExperienceDeparturePatch }
-    ): Promise<ServiceOutput<OwnerDeparture>> {
+    ): Promise<ServiceOutput<OwnerDeparture & { notices?: DepartureEditNotices }>> {
         return this.runWithLoggingAndValidation({
             methodName: 'patchOwn',
             input,
@@ -243,7 +268,9 @@ export class ExperienceDepartureService extends BaseCrudService<
                     await this.assertOwner({ actor, experienceId, tx });
                     await this.model.lockOwner({ ownerId: actor.id, tx });
                     const where = { id: departureId, experienceId, deletedAt: null };
-                    const existing = await this.model.findOne(where, tx);
+                    // Row lock: reservation writes queue behind this edit and vice versa.
+                    const locked = await this.reservations.lockDeparture({ departureId, tx });
+                    const existing = locked && (await this.model.findOne(where, tx));
                     if (!existing) notFound('experienceDeparture');
                     await this.assertOwnGuide({ actor, guideId: data.guideId, tx });
                     const { startsAt, ...rest } = data;
@@ -263,13 +290,79 @@ export class ExperienceDepartureService extends BaseCrudService<
                                 1 + (await this.model.countForOwner({ ownerId: actor.id, now, tx }))
                         });
                     }
+                    const tallies = await this.reservations.tallies({
+                        departureIds: [departureId],
+                        tx
+                    });
+                    const confirmed = tallies.get(departureId)?.confirmed ?? 0;
+                    const capacity =
+                        patch.capacity === undefined ? existing.capacity : patch.capacity;
+                    const cancelling = next.status === 'CANCELLED';
+                    if (
+                        !cancelling &&
+                        patch.capacity !== undefined &&
+                        capacity !== null &&
+                        capacity < confirmed
+                    ) {
+                        const reason = EXPERIENCE_RESERVATION_REASONS.CAPACITY_BELOW_CONFIRMED;
+                        throw new ServiceError(
+                            ServiceErrorCode.ALREADY_EXISTS,
+                            'The capacity is below the confirmed seats',
+                            { reason, confirmed },
+                            reason
+                        );
+                    }
+                    // The manual mark changes only when the owner sends a different status.
+                    const manuallyFull =
+                        patch.status === undefined || patch.status === existing.status
+                            ? existing.manuallyFull
+                            : patch.status === 'FULL';
+                    const status = departureStatusFor({
+                        cancelled: cancelling,
+                        manuallyFull,
+                        capacity,
+                        confirmed: cancelling ? 0 : confirmed
+                    });
                     const updated = await this.model.update(
                         where,
-                        { ...patch, updatedById: actor.id, updatedAt: now },
+                        { ...patch, status, manuallyFull, updatedById: actor.id, updatedAt: now },
                         tx
                     );
                     if (!updated) notFound('experienceDeparture');
-                    return ownerProjection(updated);
+                    let cancelledIds: string[] = [];
+                    let rescheduled: ExperienceReservationRecord[] = [];
+                    if (cancelling) {
+                        cancelledIds = await this.reservations.cancelLiveForDeparture({
+                            departureId,
+                            actorId: actor.id,
+                            note: null,
+                            now,
+                            tx
+                        });
+                    } else if (updated.startsAt.getTime() !== existing.startsAt.getTime()) {
+                        await this.reservations.moveDeadlines({
+                            departureId,
+                            startsAt: updated.startsAt,
+                            responseHours: VENUE_RESERVATION_RESPONSE_WINDOW_HOURS,
+                            beforeStartHours: VENUE_RESERVATION_EXPIRY_BEFORE_ARRIVAL_HOURS,
+                            tx
+                        });
+                        rescheduled = (
+                            await this.reservations.listRecords({ departureId, tx })
+                        ).filter(
+                            ({ reservation }) =>
+                                reservation.status === 'REQUESTED' ||
+                                reservation.status === 'CONFIRMED'
+                        );
+                    }
+                    const cancelled = await this.reservations.listRecords({
+                        ids: cancelledIds,
+                        tx
+                    });
+                    const view = ownerProjection(updated);
+                    return cancelled.length + rescheduled.length === 0
+                        ? view
+                        : { ...view, notices: { cancelled, rescheduled } };
                 })
         });
     }
@@ -356,6 +449,25 @@ export class ExperienceDepartureService extends BaseCrudService<
                 withTransaction(async (tx) => {
                     await this.assertOwner({ actor, experienceId, tx });
                     await this.model.lockOwner({ ownerId: actor.id, tx });
+                    if (await this.reservations.lockDeparture({ departureId, tx })) {
+                        const tallies = await this.reservations.tallies({
+                            departureIds: [departureId],
+                            tx
+                        });
+                        const owned = await this.model.findOne(
+                            { id: departureId, experienceId },
+                            tx
+                        );
+                        if (owned && tallies.has(departureId)) {
+                            const reason = EXPERIENCE_RESERVATION_REASONS.HAS_ACTIVE_RESERVATIONS;
+                            throw new ServiceError(
+                                ServiceErrorCode.ALREADY_EXISTS,
+                                'Cancel the departure before deleting it',
+                                { reason },
+                                reason
+                            );
+                        }
+                    }
                     const deleted = await this.model.softDelete(
                         { id: departureId, experienceId, deletedAt: null },
                         actor.id,
@@ -390,11 +502,15 @@ export class ExperienceDepartureService extends BaseCrudService<
                 if (!listing) notFound('experience');
                 const { enabled, limit } = await this.gate.allowance({ userId: listing.ownerId });
                 if (!enabled || limit === 0) return { items: [] };
+                const now = new Date();
                 const rows = await this.model.listUpcoming({
                     experienceId,
                     ownerId: listing.ownerId,
-                    now: new Date(),
+                    now,
                     limit
+                });
+                const tallies = await this.reservations.tallies({
+                    departureIds: rows.map((row) => row.id)
                 });
                 const guides = new Map(
                     (
@@ -418,7 +534,15 @@ export class ExperienceDepartureService extends BaseCrudService<
                                       capacity,
                                       status,
                                       guide: (guideId && guides.get(guideId)) || null,
-                                      ...remainingSeats({ capacity, confirmed: 0, status })
+                                      bookable:
+                                          listing.acceptsReservations === true &&
+                                          status === 'SCHEDULED' &&
+                                          hasBookingLead({ now, startsAt }),
+                                      ...remainingSeats({
+                                          capacity,
+                                          confirmed: tallies.get(id)?.confirmed ?? 0,
+                                          status
+                                      })
                                   }
                               ]
                     )

@@ -220,6 +220,8 @@ export const experiences = pgTable(
          */
         seasonStart: varchar('season_start', { length: 5 }),
         seasonEnd: varchar('season_end', { length: 5 }),
+        /** The owner takes departure reservation requests (HOS-1040). Off by default. */
+        acceptsReservations: boolean('accepts_reservations').default(false).notNull(),
         /**
          * What the traveller has to BRING — repellent, closed shoes, swimsuit
          * (HOS-1046). One free-text line per item.

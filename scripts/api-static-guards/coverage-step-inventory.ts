@@ -136,6 +136,8 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/protected/addMedia.ts': { operation: 'EDIT' },
     'experience/protected/certificates.ts': { operation: 'EDIT' },
     'experience/protected/create.ts': { operation: 'CREATE' },
+    // HOS-1040: the three owner actions on departure reservations (EDIT with the `delete` intent, no plan key).
+    'experience/protected/reservations.ts': { operation: 'EDIT' },
     'experience/protected/departures.ts': {
         exempt: 'HOS-1040: separate owner-scoped records, with an effective-set entitlement and quota for create/reactivation; cancel and delete remain available.'
     },

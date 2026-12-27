@@ -156,6 +156,8 @@ export function requirePriceUnitWhenPriced(
  * These are **write-only inputs** and do not appear in read responses.
  */
 export const ExperienceAdminCreateInputSchema = ExperienceSchema.omit({
+    // HOS-1040: only the owner turns reservations on, through the gated PATCH.
+    acceptsReservations: true,
     // Written only by writeTranslationPairs (HOS-2658).
     translationMeta: true,
     id: true,
@@ -381,6 +383,8 @@ export const ExperienceOwnerUpdateInputSchema = z
                 // HOS-1040: yearly season, ficha data like the duration.
                 seasonStart: true,
                 seasonEnd: true,
+                // HOS-1040: turning it on is gated by the route.
+                acceptsReservations: true,
                 whatToBring: true,
                 requirements: true,
                 // HOS-2060: structured house rules. Owner-declared, no
@@ -456,6 +460,7 @@ export const ExperienceOwnerCreateInputSchema = ExperienceSchema.omit({
     // HOS-1040: the season is declared from the editor, as a pair.
     seasonStart: true,
     seasonEnd: true,
+    acceptsReservations: true,
     id: true,
     createdAt: true,
     updatedAt: true,
