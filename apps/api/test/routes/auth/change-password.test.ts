@@ -92,7 +92,7 @@ vi.mock('bcryptjs', () => ({
 vi.mock('../../../src/utils/env', () => ({
     env: { NODE_ENV: 'test', HOSPEDA_API_DEBUG_ERRORS: false },
     validateApiEnv: vi.fn(),
-    getRateLimitConfig: () => ({ trustProxy: false, trustedProxies: [] }),
+    getRateLimitConfig: () => ({ trustProxy: true, trustedProxies: [] }),
     getResponseConfig: () => ({
         formatEnabled: true,
         includeMetadata: false,
@@ -218,6 +218,21 @@ describe('POST /protected/auth/change-password: the other sessions (HOS-4419)', 
         expect(auditLog).toHaveBeenCalledExactlyOnceWith(
             expect.objectContaining({ actorId: 'user-1', revokedCount: 2 })
         );
+    });
+
+    it.each([
+        ['directly, bypassing the proxy', '198.51.100.7', undefined],
+        ['with no known origin', undefined, undefined],
+        ['through the reverse proxy', '172.18.0.5', '203.0.113.9']
+    ])('audits only an address it can trust: %s', async (_label, socketIp, ip) => {
+        const ctx = makeContext(BODY);
+        vi.mocked(ctx.req.header).mockImplementation(((name: string) =>
+            name === 'cf-connecting-ip' ? '203.0.113.9' : undefined) as never);
+        Object.assign(ctx, { env: { incoming: { socket: { remoteAddress: socketIp } } } });
+
+        await handler(ctx);
+
+        expect(vi.mocked(auditLog).mock.calls[0]?.[0]).toHaveProperty('ip', ip);
     });
 
     it('fails, and audits no change, when closing them fails', async () => {

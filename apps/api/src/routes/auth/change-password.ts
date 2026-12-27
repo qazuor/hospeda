@@ -17,7 +17,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { declareActAs } from '../../middlewares/act-as-class';
-import { getClientIp } from '../../middlewares/rate-limit';
+import { resolveClientIp } from '../../middlewares/rate-limit';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
 import { describeErrorSafely } from '../../utils/describe-error-safely';
 import { apiLogger } from '../../utils/logger';
@@ -138,7 +138,8 @@ export const changePasswordRoute = createSimpleRoute({
         auditLog({
             auditEvent: AuditEventType.AUTH_PASSWORD_CHANGED,
             actorId: user.id,
-            ip: getClientIp({ c }),
+            // Never the rate-limit key, which can be a header the caller wrote.
+            ip: resolveClientIp({ c }).trustedIp,
             surface: c.get('authSurface'),
             revokedCount
         });
