@@ -174,4 +174,50 @@ describe('GET /api/v1/protected/referrals/me', () => {
             summary: { monthsApplied: 1, monthsBanked: 0, capRemainingMonths: 5 }
         });
     });
+
+    it('serves the REAL history-only answer, with no code, to an agreement-only customer (HOS-3437)', async () => {
+        // Arrange: the real getMyReferrals, over injected persistence only.
+        const getOrCreateCode = vi.fn(async () => ({ code: 'AB3K9X2Q' }));
+        const deps = {
+            referralProgramModel: {
+                getProgram: async () => ({
+                    program: { enabled: true, rewardMonths: 1, annualCapMonths: 6 }
+                })
+            },
+            eligibilityReader: {
+                readFacts: async () => ({
+                    hasPayingSubscription: false,
+                    hasRunningTrial: false,
+                    hasAgreement: true
+                }),
+                readCourtesyPauseFact: async () => ({ hasCourtesyPausedSubscription: false })
+            },
+            getOrCreateCode,
+            seenStore: { readSeenAt: async () => ({ seenAt: null }) },
+            referralModel: { listForReferrer: async () => ({ rows: [] }) }
+        } as unknown as MyReferralsDeps;
+        const real = realService.getMyReferrals as typeof getMyReferrals;
+        mockGetMyReferrals.mockImplementation((input: Parameters<typeof getMyReferrals>[0]) =>
+            real({ ...input, deps })
+        );
+        const app = buildApp(userActor);
+
+        // Act
+        const res = await app.request('/api/v1/protected/referrals/me');
+
+        // Assert
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as { data: unknown };
+        expect(body.data).toEqual({
+            eligible: false,
+            enabled: true,
+            reason: 'AGREEMENT_ONLY',
+            program: { rewardMonths: 1, annualCapMonths: 6 },
+            readAt: NOW.toISOString(),
+            referrals: [],
+            summary: { monthsApplied: 0, monthsBanked: 0, capRemainingMonths: 6 }
+        });
+        expect(MyReferralsResponseSchema.safeParse(body.data).success).toBe(true);
+        expect(getOrCreateCode).not.toHaveBeenCalled();
+    });
 });
