@@ -7,6 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import {
     commercialProposalDocuments,
+    commercialProposals,
     commercialProposalVersions,
     directEmailMessages,
     directEmailSuppressions,
@@ -51,6 +52,8 @@ vi.mock('../../../src/utils/actor', async (importOriginal) => {
 
 /** Path token of the Brevo webhook, generated per run. */
 const brevoToken = randomUUID();
+const FROM = 'ventas@comercial.example.test';
+const SITE = 'https://sitio.example.test';
 const SUBJECT = 'Asunto reservado';
 const MESSAGE = {
     type: 'doc',
@@ -81,6 +84,9 @@ describe('commercial proposal send', () => {
         vi.stubEnv('HOSPEDA_EMAIL_API_KEY', randomUUID());
         vi.stubEnv('HOSPEDA_BREVO_WEBHOOK_SECRET', brevoToken);
         vi.stubEnv('HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST', '');
+        // Neither is the default of the service: what arrives is what was wired.
+        vi.stubEnv('HOSPEDA_DIRECT_EMAIL_FROM_EMAIL', FROM);
+        vi.stubEnv('HOSPEDA_SITE_URL', SITE);
         await testDb.setup();
         validateApiEnv();
         app = createProposalApp();
@@ -119,8 +125,8 @@ describe('commercial proposal send', () => {
             ...(body === undefined ? {} : { body: JSON.stringify(body) })
         });
 
-    const createDraft = async () => {
-        const response = await request('POST', '', draftBody(catalog.planVersionId));
+    const createDraft = async (overrides: Record<string, unknown> = {}) => {
+        const response = await request('POST', '', draftBody(catalog.planVersionId, overrides));
         expect(response.status).toBe(201);
         return (await response.json()).data as { id: string; updatedAt: string };
     };
@@ -128,8 +134,8 @@ describe('commercial proposal send', () => {
         const response = await request('POST', `/${id}/issue`, { expectedUpdatedAt: updatedAt });
         expect(response.status).toBe(200);
     };
-    const createIssued = async () => {
-        const { id, updatedAt } = await createDraft();
+    const createIssued = async (overrides: Record<string, unknown> = {}) => {
+        const { id, updatedAt } = await createDraft(overrides);
         await issue(id, updatedAt);
         mocks.audit.mockClear();
         return id;
@@ -165,7 +171,7 @@ describe('commercial proposal send', () => {
         const [sent] = provider.bodies;
         expect(sent).toMatchObject({
             to: [{ email: body.to }],
-            sender: { name: expect.stringMatching(/^Laura de Hospeda/) },
+            sender: { name: expect.stringMatching(/^Laura de Hospeda/), email: FROM },
             replyTo: { email: 'laura@hospeda.com.ar' },
             attachment: [{ name: expect.stringMatching(/^hospeda-propuesta-\d+-v1\.pdf$/) }]
         });
@@ -182,6 +188,23 @@ describe('commercial proposal send', () => {
         expect(stored?.pdf.length).toBeGreaterThan(0);
         expect(attachment?.content).toBe(Buffer.from(stored?.pdf ?? []).toString('base64'));
         expect(await history(id)).toMatchObject([{ to: body.to, status: 'sent', error: null }]);
+    });
+
+    it.each([
+        ['es', 'propuesta'],
+        ['en', 'proposal'],
+        ['pt', 'proposta']
+    ])('writes the email, its opt-out link and the file name in %s', async (locale, word) => {
+        const id = await createIssued({ locale });
+
+        expect((await sendEmail(id)).status).toBe(200);
+
+        const [sent] = provider.bodies;
+        expect(sent?.htmlContent).toMatch(new RegExp(`<html[^>]* lang="${locale}"`));
+        expect(sent?.htmlContent).toContain(`${SITE}/${locale}/correos/baja/?token=`);
+        expect(sent?.attachment).toMatchObject([
+            { name: expect.stringMatching(new RegExp(`^hospeda-${word}-\\d+-v1\\.pdf$`)) }
+        ]);
     });
 
     it.each([
@@ -379,6 +402,39 @@ describe('commercial proposal send', () => {
                 expect(await refusal(response)).toEqual([404, 'NOT_FOUND', 'PROPOSAL_NOT_FOUND']);
             }
             expect(provider.bodies).toEqual([]);
+        });
+
+        it.each([
+            ['a NUL', '\u0000'],
+            ['a lone surrogate', '\ud800']
+        ])('refuses %s in the subject or the message and writes nothing', async (_case, bad) => {
+            const id = await createIssued();
+            const stored = async () => {
+                const [row] = await getDb()
+                    .select({ at: commercialProposals.lastActivityAt })
+                    .from(commercialProposals)
+                    .where(eq(commercialProposals.id, id));
+                return { at: row?.at, sends: await history(id) };
+            };
+            // Any other instant than the clock's: a write would move it.
+            const at = new Date('2026-01-05T12:00:00.000Z');
+            await getDb()
+                .update(commercialProposals)
+                .set({ lastActivityAt: at })
+                .where(eq(commercialProposals.id, id));
+            const bodyJson = {
+                type: 'doc',
+                content: [{ type: 'paragraph', content: [{ type: 'text', text: `Hola${bad}` }] }]
+            };
+
+            for (const body of [email({ subject: `Hola${bad}` }), email({ bodyJson })]) {
+                const [status, code] = await refusal(await sendEmail(id, body));
+                expect([status, code]).toEqual([400, 'VALIDATION_ERROR']);
+            }
+
+            expect(await stored()).toEqual({ at, sends: [] });
+            expect(provider.bodies).toEqual([]);
+            expect(proposalAudits()).toEqual([]);
         });
 
         it('keeps the direct email reasons for a missing sender email or mailer', async () => {

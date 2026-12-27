@@ -21,7 +21,6 @@ import { serviceLogger } from '../../../src/utils/service-logger.js';
 const STAFF = '00000000-0000-4000-8000-0000000000a1';
 const PROPOSAL = '00000000-0000-4000-8000-0000000000b1';
 const VERSION = '00000000-0000-4000-8000-0000000000c1';
-
 const NOW = new Date('2026-03-17T02:30:00.000Z');
 
 /** `hoisted` so the mock factory (hoisted above the module body) can read it. */
@@ -237,6 +236,23 @@ describe('CommercialProposalService.send', () => {
             id: PROPOSAL,
             at: NOW,
             tx: { marker: 'short transaction' }
+        });
+    });
+
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('sends in the language of the version (%s)', async (locale) => {
+        const { service, mailer, fileName } = world({ version: versionRow({ locale }) });
+
+        await service.send(input());
+
+        expect(mailer.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ locale }));
+        expect(fileName.buildFileName).toHaveBeenCalledExactlyOnceWith({
+            locale,
+            number: 7,
+            versionNumber: 1
         });
     });
 
