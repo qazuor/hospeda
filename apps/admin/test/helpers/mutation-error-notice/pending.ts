@@ -13,22 +13,6 @@ export const PENDING_SILENT_MUTATIONS = {
         'hooks/newsletter/use-newsletter-schedules.ts#useScheduleWrite',
         'hooks/newsletter/use-newsletter-schedules.ts#useSimulateSchedule'
     ],
-    'F1.34i': [
-        'hooks/direct-email/use-direct-email-suppressions.ts#useCreateDirectEmailSuppression',
-        'hooks/direct-email/use-direct-email-suppressions.ts#useDeleteDirectEmailSuppression',
-        'hooks/direct-email/use-direct-email-templates.ts#useCreateDirectEmailTemplate',
-        'hooks/direct-email/use-direct-email-templates.ts#useDeleteDirectEmailTemplate',
-        'hooks/direct-email/use-direct-email-templates.ts#useUpdateDirectEmailTemplate',
-        'hooks/direct-email/use-direct-emails.ts#useCheckDirectEmailRecipients',
-        'hooks/direct-email/use-direct-emails.ts#usePreviewDirectEmail',
-        'hooks/direct-email/use-direct-emails.ts#useSendDirectEmail',
-        'hooks/direct-email/use-direct-emails.ts#useTestSendDirectEmail',
-        'hooks/newsletter/use-newsletter-campaigns.ts#useCancelCampaign',
-        'hooks/newsletter/use-newsletter-campaigns.ts#useSendCampaign',
-        'hooks/newsletter/use-newsletter-campaigns.ts#useTestSendCampaign',
-        'hooks/newsletter/use-newsletter-campaigns.ts#useUpdateCampaign',
-        'hooks/use-host-trade-usages.ts#useSetDeclarationSuspension'
-    ],
     'F1.34j': [
         'components/RevalidateEntityButton.tsx#RevalidateEntityButton',
         'features/accommodations/hooks/useAccommodationQuery.ts#useCreateAccommodationMutation',

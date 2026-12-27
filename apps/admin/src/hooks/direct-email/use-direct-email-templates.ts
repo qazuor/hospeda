@@ -49,6 +49,7 @@ export function useDirectEmailTemplates(filters: DirectEmailListFilters = {}) {
 export function useCreateDirectEmailTemplate() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: CreateDirectEmailTemplate) => {
             const result = await fetchApi<Envelope<DirectEmailTemplate>>({
                 path: BASE_PATH,
@@ -67,6 +68,7 @@ export function useCreateDirectEmailTemplate() {
 export function useUpdateDirectEmailTemplate() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: {
             readonly id: string;
             readonly data: UpdateDirectEmailTemplate;
@@ -88,6 +90,7 @@ export function useUpdateDirectEmailTemplate() {
 export function useDeleteDirectEmailTemplate() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: { readonly id: string }) => {
             await fetchApi<unknown>({ path: `${BASE_PATH}/${input.id}`, method: 'DELETE' });
         },
