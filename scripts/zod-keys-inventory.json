@@ -1076,6 +1076,7 @@
         "zodError.exchangeRate.id.invalid",
         "zodError.exchangeRate.inverseRate.positive",
         "zodError.exchangeRate.inverseRate.required",
+        "zodError.exchangeRate.isManualOverride.invalid",
         "zodError.exchangeRate.isManualOverride.required",
         "zodError.exchangeRate.rate.positive",
         "zodError.exchangeRate.rate.required",
@@ -2006,7 +2007,7 @@
         "zodError.whatsappLinkReview.reason.min",
         "zodError.whatsappLinkReview.reason.required"
     ],
-    "total": 2005,
+    "total": 2006,
     "byNamespace": {
         "accommodation": 65,
         "accommodationAmenity": 5,
@@ -2041,7 +2042,7 @@
         "event": 53,
         "eventLocation": 22,
         "eventOrganizer": 13,
-        "exchangeRate": 25,
+        "exchangeRate": 26,
         "exchangeRateConfig": 13,
         "exchangeRates": 1,
         "experience": 36,
