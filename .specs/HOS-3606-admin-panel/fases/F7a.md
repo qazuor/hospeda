@@ -119,7 +119,7 @@ La fase termina cuando, sin correr una consulta a mano:
 - **AC-F7a-7.6**. Dado un complemento de una sola vez cobrado en el mes, Cuando se ve el resumen, Entonces figura en lo cobrado y no en el MRR.
 - **AC-F7a-7.7**. Dado el resumen, Cuando se muestra el MRR, Entonces se ve separado en principales y complementos, por vertical y por plan, y debajo está escrito en una línea qué cuenta y qué no.
 - **AC-F7a-7.8**. Dada la página Negocio, que F6 mudó a `/clientes/resumen`, Cuando se publica el resumen, Entonces la reemplaza en esa dirección: ya no hay cinco conteos de fichas ni la tarjeta de estado sin datos.
-- **AC-F7a-7.9**. Dado un mes cubierto por la captura en vivo, Cuando se pide el movimiento, Entonces devuelve cuántas altas, reactivaciones, cambios de plan (mejora, rebaja, ciclo, migración), suspensiones, pausas, bajas programadas y bajas hubo, sin montos.
+- **AC-F7a-7.9**. Dado un mes cubierto por la captura en vivo, Cuando se pide el movimiento, Entonces devuelve cuántas altas, reactivaciones, cambios de plan (mejora, rebaja, ciclo, migración), suspensiones, pausas, bajas programadas y bajas hubo, sin montos. Una suscripción que se cancela cuando ya estaba suspendida o en pausa no entra en las bajas: se cuenta aparte, como "Cancelaron estando suspendidos o en pausa" (decisión del dueño, 27/12/2026). Toda cancelación de un cliente se cuenta una sola vez, en uno de los dos números; las altas sin terminar y las sucesiones no se cuentan.
 - **AC-F7a-7.10**. Dado un cambio de plan por sucesión, aunque cierre en otro mes, Cuando se pide el movimiento, Entonces cuenta una vez como cambio y no como una baja más un alta.
 - **AC-F7a-7.11**. Dado un mes que empieza antes del primer hecho en vivo o hace más de 400 días, o con hechos sin traducir, fallados o en cuarentena, Cuando se pide el movimiento, Entonces responde sin cifras (`counts: null`) y la pantalla dice 'Sin datos', nunca ceros.
 - **AC-F7a-7.12**. (V2) Dado un alta de $10.000 y un cambio de precio posterior, Cuando se pide el movimiento con montos, Entonces el alta sigue valiendo $10.000: el precio es el del instante del hecho.
@@ -205,7 +205,7 @@ Tres secciones que cargan por separado:
 
 1. **Ingreso mensual (MRR)**: total, principales y complementos, por vertical y plan, lo que se va, lo que suben las promos al terminar, clientes sin cargo.
 2. **Plata del mes**, con selector de mes: esperado, cobrado, por cobrar, atrasado, devuelto, contracargos, neto. Aparte, lo que está en revisión y lo acreditado sin fecha confiable. Y la proyección de seis meses.
-3. **Qué cambió este mes**: cuántas altas, reactivaciones, cambios de plan, suspensiones, pausas y bajas. Sólo cantidades; sin historia completa, "Sin datos".
+3. **Qué cambió este mes**: cuántas altas, reactivaciones, cambios de plan, suspensiones, pausas y bajas. Aparte de las bajas, "Cancelaron estando suspendidos o en pausa". Sólo cantidades; sin historia completa, "Sin datos".
 
 ### D5. Impagos y pagos manuales (`/clientes/pagos-manuales`)
 
@@ -496,6 +496,16 @@ GROUP BY t.vertical;
 
 `subscription` guarda sólo el estado actual. La historia está en `integration_event` (HOS-2780): un trigger anota el cambio en `integration_fact` y un cron lo traduce, aunque el envío externo esté apagado.
 
+Una cancelación se cuenta según el estado que dejó (decisión del dueño, 27/12/2026):
+
+| Estado que dejó | Se cuenta en |
+|---|---|
+| `ACTIVE`, `GRACE_PERIOD`, `CANCEL_SCHEDULED` | Bajas |
+| `SUSPENDED`, `PAUSED` | "Cancelaron estando suspendidos o en pausa" |
+| `PENDING_AUTHORIZATION` | No se cuenta: es un alta que no terminó |
+
+No es una baja la de quien fue reemplazado (`succeeded_by_id`) ni la de una sucesora que se corta antes de reemplazar a nadie, que conserva su `succeeds_id`: el cliente sigue con la anterior.
+
 Un mes tiene cifras sólo si la fuente lo cubre entero: empieza después del primer hecho en vivo, dentro de los 400 días que se guardan, sin hechos pendientes de traducir, fallados ni en cuarentena. Si no, "Sin datos" y el motivo.
 
 ```sql
@@ -505,7 +515,7 @@ JOIN subscription s ON s.id = (e.data->>'subscriptionId')::uuid
 JOIN users u ON u.id = s.user_id AND u.is_internal_account = false
 WHERE e.type = 'subscription.status_changed' AND e.historical = false
   AND e.occurred_at >= :desde AND e.occurred_at < :hasta
-  AND NOT (e.data->>'to' = 'CANCELLED' AND s.succeeded_by_id IS NOT NULL)
+  AND NOT (e.data->>'to' = 'CANCELLED' AND (s.succeeded_by_id IS NOT NULL OR s.succeeds_id IS NOT NULL))
   AND NOT (e.data->>'from' = 'PENDING_AUTHORIZATION' AND (s.succeeds_id IS NOT NULL
        OR EXISTS (SELECT 1 FROM subscription p WHERE p.succeeded_by_id = s.id)))
 GROUP BY 1, 2;
