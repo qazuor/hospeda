@@ -11,12 +11,13 @@
  * which holds the injected clock.
  */
 
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import {
     commercialProposals,
     type InsertCommercialProposal,
     type SelectCommercialProposal
 } from '../../schemas/commercial-proposal/commercial-proposal.dbschema.ts';
+import { users } from '../../schemas/user/user.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { type ProposalRowInput, runSafely } from './commercial-proposal-model-support.ts';
 
@@ -195,6 +196,58 @@ export class CommercialProposalModel {
                     .where(eq(commercialProposals.id, input.id))
                     .returning({ id: commercialProposals.id });
                 return rows.length > 0;
+            }
+        });
+    }
+
+    /**
+     * Whether an account can be linked to a proposal: it exists and is not
+     * deleted. Only its id is read.
+     *
+     * @param input - The account id and an optional transaction
+     * @returns `false` for an unknown or deleted account
+     * @throws DbError if the query fails
+     */
+    async isLinkableUser(input: ProposalRowInput): Promise<boolean> {
+        return runSafely({
+            entity: ENTITY_NAME,
+            method: 'isLinkableUser',
+            ids: { userId: input.id },
+            tx: input.tx,
+            query: async (client) => {
+                const rows = await client
+                    .select({ id: users.id })
+                    .from(users)
+                    .where(and(eq(users.id, input.id), isNull(users.deletedAt)))
+                    .limit(1);
+                return rows.length > 0;
+            }
+        });
+    }
+
+    /**
+     * Display names of the staff accounts a proposal names as author.
+     *
+     * @param input - The account ids and an optional transaction
+     * @returns The name by id; an account without one is left out
+     * @throws DbError if the query fails
+     */
+    async findStaffNames(input: {
+        readonly userIds: readonly string[];
+        readonly tx?: DrizzleClient;
+    }): Promise<ReadonlyMap<string, string>> {
+        if (input.userIds.length === 0) return new Map();
+        return runSafely({
+            entity: ENTITY_NAME,
+            method: 'findStaffNames',
+            ids: { userIds: input.userIds },
+            tx: input.tx,
+            query: async (client) => {
+                const rows = await client
+                    .select({ id: users.id, name: users.displayName })
+                    .from(users)
+                    .where(inArray(users.id, [...input.userIds]));
+                return new Map(rows.flatMap((row) => (row.name ? [[row.id, row.name]] : [])));
             }
         });
     }
