@@ -231,3 +231,68 @@ describe('createVenueConsolidatedConfig — owner field (HOS-1385)', () => {
         expect(ids).toContain('ownerId');
     });
 });
+
+describe('createVenueConsolidatedConfig — contact keys (HOS-3881)', () => {
+    const operational = () =>
+        createVenueConsolidatedConfig(t).sections.find((s) => s.id === 'listing-operational');
+
+    it('phone and email use the schema keys mobilePhone and workEmail', () => {
+        const section = operational();
+        expect(section).toBeDefined();
+        const phone = section?.fields.find((f) => f.id === 'contactInfo.mobilePhone');
+        const email = section?.fields.find((f) => f.id === 'contactInfo.workEmail');
+        expect(phone).toBeDefined();
+        expect(email).toBeDefined();
+        expect(phone?.label).toBe('Teléfono');
+        expect(email?.label).toBe('Email');
+    });
+
+    it('the obsolete keys contactInfo.phone and contactInfo.email are gone', () => {
+        const ids = operational()?.fields.map((f) => f.id) ?? [];
+        expect(ids).not.toContain('contactInfo.phone');
+        expect(ids).not.toContain('contactInfo.email');
+    });
+
+    it('both fields are offered in view, edit and create so the save reaches the API', () => {
+        const config = createVenueConsolidatedConfig(t);
+        for (const mode of ['view', 'edit', 'create'] as const) {
+            const ids = filterSectionsByMode(config.sections, mode)
+                .find((s) => s.id === 'listing-operational')
+                ?.fields.map((f) => f.id);
+            expect(ids).toContain('contactInfo.mobilePhone');
+            expect(ids).toContain('contactInfo.workEmail');
+        }
+    });
+});
+
+describe('createVenueConsolidatedConfig — amenity and feature write keys (HOS-3884)', () => {
+    const operational = () =>
+        createVenueConsolidatedConfig(t).sections.find((s) => s.id === 'listing-operational');
+
+    it('uses the junction write keys amenityIds and featureIds, like accommodations', () => {
+        const section = operational();
+        const amenities = section?.fields.find((f) => f.id === 'amenityIds');
+        const features = section?.fields.find((f) => f.id === 'featureIds');
+        expect(amenities).toBeDefined();
+        expect(features).toBeDefined();
+        expect(amenities?.type).toBe(FieldTypeEnum.AMENITY_SELECT);
+        expect(features?.type).toBe(FieldTypeEnum.FEATURE_SELECT);
+    });
+
+    it('the non-write keys amenities and features are gone', () => {
+        const ids = operational()?.fields.map((f) => f.id) ?? [];
+        expect(ids).not.toContain('amenities');
+        expect(ids).not.toContain('features');
+    });
+
+    it('both are offered in edit and create so the save reaches the API', () => {
+        const config = createVenueConsolidatedConfig(t);
+        for (const mode of ['edit', 'create'] as const) {
+            const ids = filterSectionsByMode(config.sections, mode)
+                .find((s) => s.id === 'listing-operational')
+                ?.fields.map((f) => f.id);
+            expect(ids).toContain('amenityIds');
+            expect(ids).toContain('featureIds');
+        }
+    });
+});

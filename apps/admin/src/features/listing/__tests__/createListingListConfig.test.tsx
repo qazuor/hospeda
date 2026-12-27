@@ -324,8 +324,10 @@ describe('createListingOperationalSection', () => {
 
     it('AC-5: contains contact info fields', () => {
         const ids = section.fields.map((f) => f.id);
-        expect(ids).toContain('contactInfo.phone');
-        expect(ids).toContain('contactInfo.email');
+        // HOS-3881: the schema keys are `mobilePhone` and `workEmail` — the
+        // keys the owner editor on the web writes to.
+        expect(ids).toContain('contactInfo.mobilePhone');
+        expect(ids).toContain('contactInfo.workEmail');
         expect(ids).toContain('contactInfo.website');
         expect(ids).toContain('contactInfo.whatsapp');
     });
@@ -382,8 +384,10 @@ describe('createListingOperationalSection', () => {
     });
 
     it('AC-5: contains amenities and features multi-select fields', () => {
-        const amenities = section.fields.find((f) => f.id === 'amenities');
-        const features = section.fields.find((f) => f.id === 'features');
+        // HOS-3884: the junction write keys are `amenityIds` / `featureIds`
+        // (same write path as accommodations).
+        const amenities = section.fields.find((f) => f.id === 'amenityIds');
+        const features = section.fields.find((f) => f.id === 'featureIds');
 
         expect(amenities?.type).toBe(FieldTypeEnum.AMENITY_SELECT);
         expect(features?.type).toBe(FieldTypeEnum.FEATURE_SELECT);

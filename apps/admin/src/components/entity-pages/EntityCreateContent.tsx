@@ -255,6 +255,8 @@ export function EntityCreateContent({
                     }}
                     disabled={isSaving}
                     entityData={values}
+                    // HOS-3884: CREATE keeps catalog id fields usable (no stored relations to lose).
+                    mode={FormModeEnum.CREATE}
                     // TYPE-WORKAROUND: userPermissions is typed as PermissionEnum[] upstream but EntityFormSection expects a plain string[]; enums are structurally string-assignable, branded mismatch only.
                     userPermissions={userPermissions as unknown as string[]}
                 />

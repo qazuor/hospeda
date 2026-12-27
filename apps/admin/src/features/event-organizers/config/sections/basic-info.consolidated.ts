@@ -55,6 +55,10 @@ export const createBasicInfoConsolidatedSection = (): ConsolidatedSectionConfig 
             id: 'description',
             type: FieldTypeEnum.TEXTAREA,
             required: false,
+            // HOS-3888: the schema's min(10) rejects `""`, so a cleared field
+            // must travel as `null` — which the schema accepts (.nullish()) and
+            // the normalizer forwards to the DB.
+            sendNullWhenCleared: true,
             modes: ['view', 'edit', 'create'],
             label: 'Descripción',
             description: 'Descripción del organizador',
