@@ -57,11 +57,23 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
     ServiceError: (await import('@repo/service-core/types')).ServiceError
 }));
 
+// The real one, watched: without a database it fails, which is what its test needs.
+vi.mock('../../../../src/utils/listing-publication/repair-recalculation', async (original) => {
+    const { recalculateAfterRepair } =
+        await original<
+            typeof import('../../../../src/utils/listing-publication/repair-recalculation')
+        >();
+    return { recalculateAfterRepair: vi.fn(recalculateAfterRepair) };
+});
+
 const { createErrorHandler } = await import('../../../../src/middlewares/response.js');
 const { registerEntityFetcher } = await import('../../../../src/middlewares/ownership.js');
 const { createGuestActor } = await import('../../../../src/utils/actor.js');
 const { protectedAccommodationRoutes } = await import(
     '../../../../src/routes/accommodation/protected/index.js'
+);
+const { recalculateAfterRepair } = await import(
+    '../../../../src/utils/listing-publication/repair-recalculation.js'
 );
 const { unitGroupService, unitReadService, unitService } = await import(
     '../../../../src/routes/accommodation/protected/units/unit-routes.shared.js'
@@ -313,6 +325,32 @@ describe.each(ROUTES)('$method $path', (route) => {
             noServiceRan();
         });
     }
+});
+
+describe('the end of a repair (AC-16.17)', () => {
+    const patch = (body: object) => request('PATCH', `/${LISTING}/units/${UNIT}`, body);
+
+    it('recalculates after the change, and a failure there still answers 200', async () => {
+        const response = await patch({ outOfService: false });
+
+        expect(response.status).toBe(200);
+        expect(recalculateAfterRepair).toHaveBeenCalledExactlyOnceWith({
+            accommodationId: LISTING
+        });
+        expect(spies.patchUnit.mock.invocationCallOrder[0]).toBeLessThan(
+            vi.mocked(recalculateAfterRepair).mock.invocationCallOrder[0] ?? 0
+        );
+    });
+
+    it('does not recalculate for a rename, a unit that goes out, or a refusal', async () => {
+        await patch({ name: 'Coral' });
+        await patch({ outOfService: true });
+        spies.patchUnit.mockResolvedValue({
+            error: new ServiceError('NOT_FOUND' as never, 'accommodationUnit not found')
+        } as never);
+        await patch({ outOfService: false });
+        expect(recalculateAfterRepair).not.toHaveBeenCalled();
+    });
 });
 
 describe('what they answer', () => {
