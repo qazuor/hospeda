@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     findLiveCommitment: vi.fn(),
     findSellableCurrentVersions: vi.fn(),
     readLivePermanentGrantPlan: vi.fn(),
+    findLiveAgreementChildTerms: vi.fn(),
     resolveSubscribeDestinationForUser: vi.fn()
 }));
 
@@ -23,7 +24,8 @@ vi.mock('@repo/db', () => ({
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    readLivePermanentGrantPlan: mocks.readLivePermanentGrantPlan
+    readLivePermanentGrantPlan: mocks.readLivePermanentGrantPlan,
+    findLiveAgreementChildTerms: mocks.findLiveAgreementChildTerms
 }));
 
 vi.mock('../../../src/routes/billing-subscription/tourist-vip-inheritance', () => ({
@@ -60,6 +62,7 @@ beforeEach(() => {
     mocks.findLiveCommitment.mockResolvedValue(null);
     mocks.findSellableCurrentVersions.mockResolvedValue([{ id: 'sellable' }]);
     mocks.readLivePermanentGrantPlan.mockResolvedValue({ plan: null });
+    mocks.findLiveAgreementChildTerms.mockResolvedValue(null);
     mocks.resolveSubscribeDestinationForUser.mockResolvedValue({ destination: 'COVERED' });
 });
 
@@ -158,5 +161,66 @@ describe('HOS-2665 readPricingSituation with a live permanent grant', () => {
             situation: 'SUBSCRIBED',
             ...subscription
         });
+    });
+});
+
+describe('HOS-3443 readPricingSituation with a live agreement child', () => {
+    const terms = (status: string, paymentMethod: 'CARD' | 'MANUAL' = 'CARD') => ({
+        agreementId: '00000000-0000-4000-8000-0000000000e1',
+        status,
+        paymentMethod
+    });
+
+    it('reports AGREEMENT with PENDING_AUTHORIZATION exactly when the child is', async () => {
+        mocks.findLiveAgreementChildTerms.mockResolvedValue(terms('PENDING_AUTHORIZATION'));
+
+        expect(await readPricingSituation({ userId, vertical: 'accommodation' })).toEqual({
+            situation: 'AGREEMENT',
+            agreementId: '00000000-0000-4000-8000-0000000000e1',
+            agreementState: 'PENDING_AUTHORIZATION',
+            paymentMethod: 'CARD'
+        });
+        expect(mocks.findLiveCommitment).not.toHaveBeenCalled();
+    });
+
+    it('reports AGREEMENT with INCLUDED for any other live child status', async () => {
+        for (const status of [
+            'ACTIVE',
+            'GRACE_PERIOD',
+            'PAUSED',
+            'SUSPENDED',
+            'CANCEL_SCHEDULED'
+        ]) {
+            mocks.findLiveAgreementChildTerms.mockResolvedValue(terms(status, 'MANUAL'));
+
+            expect(await readPricingSituation({ userId, vertical: 'accommodation' })).toEqual({
+                situation: 'AGREEMENT',
+                agreementId: '00000000-0000-4000-8000-0000000000e1',
+                agreementState: 'INCLUDED',
+                paymentMethod: 'MANUAL'
+            });
+        }
+    });
+
+    it('wins over a live permanent grant', async () => {
+        mocks.findLiveAgreementChildTerms.mockResolvedValue(terms('ACTIVE'));
+        mocks.readLivePermanentGrantPlan.mockResolvedValue({ plan: grant });
+
+        expect(await readPricingSituation({ userId, vertical: 'accommodation' })).toEqual({
+            situation: 'AGREEMENT',
+            agreementId: '00000000-0000-4000-8000-0000000000e1',
+            agreementState: 'INCLUDED',
+            paymentMethod: 'CARD'
+        });
+    });
+
+    it('yields to inherited tourist VIP', async () => {
+        mocks.inherits.mockResolvedValue(true);
+        mocks.findLiveAgreementChildTerms.mockResolvedValue(terms('ACTIVE'));
+
+        expect(await readPricingSituation({ userId, vertical: 'tourist' })).toEqual({
+            situation: 'TOURIST_VIP_INHERITED'
+        });
+        expect(mocks.findLiveAgreementChildTerms).not.toHaveBeenCalled();
     });
 });
