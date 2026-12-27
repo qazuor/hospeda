@@ -2,7 +2,6 @@ import type { Clock, CoverageChangedEvent } from '@repo/billing-verticals-contra
 import {
     addonInstances,
     and,
-    billingOptions,
     buildEmailDedupKey,
     buildEventOccurrence,
     coveredPeriods,
@@ -22,6 +21,7 @@ import { sql } from 'drizzle-orm';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import type { AddonFactListing } from '../addon/addon-fact-emit';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { resolvePlanDisplayName } from '../plan-display-name';
@@ -32,6 +32,7 @@ import {
 } from '../referral/referral-qualification.service';
 import { type CreditedAddonCharge, emitAddonChargeCredited } from './addon-charge-facts';
 import { advanceCardNextChargeAt } from './card-next-charge-advance';
+import { type ChargeCreditedEffects, readChargeCreditedEffects } from './charge-credited-effects';
 import { issueReceipt, readReceiptPayer } from './issue-receipt.js';
 import {
     createPaymentReconciliationMarkPayments,
@@ -71,9 +72,8 @@ export interface CreditPaymentResult {
     readonly coverage: 'WRITTEN' | 'DUPLICATE_MARKED' | 'NOT_APPLICABLE';
 }
 
-interface PostCommitEffects {
+interface PostCommitEffects extends ChargeCreditedEffects {
     readonly coverageEvent?: CoverageChangedEvent;
-    readonly chargeFact?: import('../facts/billing-fact-sink').BillingFact;
     readonly addonCharge?: CreditedAddonCharge;
     readonly exhaustedPromos: readonly {
         readonly subscriptionId: string;
@@ -134,9 +134,11 @@ export async function creditPayment(
                 // HOS-1883 T-1: a COMPLEMENTO's first charge uses the same ledger read. It stays
                 // here, under the subscription lock and before this payment is credited: after
                 // commit the read would always see this payment, and two concurrent credits could
-                // both claim to be the first.
+                // both claim to be the first. HOS-3560: and so does the payer of an agreement.
                 const firstPayment =
-                    subscription?.class === 'PRINCIPAL' || subscription?.class === 'COMPLEMENTO'
+                    subscription?.class === 'PRINCIPAL' ||
+                    subscription?.class === 'COMPLEMENTO' ||
+                    subscription?.class === 'ACUERDO'
                         ? !(await creditedPaymentsFromLedger.hasCreditedPayment({
                               subscriptionId: subscription.id,
                               tx
@@ -391,42 +393,13 @@ export async function creditPayment(
                               change: 'CHANGED' as const
                           }
                         : undefined;
-                const [billingOption] = subscription?.billingOptionId
-                    ? await tx
-                          .select({ cycle: billingOptions.cycle })
-                          .from(billingOptions)
-                          .where(eq(billingOptions.id, subscription.billingOptionId))
-                          .limit(1)
-                    : [];
-                const chargeFact =
-                    payment.addonInstanceId === null &&
-                    subscription?.class === 'PRINCIPAL' &&
-                    subscription.userId &&
-                    vertical?.success &&
-                    subscription.planVersionId &&
-                    subscription.billingOptionId &&
-                    billingOption
-                        ? {
-                              kind: 'CHARGE_CREDITED' as const,
-                              userId: subscription.userId,
-                              vertical: vertical.data,
-                              subscriptionId: subscription.id,
-                              subscriptionClass: 'PRINCIPAL' as const,
-                              actorKind: 'SYSTEM' as const,
-                              occurredAt: payment.factAt,
-                              paymentId: payment.id,
-                              amountMinor: payment.amount,
-                              currency: payment.currency as 'ARS',
-                              isFirstCharge: firstPayment,
-                              cycle: billingOption.cycle as
-                                  | 'monthly'
-                                  | 'quarterly'
-                                  | 'semiannual'
-                                  | 'annual',
-                              planVersionId: subscription.planVersionId,
-                              promoApplied
-                          }
-                        : undefined;
+                const { chargeFact, agreementCoverage } = await readChargeCreditedEffects({
+                    tx,
+                    subscription,
+                    payment,
+                    isFirstCharge: firstPayment,
+                    promoApplied
+                });
                 const addonSource = payment.addonInstanceId
                     ? { instanceId: payment.addonInstanceId }
                     : subscription?.class === 'COMPLEMENTO'
@@ -455,7 +428,13 @@ export async function creditPayment(
                 await ports.beforeCommit?.();
                 return {
                     result: { outcome: 'CREDITED', coverage },
-                    after: { coverageEvent, chargeFact, addonCharge, exhaustedPromos }
+                    after: {
+                        coverageEvent,
+                        chargeFact,
+                        agreementCoverage,
+                        addonCharge,
+                        exhaustedPromos
+                    }
                 };
             }
             throw new ServiceError(
@@ -482,6 +461,9 @@ export async function creditPayment(
             );
         }
     }
+    // AC-5.4: every child of an agreement turns charged with its payer's first credited payment.
+    if (effects.after.agreementCoverage)
+        await emitAgreementCoverageChanges(effects.after.agreementCoverage, ports.coverageNotices);
     for (const promo of effects.after.exhaustedPromos) {
         try {
             await (ports.promoExhaustion ?? unregisteredPromoExhaustion).runS30(promo);
