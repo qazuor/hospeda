@@ -130,6 +130,12 @@ export function makeHarness(
                   }
               ]);
     const tx: PublicationTransaction = {
+        // No test of this harness reaches the units: `unit-publication.test.ts` has its own.
+        lockUnits: async () => [],
+        countPublishedUnits: async () => 0,
+        readUnitLimit: async () => 0,
+        writeUnitStatuses: async () => undefined,
+        recomputeDerivedFields: async () => undefined,
         async findActivationEvent() {
             return args.declaredEvent === undefined ? event : args.declaredEvent;
         },
