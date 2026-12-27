@@ -269,6 +269,10 @@ export function SignupCheckout({
                     description={t('billing.checkout.signup.intro')}
                 />
             )}
+            {/* Also over a pending attempt: resuming it goes straight to Mercado Pago. */}
+            {unconfirmedCharge && (view.state === 'idle' || view.state === 'submitting') && (
+                <UnconfirmedChargeNotice locale={locale} />
+            )}
             {activePendingAttempt && view.state === 'idle' && (
                 <PendingAttemptPanel
                     attempt={activePendingAttempt}
@@ -285,7 +289,6 @@ export function SignupCheckout({
             )}
             {(view.state === 'idle' || view.state === 'submitting') && !activePendingAttempt ? (
                 <>
-                    {unconfirmedCharge && <UnconfirmedChargeNotice locale={locale} />}
                     {promoPreview.summary && (
                         <SignupCheckoutSummary
                             plan={promoPreview.summary}

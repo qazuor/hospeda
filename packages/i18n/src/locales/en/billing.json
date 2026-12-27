@@ -311,8 +311,8 @@
                 "unknown": "If you are on a trial in this category: when the first charge goes through it ends and you lose the days you had left; if the charge is declined, you stay on your trial with those days."
             },
             "unconfirmedCharge": {
-                "title": "Your previous subscription may still charge you",
-                "body": "Mercado Pago has not confirmed yet that it stopped charging for something you cancelled in this category. If you subscribe now, you could pay twice. You can wait for that confirmation or check in Mercado Pago that it shows as cancelled.",
+                "title": "Something you cancelled may still charge you",
+                "body": "Mercado Pago has not confirmed yet that it stopped charging for a subscription or add-on you cancelled in this category. If you subscribe now, you could be charged for that as well as for this plan. You can wait for the confirmation or check in Mercado Pago that it shows as cancelled.",
                 "cta": "Check in Mercado Pago"
             },
             "touristVipNotice": {

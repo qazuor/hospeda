@@ -311,8 +311,8 @@
                 "unknown": "Si estás en tu período de prueba en esta vertical: al acreditarse el primer cobro termina y perdés los días que te quedaban; si el cobro se rechaza, seguís en tu prueba con esos días."
             },
             "unconfirmedCharge": {
-                "title": "Tu suscripción anterior todavía puede cobrarte",
-                "body": "Mercado Pago todavía no nos confirmó que cortó el cobro de algo que diste de baja en esta categoría. Si contratás ahora, podrías pagar dos veces. Podés esperar esa confirmación o revisar en Mercado Pago que figure cancelada.",
+                "title": "Algo que diste de baja todavía puede cobrarte",
+                "body": "Mercado Pago todavía no nos confirmó que cortó el cobro de una suscripción o un complemento que diste de baja en esta categoría. Si contratás ahora, podrían cobrarte eso además de este plan. Podés esperar la confirmación o revisar en Mercado Pago que figure la cancelación.",
                 "cta": "Revisar en Mercado Pago"
             },
             "touristVipNotice": {

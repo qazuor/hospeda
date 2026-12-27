@@ -45,7 +45,7 @@ describe('SignupCheckout unconfirmed charge warning', () => {
             />
         );
         const notice = screen.getByTestId('signup-checkout-unconfirmed-charge');
-        expect(notice).toHaveTextContent('podrías pagar dos veces');
+        expect(notice).toHaveTextContent('podrían cobrarte eso además de este plan');
         expect(within(notice).getByRole('link')).toHaveAttribute(
             'href',
             MERCADO_PAGO_SUBSCRIPTIONS_URL
@@ -63,6 +63,22 @@ describe('SignupCheckout unconfirmed charge warning', () => {
         expect(confirm).toBeEnabled();
         fireEvent.click(confirm);
         await waitFor(() => expect(api.start).toHaveBeenCalledTimes(1));
+    });
+
+    it('warns over a pending attempt too, because resuming it goes straight to Mercado Pago', () => {
+        render(
+            <SignupCheckout
+                {...props}
+                unconfirmedCharge
+                pendingAttempt={{
+                    subscriptionId: '223e4567-e89b-42d3-a456-426614174000',
+                    plan: { name: 'Básico', amount: 1800000, currency: 'ARS', cycle: 'monthly' },
+                    checkoutUrl: 'https://www.mercadopago.com.ar/checkout',
+                    authorizationWindowEndsAt: '2026-12-30T12:00:00.000Z'
+                }}
+            />
+        );
+        expect(screen.getByTestId('signup-checkout-unconfirmed-charge')).toBeInTheDocument();
     });
 
     it('says nothing when there is no unconfirmed charge', () => {
