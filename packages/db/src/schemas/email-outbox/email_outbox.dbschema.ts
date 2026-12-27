@@ -33,8 +33,10 @@ export type EmailOutboxStatus = (typeof EMAIL_OUTBOX_STATUSES)[number];
  * sender writes `marker: provider text`; every reader cuts the text off, so
  * only the marker (or `unknown`) may leave the base.
  *
- * Owned here since HOS-3771 (the outgoing-mail list shows it); the outbox
- * sender imports it and re-exports it.
+ * Owned here for the `email_outbox` readers (HOS-3771, the outgoing-mail list
+ * shows it). The outbox sender in `@repo/notifications` holds its own literal
+ * copy — importing this module there breaks the API test suites that mock
+ * `@repo/db` — and the parity test in that package fails when the two drift.
  */
 export const OUTBOX_LAST_ERROR_MARKERS = {
     HARD_BOUNCE: 'undeliverable:hard_bounce',
