@@ -326,9 +326,11 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
         // Assert
         await waitFor(() =>
-            expect(addToast).toHaveBeenCalledExactlyOnceWith(
-                expect.objectContaining({ variant: 'error' })
-            )
+            expect(addToast).toHaveBeenCalledExactlyOnceWith({
+                title: esAdminBilling.subscriptionRevocation.errorTitle,
+                message: esAdminBilling.subscriptionRevocation.blocked.REFUND_EXCEEDS_BALANCE,
+                variant: 'error'
+            })
         );
         expect(mutateAsync).toHaveBeenCalledTimes(1);
     });
@@ -382,7 +384,11 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
         // Assert
         await waitFor(() =>
-            expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error' }))
+            expect(addToast).toHaveBeenCalledExactlyOnceWith({
+                title: esAdminBilling.subscriptionRevocation.errorTitle,
+                message: 'common.apiError.GENERIC',
+                variant: 'error'
+            })
         );
         expect(mutateAsync).toHaveBeenCalledTimes(1);
     });

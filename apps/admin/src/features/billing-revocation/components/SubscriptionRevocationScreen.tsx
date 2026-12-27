@@ -37,7 +37,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-import { isApiError } from '@/lib/errors';
+import { isApiError, translateRefusalReason } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import {
     useRevokeSubscriptionMutation,
@@ -48,6 +48,7 @@ import {
     isKnownRevocationReason,
     isRevocationNoticeReason,
     REVOCATION_NOTICE_KEYS,
+    REVOCATION_REASON_KEYS,
     type RevocationNoticeReason,
     readRevocationReason
 } from '../revocation-reasons';
@@ -190,9 +191,13 @@ function RevocationBody({ subscriptionId }: SubscriptionRevocationScreenProps) {
             addToast({
                 title: t('admin-billing.subscriptionRevocation.errorTitle'),
                 message:
-                    error instanceof Error
-                        ? error.message
-                        : t('admin-billing.subscriptionRevocation.errorTitle'),
+                    reason !== null && isKnownRevocationReason(reason)
+                        ? t(REVOCATION_REASON_KEYS[reason])
+                        : translateRefusalReason({
+                              error,
+                              t,
+                              fallback: t('common.apiError.GENERIC')
+                          }),
                 variant: 'error'
             });
         }
