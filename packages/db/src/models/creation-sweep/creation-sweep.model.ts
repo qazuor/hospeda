@@ -165,6 +165,44 @@ export class CreationSweepModel {
     }
 
     /**
+     * Locks a pending creation and rechecks what the caller decided on: the row is still
+     * `PENDING_AUTHORIZATION`, still has no provider link and its newest creation key is still
+     * `expectedNewestKey`. The lock is held until the caller's transaction ends.
+     *
+     * @returns `false` when another writer changed any of the three since the caller read them
+     */
+    async lockUnlinkedCreation(input: {
+        readonly subscriptionId: string;
+        readonly expectedNewestKey: string | null;
+        readonly tx: DrizzleClient;
+    }): Promise<boolean> {
+        const { subscriptionId, tx } = input;
+        const locked = await reconciliationInventoryModel.lockSubscriptionForLink({
+            subscriptionId,
+            tx
+        });
+        if (
+            locked?.subscription.status !== 'PENDING_AUTHORIZATION' ||
+            locked.providerLink !== null
+        ) {
+            return false;
+        }
+        // HOS-2726: same ordering as `findLiveCommitment` and the sweep's page read.
+        const [newest] = await tx
+            .select({ key: idempotencyKeys.key })
+            .from(idempotencyKeys)
+            .where(
+                and(
+                    eq(idempotencyKeys.subjectId, subscriptionId),
+                    eq(idempotencyKeys.operation, 'PREAPPROVAL_CREATE')
+                )
+            )
+            .orderBy(desc(idempotencyKeys.createdAt), desc(idempotencyKeys.key))
+            .limit(1);
+        return (newest?.key ?? null) === input.expectedNewestKey;
+    }
+
+    /**
      * Locks and rechecks a pending unlinked row whose newest creation key is still
      * `expectedNewestKey`, then persists a fresh creation key.
      * The caller's transaction is reused or a local one commits before the provider call.
@@ -176,29 +214,7 @@ export class CreationSweepModel {
         input: MintCreateKeyIfUnlinkedInput
     ): Promise<{ readonly key: string } | null> {
         const write = async (tx: DrizzleClient): Promise<{ readonly key: string } | null> => {
-            const locked = await reconciliationInventoryModel.lockSubscriptionForLink({
-                subscriptionId: input.subscriptionId,
-                tx
-            });
-            if (
-                locked?.subscription.status !== 'PENDING_AUTHORIZATION' ||
-                locked.providerLink !== null
-            ) {
-                return null;
-            }
-            // HOS-2726: same ordering as `findLiveCommitment` and the sweep's page read.
-            const [newest] = await tx
-                .select({ key: idempotencyKeys.key })
-                .from(idempotencyKeys)
-                .where(
-                    and(
-                        eq(idempotencyKeys.subjectId, input.subscriptionId),
-                        eq(idempotencyKeys.operation, 'PREAPPROVAL_CREATE')
-                    )
-                )
-                .orderBy(desc(idempotencyKeys.createdAt), desc(idempotencyKeys.key))
-                .limit(1);
-            if ((newest?.key ?? null) !== input.expectedNewestKey) return null;
+            if (!(await this.lockUnlinkedCreation({ ...input, tx }))) return null;
             const key = randomUUID();
             await tx.insert(idempotencyKeys).values({
                 key,

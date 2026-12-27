@@ -503,6 +503,39 @@ export class SubscriptionModel {
         return { wrote: rows.length > 0 };
     }
 
+    /**
+     * S40's payer variant (HOS-3556): abandons a pending agreement payer and closes its open
+     * manual installment. Its children follow through the agreement propagation, never here.
+     */
+    async abandonPendingAgreementPayer(input: {
+        readonly subscriptionId: string;
+        readonly now: Date;
+        readonly tx: DrizzleClient;
+    }): Promise<{ wrote: boolean }> {
+        const [row] = await input.tx
+            .update(subscriptions)
+            .set({ status: 'ABANDONED', updatedAt: input.now })
+            .where(
+                and(
+                    eq(subscriptions.id, input.subscriptionId),
+                    eq(subscriptions.status, 'PENDING_AUTHORIZATION'),
+                    eq(subscriptions.class, 'ACUERDO')
+                )
+            )
+            .returning({ paymentMethod: subscriptions.paymentMethod });
+        if (row?.paymentMethod === 'MANUAL')
+            await input.tx
+                .update(manualPayments)
+                .set({ status: 'DECLARED_UNPAID', updatedAt: input.now })
+                .where(
+                    and(
+                        eq(manualPayments.subscriptionId, input.subscriptionId),
+                        eq(manualPayments.status, 'AWAITING')
+                    )
+                );
+        return { wrote: row !== undefined };
+    }
+
     /** Reads every declined row and its mandate id for S1's by-id re-read. */
     async findDeclinedWithProviderLinks(
         input: FindDeclinedInput
