@@ -67,8 +67,14 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Reads the user principal subscriptions for signup notices.',
     [`${SERVICES}billing/subscription/grace-notice-scheduled-change.ts#readGraceNoticeScheduledChange`]:
         'Reads one subscription scheduled change and its target identity.',
+    [`${SERVICES}billing/subscription/read-open-successors.ts#readOpenSuccessors`]:
+        'Reads the open plan-change checkouts of given subscriptions, never an offer catalog.',
+    [`${SERVICES}billing/subscription/read-own-ended-subscriptions.ts#readOwnEndedSubscriptions`]:
+        'Reads the user ended subscriptions; agreement children, the only private ones, are excluded.',
     [`${SERVICES}billing/subscription/read-own-plan-state.ts#readOwnSubscriptions`]:
         'Reads only the user subscriptions and their existing billing anchors.',
+    [`${SERVICES}billing/subscription/read-scheduled-changes.ts#readScheduledChanges`]:
+        'Reads the queued change of given subscriptions through its billing option, public only.',
     [`${SERVICES}billing/subscription/renewal-notice.ts#applyRenewalNotice`]:
         'Reads one subscription by ID for its renewal notice.',
     [`${SERVICES}billing/subscription/request-plan-change-support.ts#readPlanChangeTarget`]:
