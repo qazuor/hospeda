@@ -1,7 +1,7 @@
 /**
  * HOS-55 U13.5 — moving a conversion, against PostgreSQL: the state machine, who
- * may prepare, send, accept, decline and cancel, and the concurrent moves. The
- * plan content, the preview and the actual `apply` belong to later work-units.
+ * may prepare, send, accept, decline and cancel. The concurrent moves are in the races file, the
+ * plan and its hash in the fingerprint one; the actual `apply` belongs to a later work-unit.
  */
 import { accommodationConversionSources, accommodationConversions, eq } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
@@ -16,14 +16,15 @@ import {
     mergeInput,
     newService,
     ownerActor,
-    raceAgainstOpenTransaction,
+    planFor,
     reachStatus,
     seedListings,
     seedStaff,
     setStatus,
-    staffActor
+    staffActor,
+    storedHash
 } from './accommodation-conversion.helpers';
-import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 
 afterAll(async () => {
     await closeServiceTestPool();
@@ -50,7 +51,7 @@ describe('accommodation conversion lifecycle', () => {
                 {
                     actor: staffActor(adminId),
                     conversionId: requested.conversion.id,
-                    input: { plan: {}, planHash: 'hash-a' }
+                    input: { plan: await planFor(tx, requested.conversion.id) }
                 },
                 tx
             );
@@ -66,7 +67,11 @@ describe('accommodation conversion lifecycle', () => {
             expect(sent.status).toBe('SENT');
 
             const accepted = await service.accept(
-                { actor: ownerActor(ownerId), conversionId: sent.id, planHash: 'hash-a' },
+                {
+                    actor: ownerActor(ownerId),
+                    conversionId: sent.id,
+                    planHash: await storedHash(tx, sent.id)
+                },
                 tx
             );
             expect(accepted.status).toBe('ACCEPTED');
@@ -144,7 +149,11 @@ describe('accommodation conversion lifecycle', () => {
                 'SENT'
             );
             await service.accept(
-                { actor: ownerActor(ownerId), conversionId: conversion.id, planHash: 'hash-a' },
+                {
+                    actor: ownerActor(ownerId),
+                    conversionId: conversion.id,
+                    planHash: await storedHash(tx, conversion.id)
+                },
                 tx
             );
 
@@ -152,7 +161,7 @@ describe('accommodation conversion lifecycle', () => {
                 {
                     actor: staffActor(adminId),
                     conversionId: conversion.id,
-                    input: { plan: {}, planHash: 'hash-b' }
+                    input: { plan: await planFor(tx, conversion.id) }
                 },
                 tx
             );
@@ -267,7 +276,7 @@ describe('accommodation conversion permission and ownership', () => {
                     {
                         actor: ownerActor(ownerId),
                         conversionId: conversion.id,
-                        input: { plan: {}, planHash: 'hash-a' }
+                        input: { plan: {} }
                     },
                     tx
                 ),
@@ -315,7 +324,7 @@ describe('accommodation conversion permission and ownership', () => {
                     {
                         actor: ownerActor(crypto.randomUUID()),
                         conversionId: conversion.id,
-                        input: { plan: {}, planHash: 'hash-a' }
+                        input: { plan: {} }
                     },
                     tx
                 ),
@@ -361,7 +370,11 @@ describe('accommodation conversion permission and ownership', () => {
             );
             await expectError(
                 service.accept(
-                    { actor: staffActor(adminId), conversionId: conversion.id, planHash: 'hash-a' },
+                    {
+                        actor: staffActor(adminId),
+                        conversionId: conversion.id,
+                        planHash: await storedHash(tx, conversion.id)
+                    },
                     tx
                 ),
                 ServiceErrorCode.NOT_FOUND
@@ -408,79 +421,5 @@ describe('accommodation conversion permission and ownership', () => {
             );
             expect(cancelled.status).toBe('CANCELLED');
         });
-    });
-});
-
-describe('accommodation conversion transitions under real concurrency', () => {
-    it('refuses the loser of an accept/decline race with CONVERSION_STALE', async () => {
-        const db = getServiceTestDb();
-        const service = newService();
-
-        const { ownerId, listingIds } = await seedListings(db, 2);
-        const [targetId, sourceId] = listingIds as [string, string];
-        const adminId = await seedStaff(db);
-
-        const conversion = await reachStatus(
-            service,
-            db,
-            { ownerId, targetId, sourceId },
-            adminId,
-            'SENT'
-        );
-
-        const { outcome } = await raceAgainstOpenTransaction({
-            work: async (tx) => {
-                await service.accept(
-                    { actor: ownerActor(ownerId), conversionId: conversion.id, planHash: 'hash-a' },
-                    tx
-                );
-            },
-            loser: () =>
-                service.decline({
-                    actor: ownerActor(ownerId),
-                    conversionId: conversion.id
-                })
-        });
-
-        await expect(outcome).rejects.toMatchObject({ code: ServiceErrorCode.CONVERSION_STALE });
-    });
-
-    it('refuses an accept whose plan was re-sent between the read and the update (I1)', async () => {
-        const db = getServiceTestDb();
-        const service = newService();
-
-        const { ownerId, listingIds } = await seedListings(db, 2);
-        const [targetId, sourceId] = listingIds as [string, string];
-        const adminId = await seedStaff(db);
-
-        const conversion = await reachStatus(
-            service,
-            db,
-            { ownerId, targetId, sourceId },
-            adminId,
-            'SENT'
-        );
-
-        const { outcome } = await raceAgainstOpenTransaction({
-            work: async (tx) => {
-                await tx
-                    .select()
-                    .from(accommodationConversions)
-                    .where(eq(accommodationConversions.id, conversion.id))
-                    .for('update');
-                await tx
-                    .update(accommodationConversions)
-                    .set({ planHash: 'hash-b' })
-                    .where(eq(accommodationConversions.id, conversion.id));
-            },
-            loser: () =>
-                service.accept({
-                    actor: ownerActor(ownerId),
-                    conversionId: conversion.id,
-                    planHash: 'hash-a'
-                })
-        });
-
-        await expect(outcome).rejects.toMatchObject({ code: ServiceErrorCode.CONVERSION_STALE });
     });
 });
