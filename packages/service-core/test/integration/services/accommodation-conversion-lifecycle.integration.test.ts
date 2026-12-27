@@ -16,18 +16,27 @@ import {
     users
 } from '@repo/db';
 import {
+    type AccommodationConversionStatus,
     type AccommodationFamily,
+    PermissionEnum,
     PublicationStatusEnum,
     RoleEnum,
     ServiceErrorCode
 } from '@repo/schemas';
+import { sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
     AccommodationConversionService,
+    type ConversionTransitionAction,
     conversionTransitionRefusal
 } from '../../../src/services/accommodation-conversion';
 import type { Actor } from '../../../src/types';
-import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
+import {
+    closeServiceTestPool,
+    getServiceTestDb,
+    getServiceTestPool,
+    withServiceTestTransaction
+} from './helpers';
 
 // ---------------------------------------------------------------------------
 // Actors and service
@@ -37,10 +46,11 @@ const ownerActor = (id: string): Actor => ({ id, roles: [], permissions: [] });
 const staffActor = (id: string): Actor => ({
     id,
     roles: [RoleEnum.ADMIN],
-    permissions: []
+    permissions: [PermissionEnum.ACCOMMODATION_CONVERT]
 });
 
 const flagsOn = { evaluateFlag: async () => true };
+const flagsOff = { evaluateFlag: async () => false };
 
 function newService(): AccommodationConversionService {
     return new AccommodationConversionService({ flags: flagsOn });
@@ -177,6 +187,175 @@ function expectError(promise: Promise<unknown>, code: ServiceErrorCode, reason?:
         code,
         ...(reason === undefined ? {} : { details: { reason } })
     });
+}
+
+// ---------------------------------------------------------------------------
+// The transition table, hard-coded so a loosened `from` list is caught (B3).
+// ---------------------------------------------------------------------------
+
+/** Every move the state machine refuses, independent of the transitions table. */
+const FORBIDDEN_TRANSITIONS: ReadonlyArray<
+    readonly [ConversionTransitionAction, AccommodationConversionStatus]
+> = [
+    ['SAVE_PLAN', 'APPLIED'],
+    ['SAVE_PLAN', 'DECLINED'],
+    ['SAVE_PLAN', 'CANCELLED'],
+    ['SEND', 'REQUESTED'],
+    ['SEND', 'SENT'],
+    ['SEND', 'ACCEPTED'],
+    ['SEND', 'APPLIED'],
+    ['SEND', 'DECLINED'],
+    ['SEND', 'CANCELLED'],
+    ['ACCEPT', 'REQUESTED'],
+    ['ACCEPT', 'PREPARED'],
+    ['ACCEPT', 'ACCEPTED'],
+    ['ACCEPT', 'APPLIED'],
+    ['ACCEPT', 'DECLINED'],
+    ['ACCEPT', 'CANCELLED'],
+    ['DECLINE', 'REQUESTED'],
+    ['DECLINE', 'PREPARED'],
+    ['DECLINE', 'ACCEPTED'],
+    ['DECLINE', 'APPLIED'],
+    ['DECLINE', 'DECLINED'],
+    ['DECLINE', 'CANCELLED'],
+    ['CANCEL', 'APPLIED'],
+    ['CANCEL', 'DECLINED'],
+    ['CANCEL', 'CANCELLED']
+];
+
+/** Every allowed move, with the status it lands on. */
+const ALLOWED_TRANSITIONS: ReadonlyArray<
+    readonly [
+        ConversionTransitionAction,
+        AccommodationConversionStatus,
+        AccommodationConversionStatus
+    ]
+> = [
+    ['SAVE_PLAN', 'REQUESTED', 'PREPARED'],
+    ['SAVE_PLAN', 'PREPARED', 'PREPARED'],
+    ['SAVE_PLAN', 'SENT', 'PREPARED'],
+    ['SAVE_PLAN', 'ACCEPTED', 'PREPARED'],
+    ['SEND', 'PREPARED', 'SENT'],
+    ['ACCEPT', 'SENT', 'ACCEPTED'],
+    ['DECLINE', 'SENT', 'DECLINED'],
+    ['CANCEL', 'REQUESTED', 'CANCELLED'],
+    ['CANCEL', 'PREPARED', 'CANCELLED'],
+    ['CANCEL', 'SENT', 'CANCELLED'],
+    ['CANCEL', 'ACCEPTED', 'CANCELLED']
+];
+
+/** Statuses from which `APPLY` is refused with `CONVERSION_NOT_ACCEPTED` (AC-18.2). */
+const APPLY_REFUSED_STATUSES: readonly AccommodationConversionStatus[] = [
+    'REQUESTED',
+    'PREPARED',
+    'SENT',
+    'APPLIED',
+    'DECLINED',
+    'CANCELLED'
+];
+
+/** Moves a conversion to `status`, returning the conversion in that status. */
+async function reachStatus(
+    service: AccommodationConversionService,
+    tx: DrizzleClient,
+    { ownerId, targetId, sourceId }: { ownerId: string; targetId: string; sourceId: string },
+    adminId: string,
+    status: AccommodationConversionStatus
+): Promise<{ id: string }> {
+    const { conversion } = await service.requestConversion(
+        {
+            actor: ownerActor(ownerId),
+            input: { kind: 'MERGE', targetId, sourceIds: [sourceId], targetFamily: 'COMPLEX' }
+        },
+        tx
+    );
+    if (status === 'REQUESTED') return conversion;
+    const prepared = await service.savePlan(
+        {
+            actor: staffActor(adminId),
+            conversionId: conversion.id,
+            input: { plan: {}, planHash: 'hash-a' }
+        },
+        tx
+    );
+    if (status === 'PREPARED') return prepared;
+    const sent = await service.send(
+        { actor: staffActor(adminId), conversionId: conversion.id },
+        tx
+    );
+    if (status === 'SENT') return sent;
+    const accepted = await service.accept(
+        { actor: ownerActor(ownerId), conversionId: conversion.id, planHash: 'hash-a' },
+        tx
+    );
+    if (status === 'ACCEPTED') return accepted;
+    throw new Error(`Cannot reach status ${status}`);
+}
+
+/** Applies one state-machine action with the actor each action requires. */
+function applyAction(
+    service: AccommodationConversionService,
+    action: ConversionTransitionAction,
+    { ownerId, adminId, conversionId }: { ownerId: string; adminId: string; conversionId: string },
+    tx: DrizzleClient
+): Promise<{ status: string }> {
+    switch (action) {
+        case 'SAVE_PLAN':
+            return service.savePlan(
+                {
+                    actor: staffActor(adminId),
+                    conversionId,
+                    input: { plan: {}, planHash: 'hash-b' }
+                },
+                tx
+            );
+        case 'SEND':
+            return service.send({ actor: staffActor(adminId), conversionId }, tx);
+        case 'ACCEPT':
+            return service.accept(
+                { actor: ownerActor(ownerId), conversionId, planHash: 'hash-a' },
+                tx
+            );
+        case 'DECLINE':
+            return service.decline({ actor: ownerActor(ownerId), conversionId }, tx);
+        case 'CANCEL':
+            return service.cancel({ actor: ownerActor(ownerId), conversionId }, tx);
+        default:
+            throw new Error(`Unexpected action ${action}`);
+    }
+}
+
+/** Forces a conversion to `status` directly (bypassing the state machine). */
+async function setStatus(
+    tx: DrizzleClient,
+    conversionId: string,
+    status: AccommodationConversionStatus
+): Promise<void> {
+    await tx
+        .update(accommodationConversions)
+        .set({ status })
+        .where(eq(accommodationConversions.id, conversionId));
+}
+
+/**
+ * Polls `pg_stat_activity` until some backend is blocked on a lock held by
+ * `blockerPid`. Makes the concurrency tests deterministic: the loser is known to
+ * be waiting before the winner commits.
+ */
+async function waitForRowLock(blockerPid: number): Promise<void> {
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+        const result = await getServiceTestPool().query<{ pid: number }>(
+            `SELECT pid FROM pg_stat_activity
+             WHERE wait_event_type = 'Lock'
+               AND $1 = ANY(pg_blocking_pids(pid))
+             LIMIT 1`,
+            [blockerPid]
+        );
+        if (result.rows.length > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error('The concurrent request did not block on the expected lock within 10s');
 }
 
 // ---------------------------------------------------------------------------
@@ -319,6 +498,8 @@ describe('accommodation conversion lifecycle', () => {
             );
             expect(prepared.status).toBe('PREPARED');
             expect(prepared.updatedById).toBe(adminId);
+            expect(prepared.preparedById).toBe(adminId);
+            expect(prepared.preparedAt).toBeInstanceOf(Date);
 
             const sent = await service.send(
                 { actor: staffActor(adminId), conversionId: prepared.id },
@@ -333,6 +514,9 @@ describe('accommodation conversion lifecycle', () => {
             expect(accepted.status).toBe('ACCEPTED');
             expect(accepted.acceptedById).toBe(ownerId);
             expect(accepted.acceptedAt).toBeInstanceOf(Date);
+            // B2: who prepared the plan survives the accept.
+            expect(accepted.preparedById).toBe(adminId);
+            expect(accepted.preparedAt).toBeInstanceOf(Date);
         });
     });
 
@@ -495,6 +679,7 @@ describe('accommodation conversion lifecycle', () => {
             const { ownerId, listingIds } = await seedListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = crypto.randomUUID();
+            await seedUser(tx, adminId, 'Staff');
             const service = newService();
 
             const { conversion } = await service.requestConversion(
@@ -509,37 +694,75 @@ describe('accommodation conversion lifecycle', () => {
                 },
                 tx
             );
-            // send from REQUESTED is forbidden (must prepare first).
-            await expectError(
-                service.send({ actor: staffActor(adminId), conversionId: conversion.id }, tx),
-                ServiceErrorCode.CONVERSION_STALE
-            );
-            // accept from REQUESTED is forbidden.
-            await expectError(
-                service.accept(
-                    { actor: ownerActor(ownerId), conversionId: conversion.id, planHash: 'hash-a' },
-                    tx
-                ),
-                ServiceErrorCode.CONVERSION_STALE
-            );
-            // decline from REQUESTED is forbidden.
-            await expectError(
-                service.decline({ actor: ownerActor(ownerId), conversionId: conversion.id }, tx),
-                ServiceErrorCode.CONVERSION_STALE
-            );
+            for (const [action, from] of FORBIDDEN_TRANSITIONS) {
+                await setStatus(tx, conversion.id, from);
+                await expectError(
+                    applyAction(
+                        service,
+                        action,
+                        { ownerId, adminId, conversionId: conversion.id },
+                        tx
+                    ),
+                    ServiceErrorCode.CONVERSION_STALE
+                );
+            }
         });
     });
 
-    it('AC-18.2: applying before acceptance is refused with CONVERSION_NOT_ACCEPTED', async () => {
-        expect(conversionTransitionRefusal('APPLY', 'SENT').code).toBe(
-            ServiceErrorCode.CONVERSION_NOT_ACCEPTED
-        );
-        expect(conversionTransitionRefusal('APPLY', 'PREPARED').code).toBe(
-            ServiceErrorCode.CONVERSION_NOT_ACCEPTED
-        );
-        expect(conversionTransitionRefusal('APPLY', 'REQUESTED').code).toBe(
-            ServiceErrorCode.CONVERSION_NOT_ACCEPTED
-        );
+    it.each(ALLOWED_TRANSITIONS)('allows %s from %s', async (action, from, to) => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const [targetId, sourceId] = listingIds as [string, string];
+            const adminId = crypto.randomUUID();
+            await seedUser(tx, adminId, 'Staff');
+            const service = newService();
+
+            const current = await reachStatus(
+                service,
+                tx,
+                { ownerId, targetId, sourceId },
+                adminId,
+                from
+            );
+            const result = await applyAction(
+                service,
+                action,
+                { ownerId, adminId, conversionId: current.id },
+                tx
+            );
+            expect(result.status).toBe(to);
+        });
+    });
+
+    it('AC-18.2: applying before acceptance is refused with CONVERSION_NOT_ACCEPTED', () => {
+        for (const status of APPLY_REFUSED_STATUSES) {
+            expect(conversionTransitionRefusal('APPLY', status).code).toBe(
+                ServiceErrorCode.CONVERSION_NOT_ACCEPTED
+            );
+        }
+    });
+
+    it('refuses to request when the feature flag is off (FAMILY_NOT_AVAILABLE)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const [targetId, sourceId] = listingIds as [string, string];
+            const service = new AccommodationConversionService({ flags: flagsOff });
+            await expectError(
+                service.requestConversion(
+                    {
+                        actor: ownerActor(ownerId),
+                        input: {
+                            kind: 'MERGE',
+                            targetId,
+                            sourceIds: [sourceId],
+                            targetFamily: 'COMPLEX'
+                        }
+                    },
+                    tx
+                ),
+                ServiceErrorCode.FAMILY_NOT_AVAILABLE
+            );
+        });
     });
 });
 
@@ -688,6 +911,312 @@ describe('accommodation conversion source validation', () => {
             );
         });
     });
+
+    it('refuses a MERGE of a listing with itself (SOURCE_COUNT)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 1);
+            const [targetId] = listingIds as [string];
+            await expectError(
+                newService().requestConversion(
+                    {
+                        actor: ownerActor(ownerId),
+                        input: {
+                            kind: 'MERGE',
+                            targetId,
+                            sourceIds: [targetId],
+                            targetFamily: 'COMPLEX'
+                        }
+                    },
+                    tx
+                ),
+                ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+                'SOURCE_COUNT'
+            );
+        });
+    });
+
+    it('refuses to CONVERT a listing that is already a complex (NOT_SINGLE)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 1, { family: 'COMPLEX' });
+            const [targetId] = listingIds as [string];
+            await expectError(
+                newService().requestConversion(
+                    {
+                        actor: ownerActor(ownerId),
+                        input: {
+                            kind: 'CONVERT',
+                            targetId,
+                            sourceIds: [],
+                            targetFamily: 'COMPLEX'
+                        }
+                    },
+                    tx
+                ),
+                ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+                'NOT_SINGLE'
+            );
+        });
+    });
+
+    it('refuses to CONVERT a listing that is already a source of another open conversion', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const [targetA, targetB] = listingIds as [string, string];
+            const service = newService();
+            // A+B is open with A as the target, so B is a busy source.
+            await service.requestConversion(
+                {
+                    actor: ownerActor(ownerId),
+                    input: {
+                        kind: 'MERGE',
+                        targetId: targetA,
+                        sourceIds: [targetB],
+                        targetFamily: 'COMPLEX'
+                    }
+                },
+                tx
+            );
+            await expectError(
+                service.requestConversion(
+                    {
+                        actor: ownerActor(ownerId),
+                        input: {
+                            kind: 'CONVERT',
+                            targetId: targetB,
+                            sourceIds: [],
+                            targetFamily: 'COMPLEX'
+                        }
+                    },
+                    tx
+                ),
+                ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+                'ALREADY_IN_CONVERSION'
+            );
+        });
+    });
+
+    it('refuses a request whose set of listings differs from the open one (ALREADY_IN_CONVERSION)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 3);
+            const [targetA, listingB, listingC] = listingIds as [string, string, string];
+            const service = newService();
+            await service.requestConversion(
+                {
+                    actor: ownerActor(ownerId),
+                    input: {
+                        kind: 'MERGE',
+                        targetId: targetA,
+                        sourceIds: [listingB],
+                        targetFamily: 'COMPLEX'
+                    }
+                },
+                tx
+            );
+            await expectError(
+                service.requestConversion(
+                    {
+                        actor: ownerActor(ownerId),
+                        input: {
+                            kind: 'MERGE',
+                            targetId: targetA,
+                            sourceIds: [listingC],
+                            targetFamily: 'COMPLEX'
+                        }
+                    },
+                    tx
+                ),
+                ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+                'ALREADY_IN_CONVERSION'
+            );
+        });
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Permission and ownership (B1): the service, not just the route, decides.
+// ---------------------------------------------------------------------------
+
+describe('accommodation conversion permission and ownership', () => {
+    it('hides a foreign listing from a third party with no convert permission (404)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { listingIds } = await seedListings(tx, 2);
+            const [targetId, sourceId] = listingIds as [string, string];
+            const stranger = ownerActor(crypto.randomUUID());
+            await expectError(
+                newService().requestConversion(
+                    {
+                        actor: stranger,
+                        input: {
+                            kind: 'MERGE',
+                            targetId,
+                            sourceIds: [sourceId],
+                            targetFamily: 'COMPLEX'
+                        }
+                    },
+                    tx
+                ),
+                ServiceErrorCode.NOT_FOUND
+            );
+        });
+    });
+
+    it('refuses a user without the convert permission to prepare the plan (FORBIDDEN)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const [targetId, sourceId] = listingIds as [string, string];
+            const service = newService();
+            const { conversion } = await service.requestConversion(
+                {
+                    actor: ownerActor(ownerId),
+                    input: {
+                        kind: 'MERGE',
+                        targetId,
+                        sourceIds: [sourceId],
+                        targetFamily: 'COMPLEX'
+                    }
+                },
+                tx
+            );
+            await expectError(
+                service.savePlan(
+                    {
+                        actor: ownerActor(crypto.randomUUID()),
+                        conversionId: conversion.id,
+                        input: { plan: {}, planHash: 'hash-a' }
+                    },
+                    tx
+                ),
+                ServiceErrorCode.FORBIDDEN
+            );
+        });
+    });
+
+    it('refuses a user without the convert permission to send (FORBIDDEN)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const [targetId, sourceId] = listingIds as [string, string];
+            const service = newService();
+            const { conversion } = await service.requestConversion(
+                {
+                    actor: ownerActor(ownerId),
+                    input: {
+                        kind: 'MERGE',
+                        targetId,
+                        sourceIds: [sourceId],
+                        targetFamily: 'COMPLEX'
+                    }
+                },
+                tx
+            );
+            await expectError(
+                service.send(
+                    { actor: ownerActor(crypto.randomUUID()), conversionId: conversion.id },
+                    tx
+                ),
+                ServiceErrorCode.FORBIDDEN
+            );
+        });
+    });
+
+    it("refuses a staff member (even with permission) to accept on the owner's behalf (404)", async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const [targetId, sourceId] = listingIds as [string, string];
+            const adminId = crypto.randomUUID();
+            await seedUser(tx, adminId, 'Staff');
+            const service = newService();
+            const { conversion } = await service.requestConversion(
+                {
+                    actor: ownerActor(ownerId),
+                    input: {
+                        kind: 'MERGE',
+                        targetId,
+                        sourceIds: [sourceId],
+                        targetFamily: 'COMPLEX'
+                    }
+                },
+                tx
+            );
+            await service.savePlan(
+                {
+                    actor: staffActor(adminId),
+                    conversionId: conversion.id,
+                    input: { plan: {}, planHash: 'hash-a' }
+                },
+                tx
+            );
+            await service.send({ actor: staffActor(adminId), conversionId: conversion.id }, tx);
+            await expectError(
+                service.accept(
+                    { actor: staffActor(adminId), conversionId: conversion.id, planHash: 'hash-a' },
+                    tx
+                ),
+                ServiceErrorCode.NOT_FOUND
+            );
+        });
+    });
+
+    it("refuses a staff member to decline on the owner's behalf (404)", async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const [targetId, sourceId] = listingIds as [string, string];
+            const adminId = crypto.randomUUID();
+            await seedUser(tx, adminId, 'Staff');
+            const service = newService();
+            const { conversion } = await service.requestConversion(
+                {
+                    actor: ownerActor(ownerId),
+                    input: {
+                        kind: 'MERGE',
+                        targetId,
+                        sourceIds: [sourceId],
+                        targetFamily: 'COMPLEX'
+                    }
+                },
+                tx
+            );
+            await service.savePlan(
+                {
+                    actor: staffActor(adminId),
+                    conversionId: conversion.id,
+                    input: { plan: {}, planHash: 'hash-a' }
+                },
+                tx
+            );
+            await service.send({ actor: staffActor(adminId), conversionId: conversion.id }, tx);
+            await expectError(
+                service.decline({ actor: staffActor(adminId), conversionId: conversion.id }, tx),
+                ServiceErrorCode.NOT_FOUND
+            );
+        });
+    });
+
+    it('lets a permitted staff member cancel', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const [targetId, sourceId] = listingIds as [string, string];
+            const adminId = crypto.randomUUID();
+            await seedUser(tx, adminId, 'Staff');
+            const service = newService();
+            const { conversion } = await service.requestConversion(
+                {
+                    actor: ownerActor(ownerId),
+                    input: {
+                        kind: 'MERGE',
+                        targetId,
+                        sourceIds: [sourceId],
+                        targetFamily: 'COMPLEX'
+                    }
+                },
+                tx
+            );
+            const cancelled = await service.cancel(
+                { actor: staffActor(adminId), conversionId: conversion.id },
+                tx
+            );
+            expect(cancelled.status).toBe('CANCELLED');
+        });
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -695,7 +1224,7 @@ describe('accommodation conversion source validation', () => {
 // ---------------------------------------------------------------------------
 
 describe('accommodation conversion under real concurrency', () => {
-    it('keeps a single row when two requests race for the same target', async () => {
+    it('recovers the open conversion when two requests race for the same target', async () => {
         const db = getServiceTestDb();
         const service = newService();
 
@@ -706,21 +1235,112 @@ describe('accommodation conversion under real concurrency', () => {
             input: { kind: 'MERGE', targetId, sourceIds: [sourceId], targetFamily: 'COMPLEX' }
         };
 
-        const results = await Promise.all([
-            service.requestConversion(input),
-            service.requestConversion(input)
-        ]);
+        let release!: () => void;
+        let locked!: () => void;
+        let holderPid = 0;
+        const hasLock = new Promise<void>((resolve) => {
+            locked = resolve;
+        });
+        const hold = new Promise<void>((resolve) => {
+            release = resolve;
+        });
 
-        const created = results.filter((r) => !r.alreadyExisted);
-        const reused = results.filter((r) => r.alreadyExisted);
-        expect(created).toHaveLength(1);
-        expect(reused).toHaveLength(1);
-        expect(reused[0]!.conversion.id).toBe(created[0]!.conversion.id);
+        // First connection inserts the conversion and holds it uncommitted.
+        const holder = db.transaction(async (tx) => {
+            const [backend] = (await tx.execute(sql`select pg_backend_pid() as pid`)).rows as {
+                pid: number;
+            }[];
+            holderPid = backend!.pid;
+            await service.requestConversion(input, tx);
+            locked();
+            await hold;
+        });
+        await hasLock;
+
+        // Second connection races on the partial unique index and blocks.
+        const second = service.requestConversion(input);
+        let lockObservationError: unknown;
+        try {
+            await waitForRowLock(holderPid);
+        } catch (error) {
+            lockObservationError = error;
+        } finally {
+            release();
+        }
+        await holder;
+        if (lockObservationError) throw lockObservationError;
+
+        const winner = await second;
+        expect(winner.alreadyExisted).toBe(true);
 
         const rows = await db
             .select()
             .from(accommodationConversions)
             .where(eq(accommodationConversions.targetAccommodationId, targetId));
         expect(rows).toHaveLength(1);
+    });
+
+    it('refuses the loser of an accept/decline race with CONVERSION_STALE', async () => {
+        const db = getServiceTestDb();
+        const service = newService();
+
+        const { ownerId, listingIds } = await seedListings(db, 2);
+        const [targetId, sourceId] = listingIds as [string, string];
+        const adminId = crypto.randomUUID();
+        await seedUser(db, adminId, 'Staff');
+
+        const { conversion } = await service.requestConversion({
+            actor: ownerActor(ownerId),
+            input: { kind: 'MERGE', targetId, sourceIds: [sourceId], targetFamily: 'COMPLEX' }
+        });
+        await service.savePlan({
+            actor: staffActor(adminId),
+            conversionId: conversion.id,
+            input: { plan: {}, planHash: 'hash-a' }
+        });
+        await service.send({ actor: staffActor(adminId), conversionId: conversion.id });
+
+        let release!: () => void;
+        let locked!: () => void;
+        let holderPid = 0;
+        const hasLock = new Promise<void>((resolve) => {
+            locked = resolve;
+        });
+        const hold = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+
+        // First connection accepts and holds the row lock.
+        const holder = db.transaction(async (tx) => {
+            const [backend] = (await tx.execute(sql`select pg_backend_pid() as pid`)).rows as {
+                pid: number;
+            }[];
+            holderPid = backend!.pid;
+            await service.accept(
+                { actor: ownerActor(ownerId), conversionId: conversion.id, planHash: 'hash-a' },
+                tx
+            );
+            locked();
+            await hold;
+        });
+        await hasLock;
+
+        // Second connection declines; its guarded UPDATE loses the race.
+        const decline = service.decline({
+            actor: ownerActor(ownerId),
+            conversionId: conversion.id
+        });
+        let lockObservationError: unknown;
+        try {
+            await waitForRowLock(holderPid);
+        } catch (error) {
+            lockObservationError = error;
+        } finally {
+            release();
+        }
+        await holder;
+        if (lockObservationError) throw lockObservationError;
+
+        await expect(decline).rejects.toMatchObject({ code: ServiceErrorCode.CONVERSION_STALE });
     });
 });
