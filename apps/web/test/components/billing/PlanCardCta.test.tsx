@@ -298,11 +298,15 @@ describe('PlanCardCta', () => {
         fireEvent.click(await screen.findByRole('button', { name: /Cambiar a este plan/ }));
         await confirmWithDeclaredEmail();
         await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-        const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        // The confirmation reads the preview (GET) first; the change itself is the only POST.
+        const posts = (fetchMock.mock.calls as [string, RequestInit][]).filter(
+            ([, request]) => request.method === 'POST'
+        );
+        expect(posts).toHaveLength(1);
+        const [url, init] = posts[0] as [string, RequestInit];
         expect(url).toContain(
             `/api/v1/protected/billing-subscription/${subscriptionId}/plan-change`
         );
-        expect(init.method).toBe('POST');
         expect(JSON.parse(init.body as string)).toEqual({
             billingOptionId: 'm2',
             payerEmail: 'declared@example.test'
@@ -402,7 +406,11 @@ describe('PlanCardCta', () => {
         fireEvent.click(await screen.findByRole('button', { name: /Cambiar a este plan/ }));
         await confirmWithDeclaredEmail();
         await waitFor(() => expect(assigned).toHaveBeenCalledWith(checkoutUrl));
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(
+            (fetchMock.mock.calls as [string, RequestInit][]).filter(
+                ([, request]) => request.method === 'POST'
+            )
+        ).toHaveLength(1);
     });
     it('TEST:1758:4 renders checkout links with stacked button styles', () => {
         expect(componentSource).toMatch(

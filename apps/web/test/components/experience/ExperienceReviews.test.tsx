@@ -181,7 +181,7 @@ describe('ExperienceReviews', () => {
                 averageRating: 4.5
             });
             // Assert
-            expect(screen.getByText('2.0')).toBeInTheDocument();
+            expect(screen.getByText('2,0')).toBeInTheDocument();
             expect(screen.queryByText('5.0')).not.toBeInTheDocument();
         });
 
@@ -190,7 +190,7 @@ describe('ExperienceReviews', () => {
                 initialReviews: [{ ...REVIEW_1, overallRating: null, averageRating: 3 }],
                 averageRating: 4.5
             });
-            expect(screen.getByText('3.0')).toBeInTheDocument();
+            expect(screen.getByText('3,0')).toBeInTheDocument();
         });
     });
 

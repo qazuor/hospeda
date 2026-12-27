@@ -36,21 +36,34 @@ const showFree = badges.free && !plan;
 )}
 
 <style>
-    :global(.card-tooltip-trigger.promotion-pill) {
+    /* Same geometry as the type badge beside it; the tooltip trigger's 44px
+       minimum is kept as hit area only (the ::before below). */
+    :global(button.card-tooltip-trigger.promotion-pill) {
+        box-sizing: border-box;
         display: inline-flex;
         align-items: center;
-        gap: 0.25rem;
-        padding-inline: 0.5rem;
+        gap: var(--badge-gap);
+        block-size: var(--badge-block-size);
+        min-block-size: var(--badge-block-size);
+        min-inline-size: 0;
+        padding: 0 var(--badge-padding-inline);
+        border: 1px solid var(--border);
         border-radius: var(--radius-pill);
         background: var(--core-card-lm03);
         color: var(--core-foreground);
-        font-size: 0.6875rem;
-        font-weight: 600;
+        font-size: var(--badge-font-size);
+        font-weight: var(--badge-font-weight);
+        line-height: var(--badge-line-height);
         /* A pill keeps its natural width: its row wraps instead of squeezing it
            into two lines (HOS-2667). `overflow-wrap` below still breaks a label
            that is wider than the whole row. */
         flex-shrink: 0;
     }
-    :global(.card-tooltip-trigger.promotion-pill--plan) { border: 1px solid var(--brand-primary); }
+    :global(button.card-tooltip-trigger.promotion-pill--plan) { border-color: var(--brand-primary); }
+    :global(button.card-tooltip-trigger.promotion-pill)::before {
+        content: "";
+        position: absolute;
+        inset: -10px 0;
+    }
     .promotion-pill__label { min-width: 0; overflow-wrap: anywhere; text-align: start; }
 </style>

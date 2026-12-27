@@ -2506,7 +2506,13 @@ export function transformEventEditCard({
 }: {
     readonly item: Record<string, unknown>;
 }): import('./types').EventEditListItem {
+    const date = item.date as { start?: string; end?: string; precision?: string } | undefined;
+    const location = item.location as { cityDestination?: { name?: string } } | null | undefined;
     return {
+        startDate: String(date?.start ?? ''),
+        endDate: String(date?.end ?? ''),
+        datePrecision: date?.precision === 'MONTH' ? 'MONTH' : 'EXACT',
+        cityName: location?.cityDestination?.name ?? '',
         id: String(item.id ?? ''),
         slug: String(item.slug ?? ''),
         name: String(item.name ?? ''),

@@ -20,7 +20,7 @@ import { ImageGallery } from '@/components/ImageGallery.client';
 import GalleryTapBridge from '@/components/gallery/GalleryTapBridge.astro';
 import ListingVideoSection from '@/components/listing/ListingVideoSection.astro';
 import HostedVideoPlayer from '@/components/listing/HostedVideoPlayer.astro';
-import { resolveGallerySlot } from '@/lib/listing/gallery-slot';
+import { readHostedVideo } from '@/lib/api/hosted-video';
 import VenueJsonLd from '@/components/seo/VenueJsonLd.astro';
 import ListingBreadcrumbRow from '@/components/listing/header/ListingBreadcrumbRow.astro';
 import ListingHeader from '@/components/listing/header/ListingHeader.astro';
@@ -276,7 +276,7 @@ const galleryImages = (() => {
     return [];
 })();
 // HOS-3066: own MP4 (sent only while the owner holds the key); it alone opens the gallery slot.
-const gallerySlot = resolveGallerySlot({ rawHostedVideo: raw.hostedVideo, imageCount: galleryImages.length, linkedVideoCount: venue.videos?.length ?? 0 });
+const hostedVideo = readHostedVideo(raw.hostedVideo);
 
 // --- SSR bookmark status for header ---
 let bookmarkCount: number | undefined;
@@ -352,9 +352,14 @@ const contactPanelId = 'listing-contact-panel';
 // HOS-2607: the menu glyph follows the venue type (fork and knife for food, a
 // drink for nightlife); see `resolveVenueMenuGlyph`.
 const { glyph: venueMenuGlyph } = resolveVenueMenuGlyph({ type: venue.type });
+// The page's own carta wins over the external link: «Ver carta» goes to its
+// section and the external one is offered next to it, secondary.
+const hasOwnCarta = (venue.menuSections?.length ?? 0) > 0 || Boolean(venue.menuFileKind && resolveSafeExternalUrl(venue.menuFileUrl));
+const menuHref = contactMode.kind !== 'menu' ? undefined : hasOwnCarta ? '#venue-menu' : contactMode.href;
+const hasVideos = hostedVideo !== undefined || (venue.videos?.length ?? 0) > 0;
 const barPrimary =
-    contactMode.kind === 'menu'
-        ? ({ kind: 'menu', href: contactMode.href, glyph: venueMenuGlyph, alsoInquire: true } as const)
+    menuHref
+        ? ({ kind: 'menu', href: menuHref, glyph: venueMenuGlyph, alsoInquire: true } as const)
         : ({ kind: 'inquire' } as const);
 const hasChannelsPanel = true;
 // HOS-3128: the action bar's compare control reads the public catalog (plan names and caps), so the
@@ -525,6 +530,9 @@ const hasPoliciesSection = hasHouseRules({ policies: houseRulePolicies, locale }
 const sectionTabs = buildListingSectionTabs({
     present: {
         photos: galleryImages.length > 0,
+        booking: showReservations,
+        menu: hasOwnCarta,
+        events: (venue.venueEvents?.length ?? 0) > 0,
         hours: hasOpeningHours,
         location: venueLocation !== null,
         // The review form always renders, so slot 8 always exists.
@@ -628,7 +636,18 @@ const headerProps = {
 
     <!-- Header (rendered inside the wave band, like destinos/alojamientos) -->
     <Fragment slot="page-header">
-        <ListingHeader {...headerProps} />
+        <ListingHeader {...headerProps}>
+            <!-- HOS-2266: «Seguir», in the header action row. The public flag decides
+                 the mount; the island resolves the visitor's state itself, so the page
+                 stays session-blind. -->
+            {venue.notificationsEnabled === true && (
+                <div slot="actions" class="venue-detail__follow">
+                    <PreviewInert>
+                    <VenueFollowButton client:visible venueId={venue.id} locale={locale} signInHref={reviewSignInHref} />
+                    </PreviewInert>
+                </div>
+            )}
+        </ListingHeader>
     </Fragment>
 
     <!-- Body: the 13 canonical slots in LISTING_DETAIL_SLOTS order (HOS-2579
@@ -638,20 +657,8 @@ const headerProps = {
          ListingDetailSlot wrappers is guarded by
          listing-detail-section-order.guard.test.ts. -->
     <div class="venue-detail">
-        <!-- HOS-2266: «Seguir», right under the header. The public flag decides the
-             mount; the island resolves the visitor's state itself, so the page stays
-             session-blind. -->
-        {venue.notificationsEnabled === true && (
-            <div class="venue-detail__follow">
-                <PreviewInert>
-                <VenueFollowButton client:visible venueId={venue.id} locale={locale} signInHref={reviewSignInHref} />
-                </PreviewInert>
-            </div>
-        )}
-        <!-- Slot 1: the gallery (the listing's cover) and the videos (HOS-2258:
-             linked videos, lazy facade, already gated by the owner's plan
-             `can_embed_video` and moderation-filtered). -->
-        {gallerySlot.show && (
+        <!-- Slot 1: the gallery (the listing's cover). -->
+        {galleryImages.length > 0 && (
             <ListingDetailSlot name="galleryHeader">
                 {galleryImages.length > 0 && (
                     <div id={LISTING_SECTION_IDS.photos} class="venue-detail__gallery">
@@ -663,12 +670,6 @@ const headerProps = {
                             mobileTrack
                         />
                         <GalleryTapBridge />
-                    </div>
-                )}
-                <HostedVideoPlayer video={gallerySlot.hostedVideo} locale={locale} scope="venue" />
-                {venue.videos && venue.videos.length > 0 && (
-                    <div class="venue-detail__videos">
-                        <ListingVideoSection videos={venue.videos} locale={locale} scope="venue" />
                     </div>
                 )}
             </ListingDetailSlot>
@@ -692,7 +693,7 @@ const headerProps = {
             }
             galleryId={galleryImages.length > 0 ? LISTING_SECTION_IDS.photos : undefined}
             fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`}
-            primaryLink={contactMode.kind === 'menu' ? { href: contactMode.href, channel: 'menu' } : undefined}
+            primaryLink={menuHref ? { href: menuHref, channel: 'menu' } : undefined}
             hasContactAction={!preview}
         />
 
@@ -700,58 +701,73 @@ const headerProps = {
              header) and «Ver carta» / «Consultar». -->
         {hasSummarySection && (
         <ListingDetailSlot name="summary">
-            <PreviewInert>
+            <!-- One action row: «Reservar» is the only filled button when the venue
+                 takes reservations; everything else is secondary. -->
             <VenueSummary
                 listingId={venue.id}
                 locale={locale}
                 priceRange={venue.priceRange}
                 contactMode={contactMode}
+                ownCartaHref={hasOwnCarta ? '#venue-menu' : undefined}
                 phoneHref={barPhoneHref}
                 email={venue.contactInfo?.workEmail}
                 panelId={contactPanelId}
                 fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`}
-            />
-            </PreviewInert>
-            {/* HOS-2186: the inquiry form is always offered. In «menu» and «none»
-                modes the card's primary is not «Consultar», so it goes beside it. */}
-            {contactMode.kind !== 'panel' && (
-                <PreviewInert>
-                <ListingSummaryActions client:idle listingId={venue.id} vertical="venue" locale={locale}
-                    hasWhatsapp={false} panelId={contactPanelId}
-                    primaryLabelKey="accommodations.detail.listingContact.bar.contact"
-                    fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`} />
-                </PreviewInert>
-            )}
-            {showReservations && (
-                <div id="reservar-cumple">
+                secondary={showReservations}
+            >
+                {showReservations && (
+                    <div id={LISTING_SECTION_IDS.booking} slot="lead">
+                        <div id="reservar-cumple">
+                        <PreviewInert>
+                        <VenueReservationButton
+                            client:visible
+                            venueId={venue.id}
+                            venueName={venue.name}
+                            locale={locale}
+                            kinds={reservationKinds}
+                            signInHref={reviewSignInHref}
+                            groupEnabled={groupEnabled}
+                            birthdayBenefit={birthdayBenefit}
+                        />
+                        </PreviewInert>
+                        </div>
+                    </div>
+                )}
+                {/* HOS-2186: the inquiry form is always offered. In «menu» and «none»
+                    modes the card's primary is not «Consultar», so it goes beside it. */}
+                {contactMode.kind !== 'panel' && (
                     <PreviewInert>
-                    <VenueReservationButton
-                        client:visible
-                        venueId={venue.id}
-                        venueName={venue.name}
-                        locale={locale}
-                        kinds={reservationKinds}
-                        signInHref={reviewSignInHref}
-                        groupEnabled={groupEnabled}
-                        birthdayBenefit={birthdayBenefit}
-                    />
+                    <ListingSummaryActions client:idle listingId={venue.id} vertical="venue" locale={locale}
+                        hasWhatsapp={false} panelId={contactPanelId}
+                        primaryLabelKey="accommodations.detail.listingContact.bar.contact"
+                        tone={showReservations || contactMode.kind === 'menu' || barPhoneHref || venue.contactInfo?.workEmail ? 'secondary' : 'primary'}
+                        fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`} />
                     </PreviewInert>
-                </div>
-            )}
+                )}
+            </VenueSummary>
         </ListingDetailSlot>
         )}
 
-        <!-- HOS-2278: the birthday sign. Right after the booking summary and far from the
-             «Aceptamos eventos» CTA (slot 4), which it must not be mistaken for. -->
-        {birthdayBenefit && (
-            <VenueBirthdayBlock benefit={birthdayBenefit} locale={locale} canReserve={showReservations} />
+        <!-- Slot 3: description with «Leer más», then the videos (HOS-2258: lazy
+             facades, already gated by the owner's plan `can_embed_video` and
+             moderation-filtered). They sit below the text so the visitor reads what
+             the place is before playing anything. -->
+        {(hasDescriptionSection || hasVideos) && (
+            <ListingDetailSlot name="description" anchorId={hasDescriptionSection ? LISTING_SECTION_IDS.details : undefined}>
+                {descriptionBlocks.map(({ Component, props }) => <Component {...props} />)}
+                <HostedVideoPlayer video={hostedVideo} locale={locale} scope="venue" />
+                {venue.videos && venue.videos.length > 0 && (
+                    <div class="venue-detail__videos">
+                        <ListingVideoSection videos={venue.videos} locale={locale} scope="venue" />
+                    </div>
+                )}
+            </ListingDetailSlot>
         )}
 
-        <!-- Slot 3: description with «Leer más». -->
-        {hasDescriptionSection && (
-            <ListingDetailSlot name="description" anchorId={LISTING_SECTION_IDS.details}>
-                {descriptionBlocks.map(({ Component, props }) => <Component {...props} />)}
-            </ListingDetailSlot>
+        <!-- HOS-2278: the birthday sign. Far from the «Aceptamos eventos» CTA (slot 4),
+             which it must not be mistaken for. -->
+        {birthdayBenefit && (
+            <VenueBirthdayBlock benefit={birthdayBenefit} locale={locale} canReserve={showReservations} />
         )}
 
         <!-- Slot 4 «Lo que ofrece»: features, amenities, menu, daily specials,
@@ -953,7 +969,9 @@ const headerProps = {
         --listing-tabs-height: 48px;
         max-width: var(--container-max, 1350px);
         margin: 0 auto;
-        padding: var(--space-6, 24px) var(--space-4, 16px);
+        /* No inline padding: the layout container already sets the page gutter, so
+           the body starts on the same edge as the header. */
+        padding: var(--space-6, 24px) 0;
         display: flex;
         flex-direction: column;
         gap: var(--space-8, 32px);
@@ -961,7 +979,7 @@ const headerProps = {
 
     .venue-detail__follow {
         display: flex;
-        justify-content: flex-end;
+        align-items: center;
     }
 
     .venue-detail__gallery {

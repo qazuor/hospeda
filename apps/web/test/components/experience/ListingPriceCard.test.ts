@@ -208,3 +208,21 @@ describe('ListingPriceCard', () => {
         expect(source).toContain('resolvePriceCardAction({');
     });
 });
+
+describe('price card without a price on experiences (P-028)', () => {
+    const onRequest = { amount: null, currency: null, unitLabelKey: null, onRequest: true };
+
+    it.each([
+        'phone',
+        'email',
+        'inquire'
+    ])('says «Precio a consultar» above the %s button', (kind) => {
+        const view = resolvePriceCardView({
+            price: onRequest,
+            locale: 'es',
+            actionKind: kind,
+            showOnRequest: true
+        });
+        expect(view.title).toBe('Precio a consultar');
+    });
+});

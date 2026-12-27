@@ -7,26 +7,72 @@ import { readTouristCatalog } from '@/lib/billing/gate-plan-names';
 import { resolvePaidBenefit, touristBadgeCatalog } from '@/lib/billing/plan-badge';
 import { resolveTouristVipBenefitKeys } from '@/lib/billing/tourist-vip-benefits';
 
+/** A paid business plan the account holds, next to its tourist plan. */
+export interface MenuBusinessPlan {
+    readonly vertical: 'accommodation' | 'venue' | 'experience' | 'partner';
+    readonly name: string;
+}
+
 export interface MenuPlan {
     readonly name: string;
     readonly paid: boolean;
     readonly until: string | null;
     readonly upgrade: string | null;
+    /** Business plans in force (paid or granted); the menu names these first. */
+    readonly businessPlans?: readonly MenuBusinessPlan[];
+    /** Whether the tourist plan comes included with a business plan instead of being paid. */
+    readonly included?: boolean;
 }
 
-/** Read the signed-in account's tourist plan line for the navigation menu. */
+type OwnSubscriptionsRead = Awaited<ReturnType<typeof billingSubscriptionApi.listMine>>;
+
+const BUSINESS_VERTICALS: readonly string[] = ['accommodation', 'venue', 'experience', 'partner'];
+const isBusinessVertical = (vertical: string): vertical is MenuBusinessPlan['vertical'] =>
+    BUSINESS_VERTICALS.includes(vertical);
+
+/** The business plans that give service today: a customer pause or a suspension gives none. */
+function businessPlansOf(mine: OwnSubscriptionsRead | null): readonly MenuBusinessPlan[] {
+    if (!mine?.ok) return [];
+    const inForce = mine.data.subscriptions.filter(
+        (row) =>
+            ['ACTIVE', 'CANCEL_SCHEDULED', 'GRACE_PERIOD'].includes(row.status) ||
+            (row.status === 'PAUSED' && row.pause?.reason === 'COURTESY')
+    );
+    return [...inForce, ...(mine.data.permanentGrants ?? [])].flatMap(({ vertical, plan }) =>
+        isBusinessVertical(vertical) ? [{ vertical, name: plan.name }] : []
+    );
+}
+
+/** Read the signed-in account's plans for the navigation menu: tourist line and business plans. */
 export async function readMenuPlan(): Promise<MenuPlan | null> {
-    const [result, situation] = await Promise.all([
+    const [result, situation, mine] = await Promise.all([
         readTouristCatalog(),
-        billingSubscriptionApi.pricingSituation({ vertical: 'tourist', cookieHeader: undefined })
+        billingSubscriptionApi.pricingSituation({ vertical: 'tourist', cookieHeader: undefined }),
+        billingSubscriptionApi.listMine({}).catch(() => null)
     ]);
+    const plan = resolveTouristPlan({ result, situation, mine });
+    if (!plan) return null;
+    const businessPlans = businessPlansOf(mine);
+    return businessPlans.length > 0 ? { ...plan, businessPlans } : plan;
+}
+
+/** The tourist plan line alone, from the reads {@link readMenuPlan} already made. */
+function resolveTouristPlan({
+    result,
+    situation,
+    mine
+}: {
+    readonly result: Awaited<ReturnType<typeof readTouristCatalog>>;
+    readonly situation: Awaited<ReturnType<typeof billingSubscriptionApi.pricingSituation>>;
+    readonly mine: OwnSubscriptionsRead | null;
+}): MenuPlan | null {
     if (!situation.ok) return null;
     const { floor, plans } = touristBadgeCatalog({ result });
     if (!floor) return null;
     const state = situation.data;
     if (state.situation === 'TOURIST_VIP_INHERITED') {
         const name = resolveTouristVipBenefitKeys({ result })?.badgeName;
-        return name ? { name, paid: true, until: null, upgrade: null } : null;
+        return name ? { name, paid: true, until: null, upgrade: null, included: true } : null;
     }
     if (state.situation === 'GRANTED') {
         // HOS-2665: a granted plan is paid-for content with nothing billed, so no date.
@@ -35,8 +81,7 @@ export async function readMenuPlan(): Promise<MenuPlan | null> {
     }
     if (state.situation === 'SUBSCRIBED') {
         if (!['ACTIVE', 'CANCEL_SCHEDULED', 'GRACE_PERIOD'].includes(state.status)) return null;
-        const mine = await billingSubscriptionApi.listMine({});
-        if (!mine.ok) return null;
+        if (!mine?.ok) return null;
         const row = mine.data.subscriptions.find(
             (sub) => sub.vertical === 'tourist' && sub.status === state.status
         );

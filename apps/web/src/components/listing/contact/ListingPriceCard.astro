@@ -15,12 +15,20 @@ interface Props {
     readonly hostReply?: boolean;
     readonly action: PriceCardAction;
     readonly stacked?: boolean;
+    /** Draw «Precio a consultar» when there is no price (experience). */
+    readonly showOnRequest?: boolean;
+    /** Lay the card's button and the slotted actions out as one row (venue). */
+    readonly grouped?: boolean;
+    /** Another control of that row is primary: draw the card's button outlined. */
+    readonly secondary?: boolean;
 }
 
-const { listingId, vertical, locale, price, rangeLabel, hostReply, action, stacked } = Astro.props;
+const { listingId, vertical, locale, price, rangeLabel, hostReply, action, stacked, showOnRequest, grouped, secondary } = Astro.props;
 const { t } = createTranslations(locale);
-const view = resolvePriceCardView({ price, locale, rangeLabel, actionKind: action.kind, hostReply });
+const view = resolvePriceCardView({ price, locale, rangeLabel, actionKind: action.kind, hostReply, showOnRequest });
 const direct = 'href' in action ? action : undefined;
+/** The venue's own carta is a section of this page. */
+const inPage = direct?.href.startsWith('#') ?? false;
 ---
 
 <div class:list={['listing-price-card', { 'listing-price-card--stacked': stacked }]}>
@@ -35,22 +43,25 @@ const direct = 'href' in action ? action : undefined;
         {view.note && <p class="listing-price-card__note">{view.note}</p>}
         <slot name="facts" />
     </div>
+    <div class={grouped ? 'listing-price-card__actions' : 'listing-price-card__passthrough'}>
+        <slot name="lead" />
     {direct && (
-        <a
-            class="listing-price-card__cta btn-gradient--accent btn-gradient--flat"
-            href={direct.href}
-            target={direct.kind === 'menu' ? '_blank' : undefined}
-            rel={direct.kind === 'menu' ? 'noopener noreferrer' : undefined}
-            data-contact-channel={direct.kind}
-            data-interaction-kind={direct.interactionKind}
-            data-listing-id={listingId}
-            data-vertical={vertical}
-            data-contact-origin="summary"
-        >{direct.kind === 'menu'
-            ? t(/\.pdf(?:[?#]|$)/i.test(direct.href) ? 'venue.detail.menuCarta.viewPdf' : 'venue.detail.menuCarta.viewExternal')
-            : t(direct.labelKey)}</a>
-    )}
-    <slot />
+            <a
+                class:list={['listing-price-card__cta', secondary ? 'listing-price-card__cta--secondary' : 'btn-gradient--accent btn-gradient--flat']}
+                href={direct.href}
+                target={direct.kind === 'menu' && !inPage ? '_blank' : undefined}
+                rel={direct.kind === 'menu' && !inPage ? 'noopener noreferrer' : undefined}
+                data-contact-channel={direct.kind}
+                data-interaction-kind={direct.interactionKind}
+                data-listing-id={listingId}
+                data-vertical={vertical}
+                data-contact-origin="summary"
+            >{direct.kind === 'menu' && !inPage
+                ? t(/\.pdf(?:[?#]|$)/i.test(direct.href) ? 'venue.detail.menuCarta.viewPdf' : 'venue.detail.menuCarta.viewExternal')
+                : t(direct.labelKey)}</a>
+        )}
+        <slot />
+    </div>
 </div>
 
 <style>
@@ -96,5 +107,19 @@ const direct = 'href' in action ? action : undefined;
         padding-inline: var(--space-4);
         border-radius: var(--radius-button);
         text-decoration: none;
+    }
+    .listing-price-card__cta--secondary {
+        border: 1px solid var(--border);
+        color: var(--core-foreground);
+        font-weight: 600;
+    }
+    .listing-price-card__passthrough {
+        display: contents;
+    }
+    .listing-price-card__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
     }
 </style>

@@ -70,7 +70,7 @@ const durationLabel = formatDurationMinutes({
     class="exp-summary"
     aria-label={t('accommodations.detail.listingContact.summary.title')}
 >
-    <ListingPriceCard listingId={listingId} vertical="experience" locale={locale} price={price} action={primary}>
+    <ListingPriceCard listingId={listingId} vertical="experience" locale={locale} price={price} action={primary} showOnRequest>
         <Fragment slot="facts">
             {durationLabel && (
                 <span class="exp-summary__duration">
@@ -100,6 +100,14 @@ const durationLabel = formatDurationMinutes({
         background: var(--core-card);
         border: 1px solid var(--border);
         border-radius: var(--radius-card);
+    }
+
+    /* P-177: the contact button is the card's main action, so it reads as one. */
+    .exp-summary :global(.listing-price-card__cta) {
+        min-height: var(--space-12, 48px);
+        padding-inline: var(--space-8, 32px);
+        font-size: 1.0625rem;
+        font-weight: 700;
     }
 
     .exp-summary__duration {

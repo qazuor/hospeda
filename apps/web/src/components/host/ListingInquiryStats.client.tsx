@@ -1,6 +1,7 @@
 import type { ConversationVertical } from '@repo/schemas';
 import { useEffect, useState } from 'react';
 import { Section } from '@/components/account/ui/Section';
+import { ListingPicker } from '@/components/listing/ListingPicker.client';
 import { hostAnalyticsApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -56,24 +57,18 @@ export function ListingInquiryStats({
 
     return (
         <Section
-            title={t('conversations.inbox.ownerInboxTitle')}
+            title={t(`listing.owner.messages.title.${vertical}`)}
             helpId="section:comercio.metricas"
         >
-            <select
-                aria-label={t('listing.owner.list.venueStats.title')}
+            <ListingPicker
+                locale={locale}
+                label={t('listing.owner.engagement.listing', 'Publicación')}
+                listings={listings}
                 value={listingId}
-                onChange={(event) => setListingId(event.currentTarget.value)}
-            >
-                {listings.map((listing) => (
-                    <option
-                        key={listing.id}
-                        value={listing.id}
-                    >
-                        {listing.name}
-                    </option>
-                ))}
-            </select>
+                onChange={setListingId}
+            />
             <ResponseRateWidget
+                embedded
                 locale={locale}
                 data={current?.rate.ok ? current.rate.data : undefined}
                 isLoading={!current}
@@ -84,6 +79,7 @@ export function ListingInquiryStats({
                 }
             />
             <InquiryTrendWidget
+                embedded
                 locale={locale}
                 data={current?.trend.ok ? current.trend.data : undefined}
                 isLoading={!current}

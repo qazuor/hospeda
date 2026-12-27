@@ -78,7 +78,7 @@ describe('MyReservationsList: what a row says', () => {
         ['REQUESTED', 'Pendiente'],
         ['REJECTED', 'Rechazada'],
         ['EXPIRED', 'Vencida sin respuesta'],
-        ['CANCELLED_BY_GUEST', 'Cancelada por el cliente'],
+        ['CANCELLED_BY_GUEST', 'Cancelada por vos'],
         ['CANCELLED_BY_VENUE', 'Cancelada por el local'],
         ['CHECKED_IN', 'Asistió'],
         ['NO_SHOW', 'No se presentó']
@@ -172,7 +172,7 @@ describe('MyReservationsList: cancelling', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar cancelación' }));
 
         // Assert
-        expect(await screen.findByText('Cancelada por el cliente')).toBeInTheDocument();
+        expect(await screen.findByText('Cancelada por vos')).toBeInTheDocument();
         expect(api.cancelMyReservation).toHaveBeenCalledWith({ id: 'r-1' });
         const live = screen.getByText('Cancelamos tu reserva.').closest('[aria-live]');
         expect(live).toHaveAttribute('aria-live', 'polite');

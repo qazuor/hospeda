@@ -65,12 +65,30 @@ export async function loadDestinationDiscoveryPage({
         page,
         basePath,
         cards,
-        topRatedItems: ranking?.ok ? ranking.data.data : [],
+        topRatedItems: selectTopRated({
+            items: ranking?.ok ? ranking.data.data : [],
+            total: result.ok ? result.data.pagination.total : 0
+        }),
         total: result.ok ? result.data.pagination.total : 0,
         totalPages: totalPages ?? 0,
         links: buildPaginationLinks({ basePath, page, totalPages: totalPages ?? 0 }),
         error: result.ok ? null : result.error
     } as const;
+}
+
+/**
+ * «Best rated» only means something with reviews, and only when it is a
+ * selection: a block holding every listing of the grid below just repeats it.
+ */
+function selectTopRated({
+    items,
+    total
+}: {
+    readonly items: readonly Record<string, unknown>[];
+    readonly total: number;
+}): readonly Record<string, unknown>[] {
+    const rated = items.filter((item) => Number(item.reviewsCount) > 0);
+    return rated.length < total ? rated : [];
 }
 
 /** Data for the shared destination listing view after the route has handled 404s. */

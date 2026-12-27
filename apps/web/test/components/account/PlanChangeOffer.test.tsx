@@ -178,6 +178,89 @@ describe('HOS-2616 plan change shows the remembered-email note only on the fallb
     });
 });
 
+describe('P-133 / P-134 plan-change confirmation', () => {
+    async function openWithPreview({
+        currentOptionId,
+        chosenId,
+        preview
+    }: {
+        readonly currentOptionId: string;
+        readonly chosenId: string;
+        readonly preview: unknown;
+    }) {
+        fetchMock.mockImplementation(async (url: string) => {
+            if (url.includes('/api/v1/public/plan-catalog'))
+                return response({ success: true, data: catalog });
+            if (url.includes('/plan-change-preview'))
+                return response({ success: true, data: preview });
+            return response({
+                success: true,
+                data: {
+                    status: 'ACTIVE',
+                    billingOptionId: currentOptionId,
+                    declaredPayerEmail: 'declared@example.test'
+                }
+            });
+        });
+        render(
+            <PlanChangeOffer
+                subscriptionId={subscriptionId}
+                vertical="accommodation"
+                locale="es"
+            />
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
+        await screen.findByTestId('plan-change-options');
+        clickOption(chosenId);
+        return (await screen.findByTestId('plan-change-preview')).textContent;
+    }
+
+    it('tells an upgrade only its own case, with amount and first charge', async () => {
+        const text = await openWithPreview({
+            currentOptionId: currentId,
+            chosenId: higherId,
+            preview: {
+                outcome: 'SUCCESSION',
+                amountMinor: 350050,
+                firstChargeAt: '2027-01-20T15:00:00.000Z'
+            }
+        });
+        expect(text).toMatch(/3\.500,50/u);
+        expect(text).toContain('20 de enero de 2027');
+        const offer = screen.getByTestId('plan-change-offer').textContent;
+        expect(offer).not.toContain('Si el cambio');
+        expect(screen.queryByTestId('plan-change-reductions')).toBeNull();
+        expect(
+            fetchMock.mock.calls.some(([url]) =>
+                String(url).includes(
+                    `/billing-subscription/${subscriptionId}/plan-change-preview?billingOptionId=${higherId}`
+                )
+            )
+        ).toBe(true);
+    });
+
+    it('tells a downgrade its date, what is reduced and how many listings go down', async () => {
+        const text = await openWithPreview({
+            currentOptionId: higherId,
+            chosenId: currentId,
+            preview: {
+                outcome: 'DOWNGRADE',
+                amountMinor: 250000,
+                effectiveAt: '2027-01-13T15:00:00.000Z',
+                listingsToUnpublish: 2
+            }
+        });
+        expect(text).toContain('13 de enero de 2027');
+        expect(text).toContain('ahora no se te cobra nada');
+        expect(screen.getByTestId('plan-change-surplus').textContent).toContain('2 fichas');
+        const reductions = within(screen.getByTestId('plan-change-reductions'))
+            .getAllByRole('listitem')
+            .map((item) => item.textContent ?? '');
+        expect(reductions.some((line) => line.endsWith('de 5 a 1'))).toBe(true);
+        expect(reductions.some((line) => line.endsWith('ya no está incluido'))).toBe(true);
+    });
+});
+
 describe('TEST:B8b:14 PlanChangeOffer', () => {
     it('TEST:B8b:25 shows the complete promo loss before confirming', async () => {
         render(

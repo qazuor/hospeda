@@ -34,6 +34,7 @@ import {
 import { Skeleton } from '@/components/account/ui';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import { buildLinearAxis } from '@/lib/chart-axis';
+import { formatDayMonth } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import type { VenueOrExperience } from '@/lib/listing/owner-listings';
@@ -122,7 +123,7 @@ export function ListingViewsDailyChart({
     const chartData = useMemo(() => {
         if (state.status !== 'ready') return [];
         return state.items.map((point) => ({
-            label: `${point.date.slice(8, 10)}/${point.date.slice(5, 7)}`,
+            label: formatDayMonth({ isoDay: point.date }),
             total: point.total
         }));
     }, [state]);

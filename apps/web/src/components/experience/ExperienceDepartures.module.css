@@ -2,6 +2,12 @@
     display: grid;
     gap: var(--space-3);
 }
+/* P-176: departures read as compact columns, not full-width rows. */
+.list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-3);
+}
 .row {
     display: flex;
     flex-wrap: wrap;
@@ -18,6 +24,19 @@
 .stack[hidden],
 .row[hidden] {
     display: none;
+}
+
+/* Owner editor: quota line and add button, apart from the list below. */
+.toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-block-end: var(--space-5);
+}
+
+.quota {
+    margin: 0;
 }
 
 /* Owner editor form, laid out like the listing promotion form. */

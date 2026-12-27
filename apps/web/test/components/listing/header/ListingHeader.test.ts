@@ -47,7 +47,7 @@ describe('the three detail pages share one header (AC-8)', () => {
             "import ListingHeader from '@/components/listing/header/ListingHeader.astro';"
         );
         expect(page).toContain("from '@/lib/listing-header/build-listing-header'");
-        expect(page).toContain('<ListingHeader {...headerProps} />');
+        expect(page).toMatch(/<ListingHeader \{\.\.\.headerProps\}/);
     });
 
     it.each([
@@ -276,7 +276,9 @@ describe('rating and bookmark count (AC-10)', () => {
         expect(HEADER).toContain(
             "import RatingStars from '@/components/shared/ui/RatingStars.astro';"
         );
-        expect(HEADER).toMatch(/<RatingStars rating=\{rating\.average\} size="sm" showValue \/>/);
+        expect(HEADER).toMatch(
+            /<RatingStars rating=\{rating\.average\} locale=\{locale\} size="sm" showValue \/>/
+        );
         expect(HEADER).toContain("tPlural('review.list.totalReviews', rating.count");
     });
 

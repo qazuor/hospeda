@@ -41,4 +41,6 @@
 .footer {
     display: flex;
     justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: var(--space-3);
 }

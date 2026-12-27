@@ -6,6 +6,7 @@
 }
 
 .primary,
+.secondary,
 .whatsapp {
     display: inline-flex;
     align-items: center;
@@ -16,6 +17,13 @@
     font-size: var(--text-sm);
     font-weight: 600;
     text-decoration: none;
+}
+
+.secondary {
+    padding-inline: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-button);
+    color: var(--core-foreground);
 }
 
 .whatsapp {

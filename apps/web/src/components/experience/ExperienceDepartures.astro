@@ -15,7 +15,7 @@ const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyl
 
 {items.length > 0 && <section class={styles.stack} data-experience-departures aria-labelledby="experience-departures-heading">
     <h2 id="experience-departures-heading">{t('listing.departures.upcoming')}</h2>
-    <ul class={styles.stack}>
+    <ul class={styles.list}>
         {items.map(({ id, startsAt, full }) => <li class={styles.row} data-departure={id} data-starts-at={startsAt}>
             <time datetime={startsAt}>{dateTime.format(new Date(startsAt))}</time>
             {full && <span class={styles.badge}>{t('listing.departures.full')}</span>}

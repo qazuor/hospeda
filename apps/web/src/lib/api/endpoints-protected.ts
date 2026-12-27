@@ -77,6 +77,7 @@ import {
     type SelfSubscriptionResumeResponseSchema,
     type SubscriptionCancellationPreviewResponseSchema,
     type SubscriptionCancellationResponseSchema,
+    type SubscriptionPlanChangePreviewResponseSchema,
     type SubscriptionPlanChangeResponseSchema,
     type VenueListingSectionStatesSchema
 } from '@repo/schemas';
@@ -4827,6 +4828,19 @@ export const ownerPromotionApi = {
     },
 
     /**
+     * Publish a draft or resume a paused promotion (needs `create_promotions`).
+     *
+     * @param params - Promotion ID
+     * @returns The updated promotion or an error result
+     */
+    activate({ id }: { readonly id: string }): Promise<ApiResult<Record<string, unknown>>> {
+        return apiClient.patch({
+            path: `${PROTECTED}/owner-promotions/${id}`,
+            body: { lifecycleState: 'ACTIVE' }
+        });
+    },
+
+    /**
      * Soft-delete an owner promotion.
      *
      * @param params - Promotion ID to delete
@@ -6268,6 +6282,19 @@ export const billingSubscriptionApi = {
         return apiClient.postProtected({
             path: `${PROTECTED}/billing-subscription/${subscriptionId}/plan-change`,
             body: { billingOptionId, payerEmail }
+        });
+    },
+    /** Read what a plan change would do (path, amount, date) without applying it. */
+    planChangePreview({
+        subscriptionId,
+        billingOptionId
+    }: {
+        readonly subscriptionId: string;
+        readonly billingOptionId: string;
+    }): Promise<ApiResult<z.infer<typeof SubscriptionPlanChangePreviewResponseSchema>>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/billing-subscription/${subscriptionId}/plan-change-preview`,
+            params: { billingOptionId }
         });
     },
     /** Read the backend-resolved pricing situation for one vertical. */

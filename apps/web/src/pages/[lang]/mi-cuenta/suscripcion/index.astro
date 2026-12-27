@@ -53,6 +53,7 @@ import { parseOwnSubscriptions } from '@/lib/billing/self-cancel';
 import { parseReturnRefreshed, parseReturnSubscriptionId, resolveReturnCardState, selectDeclinedNoticesToShow } from '@/lib/billing/subscription-return';
 import { getPlanName } from '@/lib/billing-i18n';
 import { eligibleSubscriptionTargets, plansPathForVertical } from '@/lib/billing/addon-purchase';
+import { hasOwnSubscriptionContent } from '@/lib/billing/my-subscription-state-lines';
 import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
 import { buildUrl } from '@/lib/urls';
 import { createTranslations } from '@/lib/i18n';
@@ -121,7 +122,32 @@ const hasAddonTargets = eligibleSubscriptionTargets({
     subscriptions: ownSubscriptions?.subscriptions ?? [],
     compatibleVerticals: ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []
 }).length > 0;
-const addonsHref = hasAddonTargets ? buildUrl({ locale, path: 'mi-cuenta/complementos' }) : undefined;
+// Inside a client's account the API refuses purchases and promo codes (`actAs: 'DENY'`).
+const isActingAs = Boolean(user.actingAs);
+const addonsHref = hasAddonTargets && !isActingAs ? buildUrl({ locale, path: 'mi-cuenta/complementos' }) : undefined;
+
+// A running trial is the main thing to say: it goes first, and the «no subscriptions» empty
+// state is left out. A vertical on trial has not lost its plan, so its ended one is not told.
+const activeTrials = trialSummaries.filter(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE);
+const activeTrialVerticals: readonly string[] = activeTrials.map(({ vertical }) => vertical);
+const shownSubscriptions = ownSubscriptions && {
+	...ownSubscriptions,
+	endedSubscriptions: ownSubscriptions.endedSubscriptions?.filter(({ vertical }) => !activeTrialVerticals.includes(vertical))
+};
+const showSubscriptions = activeTrials.length === 0 || !shownSubscriptions || hasOwnSubscriptionContent({ result: shownSubscriptions });
+const audience = isOwnerAudience({ roles: user.roles }) ? 'owner' : 'tourist';
+const trialProps = {
+	locale,
+	entries: trialSummaries,
+	// Verticals whose own card already speaks for them: a live title, or an ended subscription.
+	liveSubscriptionVerticals: [
+		...(shownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []),
+		...(shownSubscriptions?.permanentGrants?.map((grant) => grant.vertical) ?? []),
+		...(shownSubscriptions?.endedSubscriptions?.map((ended) => ended.vertical) ?? [])
+	],
+	audience,
+	readOnly: isActingAs
+} as const;
 
 // HOS-1979: the payer returns from Mercado Pago with `?subscription=<our id>`.
 // Read that attempt's real status here, server-side; the island polls from there.
@@ -204,11 +230,12 @@ const returnAlreadyRefreshed = parseReturnRefreshed({ search: Astro.url.search }
 		/>
 	))}
 	<div data-subscription-sections class="sub-page__sections" hidden={returnHidesSections}>
-	<MySubscriptions locale={locale} result={ownSubscriptions} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} addonsHref={addonsHref} />
-	<TrialSummary locale={locale} entries={trialSummaries} liveSubscriptionVerticals={[...(ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []), ...(ownSubscriptions?.permanentGrants?.map((grant) => grant.vertical) ?? [])]} audience={isOwnerAudience({ roles: user.roles }) ? 'owner' : 'tourist'} />
-	{trialSummaries.some(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE) && <div data-testid="trial-promo-redeem">
+	{activeTrials.length > 0 && <TrialSummary {...trialProps} />}
+	{showSubscriptions && <MySubscriptions locale={locale} result={shownSubscriptions} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} addonsHref={addonsHref} audience={audience} readOnly={isActingAs} />}
+	{activeTrials.length === 0 && <TrialSummary {...trialProps} />}
+	{activeTrials.length > 0 && !isActingAs && <div data-testid="trial-promo-redeem">
 		<Section title={t('account.subscription.promoRedeem.trialSectionTitle')} helpId="section:suscripcion.promo">
-		{trialSummaries.filter(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE).map(({ vertical }) =>
+		{activeTrials.map(({ vertical }) =>
 			<PromoCodeRedeem client:visible vertical={vertical} locale={locale} offer="TRIAL" />
 		)}
 		</Section>

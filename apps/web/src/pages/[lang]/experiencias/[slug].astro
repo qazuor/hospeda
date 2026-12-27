@@ -47,7 +47,7 @@ import DiscoveryCarousel from '@/components/listing/DiscoveryCarousel.astro';
 import WhatsNearbySection from '@/components/accommodation/WhatsNearbySection.astro';
 import ListingVideoSection from '@/components/listing/ListingVideoSection.astro';
 import HostedVideoPlayer from '@/components/listing/HostedVideoPlayer.astro';
-import { resolveGallerySlot } from '@/lib/listing/gallery-slot';
+import { readHostedVideo } from '@/lib/api/hosted-video';
 import { normalizeListingVideos } from '@/lib/listing/listing-videos';
 import { ListingSectionTabs } from '@/components/listing/ListingSectionTabs.client';
 import { buildListingSectionTabs, LISTING_SECTION_IDS } from '@/lib/listing-section-tabs';
@@ -224,7 +224,7 @@ const videos = normalizeListingVideos({
     raw: (raw.media as { readonly videos?: unknown } | null)?.videos
 });
 // HOS-3066: own MP4 (sent only while the owner holds the key); it alone opens the gallery slot.
-const gallerySlot = resolveGallerySlot({ rawHostedVideo: raw.hostedVideo, imageCount: galleryImages.length, linkedVideoCount: videos.length });
+const hostedVideo = readHostedVideo(raw.hostedVideo);
 
 // --- SSR bookmark status for hero ---
 let bookmarkCount: number | undefined;
@@ -428,8 +428,8 @@ const headerProps = {
          §6.1). The source order of the ListingDetailSlot wrappers is guarded by
          listing-detail-section-order.guard.test.ts. -->
     <div class="exp-detail">
-        <!-- Slot 1: gallery and linked videos -->
-        {gallerySlot.show && (
+        <!-- Slot 1: gallery -->
+        {galleryImages.length > 0 && (
             <ListingDetailSlot name="galleryHeader">
                 {galleryImages.length > 0 && (
                     <div id={LISTING_SECTION_IDS.photos} class="exp-detail__gallery">
@@ -442,10 +442,6 @@ const headerProps = {
                         />
                         <GalleryTapBridge />
                     </div>
-                )}
-                <HostedVideoPlayer video={gallerySlot.hostedVideo} locale={locale} scope="experience" />
-                {videos.length > 0 && (
-                    <ListingVideoSection videos={videos} locale={locale} scope="venue" />
                 )}
             </ListingDetailSlot>
         )}
@@ -496,9 +492,11 @@ const headerProps = {
             )}
         </ListingDetailSlot>
 
-        <!-- Slot 3: description with «Leer más». -->
-        {hasDescriptionSection && (
-            <ListingDetailSlot name="description" anchorId={LISTING_SECTION_IDS.details}>
+        <!-- Slot 3: description with «Leer más», then the videos below the text. -->
+        {(hasDescriptionSection || hostedVideo || videos.length > 0) && (
+            <ListingDetailSlot name="description" anchorId={hasDescriptionSection ? LISTING_SECTION_IDS.details : undefined}>
+                {hasDescriptionSection && (
+                <Fragment>
                 <ExperienceDescription
                     summary={experience.summary}
                     description={experience.description}
@@ -507,6 +505,12 @@ const headerProps = {
                     blockLang={blockLang}
                 />
                 <ExperienceDepartures items={upcomingDepartures} locale={locale} />
+                </Fragment>
+                )}
+                <HostedVideoPlayer video={hostedVideo} locale={locale} scope="experience" />
+                {videos.length > 0 && (
+                    <ListingVideoSection videos={videos} locale={locale} scope="venue" />
+                )}
             </ListingDetailSlot>
         )}
 
@@ -740,7 +744,9 @@ const headerProps = {
         --listing-tabs-height: 48px;
         max-width: var(--container-max, 1350px);
         margin: 0 auto;
-        padding: var(--space-6, 24px) var(--space-4, 16px);
+        /* No inline padding: the layout container already sets the page gutter, so
+           the body starts on the same edge as the header. */
+        padding: var(--space-6, 24px) 0;
         display: flex;
         flex-direction: column;
         gap: var(--space-8, 32px);

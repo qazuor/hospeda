@@ -1,0 +1,8 @@
+/* ProviderContactStatsPanel.module.css - what the figure counts, apart from the figure (P-119). */
+
+.note {
+    margin: var(--space-3) 0 0;
+    max-inline-size: 65ch;
+    font-size: var(--text-body-sm);
+    color: var(--core-muted-foreground);
+}

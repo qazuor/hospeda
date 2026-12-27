@@ -7,7 +7,12 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    __resetEditorAutoSave,
+    getEditorAutoSave
+} from '@/components/account/editor-shell/editor-auto-save-signal';
 import { VenueReservationSettingsForm } from '@/components/account/reservations/VenueReservationSettingsForm.client';
+import { __resetLeaveWarningRegistry } from '@/lib/forms/leave-warning-registry';
 
 const api = vi.hoisted(() => ({
     getReservationSettings: vi.fn(),
@@ -41,7 +46,11 @@ beforeEach(() => {
     });
     api.putReservationSettings.mockResolvedValue({ ok: true, data: { settings: null } });
 });
-afterEach(() => cleanup());
+afterEach(() => {
+    cleanup();
+    __resetEditorAutoSave();
+    __resetLeaveWarningRegistry();
+});
 
 describe('VenueReservationSettingsForm', () => {
     it('reads the stored settings exactly once (no refetch loop on re-render)', async () => {
@@ -67,13 +76,13 @@ describe('VenueReservationSettingsForm', () => {
         );
     });
 
-    it('saves the capacity and the switch, and says it saved', async () => {
+    it('saves the capacity and the switch from the editor save bar', async () => {
         renderForm();
         await waitFor(() => expect(screen.getByLabelText(/Aforo por noche/)).toHaveValue(80));
 
         fireEvent.change(screen.getByLabelText(/Aforo por noche/), { target: { value: '120' } });
         fireEvent.click(screen.getByRole('switch', { name: 'Recibir solicitudes de reserva' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() =>
             expect(api.putReservationSettings).toHaveBeenCalledWith({
@@ -82,10 +91,19 @@ describe('VenueReservationSettingsForm', () => {
                 isEnabled: false
             })
         );
-        const saved = await screen.findByText('Guardamos la configuración de reservas.');
-        expect(saved).toBeInTheDocument();
-        // The notice is a success, never the error style (HOS-3194).
-        expect(saved.closest('[data-tone]')).toHaveAttribute('data-tone', 'success');
+        await waitFor(() => expect(getEditorAutoSave().status).not.toBe('dirty'));
+    });
+
+    it('marks the editor as unsaved while the form differs from what is stored (P-055)', async () => {
+        renderForm();
+        await waitFor(() => expect(screen.getByLabelText(/Aforo por noche/)).toHaveValue(80));
+        expect(getEditorAutoSave().status).toBe('clean');
+
+        fireEvent.change(screen.getByLabelText(/Aforo por noche/), { target: { value: '120' } });
+        expect(getEditorAutoSave().status).toBe('dirty');
+
+        fireEvent.change(screen.getByLabelText(/Aforo por noche/), { target: { value: '80' } });
+        expect(getEditorAutoSave().status).toBe('clean');
     });
 
     it.each([
@@ -98,7 +116,7 @@ describe('VenueReservationSettingsForm', () => {
         await waitFor(() => expect(screen.getByLabelText(/Aforo por noche/)).toHaveValue(80));
 
         fireEvent.change(screen.getByLabelText(/Aforo por noche/), { target: { value } });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         expect(await screen.findByText(/número entero entre 1 y 5000/)).toBeInTheDocument();
         expect(api.putReservationSettings).not.toHaveBeenCalled();
@@ -133,7 +151,8 @@ describe('VenueReservationSettingsForm', () => {
         renderForm();
         await waitFor(() => expect(screen.getByLabelText(/Aforo por noche/)).toHaveValue(80));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.change(screen.getByLabelText(/Aforo por noche/), { target: { value: '90' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         expect(await screen.findByTestId('reservations-settings-locked')).toBeInTheDocument();
     });

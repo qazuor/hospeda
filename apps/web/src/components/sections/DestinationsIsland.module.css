@@ -341,21 +341,7 @@
 }
 
 .cardStars {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-}
-
-.cardStar {
-    display: inline-flex;
-    align-items: center;
-    color: var(--rating-star);
-    line-height: 1;
-}
-
-.cardStarEmpty {
-    color: var(--primary-foreground);
-    opacity: 0.5;
+    --rating-star-empty: var(--primary-foreground-a75);
 }
 
 .cardRatingValue {

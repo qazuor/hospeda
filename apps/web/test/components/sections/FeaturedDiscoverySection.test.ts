@@ -167,7 +167,7 @@ it('mounts each section only with a selection and uses a distinct heading for or
         /\{experienceDiscovery && <FeaturedDiscoverySection[^>]+vertical="experience"[^>]+selection=\{experienceDiscovery\}/
     );
     expect(section).toContain(
-        `mode === 'featured' ? t(\`\${copy}.title\`) : t(\`home.discoveryFallback.\${mode}\`)`
+        `mode === 'featured' ? t(\`\${copy}.title\`) : t(\`home.discoveryFallback.\${vertical}.\${mode}\`)`
     );
     expect(section).toMatch(/<SectionHeader[^>]+title=\{title\}/);
 });

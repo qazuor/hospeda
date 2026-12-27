@@ -29,6 +29,7 @@
  * actions. Below 768px the actions are not rendered visible at all (the mobile
  * dock carries them); the compact band keeps both lines without them.
  */
+import { formatRating } from '@/lib/rating-format';
 import { FavoriteIcon, StarIcon } from '@repo/icons';
 import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
 import RatingStars from '@/components/shared/ui/RatingStars.astro';
@@ -63,9 +64,7 @@ const openNow = badges.find((badge) => badge.kind === 'openNow');
 const showsMeta = showsRating || bookmarkCount !== undefined;
 // Compact rating (star, 4,8, 12): the average in the page locale, then the count.
 const compactAverage = rating
-    ? new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
-          rating.average
-      )
+    ? formatRating({ value: rating.average, locale })
     : '';
 ---
 
@@ -108,7 +107,7 @@ const compactAverage = rating
                     <div class="listing-header__meta wh-compact-hide">
                         {showsRating && rating && (
                             <span class="listing-header__rating">
-                                <RatingStars rating={rating.average} size="sm" showValue />
+                                <RatingStars rating={rating.average} locale={locale} size="sm" showValue />
                                 <span class="listing-header__reviews-count">
                                     ({tPlural('review.list.totalReviews', rating.count, { count: rating.count })})
                                 </span>
@@ -146,6 +145,7 @@ const compactAverage = rating
                     compare={compare}
                 />
                 </PreviewInert>
+                <slot name="actions" />
             </div>
         </div>
     </div>

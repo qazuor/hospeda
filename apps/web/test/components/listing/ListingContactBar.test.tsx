@@ -344,3 +344,20 @@ describe('ListingContactBar', () => {
         expect(container).toBeEmptyDOMElement();
     });
 });
+
+describe('P-028: experience without a price', () => {
+    it('says «Precio a consultar» in the bar', () => {
+        const { container } = render(
+            <ListingContactBar
+                {...props}
+                vertical="experience"
+                price={{ amount: null, currency: null, unitLabelKey: null, onRequest: true }}
+            />
+        );
+
+        expect(
+            container.ownerDocument.querySelector('[data-price-state="on-request"]')
+        ).not.toBeNull();
+        expect(screen.getByText('Precio a consultar')).toBeInTheDocument();
+    });
+});

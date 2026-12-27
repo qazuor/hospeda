@@ -6,6 +6,7 @@
  * Displays aggregated counts (accommodations, events, attractions, reviews)
  * and the average rating. Zero accommodation counts are omitted.
  */
+import { formatRating } from '@/lib/rating-format';
 import { BedroomsIcon, CalendarIcon, LocationIcon, StarIcon, ChatIcon } from '@repo/icons';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -53,7 +54,7 @@ rows.push({
 });
 if (stats.averageRating > 0) {
 	rows.push({
-		value: stats.averageRating.toFixed(1),
+		value: formatRating({ value: stats.averageRating, locale }),
 		label: t('destinations.detail.stats.rating', 'puntuación'),
 		icon: 'star'
 	});

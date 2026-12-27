@@ -91,7 +91,7 @@ describe('destinos/[...path].astro — real counts (T-045)', () => {
         it('wires the FAQ accordion + FAQPage JSON-LD behind a faqs guard (SPEC-158)', () => {
             expect(src).toContain('toDestinationFaqs');
             expect(src).toContain('FAQPageJsonLd');
-            expect(src).toContain('faqs.length > 0');
+            expect(src).toContain('remainingFaqs.length > 0');
         });
 
         it('fetches aggregated stats via destinationsApi.getStats', () => {

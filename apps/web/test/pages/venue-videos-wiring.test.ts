@@ -5,7 +5,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveGallerySlot } from '../../src/lib/listing/gallery-slot';
 
 const read = (path: string) => readFileSync(resolve(__dirname, '../../src', path), 'utf8');
 
@@ -13,10 +12,13 @@ describe('venue ficha (HOS-2258)', () => {
     const page = read('pages/[lang]/comer-y-salir/[slug].astro');
     const sections = read('lib/venue/venue-detail-sections.ts');
 
-    it('renders the videos block right after the gallery, with the venue scope', () => {
+    it('renders the videos block below the description, with the venue scope', () => {
         expect(page).toContain('scope="venue"');
-        expect(page.indexOf('venue-detail__gallery')).toBeLessThan(
+        expect(page.indexOf('<Component {...props} />)}')).toBeLessThan(
             page.indexOf('venue-detail__videos')
+        );
+        expect(page.indexOf('venue-detail__videos')).toBeLessThan(
+            page.indexOf('<ListingDetailSlot name="offers"')
         );
     });
 
@@ -28,28 +30,13 @@ describe('venue ficha (HOS-2258)', () => {
 describe('experience ficha (HOS-3039)', () => {
     const page = read('pages/[lang]/experiencias/[slug].astro');
 
-    it('puts videos in the gallery slot before the tabs, even without photos', () => {
-        // HOS-3066: the slot condition moved into resolveGallerySlot (it also counts the own
-        // MP4). The page must feed it the photo and linked-video counts and gate the slot on
-        // its `show`, and with zero photos a linked video alone must still open the slot.
-        expect(page).toMatch(
-            /resolveGallerySlot\(\{[^}]*imageCount: galleryImages\.length[^}]*linkedVideoCount: videos\.length[^}]*\}\)/
-        );
-        expect(page).toMatch(
-            /\{gallerySlot\.show && \(\s*<ListingDetailSlot name="galleryHeader">/
-        );
-        expect(
-            resolveGallerySlot({ rawHostedVideo: undefined, imageCount: 0, linkedVideoCount: 1 })
-                .show
-        ).toBe(true);
+    it('puts videos below the description, even without a description or photos', () => {
         const slot =
             page.match(
-                /<ListingDetailSlot name="galleryHeader">([\s\S]*?)<\/ListingDetailSlot>/
+                /<ListingDetailSlot name="description"[^>]*>([\s\S]*?)<\/ListingDetailSlot>/
             )?.[1] ?? '';
-        expect(slot).toMatch(/<ImageGallery[\s\S]*<ListingVideoSection videos=\{videos\}/);
-        expect(page.indexOf('</ListingDetailSlot>')).toBeLessThan(
-            page.indexOf('<ListingSectionTabs')
-        );
+        expect(slot).toMatch(/<ExperienceDepartures[\s\S]*<ListingVideoSection videos=\{videos\}/);
+        expect(page).toContain('{(hasDescriptionSection || hostedVideo || videos.length > 0) && (');
     });
 
     it('omits the video section when the projected, normalized videos are empty', () => {

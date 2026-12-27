@@ -53,7 +53,7 @@ describe('venue menu fields', () => {
         expect(document.body.textContent).not.toContain('Plan Traducciones');
     });
 
-    it('frames each dish in a div card, never an extra list item or Section', () => {
+    it('renders a dish as a plain div: no repeated name, list item or Section (P-052)', () => {
         const { t } = createTranslations('es');
         const { container } = render(
             <VenueMenuDishFields
@@ -81,7 +81,7 @@ describe('venue menu fields', () => {
             />
         );
         expect(container.firstElementChild?.tagName).toBe('DIV');
-        expect(container.querySelector('h3')).toHaveTextContent('Soup');
+        expect(container.querySelector('h3')).toBeNull();
         expect(container.querySelector('li, [data-kit-section]')).toBeNull();
     });
 });

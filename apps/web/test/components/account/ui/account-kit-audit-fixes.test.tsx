@@ -17,7 +17,7 @@ const rule = (text: string, selector: string) =>
 
 describe('account kit audit fixes', () => {
     it.each([
-        ['es', 'Todo guardado', 'Cambios sin guardar', 'Escribe una nota personal...'],
+        ['es', 'Todo guardado', 'Cambios sin guardar', 'Escribí una nota personal...'],
         ['en', 'All changes saved', 'Unsaved changes', 'Write a personal note...'],
         ['pt', 'Tudo salvo', 'Alterações não salvas', 'Escreva uma nota pessoal...']
     ] as const)('renders clean/dirty and the empty note placeholder in %s', (locale, clean, dirty, placeholder) => {

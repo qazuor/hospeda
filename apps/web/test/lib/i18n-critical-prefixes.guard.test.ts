@@ -76,8 +76,11 @@ const CRITICAL_PREFIX_DEPTH = 3;
  *
  * Raised to 25_000 by HOS-3226: the header switcher and the theme sync say when the account
  * did not save the choice. Measured at 24_994 B raw / 6_614 B gzip with both.
+ *
+ * Raised to 25_350 by P-106: the user menu names each paid business plan with its vertical and
+ * says Turista VIP is included. Measured at 25_299 B raw / 6_678 B gzip with it.
  */
-const CRITICAL_ES_RAW_BUDGET = 25_000;
+const CRITICAL_ES_RAW_BUDGET = 25_350;
 
 /** Key paths built outside any scanned literal, and the prefix each needs. */
 const EXTERNAL_KEY_PATHS: ReadonlyArray<readonly [string, string]> = [

@@ -35,10 +35,12 @@
  */
 
 import { type JSX, useEffect, useState } from 'react';
+import { LockedState } from '@/components/account/ui/LockedState';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
 import { useListingPlanGate } from '@/hooks/useListingPlanGate';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
+import { formatDayMonth } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations, type TranslationFn } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
@@ -145,7 +147,9 @@ function DailySeries({
                     key={item.date}
                     className={styles.seriesRow}
                 >
-                    <span className={styles.seriesDate}>{item.date.slice(5)}</span>
+                    <span className={styles.seriesDate}>
+                        {formatDayMonth({ isoDay: item.date })}
+                    </span>
                     <span className={styles.seriesTrack}>
                         <span
                             className={styles.seriesBar}
@@ -388,36 +392,36 @@ export function VenueMenuQrWidget({
                             )}
 
                             {state.status === 'locked' && (
-                                <p
-                                    className={styles.locked}
-                                    data-testid="venue-menu-qr-locked"
-                                >
+                                <div data-testid="venue-menu-qr-locked">
                                     {isPreTrial ? (
-                                        t(
-                                            'listing.owner.list.menuQr.lockedPreTrial',
-                                            'El QR de la carta y sus estadísticas de escaneo se habilitan cuando publiques tu ficha.'
-                                        )
-                                    ) : (
-                                        <>
+                                        <p className={styles.locked}>
                                             {t(
-                                                'listing.owner.list.menuQr.locked',
-                                                'El QR de la carta y sus estadísticas de escaneo están disponibles en el plan Premium de Comer y salir.'
-                                            )}{' '}
-                                            <a
-                                                className={styles.plansLink}
-                                                href={buildUrl({
+                                                'listing.owner.list.menuQr.lockedPreTrial',
+                                                'El QR de la carta y sus estadísticas de escaneo se habilitan cuando publiques tu ficha.'
+                                            )}
+                                        </p>
+                                    ) : (
+                                        <LockedState
+                                            locale={locale}
+                                            reason={{
+                                                kind: 'plan',
+                                                feature: t(
+                                                    'listing.owner.list.menuQr.title',
+                                                    'QR de la carta'
+                                                ),
+                                                description: t(
+                                                    'listing.owner.list.menuQr.locked',
+                                                    'Tu plan actual no incluye el QR de la carta ni sus estadísticas de escaneo.'
+                                                ),
+                                                plans: [],
+                                                plansHref: buildUrl({
                                                     locale,
                                                     path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
-                                                })}
-                                            >
-                                                {t(
-                                                    'listing.owner.list.menuQr.seePlans',
-                                                    'Ver planes'
-                                                )}
-                                            </a>
-                                        </>
+                                                })
+                                            }}
+                                        />
                                     )}
-                                </p>
+                                </div>
                             )}
 
                             {state.status === 'error' && (

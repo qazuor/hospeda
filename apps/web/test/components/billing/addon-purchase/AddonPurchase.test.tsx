@@ -295,7 +295,7 @@ describe('AC:B10:11 / TEST:B10:13 purchase screen', () => {
                 }
             })
         );
-        expect(await screen.findByText('Activo')).toBeTruthy();
+        expect(await screen.findByTestId('addon-purchase-active')).toBeTruthy();
     });
     it('mints the order once when the summary opens', async () => {
         purchase.mockResolvedValue({
@@ -475,7 +475,7 @@ describe('AC:B10:11 / TEST:B10:13 purchase screen', () => {
         );
         await waitFor(() => expect(offers).toHaveBeenCalled());
         await new Promise((resolve) => setTimeout(resolve, 6400));
-        expect(await screen.findByText('Activo')).toBeTruthy();
+        expect(await screen.findByTestId('addon-purchase-active')).toBeTruthy();
         expect(readPurchase).toHaveBeenCalledTimes(1);
     }, 8000);
 
@@ -501,7 +501,7 @@ describe('AC:B10:11 / TEST:B10:13 purchase screen', () => {
                 data: { ...pending, status: 'ACTIVE', processing: false }
             });
             back();
-            expect(await screen.findByText('Estamos confirmando tu pago.')).toBeTruthy();
+            expect(await screen.findByText('Estamos confirmando tu compra')).toBeTruthy();
             expect(readPurchase).toHaveBeenCalledWith({ orderRequestId: orderId });
             expect(
                 await screen.findByTestId('addon-purchase-active', {}, { timeout: 5000 })

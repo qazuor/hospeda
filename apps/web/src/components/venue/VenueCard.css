@@ -235,17 +235,6 @@
     gap: 4px;
 }
 
-.venue-card__star--filled {
-    color: var(--rating-star);
-    display: inline-flex;
-}
-
-.venue-card__star--empty {
-    color: var(--core-muted-foreground);
-    opacity: 0.4;
-    display: inline-flex;
-}
-
 .venue-card__rating-value {
     font-family: var(--font-sans);
     font-weight: 700;
@@ -333,4 +322,9 @@
         right: auto;
         top: auto;
     }
+}
+
+/* Compare mode puts its «Comparar» label in this corner: hide the ribbon. */
+.venue-card__link:has(:global([role="checkbox"])) .venue-card__status-corner {
+    display: none;
 }

@@ -78,6 +78,7 @@
 import MarketingLayout from '@/layouts/MarketingLayout.astro';
 import { TouristPlanAction } from '@/components/billing/TouristPlanAction.client';
 import MarketingHero from '@/components/marketing/MarketingHero.astro';
+import GradientButton from '@/components/shared/ui/GradientButton.astro';
 import { createTranslations } from '@/lib/i18n';
 import { getIntlLocale } from '@/lib/pricing-plans';
 import { buildUrl } from '@/lib/urls';
@@ -94,7 +95,7 @@ import {
 import { resolvePublishingTrialDays } from '@/lib/billing/publishing-trial-days';
 import { CACHE_TAG_PRICING } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
-import { ArrowRightIcon, BuildingIcon, CheckIcon, CompassIcon, StarIcon } from '@repo/icons';
+import { BuildingIcon, CheckIcon, CompassIcon, StarIcon } from '@repo/icons';
 
 export const prerender = false;
 
@@ -277,10 +278,9 @@ const headingMain = headingWords.join(' ');
 
 								{card.id === 'tourist' ? <div class="audiences__card-cta">
 									<TouristPlanAction client:load locale={locale} plans={touristPlans} href={card.href} label={card.cta} fullWidth />
-								</div> : <a class="audiences__card-cta" href={card.href}>
-									{card.cta}
-									<ArrowRightIcon size="sm" weight="bold" />
-								</a>}
+								</div> : <div class="audiences__card-cta">
+									<GradientButton href={card.href} label={card.cta} variant="accent" shape="rounded" flat icon="true" />
+								</div>}
 							</div>
 						</li>
 					);
@@ -591,30 +591,16 @@ const headingMain = headingWords.join(' ');
 	   trial), so pinning the block to the bottom cannot depend on any one of
 	   them being present. Whichever comes first absorbs the slack; the later
 	   ones' `auto` then resolves to zero. */
+	/* P-146: the four cards end in the same full-width button. */
 	.audiences__card-cta {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
 		margin-block-start: auto;
+	}
+
+	.audiences__card-cta :global(.btn-gradient) {
+		width: 100%;
 		justify-content: center;
-		font-family: var(--font-sans);
-		font-size: var(--text-body-sm, 0.9375rem);
-		font-weight: 600;
-		/* `-link` rather than `brand-primary`: this is normal-size text, and the
-		   vibrant brand blue only reaches ~3.5:1 on a light card (SPEC-308). The
-		   CTA deliberately does NOT take `--audience-ink`: two of the five inks
-		   are decorative tints that would not clear AA as body text. */
-		color: var(--brand-primary-link);
-	}
-
-	a.audiences__card-cta {
-		padding: var(--space-3);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-button);
-	}
-
-	div.audiences__card-cta {
-		display: block;
+		white-space: normal;
+		text-align: center;
 	}
 
 	/* ─── Shared row tracks ──────────────────────────────────────────

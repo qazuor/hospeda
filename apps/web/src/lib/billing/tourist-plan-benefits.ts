@@ -40,6 +40,8 @@ export interface TouristPlanBenefit {
     readonly labelKey: string;
     /** What the plan grants for this row. */
     readonly value: TouristBenefitValue;
+    /** The limit of an unlimited quota, so the word agrees with its noun. */
+    readonly unlimitedKey?: string;
 }
 
 /** One traveller plan with the benefits the catalog grants it. */
@@ -81,7 +83,11 @@ export function buildTouristPlanBenefits({
             // A zero quota is shown as "0" in the comparison table, but in an "includes" list it
             // would claim something the plan does not grant.
             if (value === 'no' || value === 0) return [];
-            return [{ id: row.id, labelKey: row.labelKey, value }];
+            const unlimitedKey =
+                value === 'unlimited' && row.cell.kind === 'limit' ? row.cell.key : undefined;
+            return [
+                { id: row.id, labelKey: row.labelKey, value, ...(unlimitedKey && { unlimitedKey }) }
+            ];
         })
     }));
 }

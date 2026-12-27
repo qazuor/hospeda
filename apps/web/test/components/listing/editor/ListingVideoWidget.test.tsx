@@ -18,6 +18,11 @@ vi.mock('@/lib/i18n', async (importOriginal) => ({
     })
 }));
 
+// The own-MP4 block has its own suite; here only where it is drawn matters.
+vi.mock('@/components/host/editor/HostedVideoSection.client', () => ({
+    HostedVideoSection: () => <div data-testid="hosted-video-slot" />
+}));
+
 const mount = (vertical: 'venue' | 'experience' = 'venue') =>
     render(
         <ListingVideoWidget
@@ -68,6 +73,14 @@ describe('ListingVideoWidget (HOS-2258)', () => {
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'Tu plan no incluye videos. No se guardó nada.'
+        );
+    });
+
+    it('draws the own-MP4 block inside the videos card', () => {
+        mount();
+
+        expect(screen.getByTestId('hosted-video-slot').closest('section')).toContainElement(
+            screen.getByRole('button', { name: 'Agregar video' })
         );
     });
 

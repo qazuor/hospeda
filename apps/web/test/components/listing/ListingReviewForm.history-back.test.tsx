@@ -156,7 +156,7 @@ describe('ListingReviewForm — back button closes the dialog (HOS-334)', () => 
         expect(window.location.hash).toBe('#hospeda-dialog-1');
 
         const contentField = within(dialog).getByPlaceholderText(
-            /comparte tu experiencia en detalle/i
+            /contá tu experiencia en detalle/i
         );
         fireEvent.change(contentField, { target: { value: 'una cena espectacular' } });
         expect(contentField).toHaveValue('una cena espectacular');

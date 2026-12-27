@@ -22,11 +22,14 @@
 
 import type { ListingEngagement } from '@repo/schemas';
 import { type JSX, useEffect, useState } from 'react';
+import { Disclosure } from '@/components/account/ui/Disclosure';
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
 import { AdvancedStatsUpsell } from '@/components/listing/engagement/AdvancedStatsUpsell.client';
+import { ListingPicker } from '@/components/listing/ListingPicker.client';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
+import { formatDayMonth } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import styles from './ListingEngagementPanel.module.css';
@@ -121,50 +124,65 @@ function formatCount({
     return value === null ? unmeasuredLabel : value.toLocaleString(locale);
 }
 
-/** Renders a gap-filled daily series; a `null` day is "sin medir", not zero. */
+/**
+ * Renders the measured days of a series. Days before counting began are not
+ * rows: they are said once, in a single line, and never drawn as zero.
+ */
 function DailySeries({
     items,
     testId,
-    unmeasuredLabel
+    locale
 }: {
     readonly items: readonly { readonly date: string; readonly total: number | null }[];
     readonly testId: string;
-    readonly unmeasuredLabel: string;
-}): JSX.Element {
-    const max = Math.max(1, ...items.map((item) => item.total ?? 0));
+    readonly locale: SupportedLocale;
+}): JSX.Element | null {
+    const { t, tPlural } = createTranslations(locale);
+    const measured = items.flatMap((item) =>
+        item.total === null ? [] : [{ date: item.date, total: item.total }]
+    );
+    // With nothing measured the "Todavía no medimos esto" line already says it all.
+    if (measured.length === 0) return null;
+    const unmeasured = items.length - measured.length;
+    const max = Math.max(1, ...measured.map((item) => item.total));
     return (
-        <ul
-            className={styles.series}
-            data-testid={testId}
-        >
-            {items.map((item) => (
-                <li
-                    key={item.date}
-                    className={styles.seriesRow}
+        <>
+            {unmeasured > 0 && (
+                <p
+                    className={styles.note}
+                    data-testid={`${testId}-unmeasured`}
                 >
-                    <time
-                        className={styles.seriesDate}
-                        dateTime={item.date}
-                    >
-                        {item.date.slice(5)}
-                    </time>
-                    <span className={styles.seriesTrack}>
-                        <span
-                            className={styles.seriesBar}
-                            style={{
-                                width: `${item.total === null ? 0 : Math.round((item.total / max) * 100)}%`
-                            }}
-                        />
-                    </span>
-                    <span
-                        className={item.total === null ? styles.unmeasured : styles.seriesValue}
-                        data-unmeasured={item.total === null ? 'true' : undefined}
-                    >
-                        {item.total === null ? unmeasuredLabel : item.total}
-                    </span>
-                </li>
-            ))}
-        </ul>
+                    {tPlural('listing.owner.engagement.unmeasuredDays', unmeasured)}
+                </p>
+            )}
+            <Disclosure summary={t('listing.owner.engagement.dailyDetail', 'Ver detalle por día')}>
+                <ul
+                    className={styles.series}
+                    data-testid={testId}
+                >
+                    {measured.map((item) => (
+                        <li
+                            key={item.date}
+                            className={styles.seriesRow}
+                        >
+                            <time
+                                className={styles.seriesDate}
+                                dateTime={item.date}
+                            >
+                                {formatDayMonth({ isoDay: item.date })}
+                            </time>
+                            <span className={styles.seriesTrack}>
+                                <span
+                                    className={styles.seriesBar}
+                                    style={{ width: `${Math.round((item.total / max) * 100)}%` }}
+                                />
+                            </span>
+                            <span className={styles.seriesValue}>{item.total}</span>
+                        </li>
+                    ))}
+                </ul>
+            </Disclosure>
+        </>
     );
 }
 
@@ -244,24 +262,13 @@ export function ListingEngagementPanel({
             >
                 <header className={styles.header}>
                     <div>
-                        {listings.length > 1 && (
-                            <label className={styles.selectorLabel}>
-                                {t('listing.owner.engagement.listing', 'Publicación')}
-                                <select
-                                    value={selectedId}
-                                    onChange={(event) => setSelectedId(event.currentTarget.value)}
-                                >
-                                    {listings.map((listing) => (
-                                        <option
-                                            key={listing.id}
-                                            value={listing.id}
-                                        >
-                                            {listing.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                        )}
+                        <ListingPicker
+                            locale={locale}
+                            label={t('listing.owner.engagement.listing', 'Publicación')}
+                            listings={listings}
+                            value={selectedId}
+                            onChange={setSelectedId}
+                        />
                     </div>
                     <fieldset
                         className={styles.toggle}
@@ -307,17 +314,19 @@ export function ListingEngagementPanel({
                         className={styles.locked}
                         data-testid="listing-engagement-locked"
                     >
-                        <p>
-                            {t(
-                                'listing.owner.engagement.locked',
-                                'Con las estadísticas avanzadas ves cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu publicación. Las podés sumar con un complemento o con un plan que las incluye. Los números se van juntando igual: cuando las activás ves también lo anterior.'
-                            )}
-                        </p>
                         <AdvancedStatsUpsell
                             locale={locale}
                             vertical={vertical}
                             pricingPath={pricingPath}
                             unlockingPlanName={unlockingPlanName}
+                            feature={t(
+                                'listing.owner.engagement.upsellFeature',
+                                'Estadísticas avanzadas'
+                            )}
+                            description={t(
+                                'listing.owner.engagement.locked',
+                                'Con las estadísticas avanzadas ves cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu publicación. Las podés sumar con un complemento o con un plan que las incluye. Los números se van juntando igual: cuando las activás ves también lo anterior.'
+                            )}
                         />
                     </div>
                 )}
@@ -387,7 +396,7 @@ export function ListingEngagementPanel({
                                 <DailySeries
                                     items={state.engagement.clicks.daily}
                                     testId="listing-engagement-daily-clicks"
-                                    unmeasuredLabel={unmeasuredLabel}
+                                    locale={locale}
                                 />
                             </>
                         )}

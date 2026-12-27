@@ -58,8 +58,12 @@
 
 /* --- Matrix table --- */
 .tableWrap {
+    /* Attribute column / minimum listing column of the fixed-layout matrix. */
+    --compare-attr-width: 11rem;
+    --compare-col-min: 12rem;
     width: 100%;
     overflow-x: auto;
+    container-type: inline-size;
 }
 
 /* --- Mobile horizontal scroll + snap (HOS-85 T-009) ---
@@ -73,10 +77,12 @@
     scroll-behavior: smooth;
 }
 
+/* Fixed layout: every listing column gets the same width, whatever it holds. */
 .table {
     border-collapse: collapse;
+    table-layout: fixed;
     width: 100%;
-    min-width: 36rem;
+    min-width: calc(var(--compare-attr-width) + var(--compare-cols, 2) * var(--compare-col-min));
 }
 
 .table th,
@@ -85,6 +91,12 @@
     padding: 0.75rem 1rem;
     vertical-align: top;
     text-align: left;
+    overflow-wrap: break-word;
+}
+
+/* In a fixed layout the first row decides the column widths. */
+.cornerCell {
+    width: var(--compare-attr-width);
 }
 
 /* Sticky first column (shared by the corner cell + every row label).
@@ -106,12 +118,11 @@
     font-weight: 600;
     font-size: var(--text-body-sm, 0.875rem);
     color: var(--core-foreground);
-    white-space: nowrap;
+    hyphens: auto;
 }
 
 /* Accommodation column headers. */
 .headCell {
-    min-width: 12rem;
     background-color: var(--core-card);
     text-align: center;
 }
@@ -165,8 +176,12 @@
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    color: var(--rating-star);
+    color: var(--core-foreground);
     font-weight: 600;
+}
+
+.rating svg {
+    color: var(--rating-star);
 }
 
 /* --- Mobile scroll hint (HOS-85 T-009) ---
@@ -256,7 +271,7 @@
     padding: 0.125rem 0.5rem;
     border: 1px solid var(--rating-star);
     border-radius: var(--radius-pill);
-    color: var(--rating-star);
+    color: var(--core-foreground);
     font-family: var(--font-sans);
     font-weight: 600;
     font-size: 0.6875rem;
@@ -289,7 +304,34 @@
         display: block;
     }
 
+    /* Narrow attribute column, so exactly two listings are visible. */
+    .tableWrap {
+        --compare-attr-width: 6.5rem;
+        --compare-col-min: calc((100cqi - 6.5rem) / 2);
+    }
+
+    .table th,
+    .table td {
+        padding: 0.5rem 0.375rem;
+    }
+
+    .cornerCell,
+    .rowLabel,
+    .dataCell,
+    .hoursList,
+    .tagList {
+        font-size: 0.75rem;
+    }
+
+    .hoursRow {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    /* Snap points start after the sticky column; without this the first
+     * listing snaps underneath it and the table opens already scrolled. */
     .scrollSnapContainer {
+        scroll-padding-inline-start: var(--compare-attr-width);
         scroll-snap-type: x proximity;
         -webkit-overflow-scrolling: touch;
     }

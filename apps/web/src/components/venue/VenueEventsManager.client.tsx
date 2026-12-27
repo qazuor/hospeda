@@ -4,7 +4,12 @@
  * The technical entry ceiling, the active-event plan cap and weekly recurrence
  * are separate rules; all three are evaluated against the live local draft.
  */
-import { isUnlimitedLimit, UNLIMITED_LIMIT_VALUE, VENUE_EVENTS_MAX_ENTRIES } from '@repo/schemas';
+import {
+    isUnlimitedLimit,
+    UNLIMITED_LIMIT_VALUE,
+    VENUE_EVENTS_MAX_ENTRIES,
+    VenueEventsReplacePayloadSchema
+} from '@repo/schemas';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
@@ -21,6 +26,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 import { buildUrl } from '@/lib/urls';
+import { findInvalidRows } from '@/lib/venue/invalid-rows';
 import type { VenueEventLimitPlanOption } from '@/lib/venue/section-upsell-plan';
 import { boostedRemovalConfirm, entryHasLiveBoost } from '@/lib/venue/venue-event-boost';
 import {
@@ -30,8 +36,10 @@ import {
     draftFromRow,
     EMPTY_DRAFT,
     type EventDraft,
+    isCompleteEventDraft,
     isTicketUrlValid,
     movedBy,
+    summarizeEvent,
     type VenueEventRow
 } from '@/lib/venue/venue-event-draft';
 import {
@@ -122,6 +130,10 @@ export function VenueEventsManager({
     const [maxActiveEvents, setMaxActiveEvents] = useState<number>(UNLIMITED_LIMIT_VALUE);
     const [recurrenceAllowed, setRecurrenceAllowed] = useState(true);
     const [suspendBusy, setSuspendBusy] = useState(false);
+    /** The one event open in the collapsed list, as a position among the live ones. */
+    const [openPosition, setOpenPosition] = useState<number | null>(null);
+    /** Live rows the last save refused; see the Repeater's `invalidRows`. */
+    const [invalidRows, setInvalidRows] = useState<ReadonlySet<number>>(new Set());
     const { gate: readGate } = useListingPlanGate({
         vertical: 'venue',
         entitlementKey: VENUE_EVENTS_ENTITLEMENT
@@ -198,6 +210,8 @@ export function VenueEventsManager({
                 ...rest
             } = source;
             setEntries([...entries, { ...rest, date: '', isActive: true }]);
+            // The copy opens, so its date can take the focus.
+            setOpenPosition(entries.filter((entry) => !entry.isPast).length);
             setFocusIndex(entries.length);
         },
         [canAddEntry, entries]
@@ -263,7 +277,7 @@ export function VenueEventsManager({
                                 ? recurrenceActivationNotice
                                 : t(
                                       'venue.owner.editor.venueEventsManager.activationLimitBlocked',
-                                      'No podés activar otro evento: quedan 0.'
+                                      'No podés activar otro evento: ya no te quedan lugares.'
                                   )
                         );
                         return prev;
@@ -418,10 +432,15 @@ export function VenueEventsManager({
     const discard = useCallback(() => {
         setEntries([...savedEntries]);
         setMessage(null);
+        setInvalidRows(new Set());
     }, [savedEntries]);
 
     const saveEvents = useCallback(async (): Promise<SaveOutcome> => {
-        if (entries.some((entry) => !entry.isPast && !isTicketUrlValid(entry.ticketUrl))) {
+        const badLink = entries
+            .filter((entry) => !entry.isPast)
+            .findIndex((entry) => !isTicketUrlValid(entry.ticketUrl));
+        if (badLink >= 0) {
+            setOpenPosition(badLink);
             setMessage(
                 t(
                     'venue.owner.editor.venueEventsManager.ticketUrlInvalid',
@@ -433,16 +452,25 @@ export function VenueEventsManager({
         setState('saving');
         setMessage(null);
         setSaveLimitDetails(null);
-        const result = await apiClient.put<EventsEnvelope>({
-            path: basePath,
-            body: buildAgendaPayload(entries)
-        });
+        setInvalidRows(new Set());
+        const body = buildAgendaPayload(entries);
+        const result = await apiClient.put<EventsEnvelope>({ path: basePath, body });
         setState('idle');
         if (result.ok) {
             setSavedEntries(entries);
             setMessage(t('venue.owner.editor.venueEventsManager.saved', 'Agenda guardada.'));
             return { ok: true };
         }
+        const refused = findInvalidRows({
+            schema: VenueEventsReplacePayloadSchema,
+            payload: body,
+            path: ['events'],
+            drafts: entries,
+            isSent: isCompleteEventDraft
+        });
+        // The list shows the live entries only: turn entry indexes into positions.
+        const live = entries.flatMap((entry, index) => (entry.isPast ? [] : [index]));
+        setInvalidRows(new Set(live.flatMap((index, at) => (refused.has(index) ? [at] : []))));
         if (result.error.code === 'LIMIT_REACHED') {
             setSaveLimitDetails(
                 result.error.details ?? {
@@ -563,6 +591,7 @@ export function VenueEventsManager({
                             </p>
                         ) : (
                             <VenueEventsReadOnlyList
+                                locale={locale}
                                 entries={entries}
                                 t={t}
                                 weekdayLabels={weekdayLabels}
@@ -586,10 +615,9 @@ export function VenueEventsManager({
                         </p>
                         {unlimited ? null : (
                             <p className={styles.intro}>
-                                {t(
+                                {tPlural(
                                     'venue.owner.editor.venueEventsManager.remaining',
-                                    'quedan {{count}}',
-                                    { count: remaining }
+                                    remaining
                                 )}
                             </p>
                         )}
@@ -622,6 +650,17 @@ export function VenueEventsManager({
                             getKey={(entryIndex) => `event-${entryIndex}`}
                             getItemLabel={(entryIndex) => entries[entryIndex]?.title || newEntry}
                             disabled={isLocked || state === 'loading'}
+                            // P-044: one event open at a time; the list stays short.
+                            collapsible
+                            invalidRows={invalidRows}
+                            openIndex={openPosition}
+                            onOpenIndexChange={setOpenPosition}
+                            getItemSummary={(entryIndex) => {
+                                const entry = entries[entryIndex];
+                                return entry
+                                    ? summarizeEvent({ entry, locale, t, weekdayLabels })
+                                    : null;
+                            }}
                             onMove={(position, delta) => {
                                 const entryIndex = liveIndexes[position];
                                 if (entryIndex !== undefined) moveEntry(entryIndex, delta);
@@ -674,7 +713,7 @@ export function VenueEventsManager({
                                                 : block === 'limit'
                                                   ? t(
                                                         'venue.owner.editor.venueEventsManager.activationLimitBlocked',
-                                                        'No podés activar otro evento: quedan 0.'
+                                                        'No podés activar otro evento: ya no te quedan lugares.'
                                                     )
                                                   : null
                                         }
@@ -684,6 +723,7 @@ export function VenueEventsManager({
                         />
                         {limitNotice ? <p className={styles.intro}>{limitNotice}</p> : null}
                         <VenueEventsPastGroup
+                            locale={locale}
                             entries={entries}
                             pastIndexes={pastIndexes}
                             atMax={!canAddEntry}

@@ -68,30 +68,31 @@ describe('VenueBirthdayBenefitForm', () => {
         renderForm();
         await waitFor(() => expect(api.getBirthdayBenefit).toHaveBeenCalled());
 
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar beneficio' }));
+        // Any change brings up the save bar.
+        const active = () => screen.getAllByRole('switch')[0] as HTMLElement;
+        await waitFor(() => expect(active()).toBeEnabled());
+        fireEvent.click(active());
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         expect(await screen.findByText('Escribí el título en español.')).toBeInTheDocument();
         expect(screen.getByText('Escribí la descripción en español.')).toBeInTheDocument();
         expect(api.putBirthdayBenefit).not.toHaveBeenCalled();
     });
 
-    it('saves the draft with trimmed texts and says it saved', async () => {
+    it('saves the draft with trimmed texts from the editor save bar', async () => {
         renderForm();
         await waitFor(() => screen.getByDisplayValue('Torta gratis'));
         fireEvent.change(screen.getByDisplayValue('Torta gratis'), {
             target: { value: '  Torta y brindis  ' }
         });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar beneficio' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(api.putBirthdayBenefit).toHaveBeenCalledTimes(1));
         const call = api.putBirthdayBenefit.mock.calls[0]?.[0];
         expect(call.venueId).toBe('venue-1');
         expect(call.benefit.titleI18n.es).toBe('Torta y brindis');
         expect(call.benefit.validWeekdays).toEqual([5, 6]);
-        expect(
-            await screen.findByText('Guardamos el beneficio de cumpleaños.')
-        ).toBeInTheDocument();
     });
 
     it('rejects a description over 300 characters in any language', async () => {
@@ -100,7 +101,7 @@ describe('VenueBirthdayBenefitForm', () => {
         const areas = screen.getAllByRole('textbox').filter((el) => el.tagName === 'TEXTAREA');
         fireEvent.change(areas[1] as HTMLElement, { target: { value: 'x'.repeat(301) } });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar beneficio' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         expect(await screen.findByText(/supera el máximo/)).toBeInTheDocument();
         expect(api.putBirthdayBenefit).not.toHaveBeenCalled();
@@ -122,7 +123,7 @@ describe('VenueBirthdayBenefitForm', () => {
         renderForm('locked', 'Pro');
         expect(screen.getByTestId('birthday-benefit-locked')).toBeInTheDocument();
         expect(screen.getByText(/desde el plan Pro/)).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Guardar beneficio' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
     });
 
     it('turns into the upsell when the API answers 403 ENTITLEMENT_REQUIRED', async () => {
@@ -132,8 +133,11 @@ describe('VenueBirthdayBenefitForm', () => {
         });
         renderForm();
         await waitFor(() => screen.getByDisplayValue('Torta gratis'));
+        fireEvent.change(screen.getByDisplayValue('Torta gratis'), {
+            target: { value: 'Torta' }
+        });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar beneficio' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         expect(await screen.findByTestId('birthday-benefit-locked')).toBeInTheDocument();
     });

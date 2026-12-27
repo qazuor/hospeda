@@ -81,7 +81,7 @@ describe('comer-y-salir/[slug].astro', () => {
 
     describe('detail blocks', () => {
         it('renders the shared ListingHeader (HOS-2579)', () => {
-            expect(src).toContain('<ListingHeader {...headerProps} />');
+            expect(src).toMatch(/<ListingHeader \{\.\.\.headerProps\}/);
             expect(src).not.toContain('VenueDetailHeader');
         });
 
@@ -203,7 +203,7 @@ describe('HOS-2579 — venue slots and section tabs (AC-2b, AC-6)', () => {
         expect(mount).toContain('panelId={contactPanelId}');
         expect(mount).toContain("'accommodations.detail.listingContact.bar.viewMenu'");
         expect(mount).toContain("'accommodations.detail.listingContact.bar.contact'");
-        expect(mount).toContain("primaryLink={contactMode.kind === 'menu'");
+        expect(mount).toContain('primaryLink={menuHref ?');
         // HOS-2186: the inquiry panel is always mounted, so the tabs always
         // carry a contact action, whatever the venue's contact mode. The one
         // exception is the preview of an unpublished listing (HOS-354).
@@ -219,8 +219,10 @@ describe('HOS-2579 — venue slots and section tabs (AC-2b, AC-6)', () => {
         expect(src).toContain(
             'const hasContactSection = venueContactBlock !== null || Boolean(whatsappContact);'
         );
-        // No events tab: the agenda lives in «Lo que ofrece» (D-3).
-        expect(src).not.toMatch(/venueEvents: (true|has)/);
+        // «Reservar», «Carta» and «Agenda» point inside the page (P-161).
+        expect(src).toContain('booking: showReservations');
+        expect(src).toContain('menu: hasOwnCarta');
+        expect(src).toContain('events: (venue.venueEvents?.length ?? 0) > 0');
     });
 
     it('paints «Lo que ofrece» (menu + agenda) in slot 4 and promotions alone in slot 6', () => {
@@ -244,7 +246,7 @@ describe('HOS-2579 — venue slots and section tabs (AC-2b, AC-6)', () => {
 describe('HOS-2579 — a venue with no description and no offers mounts neither slot', () => {
     it('gates the description and «Lo que ofrece» wrappers on the same predicates as their tabs', () => {
         expect(src).toMatch(
-            /\{hasDescriptionSection && \(\s*<ListingDetailSlot name="description"/
+            /\{\(hasDescriptionSection \|\| hasVideos\) && \(\s*<ListingDetailSlot name="description"/
         );
         expect(src).toMatch(/\{hasOffersSection && \(\s*<ListingDetailSlot name="offers"/);
         // Never on the block lists, which are non-empty even when every block self-hides.

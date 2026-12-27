@@ -62,6 +62,16 @@ export function PauseOffer({ subscriptionId, locale, vertical }: PauseOfferProps
             setState('error');
         }
     }
+    const back = (
+        <Button
+            variant="ghost"
+            size="md"
+            data-testid="pause-back"
+            onClick={() => setState('idle')}
+        >
+            {t('account.subscription.mine.planChange.back')}
+        </Button>
+    );
     const end = preview?.offered ? preview.expectedEndAtByMonths[String(months)] : null;
     return (
         <section
@@ -90,6 +100,7 @@ export function PauseOffer({ subscriptionId, locale, vertical }: PauseOfferProps
                         : t('account.subscription.mine.pause.error')}
                 </p>
             )}
+            {state === 'error' && back}
             {state === 'ready' && preview && !preview.offered && (
                 <p data-testid="pause-refusal">
                     {preview.reason === 'COURTESY_IN_FORCE' && preview.courtesyEndsAt
@@ -101,6 +112,7 @@ export function PauseOffer({ subscriptionId, locale, vertical }: PauseOfferProps
                           )}
                 </p>
             )}
+            {state === 'ready' && preview && !preview.offered && back}
             {state === 'ready' && preview?.offered && (
                 <div className={styles.panel}>
                     {preview.courtesyForfeit && (
@@ -193,9 +205,11 @@ export function PauseOffer({ subscriptionId, locale, vertical }: PauseOfferProps
                                 >
                                     {t('account.subscription.mine.pause.confirm')}
                                 </Button>
+                                {back}
                             </div>
                         </div>
                     )}
+                    {!end && back}
                 </div>
             )}
             {state === 'done' && (

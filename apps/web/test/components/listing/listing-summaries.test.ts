@@ -68,7 +68,9 @@ describe('VenueSummary', () => {
     });
 
     it('renders no action without a channel, and nothing at all without price or action', () => {
-        expect(VENUE_SUMMARY).toMatch(/\{\(priceRangeLabel \|\| primary\.kind !== 'none'\) && \(/);
+        expect(VENUE_SUMMARY).toMatch(
+            /\{\(priceRangeLabel \|\| primary\.kind !== 'none' \|\| Astro\.slots/
+        );
         expect(VENUE_SUMMARY).toMatch(
             /\{primary\.kind === 'inquire' && \(\s*<ListingSummaryActions/
         );

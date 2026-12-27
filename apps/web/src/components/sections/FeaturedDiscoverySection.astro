@@ -20,7 +20,7 @@ interface Props {
 const { locale, vertical, selection: { mode, cards }, warm } = Astro.props;
 const { t } = createTranslations(locale);
 const copy = `home.featuredDiscovery.${vertical}` as const;
-const title = mode === 'featured' ? t(`${copy}.title`) : t(`home.discoveryFallback.${mode}`);
+const title = mode === 'featured' ? t(`${copy}.title`) : t(`home.discoveryFallback.${vertical}.${mode}`);
 ---
 
 {cards.length > 0 && (

@@ -14,6 +14,10 @@ describe('D6 shared owner list', () => {
         expect(list).toContain('`${label} (${counts[bucket]})`');
         expect(list).toContain("bucket === 'archived' || bucket === 'deleted'");
         expect(list).toContain('<Disclosure summary={title}>');
+        // P-060: the collapsed groups say their name once, in the disclosure.
+        expect(list).toContain('<Section title="" ariaLabel={title}');
+        // P-061: the group the plan took down says why.
+        expect(list).toContain("t('listing.owner.list.unpublishedReason')");
         expect(list).not.toContain('defaultOpen');
         expect(list).toContain("Astro.slots.render('default', [bucket])");
         expect(list.match(/<Section /g)).toHaveLength(2);
@@ -43,7 +47,14 @@ describe('D6 shared owner list', () => {
         'pt'
     ] as const)('supplies translated bucket labels and explicit publishing capacity in %s', (locale) => {
         const { t, tPlural } = createTranslations(locale);
-        for (const bucket of ['published', 'drafts', 'archived', 'deleted']) {
+        for (const bucket of [
+            'published',
+            'unpublished',
+            'moderated',
+            'drafts',
+            'archived',
+            'deleted'
+        ]) {
             expect(t(`listing.owner.list.buckets.${bucket}`)).not.toContain('listing.owner');
         }
         for (const key of [

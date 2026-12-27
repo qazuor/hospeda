@@ -1,5 +1,6 @@
 import type { PricingSituationVertical } from '@repo/schemas';
 import { useEffect, useId, useMemo, useState } from 'react';
+import { PlanChangePreview } from '@/components/account/PlanChangePreview.client';
 import { LinkButton } from '@/components/account/ui/LinkButton';
 import { StatusPill } from '@/components/account/ui/StatusPill';
 import { PayerEmailPlusWarning } from '@/components/billing/PayerEmailPlusWarning';
@@ -57,6 +58,7 @@ export function PlanCardCta({
     // HOS-2616: the field fell back to the remembered email, so a note explains it.
     const [usingRememberedEmail, setUsingRememberedEmail] = useState(false);
     const [ownerNotice, setOwnerNotice] = useState<{
+        readonly subscriptionId: string;
         readonly promo: boolean;
         readonly checkoutOpen: boolean;
         readonly paymentMethod: 'CARD' | 'MANUAL';
@@ -83,6 +85,7 @@ export function PlanCardCta({
                         setOwnerNotice(
                             row
                                 ? {
+                                      subscriptionId: row.id,
                                       promo: row.promo != null,
                                       checkoutOpen: row.succession?.checkoutOpen === true,
                                       paymentMethod: row.paymentMethod,
@@ -308,8 +311,17 @@ export function PlanCardCta({
                 ))}
             {selectedOptionId && !changeMessage && (
                 <div data-testid="pricing-plan-change-confirm">
-                    <p>{t('account.subscription.mine.planChange.confirmCheckout')}</p>
-                    <p>{t('account.subscription.mine.planChange.confirmScheduled')}</p>
+                    <PlanChangePreview
+                        subscriptionId={ownerNotice?.subscriptionId ?? null}
+                        billingOptionId={selectedOptionId}
+                        planName={planName ?? label}
+                        cycleLabel={t(
+                            SIGNUP_CYCLE_LABEL_KEY[
+                                selectedOptionId === billingOptions.monthly ? 'monthly' : 'annual'
+                            ]
+                        )}
+                        locale={locale}
+                    />
                     {usingRememberedEmail ? (
                         <RememberedPayerEmailNote
                             locale={locale}

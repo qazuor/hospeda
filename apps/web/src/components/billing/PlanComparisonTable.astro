@@ -38,7 +38,7 @@ import {
 import type { PricingAudience } from '@/lib/billing-i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
-import { getComparisonGroupLabel, getPlanName } from '@/lib/billing-i18n';
+import { getComparisonGroupLabel, getPlanName, getUnlimitedLabel } from '@/lib/billing-i18n';
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
 import type { TouristVipPlanCells } from '@/lib/billing/tourist-vip-benefits';
 
@@ -72,7 +72,7 @@ interface Props {
 const { locale, plans, audience, intlLocale, ctaHref, touristVipPlan = null } = Astro.props;
 const { t } = createTranslations(locale);
 
-const unlimitedLabel = t('billing.comparison.unlimited', 'Ilimitado');
+const numberFormat = new Intl.NumberFormat(intlLocale);
 const notIncludedLabel = t('billing.comparison.notIncluded', 'No incluido');
 const includedLabel = t('billing.comparison.included', 'Incluido');
 const upcomingLabel = t('billing.comparison.upcoming', 'Próximamente');
@@ -87,6 +87,10 @@ const scrollsOnMobile = comparisonScrollsOnMobile({ planCount: activePlans.lengt
 const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({ group, plans: activePlans, touristVipPlan }));
 ---
 
+{scrollsOnMobile && <p class="comparison-table__scroll-hint" aria-hidden="true">
+	<span>{t('billing.comparison.scrollHint', 'Deslizá para ver todos los planes')}</span>
+	<span class="comparison-table__scroll-hint-arrow">→</span>
+</p>}
 <div class="comparison-scroll" data-comparison-scroll>
 <div class="comparison-table__wrapper" data-comparison-viewport role="region" aria-label={t('pricing.comparison.link', 'Comparativa')} tabindex="0">
 	<table class:list={['comparison-table', { 'comparison-table--fits-mobile': !scrollsOnMobile }]} role="table">
@@ -159,7 +163,7 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 										<span class="comparison-table__addon-value">{resolveAddonCellLabel({ cell: row.cell, plan, t })}</span>
 									) : (
 										<span class:list={['comparison-table__limit-value', { 'comparison-table__limit-value--unlimited': result === 'unlimited' }]}>
-											{result === 'unlimited' ? unlimitedLabel : result}
+											{result === 'unlimited' ? getUnlimitedLabel({ limitKey: row.cell.kind === 'limit' ? row.cell.key : undefined, t }) : numberFormat.format(result)}
 											{hasLimitAddon({ cell: row.cell, plan }) && <small class="comparison-table__addon-note">{t('billing.comparison.limitAddon', 'Ampliable con complemento')}</small>}
 										</span>
 									)}
@@ -174,11 +178,6 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 	</table>
 </div>
 </div>
-
-{scrollsOnMobile && <p class="comparison-table__scroll-hint" aria-hidden="true">
-	<span>{t('billing.comparison.scrollHint', 'Deslizá para ver todos los planes')}</span>
-	<span class="comparison-table__scroll-hint-arrow">→</span>
-</p>}
 
 {audience === 'owner' && (
 	<p class="comparison-table__complex-teaser">
@@ -258,27 +257,6 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 		font-size: var(--text-body-lg);
 		color: var(--core-foreground);
 		margin-bottom: var(--space-1);
-	}
-
-	/* OQ-5: mobile-only hint that the table scrolls horizontally. Hidden on
-	   desktop where the full table fits without scrolling. */
-	.comparison-table__scroll-hint {
-		display: none;
-	}
-
-	.comparison-table__scroll-hint-arrow {
-		animation: comparison-scroll-nudge var(--duration-slow, 1.2s) ease-in-out infinite;
-	}
-
-	@keyframes comparison-scroll-nudge {
-		0%, 100% { transform: translateX(0); }
-		50% { transform: translateX(var(--space-1)); }
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.comparison-table__scroll-hint-arrow {
-			animation: none;
-		}
 	}
 
 	.comparison-table__group-header th {
@@ -463,6 +441,7 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 		}
 		.comparison-table--fits-mobile thead .comparison-table__plan-col {
 			flex: 1;
+			min-width: 0;
 		}
 		.comparison-table--fits-mobile tbody tr {
 			display: flex;
@@ -474,20 +453,13 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 		}
 		.comparison-table--fits-mobile tbody td {
 			flex: 1;
+			min-width: 0;
 			border-radius: var(--radius-pill);
 			background: var(--core-card);
 		}
-		.comparison-table__scroll-hint {
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			gap: var(--space-2);
-			max-width: var(--container-max);
-			margin: var(--space-2) auto 0;
-			padding: 0 var(--space-container-x);
-			font-family: var(--font-sans);
-			font-size: var(--text-caption);
-			color: var(--core-muted-foreground);
+		/* P-137: the plan columns get the whole width; the row text is a desktop extra. */
+		.comparison-table__row-desc:not(.comparison-table__row-mark) {
+			display: none;
 		}
 	}
 </style>

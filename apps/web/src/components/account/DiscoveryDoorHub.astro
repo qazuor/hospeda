@@ -29,7 +29,7 @@ import type { GatedNavNode } from '@/lib/nav-gating';
 import { isVisibleByPermissions, resolveDoorOptionState } from '@/lib/nav-gating';
 import { buildUrl } from '@/lib/urls';
 import { CheckCircleIcon } from '@repo/icons';
-import { LinkButton, StatusPill } from '@/components/account/ui';
+import { LinkButton, StatusPill, type StatusTone } from '@/components/account/ui';
 
 interface Props {
     readonly locale: SupportedLocale;
@@ -56,9 +56,17 @@ interface Props {
      * every other caller omits it and behaviour is unchanged.
      */
     readonly acquiredOptionIds?: readonly string[];
+    /**
+     * Replaces the «Ya lo tenés» pill of an acquired option whose real state is
+     * something else (e.g. a partner listing that is not on the site yet).
+     */
+    readonly acquiredStatusByOption?: Readonly<
+        Record<string, { readonly label: string; readonly tone: StatusTone }>
+    >;
 }
 
-const { locale, door, permissions, adminUrl, acquiredOptionIds } = Astro.props;
+const { locale, door, permissions, adminUrl, acquiredOptionIds, acquiredStatusByOption } =
+    Astro.props;
 const { t } = createTranslations(locale);
 
 const visibility = (node: GatedNavNode) => isVisibleByPermissions(node, permissions);
@@ -108,10 +116,16 @@ const optionRows = door.options.map((option) => {
                 <div class="door-hub__option-action">
                     {state === 'acquired' && (
                         <>
-                            <StatusPill tone="success">
-                                <CheckCircleIcon size={16} weight="fill" aria-hidden="true" />
-                                {t('account.doors.common.acquiredLabel')}
-                            </StatusPill>
+                            {acquiredStatusByOption?.[option.id] ? (
+                                <StatusPill tone={acquiredStatusByOption[option.id].tone}>
+                                    {acquiredStatusByOption[option.id].label}
+                                </StatusPill>
+                            ) : (
+                                <StatusPill tone="success">
+                                    <CheckCircleIcon size={16} weight="fill" aria-hidden="true" />
+                                    {t('account.doors.common.acquiredLabel')}
+                                </StatusPill>
+                            )}
                             {manageHref && (
                                 <LinkButton href={manageHref} variant="secondary">
                                     {t('account.doors.common.manageCta')}

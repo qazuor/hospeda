@@ -26,6 +26,8 @@ export interface NewsletterUnsubscribeConfirmProps {
     /** HMAC unsubscribe token from the mail link. May be empty on a broken link. */
     readonly token: string;
     readonly locale: SupportedLocale;
+    /** What the button confirms. Shown only with a token: a broken link asks nothing. */
+    readonly description?: string;
 }
 
 /**
@@ -37,7 +39,11 @@ function toErrorReason(body: unknown): 'token_expired' | 'invalid_token' {
 }
 
 /** Confirm a global unsubscribe only after the user clicks. */
-export function NewsletterUnsubscribeConfirm({ token, locale }: NewsletterUnsubscribeConfirmProps) {
+export function NewsletterUnsubscribeConfirm({
+    token,
+    locale,
+    description
+}: NewsletterUnsubscribeConfirmProps) {
     const { t } = createTranslations(locale);
     const liveRegionId = useId();
     const [status, setStatus] = useState<Status>('idle');
@@ -91,6 +97,7 @@ export function NewsletterUnsubscribeConfirm({ token, locale }: NewsletterUnsubs
 
     return (
         <div className={styles.wrapper}>
+            {credential && description && <p className={styles.description}>{description}</p>}
             {credential && (
                 <button
                     type="button"

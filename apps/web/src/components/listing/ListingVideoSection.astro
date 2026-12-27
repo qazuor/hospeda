@@ -234,6 +234,19 @@ if (resolvedVideos.length === 0) return;
 		padding: 0;
 	}
 
+	/* A single video takes the whole row, up to a comfortable width. */
+	.video-section__item:only-child {
+		grid-column: 1 / -1;
+		max-inline-size: 48rem;
+	}
+
+	/* Dark theme: `--core-foreground` is light there, so the placeholder takes a
+	   dark surface instead of turning into a glaring rectangle (P-193). */
+	:global([data-theme='dark']) .video-section__play {
+		border: 1px solid var(--border);
+		background: linear-gradient(135deg, var(--core-card) 0%, var(--brand-primary) 250%);
+	}
+
 	.video-section__play--link {
 		text-decoration: none;
 	}

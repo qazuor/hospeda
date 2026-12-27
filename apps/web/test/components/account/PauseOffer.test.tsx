@@ -221,7 +221,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
             within(panel).getByText('Cuenta sigue activo porque queda otra vertical compatible.')
         ).toBeInTheDocument();
         expect(panel.textContent).toBe(
-            'Información: Si confirmás, tu suscripción queda pausada hasta el 5 de enero de 2027.Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.Los addons recurrentes de esta vertical se pausan por los mismos meses y vuelven con el plan:GaleríaDestacado se pausa porque no queda otra vertical compatible activa.Cuenta sigue activo porque queda otra vertical compatible.Confirmar pausa'
+            'Información: Si confirmás, tu suscripción queda pausada hasta el 5 de enero de 2027.Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.Los addons recurrentes de esta vertical se pausan por los mismos meses y vuelven con el plan:GaleríaDestacado se pausa porque no queda otra vertical compatible activa.Cuenta sigue activo porque queda otra vertical compatible.Confirmar pausaVolver'
         );
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar pausa' }));
         await waitFor(() =>
@@ -233,7 +233,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
         ]);
         expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ months: 2 });
     });
-    it('explains a courtesy refusal with its date and renders no action control', async () => {
+    it('explains a courtesy refusal with its date and offers only the way back', async () => {
         fetchMock.mockResolvedValue(
             response({
                 offered: false,
@@ -251,7 +251,15 @@ describe('TEST:B8b:25 PauseOffer', () => {
         expect(await screen.findByTestId('pause-refusal')).toHaveTextContent(
             'Tenés meses de regalo hasta el 5 de diciembre de 2026; mientras duren no podés pausar.'
         );
-        expect(within(screen.getByTestId('pause-offer')).queryAllByRole('button')).toEqual([]);
+        expect(
+            within(screen.getByTestId('pause-offer'))
+                .getAllByRole('button')
+                .map((button) => button.textContent)
+        ).toEqual(['Volver']);
+        // P-132: the panel closes without pausing.
+        fireEvent.click(screen.getByTestId('pause-back'));
+        expect(screen.getByRole('button', { name: 'Pausar suscripción' })).toBeInTheDocument();
+        expect(screen.queryByTestId('pause-refusal')).toBeNull();
     });
     it('TEST:HOS-2303 hides the vertical addons heading when the preview lists no vertical addons', async () => {
         fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>

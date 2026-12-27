@@ -64,14 +64,14 @@
     min-height: 44px;
     padding: var(--space-2, 8px) var(--space-5, 20px);
     font-weight: 600;
-    color: var(--accent-foreground, #fff);
-    background-color: var(--brand-accent);
+    color: var(--core-foreground);
+    border: 1px solid var(--brand-accent);
     border-radius: var(--radius-button, 10px);
     text-decoration: none;
 }
 
 .cta:hover {
-    filter: brightness(1.05);
+    background-color: color-mix(in srgb, var(--brand-accent) 12%, transparent);
 }
 
 .cta:focus-visible {

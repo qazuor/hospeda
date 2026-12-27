@@ -143,8 +143,8 @@ export async function fetchUncollectedPage({
 }
 
 /**
- * Reads the total favorites of a tab (every bookmark, collected or not), for
- * the tab's count.
+ * Reads the total uncollected favorites of a tab, for the tab's count: the
+ * number must be the one of the cards the tab lists (P-107).
  *
  * @param input - Options object.
  * @param input.base - API origin without trailing slash.
@@ -162,7 +162,7 @@ export async function fetchTabCount({
     readonly tab: FavoritesTabKey;
     readonly signal?: AbortSignal;
 }): Promise<number> {
-    const params = new URLSearchParams({ page: '1', pageSize: '1' });
+    const params = new URLSearchParams({ page: '1', pageSize: '1', uncollected: 'true' });
     if (tab !== 'ALL') params.set('entityType', tab);
     const res = await fetch(`${base}${BOOKMARKS_PATH}?${params.toString()}`, {
         credentials: 'include',

@@ -66,7 +66,7 @@ describe('DestinationStatsCard.astro', () => {
         });
 
         it('should format averageRating with one decimal', () => {
-            expect(src).toContain('averageRating.toFixed(1)');
+            expect(src).toContain('formatRating({ value: stats.averageRating, locale })');
         });
     });
 

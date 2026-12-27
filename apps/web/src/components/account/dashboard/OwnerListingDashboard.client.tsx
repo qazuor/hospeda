@@ -129,6 +129,26 @@ export function OwnerListingDashboard({
 
     return (
         <>
+            {/* Nothing to measure yet: the first steps come before any number or upsell. */}
+            {view.isEmpty ? (
+                <Section
+                    title={t(`account.ownerDashboard.${vertical}.onboardingSection`)}
+                    helpId={`section:${vertical}.dashboard`}
+                >
+                    <EmptyState
+                        variant="compact"
+                        icon={<BriefcaseIcon size={32} />}
+                        title={t(`account.ownerDashboard.${vertical}.onboardingTitle`)}
+                        description={t(`account.ownerDashboard.${vertical}.onboardingDescription`)}
+                        action={
+                            <LinkButton href={publishHref}>
+                                {t(`account.ownerDashboard.${vertical}.newListing`)}
+                            </LinkButton>
+                        }
+                    />
+                </Section>
+            ) : null}
+
             <StatGrid helpId={`section:${vertical}.dashboard`}>
                 <StatCard
                     id={listingsId}
@@ -154,25 +174,6 @@ export function OwnerListingDashboard({
                     plansHref={plansHref}
                 />
             </StatGrid>
-
-            {view.isEmpty ? (
-                <Section
-                    title={t(`account.ownerDashboard.${vertical}.onboardingSection`)}
-                    helpId={`section:${vertical}.dashboard`}
-                >
-                    <EmptyState
-                        variant="compact"
-                        icon={<BriefcaseIcon size={32} />}
-                        title={t(`account.ownerDashboard.${vertical}.onboardingTitle`)}
-                        description={t(`account.ownerDashboard.${vertical}.onboardingDescription`)}
-                        action={
-                            <LinkButton href={publishHref}>
-                                {t(`account.ownerDashboard.${vertical}.newListing`)}
-                            </LinkButton>
-                        }
-                    />
-                </Section>
-            ) : null}
         </>
     );
 }

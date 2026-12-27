@@ -326,7 +326,7 @@ const ratingBreakdown = dest.rating as Record<string, number | undefined> | null
 // which is already guarded on the derived `faqSections` being non-empty.
 const faqs = faqsInPageLanguage(toDestinationFaqs(dest.faqs, locale), locale);
 const { sections: faqSections } = buildDestinationFaqSections({ faqs });
-const { keyFaqs } = selectDestinationKeyFaqs({ faqs, locale });
+const { keyFaqs, remainingFaqs } = selectDestinationKeyFaqs({ faqs, locale });
 
 // --- Venue and experience previews (outside the count/robots load block below) ---
 const discoveryVerticals = ['venue', 'experience'] as const;
@@ -890,9 +890,9 @@ const isThinContent = resolveDestinationNoindex({
 		</div>
 
 		<!-- FAQs (SPEC-158): rendered only when the destination has FAQs -->
-		{faqs.length > 0 && (
+		{remainingFaqs.length > 0 && (
 			<div class="dest-detail__section">
-				<DestinationFaqAccordion faqs={faqs} lang={locale} />
+				<DestinationFaqAccordion faqs={remainingFaqs} lang={locale} />
 			</div>
 		)}
 

@@ -23,7 +23,9 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { VenueContactMode } from '@/lib/listing-contact/listing-channels';
 import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
+import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import { EntityInteractionKindEnum } from '@repo/schemas';
+import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
 
 interface Props {
     readonly listingId: string;
@@ -37,13 +39,17 @@ interface Props {
     readonly panelId: string;
     /** In-page anchor of the contact block (no-JS / pre-hydration fallback). */
     readonly fallbackHref: string;
+    /** In-page anchor of the venue's own carta, when the page draws one. */
+    readonly ownCartaHref?: string;
+    /** Another control of the row is the primary one (the `lead` slot). */
+    readonly secondary?: boolean;
 }
 
-const { listingId, locale, priceRange, contactMode, panelId, fallbackHref, phoneHref, email } = Astro.props;
+const { listingId, locale, priceRange, contactMode, panelId, fallbackHref, phoneHref, email, ownCartaHref, secondary = false } = Astro.props;
 const { t } = createTranslations(locale);
 
 const priceRangeLabel = priceRange ? t(`venue.card.priceRange.${priceRange}`, priceRange) : null;
-const primary = resolvePriceCardAction({
+const resolved = resolvePriceCardAction({
     menuHref: contactMode.kind === 'menu' ? contactMode.href : undefined,
     phoneHref,
     email,
@@ -52,15 +58,32 @@ const primary = resolvePriceCardAction({
     // HOS-2768: the «Llamar» of the card is counted like the other phone links.
     interactionKinds: { phone: EntityInteractionKindEnum.PHONE_CLICK }
 });
+// The page's own carta wins over the external one, which stays next to it.
+const externalMenuHref = resolveSafeExternalUrl(ownCartaHref && resolved.kind === 'menu' ? resolved.href : undefined);
+const primary = externalMenuHref && ownCartaHref && resolved.kind === 'menu' ? { ...resolved, href: ownCartaHref } : resolved;
 ---
 
-{(priceRangeLabel || primary.kind !== 'none') && (
+{(priceRangeLabel || primary.kind !== 'none' || Astro.slots.has('default') || Astro.slots.has('lead')) && (
     <section
         class="venue-summary"
         aria-label={t('accommodations.detail.listingContact.summary.title')}
     >
-        <ListingPriceCard listingId={listingId} vertical="venue" locale={locale} rangeLabel={priceRangeLabel} action={primary}>
+        <ListingPriceCard listingId={listingId} vertical="venue" locale={locale} rangeLabel={priceRangeLabel} action={primary} grouped secondary={secondary}>
+            <slot name="lead" slot="lead" />
+            {externalMenuHref && (
+                <a
+                    class="venue-summary__external"
+                    href={externalMenuHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-contact-channel="menu"
+                    data-listing-id={listingId}
+                    data-vertical="venue"
+                    data-contact-origin="summary"
+                >{t(/\.pdf(?:[?#]|$)/i.test(externalMenuHref) ? 'venue.detail.menuCarta.viewPdf' : 'venue.detail.menuCarta.viewExternal')}</a>
+            )}
             {primary.kind === 'inquire' && (
+                <PreviewInert>
                 <ListingSummaryActions
                     client:idle
                     listingId={listingId}
@@ -70,8 +93,11 @@ const primary = resolvePriceCardAction({
                     panelId={panelId}
                     primaryLabelKey={primary.labelKey}
                     fallbackHref={fallbackHref}
+                    tone={secondary ? 'secondary' : 'primary'}
                 />
+                </PreviewInert>
             )}
+            <slot />
         </ListingPriceCard>
     </section>
 )}
@@ -84,4 +110,17 @@ const primary = resolvePriceCardAction({
         border-radius: var(--radius-card);
     }
 
+    .venue-summary__external {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding-inline: var(--space-4, 16px);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-button);
+        color: var(--core-foreground);
+        font: var(--app-ui);
+        font-weight: 600;
+        text-decoration: none;
+    }
 </style>

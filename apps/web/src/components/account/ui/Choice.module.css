@@ -80,7 +80,9 @@
     block-size: var(--space-5);
     margin: var(--space-1) 0 0;
     border: 2px solid var(--control-border);
-    border-radius: var(--radius-sm);
+    /* Small on purpose: `--radius-sm` rounds a 20px box into a near circle, and
+       a checkbox that looks like a radio reads as single choice. */
+    border-radius: var(--space-1);
     background-color: var(--control-bg);
     color: var(--on-action-primary);
     cursor: pointer;
