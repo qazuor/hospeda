@@ -215,6 +215,7 @@ describe('AC-F7b-5.4: password change with an open session', () => {
         await change('web', { bindings: DIRECT, headers: { 'x-forwarded-for': FORGED } });
 
         expect(JSON.stringify(loggedEntry())).not.toContain(FORGED);
-        expect(loggedEntry().ip).toContain('198.51.100.7');
+        // Nor the address of a caller that skips the proxy: only a vetted one is kept (HOS-4419).
+        expect(loggedEntry()).toHaveProperty('ip', undefined);
     });
 });
