@@ -192,7 +192,9 @@ export async function priceSubscriptions(input: {
                 subscription: row,
                 purpose: { kind: 'AUTHORIZATION' }
             });
-            if (expected.kind === 'NOT_COMPARABLE') continue;
+            // Only principals reach this loop: the price of an agreement is its payer's.
+            if (expected.kind === 'NOT_COMPARABLE' || expected.source === 'AGREEMENT_VERSION')
+                continue;
             prices.set(
                 row.id,
                 priced({

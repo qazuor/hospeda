@@ -12,6 +12,7 @@ import {
     type SelectSubscription,
     subscriptionScheduledChanges
 } from '@repo/db';
+import { readAgreementAmount } from '../../../agreement/read-agreement-amount.ts';
 import { type LivePromo, readLivePromos, readPromosInForceAt } from '../../../promo/live-promos.js';
 import { composePromoAmount } from '../../../promo/promo-composition.js';
 import {
@@ -52,12 +53,19 @@ interface ExpectedAmountInput {
     readonly executor?: DrizzleClient;
 }
 
-/** An expected amount together with the billing option and promos that produced it. */
+type ComparableAmount = Extract<ExpectedAmount, { kind: 'COMPARABLE' }>;
+
+/**
+ * An expected amount together with the billing option and promos that produced it. The amount of
+ * an agreement comes from its version, which has neither.
+ */
 export type ExpectedAmountDetail =
-    | (Extract<ExpectedAmount, { kind: 'COMPARABLE' }> & {
+    | (ComparableAmount & {
+          readonly source: Exclude<ComparableAmount['source'], 'AGREEMENT_VERSION'>;
           readonly option: AnchoredBillingOption;
           readonly promos: readonly LivePromo[];
       })
+    | (ComparableAmount & { readonly source: 'AGREEMENT_VERSION' })
     | Extract<ExpectedAmount, { kind: 'NOT_COMPARABLE' }>;
 
 /**
@@ -75,6 +83,7 @@ interface MigrationDecidedDestination {
  * AC:B9b:1 (HOS-1588) composes live promos through the shared promo arithmetic
  * and rounds once down; callers keep using this policy (B/14 §1.2). A period
  * charge composes the promos in force at the charge instant (HOS-2352).
+ * An agreement payer (`ACUERDO`) is priced by its version and never by a promo (HOS-3579).
  */
 export interface ExpectedAmountPolicy {
     expectedAmount(input: ExpectedAmountInput): Promise<ExpectedAmount>;
@@ -199,6 +208,12 @@ export function createCutExpectedAmountPolicy(
 ): DetailedExpectedAmountPolicy {
     const policy: Pick<DetailedExpectedAmountPolicy, 'expectedAmountDetail'> = {
         async expectedAmountDetail({ subscription, purpose, executor: callExecutor }) {
+            if (subscription.class === 'ACUERDO')
+                return readAgreementAmount({
+                    tx: callExecutor ?? ports.executor ?? getDb(),
+                    payerSubscriptionId: subscription.id,
+                    purpose
+                });
             if (subscription.class !== 'PRINCIPAL')
                 return { kind: 'NOT_COMPARABLE', reason: 'NOT_PRINCIPAL' };
             if (!subscription.planVersionId || !subscription.billingOptionId)
