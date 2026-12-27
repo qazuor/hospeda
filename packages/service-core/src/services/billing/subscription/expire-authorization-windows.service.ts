@@ -15,11 +15,8 @@ import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sin
 import type { CoverageNotices } from '../payment/payment-ports';
 import { readUnresolvedCreations } from '../reconciliation/creations/creation-lookup.js';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision';
-import { activatePendingWithSignupNotice } from './activate-pending-with-signup-notice.js';
-import {
-    type AfterSubscriptionActivatedPorts,
-    afterSubscriptionActivated
-} from './after-activation-commit.js';
+import { activatePending } from './activate-pending-funnel.js';
+import type { AfterSubscriptionActivatedPorts } from './after-activation-commit.js';
 import type { TouristVipInheritancePort } from './cancel-inherited-tourist-vip.service';
 import type { ComplementPolicyPorts } from './complement-ports.js';
 import { exitGraceOnCreditedPayment } from './exit-grace.service';
@@ -83,18 +80,18 @@ async function activatePendingRow(
     readonly skipped: boolean;
     readonly touristVipCancelled: number;
 }> {
-    const wrote = await activatePendingWithSignupNotice(
+    // Both sweeps read principals and agreement payers only, so no add-on policy travels here.
+    const { complements: _complements, ...activationPorts } = ports;
+    const { activated, touristVipCancelled } = await activatePending(
         {
             subscriptionId: subscription.id,
             now: ports.clock.now(),
             nextChargeAt: providerNextChargeDate({ nextChargeAt: providerNextChargeAt })
                 .nextChargeAt
         },
-        { successionCloser: ports.successionCloser }
+        activationPorts
     );
-    if (!wrote) return { activated: false, skipped: true, touristVipCancelled: 0 };
-    const { touristVipCancelled } = await afterSubscriptionActivated({ subscription }, ports);
-    return { activated: true, skipped: false, touristVipCancelled };
+    return { activated, skipped: !activated, touristVipCancelled };
 }
 
 /**

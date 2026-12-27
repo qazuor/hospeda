@@ -23,6 +23,7 @@ import {
 } from '../reconciliation/handle-unknown-authorization.service.js';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service.js';
 import type { ReconciliationMarkPayments } from '../reconciliation/reconciliation-mark-payments.port.js';
+import { activatePending } from '../subscription/activate-pending-funnel.js';
 import type { AfterSubscriptionActivatedPorts } from '../subscription/after-activation-commit.js';
 import type { TouristVipInheritancePort } from '../subscription/cancel-inherited-tourist-vip.service.js';
 import type { ComplementPolicyPorts } from '../subscription/complement-ports.js';
@@ -42,7 +43,6 @@ import {
     unimplementedSuccessionCloser,
     unknownFirstCharge
 } from '../subscription/subscription-billing-ports.js';
-import { activateAuthorizedPending } from './complement-authorized.js';
 import { logProviderNoticeFailure } from './log-provider-notice-failure.js';
 import { mirrorProviderCancellationOnActive } from './mirror-cancelled-on-active.ts';
 import { mirrorOurCancellationOnActive } from './mirror-our-cancellation-on-active.js';
@@ -353,9 +353,9 @@ export async function processProviderNotice(
                 ];
             if (action.kind === 'NOOP') finalOutcome = 'NOOP';
             if (action.kind === 'S2') {
-                const changed = await activateAuthorizedPending(
+                const activation = await activatePending(
                     {
-                        row,
+                        subscriptionId: row.id,
                         now: ports.clock.now(),
                         nextChargeAt: providerNextChargeDate({
                             nextChargeAt: snapshot.nextChargeAt
@@ -363,7 +363,9 @@ export async function processProviderNotice(
                     },
                     { ...ports, successionCloser: closer }
                 );
-                if (!changed) continue;
+                // AC-5.7: a terminal no-op is acknowledged; retrying it would never converge.
+                if (activation.terminal) finalOutcome = 'NOOP';
+                else if (!activation.activated) continue;
             }
             if (action.kind === 'DIVERGENCE') {
                 await openReconciliationMark({

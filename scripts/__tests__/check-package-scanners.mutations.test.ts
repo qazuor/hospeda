@@ -81,7 +81,7 @@ const MUTATIONS: Readonly<Record<string, readonly OverlayEdit[]>> = {
     ],
     'activation-after-commit': [
         sub(
-            `${BILLING}/subscription/activate-subscription.service.ts`,
+            `${BILLING}/subscription/activate-pending-funnel.ts`,
             'afterSubscriptionActivated(',
             'skipped(',
             true

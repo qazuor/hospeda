@@ -3,11 +3,8 @@ import { eq, getDb, providerLinks, subscriptions } from '@repo/db';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import type { BillingFactSink } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports';
-import { activatePendingWithSignupNotice } from './activate-pending-with-signup-notice.js';
-import {
-    type AfterSubscriptionActivatedPorts,
-    afterSubscriptionActivated
-} from './after-activation-commit.js';
+import { activatePending } from './activate-pending-funnel.js';
+import type { AfterSubscriptionActivatedPorts } from './after-activation-commit.js';
 import type { TouristVipInheritancePort } from './cancel-inherited-tourist-vip.service';
 import { providerNextChargeDate } from './provider-next-charge-date.js';
 import { refuseUndeclaredSubscriptionTransition } from './refuse-undeclared-transition.js';
@@ -66,6 +63,8 @@ export async function activateSubscription(
     if (row?.subscription.status !== 'PENDING_AUTHORIZATION' || !row.providerLink) {
         return { activated: false, subscriptionId };
     }
+    // An add-on needs its product policy (A2), which only the provider notice carries.
+    if (row.subscription.class === 'COMPLEMENTO') return { activated: false, subscriptionId };
 
     const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
     actStartInstant({ act });
@@ -75,17 +74,14 @@ export async function activateSubscription(
     const { snapshot } = assertFreshForAct({ read, act });
     if (snapshot.status !== 'active') return { activated: false, subscriptionId };
 
-    const activated = await activatePendingWithSignupNotice(
+    const { activated } = await activatePending(
         {
             subscriptionId,
             now: ports.clock.now(),
             nextChargeAt: providerNextChargeDate({ nextChargeAt: snapshot.nextChargeAt })
                 .nextChargeAt
         },
-        { successionCloser: ports.successionCloser }
+        ports
     );
-    if (activated) {
-        await afterSubscriptionActivated({ subscription: row.subscription }, ports);
-    }
     return { activated, subscriptionId };
 }
