@@ -158,6 +158,9 @@
             }
         },
         "media": {
+            "commonAreaId": {
+                "invalid": "Choose a common area of this accommodation"
+            },
             "photosNotCreatable": "Photos are not loaded when creating the accommodation. Add them later from the photo editor.",
             "photosNotUpdatable": "Photos cannot be updated here: use the accommodation media endpoints",
             "reorder": {

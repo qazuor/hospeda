@@ -32,6 +32,7 @@
         "zodError.accommodation.location.number.min",
         "zodError.accommodation.location.street.max",
         "zodError.accommodation.location.street.min",
+        "zodError.accommodation.media.commonAreaId.invalid",
         "zodError.accommodation.media.photosNotCreatable",
         "zodError.accommodation.media.photosNotUpdatable",
         "zodError.accommodation.media.reorder.orderedIds.invalid",
@@ -2057,9 +2058,9 @@
         "zodError.whatsappLinkReview.reason.min",
         "zodError.whatsappLinkReview.reason.required"
     ],
-    "total": 2056,
+    "total": 2057,
     "byNamespace": {
-        "accommodation": 68,
+        "accommodation": 69,
         "accommodationAmenity": 5,
         "accommodationCalendarSync": 16,
         "accommodationCommonArea": 9,

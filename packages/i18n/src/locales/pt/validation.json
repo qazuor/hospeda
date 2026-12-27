@@ -158,6 +158,9 @@
             }
         },
         "media": {
+            "commonAreaId": {
+                "invalid": "Escolha uma área comum desta hospedagem"
+            },
             "photosNotCreatable": "As fotos não são carregadas ao criar a hospedagem. Adicione-as depois pelo editor de fotos.",
             "photosNotUpdatable": "As fotos não são atualizadas por aqui: use os endpoints de mídia da hospedagem",
             "reorder": {

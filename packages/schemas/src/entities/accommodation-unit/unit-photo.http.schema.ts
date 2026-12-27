@@ -5,12 +5,12 @@
  */
 import { z } from 'zod';
 import {
-    AccommodationMediaAddPayloadSchema,
+    AccommodationCoverAddPayloadSchema,
     AccommodationMediaSchema
 } from '../accommodation/subtypes/accommodation.media.schema.js';
 
 /** Body of `POST /unit-groups/:groupId/media`: an image already uploaded to the listing. */
-export const UnitGroupPhotoHttpBodySchema = AccommodationMediaAddPayloadSchema.strict();
+export const UnitGroupPhotoHttpBodySchema = AccommodationCoverAddPayloadSchema.strict();
 export type UnitGroupPhotoHttpBody = z.infer<typeof UnitGroupPhotoHttpBodySchema>;
 
 /** Body of `PUT /unit-groups/:groupId/media/order`, and its answer: every visible photo, once. */

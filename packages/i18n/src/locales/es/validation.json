@@ -158,6 +158,9 @@
             }
         },
         "media": {
+            "commonAreaId": {
+                "invalid": "Elegí un área común de este alojamiento"
+            },
             "photosNotCreatable": "Las fotos no se cargan al crear el alojamiento. Agregalas despues desde el editor de fotos.",
             "photosNotUpdatable": "Las fotos no se actualizan por esta vía: usá los endpoints de medios del alojamiento",
             "reorder": {
