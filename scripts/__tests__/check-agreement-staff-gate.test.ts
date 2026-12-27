@@ -104,6 +104,23 @@ describe('agreement-staff-gate-declared', () => {
     });
 
     it.each([
+        'packages/service-core/src/services/billing/refund/confirm-refund.service.ts',
+        'packages/service-core/src/services/billing/refund/decline-refund.service.ts',
+        'packages/service-core/src/services/billing/refund/retry-refund-provider-calls.service.ts',
+        'packages/service-core/src/services/billing/refund/settle-external-refund.service.ts',
+        'packages/service-core/src/services/billing/refund/settle-refund-remainder.service.ts',
+        'packages/service-core/src/services/billing/payment/settle-external-charge.service.ts',
+        'packages/service-core/src/services/billing/reconciliation/lift-reconciliation-mark-by-admin.service.ts'
+    ])('fails when the refund or mark service %s loses its gate', (file) => {
+        const without = source(file).replace(
+            /assertAgreementStaffAccess(?:ForSubscription)?\(/g,
+            'skip('
+        );
+
+        expect(check(new Map([[file, without]]))).toHaveLength(1);
+    });
+
+    it.each([
         [
             'packages/service-core/src/services/billing/grant/permanent-grant-s13.ts',
             'throw permanentGrantVerticalInAgreement()',
@@ -121,14 +138,20 @@ describe('agreement-staff-gate-declared', () => {
         expect(violations[0]).toContain('which is gone');
     });
 
-    it('fails when a pending route is gated without updating its decision', () => {
-        const name = 'adminLiftReconciliationMarkRoute';
-        const file = 'apps/api/src/routes/billing-reconciliation/admin/lift-mark.ts';
+    it('fails when a read route is gated without updating its decision', () => {
+        const name = 'adminListSubscriptionsRoute';
 
-        const violations = check(new Map([[file, route(name, CALL)]]));
+        const violations = check(
+            new Map([
+                [
+                    'apps/api/src/routes/billing-subscription/admin/list-subscriptions.ts',
+                    route(name, CALL)
+                ]
+            ])
+        );
 
         expect(violations).toHaveLength(1);
-        expect(violations[0]).toContain('is gated but declared PENDING');
+        expect(violations[0]).toContain('is gated but declared READ');
     });
 
     it('fails when a route declared as a read becomes a write', () => {
@@ -152,11 +175,14 @@ describe('agreement-staff-gate-declared', () => {
 
         expect(gated.sort()).toEqual([
             'adminCancelSubscriptionRoute',
+            'adminConfirmRefundRoute',
             'adminCourtesyGrantPreviewRoute',
             'adminCourtesyRevokePreviewRoute',
             'adminDeclareManualUnpaidRoute',
+            'adminDeclineRefundRoute',
             'adminGrantCourtesyRoute',
             'adminLateManualPaymentPreviewRoute',
+            'adminLiftReconciliationMarkRoute',
             'adminManualPaymentRegistrationPreviewRoute',
             'adminManualUnpaidPreviewRoute',
             'adminPauseSubscriptionRoute',
@@ -166,8 +192,12 @@ describe('agreement-staff-gate-declared', () => {
             'adminRegisterManualPaymentRoute',
             'adminRegisterUnallocatedManualPaymentRoute',
             'adminResumeSubscriptionRoute',
+            'adminRetryRefundProviderCallsRoute',
             'adminRevokeCourtesyRoute',
             'adminRevokeSubscriptionRoute',
+            'adminSettleExternalChargeRoute',
+            'adminSettleExternalRefundRoute',
+            'adminSettleRefundRemainderRoute',
             'adminSubscriptionCancellationPreviewRoute',
             'adminSubscriptionPausePreviewRoute',
             'adminSubscriptionRevocationPreviewRoute',
