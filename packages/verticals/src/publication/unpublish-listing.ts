@@ -16,7 +16,10 @@ export type UnpublishListingResult =
       }
     | { readonly unpublished: true; readonly warnings: readonly PostCommitWarning[] };
 
-/** Moves a published listing to DRAFT without changing or crediting its trial. */
+/**
+ * Moves a published listing to DRAFT without changing or crediting its trial. The units of a
+ * complex or hotel keep their status and stop using the cap (HOS-55).
+ */
 export async function unpublishListing(args: {
     readonly unitOfWork: PublicationUnitOfWork;
     readonly clock: Clock;
@@ -50,6 +53,9 @@ export async function unpublishListing(args: {
                 actorId: args.userId
             });
             if (!changed) throw new Error('publication status changed inside locked transaction');
+            // What a complex or hotel shows from its units depends on being published.
+            if (listing.family !== 'SINGLE')
+                await tx.recomputeDerivedFields({ listingId: args.listingId });
             await tx.insertStatusChangedEvent({
                 vertical: args.vertical,
                 listingId: args.listingId,
