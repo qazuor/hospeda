@@ -172,7 +172,20 @@ describe('when the customer paid', () => {
                 status: 'ACTIVE'
             });
             await seedMoneyPayment(tx, { subscriptionId, factAt: paid, coveredAt: paid });
-            for (const { userId } of [byCard, byTransfer, elsewhere])
+            const onlyAddon = await seedCoverageUser(tx);
+            const complement = await seedCoverageSubscription(tx, {
+                userId: onlyAddon.userId,
+                vertical: 'accommodation',
+                ...(await seedCoveragePlanVersion(tx, 'accommodation')),
+                status: 'ACTIVE',
+                class: 'COMPLEMENTO'
+            });
+            await seedMoneyPayment(tx, {
+                subscriptionId: complement.subscriptionId,
+                factAt: paid,
+                coveredAt: paid
+            });
+            for (const { userId } of [byCard, byTransfer, elsewhere, onlyAddon])
                 await seedInsightsTrial(tx, {
                     userId,
                     status: TrialStatusEnum.TRIAL_CONVERTED,
@@ -185,6 +198,7 @@ describe('when the customer paid', () => {
             expect(paidAt.get(byCard.userId)).toEqual(paid);
             expect(paidAt.get(byTransfer.userId)).toEqual(paid);
             expect(paidAt.get(elsewhere.userId)).toBeNull();
+            expect(paidAt.get(onlyAddon.userId)).toBeNull();
         });
     });
 });
