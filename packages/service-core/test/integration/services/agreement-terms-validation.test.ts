@@ -3,9 +3,11 @@ import {
     agreementVersions,
     billingOptions,
     type DrizzleClient,
+    eq,
     plans,
     planVersions,
     platformSettings,
+    subscriptions,
     users
 } from '@repo/db';
 import type { AgreementVersionTerms } from '@repo/schemas';
@@ -24,6 +26,7 @@ import {
     seedCoverageUser
 } from './support/coverage-fixtures.ts';
 import { seedPermanentGrant } from './support/permanent-grant-fixtures.ts';
+import { nextPlanVersionRank } from './support/plan-version-rank.ts';
 
 afterAll(closeServiceTestPool);
 
@@ -97,7 +100,7 @@ async function seedVipPrincipal(
             planId: plan.id,
             vertical: input.vertical,
             visibility: 'PUBLIC',
-            rank: 0,
+            rank: nextPlanVersionRank(),
             sellable: true,
             current: true,
             trialDays: 0,
@@ -607,6 +610,300 @@ describe('validateAgreementTerms and preview (HOS-3366)', () => {
             });
             expect(await tx.select().from(agreements)).toEqual(before);
             expect(await tx.select().from(agreementVersions)).toEqual(beforeVersions);
+        });
+    });
+});
+
+describe('reviewer gaps (HOS-3366)', () => {
+    const codes = (result: { problems: readonly { code: string }[] }): string[] =>
+        result.problems.map((p) => p.code);
+    const grab = (fn: () => void): unknown => {
+        try {
+            fn();
+            return null;
+        } catch (error) {
+            return error;
+        }
+    };
+
+    it('a private version of another vertical is not a private line', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const versionId = await seedPlanVersion(tx, { vertical: 'experience' });
+            const result = await validateAgreementTerms({
+                tx,
+                customerUserId: null,
+                terms: terms({
+                    lines: [{ vertical: VerticalEnum.VENUE, planVersionId: versionId }]
+                }),
+                at: 'OFFER'
+            });
+            expect(result.problems.map((p) => p.code)).toEqual(['AGREEMENT_LINE_NOT_PRIVATE']);
+        });
+    });
+
+    it('AC-1.9: only a live, own, inheriting, non-agreement PRINCIPAL counts as outside VIP', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const touristVersionId = await seedPlanVersion(tx, { vertical: 'tourist' });
+            const run = async (userId: string) =>
+                codes(
+                    await validateAgreementTerms({
+                        tx,
+                        customerUserId: userId,
+                        terms: terms({
+                            lines: [
+                                { vertical: VerticalEnum.TOURIST, planVersionId: touristVersionId }
+                            ]
+                        }),
+                        at: 'OFFER'
+                    })
+                );
+
+            const dead = await seedCoverageUser(tx);
+            const { subscriptionId: deadSub } = await seedVipPrincipal(tx, {
+                userId: dead.userId,
+                vertical: VENUE
+            });
+            await tx
+                .update(subscriptions)
+                .set({ status: 'CANCELLED' })
+                .where(eq(subscriptions.id, deadSub));
+            expect(await run(dead.userId)).toEqual([]);
+
+            const plain = await seedCoverageUser(tx);
+            const { planVersionId: pubVersion, billingOptionId } = await seedCoveragePlanVersion(
+                tx,
+                VENUE
+            );
+            await seedCoverageSubscription(tx, {
+                userId: plain.userId,
+                vertical: VENUE,
+                planVersionId: pubVersion,
+                billingOptionId,
+                status: 'ACTIVE'
+            });
+            expect(await run(plain.userId)).toEqual([]);
+
+            const live = await seedCoverageUser(tx);
+            await seedVipPrincipal(tx, { userId: live.userId, vertical: VENUE });
+            expect(await run(live.userId)).toEqual(['AGREEMENT_TOURIST_VIP_REDUNDANT']);
+
+            const other = await seedCoverageUser(tx);
+            expect(await run(other.userId)).toEqual([]);
+
+            const child = await seedCoverageUser(tx);
+            await seedAgreement({
+                tx,
+                userId: child.userId,
+                lines: [{ vertical: VENUE, inheritsTouristVip: true }],
+                state: 'ACTIVE'
+            });
+            expect(await run(child.userId)).toEqual([]);
+        });
+    });
+
+    it('AC-1.7/D18: an inheriting line with a live tourist PRINCIPAL blocks', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const venueVersionId = await seedPlanVersion(tx, {
+                vertical: VENUE,
+                inheritsTouristVip: true
+            });
+            const { planVersionId: touristVersion, billingOptionId } =
+                await seedCoveragePlanVersion(tx, 'tourist');
+            await seedCoverageSubscription(tx, {
+                userId,
+                vertical: 'tourist',
+                planVersionId: touristVersion,
+                billingOptionId,
+                status: 'GRACE_PERIOD'
+            });
+            const preview = await previewAgreementOffer({
+                tx,
+                terms: terms({
+                    lines: [{ vertical: VerticalEnum.VENUE, planVersionId: venueVersionId }]
+                }),
+                customer: { kind: 'EXISTING', userId }
+            });
+            expect(preview.problems).toEqual([
+                { code: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION', vertical: 'tourist' }
+            ]);
+            expect(preview.blocking).toHaveLength(1);
+        });
+    });
+
+    it('AC-8.15: replacingVersionId drops only the children of the version being replaced', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const seeded = await seedAgreement({
+                tx,
+                userId,
+                lines: [{ vertical: VENUE }],
+                state: 'PENDING',
+                paymentMethod: 'MANUAL'
+            });
+            const venueVersionId = await seedPlanVersion(tx, { vertical: VENUE });
+            const offerTerms = terms({
+                paymentMethod: 'MANUAL',
+                graceDays: null,
+                lines: [{ vertical: VerticalEnum.VENUE, planVersionId: venueVersionId }]
+            });
+            const base = { tx, customerUserId: userId, terms: offerTerms, at: 'OFFER' as const };
+            expect((await validateAgreementTerms(base)).blocking).toHaveLength(1);
+            expect(
+                (await validateAgreementTerms({ ...base, replacingVersionId: seeded.versionId }))
+                    .blocking
+            ).toHaveLength(0);
+        });
+    });
+
+    it('AC-1.7: a MANUAL offer keeps the CANCEL_SCHEDULED agreement child as a blocker', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const a = await seedCoverageUser(tx);
+            const b = await seedCoverageUser(tx);
+            await seedAgreement({
+                tx,
+                userId: a.userId,
+                lines: [{ vertical: VENUE }],
+                state: 'CANCEL_SCHEDULED'
+            });
+            const venueVersionId = await seedPlanVersion(tx, { vertical: VENUE });
+            const offerTerms = terms({
+                paymentMethod: 'MANUAL',
+                graceDays: null,
+                lines: [{ vertical: VerticalEnum.VENUE, planVersionId: venueVersionId }]
+            });
+            // R1: another customer's agreement is never listed.
+            expect(
+                codes(
+                    await previewAgreementOffer({
+                        tx,
+                        terms: offerTerms,
+                        customer: { kind: 'EXISTING', userId: b.userId }
+                    })
+                )
+            ).toEqual([]);
+            // V10: the MANUAL offer over the same vertical still sees the child.
+            const result = await validateAgreementTerms({
+                tx,
+                customerUserId: a.userId,
+                terms: offerTerms,
+                at: 'OFFER'
+            });
+            expect(result.blocking).toHaveLength(1);
+            // V13: the 409 carries details.blocking.
+            expect(grab(() => assertAgreementTermsValid(result))).toMatchObject({
+                code: 'ALREADY_EXISTS',
+                reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
+            });
+            const thrown = grab(() => assertAgreementTermsValid(result)) as {
+                details?: { blocking?: unknown };
+            } | null;
+            expect(thrown?.details?.blocking).toEqual(result.blocking);
+        });
+    });
+
+    it('AC-1.3/AC-1.9: a 422 wins over a 409 and the VIP refusal carries its id', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const experienceVersionId = await seedPlanVersion(tx, { vertical: 'experience' });
+            const { planVersionId: pubVersion, billingOptionId } = await seedCoveragePlanVersion(
+                tx,
+                'experience'
+            );
+            await seedCoverageSubscription(tx, {
+                userId,
+                vertical: 'experience',
+                planVersionId: pubVersion,
+                billingOptionId,
+                status: 'ACTIVE'
+            });
+            const result = await validateAgreementTerms({
+                tx,
+                customerUserId: userId,
+                at: 'OFFER',
+                terms: terms({
+                    amountMinor: PROVIDER_AMOUNT_FLOOR_MINOR - 1,
+                    lines: [
+                        { vertical: VerticalEnum.EXPERIENCE, planVersionId: experienceVersionId }
+                    ]
+                })
+            });
+            expect(result.blocking).toHaveLength(1);
+            expect(grab(() => assertAgreementTermsValid(result))).toMatchObject({
+                code: 'VALIDATION_ERROR',
+                reason: 'AGREEMENT_AMOUNT_OUT_OF_RANGE'
+            });
+            const vip = grab(() =>
+                assertAgreementTermsValid({
+                    blocking: [],
+                    problems: [
+                        {
+                            code: 'AGREEMENT_TOURIST_VIP_REDUNDANT',
+                            vertical: 'tourist',
+                            params: { inheritingSubscriptionId: 'abc' }
+                        }
+                    ]
+                })
+            );
+            expect(vip).toMatchObject({
+                code: 'VALIDATION_ERROR',
+                details: { inheritingSubscriptionId: 'abc' }
+            });
+        });
+    });
+
+    it('D47: a banned, system or deleted customer is unavailable; a missing one is 404', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const venueVersionId = await seedPlanVersion(tx, { vertical: VENUE });
+            const offerTerms = terms({
+                lines: [{ vertical: VerticalEnum.VENUE, planVersionId: venueVersionId }]
+            });
+            for (const patch of [
+                { banned: true },
+                { isSystemAccount: true },
+                { deletedAt: new Date() }
+            ]) {
+                const { userId } = await seedCoverageUser(tx);
+                await tx.update(users).set(patch).where(eq(users.id, userId));
+                const preview = await previewAgreementOffer({
+                    tx,
+                    terms: offerTerms,
+                    customer: { kind: 'EXISTING', userId }
+                });
+                expect([preview.valid, codes(preview)]).toEqual([
+                    false,
+                    ['AGREEMENT_CUSTOMER_UNAVAILABLE']
+                ]);
+            }
+            await expect(
+                previewAgreementOffer({
+                    tx,
+                    terms: offerTerms,
+                    customer: { kind: 'EXISTING', userId: crypto.randomUUID() }
+                })
+            ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+        });
+    });
+
+    it('AC-1.4/D14: a CARD offer over a CANCEL_SCHEDULED agreement is valid; live states list blocker + ALREADY_LIVE', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            for (const state of ['CANCEL_SCHEDULED', 'ACTIVE', 'GRACE', 'SUSPENDED'] as const) {
+                const { userId } = await seedCoverageUser(tx);
+                await seedAgreement({ tx, userId, lines: [{ vertical: VENUE }], state });
+                const venueVersionId = await seedPlanVersion(tx, { vertical: VENUE });
+                const preview = await previewAgreementOffer({
+                    tx,
+                    terms: terms({
+                        lines: [{ vertical: VerticalEnum.VENUE, planVersionId: venueVersionId }]
+                    }),
+                    customer: { kind: 'EXISTING', userId }
+                });
+                expect(codes(preview)).toEqual(
+                    state === 'CANCEL_SCHEDULED'
+                        ? []
+                        : ['AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION', 'AGREEMENT_ALREADY_LIVE']
+                );
+            }
         });
     });
 });
