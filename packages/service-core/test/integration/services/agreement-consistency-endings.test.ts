@@ -3,6 +3,7 @@ import { eq, refunds } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { confirmRefund } from '../../../src/services/billing/refund/confirm-refund.service.js';
+import { retryRefundProviderCalls } from '../../../src/services/billing/refund/retry-refund-provider-calls.service.js';
 import { cancelActiveSubscription } from '../../../src/services/billing/subscription/cancel-active-subscription.service.js';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
 import { revokeSubscription } from '../../../src/services/billing/subscription/revoke-subscription.service.js';
@@ -66,7 +67,10 @@ describe('the consistency check over an agreement that ended well', () => {
         expect(await findingsOf(a)).toEqual([]);
 
         // Act
-        await confirmRefund({ actor, refundId }, { clock: a.f.clock, provider: a.f.provider });
+        const refundPorts = { clock: a.f.clock, provider: a.f.provider };
+        const confirmed = await confirmRefund({ actor, refundId }, refundPorts);
+        expect(confirmed.outcome).toBe('SENT');
+        await retryRefundProviderCalls({ actor, refundId }, refundPorts);
 
         // Assert
         const [refund] = await getServiceTestDb()
