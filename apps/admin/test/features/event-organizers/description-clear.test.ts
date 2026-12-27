@@ -64,7 +64,7 @@ describe('event organizer description clearing (HOS-3888)', () => {
         expect(payload).toEqual({ description: null });
     });
 
-    it('an unchanged description still travels', () => {
+    it('an unchanged description does not travel', () => {
         const description = 'Organizadora de la fiesta tradicional de Ceres desde 1995.';
         const values = { name: 'Municipalidad de Ceres', description };
         const initialValues = { name: 'Municipalidad de Ceres', description };
