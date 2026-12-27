@@ -127,9 +127,11 @@ export async function createProposal({
     const values = await buildValues({ deps, input, stored: null });
 
     return withTransaction(async (client) => {
-        // Read again where the insert happens. The row is not locked.
+        // Read again where the insert happens, locking the account so a
+        // concurrent delete cannot slip between the check and the insert and
+        // turn the FK failure into a 500 instead of a 404 (HOS-3298).
         if (linkedUserId !== undefined) {
-            await assertLinkableUser({ deps, userId: linkedUserId, tx: client });
+            await assertLinkableUser({ deps, userId: linkedUserId, tx: client, forUpdate: true });
         }
         const proposal = await deps.proposalModel.insertProposal({
             values: {
