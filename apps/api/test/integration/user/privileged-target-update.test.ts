@@ -12,13 +12,19 @@
  * Runs under `vitest.config.integration.ts` (`pnpm test:integration`).
  */
 import { eq, rolePermission, userPermission, users } from '@repo/db';
-import { PermissionEffectEnum, PermissionEnum, RoleEnum } from '@repo/schemas';
+import {
+    PermissionEffectEnum,
+    PermissionEnum,
+    RoleEnum,
+    SUPER_ADMIN_ONLY_PERMISSIONS
+} from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import type { AppOpenAPI } from '../../../src/types';
 import { validateApiEnv } from '../../../src/utils/env';
 import { invalidateRolePermissionsCache } from '../../../src/utils/role-permissions-cache';
 import { testDb } from '../../e2e/setup/test-database';
+import { getRouteManifest } from '../../helpers/route-manifest';
 import {
     createDualInstanceHarness,
     type DualInstanceHarness,
@@ -34,6 +40,33 @@ const OUTRANKS = 'SUBJECT_OUTRANKS_ACTOR';
 /** The roles whose accounts an ADMIN edits every day. */
 const ORDINARY_ROLES = [RoleEnum.HOST, RoleEnum.EDITOR, RoleEnum.CLIENT_MANAGER] as const;
 const ORIGINAL_DISABLE_AUTH = process.env.HOSPEDA_DISABLE_AUTH;
+
+/** One request per route that writes over the account in `{id}`; all follow the rule. */
+const RULED_ROUTES = [
+    { route: 'PATCH /:id', body: { displayName: 'Changed' }, ok: 200 },
+    { route: 'PUT /:id', body: { displayName: 'Changed' }, ok: 200 },
+    { route: 'DELETE /:id', body: undefined, ok: 200 },
+    { route: 'POST /:id/restore', body: undefined, ok: 201 },
+    { route: 'POST /:id/ban', body: { reason: 'Spam' }, ok: 200 },
+    { route: 'POST /:id/unban', body: undefined, ok: 200 },
+    { route: 'PUT /:id/internal-account', body: { internal: true }, ok: 200 },
+    // Its own comparison is stricter (every permission) and gives the same answer.
+    { route: 'POST /:id/close-on-request', body: { reason: 'Asked by mail' }, ok: 200 }
+] as const;
+
+const reserved: ReadonlySet<PermissionEnum> = new Set(SUPER_ADMIN_ONLY_PERMISSIONS);
+const RESERVED_GATE =
+    'Its gate is a permission reserved to SUPER_ADMIN, so an ADMIN never gets in: it is the ' +
+    'route that hands out the power the rule protects.';
+/** The writes that skip the rule, each with its reason. A new one needs a reason here. */
+const EXEMPT_ROUTES: Readonly<Record<string, string>> = {
+    'POST /:id/roles': RESERVED_GATE,
+    'DELETE /:id/roles/:role': RESERVED_GATE,
+    'POST /:id/permissions': RESERVED_GATE,
+    'DELETE /:id/permissions/:permission': RESERVED_GATE,
+    'PUT /:id/trusted-editor': RESERVED_GATE
+};
+const USERS_PATH = '/api/v1/admin/users';
 
 let app: AppOpenAPI;
 let harness: DualInstanceHarness;
@@ -267,39 +300,58 @@ describe('editing a privileged account (HOS-4498)', () => {
         });
     });
 
-    describe.each([
-        {
-            action: 'ban',
-            method: 'POST',
-            path: '/ban',
-            body: { reason: 'Spam' },
-            deleted: false,
-            ok: 200
-        },
-        {
-            action: 'unban',
-            method: 'POST',
-            path: '/unban',
-            body: undefined,
-            deleted: false,
-            ok: 200
-        },
-        { action: 'delete', method: 'DELETE', path: '', body: undefined, deleted: false, ok: 200 },
-        {
-            action: 'restore',
-            method: 'POST',
-            path: '/restore',
-            body: undefined,
-            deleted: true,
-            ok: 201
-        }
-    ] as const)('an ADMIN asking to $action', ({ method, path, body, deleted, ok }) => {
+    describe('every admin route that writes over an account', () => {
+        /** The mounted routes under `/admin/users/:id` that are not reads, by `METHOD /path`. */
+        const writes = () =>
+            getRouteManifest({ app })
+                .rows.filter(
+                    ({ method, path }) => method !== 'GET' && path.startsWith(`${USERS_PATH}/:`)
+                )
+                .map((row) => ({
+                    ...row,
+                    route: `${row.method} ${row.path.slice(USERS_PATH.length)}`
+                }));
+
+        it('is proved below to follow the rule, or is exempt with a reason', () => {
+            const decided = [
+                ...RULED_ROUTES.map(({ route }) => route),
+                ...Object.keys(EXEMPT_ROUTES)
+            ];
+
+            expect(
+                writes()
+                    .map(({ route }) => route)
+                    .sort(),
+                'A route that writes over an account must pass assertCanActOnPrivilegedTarget: ' +
+                    'add it to RULED_ROUTES, or to EXEMPT_ROUTES with its reason.'
+            ).toEqual(decided.sort());
+        });
+
+        it.each(
+            Object.keys(EXEMPT_ROUTES)
+        )('%s is exempt behind a reserved permission', (route) => {
+            const gate = writes().find((row) => row.route === route)?.requiredPermissions ?? [];
+
+            expect(gate.some((held) => reserved.has(held))).toBe(true);
+        });
+    });
+
+    describe.each(RULED_ROUTES)('an ADMIN asking for $route', ({ route, body, ok }) => {
+        const [method, path] = route.split(' ') as ['PATCH' | 'PUT' | 'POST' | 'DELETE', string];
+        const ask = ({ jar, userId }: { readonly jar: Jar; readonly userId: string }) =>
+            harness.adminApi({
+                jar,
+                path: `${USERS_PATH}${path.replace(':id', userId)}`,
+                method,
+                body
+            });
+
         /** Runs the action over a CLIENT_MANAGER, granted ACCOUNT_ACT_AS or not. */
         const actOnClientManager = async ({ granted }: { readonly granted: boolean }) => {
             const admin = await account({ role: RoleEnum.ADMIN, signIn: true });
             const target = await account({ role: RoleEnum.CLIENT_MANAGER });
             if (granted) await grantActAs(target);
-            if (deleted) {
+            if (path.endsWith('/restore')) {
                 await testDb
                     .getDb()
                     .update(users)
@@ -307,12 +359,7 @@ describe('editing a privileged account (HOS-4498)', () => {
                     .where(eq(users.id, target.userId));
             }
             const before = await rowOf(target);
-            const res = await harness.adminApi({
-                jar: admin.jar,
-                path: `/api/v1/admin/users/${target.userId}${path}`,
-                method,
-                body
-            });
+            const res = await ask({ jar: admin.jar, userId: target.userId });
             return { res, before, after: await rowOf(target) };
         };
 
@@ -329,5 +376,28 @@ describe('editing a privileged account (HOS-4498)', () => {
 
             expect(res.status).toBe(ok);
         });
+
+        it('answers 404 for an account that does not exist', async () => {
+            const admin = await account({ role: RoleEnum.ADMIN, signIn: true });
+
+            const res = await ask({ jar: admin.jar, userId: crypto.randomUUID() });
+
+            expect(res.status).toBe(404);
+        });
+    });
+
+    it('lets a SUPER_ADMIN mark an ADMIN as an internal account', async () => {
+        const superAdmin = await account({ role: RoleEnum.SUPER_ADMIN, signIn: true });
+        const target = await account({ role: RoleEnum.ADMIN });
+
+        const res = await harness.adminApi({
+            jar: superAdmin.jar,
+            path: `${USERS_PATH}/${target.userId}/internal-account`,
+            method: 'PUT',
+            body: { internal: true }
+        });
+
+        expect(res.status).toBe(200);
+        expect((await rowOf(target))?.isInternalAccount).toBe(true);
     });
 });
