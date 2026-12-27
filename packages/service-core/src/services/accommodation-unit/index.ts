@@ -1,4 +1,9 @@
 export {
+    AccommodationCommonAreaService,
+    type CommonAreaWithPhotos,
+    MAX_COMMON_AREAS_PER_LISTING
+} from './accommodation-common-area.service';
+export {
     type CanUseAccommodationFamiliesInput,
     canUseAccommodationFamilies,
     type FlagEvaluator

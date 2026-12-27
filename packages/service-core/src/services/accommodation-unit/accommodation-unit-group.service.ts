@@ -266,7 +266,12 @@ export class AccommodationUnitGroupService extends BaseService {
                     if (changedKeys.length > 0 || amenitiesChanged) {
                         const updated = await this.groupModel.update(
                             { id: groupId, accommodationId, deletedAt: null },
-                            { ...changes, version: saved.version + 1, updatedById: actor.id },
+                            {
+                                ...changes,
+                                version: saved.version + 1,
+                                updatedAt: new Date(),
+                                updatedById: actor.id
+                            },
                             tx
                         );
                         if (!updated) throw entityNotFoundError({ entityName: this.entityName });

@@ -13,7 +13,6 @@ import {
     domainEvent,
     eq,
     isNull,
-    sql,
     users
 } from '@repo/db';
 import { PermissionEnum, ServiceErrorCode, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
@@ -24,6 +23,7 @@ import type { Actor } from '../../../src/types';
 import { runWithAdministrativeAuthorization } from '../../../src/utils/administrative-authorization';
 import { createActor } from '../../factories/actorFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
+import { atTheSameTime } from './at-the-same-time';
 import { closeServiceTestPool, getServiceTestDb, seedAccommodation } from './helpers';
 
 const url = (name: string) => `https://cdn.example.com/hos55/${name}.jpg`;
@@ -77,33 +77,6 @@ async function fill(group: string, count: number, prefix = 'g') {
         const { error } = await add(`${prefix}${index}`, { group });
         if (error) throw new Error(error.message);
     }
-}
-
-/** Starts every request with the listing taken, and lets them go once all are waiting for it. */
-async function atTheSameTime<T>(requests: readonly (() => Promise<T>)[]): Promise<T[]> {
-    const db = getServiceTestDb();
-    let running: Promise<T>[] = [];
-    await db.transaction(async (tx) => {
-        await tx
-            .select({ id: accommodations.id })
-            .from(accommodations)
-            .where(eq(accommodations.id, ids.accommodationId))
-            .for('update');
-        running = requests.map((request) => request());
-        await expect
-            .poll(
-                async () => {
-                    const { rows } = await db.execute(
-                        sql`SELECT count(DISTINCT pid)::int AS n FROM pg_stat_activity
-                            WHERE datname = current_database() AND wait_event_type = 'Lock'`
-                    );
-                    return (rows[0] as { n: number }).n;
-                },
-                { timeout: 10_000 }
-            )
-            .toBe(requests.length);
-    });
-    return Promise.all(running);
 }
 
 beforeAll(() => {
@@ -186,7 +159,10 @@ describe('add', () => {
     it('leaves one of two simultaneous uploads out of the last place (AC-3.3)', async () => {
         await fill(groupId, 4);
 
-        const results = await atTheSameTime([() => add('left'), () => add('right')]);
+        const results = await atTheSameTime(ids.accommodationId, [
+            () => add('left'),
+            () => add('right')
+        ]);
 
         expect(results.filter(({ data }) => data)).toHaveLength(1);
         expect(results.find(({ error }) => error)?.error).toMatchObject({

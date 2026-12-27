@@ -4,8 +4,17 @@
  *
  * @module services/accommodation-unit/photo-owner
  */
-import { accommodations, type DrizzleClient, eq } from '@repo/db';
+import {
+    accommodationCommonAreas,
+    accommodations,
+    and,
+    type DrizzleClient,
+    eq,
+    isNull,
+    type SelectAccommodationCommonArea
+} from '@repo/db';
 import type { AccommodationFamily, AccommodationMedia } from '@repo/schemas';
+import { entityNotFoundError } from '../../utils/not-found';
 
 /**
  * Reads the unit group a photo belongs to.
@@ -20,6 +29,21 @@ export function readPhotoUnitGroupId({
 }): string | null {
     // TYPE-WORKAROUND: the row carries `unitGroupId`, which the entity schema does not declare.
     return (photo as { readonly unitGroupId?: string | null }).unitGroupId ?? null;
+}
+
+/**
+ * Reads the common area a photo of the general gallery shows.
+ *
+ * @param input.photo - A row of the media model
+ * @returns The id of the area, or `null`
+ */
+export function readPhotoCommonAreaId({
+    photo
+}: {
+    readonly photo: AccommodationMedia;
+}): string | null {
+    // TYPE-WORKAROUND: the row carries `commonAreaId`, which the entity schema does not declare.
+    return (photo as { readonly commonAreaId?: string | null }).commonAreaId ?? null;
 }
 
 /**
@@ -44,4 +68,37 @@ export async function lockPhotoListing({
         .where(eq(accommodations.id, accommodationId))
         .for('update');
     return row?.family ?? 'SINGLE';
+}
+
+/**
+ * Locks a live common area of a listing the transaction already holds. One of another listing does
+ * not exist, even when both have the same owner.
+ *
+ * @param input.accommodationId - The locked listing
+ * @param input.areaId - The area
+ * @param input.tx - The transaction of the change
+ * @throws {ServiceError} `NOT_FOUND`
+ */
+export async function lockCommonArea({
+    accommodationId,
+    areaId,
+    tx
+}: {
+    readonly accommodationId: string;
+    readonly areaId: string;
+    readonly tx: DrizzleClient;
+}): Promise<SelectAccommodationCommonArea> {
+    const [area] = await tx
+        .select()
+        .from(accommodationCommonAreas)
+        .where(
+            and(
+                eq(accommodationCommonAreas.id, areaId),
+                eq(accommodationCommonAreas.accommodationId, accommodationId),
+                isNull(accommodationCommonAreas.deletedAt)
+            )
+        )
+        .for('update');
+    if (!area) throw entityNotFoundError({ entityName: 'accommodationCommonArea' });
+    return area;
 }

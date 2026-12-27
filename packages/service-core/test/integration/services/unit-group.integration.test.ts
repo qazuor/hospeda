@@ -366,6 +366,21 @@ describe('patch', () => {
         });
     });
 
+    it('refreshes when the group was last changed (HOS-4473)', async () => {
+        const db = getServiceTestDb();
+        const { group } = await created({ unitCount: 1 });
+        const old = new Date('2026-01-01T00:00:00.000Z');
+        await db
+            .update(accommodationUnitGroups)
+            .set({ updatedAt: old })
+            .where(eq(accommodationUnitGroups.id, group.id));
+
+        await patch(group.id, { name: 'Para 6' });
+
+        const { groups } = await snapshot();
+        expect(groups[0]?.updatedAt.getTime()).toBeGreaterThan(old.getTime());
+    });
+
     it('stores the exact amenities, and refuses one of the whole listing (AC-3.7)', async () => {
         const [grill = '', pool = '', retired = ''] = amenityIds;
         const db = getServiceTestDb();

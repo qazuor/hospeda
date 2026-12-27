@@ -42,8 +42,14 @@ export interface OwnedUnits {
     readonly publishedUnits: number;
 }
 
-/** Whether the actor may see the units: the owner, an inspector, or whoever may edit them. */
-function canReadUnits({
+/**
+ * Whether the actor may see the units and the common areas: the owner, an inspector, or whoever may
+ * edit them.
+ *
+ * @param input.actor - Who asks
+ * @param input.listing - The complex or hotel
+ */
+export function canReadUnits({
     actor,
     listing
 }: {

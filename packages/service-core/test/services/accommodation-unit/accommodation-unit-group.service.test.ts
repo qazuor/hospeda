@@ -210,6 +210,7 @@ describe('patch', () => {
         expect(updateGroup.mock.calls[0]?.[1]).toEqual({
             name: 'Otro',
             version: 4,
+            updatedAt: expect.any(Date),
             updatedById: actor.id
         });
     });

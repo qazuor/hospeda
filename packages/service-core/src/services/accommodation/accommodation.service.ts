@@ -98,6 +98,7 @@ import {
     httpToDomainAccommodationCreateDraft,
     type IdOrSlugParams,
     IdOrSlugParamsSchema,
+    LimitKeyEnum,
     type NearbyPoi,
     normalizeBusinessLines,
     PermissionEnum,
@@ -137,7 +138,11 @@ import { liveParentOrNull } from '../../utils/live-parent';
 import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction.js';
 import { findAccommodationsWithReadyUnit } from '../accommodation-unit';
-import { lockPhotoListing, readPhotoUnitGroupId } from '../accommodation-unit/photo-owner';
+import {
+    lockCommonArea,
+    lockPhotoListing,
+    readPhotoUnitGroupId
+} from '../accommodation-unit/photo-owner';
 import { ConversationService } from '../conversation/conversation.service.js';
 import { DestinationService } from '../destination/destination.service';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
@@ -160,6 +165,7 @@ import {
     assertSupportEditContentOnly
 } from '../listing/listing-support-edit';
 import { addFeaturedMediaRow } from '../media/add-featured-media';
+import { assertPhotoRoom } from '../media/assert-photo-room';
 import { deleteMediaAssetOrThrow } from '../media/delete-media-asset';
 import { buildOwnedMediaFeaturedPort } from '../media/owned-media-featured-port';
 import { NEARBY_POI_DEFAULT_LIMIT } from '../point-of-interest/point-of-interest.nearby-relevance';
@@ -3666,12 +3672,15 @@ export class AccommodationService extends BaseCrudService<
      * @param actor - The actor performing the action.
      * @param data  - Input containing accommodationId and the photo payload.
      * @param ctx   - Optional service context for transaction propagation.
+     * @param limits - `maxPhotos`: the owner's gallery cap, judged again under the lock in a
+     *   complex or hotel (HOS-55). Without it, only the route judges it.
      * @returns The created `AccommodationMedia` row, wrapped in a `{ media }` envelope.
      */
     public async addMedia(
         actor: Actor,
         data: AccommodationMediaAddInput,
-        ctx?: ServiceContext
+        ctx?: ServiceContext,
+        limits?: { readonly maxPhotos: number }
     ): Promise<ServiceOutput<AccommodationMediaSingleOutput>> {
         return this.runWithLoggingAndValidation({
             methodName: 'addMedia',
@@ -3695,6 +3704,33 @@ export class AccommodationService extends BaseCrudService<
                     assertSupportEditContentOnly({ data: { media: validated.media } });
 
                     const mediaModel = new AccommodationMediaModel();
+
+                    // HOS-55: in a complex or hotel the photos change under the lock of the
+                    // listing, and the cap step 7 judged is judged again, so two uploads at
+                    // once never share the last place. A common listing works as it did.
+                    const { commonAreaId } = validated.media;
+                    const hasUnits = ['COMPLEX', 'HOTEL'].includes(accommodation.family);
+                    if (hasUnits || commonAreaId) {
+                        const { accommodationId } = validated;
+                        await lockPhotoListing({ accommodationId, tx });
+                        if (commonAreaId)
+                            await lockCommonArea({ accommodationId, areaId: commonAreaId, tx });
+                    }
+                    if (hasUnits && limits) {
+                        const { total } = await mediaModel.findByAccommodation({
+                            accommodationId: validated.accommodationId,
+                            owner: 'listing',
+                            state: 'visible',
+                            isFeatured: false,
+                            pageSize: 1,
+                            tx
+                        });
+                        assertPhotoRoom({
+                            limitKey: LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION,
+                            used: total,
+                            max: limits.maxPhotos
+                        });
+                    }
 
                     // Compute next sortOrder: max(visible sortOrder) + 1, or 0 if none yet.
                     // Using the base findAll with descending sort on sortOrder picks the
@@ -4373,6 +4409,9 @@ export class AccommodationService extends BaseCrudService<
                     }
                     await this._canUpdate(actor, accommodation);
 
+                    const { accommodationId, commonAreaId } = validated;
+                    if (commonAreaId !== undefined) await lockPhotoListing({ accommodationId, tx });
+
                     const mediaModel = new AccommodationMediaModel();
                     const mediaRow = await mediaModel.findById(validated.mediaId, tx);
                     if (
@@ -4386,19 +4425,31 @@ export class AccommodationService extends BaseCrudService<
                         );
                     }
 
+                    if (commonAreaId) {
+                        await lockCommonArea({ accommodationId, areaId: commonAreaId, tx });
+                        // The table has a CHECK for it, which would answer 500.
+                        if (readPhotoUnitGroupId({ photo: mediaRow })) {
+                            throw new ServiceError(
+                                ServiceErrorCode.VALIDATION_ERROR,
+                                'commonAreaId: the photo of a unit cannot be of a common area'
+                            );
+                        }
+                    }
+
                     // Only include keys the caller actually supplied. `undefined` is
                     // excluded on purpose — passing it through would SET the column to
                     // undefined instead of leaving it alone. `null` IS included — it is
                     // the caller's explicit "clear this field" signal.
                     const patch: Partial<
                         Pick<AccommodationMedia, 'caption' | 'description' | 'alt' | 'attribution'>
-                    > = {};
+                    > & { commonAreaId?: string | null } = {};
                     if (validated.caption !== undefined) patch.caption = validated.caption;
                     if (validated.description !== undefined)
                         patch.description = validated.description;
                     if (validated.alt !== undefined) patch.alt = validated.alt;
                     if (validated.attribution !== undefined)
                         patch.attribution = validated.attribution;
+                    if (commonAreaId !== undefined) patch.commonAreaId = commonAreaId;
 
                     const updated = await mediaModel.update({ id: validated.mediaId }, patch, tx);
                     if (!updated) {
