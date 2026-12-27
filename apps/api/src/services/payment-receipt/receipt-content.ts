@@ -119,7 +119,7 @@ export function formatReceiptPeriod(input: {
 }
 
 /** The public site, read off the brand contact address so no domain is typed twice. */
-function brandSite(): string {
+export function brandSite(): string {
     const domain = BRAND_CONTACT_EMAIL.split('@')[1] ?? '';
     return domain ? `www.${domain}` : '';
 }

@@ -312,7 +312,10 @@ describe('what the customer cannot cancel this way', () => {
         const { f, ports } = await pendingAttempt();
         await expect(
             cancelPendingAttempt({ subscriptionId: f.childIds[0] ?? '', userId: f.userId }, ports)
-        ).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
+        ).rejects.toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'AGREEMENT_CHILD_ACT_ON_PAYER'
+        });
         expect(statuses(await agreementState(f))).toEqual(UNTOUCHED);
     });
 });

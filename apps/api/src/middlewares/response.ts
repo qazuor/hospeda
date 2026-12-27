@@ -21,6 +21,7 @@ import { env, getResponseConfig } from '../utils/env';
 import { resolveErrorCodeForStatus, resolveServiceErrorOverride } from '../utils/http-error-codes';
 import { resolveHttpStatusLogLevel } from '../utils/http-status-log-level';
 import { apiLogger } from '../utils/logger';
+import { isProposalReason, readProposalPublicDetails } from '../utils/proposal-error-details';
 import { redactSecretPaths } from '../utils/redact-secret-path';
 import { RefinedBodyValidationError } from '../utils/refined-body';
 import { maskServerErrorPayload, shouldMaskServerError } from '../utils/server-error-masking';
@@ -441,7 +442,11 @@ export const createErrorHandler = () => {
             errorCode = override?.code ?? error.code;
             errorMessage = error.message;
             statusCode = override?.statusCode ?? getHttpStatusFromErrorCode(error.code);
-            errorDetails = error.details;
+            // HOS-3273: a proposal refusal publishes `{ path }` or nothing, the
+            // same as `handleRouteError`.
+            errorDetails = isProposalReason(error.reason)
+                ? readProposalPublicDetails({ reason: error.reason, details: error.details })
+                : error.details;
             // `ServiceError`'s 4th constructor arg is documented as "emitted
             // unconditionally in API error responses", and ~113 call sites pass
             // it — but only `handleRouteError` (utils/response-helpers.ts, the

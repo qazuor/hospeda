@@ -25,6 +25,7 @@ import type {
     AddonPurchasesFreezeValue,
     AgreementDefaultsValue,
     AnnouncementsValue,
+    CommercialProposalDefaults,
     MaintenanceModeValue,
     ManualPaymentInstructionsValue,
     PaidSignupsFreezeValue,
@@ -69,11 +70,13 @@ export type PlatformSettingValue<K extends PlatformSettingsKey> = K extends 'seo
                     ? ProviderWatchAuthorizationValue
                     : K extends 'whatsapp.spendAlert'
                       ? WhatsAppSpendAlertSettings
-                      : K extends 'billing.agreementDefaults'
-                        ? AgreementDefaultsValue
-                        : K extends 'billing.manualPaymentInstructions'
-                          ? ManualPaymentInstructionsValue
-                          : never;
+                      : K extends 'commercial.proposalDefaults'
+                        ? CommercialProposalDefaults
+                        : K extends 'billing.agreementDefaults'
+                          ? AgreementDefaultsValue
+                          : K extends 'billing.manualPaymentInstructions'
+                            ? ManualPaymentInstructionsValue
+                            : never;
 
 /**
  * Shape of a single row returned by `GET /api/v1/admin/platform-settings/{key}`.

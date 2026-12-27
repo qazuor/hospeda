@@ -17,6 +17,7 @@
  *       analytics.sessionRecording → ANALYTICS_SESSION_RECORDING_MANAGE (HOS-2347)
  *       analytics.trackingMode → ANALYTICS_TRACKING_MODE_MANAGE (HOS-3216)
  *       whatsapp.spendAlert → AI_SETTINGS_MANAGE (HOS-3020)
+ *       commercial.proposalDefaults → COMMERCIAL_PROPOSAL_MANAGE (HOS-3250)
  *       billing.agreementDefaults → BILLING_MANAGE_AGREEMENTS (HOS-2211)
  *       billing.manualPaymentInstructions → BILLING_MANAGE_AGREEMENTS (HOS-2211)
  *     A static `requiredPermissions` array on the route would either be too
