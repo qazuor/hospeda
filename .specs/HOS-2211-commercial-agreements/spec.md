@@ -139,6 +139,7 @@ smoke:
 | D46 | (approved 2026-12-26) Access is decided by the permission `BILLING_MANAGE_AGREEMENTS`, never by role. It is seeded to SUPER_ADMIN only. Granting it later to another role or user is a data change and needs no code. Detail in AC-10.5 and AC-10.6. |
 | D47 | (decided by the team on the owner's delegation, 2026-12-26) The customer is never asked to create an account. A proposal needs none. An agreement needs a `users` row: staff picks an existing account or, when that email has none, the offer creates an unclaimed one (HOS-354) in its own transaction. The customer can pay without ever claiming it. Detail in US-18. |
 | D48 | (approved 2026-12-26) Partner is an ordinary child, listed wherever the children are. The wizard starts with a Partner line that staff can remove. It is a UX default, not a rule of the server. |
+| D49 | (approved 2026-12-26) A private plan's own limit of 0 is a value staff chose, not a missing one. When a public launch raises that limit, the 0 is kept, like any own value below the old public one. Detail in US-17. |
 
 ### User Stories & Acceptance Criteria
 
@@ -1815,7 +1816,8 @@ Rules: "Public launches reach private plans (D45)".
   neither mode, **When** `check:catalog-additive-grant` runs, **Then** it fails and names the file.
 - **AC-17.5** (raise) **Given** private plans based on X with 5, 10, 15, 30 and unlimited, **When** X
   raises that limit from 10 to 20, **Then** those with 10 and 15 get 20, the one with 30 keeps 30, the
-  one with 5 keeps 5, and the unlimited one stays unlimited.
+  one with 5 keeps 5, and the unlimited one stays unlimited. **Given** one whose own value is 0,
+  **When** the same raise runs, **Then** its own value stays 0 (D49).
 - **AC-17.6** (complements) **Given** a private plan with 10 of its own plus a complement of 40 (stored
   50) and a `SUM` limit, **When** X goes from 10 to 20, **Then** the stored value is 60, and its own
   value reads 20.
@@ -2167,10 +2169,10 @@ sequenceDiagram
 ### Data Model Changes
 
 All structural changes go in Drizzle migration **0335** (`pnpm db:generate`). The new
-permission value goes in its own migration **0336** (pattern
+permission value goes in its own migration **0344** (pattern
 `0223_hos1612_migrate_plan_permission.sql`: `ALTER TYPE ... ADD VALUE` cannot share a
 transaction with its use). Triggers go in extras **070-072**. The role grant goes in seed
-data-migration **0257** (pattern `0176-hos1612-migrate-plan-permission.ts`). These numbers are
+data-migration **0262** (pattern `0176-hos1612-migrate-plan-permission.ts`). These numbers are
 indicative (the next free ones at 2026-12-26): each is taken at implementation, and whoever of
 this spec and HOS-3250 lands second takes the following ones. As landed: structure in **0342** and
 **0343**, the permission in **0344**, triggers in extras **070-073** and the grant in seed **0262**.
@@ -2188,8 +2190,8 @@ this spec and HOS-3250 lands second takes the following ones. As landed: structu
 | `subscription`, `provider_link` | agreement shape triggers | extras 072 |
 | `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0335 |
 | `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0335 |
-| `permission_enum` | `billing.manageAgreements` | 0336 |
-| `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0257 |
+| `permission_enum` | `billing.manageAgreements` | 0344 |
+| `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0262 |
 | `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0335 |
 | `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0335 |
 | `subscription`, `plan_version` | integration capture lists: `agreement_version_id` watched, `visibility` in the keys | extras 061 (edited) |
@@ -2685,7 +2687,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   requires catalog literals at every S14 call: the new call sites pass the literals.
 - `04-catalogos.md` gains MOT:25-29.
 
-**Migrations needed**: 0335, 0336, extras 070-072, seed 0257. The from-empty suites in
+**Migrations needed**: 0335, 0344, extras 070-072, seed 0262. The from-empty suites in
 `packages/db/test/integration/` (for example `migrate-from-scratch-single-transaction.test.ts`)
 build with all of them; `check-catalog-sql` (G18) stays green.
 
@@ -2716,8 +2718,8 @@ then (D34), so `uq_agreement_one_active_per_customer` cannot raise at activation
 | Staff direct cancel through ACC_8 (`authority.as = 'ADMIN'`, `cancel-direct-subscription.service.ts:264`, AC-7.9) | `STAFF_CANCELLED` |
 | S51 | `STAFF_CANCELLED` |
 | S36 | `REVOKED` |
-| Provider cancel mirror while the payer is `SUSPENDED` for arrears (CARD only) | `ARREARS` |
-| Provider cancel mirror otherwise (CARD only) | `PROVIDER_CANCELLED` |
+| None in V1: a provider `cancelled` read on a `SUSPENDED` payer writes nothing (S6 already cancelled that preapproval, `provider-notice-mirror.ts`), so the agreement stays `ACTIVE` until the customer or staff ends it, with their own reason. The value stays in the closed list | `ARREARS` |
+| Provider cancel mirror on an `ACTIVE` or `GRACE_PERIOD` payer (CARD only) | `PROVIDER_CANCELLED` |
 | S16 after activation (CARD only) | `FIRST_CHARGE_DECLINED` |
 | AG3 (withdraw) | `WITHDRAWN` |
 
@@ -5155,7 +5157,7 @@ propagateAdditionsToPrivatePlans({
 | Entitlement present | unchanged, except a quota raise (below) |
 | Limit absent | added with the public value, plus its complements if the strategy is `SUM`, or the greater one if it is `MAX` |
 | Limit or quota raised in the public plan, own value equal to or above the old public value and below the new one | raised to the new value |
-| Limit or quota raised, own value below the old public value | unchanged: staff lowered it on purpose |
+| Limit or quota raised, own value below the old public value, 0 included | unchanged: staff lowered it on purpose (D49) |
 | Key new in the public plan, which the private plan already had | unchanged: staff set it |
 | Own value already equal or higher, or unlimited | unchanged |
 | Key removed or lowered in the public plan | unchanged, always |
@@ -6157,7 +6159,7 @@ All new codes go to `apps/api/docs/error-contract.md`; a 4xx is never `INTERNAL_
 ### Permissions and administrative action
 
 - `PermissionEnum.BILLING_MANAGE_AGREEMENTS = 'billing.manageAgreements'` (camelCase family;
-  naming guard green); migration 0336 adds the enum value. `rolePermissions.seed.ts` and seed 0257
+  naming guard green); migration 0344 adds the enum value. `rolePermissions.seed.ts` and seed 0262
   grant it to SUPER_ADMIN only, as `0253-hos-3216-tracking-mode-permission.ts` does for another
   permission.
 - **Permission, never role (D46).** It is in NO SUPER_ADMIN-exclusive list, and neither is `ACC_28`
@@ -6547,8 +6549,8 @@ there. It is an operational gate the owner checks, not a CI check.
 1. [ ] Migrations 0335 (incl. `agreement_version.payment_method`, `agreement_version_item`,
    `private_plan_complement`, `plan.origin_plan_id`, `referral.first_charge_manual_payment_id` and
    `agreement_version.failed` in `DOMAIN_EVENT_TYPES`, and `agreement.version_changed` in the
-   integration event types, whose two CHECKs move with it), 0336,
-   extras 070-072, seed 0257 + `rolePermissions.seed.ts`.
+   integration event types, whose two CHECKs move with it), 0344,
+   extras 070-072, seed 0262 + `rolePermissions.seed.ts`.
 2. [ ] `@repo/schemas`: enums, admin subscription schema (incl. `agreementId`, AC-10.1),
    the two settings keys with their per-key read and write gate, and the permission, with the
    assertion that keeps it out of the SUPER_ADMIN-exclusive lists (D46, AC-10.5).
@@ -6562,7 +6564,7 @@ there. It is an operational gate the owner checks, not a CI check.
    `GET /private-plans`, `POST /private-plans`, `POST /private-plans/:planId/versions` with the
    `plan` row lock, AC-2.1 to AC-2.12, with the plan of origin and the complements folded into its
    keys and limits, US-14), gated by
-   `BILLING_MANAGE_AGREEMENTS` (0336 lands in this phase) and bound to `ACC_28`; a private plan
+   `BILLING_MANAGE_AGREEMENTS` (0344 lands in this phase) and bound to `ACC_28`; a private plan
    alone sells nothing, so this does not break the "no agreement before Phase 6" rule.
 
 ### Phase 2: Payer and children core
@@ -6830,7 +6832,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-10.4 | a child's detail renders none of the six actions; a payer's hides pause, plan change and courtesy; the Partner card shows the agreement instead of the setup action (admin) |
 | AC-10.5 | the permission is in no exclusive list; granted to ADMIN by role and to one user by override -> accepted, and that actor lists, offers, publishes a private plan and edits both settings; seeded database: only SUPER_ADMIN has it (unit, API, integration) |
 | AC-10.6 | a non-SUPER_ADMIN with panel access and only this permission runs the whole CARD wizard with no 403; MANUAL detail without Register, naming the missing permission (API, admin) |
-| AC-11.1, AC-11.2 | payer facts with class `ACUERDO`, no `vertical` key, and `agreement_verticals` (sorted, comma-joined, also when the emitter reads the lines unsorted) plus `line_count` for activation, credit, rejection, grace, suspension, recovery, cancel scheduled (S11 by the customer and by staff via ACC_8; S7 to `CANCEL_SCHEDULED` emits `RECOVERED` only; the S48 mirror emits nothing), cancelled (S51 -> `path: 'AGREEMENT_ENDED'`); each fact goes through `createAnalyticsFactSink` with a capture spy: the spy is called, `!('vertical' in properties)` and both agreement properties match; across every one of those acts the spy records ZERO calls with a child's `subscriptionId` (integration, unit on `apps/api/src/utils/analytics/analytics-facts.ts`); per listed emitter a unit test that an `AGREEMENT` child row produces no fact; rule `agreement-child-emits-no-fact` of `check:package-scanners` (guard, with a mutation that removes one `isAgreementChild` call, and an allowlist test that pins its five entries) |
+| AC-11.1, AC-11.2 | payer facts with class `ACUERDO`, no `vertical` key, and `agreement_verticals` (sorted, comma-joined, also when the emitter reads the lines unsorted) plus `line_count` for activation, credit, rejection, grace, suspension, recovery, cancel scheduled (S11 by the customer and by staff via ACC_8; S7 to `CANCEL_SCHEDULED` emits `RECOVERED` only; the S48 mirror of our own cancellation emits one payer `CANCEL_SCHEDULED` fact), cancelled (S51 -> `path: 'AGREEMENT_ENDED'`); each fact goes through `createAnalyticsFactSink` with a capture spy: the spy is called, `!('vertical' in properties)` and both agreement properties match; across every one of those acts the spy records ZERO calls with a child's `subscriptionId` (integration, unit on `apps/api/src/utils/analytics/analytics-facts.ts`); per listed emitter a unit test that an `AGREEMENT` child row produces no fact; rule `agreement-child-emits-no-fact` of `check:package-scanners` (guard, with a mutation that removes one `isAgreementChild` call, and an allowlist test that pins its five entries) |
 | AC-11.3, AC-11.4 | catalog `.superRefine` accepts/rejects per class (`vertical` vs `agreement_verticals`/`line_count`, `plan_version_id`/`billing_option_id` on activation); `line_count` 51 and a 501-character `agreement_verticals` rejected; `AGREEMENT_ENDED` accepted (new case next to `billing-catalog.test.ts:144-158`; no frozen enum count changes); parity with `VerticalEnum` via `.shape.vertical.unwrap()`; forbidden-key and `pf_entity_id` checks; no `z.intersection`/`.and()`/`z.record`/`z.tuple`/`z.lazy` in the catalog (`umami-limits.test.ts`) (unit in `packages/analytics`, `catalog-parity.test.ts`) |
 | AC-2.7 to AC-2.9 | fixed defaults written (`rank`, `trial_days`, `allows_pause`, `grace_days`, `payment_methods`); a body with `paymentMethods` -> 400; extra field -> 400; second version flips `current`; duplicate slug -> 409 `PRIVATE_PLAN_SLUG_TAKEN`; PUBLIC `planId` -> 404; base version with a role or another vertical -> 422 (API, integration) |
 | AC-3.10 | double press with an OUTSIDE blocker absent: second press returns the same payer (`reused`), no 409; same after a rejected creation (re-mint) and after `CREATION_NOT_APPLIED` (replacement); with a live tourist PRINCIPAL seeded after the first press next to a VIP-inheriting line -> 409 listing only the tourist row (integration, API) |
@@ -7809,3 +7811,4 @@ Four fixes from a scoped review of the seventh pass:
 | 2026-12-26 | consistency pass | One rule each for the omitted MercadoPago email, the ten payable days of an installment (late opening included), the lock order of manual acts, the MANUAL branch of withdraw and replace, and the refusal of changed free items. |
 | 2026-12-26 | two review reports (money; API and UI) | Every closed `ACUERDO` payer marks a later credited charge. A MANUAL decrease is refused while an installment is due. The public link gives one generic refusal and no reason. A missing payer email is 422 `PAYER_EMAIL_REQUIRED`. A lapsed MANUAL offer shows no amount due nor how to pay. Added customer eligibility, "Replace offer" with its preview, S1 reason wiring, the staff gate rule, 404 rows, admin payer price, the single-row emitters, the paid-after-cancellation notice and the missing frozen tests. Admin schemas use `AdminSubscriptionStatusSchema`. |
 | 2026-12-26 | owner decisions D44-D48 (epic HOS-3258) | New US-16 (automatic notices), US-17 (public launches reach private plans, replaces D38) and US-18 (customer without an account), AC-1.12, AC-1.13 and AC-10.6. AC-2.11 and AC-10.5 changed: access goes by `BILLING_MANAGE_AGREEMENTS`, in no SUPER_ADMIN-exclusive list. New Phase 6b, plan options, customer lookup and claim link endpoints. Migrations are 0335 and 0336. Phases merge into the umbrella `epic/HOS-3258-acuerdos-comerciales`. ACs without a Given or a When were completed, with no change of meaning. |
+| 2026-12-27 | owner decision D49 and third integration batch | D49: a private plan's own limit of 0 is kept when a public launch raises that limit (AC-17.5, rule table). `end_reason`: no V1 transition writes `ARREARS`. The AC-11.1 test row says that the S48 mirror emits its fact, as the criterion does. The permission numbers are the landed ones: schema 0344 and seed 0262. |
