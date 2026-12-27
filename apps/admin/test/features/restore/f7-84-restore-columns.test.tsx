@@ -160,6 +160,22 @@ describe('restoring in the attractions list', () => {
         expect(live.getByText('Activo')).toBeInTheDocument();
     });
 
+    it('without ATTRACTION_RESTORE a deleted row offers no Restore, even with DELETE', async () => {
+        permissions.value = [PermissionEnum.ATTRACTION_DELETE];
+        renderList(<AttractionsPage />, items);
+        const deleted = await row('Atractivo Borrado');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
+    });
+
+    it('with ATTRACTION_RESTORE alone the deleted row still offers Restore', async () => {
+        permissions.value = [PermissionEnum.ATTRACTION_RESTORE];
+        renderList(<AttractionsPage />, items);
+        const deleted = await row('Atractivo Borrado');
+        expect(deleted.getByRole('button', { name: /^Restaurar/ })).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
+    });
+
     it('restores the row and the list updates by itself', async () => {
         renderList(<AttractionsPage />, items);
         await restore('Atractivo Borrado');
@@ -243,6 +259,22 @@ describe('restoring in the points-of-interest list', () => {
         expect(live.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
         expect(live.getByRole('button', { name: /^Eliminar/ })).toBeInTheDocument();
         expect(live.getByText('Activo')).toBeInTheDocument();
+    });
+
+    it('without POINT_OF_INTEREST_RESTORE a deleted row offers no Restore, even with DELETE', async () => {
+        permissions.value = [PermissionEnum.POINT_OF_INTEREST_DELETE];
+        renderList(<PointsOfInterestPage />, items);
+        const deleted = await row('Mirador Borrado');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
+    });
+
+    it('with POINT_OF_INTEREST_RESTORE alone the deleted row still offers Restore', async () => {
+        permissions.value = [PermissionEnum.POINT_OF_INTEREST_RESTORE];
+        renderList(<PointsOfInterestPage />, items);
+        const deleted = await row('Mirador Borrado');
+        expect(deleted.getByRole('button', { name: /^Restaurar/ })).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
     });
 
     it('restores the row and the list updates by itself', async () => {
