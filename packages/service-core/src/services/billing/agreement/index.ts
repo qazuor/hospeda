@@ -9,6 +9,7 @@ export * from './assert-agreement-staff-access.ts';
 export * from './assert-vertical-not-in-agreement.ts';
 export * from './emit-agreement-coverage-changes.ts';
 export * from './live-agreement-child-reads.ts';
+export * from './lock-customer-row.ts';
 export * from './manual-agreement-calendar.ts';
 export * from './map-payer-status.ts';
 export * from './payer-transition.ts';
