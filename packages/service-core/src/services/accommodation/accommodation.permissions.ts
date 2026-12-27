@@ -61,7 +61,7 @@ export function checkCanCreate(actor: Actor, data: AccommodationCreateInput): vo
  * @param entity The accommodation entity to be updated.
  * @throws {ServiceError} If the permission check fails.
  */
-export function checkCanUpdate(actor: Actor, entity: Accommodation): void {
+export function checkCanUpdate(actor: Actor, entity: Pick<Accommodation, 'ownerId'>): void {
     checkGenericPermission(
         actor,
         PermissionEnum.ACCOMMODATION_UPDATE_ANY,
@@ -81,8 +81,25 @@ export function checkCanUpdate(actor: Actor, entity: Accommodation): void {
  * @param entity The accommodation entity to be written.
  * @returns `true` when action 15 authorizes the write; `false` to fall back to {@link checkCanUpdate}.
  */
-export function checkAction15CanUpdate(actor: Actor, entity: Accommodation): boolean {
+export function checkAction15CanUpdate(
+    actor: Actor,
+    entity: Pick<Accommodation, 'ownerId'>
+): boolean {
     return isAction15AuthorizedFor({ actor, ownerId: entity.ownerId });
+}
+
+/**
+ * Checks if an actor may write the CONTENT of an accommodation: the row, its FAQ, media, IA data
+ * and unit groups. An explicitly authorized action 15 passes (ACC:15, HOS-1493); otherwise it is
+ * {@link checkCanUpdate}. Never use it for the visibility, which action 15 does not open.
+ *
+ * @param actor The actor performing the action.
+ * @param entity The accommodation entity whose content is written.
+ * @throws {ServiceError} If the permission check fails.
+ */
+export function checkCanEditContent(actor: Actor, entity: Pick<Accommodation, 'ownerId'>): void {
+    if (checkAction15CanUpdate(actor, entity)) return;
+    checkCanUpdate(actor, entity);
 }
 
 /**
