@@ -5,7 +5,12 @@
  * @module routes/accommodation/protected/units/unit-routes.shared
  */
 import type { SelectAccommodationUnit, SelectAccommodationUnitGroup } from '@repo/db';
-import type { OwnerUnit, OwnerUnitGroup, OwnerUnitGroupWithUnits } from '@repo/schemas';
+import {
+    type OwnerUnit,
+    type OwnerUnitGroup,
+    type OwnerUnitGroupWithUnits,
+    PriceCurrencyEnum
+} from '@repo/schemas';
 import {
     AccommodationUnitGroupService,
     AccommodationUnitReadService,
@@ -66,7 +71,7 @@ export function toOwnerUnitGroup({
         saleMode: group.saleMode,
         bathroomKind: group.bathroomKind,
         price: group.priceMinor === null ? null : group.priceMinor / 100,
-        currency: group.currency,
+        currency: PriceCurrencyEnum[group.currency],
         capacity: group.capacity,
         bedrooms: group.bedrooms,
         bathrooms: group.bathrooms,
