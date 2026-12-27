@@ -14,6 +14,7 @@ export * from './proposal-issue.js';
 export * from './proposal-linked-user.js';
 export * from './proposal-list.js';
 export * from './proposal-outcome.js';
+export * from './proposal-send.js';
 export * from './proposal-send-status.js';
 export * from './proposal-status.js';
 export * from './proposal-versions.js';

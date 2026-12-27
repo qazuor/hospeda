@@ -40,14 +40,18 @@ import {
     type CommercialProposalOptions,
     type CommercialProposalOptionsQuery,
     CommercialProposalOptionsQuerySchema,
-    type CommercialProposalOutcomeInput
+    type CommercialProposalOutcomeInput,
+    type CommercialProposalSendInput,
+    type CommercialProposalSendResult
 } from '@repo/schemas';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { assertCanManageProposals } from './commercial-proposal.permissions.js';
 import type {
     ProposalCatalogReaderPort,
+    ProposalFileNamePort,
     ProposalLabelResolverPort,
+    ProposalMailerPort,
     ProposalPdfRendererPort,
     ProposalSettingsReaderPort
 } from './commercial-proposal.ports.js';
@@ -57,6 +61,7 @@ import {
     outcomeSchema,
     proposalIdSchema,
     saveDraftSchema,
+    sendSchema,
     versionPdfSchema
 } from './commercial-proposal.schemas.js';
 import { readProposalDetail } from './proposal-detail.js';
@@ -78,12 +83,17 @@ import {
     type ProposalOutcomeResult,
     setProposalOutcome
 } from './proposal-outcome.js';
+import { sendProposal } from './proposal-send.js';
 import { createVersion, type OpenedProposalVersion } from './proposal-versions.js';
 
 /** Constructor options of {@link CommercialProposalService}. */
 export interface CommercialProposalServiceOptions {
     /** Draws the PDFs; only the operations that render need it. */
     readonly renderer?: ProposalPdfRendererPort;
+    /** Sends emails with the stored PDF attached; only `send` needs it. */
+    readonly mailer?: ProposalMailerPort;
+    /** Builds the PDF file name of a version; only `send` needs it. */
+    readonly fileName?: ProposalFileNamePort;
     readonly catalogReader: ProposalCatalogReaderPort;
     readonly labelResolver: ProposalLabelResolverPort;
     readonly settingsReader: ProposalSettingsReaderPort;
@@ -99,9 +109,9 @@ export interface CommercialProposalServiceOptions {
 
 /** What every operation of the service works with. */
 export type CommercialProposalServiceDeps = Required<
-    Omit<CommercialProposalServiceOptions, 'renderer'>
+    Omit<CommercialProposalServiceOptions, 'renderer' | 'mailer' | 'fileName'>
 > &
-    Pick<CommercialProposalServiceOptions, 'renderer'>;
+    Pick<CommercialProposalServiceOptions, 'renderer' | 'mailer' | 'fileName'>;
 
 /** Commercial proposals of the admin panel. */
 export class CommercialProposalService extends BaseService {
@@ -397,6 +407,51 @@ export class CommercialProposalService extends BaseService {
             privateLogInput: { id: input.id },
             execute: ({ id }, _actor, context) =>
                 clearProposalOutcome({ deps: this.deps, id, tx: context.tx })
+        });
+    }
+
+    /**
+     * Sends the latest issued version by email with its stored PDF attached
+     * (HOS-3318). Idempotent per key; the send result is `sent`, `failed`,
+     * `suppressed`, `skipped` or `unknown`. The send is synchronous and holds no
+     * transaction while the provider is called.
+     *
+     * The subject, message and address never reach the log: only the ids do.
+     *
+     * @param input - The actor, the proposal, the version and the email
+     * @param ctx - Optional service context
+     * @returns The send result, or a refusal
+     */
+    async send(
+        input: {
+            readonly actor: Actor;
+            readonly id: string;
+            readonly versionNumber: number;
+        } & CommercialProposalSendInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<CommercialProposalSendResult>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'send',
+            input: { ...input },
+            schema: sendSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: {
+                id: input.id,
+                versionNumber: input.versionNumber,
+                idempotencyKey: input.idempotencyKey
+            },
+            execute: ({ id, versionNumber, to, subject, bodyJson, idempotencyKey }, actor) =>
+                sendProposal({
+                    deps: this.deps,
+                    actor,
+                    id,
+                    versionNumber,
+                    to,
+                    subject,
+                    bodyJson,
+                    idempotencyKey
+                })
         });
     }
 
