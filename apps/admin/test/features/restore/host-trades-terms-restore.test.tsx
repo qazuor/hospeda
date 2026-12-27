@@ -145,6 +145,7 @@ describe('restoring in the host-trades list', () => {
     it('offers the deleted row Restore instead of Delete', async () => {
         renderList(<HostTradesPage />, items);
         const deleted = await row('Proveedor Borrado');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
         expect(
             deleted.getByRole('button', { name: 'Restaurar Proveedor Borrado' })
         ).toBeInTheDocument();
@@ -153,6 +154,22 @@ describe('restoring in the host-trades list', () => {
         const live = await row('Proveedor Vivo');
         expect(live.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
         expect(live.getByRole('button', { name: /^Eliminar/ })).toBeInTheDocument();
+    });
+
+    it('without HOST_TRADE_RESTORE a deleted row offers no Restore, even with DELETE', async () => {
+        permissions.value = [PermissionEnum.HOST_TRADE_DELETE];
+        renderList(<HostTradesPage />, items);
+        const deleted = await row('Proveedor Borrado');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
+    });
+
+    it('with HOST_TRADE_RESTORE alone the deleted row still offers Restore', async () => {
+        permissions.value = [PermissionEnum.HOST_TRADE_RESTORE];
+        renderList(<HostTradesPage />, items);
+        const deleted = await row('Proveedor Borrado');
+        expect(deleted.getByRole('button', { name: /^Restaurar/ })).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
     });
 
     it('restores the row and the list updates by itself', async () => {
@@ -231,12 +248,21 @@ describe('restoring in the moderation-terms list', () => {
     it('offers the deleted term Restore and the live term nothing', async () => {
         renderList(<ModerationTermsPage />, items);
         const deleted = await row('palabrota');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
         expect(deleted.getByRole('button', { name: 'Restaurar palabrota' })).toBeInTheDocument();
         expect(deleted.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
 
         const live = await row('aceptable');
         expect(live.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
         expect(live.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
+    });
+
+    it('with only MODERATION_TERM_DELETE a deleted term offers no Restore', async () => {
+        permissions.value = [PermissionEnum.MODERATION_TERM_DELETE];
+        renderList(<ModerationTermsPage />, items);
+        const deleted = await row('palabrota');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
     });
 
     it('the confirmation says the restored term filters texts again immediately', async () => {

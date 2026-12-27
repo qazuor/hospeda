@@ -2,9 +2,11 @@ import { EditIcon } from '@repo/icons';
 import { PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { type ComponentProps, createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
+import { BooleanCell } from '@/components/table/cells';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
@@ -92,11 +94,17 @@ export const createHostTradesColumns = (
         columnType: ColumnType.BOOLEAN
     },
     {
+        // HOS-3814 (review M2): a deleted provider is distinguished by the Deleted
+        // badge in place of the active flag, not only by the gray row and the button.
         id: 'isActive',
         header: t('admin-entities.columns.active'),
         accessorKey: 'isActive',
         enableSorting: true,
-        columnType: ColumnType.BOOLEAN
+        columnType: ColumnType.WIDGET,
+        widgetRenderer: (row) =>
+            row.deletedAt
+                ? createElement(DeletedRowBadge)
+                : createElement(BooleanCell, { value: row.isActive })
     },
     {
         id: 'createdAt',
