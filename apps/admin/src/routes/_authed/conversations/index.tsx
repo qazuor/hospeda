@@ -10,7 +10,7 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute, redirect, type SearchSchemaInput } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -103,6 +103,28 @@ export const Route = createFileRoute('/_authed/conversations/')({
 const SEARCH_DEBOUNCE_MS = 300;
 
 /**
+ * Raw URL keys `validateSearch` translates on read (legacy saved links).
+ * TanStack hands navigate's search updater the raw params of the current
+ * address, so a `...prev` spread carries them into the next one: Limpiar
+ * could never remove them because every read translated them back. They are
+ * dropped on every navigation (HOS-3951 review round 3, I3).
+ */
+const LEGACY_SEARCH_KEYS: ReadonlySet<string> = new Set(['status', 'guestEmail']);
+
+/**
+ * Returns a copy of the search without the legacy raw keys. The generic keeps
+ * the caller's search type so the result stays assignable to the route's
+ * search; the cast only restores what the filter loop erased.
+ */
+function withoutLegacySearchKeys<T extends Record<string, unknown>>(search: T): T {
+    const next = { ...search };
+    for (const key of LEGACY_SEARCH_KEYS) {
+        delete next[key];
+    }
+    return next as T;
+}
+
+/**
  * Conversations inbox page component.
  */
 function ConversationsIndexPage() {
@@ -115,6 +137,12 @@ function ConversationsIndexPage() {
     // email, and a request per keystroke is an answer nobody reads (HOS-3951).
     const [searchDraft, setSearchDraft] = useState(search.search ?? '');
 
+    // The last search value this field confirmed into the URL. When the URL
+    // later brings that same value back, it is only echoing the field's own
+    // commit — syncing it into the field would clobber the text typed while
+    // the (delayed) navigation was in flight (HOS-3951 review round 3, I2).
+    const lastCommittedRef = useRef<string | null>(null);
+
     // Field → URL: commit the draft after the pause, but only while the URL is
     // behind it. The effect re-runs on every URL change, so an external
     // navigation (menu, back) cancels the pending commit instead of re-writing
@@ -124,9 +152,10 @@ function ConversationsIndexPage() {
             if (searchDraft === (search.search ?? '')) {
                 return;
             }
+            lastCommittedRef.current = searchDraft;
             navigate({
                 search: (prev: z.infer<typeof searchSchema>) => ({
-                    ...prev,
+                    ...withoutLegacySearchKeys(prev),
                     search: searchDraft === '' ? undefined : searchDraft,
                     page: 1
                 })
@@ -136,9 +165,15 @@ function ConversationsIndexPage() {
     }, [searchDraft, search.search, navigate]);
 
     // URL → field: follow the address whenever it changes, so back navigation
-    // and the clear button leave no ghost text in the input (HOS-3951).
+    // and the clear button leave no ghost text in the input (HOS-3951) — but
+    // skip the echo of the field's own commit (see lastCommittedRef, I2).
     useEffect(() => {
-        setSearchDraft(search.search ?? '');
+        const urlValue = search.search ?? '';
+        if (urlValue === lastCommittedRef.current) {
+            return;
+        }
+        setSearchDraft(urlValue);
+        lastCommittedRef.current = urlValue;
     }, [search.search]);
 
     const filters: ConversationListFilters = {
@@ -154,13 +189,18 @@ function ConversationsIndexPage() {
     const total = data?.pagination.total ?? 0;
 
     const handlePageChange = (page: number) => {
-        navigate({ search: (prev: z.infer<typeof searchSchema>) => ({ ...prev, page }) });
+        navigate({
+            search: (prev: z.infer<typeof searchSchema>) => ({
+                ...withoutLegacySearchKeys(prev),
+                page
+            })
+        });
     };
 
     const handleStatusChange = (value: string) => {
         navigate({
             search: (prev: z.infer<typeof searchSchema>) => ({
-                ...prev,
+                ...withoutLegacySearchKeys(prev),
                 conversationStatus: value === '__all__' ? undefined : (value as ConversationStatus),
                 page: 1
             })
@@ -175,7 +215,7 @@ function ConversationsIndexPage() {
         setSearchDraft('');
         navigate({
             search: (prev: z.infer<typeof searchSchema>) => ({
-                ...prev,
+                ...withoutLegacySearchKeys(prev),
                 conversationStatus: undefined,
                 search: undefined,
                 page: 1

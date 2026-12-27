@@ -102,6 +102,30 @@ describe('useConversations request params (HOS-3951)', () => {
 
 describe('conversations route filters (HOS-3951)', () => {
     /**
+     * When armed, every navigation of the mounted router stops inside the
+     * gate until the test releases it — the real `_authed` beforeLoad pays a
+     * real navigation delay (fetchAuthSession, two API requests, ~150 ms),
+     * which is what let a confirmed URL arrive while the field was still
+     * being typed into (HOS-3951 review round 3, I2).
+     */
+    const navigationGate: { hold: boolean; release: (() => void) | null } = {
+        hold: false,
+        release: null
+    };
+
+    /** Reads the pending release handle through a declared return type, so
+     * control-flow narrowing cannot claim it is still `null`. */
+    function pendingGateRelease(): (() => void) | null {
+        return navigationGate.release;
+    }
+
+    /** Lets the held navigation land and re-arms the gate for the next one. */
+    function releaseGate(): void {
+        navigationGate.release?.();
+        navigationGate.release = null;
+    }
+
+    /**
      * Mounts the real conversations page. The shared mountListRoute helper
      * renders the bare RouterProvider, but the page reads a TanStack Query
      * cache, so the router gets wrapped in a QueryClientProvider here.
@@ -118,6 +142,14 @@ describe('conversations route filters (HOS-3951)', () => {
             getParentRoute: () => authed,
             path: '/conversations/',
             component,
+            beforeLoad: async () => {
+                if (!navigationGate.hold) {
+                    return;
+                }
+                await new Promise<void>((resolve) => {
+                    navigationGate.release = resolve;
+                });
+            },
             validateSearch: (search) =>
                 validateSearch({ ...search, __TSearchSchemaInput__: 'TSearchSchemaInput' })
         });
@@ -136,6 +168,11 @@ describe('conversations route filters (HOS-3951)', () => {
         );
         return history;
     }
+
+    beforeEach(() => {
+        navigationGate.hold = false;
+        navigationGate.release = null;
+    });
 
     it('translates legacy saved URLs with ?status= into conversationStatus', async () => {
         mountAt('/conversations?status=OPEN');
@@ -270,5 +307,70 @@ describe('conversations route filters (HOS-3951)', () => {
             'conversations.filters.guestEmailPlaceholder'
         ) as HTMLInputElement;
         expect(input.maxLength).toBe(200);
+    });
+
+    it('does not clobber the field while the confirmed URL is still arriving (I2)', async () => {
+        // The real page's navigation is delayed (~150 ms of fetchAuthSession in
+        // the _authed beforeLoad). The gate holds every navigation of this
+        // mounted router until the test releases it, reproducing that window.
+        const history = mountAt('/conversations');
+        await waitFor(() => expect(paths().length).toBeGreaterThan(0));
+        navigationGate.hold = true;
+
+        const input = screen.getByPlaceholderText(
+            'conversations.filters.guestEmailPlaceholder'
+        ) as HTMLInputElement;
+
+        // Type "jua"; its commit enters the (held) navigation.
+        fireEvent.change(input, { target: { value: 'jua' } });
+        await waitFor(() => expect(pendingGateRelease()).not.toBeNull());
+
+        // Keep typing while the navigation is in flight: the field now says
+        // "juana", one commit ahead of the address.
+        fireEvent.change(input, { target: { value: 'juana' } });
+        releaseGate();
+
+        // The delayed URL arrives carrying the already-confirmed "jua".
+        await waitFor(() => expect(history.location.href).toContain('search=jua'));
+
+        // The URL echoes the field's own commit: the draft must survive, not
+        // fall back to "jua" and lose the "na".
+        expect(input.value).toBe('juana');
+
+        // The newer text still goes out once its own pause completes.
+        await waitFor(() => expect(pendingGateRelease()).not.toBeNull());
+        releaseGate();
+        await waitFor(() => expect(paths().at(-1)).toContain('search=juana'));
+        expect(input.value).toBe('juana');
+    });
+
+    it('the clear button removes the legacy ?guestEmail= key so it cannot come back (I3)', async () => {
+        const history = mountAt('/conversations?guestEmail=juana%40example.test');
+        await waitFor(() => expect(paths().length).toBeGreaterThan(0));
+        const input = screen.getByPlaceholderText(
+            'conversations.filters.guestEmailPlaceholder'
+        ) as HTMLInputElement;
+        expect(input.value).toBe('juana@example.test');
+
+        fireEvent.click(screen.getByRole('button', { name: 'conversations.filters.clear' }));
+
+        await waitFor(() => expect(input.value).toBe(''));
+        // The raw key must leave the address, not merely be re-translated on
+        // every read — otherwise the field fills again and the list stays
+        // filtered after Limpiar.
+        await waitFor(() => expect(history.location.href).not.toContain('guestEmail='));
+        await waitFor(() => expect(paths().at(-1)).not.toContain('search='));
+    });
+
+    it('the clear button removes the legacy ?status= key so it cannot come back (I3)', async () => {
+        const history = mountAt('/conversations?status=OPEN');
+        await waitFor(() => expect(paths().length).toBeGreaterThan(0));
+        expect(paths()[0]).toContain('conversationStatus=OPEN');
+
+        fireEvent.click(screen.getByRole('button', { name: 'conversations.filters.clear' }));
+
+        // Same as guestEmail: the raw key must leave the address.
+        await waitFor(() => expect(history.location.href).not.toContain('status='));
+        await waitFor(() => expect(paths().at(-1)).not.toContain('conversationStatus='));
     });
 });

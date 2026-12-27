@@ -1,6 +1,6 @@
 /**
  * Integration tests for the guest email search of the admin conversations
- * list (HOS-3951, AC-F1-9.3 review round 2).
+ * list (HOS-3951, AC-F1-9.3; review rounds 2 and 3).
  *
  * Runs the real app against the ephemeral integration database. The admin
  * inbox must find conversations by part or the whole of the guest email —
@@ -9,14 +9,19 @@
  * NOT search by email: a host typing an email address sees an empty page,
  * because guest email identities stay private from hosts.
  *
+ * Review round 3 (HOS-4500 / I1):
+ *   - Email search on the admin route requires the VIEW_ALL scope: an actor
+ *     holding only CONVERSATION_VIEW_OWN is a host-inbox-shaped actor and
+ *     must not search by email there either. The panel-side access control
+ *     for that gap is HOS-4499, out of scope here.
+ *   - The suite no longer needs LOG_LEVEL=warn: the logger's redactor is now
+ *     cycle- and depth-safe, so the DEBUG query log of
+ *     `conversationOwnerScope` (a circular Drizzle SQL object) cannot
+ *     overflow the stack and turn a healthy request into a 400.
+ *
  * Endpoints:
  *   GET /api/v1/admin/conversations
  *   GET /api/v1/protected/conversations/owner
- *
- * Run with LOG_LEVEL=warn (or higher): the DEBUG query log redacts the
- * `conversationOwnerScope` SQL, whose internal shape recurses the logger's
- * redactor into a stack overflow — a pre-existing logging bug, unrelated to
- * the search behavior under test here.
  */
 
 import { conversations, eq, getDb, users } from '@repo/db';
@@ -176,6 +181,11 @@ describe('conversation guest email search (HOS-3951)', () => {
             expect(ids).toHaveLength(0);
         });
 
+        it('finds nothing by a partial registered email', async () => {
+            const ids = await ownerIds('martina-inbox-search');
+            expect(ids).toHaveLength(0);
+        });
+
         it('finds nothing by the full registered email', async () => {
             const ids = await ownerIds(registeredEmail);
             expect(ids).toHaveLength(0);
@@ -184,6 +194,37 @@ describe('conversation guest email search (HOS-3951)', () => {
         it('still finds the anonymous guest by name', async () => {
             const ids = await ownerIds('Pedro');
             expect(ids).toHaveLength(1);
+        });
+    });
+
+    describe('admin-route email search needs the view-all scope (round 3, I1)', () => {
+        it('a VIEW_OWN-only actor cannot search the admin route by email, but still finds by name', async () => {
+            // ownerHeaders carry only CONVERSATION_VIEW_OWN and own the seeded
+            // accommodation, so the admin route accepts the actor and its
+            // own-scope list still resolves rows — the 0-by-email below is the
+            // missing email search, not an empty scope.
+            const emailRes = await app.request(
+                `${ADMIN_URL}?search=${encodeURIComponent('juana-inbox-se')}`,
+                { headers: ownerHeaders }
+            );
+            expect(emailRes.status).toBe(200);
+            const emailBody = (await emailRes.json()) as { data: { items: unknown[] } };
+            expect(emailBody.data.items).toHaveLength(0);
+
+            const fullEmailRes = await app.request(
+                `${ADMIN_URL}?search=${encodeURIComponent(registeredEmail)}`,
+                { headers: ownerHeaders }
+            );
+            expect(fullEmailRes.status).toBe(200);
+            const fullEmailBody = (await fullEmailRes.json()) as { data: { items: unknown[] } };
+            expect(fullEmailBody.data.items).toHaveLength(0);
+
+            const nameRes = await app.request(`${ADMIN_URL}?search=Pedro`, {
+                headers: ownerHeaders
+            });
+            expect(nameRes.status).toBe(200);
+            const nameBody = (await nameRes.json()) as { data: { items: unknown[] } };
+            expect(nameBody.data.items).toHaveLength(1);
         });
     });
 });
