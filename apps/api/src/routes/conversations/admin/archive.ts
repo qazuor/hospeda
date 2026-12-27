@@ -12,7 +12,8 @@ import {
     ServiceErrorCode
 } from '@repo/schemas';
 import { ConversationService, createSystemActor } from '@repo/service-core';
-import { getActorFromContext } from '../../../utils/actor';
+import { adminMutationAudit } from '../../../middlewares/admin-mutation-audit';
+import { requireConversationPermission } from '../../../middlewares/require-conversation-permission.middleware';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
 import { apiLogger } from '../../../utils/logger';
@@ -41,31 +42,20 @@ const SYSTEM_ACTOR = createSystemActor({
 
 const router = createRouter();
 
+const requireArchivePermission = requireConversationPermission({
+    anyOf: [PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN],
+    message: 'Permission denied: CONVERSATION_UPDATE_STATUS_OWN required to archive conversations'
+});
+const auditArchive = adminMutationAudit({ requestBody: ArchiveConversationSchema });
+
 /**
  * PATCH /:id/archive
  * Toggles archivedByOwner for the conversation.
  * Returns the updated conversation row.
  */
-router.patch('/:id/archive', async (c) => {
+router.patch('/:id/archive', requireArchivePermission, auditArchive, async (c) => {
     try {
         const conversationId = c.req.param('id');
-        const actor = getActorFromContext(c);
-
-        const hasUpdateOwn = actor.permissions.includes(
-            PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN
-        );
-
-        if (!hasUpdateOwn) {
-            return createErrorResponse(
-                {
-                    code: ServiceErrorCode.FORBIDDEN,
-                    message:
-                        'Permission denied: CONVERSATION_UPDATE_STATUS_OWN required to archive conversations'
-                },
-                c,
-                403
-            );
-        }
 
         const rawBody = await c.req.json().catch(() => null);
         const parseResult = ArchiveConversationSchema.safeParse(rawBody);

@@ -6,7 +6,7 @@ import {
     ServiceErrorCode,
     UserIdSchema
 } from '@repo/schemas';
-import { ServiceError } from '@repo/service-core';
+import { CANNOT_DELETE_LAST_SUPER_ADMIN, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { AccountClosureService } from '../../../services/account-closure/account-closure.service';
 import { ACCOUNT_CLOSURE_REJECTION_REASONS } from '../../../services/account-closure/account-closure-rejection';
@@ -15,6 +15,36 @@ import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 
 const service = new AccountClosureService();
+
+/** Every business rule of the closure, answered with 422 and its `reason`. */
+const BUSINESS_RULE_REASONS: ReadonlySet<string> = new Set([
+    ...ACCOUNT_CLOSURE_REJECTION_REASONS,
+    CANNOT_DELETE_LAST_SUPER_ADMIN
+]);
+
+/**
+ * An unmet precondition is a business rule, not a duplicate: 422 with its `reason`.
+ * Any other error is thrown again, for the shared handler.
+ */
+const respondUnmetRule = ({ ctx, error }: { readonly ctx: Context; readonly error: unknown }) => {
+    if (
+        error instanceof ServiceError &&
+        error.code === ServiceErrorCode.VALIDATION_ERROR &&
+        error.reason !== undefined &&
+        BUSINESS_RULE_REASONS.has(error.reason)
+    ) {
+        return createErrorResponse(
+            {
+                code: ServiceErrorCode.VALIDATION_ERROR,
+                message: error.message,
+                reason: error.reason
+            },
+            ctx,
+            422
+        );
+    }
+    throw error;
+};
 
 /**
  * GET /api/v1/admin/users/{id}/close-on-request — the read that precedes
@@ -34,8 +64,16 @@ export const adminAccountClosurePreviewRoute = createAdminRoute({
     requiredPermissions: [PermissionEnum.USER_CLOSE_ON_REQUEST],
     requestParams: { id: UserIdSchema },
     responseSchema: AccountClosurePreviewSchema,
-    handler: async (ctx: Context, params: Record<string, unknown>) =>
-        service.preview({ actor: getActorFromContext(ctx), userId: params.id as string })
+    handler: async (ctx: Context, params: Record<string, unknown>) => {
+        try {
+            return await service.preview({
+                actor: getActorFromContext(ctx),
+                userId: params.id as string
+            });
+        } catch (error) {
+            return respondUnmetRule({ ctx, error });
+        }
+    }
 });
 
 /**
@@ -70,23 +108,7 @@ export const adminCloseAccountOnRequestRoute = createAdminRoute({
                 reason: AccountCloseOnRequestSchema.parse(body).reason
             });
         } catch (error) {
-            // An unmet precondition is a business rule, not a duplicate: 422 with its `reason`.
-            if (
-                error instanceof ServiceError &&
-                error.code === ServiceErrorCode.VALIDATION_ERROR &&
-                ACCOUNT_CLOSURE_REJECTION_REASONS.some((reason) => reason === error.reason)
-            ) {
-                return createErrorResponse(
-                    {
-                        code: ServiceErrorCode.VALIDATION_ERROR,
-                        message: error.message,
-                        reason: error.reason
-                    },
-                    ctx,
-                    422
-                );
-            }
-            throw error;
+            return respondUnmetRule({ ctx, error });
         }
     }
 });

@@ -12,6 +12,7 @@ import {
     emailOutbox,
     eq,
     getDb,
+    notificationLog,
     rolePermission,
     userPermission,
     users
@@ -28,6 +29,10 @@ import {
 } from '../../../src/services/account-claim/account-claim-token';
 import { resendClaimLink } from '../../../src/services/account-claim/client-account.service';
 import { sweepUnclaimedAccounts } from '../../../src/services/account-claim/unclaimed-account-sweep';
+import {
+    bouncedAddressLog,
+    fingerprintAddress
+} from '../../../src/services/email-outbox/bounced-address-log';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
 import {
@@ -657,6 +662,8 @@ describe('asking again for the link', () => {
     });
 });
 
+type Invited = Awaited<ReturnType<typeof invited>>;
+
 describe('nobody claims it', () => {
     it('an account invited while the sweep runs is not removed', async () => {
         const { accountId } = await invited();
@@ -715,6 +722,67 @@ describe('nobody claims it', () => {
             body: { email, name: 'Marta', customerAsked: true }
         });
         expect(again.status).toBe(201);
+    });
+
+    describe('the bounced address of the removed account (HOS-4494)', () => {
+        const bounce = (recipient: string, key: string) =>
+            bouncedAddressLog.recordProviderHardBounce({
+                recipient,
+                idempotencyKey: `${key}:${recipient}`,
+                provider: 'brevo',
+                reason: `550 no mailbox ${recipient}`,
+                at: new Date()
+            });
+        const removals: Record<string, (account: Invited) => Promise<unknown>> = {
+            'rejecting the claim': async ({ token }) => {
+                const { status } = await call({ path: `${CLAIM}/reject`, body: { token } });
+                expect(status).toBe(200);
+            },
+            'the sweep': async ({ accountId }) => {
+                const now = new Date();
+                await getDb()
+                    .update(users)
+                    .set({ provisionedAt: new Date(now.getTime() - 61 * DAY) })
+                    .where(eq(users.id, accountId));
+                await getDb()
+                    .update(accountClaimInvites)
+                    .set({ expiresAt: new Date(now.getTime() - DAY) })
+                    .where(eq(accountClaimInvites.userId, accountId));
+                await sweepUnclaimedAccounts({ now, dryRun: false });
+            }
+        };
+        const logOf = async (email: string) => {
+            const rows = await getDb().select().from(notificationLog);
+            expect(JSON.stringify(rows)).not.toContain(email);
+            const recipientFingerprint = fingerprintAddress({ address: email });
+            return rows.filter((row) => row.recipientFingerprint === recipientFingerprint);
+        };
+
+        it.each(
+            Object.entries(removals)
+        )('%s keeps only the fingerprint of a bounce there was', async (_name, remove) => {
+            const account = await invited();
+            await bounce(account.email, 'before');
+
+            await remove(account);
+
+            expect((await accountOf(account.accountId))?.deletedAt).toBeInstanceOf(Date);
+            expect(await logOf(account.email)).toMatchObject([
+                { status: 'bounced', recipient: '', errorMessage: null }
+            ]);
+        });
+
+        it.each(
+            Object.entries(removals)
+        )('%s makes a later bounce be recorded without the address', async (_name, remove) => {
+            const account = await invited();
+            await remove(account);
+
+            await bounce(account.email, 'after');
+
+            const statuses = (await logOf(account.email)).map(({ status }) => status);
+            expect(statuses.sort()).toEqual(['account_closed', 'bounced']);
+        });
     });
 
     it('reminds at 30 days, removes at 60, and spares a live link', async () => {

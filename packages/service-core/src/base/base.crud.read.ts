@@ -501,11 +501,17 @@ export abstract class BaseCrudRead<
 
                 const { field: sortBy, direction: sortOrder } = parseAdminSort(sort);
 
-                // Validate sort field against actual table columns
+                // Validate sort field against actual table columns. Synthetic
+                // sort fields (e.g. values the model computes from a JSONB
+                // column) are accepted even though they are not top-level
+                // columns; the model decides how to order by them.
                 const table = this.model.getTable();
                 // TYPE-WORKAROUND: Drizzle table reference object structurally matches Record<string, unknown> for dynamic column lookup; runtime safe via hasOwnProperty.
                 const tableRecord = table as unknown as Record<string, unknown>;
-                if (!Object.hasOwn(tableRecord, sortBy)) {
+                if (
+                    !Object.hasOwn(tableRecord, sortBy) &&
+                    !this.getSyntheticSortFields().includes(sortBy)
+                ) {
                     throw new ServiceError(
                         ServiceErrorCode.VALIDATION_ERROR,
                         `Invalid sort field "${sortBy}". Field does not exist on ${this.entityName} table.`

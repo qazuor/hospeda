@@ -186,14 +186,39 @@ function redactPatterns(text: string): string {
 }
 
 /**
- * Redacts sensitive data from a value. HOS-1670 measured that 1.5% of random
- * UUIDs matched phone or card patterns; preserve canonical UUID spans while
- * applying the unchanged sensitive patterns to surrounding text.
- * @param value - The value to redact
- * @param key - Optional key name for context
- * @returns The redacted value
+ * Depth at which a nested container stops being walked and is replaced with
+ * {@link DEPTH_LIMIT_MARKER}. HOS-4500: the redactor used to recurse without
+ * any bound, so a very deep (or circular) payload — e.g. the Drizzle `SQL`
+ * object the DB layer logs as `conversationOwnerScope` — overflowed the stack
+ * and the thrown error escaped into the caller of the logger. Sensitive keys
+ * at reachable depths are still masked; anything deeper is DROPPED (the whole
+ * subtree is replaced by the marker), never emitted unmasked.
  */
-export function redactSensitiveData(value: unknown, key?: string): unknown {
+const MAX_REDACT_DEPTH = 20;
+
+/**
+ * Marker for a value visited twice on one descent (a circular reference).
+ * Same wording the size capper (`cap-data.ts`) and the pretty formatter use,
+ * so all serialization layers speak the same shape.
+ */
+const CIRCULAR_MARKER = '[Circular]';
+
+/**
+ * Marker for a container nested deeper than {@link MAX_REDACT_DEPTH}.
+ */
+const DEPTH_LIMIT_MARKER = '[Truncated: max depth reached]';
+
+/**
+ * Walks `value` applying key- and pattern-based redaction with cycle and
+ * depth guards. Shared `seen` set marks the objects on the current descent;
+ * `depth` counts container levels from the root call.
+ */
+function redactWalk(
+    value: unknown,
+    key: string | undefined,
+    depth: number,
+    seen: WeakSet<object>
+): unknown {
     // Check if the key itself indicates sensitive data
     if (key && SENSITIVE_KEYS.has(key.toLowerCase())) {
         return '[REDACTED]';
@@ -212,44 +237,87 @@ export function redactSensitiveData(value: unknown, key?: string): unknown {
         return output + redactPatterns(value.slice(last));
     }
 
-    // Handle Error instances explicitly — their fields (name, message, stack,
-    // cause) are non-enumerable, so they would survive the generic object
-    // branch below as `{}` after JSON.stringify, hiding the actual failure.
-    // Extract them by hand so downstream serialization shows the useful info.
-    if (value instanceof Error) {
-        const errorObj: Record<string, unknown> = {
-            name: value.name,
-            message: redactSensitiveData(value.message) as string
-        };
-        if (value.stack) {
-            errorObj.stack = redactSensitiveData(value.stack) as string;
-        }
-        if ('cause' in value && value.cause !== undefined) {
-            errorObj.cause = redactSensitiveData(value.cause);
-        }
-        return errorObj;
+    // Scalars (null, undefined, numbers, booleans, functions, ...) carry
+    // nothing to walk: return as-is.
+    if (value === null || typeof value !== 'object') {
+        return value;
     }
 
     // Dates have no own enumerable keys, so the generic object branch below
     // would collapse them to `{}` (HOS-2895). Emit ISO strings; an invalid
-    // Date has no ISO form (toISOString throws), so it becomes null.
+    // Date has no ISO form (toISOString throws), so it becomes null. Dates
+    // carry no children, so they never join the `seen` path: the same Date
+    // referenced twice is data, not a cycle.
     if (value instanceof Date) {
         return Number.isNaN(value.getTime()) ? null : value.toISOString();
     }
 
-    // Handle arrays
-    if (Array.isArray(value)) {
-        return value.map((item) => redactSensitiveData(item));
+    // Containers from here on: stop at a repeat visit (cycle) or past the
+    // depth cap, and only then start walking children. Both guards MUST run
+    // before any recursion, including the Error projection below — an
+    // `Error` whose `cause` chain loops back would otherwise spin forever.
+    // `seen` tracks the CURRENT descent only (added here, removed in the
+    // finally), so the same object referenced from two places is serialized
+    // twice while a true cycle still gets the marker.
+    if (seen.has(value)) {
+        return CIRCULAR_MARKER;
     }
+    if (depth >= MAX_REDACT_DEPTH) {
+        return DEPTH_LIMIT_MARKER;
+    }
+    seen.add(value);
+    try {
+        // Handle Error instances explicitly — their fields (name, message,
+        // stack, cause) are non-enumerable, so they would survive the generic
+        // object branch below as `{}` after JSON.stringify, hiding the actual
+        // failure. Extract them by hand so downstream serialization shows the
+        // useful info.
+        if (value instanceof Error) {
+            const errorObj: Record<string, unknown> = {
+                name: value.name,
+                message: redactWalk(value.message, undefined, depth + 1, seen) as string
+            };
+            if (value.stack) {
+                errorObj.stack = redactWalk(value.stack, undefined, depth + 1, seen) as string;
+            }
+            if ('cause' in value && value.cause !== undefined) {
+                errorObj.cause = redactWalk(value.cause, undefined, depth + 1, seen);
+            }
+            return errorObj;
+        }
 
-    // Handle objects (recursively)
-    if (value !== null && typeof value === 'object') {
+        // Handle arrays
+        if (Array.isArray(value)) {
+            return value.map((item) => redactWalk(item, undefined, depth + 1, seen));
+        }
+
+        // Handle objects (recursively)
         const redacted: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(value)) {
-            redacted[k] = redactSensitiveData(v, k);
+            redacted[k] = redactWalk(v, k, depth + 1, seen);
         }
         return redacted;
+    } finally {
+        seen.delete(value);
     }
+}
 
-    return value;
+/**
+ * Redacts sensitive data from a value. HOS-1670 measured that 1.5% of random
+ * UUIDs matched phone or card patterns; preserve canonical UUID spans while
+ * applying the unchanged sensitive patterns to surrounding text.
+ *
+ * HOS-4500: the walk is cycle-tolerant and depth-capped — a circular or very
+ * deep payload (Drizzle SQL, corrupted structures) collapses into explicit
+ * `[Circular]` / `[Truncated: max depth reached]` markers instead of
+ * overflowing the stack and throwing into the caller. Sensitive fields stay
+ * masked at every reachable depth; the dropped subtree beyond the cap is
+ * never emitted.
+ *
+ * @param value - The value to redact
+ * @param key - Optional key name for context
+ * @returns The redacted value
+ */
+export function redactSensitiveData(value: unknown, key?: string): unknown {
+    return redactWalk(value, key, 0, new WeakSet());
 }

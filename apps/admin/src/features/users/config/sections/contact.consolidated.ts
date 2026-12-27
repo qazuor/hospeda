@@ -52,9 +52,10 @@ export const createContactConsolidatedSection = (): ConsolidatedSectionConfig =>
             }
         },
         {
-            id: 'website',
+            id: 'profile.website',
             type: FieldTypeEnum.TEXT,
             required: false,
+            sendNullWhenCleared: true,
             modes: ['view', 'edit'],
             label: 'Sitio Web',
             description: 'Sitio web personal',

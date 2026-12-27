@@ -93,4 +93,50 @@ describe('eventLocation normalizers', () => {
         expect(result.placeName).toBeUndefined();
         expect(result.street).toBeUndefined();
     });
+
+    it('normalizeUpdateInput clears every postal field sent as null (HOS-4493)', () => {
+        const partial = {
+            street: null,
+            number: null,
+            floor: null,
+            apartment: null,
+            placeName: null,
+            coordinates: null
+        };
+        const result = normalizeUpdateInput(partial, actor);
+        expect(result.street).toBeNull();
+        expect(result.number).toBeNull();
+        expect(result.floor).toBeNull();
+        expect(result.apartment).toBeNull();
+        expect(result.placeName).toBeNull();
+        expect(result.coordinates).toBeNull();
+    });
+
+    it('normalizeUpdateInput keeps a field the payload does not carry', () => {
+        const partial = { street: 'New St' };
+        const result = normalizeUpdateInput(partial, actor);
+        expect(result.street).toBe('New St');
+        expect(result.number).toBeUndefined();
+        expect(result.floor).toBeUndefined();
+        expect(result.apartment).toBeUndefined();
+        expect(result.placeName).toBeUndefined();
+        expect(result.coordinates).toBeUndefined();
+    });
+
+    it('normalizeUpdateInput saves a whitespace-only text as empty', () => {
+        const partial = { street: '   ', placeName: '\t ' };
+        const result = normalizeUpdateInput(partial, actor);
+        expect(result.street).toBeNull();
+        expect(result.placeName).toBeNull();
+    });
+
+    it('normalizeUpdateInput keeps slug and destinationId untouched by the clearing', () => {
+        const partial = {
+            slug: 'kept-slug',
+            destinationId: '44444444-4444-4444-8444-444444444444'
+        };
+        const result = normalizeUpdateInput(partial, actor);
+        expect(result.slug).toBe('kept-slug');
+        expect(result.destinationId).toBe('44444444-4444-4444-8444-444444444444');
+    });
 });

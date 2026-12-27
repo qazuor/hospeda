@@ -357,10 +357,12 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
 
             if (searchMode === 'client' && entityConfig?.showAllWhenEmpty) {
                 // Trigger search after a small delay to ensure everything is loaded
-                setTimeout(() => {
+                const timeout = setTimeout(() => {
                     performSearch('');
                 }, 100);
+                return () => clearTimeout(timeout);
             }
+            return undefined;
         }, [entityConfig?.searchMode, entityConfig?.showAllWhenEmpty, performSearch]); // Only run when these change
 
         // Debounced search effect

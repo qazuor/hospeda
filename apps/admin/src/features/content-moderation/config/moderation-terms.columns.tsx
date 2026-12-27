@@ -1,7 +1,19 @@
 import type { TranslationKey } from '@repo/i18n';
 import type { ContentModerationTerm } from '@repo/schemas';
+import { PermissionEnum } from '@repo/schemas';
+import { createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig } from '@/components/entity-list/types';
+import { BadgeCell } from '@/components/table/cells';
 import { BadgeColor } from '@/components/table/DataTable';
+import { useRestoreModerationTerm } from '../hooks/useModerationTermQuery';
+
+/** Enabled flag of a live term, with the same look the old badge column rendered. */
+const ENABLED_OPTIONS = [
+    { value: 'true', label: '✓', color: BadgeColor.GREEN },
+    { value: 'false', label: '✗', color: BadgeColor.RED }
+] as const;
 
 /**
  * Column definitions for the moderation terms data table.
@@ -87,21 +99,56 @@ export function createModerationTermColumns(
             enableSorting: true
         },
         {
+            // HOS-3814 (review M2): a deleted term is distinguished by the Deleted
+            // badge in place of the enabled flag, not only by the gray row.
             id: 'enabled',
             accessorKey: 'enabled',
             header: t('content-moderation.terms.columns.enabled'),
             enableSorting: true,
-            columnType: 'badge' as never,
-            badgeOptions: [
-                { value: 'true', label: '✓', color: BadgeColor.GREEN },
-                { value: 'false', label: '✗', color: BadgeColor.RED }
-            ]
+            columnType: 'widget' as never,
+            widgetRenderer: (row) =>
+                row.deletedAt
+                    ? createElement(DeletedRowBadge)
+                    : createElement(BadgeCell, {
+                          value: row.enabled === true ? 'true' : 'false',
+                          options: ENABLED_OPTIONS
+                      })
         },
         {
             id: 'createdAt',
             accessorKey: 'createdAt',
             header: t('content-moderation.terms.columns.createdAt'),
             enableSorting: true
+        },
+        {
+            // HOS-3814 — a deleted term offers Restore; adding Delete to this list is
+            // out of scope, so a live row shows nothing here. The confirmation warns
+            // that a restored term filters texts again immediately.
+            id: 'actions',
+            accessorKey: 'id',
+            header: t('admin-entities.columns.actions'),
+            enableSorting: false,
+            columnType: 'widget' as never,
+            widgetRenderer: (row) =>
+                row.deletedAt
+                    ? createElement(
+                          Fragment,
+                          null,
+                          createElement(RestoreRowButton, {
+                              entityId: row.id,
+                              entityName: row.term,
+                              entityLabel: t(
+                                  'admin-entities.entities.contentModerationTerm.singular'
+                              ),
+                              permission: PermissionEnum.MODERATION_TERM_RESTORE,
+                              useRestoreMutation: useRestoreModerationTerm,
+                              variant: 'icon',
+                              entityGender: 'm',
+                              confirmMessageNoteKey:
+                                  'admin-entities.confirmations.restore.noteModerationTerm'
+                          })
+                      )
+                    : null
         }
     ];
 }
