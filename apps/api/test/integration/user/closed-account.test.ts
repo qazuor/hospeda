@@ -7,6 +7,7 @@ import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { UserService } from '@repo/service-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
+import { fingerprintAddress } from '../../../src/services/email-outbox/bounced-address-log';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
 import { actorHeaders, createOwner } from '../listing-publication/publication-routes.helpers';
@@ -46,7 +47,13 @@ const CLOSURES = {
     },
     'because nobody claimed it': async (id: string) => {
         await withTransaction((tx) =>
-            accountClosureModel.closeAccount({ tx, userId: id, actorId: id, at: new Date() })
+            accountClosureModel.closeAccount({
+                tx,
+                userId: id,
+                actorId: id,
+                at: new Date(),
+                fingerprintAddress
+            })
         );
     }
 } as const;
@@ -159,7 +166,13 @@ it('an email change waiting for a closure in flight does not overwrite the pseud
             blocked = Number(result.rows[0]?.blocked);
         }
         expect(blocked).toBe(1);
-        await accountClosureModel.closeAccount({ tx, userId: id, actorId: id, at: new Date() });
+        await accountClosureModel.closeAccount({
+            tx,
+            userId: id,
+            actorId: id,
+            at: new Date(),
+            fingerprintAddress
+        });
     });
 
     expect(await change).toEqual(REFUSED);
