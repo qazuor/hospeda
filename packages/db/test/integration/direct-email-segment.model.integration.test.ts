@@ -113,7 +113,13 @@ const startHistory = (tx: DrizzleClient) =>
 async function planVersion(tx: DrizzleClient, vertical: string) {
     const [plan] = await tx
         .insert(plans)
-        .values({ vertical, slug: `hos3815-${crypto.randomUUID()}`, name: 'P' })
+        .values({
+            vertical,
+            slug: `hos3815-${crypto.randomUUID()}`,
+            name: 'P',
+            // ck_plan_family (HOS-55): an ordinary accommodation plan must carry a family.
+            family: vertical === ACCOMMODATION ? 'SINGLE' : null
+        })
         .returning({ id: plans.id });
     if (!plan) throw new Error('Plan insert failed');
     const [version] = await tx
