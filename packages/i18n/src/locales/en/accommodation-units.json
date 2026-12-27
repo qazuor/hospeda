@@ -29,5 +29,70 @@
     "all": {
         "feminine": "all the {{noun}}",
         "masculine": "all the {{noun}}"
+    },
+    "create": {
+        "question": "What do you want to publish?",
+        "help": "Do you have several properties in different places? Choose “One accommodation” and add them one by one.",
+        "kinds": {
+            "SINGLE": {
+                "title": "One accommodation",
+                "description": "A house, an apartment or a cabin that is rented on its own."
+            },
+            "COMPLEX": {
+                "title": "A complex",
+                "description": "Several cabins, apartments or bungalows in the same place."
+            },
+            "HOTEL": {
+                "title": "A hotel or hostel",
+                "description": "Rooms or beds in a single establishment."
+            }
+        },
+        "continue": "Continue",
+        "chooseToContinue": "Choose an option to continue",
+        "form": {
+            "stepSingle": "Your accommodation details",
+            "stepComplex": "Your complex details",
+            "stepHotel": "Your hotel or hostel details",
+            "name": "Name",
+            "namePlaceholderComplex": "E.g. Cabañas Los Talas",
+            "namePlaceholderHotel": "E.g. Hostel La Ribera",
+            "whatDoYouRent": "What do you rent out?",
+            "nouns": {
+                "CABIN": "Cabins",
+                "APARTMENT": "Apartments",
+                "BUNGALOW": "Bungalows",
+                "HOUSE": "Houses"
+            },
+            "whatIsIt": "What is it?",
+            "unitCount": "How many units do you have?",
+            "unitCountHint": "Count them all, including identical ones. You will add each one later and can change the number.",
+            "roomCount": "How many rooms do you have?",
+            "roomCountHint": "A dorm counts as one room, no matter how many beds it has. You will add them later and can change the number.",
+            "summary": "Short description",
+            "summaryHint": "A one-sentence introduction. You can expand everything later in the panel.",
+            "submit": "Create draft and continue",
+            "submitting": "Creating...",
+            "submitError": "We couldn't create the draft. Please try again in a moment."
+        },
+        "done": {
+            "eyebrow": "Draft created",
+            "loadUnitsTitle": "You add your units",
+            "loadRoomsTitle": "You add your rooms",
+            "loadBody": "Each with its name, capacity, price and photos. Identical ones are added just once.",
+            "trialTitle_one": "You publish and your {{trialDays}} free day starts",
+            "trialTitle_other": "You publish and your {{trialDays}} free days start",
+            "trialBody": "No card needed. During the trial you can publish everything you added.",
+            "publishTitle": "You publish your listing",
+            "publishBody": "There is only one free trial per account. If you already used it, you need a plan to publish.",
+            "planTitle": "You choose a plan",
+            "planBody": "We show you which ones cover what you added. Without a plan the listing stops being shown, and nothing is deleted.",
+            "load": {
+                "CABIN": "Add the cabins",
+                "APARTMENT": "Add the apartments",
+                "BUNGALOW": "Add the bungalows",
+                "HOUSE": "Add the houses",
+                "ROOM": "Add the rooms"
+            }
+        }
     }
 }

@@ -1,0 +1,106 @@
+/* PublishKindChooser.module.css — the question that opens the publish form and
+   the forms of a complex or hotel (HOS-55). The card copies the measures of the
+   global `.form--card`, so the question and the form below it line up. */
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.chooser {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 640px;
+    margin-inline: auto;
+    padding: var(--space-6);
+    border-radius: var(--radius-card);
+    background-color: var(--core-card);
+    box-shadow: var(--shadow-card);
+    text-align: start;
+}
+
+.question {
+    font: var(--app-card-title);
+    color: var(--core-foreground);
+}
+
+.kinds {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+.kindLabel {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+@container (width >= 34rem) {
+    .kinds {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .kindLabel {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* Focus target of the move to the next step, not a control: no ring. */
+.step {
+    scroll-margin-block-start: var(--space-12);
+}
+
+.step:focus {
+    outline: none;
+}
+
+/* The short answers of a complex or hotel. */
+.options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    column-gap: var(--space-4);
+}
+
+.count {
+    max-inline-size: 10rem;
+}
+
+/* "Draft created" */
+.eyebrow {
+    margin: 0;
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+.doneTitle {
+    margin: 0;
+    font: var(--app-card-title);
+    color: var(--core-foreground);
+    overflow-wrap: anywhere;
+}
+
+.doneTitle:focus {
+    outline: none;
+}
+
+.steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    font: var(--app-body);
+    color: var(--core-muted-foreground);
+}
+
+.steps strong {
+    display: block;
+    color: var(--core-foreground);
+}

@@ -71,12 +71,12 @@ describe('publicar/index.astro — the form is on this page now (T-019)', () => 
     });
 
     it('mounts the create form inside the slot', () => {
-        expect(src).toContain('<CreatePropertyMiniForm');
+        expect(src).toContain('<PublishKindChooser');
         const slotStart = src.indexOf('<PublishFormSlot');
         const slotEnd = src.indexOf('</PublishFormSlot>');
         expect(slotStart).toBeGreaterThan(-1);
         expect(slotEnd).toBeGreaterThan(slotStart);
-        expect(src.slice(slotStart, slotEnd)).toContain('<CreatePropertyMiniForm');
+        expect(src.slice(slotStart, slotEnd)).toContain('<PublishKindChooser');
     });
 
     it('drops the CTA island whose only job was linking to the absorbed form', () => {
