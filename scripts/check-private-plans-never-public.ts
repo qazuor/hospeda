@@ -141,7 +141,9 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
     [`${SERVICES}plan-catalog/propagate-additions-to-private-plans.ts#lockPlans`]:
         'Locks the PRIVATE plans based on the public plans of a launch (HOS-3494); internal write path, returns only ids.',
     [`${SERVICES}plan-catalog/propagate-additions-to-private-plans.ts#previewAdditionsToPrivatePlans`]:
-        'Action 18 confirmation names the PRIVATE plans a publication reaches (HOS-3492); its callers check the permission first.'
+        'Action 18 confirmation names the PRIVATE plans a publication reaches (HOS-3492); its callers check the permission first.',
+    [`${SERVICES}plan-catalog/agreement-additions-notice.ts#enqueueAgreementAdditionsNotices`]:
+        'Names the additions of the PRIVATE plans an agreement already anchors for its customer notice (HOS-3497); no offer is listed.'
 };
 
 function nameOf(node: ts.Node): string | undefined {
