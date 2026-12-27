@@ -22,7 +22,7 @@ import {
     type PortalSectionId
 } from '@repo/portal-routes';
 import {
-    ACCOMMODATION_PUBLISH_REQUIREMENTS,
+    findPublishRequirement,
     type ListingSectionId,
     ServiceErrorCode,
     VerticalEnum
@@ -170,7 +170,7 @@ export function firstMissingSection(args: {
     for (const item of args.missing) {
         const section =
             args.vertical === VerticalEnum.ACCOMMODATION
-                ? ACCOMMODATION_PUBLISH_REQUIREMENTS.find((r) => r.id === item)?.editorSectionId
+                ? findPublishRequirement({ id: item })?.editorSectionId
                 : undefined;
         if (section !== undefined && isSectionOf(args.vertical, section)) {
             return section;

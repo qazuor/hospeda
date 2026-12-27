@@ -52,6 +52,11 @@
  * {@link parsePublishRequirementsReason} reads back.
  */
 
+import {
+    ACCOMMODATION_FAMILIES,
+    type AccommodationFamily
+} from '../../enums/accommodation-family.enum.js';
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -63,7 +68,8 @@ export type AccommodationPublishRequirementId =
     | 'minNights'
     | 'bedrooms'
     | 'bathrooms'
-    | 'mainImage';
+    | 'mainImage'
+    | 'readyUnit';
 
 /**
  * The facts a publish check needs, gathered from wherever the caller holds
@@ -80,6 +86,10 @@ export interface AccommodationPublishReadinessInput {
     readonly bathrooms?: number | null;
     /** Whether the listing has a main image. Owner decision (14/08). */
     readonly hasMainImage: boolean;
+    /** What the listing is (HOS-55). Absent means `SINGLE`, a common listing. */
+    readonly family?: AccommodationFamily;
+    /** Whether a complex or hotel has a unit that could be published. Absent counts as no. */
+    readonly hasReadyUnit?: boolean;
 }
 
 /**
@@ -130,6 +140,8 @@ export interface AccommodationPublishRequirement {
     readonly editorSectionId: string;
     /** i18n key for the field's own name, so a message can name it. */
     readonly labelKey: string;
+    /** The families it applies to. */
+    readonly families: readonly AccommodationFamily[];
     /** Whether this requirement is met. */
     readonly isSatisfied: (input: AccommodationPublishReadinessInput) => boolean;
 }
@@ -152,17 +164,23 @@ function isAnswered(value: number | null | undefined): boolean {
     return typeof value === 'number' && Number.isFinite(value);
 }
 
+const ONLY_SINGLE: readonly AccommodationFamily[] = ['SINGLE'];
+
 /**
- * Every requirement that blocks publication, in the order a host meets them.
+ * Every requirement of every family, in the order a host meets them.
  *
  * Order matters only for presentation: a message listing several missing fields
  * reads better following the editor's own section order.
+ *
+ * Capacity and rooms of a complex or hotel come from its units, so they are not asked of the
+ * listing: a ready unit already has them.
  */
-export const ACCOMMODATION_PUBLISH_REQUIREMENTS: readonly AccommodationPublishRequirement[] = [
+const ALL_REQUIREMENTS: readonly AccommodationPublishRequirement[] = [
     {
         id: 'description',
         editorSectionId: 'basicInfo',
         labelKey: 'host.properties.editor.publishRequirement.description',
+        families: ACCOMMODATION_FAMILIES,
         isSatisfied: (input) =>
             typeof input.description === 'string' &&
             input.description.trim().length > 0 &&
@@ -172,45 +190,92 @@ export const ACCOMMODATION_PUBLISH_REQUIREMENTS: readonly AccommodationPublishRe
         id: 'capacity',
         editorSectionId: 'capacityPricing',
         labelKey: 'host.properties.editor.publishRequirement.capacity',
+        families: ONLY_SINGLE,
         isSatisfied: (input) => isAnswered(input.capacity)
     },
     {
         id: 'minNights',
         editorSectionId: 'capacityPricing',
         labelKey: 'host.properties.editor.publishRequirement.minNights',
+        families: ACCOMMODATION_FAMILIES,
         isSatisfied: (input) => isAnswered(input.minNights)
     },
     {
         id: 'bedrooms',
         editorSectionId: 'capacityPricing',
         labelKey: 'host.properties.editor.publishRequirement.bedrooms',
+        families: ONLY_SINGLE,
         isSatisfied: (input) => isAnswered(input.bedrooms)
     },
     {
         id: 'bathrooms',
         editorSectionId: 'capacityPricing',
         labelKey: 'host.properties.editor.publishRequirement.bathrooms',
+        families: ONLY_SINGLE,
         isSatisfied: (input) => isAnswered(input.bathrooms)
     },
     {
         id: 'mainImage',
         editorSectionId: 'photos',
         labelKey: 'host.properties.editor.publishRequirement.mainImage',
+        families: ACCOMMODATION_FAMILIES,
         isSatisfied: (input) => input.hasMainImage
+    },
+    {
+        id: 'readyUnit',
+        editorSectionId: 'units',
+        labelKey: 'host.properties.editor.publishRequirement.readyUnit',
+        families: ['COMPLEX', 'HOTEL'],
+        isSatisfied: (input) => input.hasReadyUnit === true
     }
 ] as const;
 
+/**
+ * The requirements of one family, in list order.
+ *
+ * @param params - The family of the listing.
+ * @returns The requirements that block its publication.
+ */
+export function publishRequirementsForFamily({
+    family
+}: {
+    readonly family: AccommodationFamily;
+}): readonly AccommodationPublishRequirement[] {
+    return ALL_REQUIREMENTS.filter((requirement) => requirement.families.includes(family));
+}
+
+/**
+ * The requirements of a common listing. The web walks this list whole, so it must never hold one
+ * that a common listing cannot meet: for the others, {@link publishRequirementsForFamily}.
+ */
+export const ACCOMMODATION_PUBLISH_REQUIREMENTS: readonly AccommodationPublishRequirement[] =
+    publishRequirementsForFamily({ family: 'SINGLE' });
+
 /** Every declared requirement id, for membership checks. */
 const REQUIREMENT_IDS: ReadonlySet<string> = new Set(
-    ACCOMMODATION_PUBLISH_REQUIREMENTS.map((requirement) => requirement.id)
+    ALL_REQUIREMENTS.map((requirement) => requirement.id)
 );
+
+/**
+ * Finds a requirement of any family by its id, to name it or to point at its section.
+ *
+ * @param params - The id, typically off the wire.
+ * @returns The requirement, or `undefined` when no family declares it.
+ */
+export function findPublishRequirement({
+    id
+}: {
+    readonly id: string;
+}): AccommodationPublishRequirement | undefined {
+    return ALL_REQUIREMENTS.find((requirement) => requirement.id === id);
+}
 
 // ---------------------------------------------------------------------------
 // Resolution
 // ---------------------------------------------------------------------------
 
 /**
- * Lists every requirement the listing does not yet meet.
+ * Lists every requirement of its family the listing does not yet meet.
  *
  * Returns ALL of them, never just the first: reporting one at a time is what
  * turns publishing into a guessing loop where the host fixes a field, retries,
@@ -225,9 +290,9 @@ export function resolveMissingPublishRequirements({
 }: {
     readonly input: AccommodationPublishReadinessInput;
 }): readonly AccommodationPublishRequirementId[] {
-    return ACCOMMODATION_PUBLISH_REQUIREMENTS.filter(
-        (requirement) => !requirement.isSatisfied(input)
-    ).map((requirement) => requirement.id);
+    return publishRequirementsForFamily({ family: input.family ?? 'SINGLE' })
+        .filter((requirement) => !requirement.isSatisfied(input))
+        .map((requirement) => requirement.id);
 }
 
 /**

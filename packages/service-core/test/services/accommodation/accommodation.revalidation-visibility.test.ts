@@ -22,6 +22,12 @@ import { createAdminActor } from '../../factories/actorFactory';
 import { createMockBaseModel } from '../../factories/baseServiceFactory';
 import { createLoggerMock, makeMediaModelStub } from '../../utils/modelMockFactory';
 
+// The function of complexes and hotels is off, as today: these fixtures are common listings of
+// class HOTEL, the only ones that ask for it (HOS-4470).
+vi.mock('../../../src/services/accommodation-unit/accommodation-families-flag', () => ({
+    canUseAccommodationFamilies: async () => false
+}));
+
 // HOS-296: `_afterUpdate` grants the owner the HOST hat while a listing is
 // PUBLISHED, and the grant is no longer best-effort — a failure fails the update.
 // These suites mock every other DB touchpoint, so the primitive is stubbed here
