@@ -143,6 +143,10 @@ export default defineConfig({
             '@repo/help': resolve(import.meta.dirname, '../../packages/help/src'),
             '@repo/utils': resolve(import.meta.dirname, '../../packages/utils/src'),
             '@repo/config': resolve(import.meta.dirname, '../../packages/config/src'),
+            '@repo/service-core/types': resolve(
+                import.meta.dirname,
+                '../../packages/service-core/src/types/index.ts'
+            ),
             '@repo/service-core': resolve(import.meta.dirname, '../../packages/service-core/src'),
             // HOS-1352 B1: the contract package resolved from
             // source, like the other @repo/* packages, so no stale dist leaks in.

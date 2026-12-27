@@ -13,7 +13,7 @@
  *
  * @module routes/accommodation-calendar/admin/retry
  */
-import { accommodationCalendarSyncModel } from '@repo/db';
+import { accommodationCalendarSyncModel, accommodationModel } from '@repo/db';
 import {
     AccommodationIdSchema,
     type AdminCalendarRetryResult,
@@ -84,6 +84,9 @@ export const adminRetryAccommodationCalendarRoute = createAdminRoute({
     },
     requestBody: SyncCalendarBodySchema,
     responseSchema: AdminCalendarRetryResultSchema,
+    // A retry answers 200, not the factory's POST default 201: the operator
+    // pressed a button, nothing was created (revision 1, I5).
+    successStatusCode: 200,
     handler: async (
         _ctx: Context,
         params: Record<string, unknown>,
@@ -94,7 +97,10 @@ export const adminRetryAccommodationCalendarRoute = createAdminRoute({
         const provider = PROVIDER_BY_TOKEN[providerToken];
 
         // Existence and state before touching any provider (HOS-3819): the same
-        // row the list shows is the one that must answer for both refusals.
+        // row the list shows is the one that must answer for both refusals. A
+        // connection the list hides — its accommodation is gone, or it only
+        // waits for its remote deletion (revision 1, M6) — does not exist for
+        // the panel either, so it answers 404, never a sync.
         const connection = await accommodationCalendarSyncModel.findByAccommodationAndProvider({
             accommodationId,
             provider
@@ -103,6 +109,23 @@ export const adminRetryAccommodationCalendarRoute = createAdminRoute({
             throw new ServiceError(
                 ServiceErrorCode.NOT_FOUND,
                 'Calendar connection not found for this provider',
+                undefined,
+                'CALENDAR_CONNECTION_NOT_FOUND'
+            );
+        }
+        const accommodation = await accommodationModel.findById(accommodationId);
+        if (!accommodation || accommodation.deletedAt) {
+            throw new ServiceError(
+                ServiceErrorCode.NOT_FOUND,
+                'Accommodation not found',
+                undefined,
+                'ACCOMMODATION_NOT_FOUND'
+            );
+        }
+        if (connection.remoteDeletionPendingAt) {
+            throw new ServiceError(
+                ServiceErrorCode.NOT_FOUND,
+                'Calendar connection is waiting for its remote deletion',
                 undefined,
                 'CALENDAR_CONNECTION_NOT_FOUND'
             );

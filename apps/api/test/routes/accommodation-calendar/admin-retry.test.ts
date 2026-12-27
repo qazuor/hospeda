@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { mocks, captured } = vi.hoisted(() => ({
     mocks: {
         findByAccommodationAndProvider: vi.fn(),
+        findAccommodation: vi.fn(),
         syncGoogle: vi.fn(),
         syncIcal: vi.fn()
     },
@@ -25,7 +26,8 @@ vi.mock('@repo/db', async () => {
         ...createDbMock(),
         accommodationCalendarSyncModel: {
             findByAccommodationAndProvider: mocks.findByAccommodationAndProvider
-        }
+        },
+        accommodationModel: { findById: mocks.findAccommodation }
     };
 });
 vi.mock('../../../src/services/google-calendar/google-calendar-sync.service', () => ({
@@ -62,6 +64,9 @@ beforeEach(() => {
     mocks.findByAccommodationAndProvider.mockReset();
     // The connection exists and is active, unless a test says otherwise.
     mocks.findByAccommodationAndProvider.mockResolvedValue({ isActive: true });
+    mocks.findAccommodation.mockReset();
+    // The accommodation exists and is alive, unless a test says otherwise.
+    mocks.findAccommodation.mockResolvedValue({ id: 'x', deletedAt: null });
     mocks.syncGoogle.mockReset();
     mocks.syncIcal.mockReset();
 });
@@ -193,6 +198,46 @@ describe('the refusals before any provider is touched', () => {
         });
         expect(mocks.syncGoogle).not.toHaveBeenCalled();
         expect(mocks.syncIcal).not.toHaveBeenCalled();
+    });
+
+    it('a connection waiting for its remote deletion is hidden from the list and answers 404 (M6)', async () => {
+        // Arrange: the purge queue owns this row; the panel never shows it.
+        mocks.findByAccommodationAndProvider.mockResolvedValue({
+            isActive: true,
+            remoteDeletionPendingAt: new Date('2026-12-01T00:00:00Z')
+        });
+
+        // Act / Assert
+        await expect(handler({}, PARAMS, { provider: 'google' })).rejects.toMatchObject({
+            code: 'NOT_FOUND'
+        });
+        expect(mocks.syncGoogle).not.toHaveBeenCalled();
+        expect(mocks.syncIcal).not.toHaveBeenCalled();
+    });
+
+    it('a soft-deleted accommodation answers 404 like the list that hides it (M6)', async () => {
+        // Arrange
+        mocks.findAccommodation.mockResolvedValue({
+            id: 'x',
+            deletedAt: new Date('2026-11-01T00:00:00Z')
+        });
+
+        // Act / Assert
+        await expect(handler({}, PARAMS, { provider: 'airbnb' })).rejects.toMatchObject({
+            code: 'NOT_FOUND'
+        });
+        expect(mocks.syncIcal).not.toHaveBeenCalled();
+    });
+
+    it('an accommodation that no longer exists answers 404 too (M6)', async () => {
+        // Arrange
+        mocks.findAccommodation.mockResolvedValue(null);
+
+        // Act / Assert
+        await expect(handler({}, PARAMS, { provider: 'google' })).rejects.toMatchObject({
+            code: 'NOT_FOUND'
+        });
+        expect(mocks.syncGoogle).not.toHaveBeenCalled();
     });
 
     it('an inactive connection answers 409 without calling the services', async () => {
