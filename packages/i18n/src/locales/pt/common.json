@@ -187,6 +187,7 @@
         "PURCHASE_IDENTITY_BUSY": "Outra compra deste complemento estava sendo atualizada agora. Tente novamente em alguns segundos.",
         "NO_AVAILABILITY": "Não há mais lugar nessa noite para essa quantidade de pessoas.",
         "INVALID_TRANSITION": "Essa reserva já mudou de estado. Atualize a lista.",
+        "DEPARTURE_STARTED": "Essa saída já passou: não é possível cancelá-la nem mudar sua data ou suas vagas.",
         "TOO_LATE_TO_CANCEL": "Não é mais possível cancelar: faltam menos de 2 horas para a chegada.",
         "TOO_EARLY_TO_MARK": "Ainda não é possível marcar a presença: ela abre no dia da reserva.",
         "KIND_NOT_ALLOWED_FOR_BUSINESS_LINE": "Este local não oferece esse tipo de reserva.",

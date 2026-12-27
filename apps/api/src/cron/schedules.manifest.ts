@@ -137,6 +137,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Expire PENDING benefit usages whose 30-day confirmation window has run out. Notifies nobody: silence is not an accusation (HOS-376 §6.6).'
     },
     {
+        name: 'experience-reservation-expiry',
+        displayName: 'Vencimiento de solicitudes de salidas',
+        category: 'content',
+        schedule: '*/15 * * * *',
+        description:
+            'Expire unanswered departure reservation requests (min of 24h and 1h before start) and email the traveller once; idempotent (HOS-1040).'
+    },
+    {
+        name: 'experience-reservation-retention',
+        displayName: 'Anonimización de reservas de salidas',
+        category: 'system',
+        schedule: '40 4 * * *',
+        description:
+            'Anonymize name, phone and note of departure reservations 90 days after the departure date (HOS-1040).'
+    },
+    {
         name: 'venue-reservation-expiry',
         displayName: 'Vencimiento de solicitudes de reserva',
         category: 'content',

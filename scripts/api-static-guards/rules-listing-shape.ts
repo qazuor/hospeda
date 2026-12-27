@@ -392,8 +392,9 @@ const coverageStepCoverage: ApiStaticRule = {
         // HOS-2275: venue protected/putReservationSettings.ts and reservationTransitions.ts (both EDIT).
         // HOS-2278: venue protected/putBirthdayBenefit.ts and deleteBirthdayBenefit.ts (both EDIT).
         // HOS-2269: venue protected/suspendEvent.ts and resumeEvent.ts (both EDIT).
-        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 170)
-            violations.push('the frozen inventory must hold 170 routes');
+        // HOS-1040: +1 (experience/protected/reservations.ts).
+        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 172)
+            violations.push('the frozen inventory must hold 172 routes');
         if (
             ACCESS_OPERATION.exec(tree.read(`${ROUTES}/accommodation/admin/addFaq.ts`))?.[1] !==
             'EDIT'

@@ -3,7 +3,12 @@
  * and their reviews (HOS-2861).
  */
 
-import type { ExperienceDepartureModel, ExperienceMediaModel, VenueMediaModel } from '@repo/db';
+import type {
+    ExperienceDepartureModel,
+    ExperienceGuideModel,
+    ExperienceMediaModel,
+    VenueMediaModel
+} from '@repo/db';
 import {
     LifecycleStatusEnum,
     ModerationStatusEnum,
@@ -14,6 +19,7 @@ import {
 import { ExperienceReviewService } from '../../../src/services/experience/experience.review.service';
 import { ExperienceService } from '../../../src/services/experience/experience.service';
 import { ExperienceDepartureService } from '../../../src/services/experience/experience-departure.service';
+import { ExperienceGuideService } from '../../../src/services/experience/experience-guide.service';
 import { VenueReviewService } from '../../../src/services/venue/venue.review.service';
 import { VenueService } from '../../../src/services/venue/venue.service';
 import { createLoggerMock } from '../../utils/modelMockFactory';
@@ -151,6 +157,33 @@ export const LISTINGS_CRUD_ENTRIES: readonly CrudContractInput[] = [
         notApplicable: {
             'softDelete.ownerDenied':
                 'The review author may delete their own review without VENUE_EDIT_ALL (_canSoftDelete).'
+        }
+    },
+    {
+        name: 'ExperienceGuideService',
+        makeService: ({ model }) =>
+            new ExperienceGuideService(
+                logger(),
+                { enforce: async () => undefined },
+                asModel<ExperienceGuideModel>(model)
+            ),
+        makeValidInput: () => ({}),
+        makeEntity: () => asEntity({ id: LISTING_ID, deletedAt: null }),
+        makeActor: makePlainActor,
+        permissions: {
+            create: null,
+            view: [PermissionEnum.EXPERIENCE_VIEW_ALL],
+            list: null,
+            softDelete: null,
+            restore: null
+        },
+        getByIdRelations: {},
+        listRelations: null,
+        notApplicable: {
+            create: PARENT_SCOPED,
+            list: PARENT_SCOPED,
+            softDelete: PARENT_SCOPED,
+            restore: PARENT_SCOPED
         }
     },
     {

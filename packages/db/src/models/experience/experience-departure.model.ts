@@ -40,6 +40,27 @@ export class ExperienceDepartureModel extends BaseModelImpl<ExperienceDepartureR
             .orderBy(asc(this.table.startsAt), asc(this.table.id));
     }
 
+    /** Start instants already used by a live (not deleted, not cancelled) departure. */
+    async listLiveStartTimes({
+        experienceId,
+        tx
+    }: {
+        experienceId: string;
+        tx: DrizzleClient;
+    }): Promise<Date[]> {
+        const rows = await tx
+            .select({ startsAt: this.table.startsAt })
+            .from(this.table)
+            .where(
+                and(
+                    eq(this.table.experienceId, experienceId),
+                    isNull(this.table.deletedAt),
+                    ne(this.table.status, 'CANCELLED')
+                )
+            );
+        return rows.map((row) => row.startsAt);
+    }
+
     /** First eligible slots across the owner's published listings, then scoped to this listing. */
     async listUpcoming({
         experienceId,
@@ -61,7 +82,8 @@ export class ExperienceDepartureModel extends BaseModelImpl<ExperienceDepartureR
                 experienceId: this.table.experienceId,
                 startsAt: this.table.startsAt,
                 status: this.table.status,
-                capacity: this.table.capacity
+                capacity: this.table.capacity,
+                guideId: this.table.guideId
             })
             .from(this.table)
             .innerJoin(experiences, eq(experiences.id, this.table.experienceId))
