@@ -91,6 +91,7 @@ describe('AC-F7a-1.8: a payment belongs to the month it came in', () => {
             const refundId = await seedMoneyRefund(tx, {
                 paymentId,
                 amount: 1_000_000,
+                createdAt: at('2026-04-28T15:00:00.000Z'),
                 executedAt: at('2026-05-05T15:00:00.000Z')
             });
 
@@ -228,6 +229,27 @@ describe('AC-F7a-1.4: the month is the Argentine one', () => {
                 [card, manual].sort()
             );
             expect(await creditedIn(tx, '2026-06', [card, manual])).toEqual([]);
+        });
+    });
+});
+
+describe('AC-F7a-1.4: a refund on the edge of a month', () => {
+    it('belongs to the month that starts at that instant', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { id: subscriptionId } = await seedInsightsPrincipal(tx);
+            const paymentId = await seedMoneyPayment(tx, {
+                subscriptionId,
+                status: 'REFUNDED',
+                receiptAt: APRIL_20
+            });
+            await seedMoneyRefund(tx, {
+                paymentId,
+                amount: 1_000_000,
+                executedAt: at('2026-05-01T03:00:00.000Z')
+            });
+
+            expect((await adjustmentsIn(tx, '2026-04', [paymentId])).refunds).toEqual([]);
+            expect((await adjustmentsIn(tx, '2026-05', [paymentId])).refunds).toHaveLength(1);
         });
     });
 });
