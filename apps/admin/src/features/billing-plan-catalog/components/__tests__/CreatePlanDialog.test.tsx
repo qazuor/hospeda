@@ -25,7 +25,7 @@ function renderScreen() {
 function openDialog() {
     fireEvent.click(screen.getByRole('button', { name: es.planCatalogEditor.actions.createPlan }));
 }
-function fillPlan({ role = '', slug = 'new-plan' } = {}) {
+function fillPlan({ role = '', slug = 'new-plan', family = role ? '' : 'SINGLE' } = {}) {
     fireEvent.change(screen.getByLabelText(es.planCatalogEditor.createPlan.slug), {
         target: { value: slug }
     });
@@ -35,6 +35,10 @@ function fillPlan({ role = '', slug = 'new-plan' } = {}) {
     if (role)
         fireEvent.change(screen.getByLabelText(es.planCatalogEditor.createPlan.role), {
             target: { value: role }
+        });
+    if (family)
+        fireEvent.change(screen.getByLabelText(es.planCatalogEditor.createPlan.family), {
+            target: { value: family }
         });
 }
 
@@ -56,7 +60,12 @@ describe('TEST:1704:17 CreatePlanDialog', () => {
         expect(fetchApi.mock.calls[1][0]).toEqual({
             path: '/api/v1/admin/plan-catalog/plans',
             method: 'POST',
-            body: { vertical: 'accommodation', slug: 'new-plan', name: 'Nuevo plan' }
+            body: {
+                vertical: 'accommodation',
+                slug: 'new-plan',
+                name: 'Nuevo plan',
+                family: 'SINGLE'
+            }
         });
     });
     it('includes an explicit floor role', async () => {

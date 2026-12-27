@@ -25,6 +25,46 @@ import type { PublicationContext } from './plan-publication.types.js';
  * the route maps `VALIDATION_ERROR` to HTTP 400.
  */
 
+/**
+ * The highest-rank accommodation plan that would be on sale after this publication, with the
+ * entitlement keys the other plans on sale grant and it does not (HOS-55, AC-19.5).
+ *
+ * It looks at the catalog as it would be LEFT, so it also catches a lower plan that gains a key
+ * the top one lacks, and the retirement of the top plan. A version that is not sellable never
+ * counts. Only accommodation has several families under one trial; the other verticals keep
+ * publishing as before.
+ */
+function findTopRankGap(input: {
+    readonly context: PublicationContext;
+}): { readonly plan: string; readonly keys: readonly string[] } | null {
+    const { catalog, content, planId, role, vertical } = input.context;
+    if (vertical !== VerticalEnum.ACCOMMODATION || role !== null) return null;
+    const onSale = catalog
+        .filter((plan) => plan.role === null)
+        .flatMap((plan) => {
+            if (plan.id === planId) {
+                return content.sellable
+                    ? [
+                          {
+                              name: plan.name,
+                              rank: content.rank,
+                              keys: content.entitlements.map((item) => item.key)
+                          }
+                      ]
+                    : [];
+            }
+            return plan.currentVersion?.sellable
+                ? [{ name: plan.name, rank: plan.currentVersion.rank, keys: plan.entitlementKeys }]
+                : [];
+        })
+        .sort((left, right) => right.rank - left.rank);
+    const [top, ...others] = onSale;
+    if (!top) return null;
+    const granted = new Set(top.keys);
+    const missing = new Set(others.flatMap(({ keys }) => keys.filter((key) => !granted.has(key))));
+    return missing.size === 0 ? null : { plan: top.name, keys: [...missing].sort() };
+}
+
 /** Whether a key's class marks it commercial. */
 function isCommercialKey(input: { key: string; keyClasses: ReadonlyMap<string, string> }): boolean {
     return input.keyClasses.get(input.key) === 'COMMERCIAL';
@@ -213,6 +253,16 @@ export function validatePublication(input: { context: PublicationContext }): voi
                 plan.currentVersion.rank === content.rank
         );
         if (repeated) reject(PLAN_PUBLICATION_REJECTIONS.duplicateRank);
+    }
+
+    // (e') the highest-rank plan left on sale grants every entitlement of the others.
+    const topRankGap = findTopRankGap({ context: input.context });
+    if (topRankGap) {
+        reject(
+            PLAN_PUBLICATION_REJECTIONS.topRankMissingEntitlements
+                .replace('[plan]', () => topRankGap.plan)
+                .replace('[claves]', () => topRankGap.keys.join(', '))
+        );
     }
 
     // (f) every plan of the vertical keeps exactly one current version. The

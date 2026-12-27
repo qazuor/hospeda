@@ -10,6 +10,7 @@
         "no": "No",
         "columns": {
             "plan": "Plan",
+            "family": "Categoría",
             "role": "Rol",
             "rank": "Rank",
             "sellable": "Vendible",
@@ -28,6 +29,13 @@
             "pre_trial": "Antes de la prueba",
             "floor": "Piso"
         },
+        "families": {
+            "SINGLE": "Alojamiento",
+            "COMPLEX": "Complejo",
+            "HOTEL": "Hotel y hostel",
+            "none": "Sin categoría"
+        },
+        "roleGroup": "Planes con rol",
         "cycles": {
             "monthly": "Mensual",
             "quarterly": "Trimestral",
@@ -81,6 +89,9 @@
             "description": "Descripción",
             "pricingOrder": "Orden en la pricing",
             "role": "Rol",
+            "family": "Categoría",
+            "familyPlaceholder": "Elegí una categoría",
+            "familyRequired": "Elegí la categoría del plan. Después no se puede cambiar.",
             "submit": "Crear el plan",
             "created": "Plan creado."
         },

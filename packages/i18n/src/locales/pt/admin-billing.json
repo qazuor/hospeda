@@ -10,6 +10,7 @@
         "no": "Não",
         "columns": {
             "plan": "Plano",
+            "family": "Categoria",
             "role": "Papel",
             "rank": "Rank",
             "sellable": "Vendável",
@@ -28,6 +29,13 @@
             "pre_trial": "Antes do teste",
             "floor": "Piso"
         },
+        "families": {
+            "SINGLE": "Hospedagem",
+            "COMPLEX": "Complexo",
+            "HOTEL": "Hotel e hostel",
+            "none": "Sem categoria"
+        },
+        "roleGroup": "Planos com papel",
         "cycles": {
             "monthly": "Mensal",
             "quarterly": "Trimestral",
@@ -81,6 +89,9 @@
             "description": "Descrição",
             "pricingOrder": "Ordem na página de preços",
             "role": "Papel",
+            "family": "Categoria",
+            "familyPlaceholder": "Escolha uma categoria",
+            "familyRequired": "Escolha a categoria do plano. Depois não é possível mudar.",
             "submit": "Criar o plano",
             "created": "Plano criado."
         },

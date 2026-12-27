@@ -1,6 +1,10 @@
 import type { TranslationKey } from '@repo/i18n';
-import type { VerticalEnum } from '@repo/schemas';
-import { CreatePlanRequestSchema, PLAN_ROLES } from '@repo/schemas';
+import {
+    ACCOMMODATION_FAMILIES,
+    CreatePlanRequestSchema,
+    PLAN_ROLES,
+    VerticalEnum
+} from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -23,6 +27,7 @@ type CreatePlanValues = {
     description: string;
     pricingOrder: string;
     role: string;
+    family: string;
 };
 
 /** Creates a plan in the currently selected vertical. */
@@ -44,16 +49,30 @@ export function CreatePlanDialog({
     const create = useCreatePlan();
     const [error, setError] = useState<string | null>(null);
     const form = useForm<CreatePlanValues>({
-        defaultValues: { slug: '', name: '', description: '', pricingOrder: '', role: '' },
+        defaultValues: {
+            slug: '',
+            name: '',
+            description: '',
+            pricingOrder: '',
+            role: '',
+            family: ''
+        },
         onSubmit: async ({ value }) => {
             setError(null);
+            // Only an ordinary accommodation plan has a category; the API refuses it elsewhere.
+            const needsFamily = vertical === VerticalEnum.ACCOMMODATION && !value.role;
+            if (needsFamily && !value.family) {
+                setError(tr(`${root}createPlan.familyRequired`));
+                return;
+            }
             const body = {
                 vertical,
                 slug: value.slug.trim(),
                 name: value.name.trim(),
                 ...(value.description.trim() ? { description: value.description.trim() } : {}),
                 ...(value.pricingOrder.trim() ? { pricingOrder: Number(value.pricingOrder) } : {}),
-                ...(value.role ? { role: value.role } : {})
+                ...(value.role ? { role: value.role } : {}),
+                ...(needsFamily ? { family: value.family } : {})
             };
             const parsed = CreatePlanRequestSchema.safeParse(body);
             if (!parsed.success) {
@@ -140,6 +159,41 @@ export function CreatePlanDialog({
                             </label>
                         )}
                     </form.Field>
+                    {vertical === VerticalEnum.ACCOMMODATION ? (
+                        <form.Subscribe selector={(state) => state.values.role}>
+                            {(role) =>
+                                role ? null : (
+                                    <form.Field name="family">
+                                        {(field) => (
+                                            <label className="block space-y-1 text-sm">
+                                                {tr(`${root}createPlan.family`)}
+                                                <select
+                                                    aria-required="true"
+                                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                                    value={field.state.value}
+                                                    onChange={(event) =>
+                                                        field.handleChange(event.target.value)
+                                                    }
+                                                >
+                                                    <option value="">
+                                                        {tr(`${root}createPlan.familyPlaceholder`)}
+                                                    </option>
+                                                    {ACCOMMODATION_FAMILIES.map((family) => (
+                                                        <option
+                                                            key={family}
+                                                            value={family}
+                                                        >
+                                                            {tr(`${root}families.${family}`)}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </label>
+                                        )}
+                                    </form.Field>
+                                )
+                            }
+                        </form.Subscribe>
+                    ) : null}
                     {error ? <p role="alert">{error}</p> : null}
                     <DialogFooter>
                         <Button

@@ -142,7 +142,9 @@ describe('TEST:1704:4 admin plan catalog read route', () => {
             vertical: 'accommodation',
             rank: 20,
             sellable: true,
-            current: true
+            current: true,
+            // HOS-55 (AC-19.5): the top plan on sale grants what the plan published below grants.
+            entitlements: [{ key: 'view_basic_stats' }]
         });
 
         const published = await app.request(publishUrl({ planId }), {

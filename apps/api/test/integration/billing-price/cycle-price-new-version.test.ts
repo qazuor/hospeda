@@ -7,7 +7,8 @@ import { testDb } from '../../e2e/setup/test-database.js';
 import {
     publishBody,
     publishUrl,
-    restoreProductionPlanCatalog
+    restoreProductionPlanCatalog,
+    truncatePlanCatalog
 } from '../plan-publication/plan-publication.helpers.js';
 import {
     actBody,
@@ -57,14 +58,18 @@ describe('TEST:B2:6 action 19, V2 publication and real subscription anchors', ()
         // Publishing checks every OTHER plan of the vertical still has a current version.
         // The plan catalog survives testDb.clean(), and files that ran earlier on this
         // worker's database leave plans whose only version is not current, so the
-        // publication answered 400 (HOS-2799 T-5.5 flake hunt). Start from the migrated
-        // catalog, as the plan-publication suites do.
-        await restoreProductionPlanCatalog();
+        // publication answered 400 (HOS-2799 T-5.5 flake hunt). Start from an empty catalog:
+        // the plan of this suite has no entitlements and the top rank, which HOS-55 (AC-19.5)
+        // refuses to publish next to the production plans.
+        await truncatePlanCatalog();
         validateApiEnv();
         app = initApp();
         actorId = await seedActor();
     });
-    afterAll(async () => testDb.teardown());
+    afterAll(async () => {
+        await restoreProductionPlanCatalog();
+        await testDb.teardown();
+    });
 
     it('keeps Juan on V1 while a new signup reads the published V2 price', async () => {
         const { planId, planVersionId: v1, rank } = await seedPriceVersion({ graceDays: 10 });
