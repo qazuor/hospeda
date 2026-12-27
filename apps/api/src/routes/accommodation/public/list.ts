@@ -4,6 +4,7 @@
  *
  * Supported filters (all wired through to the model via service.search()):
  * - type: accommodation type (direct column match)
+ * - family: SINGLE (common listings) or MULTI (complexes and hotels); absent, all (HOS-55)
  * - isFeatured: featured flag (derived from `featuredByEntitlement`)
  * - destinationId: filter by destination (direct column match)
  * - ancestorId: every destination in that one's subtree, itself included
@@ -31,13 +32,21 @@
  *           deterministic pagination across pages when leading sort keys tie.
  */
 
-import { ownerPromotionTouristModel, type PromotionPresence } from '@repo/db';
 import {
-    AccommodationPublicSchema,
+    findUnitSummariesForPage,
+    type ListingUnitSummary,
+    ownerPromotionTouristModel,
+    type PromotionPresence,
+    type UnitGroupMatchParams
+} from '@repo/db';
+import {
+    type AccommodationFamily,
+    AccommodationPublicListItemSchema,
     type AccommodationSearchHttp,
     AccommodationSearchHttpSchema,
     httpToDomainAccommodationSearch,
     type SortField,
+    type UnitNoun,
     VerticalEnum
 } from '@repo/schemas';
 import { AccommodationService, SearchHistoryService, ServiceError } from '@repo/service-core';
@@ -124,7 +133,7 @@ export const publicListAccommodationsRoute = createPublicListRoute({
     description: 'Returns a paginated list of public accommodations',
     tags: ['Accommodations'],
     requestQuery: AccommodationSearchHttpSchema.shape,
-    responseSchema: AccommodationPublicSchema,
+    responseSchema: AccommodationPublicListItemSchema,
     handler: async (ctx, _params, _body, query) => {
         const actor = getActorFromContext(ctx);
         const { page, pageSize } = extractPaginationParams(query || {});
@@ -151,6 +160,13 @@ export const publicListAccommodationsRoute = createPublicListRoute({
             hasParking: httpQuery.hasParking
         });
 
+        // Shared with the unit summary below: `matchedPlaces` must be the sum the filter used.
+        const filterParams = {
+            ...domainParams,
+            ...(quickAmenityGroups.length > 0 ? { anyAmenityGroups: quickAmenityGroups } : {}),
+            ...(httpQuery.allowsPets === true ? { allowsPets: true } : {})
+        };
+
         // Enforce the public allow-list for sort fields to prevent sorting
         // on internal or sensitive columns.
         const safeSortBy = sanitizeSortBy(domainParams.sortBy);
@@ -171,9 +187,7 @@ export const publicListAccommodationsRoute = createPublicListRoute({
         // The real `actor` is still used below for the search-history side effect:
         // that is a per-caller WRITE, not part of the cached payload.
         const result = await accommodationService.search(createGuestActor(), {
-            ...domainParams,
-            ...(quickAmenityGroups.length > 0 ? { anyAmenityGroups: quickAmenityGroups } : {}),
-            ...(httpQuery.allowsPets === true ? { allowsPets: true } : {}),
+            ...filterParams,
             page,
             pageSize,
             sortBy: safeSortBy,
@@ -244,8 +258,10 @@ export const publicListAccommodationsRoute = createPublicListRoute({
             onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
         });
         const promotionPresence = await readAccommodationPromotionPresence({ listings: rawItems });
+        const unitSummaries = await readUnitSummaries({ listings: rawItems, params: filterParams });
         const items = rawItems.map((item, index) => ({
             ...gatedItems[index],
+            ...buildUnitFields({ listing: item, summary: unitSummaries.get(item.id) }),
             // HOS-929: the public `isFeatured` is derived from `featuredByEntitlement`
             // (the only featuring source since HOS-1419); the raw column itself is
             // stripped by the public schema (never in its pick).
@@ -292,4 +308,53 @@ async function readAccommodationPromotionPresence({
         );
         return new Map();
     }
+}
+
+/** The columns of HOS-55 in a listing row. The domain type does not declare them. */
+type FamilyColumns = {
+    readonly family?: AccommodationFamily;
+    readonly unitNoun?: UnitNoun | null;
+};
+
+/** Whether a row is a complex or hotel. */
+function hasUnits(listing: FamilyColumns): boolean {
+    return (listing.family ?? 'SINGLE') !== 'SINGLE';
+}
+
+/**
+ * Unit summary of the page's complexes and hotels (HOS-55), in one query for the
+ * page and none when it has only common listings. Unlike the promotion badges, a
+ * failure is thrown: without its summary a complex would look like a common listing.
+ *
+ * @param params - `listings`: the page's raw rows; `params`: the search that found them.
+ * @returns The summary per accommodation id.
+ */
+async function readUnitSummaries({
+    listings,
+    params
+}: {
+    readonly listings: readonly { readonly id: string }[];
+    readonly params: UnitGroupMatchParams;
+}): Promise<ReadonlyMap<string, ListingUnitSummary>> {
+    const accommodationIds = listings
+        .filter((listing) => hasUnits(listing as FamilyColumns))
+        .map(({ id }) => id);
+    if (accommodationIds.length === 0) return new Map();
+    return findUnitSummariesForPage({ accommodationIds, params });
+}
+
+/**
+ * The unit fields of one item. In a common listing they are `undefined`, which
+ * removes the raw columns, so its payload stays the one it had before HOS-55.
+ */
+function buildUnitFields({
+    listing,
+    summary
+}: {
+    readonly listing: object;
+    readonly summary: ListingUnitSummary | undefined;
+}) {
+    const { family, unitNoun } = listing as FamilyColumns;
+    if (!hasUnits({ family })) return { family: undefined, unitNoun: undefined };
+    return { family, unitNoun, ...summary };
 }
