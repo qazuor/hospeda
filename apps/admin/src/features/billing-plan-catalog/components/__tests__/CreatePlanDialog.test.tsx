@@ -25,7 +25,9 @@ function renderScreen() {
 function openDialog() {
     fireEvent.click(screen.getByRole('button', { name: es.planCatalogEditor.actions.createPlan }));
 }
-function fillPlan({ role = '', slug = 'new-plan', family = role ? '' : 'SINGLE' } = {}) {
+function fillPlan(input: { role?: string; slug?: string } = {}) {
+    const { role = '', slug = 'new-plan' } = input;
+    const family = role ? '' : 'SINGLE';
     fireEvent.change(screen.getByLabelText(es.planCatalogEditor.createPlan.slug), {
         target: { value: slug }
     });
