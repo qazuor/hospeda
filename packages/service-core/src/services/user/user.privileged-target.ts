@@ -3,15 +3,15 @@
  *
  * Who may act on a privileged account, and the account deletion that applies it
  * (HOS-4437, AC-F5-10.6). Owner decision D-10 of HOS-2766 set the rule for banning;
- * deleting and restoring now follow the same one: an account that can block users itself (it
- * holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED`) is acted on only by an actor
- * holding `USER_BLOCK_PRIVILEGED`. It reads PERMISSIONS on both sides, never roles.
+ * deleting, restoring and editing (HOS-4498) follow the same one: an account that can
+ * block users itself (it holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED`) is acted on only
+ * by an actor holding `USER_BLOCK_PRIVILEGED`. It reads PERMISSIONS on both sides, never roles.
  */
 
 import type { UserModel } from '@repo/db';
 import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
-import type { Actor, ServiceContext, ServiceOutput } from '../../types';
+import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
@@ -41,6 +41,41 @@ export type ReadTargetPermissions = (input: {
     readonly userId: string;
     readonly ctx?: ServiceContext;
 }) => Promise<{ readonly permissions: ReadonlySet<string> }>;
+
+/** Construction context of `UserService`. */
+export interface UserServiceConfig extends ServiceConfig {
+    /**
+     * Reads the permissions of an account somebody else edits (D-10). Without it, an
+     * actor lacking `USER_BLOCK_PRIVILEGED` cannot edit any account but its own.
+     */
+    readonly readTargetPermissions?: ReadTargetPermissions;
+}
+
+/**
+ * Refuses editing somebody else's privileged account (HOS-4498): changing its email is
+ * enough to ask for a new password and sign in as it. Editing the own account is free.
+ *
+ * @param params - `{ actor, userId, readTargetPermissions }`
+ * @throws ServiceError FORBIDDEN, reason {@link TARGET_REQUIRES_USER_BLOCK_PRIVILEGED};
+ *   INTERNAL_ERROR when the service was built without the reader (fails closed).
+ */
+export const assertCanEditAccount = async ({
+    actor,
+    userId,
+    readTargetPermissions = async () => {
+        throw new ServiceError(
+            ServiceErrorCode.INTERNAL_ERROR,
+            'UserService needs readTargetPermissions to edit the account of somebody else'
+        );
+    }
+}: {
+    readonly actor: Actor;
+    readonly userId: string;
+    readonly readTargetPermissions?: ReadTargetPermissions;
+}): Promise<void> => {
+    if (actor.id === userId) return;
+    await assertCanActOnPrivilegedTarget({ actor, userId, readTargetPermissions });
+};
 
 /**
  * Loads the target user, refusing a missing or soft-deleted one with NOT_FOUND.

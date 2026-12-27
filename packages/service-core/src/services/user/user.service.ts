@@ -65,7 +65,6 @@ import type {
     AdminSearchExecuteParams,
     ListOptions,
     PaginatedListOutput,
-    ServiceConfig,
     ServiceContext,
     ServiceLogger,
     ServiceOutput
@@ -99,11 +98,13 @@ import {
 import { canAssignRole, canUpdateUser, checkCanAdminList } from './user.permissions';
 import {
     assertCanDeleteUsers,
+    assertCanEditAccount,
     assertCanRestoreUsers,
     executeRestoreAccount,
     executeSoftDeleteAccount,
     type ReadTargetPermissions,
     UserRestoreAccountInputSchema,
+    type UserServiceConfig,
     UserSoftDeleteAccountInputSchema
 } from './user.privileged-target';
 import { revokeUserSessions } from './user.session-revocation';
@@ -216,19 +217,24 @@ export class UserService extends BaseCrudService<
      */
     private readonly pushTokenModel: UserPushTokenModel;
 
+    /** Reads the permissions of an account somebody else edits (HOS-4498). */
+    private readonly readTargetPermissions: ReadTargetPermissions | undefined;
+
     /**
      * Initializes a new instance of the UserService.
-     * @param ctx - The service context, containing the logger.
+     * @param ctx - The service context: the logger and, to edit other accounts, the reader
+     *   of the target's permissions.
      * @param model - Optional UserModel instance (for testing/mocking).
      * @param mediaProvider - Optional ImageProvider for Cloudinary avatar cleanup on hard delete.
      */
-    constructor(ctx: ServiceConfig, model?: UserModel, mediaProvider?: ImageProvider | null) {
+    constructor(ctx: UserServiceConfig, model?: UserModel, mediaProvider?: ImageProvider | null) {
         super(ctx, UserService.ENTITY_NAME);
         this.logger = ctx.logger ?? serviceLogger;
         this.model = model ?? new UserModel();
         this.adminSearchSchema = UserAdminSearchSchema;
         this.mediaProvider = mediaProvider ?? null;
         this.pushTokenModel = userPushTokenModel;
+        this.readTargetPermissions = ctx.readTargetPermissions;
     }
 
     /**
@@ -488,10 +494,21 @@ export class UserService extends BaseCrudService<
     }
 
     /**
-     * Permission: Self or actor with USER_UPDATE_ANY can update.
+     * Permission: Self or actor with USER_UPDATE_ANY can update. Somebody else's
+     * privileged account also needs USER_BLOCK_PRIVILEGED (HOS-4498).
      */
-    protected _canUpdate(actor: Actor, entity: User): void {
+    protected async _canUpdate(actor: Actor, entity: User): Promise<void> {
         canUpdateUser(actor, entity);
+        await this._assertCanEditAccount(actor, entity);
+    }
+
+    /** The privileged-target rule, shared by every edition of an account (HOS-4498). */
+    private _assertCanEditAccount(actor: Actor, entity: User): Promise<void> {
+        return assertCanEditAccount({
+            actor,
+            userId: entity.id,
+            readTargetPermissions: this.readTargetPermissions
+        });
     }
 
     /**
@@ -567,15 +584,21 @@ export class UserService extends BaseCrudService<
     }
 
     /**
-     * Permission: Requires USER_UPDATE_ANY to update visibility.
+     * Permission: Requires USER_UPDATE_ANY to update visibility, under the same
+     * privileged-target rule as any other edition.
      */
-    protected _canUpdateVisibility(actor: Actor, _entity: User, _newVisibility: unknown): void {
+    protected async _canUpdateVisibility(
+        actor: Actor,
+        entity: User,
+        _newVisibility: unknown
+    ): Promise<void> {
         if (!hasPermission(actor, PermissionEnum.USER_UPDATE_ANY)) {
             throw new ServiceError(
                 ServiceErrorCode.FORBIDDEN,
                 'Requires USER_UPDATE_ANY permission to update user visibility'
             );
         }
+        await this._assertCanEditAccount(actor, entity);
     }
 
     /**

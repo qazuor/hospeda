@@ -159,7 +159,7 @@ export interface DualInstanceHarness {
     readonly adminApi: (input: {
         readonly jar: Jar;
         readonly path: string;
-        readonly method?: 'GET' | 'POST';
+        readonly method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
         readonly body?: unknown;
         readonly extraHeaders?: Readonly<Record<string, string>>;
     }) => Promise<Response>;

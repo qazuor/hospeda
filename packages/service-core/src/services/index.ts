@@ -525,7 +525,7 @@ export {
     CANNOT_DELETE_LAST_SUPER_ADMIN,
     lockActiveSuperAdminIds
 } from './user/user.last-super-admin';
-export type { ReadTargetPermissions } from './user/user.privileged-target';
+export type { ReadTargetPermissions, UserServiceConfig } from './user/user.privileged-target';
 export {
     CANNOT_DELETE_SELF,
     TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
