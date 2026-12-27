@@ -1,3 +1,6 @@
+import { ServiceErrorCode } from '@repo/schemas';
+import { ServiceError } from '../../types';
+
 /** Locales an account's `languageWeb` can resolve to for the notice labels. */
 export type AgreementNoticeLocale = 'es' | 'en' | 'pt';
 
@@ -23,15 +26,23 @@ const BILLING_LOADERS = {
 
 const billingCache = new Map<string, Promise<BillingCopy>>();
 
-/** Loads one locale's billing copy once. A failed load is evicted and returns an empty copy. */
+/**
+ * Loads one locale's billing copy once. A failed load is evicted, so the next launch tries again,
+ * and says that the copy could not be loaded: it is not a key without a name.
+ */
 function loadBilling(locale: AgreementNoticeLocale): Promise<BillingCopy> {
     const cached = billingCache.get(locale);
     if (cached) return cached;
     const loading = BILLING_LOADERS[locale]()
         .then((module) => module.default as BillingCopy)
-        .catch(() => {
+        .catch((error: unknown) => {
             billingCache.delete(locale);
-            return {} as BillingCopy;
+            throw new ServiceError(
+                ServiceErrorCode.CONFIGURATION_ERROR,
+                `The "${locale}" billing copy of @repo/i18n could not be loaded: ${
+                    error instanceof Error ? error.message : String(error)
+                }`
+            );
         });
     billingCache.set(locale, loading);
     return loading;
@@ -45,6 +56,7 @@ function loadBilling(locale: AgreementNoticeLocale): Promise<BillingCopy> {
  * @param input.key - The catalog key
  * @param input.vertical - The line's vertical, for the audience-specific label
  * @param input.locale - The account's language
+ * @throws ServiceError `CONFIGURATION_ERROR` when the locale's billing copy cannot be loaded
  * @returns The label, or `null` when no translation names the key (a launch must stop)
  */
 export async function resolveAdditionLabel(input: {
