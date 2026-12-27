@@ -12,6 +12,12 @@ import { createLogger } from '@repo/logger';
 import { actStartInstant, type PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition';
+import {
+    type AgreementFactLines,
+    isAgreementChild,
+    readAgreementFactLines
+} from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { createPaymentReconciliationMarkPayments } from '../payment/payment-ledger';
@@ -67,6 +73,7 @@ export interface ExitGracePorts {
 /**
  * The single write of S5: `GRACE_PERIOD → ACTIVE` with the grace clock turned off.
  * The `status` guard makes a concurrent transition lose instead of overwriting it.
+ * An agreement payer takes its children back to `ACTIVE` in the same transaction (S45, HOS-3561).
  *
  * When `paymentId` is given (S5 deciding a credited payment), that payment's open
  * S19 retention, if any, is closed with `REEVALUATED` in the same transaction as
@@ -98,7 +105,16 @@ export async function reactivateFromGrace(input: {
                     eq(subscriptions.status, 'GRACE_PERIOD')
                 )
             )
-            .returning({ id: subscriptions.id });
+            .returning({ id: subscriptions.id, class: subscriptions.class });
+        if (updated?.class === 'ACUERDO')
+            await propagatePayerTransition({
+                tx,
+                payerSubscriptionId: updated.id,
+                payerPreviousStatus: 'GRACE_PERIOD',
+                transition: { kind: 'GRACE_EXITED' },
+                now: input.now,
+                onMismatch: 'MARK'
+            });
         if (updated && input.paymentId)
             await releaseRetainedPayment({
                 paymentId: input.paymentId,
@@ -171,8 +187,8 @@ async function retainForSuccession(input: {
 }
 
 /**
- * S5 (AC:B7:6): a credited payment returns a `GRACE_PERIOD` card principal to
- * `ACTIVE` when the four conditions of `05` §3 hold, and turns the grace clock off.
+ * S5 (AC:B7:6): a credited payment returns a `GRACE_PERIOD` card principal or card agreement
+ * payer to `ACTIVE` when the four conditions of `05` §3 hold, and turns the grace clock off.
  *
  * The payment must already be credited by P1 (I-5: separate transactions, P1
  * first). The predecessor of a succession in progress is left to S19 without a
@@ -214,7 +230,11 @@ export async function exitGraceOnCreditedPayment(
     const { subscription, providerLink } = row;
     if (subscription.status !== 'GRACE_PERIOD')
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_IN_GRACE' };
-    if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD')
+    const isAgreement = subscription.class === 'ACUERDO';
+    if (
+        (subscription.class !== 'PRINCIPAL' && !isAgreement) ||
+        subscription.paymentMethod !== 'CARD'
+    )
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_CARD_PRINCIPAL' };
 
     const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
@@ -280,14 +300,25 @@ export async function exitGraceOnCreditedPayment(
     }
 
     const reactivatedAt = ports.clock.now();
-    const reactivated = await getDb().transaction(async (tx) => {
-        const didReactivate = await reactivateFromGrace({
-            subscriptionId: subscription.id,
-            now: reactivatedAt,
-            paymentId: payment.id,
+    const reactivated = await getDb().transaction(
+        async (
             tx
-        });
-        if (didReactivate)
+        ): Promise<{ readonly done: boolean; readonly agreementLines?: AgreementFactLines }> => {
+            const didReactivate = await reactivateFromGrace({
+                subscriptionId: subscription.id,
+                now: reactivatedAt,
+                paymentId: payment.id,
+                tx
+            });
+            if (!didReactivate) return { done: false };
+            if (isAgreement) {
+                const [payer] = await tx
+                    .select({ agreementVersionId: subscriptions.agreementVersionId })
+                    .from(subscriptions)
+                    .where(eq(subscriptions.id, subscription.id));
+                if (!payer) throw new Error('Agreement payer disappeared while leaving grace');
+                return { done: true, agreementLines: await readAgreementFactLines({ tx, payer }) };
+            }
             await applyOverdueScheduledChangeOnReturn(
                 { subscriptionId: subscription.id, now: ports.clock.now(), tx },
                 {
@@ -295,19 +326,24 @@ export async function exitGraceOnCreditedPayment(
                         ports.scheduledChangeApplier ?? unimplementedScheduledChangeApplier
                 }
             );
-        return didReactivate;
-    });
-    if (!reactivated) return { outcome: 'NOT_APPLICABLE', reason: 'LOST_RACE' };
+            return { done: true };
+        }
+    );
+    if (!reactivated.done) return { outcome: 'NOT_APPLICABLE', reason: 'LOST_RACE' };
     const vertical = VerticalEnumSchema.safeParse(subscription.vertical);
-    if (subscription.userId && vertical.success)
+    const subject = reactivated.agreementLines
+        ? { subscriptionClass: 'ACUERDO' as const, ...reactivated.agreementLines }
+        : vertical.success
+          ? { subscriptionClass: 'PRINCIPAL' as const, vertical: vertical.data }
+          : undefined;
+    if (subscription.userId && subject && !isAgreementChild(subscription))
         emitBillingFact({
             sink: ports.billingFacts,
             fact: {
                 kind: 'RECOVERED',
                 userId: subscription.userId,
-                vertical: vertical.data,
+                ...subject,
                 subscriptionId: subscription.id,
-                subscriptionClass: 'PRINCIPAL',
                 actorKind: 'SYSTEM',
                 occurredAt: reactivatedAt,
                 recoveredFrom: 'GRACE_PERIOD',

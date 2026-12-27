@@ -6,6 +6,8 @@ import {
     eq,
     getDb,
     inArray,
+    LIVE_SUBSCRIPTION_STATUSES,
+    ne,
     planMigrationSubscriptions,
     planMigrations,
     sql,
@@ -42,6 +44,12 @@ export interface PlanMigrationCohortRow {
      * re-inclusion and honours a pending client change too.
      */
     readonly alreadyInMigration: boolean;
+    /**
+     * True when the customer holds a live AGREEMENT child in vertical `tourist`
+     * (`LIVE_SUBSCRIPTION_STATUSES`). Read as a correlated EXISTS so the S37
+     * exclusion classifiers can refuse a VIP-inheriting target (D26, AC-7.10).
+     */
+    readonly hasAgreementTouristChild: boolean;
 }
 
 /** Read the stable, principal-only cohort and any live migration conflicts. */
@@ -69,6 +77,16 @@ export async function readPlanMigrationCohort(args: {
         ) OR EXISTS (
             SELECT 1 FROM ${subscriptionScheduledChanges} ssc
             WHERE ssc.subscription_id = ${subscriptions.id}
+        )`,
+            hasAgreementTouristChild: sql<boolean>`EXISTS (
+            SELECT 1 FROM subscription child
+            WHERE child.user_id = ${subscriptions.userId}
+              AND child.payment_method = 'AGREEMENT'
+              AND child.vertical = 'tourist'
+              AND child.status IN (${sql.join(
+                  LIVE_SUBSCRIPTION_STATUSES.map((status) => sql`${status}`),
+                  sql`, `
+              )})
         )`
         })
         .from(subscriptions)
@@ -77,6 +95,7 @@ export async function readPlanMigrationCohort(args: {
         .where(
             and(
                 eq(subscriptions.class, 'PRINCIPAL'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 eq(subscriptions.planVersionId, args.sourcePlanVersionId),
                 inArray(subscriptions.status, [...PLAN_MIGRATION_COHORT_STATUSES])
             )

@@ -6,6 +6,9 @@
  * - Phase 1, principals: each due PRINCIPAL in its OWN transaction with `applyS12ToPrincipal` (S12,
  *   S18, coverage loss, orphanhood: A5 → S21). After each commit: the `SUBSCRIPTION` notice, the
  *   `ADDON` notice and A5's provider half.
+ *   An agreement payer ends in this phase too, with `serviceEndS12ForPayer`: its children are
+ *   never selected, the propagation ends them with their payer. A failed agreement rolls back
+ *   alone and the run goes on.
  * - Phase 2, complements, only after phase 1: each due COMPLEMENTO not owned by a user that still
  *   has a due `CANCEL_SCHEDULED` principal (a failed or unreached principal makes its owner's
  *   complements wait for the next run, so the order never inverts), with `applyS12ToComplement`.
@@ -14,7 +17,17 @@
  * on the next run (fails closed). `now` is read once per run (notas I-3).
  */
 import type { Clock } from '@repo/billing-verticals-contract';
-import { and, asc, type DrizzleClient, eq, getDb, lte, subscriptions } from '@repo/db';
+import {
+    and,
+    asc,
+    type DrizzleClient,
+    eq,
+    getDb,
+    inArray,
+    isNull,
+    lte,
+    subscriptions
+} from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
 import { CancellationReasonSchema, ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
@@ -28,6 +41,8 @@ import {
     emitAddonCoverageRemoved
 } from '../addon/addon-instance-a5';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes.ts';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { pauseComplementsS32 } from './complement-pause-s32.js';
@@ -36,6 +51,7 @@ import {
     applyS12ToPrincipal,
     emitServiceEndRemoved
 } from './service-end-s12';
+import { serviceEndS12ForPayer } from './service-end-s12-agreement.ts';
 import type { BeforeCancelNotice } from './start-subscription.service';
 import type { CancellationSeenAnnotator, SuccessionCloser } from './subscription-billing-ports';
 
@@ -63,7 +79,7 @@ export interface EndScheduledServicesInput {
 }
 
 /** The phase a row was handled in. */
-export type EndScheduledServicesPhase = 'PRINCIPAL' | 'COMPLEMENTO';
+export type EndScheduledServicesPhase = 'PRINCIPAL' | 'ACUERDO' | 'COMPLEMENTO';
 
 /** One row of the run. */
 export interface EndScheduledServicesRow {
@@ -80,6 +96,7 @@ export interface EndScheduledServicesRow {
 
 /** What a run did. */
 export interface EndScheduledServicesResult {
+    /** The rows of phase 1: principals and agreement payers. */
     readonly principals: { readonly cancelled: number; readonly failed: number };
     readonly complements: { readonly cancelled: number; readonly failed: number };
     readonly rows: readonly EndScheduledServicesRow[];
@@ -87,28 +104,38 @@ export interface EndScheduledServicesResult {
 
 const inputSchema = z.object({ limit: z.int().positive().max(10_000) });
 
-/** The due PRINCIPAL rows, oldest end date first. */
+/** A due row of phase 1. */
+interface DueRowId {
+    readonly id: string;
+    readonly isAgreement: boolean;
+}
+
+/** The due PRINCIPAL and ACUERDO rows, oldest end date first. Never an agreement's child. */
 async function duePrincipals(input: {
     readonly db: DrizzleClient;
     readonly now: Date;
     readonly limit: number;
-}): Promise<readonly string[]> {
+}): Promise<readonly DueRowId[]> {
     const rows = await input.db
-        .select({ id: subscriptions.id })
+        .select({ id: subscriptions.id, class: subscriptions.class })
         .from(subscriptions)
         .where(
             and(
-                eq(subscriptions.class, 'PRINCIPAL'),
+                inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
+                isNull(subscriptions.payerSubscriptionId),
                 eq(subscriptions.status, 'CANCEL_SCHEDULED'),
                 lte(subscriptions.serviceEndsAt, input.now)
             )
         )
         .orderBy(asc(subscriptions.serviceEndsAt), asc(subscriptions.id))
         .limit(input.limit);
-    return rows.map(({ id }) => id);
+    return rows.map((row) => ({ id: row.id, isAgreement: row.class === 'ACUERDO' }));
 }
 
-/** The due COMPLEMENTO rows whose owner has no due `CANCEL_SCHEDULED` principal left. */
+/**
+ * The due COMPLEMENTO rows whose owner has no due `CANCEL_SCHEDULED` principal left. An
+ * agreement's child is no such principal: phase 1 never ends it, so it would block them for good.
+ */
 async function dueComplements(input: {
     readonly db: DrizzleClient;
     readonly now: Date;
@@ -131,6 +158,7 @@ async function dueComplements(input: {
                             and(
                                 eq(principal.userId, subscriptions.userId),
                                 eq(principal.class, 'PRINCIPAL'),
+                                isNull(principal.payerSubscriptionId),
                                 eq(principal.status, 'CANCEL_SCHEDULED'),
                                 lte(principal.serviceEndsAt, input.now)
                             )
@@ -145,6 +173,43 @@ async function dueComplements(input: {
 
 function errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
+}
+
+/** Ends one due agreement in its own transaction, then its fact and one notice per vertical. */
+async function endAgreementService(input: {
+    readonly db: DrizzleClient;
+    readonly subscriptionId: string;
+    readonly now: Date;
+    readonly ports: EndScheduledServicesPorts;
+}): Promise<string> {
+    const { db, subscriptionId, now, ports } = input;
+    const result = await db.transaction(async (tx) =>
+        serviceEndS12ForPayer({ tx, subscriptionId, now })
+    );
+    if (result.outcome !== 'CANCELLED') return result.outcome;
+    const reason = CancellationReasonSchema.safeParse(result.cancellationReason);
+    emitBillingFact({
+        sink: ports.billingFacts,
+        fact: {
+            kind: 'SUBSCRIPTION_CANCELLED',
+            userId: result.userId,
+            subscriptionId,
+            subscriptionClass: 'ACUERDO',
+            ...result.lines,
+            actorKind: 'SYSTEM',
+            cancelledBy: 'SYSTEM',
+            path: 'SERVICE_END',
+            wasScheduled: true,
+            occurredAt: now,
+            ...(reason.success ? { reason: reason.data } : {}),
+            lifetimeDays: Math.floor((now.getTime() - result.createdAt.getTime()) / 86_400_000)
+        }
+    });
+    await emitAgreementCoverageChanges(
+        { userId: result.userId, verticals: result.changedVerticals },
+        ports.coverageNotices
+    );
+    return result.outcome;
 }
 
 /** The after-commit halves of A5 for what one row's transaction cancelled. */
@@ -217,8 +282,20 @@ export async function endScheduledServices(
     const principals = { cancelled: 0, failed: 0 };
     const complements = { cancelled: 0, failed: 0 };
 
-    for (const subscriptionId of await duePrincipals({ db, now, limit })) {
+    for (const { id: subscriptionId, isAgreement } of await duePrincipals({ db, now, limit })) {
         try {
+            if (isAgreement) {
+                const outcome = await endAgreementService({ db, subscriptionId, now, ports });
+                if (outcome === 'CANCELLED') principals.cancelled += 1;
+                rows.push({
+                    subscriptionId,
+                    phase: 'ACUERDO',
+                    outcome,
+                    orphaned: [],
+                    withdrawn: null
+                });
+                continue;
+            }
             const result = await db.transaction(async (tx) =>
                 applyS12ToPrincipal(
                     { tx, subscriptionId, now },
@@ -240,7 +317,11 @@ export async function endScheduledServices(
                 const reason = CancellationReasonSchema.safeParse(
                     endedSubscription?.cancellationReason
                 );
-                if (endedSubscription?.userId && vertical.success) {
+                if (
+                    endedSubscription?.userId &&
+                    vertical.success &&
+                    !isAgreementChild(endedSubscription)
+                ) {
                     const lifetimeDays = Math.floor(
                         (now.getTime() - endedSubscription.createdAt.getTime()) / 86_400_000
                     );
@@ -305,7 +386,7 @@ export async function endScheduledServices(
             logger.error({ subscriptionId, error }, 'S12 failed on a principal; retried next run');
             rows.push({
                 subscriptionId,
-                phase: 'PRINCIPAL',
+                phase: isAgreement ? 'ACUERDO' : 'PRINCIPAL',
                 outcome: 'FAILED',
                 orphaned: [],
                 withdrawn: null,

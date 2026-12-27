@@ -3,11 +3,15 @@ import { eq, getDb, providerLinks, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { z } from 'zod';
+import type { AgreementFactLines } from '../facts/agreement-facts.js';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { buildSuspendedFact } from '../facts/suspended-fact.js';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
-import { readArrearsSuspensionNoticeContent } from './arrears-suspension-notice';
+import {
+    readAgreementSuspensionNoticeContent,
+    readArrearsSuspensionNoticeContent
+} from './arrears-suspension-notice';
 import { writeArrearsSuspension } from './arrears-suspension-write';
 import { type PauseComplementsSummary, pauseComplementsS32 } from './complement-pause-s32.js';
 import type { ComplementPolicyPorts } from './complement-ports.js';
@@ -140,6 +144,7 @@ export { type ArrearsSuspensionWrite, writeArrearsSuspension } from './arrears-s
  * After the S19 retained-payment guard, AC:B7:11 skips the first, second and
  * fifth events while a live successor points at this predecessor. The third
  * event (chargeback, Phase 2) will be exempt from that guard.
+ * A card agreement payer runs the same steps; its children are suspended with it (HOS-3562).
  * HOS-2003 skips the second event while our pause or resume request mark remains open.
  *
  * @param input - The row, the event and its occurrence
@@ -164,7 +169,11 @@ export async function suspendForArrears(
     if (!origins.includes(subscription.status as 'ACTIVE' | 'GRACE_PERIOD'))
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_IN_GRACE' };
     const origin = subscription.status as 'ACTIVE' | 'GRACE_PERIOD';
-    if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD')
+    const isAgreement = subscription.class === 'ACUERDO';
+    if (
+        (subscription.class !== 'PRINCIPAL' && !isAgreement) ||
+        subscription.paymentMethod !== 'CARD'
+    )
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_CARD_PRINCIPAL' };
 
     const retained = ports.retainedPeriodPayment ?? openSuccessionRetentions;
@@ -193,10 +202,10 @@ export async function suspendForArrears(
     // What the suspension notice says (AC:B7:30), read while the row is still in
     // its origin status. It decides nothing; if it throws, S6 throws and the
     // sweep retries, so no half notice is ever sent.
-    const content = await readArrearsSuspensionNoticeContent({
-        subscription,
-        now: ports.clock.now()
-    });
+    const contentInput = { subscription, now: ports.clock.now() };
+    const content = isAgreement
+        ? await readAgreementSuspensionNoticeContent(contentInput)
+        : await readArrearsSuspensionNoticeContent(contentInput);
 
     const annotator = ports.cancellationSeen ?? noCancellationSeenAnnotation;
     const rereadAuthorization = async () => {
@@ -311,6 +320,13 @@ export async function suspendForArrears(
     }
 
     const suspendedAt = ports.clock.now();
+    let agreementLines: AgreementFactLines | undefined;
+    const effects = {
+        coverageNotices: ports.coverageNotices ?? unwiredCoverageNotices,
+        onAgreementSuspended: (factLines: AgreementFactLines) => {
+            agreementLines = factLines;
+        }
+    };
     const writeInput =
         origin === 'ACTIVE'
             ? {
@@ -318,13 +334,13 @@ export async function suspendForArrears(
                   origin,
                   now: suspendedAt,
                   readAt: authorization.readAt,
-                  coverageNotices: ports.coverageNotices ?? unwiredCoverageNotices
+                  ...effects
               }
             : {
                   subscriptionId: subscription.id,
                   origin,
                   now: suspendedAt,
-                  coverageNotices: ports.coverageNotices ?? unwiredCoverageNotices
+                  ...effects
               };
     const write = await writeArrearsSuspension(writeInput);
     if (write === 'RETAINED_PAYMENT')
@@ -334,11 +350,14 @@ export async function suspendForArrears(
         subscription,
         occurredAt: suspendedAt,
         trigger: value.event,
-        occurrenceId: value.occurrenceId
+        occurrenceId: value.occurrenceId,
+        agreementLines
     });
     if (suspendedFact) emitBillingFact({ sink: ports.billingFacts, fact: suspendedFact });
     let complements: PauseComplementsSummary | undefined;
-    if (ports.complements) {
+    if (isAgreement) {
+        // S32 has nothing to pause: an agreement's children carry no add-on subscriptions.
+    } else if (ports.complements) {
         try {
             complements = await pauseComplementsS32(
                 { principalSubscriptionId: subscription.id, trigger: 'PRINCIPAL_SUSPENDED' },

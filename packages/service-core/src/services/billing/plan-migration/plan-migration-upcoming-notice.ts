@@ -90,7 +90,7 @@ export async function applyPlanMigrationUpcomingNotice(input: {
     const reason = PlanMigrationReasonSchema.safeParse(row?.reason);
     if (!row || row.cancelledAt || !reason.success || row.scopeStatus !== 'PENDIENTE')
         return { outcome: 'SKIPPED', milestone: null, recalculated: false };
-    if (row.class !== 'PRINCIPAL' || row.status !== 'ACTIVE')
+    if (row.class !== 'PRINCIPAL' || row.paymentMethod === 'AGREEMENT' || row.status !== 'ACTIVE')
         return { outcome: 'WAITING', milestone: null, recalculated: false };
     if (!row.userId || !row.email)
         throw new ServiceError(
@@ -162,7 +162,8 @@ export async function applyPlanMigrationUpcomingNotice(input: {
             cycle,
             nextChargeAt: row.nextChargeAt,
             status: 'ACTIVE',
-            alreadyInMigration: true
+            alreadyInMigration: true,
+            hasAgreementTouristChild: false
         },
         targetPlanVersionId: row.targetPlanVersionId,
         at: input.now,

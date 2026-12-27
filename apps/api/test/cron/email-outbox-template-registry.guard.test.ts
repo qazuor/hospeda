@@ -161,6 +161,9 @@ const ENQUEUE_SITES: Readonly<
     ],
     'packages/service-core/src/services/billing/reconciliation/revocation-refund-failed-notice.ts':
         ['billing.revocation-refund-failed'],
+    'packages/service-core/src/services/billing/agreement/activate-agreement-payer.ts': [
+        'billing.agreement-confirmed'
+    ],
     'packages/service-core/src/services/billing/subscription/signup-confirmed-notice.ts': [
         'billing.signup-confirmed'
     ],

@@ -30,7 +30,8 @@ export type PauseRefusalReason =
     | 'COURTESY_IN_FORCE'
     | 'MONTHS_OUT_OF_RANGE'
     | 'PAUSE_COUNT_EXHAUSTED'
-    | 'MONTHS_EXHAUSTED';
+    | 'MONTHS_EXHAUSTED'
+    | 'AGREEMENT_PAUSE_NOT_AVAILABLE';
 
 /** The sole eligibility decision for customer-request pauses (INV:23). */
 export async function canPause(
@@ -71,6 +72,8 @@ export async function canPause(
         .from(subscriptions)
         .where(eq(subscriptions.id, value.subscriptionId))
         .limit(1);
+    if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'))
+        return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };
     if (row?.class !== 'PRINCIPAL') return { allowed: false, reason: 'NOT_PRINCIPAL' };
     if (!value.courtesyForfeit && row.status !== 'ACTIVE')
         return { allowed: false, reason: 'NOT_ACTIVE' };

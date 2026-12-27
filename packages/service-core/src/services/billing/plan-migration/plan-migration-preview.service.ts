@@ -32,6 +32,7 @@ export function planMigrationCohortFingerprint(args: {
 async function previewRow(args: {
     readonly row: PlanMigrationCohortRow;
     readonly targetPlanVersionId: string;
+    readonly targetInheritsTouristVip: boolean;
     readonly actorId: string;
     readonly targetOption: { readonly amount: number } | undefined;
     readonly direction: 'UP' | 'DOWN';
@@ -51,7 +52,9 @@ async function previewRow(args: {
             ? 'ACTOR_IS_SUBJECT'
             : row.alreadyInMigration
               ? 'ALREADY_IN_MIGRATION'
-              : null;
+              : row.hasAgreementTouristChild && args.targetInheritsTouristVip
+                ? 'AGREEMENT_TOURIST_VIP_REDUNDANT'
+                : null;
     const outcome = excludedReason ? 'EXCLUDED' : args.targetOption ? 'PENDIENTE' : 'PARA_RESOLVER';
     return {
         subscriptionId: row.subscriptionId,
@@ -145,6 +148,7 @@ export async function previewPlanMigration(args: {
             await previewRow({
                 row: cohortRow,
                 targetPlanVersionId,
+                targetInheritsTouristVip: target.inheritsTouristVip,
                 actorId: actor.id,
                 targetOption: targetOptions.find((option) => option.cycle === cohortRow.cycle),
                 direction,

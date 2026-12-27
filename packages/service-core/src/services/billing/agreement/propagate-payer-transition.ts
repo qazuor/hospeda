@@ -14,7 +14,7 @@ import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
 import { liftReconciliationMark } from '../reconciliation/lift-reconciliation-mark.service';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service';
 import { endAgreementInPropagation } from './end-agreement-in-propagation.ts';
-import { isTerminalAgreementStatus } from './map-payer-status.ts';
+import { coverageLostAt, isTerminalAgreementStatus } from './map-payer-status.ts';
 import { childStepFor, type PayerTransition, type SubscriptionStatus } from './payer-transition.ts';
 
 const logger = createLogger('agreement-propagation');
@@ -159,7 +159,7 @@ export async function propagatePayerTransition(
                 tx,
                 userId: child.userId,
                 vertical,
-                lostAt: now,
+                lostAt: coverageLostAt({ child, now }),
                 clock: { now: () => now }
             });
         }

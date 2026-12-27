@@ -1,4 +1,4 @@
-import { and, type DrizzleClient, eq, gt, subscriptionPauses, subscriptions } from '@repo/db';
+import { and, type DrizzleClient, eq, gt, ne, subscriptionPauses, subscriptions } from '@repo/db';
 import { z } from 'zod';
 
 /** The customer-request pause usage for every principal of one user and vertical. */
@@ -29,6 +29,7 @@ export async function readPauseQuota(input: {
         .where(
             and(
                 eq(subscriptions.class, 'PRINCIPAL'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 eq(subscriptions.userId, value.userId),
                 eq(subscriptions.vertical, value.vertical),
                 eq(subscriptionPauses.reason, 'CUSTOMER_REQUEST'),

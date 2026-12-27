@@ -8,6 +8,7 @@ import {
     inArray,
     lt,
     lte,
+    ne,
     sql,
     subscriptionScheduledChanges,
     subscriptions
@@ -139,6 +140,7 @@ export async function applyDueScheduledChanges(
         .where(
             and(
                 eq(subscriptions.class, 'PRINCIPAL'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 inArray(subscriptions.status, ['PAUSED', 'SUSPENDED']),
                 lte(subscriptionScheduledChanges.effectiveAt, now)
             )
@@ -163,6 +165,7 @@ export async function applyDueScheduledChanges(
         .where(
             and(
                 eq(subscriptions.class, 'PRINCIPAL'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 inArray(subscriptions.status, [...LIVE_STATUSES]),
                 lte(subscriptionScheduledChanges.effectiveAt, now),
                 gte(subscriptionScheduledChanges.attemptCount, SCHEDULED_CHANGE_MAX_ATTEMPTS)
@@ -202,6 +205,7 @@ export async function applyDueScheduledChanges(
             .where(
                 and(
                     eq(subscriptions.class, 'PRINCIPAL'),
+                    ne(subscriptions.paymentMethod, 'AGREEMENT'),
                     inArray(subscriptions.status, [...LIVE_STATUSES]),
                     lte(subscriptionScheduledChanges.effectiveAt, now),
                     lt(subscriptionScheduledChanges.attemptCount, SCHEDULED_CHANGE_MAX_ATTEMPTS),

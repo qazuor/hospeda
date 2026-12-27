@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { Actor } from '../../../types/index.js';
 import { cancelAddonComplementsAtProvider, runOrphanhood } from '../addon/addon-instance-a5.js';
 import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss.js';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { emitBillingFact } from '../facts/billing-fact-sink.js';
 import { exitPlanMigration } from '../plan-migration/plan-migration-exit.js';
 import { cancelOurAuthorization } from '../reconciliation/cancel-our-authorization.js';
@@ -185,6 +186,7 @@ export async function cancelPausedSubscription(
                 subscriptionId: row.id,
                 userId: row.userId,
                 vertical: row.vertical,
+                paymentMethod: row.paymentMethod,
                 cardPayer,
                 authorizationId: link?.providerId ?? null,
                 kind: credited
@@ -213,7 +215,7 @@ export async function cancelPausedSubscription(
     }
     const { reading } = committed;
     const vertical = VerticalEnumSchema.safeParse(reading.vertical);
-    if (ports.billingFacts && reading.userId && vertical.success) {
+    if (ports.billingFacts && reading.userId && vertical.success && !isAgreementChild(reading)) {
         const common = {
             userId: reading.userId,
             vertical: vertical.data,

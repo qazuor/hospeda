@@ -2,7 +2,7 @@ import type { Clock } from '@repo/billing-verticals-contract';
 import type { DrizzleClient } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { ServiceErrorCode } from '@repo/schemas';
-import { and, asc, eq, gt } from 'drizzle-orm';
+import { and, asc, eq, gt, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { ServiceError } from '../../../types/index.js';
 import { applyPromoEndingNotice } from './promo-ending-notice.js';
@@ -48,6 +48,7 @@ export async function sendPromoEndingNotices(
                 eq(dbPackage.promoCodes.durationKind, 'N_CHARGES'),
                 eq(dbPackage.promoRedemptions.remainingCharges, 1),
                 eq(dbPackage.subscriptions.class, 'PRINCIPAL'),
+                ne(dbPackage.subscriptions.paymentMethod, 'AGREEMENT'),
                 eq(dbPackage.subscriptions.status, 'ACTIVE'),
                 eq(dbPackage.subscriptions.paymentMethod, 'CARD'),
                 gt(dbPackage.subscriptions.nextChargeAt, now)
