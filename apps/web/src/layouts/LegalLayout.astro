@@ -121,9 +121,9 @@ const updatedLabel = lastUpdated ? new Intl.DateTimeFormat(locale, { dateStyle: 
 						{trackingNotice && <TrackingModeNotice client:idle {...trackingNotice} />}
 						<p>{body}</p>
 						{bullets && <ul>{bullets.map((bullet) => <li>{bullet}</li>)}</ul>}
-						{table && <table aria-label={heading}>
-							<thead><tr>{table.columns.map((column) => <th scope="col">{column}</th>)}</tr></thead>
-							<tbody>{table.rows.map(([name, ...cells]) => <tr><th scope="row"><code>{name}</code></th>{cells.map((cell, cellIndex) => <td data-label={table.columns[cellIndex + 1]}>{cell}</td>)}</tr>)}</tbody>
+						{table && <table role="table" aria-label={heading}>
+							<thead role="rowgroup"><tr role="row">{table.columns.map((column) => <th role="columnheader" scope="col">{column}</th>)}</tr></thead>
+							<tbody role="rowgroup">{table.rows.map(([name, ...cells]) => <tr role="row"><th role="rowheader" scope="row"><code>{name}</code></th>{cells.map((cell, cellIndex) => <td role="cell" data-label={table.columns[cellIndex + 1]}>{cell}</td>)}</tr>)}</tbody>
 						</table>}
 						{links?.map(({ href, label }) => <p><a href={href}>{label}</a></p>)}
 						{managePreferences && <button type="button" class="legal-preferences" data-cookie-consent-reopen>{managePreferences}</button>}
@@ -259,7 +259,8 @@ const updatedLabel = lastUpdated ? new Intl.DateTimeFormat(locale, { dateStyle: 
 	.legal-article > p > a:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 	.legal-prose table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 	.legal-prose :is(th, td) { padding: var(--space-2); text-align: start; vertical-align: top; border: 1px solid var(--border); overflow-wrap: anywhere; }
-	/* Phones: four columns broke words in half, so each row becomes a card with its labels. */
+	/* Phones: four columns broke words in half, so each row becomes a card with its labels.
+	   The explicit roles in the markup keep it a table for screen readers. */
 	@media (max-width: 640px) {
 		.legal-prose thead {
 			position: absolute;

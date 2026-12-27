@@ -39,6 +39,14 @@
     line-height: 1;
 }
 
+/* 320px: with the badge the row is a few pixels short, so the trigger gives up its padding. */
+@media (max-width: 22rem) {
+    .trigger {
+        gap: var(--space-1);
+        padding-inline: 0;
+    }
+}
+
 /* In flow, between the icon and the label: floating it covered both. */
 .badge {
     display: inline-flex;

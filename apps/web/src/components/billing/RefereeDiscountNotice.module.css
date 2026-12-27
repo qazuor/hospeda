@@ -11,7 +11,7 @@
     width: 100%;
     max-width: 42rem;
     margin-inline: auto;
-    margin-block-end: var(--space-5);
+    margin-block-end: var(--referee-notice-gap, var(--space-5));
     padding: var(--space-4) var(--space-5);
     overflow: hidden;
     border: 1px solid var(--brand-accent-a30);

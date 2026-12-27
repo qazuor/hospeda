@@ -35,6 +35,9 @@ const { t } = createTranslations(locale);
 
 const backKey = resolveAccountNotFoundBackKey({ value: Astro.url.searchParams.get('back') });
 const target = ACCOUNT_NOT_FOUND_BACK_TARGETS[backKey];
+// `listings` does not say which vertical, and no sidebar item matches the bare list.
+const activeSection =
+    backKey === 'listings' ? 'mi-cuenta' : getActiveSectionKey({ href: target.path });
 const title = t('account.notFound.title', 'No encontramos lo que buscabas');
 const description = t(
     'account.notFound.description',
@@ -46,7 +49,7 @@ const description = t(
     locale={locale}
     title={title}
     description={description}
-    activeSection={getActiveSectionKey({ href: target.path })}
+    activeSection={activeSection}
 >
     <PageHeader title={title} locale={locale} />
     <EmptyState title={description}>

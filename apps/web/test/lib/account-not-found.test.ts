@@ -58,7 +58,8 @@ describe('mi-cuenta/no-encontrado.astro', () => {
     });
 
     it('highlights the section the back link leads to, receipts under the subscription', () => {
-        expect(source).toContain('activeSection={getActiveSectionKey({ href: target.path })}');
+        expect(source).toContain('activeSection={activeSection}');
+        expect(source).toContain("backKey === 'listings' ? 'mi-cuenta'");
         expect(getActiveSectionKey({ href: ACCOUNT_NOT_FOUND_BACK_TARGETS.receipts.path })).toBe(
             'suscripcion'
         );
