@@ -115,7 +115,9 @@ export interface EntityFormSectionProps {
 /**
  * Field types whose component never puts `field-<id>` on any element:
  * coordinates render `-lat`/`-long` inputs, i18n text renders `-es`/`-en`/`-pt`
- * inputs, and the image/gallery uploaders only use the id for `htmlFor`. Their
+ * inputs, the image/gallery uploaders only use the id for `htmlFor`, the
+ * multiple select ids each checkbox, and the rest have no component yet and
+ * render a placeholder. Their
  * grid cell carries the id instead, so the error summary's «Ir a {campo}»
  * (`focusFieldElement`) can reach them. Field types that already render
  * `field-<id>` themselves are excluded on purpose — adding it here too would
@@ -126,7 +128,21 @@ const FIELD_TYPES_WITHOUT_FIELD_ID_ELEMENT = new Set<FieldTypeEnum>([
     FieldTypeEnum.I18N_TEXT,
     FieldTypeEnum.I18N_TEXTAREA,
     FieldTypeEnum.IMAGE,
-    FieldTypeEnum.GALLERY
+    FieldTypeEnum.GALLERY,
+    FieldTypeEnum.SELECT_MULTIPLE,
+    // Placeholder only
+    FieldTypeEnum.HIDDEN,
+    FieldTypeEnum.RADIO,
+    FieldTypeEnum.SLIDER,
+    FieldTypeEnum.RANGE,
+    FieldTypeEnum.COLOR,
+    FieldTypeEnum.POST_SELECT,
+    FieldTypeEnum.POST_SPONSORSHIP_SELECT,
+    FieldTypeEnum.TAG_SELECT,
+    FieldTypeEnum.POI_CATEGORY_SELECT,
+    FieldTypeEnum.FILE,
+    FieldTypeEnum.COMPUTED,
+    FieldTypeEnum.SECTION
 ]);
 
 /**
