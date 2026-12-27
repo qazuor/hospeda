@@ -186,6 +186,11 @@ function headers(input: { readonly authenticated: boolean }): Record<string, str
     };
 }
 
+/** A request whose only message is `content` (features must be named, HOS-3256). */
+function saying(content: string): Record<string, unknown> {
+    return { messages: [{ role: 'user', content }] };
+}
+
 function body(input: Record<string, unknown>): string {
     return JSON.stringify({
         messages: [{ role: 'user', content: 'una parrilla en Colón' }],
@@ -322,7 +327,7 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             const res = await app.request(ENDPOINT, {
                 method: 'POST',
                 headers: headers({ authenticated: true }),
-                body: body({ vertical: 'venue' })
+                body: body({ vertical: 'venue', ...saying('una parrilla en Colón sin TACC') })
             });
             const frames = await readFrames(res);
 
@@ -348,6 +353,26 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             });
         });
 
+        it('drops a feature the user did not name (HOS-3256)', async () => {
+            // Arrange
+            nextGenerateObject.current = {
+                confidence: 0.8,
+                entities: { venueType: 'PARRILLA', featureSlugs: ['gluten_free_options'] }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({ vertical: 'venue' })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(filters.params).toEqual({ type: 'PARRILLA' });
+            expect(filters.intent).toEqual({ venueType: 'PARRILLA' });
+        });
+
         it('degrades an unknown catalog slug into q instead of failing', async () => {
             // Arrange
             nextGenerateObject.current = {
@@ -359,7 +384,7 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             const res = await app.request(ENDPOINT, {
                 method: 'POST',
                 headers: headers({ authenticated: true }),
-                body: body({ vertical: 'venue' })
+                body: body({ vertical: 'venue', ...saying('un lugar con menu sin sal') })
             });
             const filters = filtersFrame(await readFrames(res));
 
@@ -382,7 +407,7 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             const res = await app.request(ENDPOINT, {
                 method: 'POST',
                 headers: headers({ authenticated: true }),
-                body: body({ vertical: 'venue' })
+                body: body({ vertical: 'venue', ...saying('pizza con pet spa') })
             });
             const filters = filtersFrame(await readFrames(res));
 
@@ -408,7 +433,10 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             const res = await app.request(ENDPOINT, {
                 method: 'POST',
                 headers: headers({ authenticated: true }),
-                body: body({ vertical: 'venue' })
+                body: body({
+                    vertical: 'venue',
+                    ...saying(Array.from({ length: 20 }, (_, i) => `nope ${i}`).join(', '))
+                })
             });
             const filters = filtersFrame(await readFrames(res));
 

@@ -16,7 +16,8 @@
  * 2. Load the vertical's catalog (amenity / feature slugs + ids).
  * 3. `generateObject` with the vertical's extraction prompt and strict schema.
  * 4. Validate every slot; resolve catalog slugs and the city; degrade unknown
- *    terms into `q`; validate every param against the vertical's list schema.
+ *    terms into `q`; discard features the user did not name (HOS-3256);
+ *    validate every param against the vertical's list schema.
  * 5. Stream the reply; the `filters` frame carries the vertical's params.
  *
  * @module apps/api/routes/ai/protected/listing-search/listing-search-chat.handler
@@ -109,8 +110,16 @@ export async function runListingSearchChat(
         intent: normalized.intent,
         droppedTerms: normalized.droppedTerms,
         catalog,
-        destinationId
+        destinationId,
+        userTexts: [...history.filter((m) => m.role === 'user').map((m) => m.content), message],
+        carriedFeatureSlugs: currentFilters?.featureSlugs
     });
+    if (turn.inferredFeatureSlugs.length > 0) {
+        apiLogger.warn(
+            { vertical, locale, inferredFeatureSlugs: turn.inferredFeatureSlugs },
+            'listing-search-chat: dropped features the user did not name'
+        );
+    }
     if (turn.degradedTerms.length > 0 || turn.rejectedParams.length > 0) {
         apiLogger.warn(
             {

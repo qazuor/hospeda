@@ -2,7 +2,7 @@
  * Turns a validated listing slot bag into the vertical's list params
  * (HOS-3049).
  *
- * Two rules make the output safe whatever the model answered:
+ * Three rules make the output safe whatever the model answered:
  *
  * 1. **Only real filters.** Catalog slugs resolve against the vertical's
  *    catalog rows, the city against the destinations table, and every emitted
@@ -11,12 +11,15 @@
  * 2. **Unknown terms degrade, never error.** A term that maps to no filter (an
  *    invented slug, an unresolvable city, an invalid enum value) becomes the
  *    free-text `q` when the turn has none, so the user's word still searches.
+ * 3. **No inferred features** (HOS-3256). A feature the user did not name is
+ *    discarded: it neither filters nor degrades into `q`.
  *
  * @module apps/api/routes/ai/protected/listing-search/listing-search.mapper
  */
 
 import { AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS, type AiListingSearchIntent } from '@repo/schemas';
 import { type ListingCatalog, resolveCatalogSlugs } from './listing-search.catalog.js';
+import { splitNamedFeatureSlugs } from './listing-search.named-features.js';
 import type {
     ListingSearchParams,
     ListingSearchVerticalDefinition
@@ -36,6 +39,10 @@ export interface ResolveListingTurnInput {
     readonly catalog: ListingCatalog;
     /** Destination the `city` slot resolved to, when it resolved. */
     readonly destinationId: string | undefined;
+    /** What the user wrote: the new message and the prior user messages. */
+    readonly userTexts: readonly string[];
+    /** Features already applied in earlier turns of the conversation. */
+    readonly carriedFeatureSlugs?: readonly string[];
 }
 
 /** Output of {@link resolveListingTurn}. */
@@ -44,6 +51,8 @@ export interface ResolveListingTurnOutput {
     readonly intent: AiListingSearchIntent;
     /** URL-ready params, every one valid for the vertical's list schema. */
     readonly params: ListingSearchParams;
+    /** Feature slugs the model inferred; discarded (HOS-3256). */
+    readonly inferredFeatureSlugs: readonly string[];
     /** Terms that matched no filter, in the order they were found. */
     readonly degradedTerms: readonly string[];
     /**
@@ -143,8 +152,13 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         slugs: input.intent.amenitySlugs,
         rows: catalog.amenities
     });
+    const namedFeatures = splitNamedFeatureSlugs({
+        slugs: input.intent.featureSlugs ?? [],
+        userTexts: input.userTexts,
+        carriedSlugs: input.carriedFeatureSlugs
+    });
     const features = resolveCatalogSlugs({
-        slugs: input.intent.featureSlugs,
+        slugs: namedFeatures.named,
         rows: catalog.features
     });
 
@@ -187,6 +201,7 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
     return {
         intent,
         params,
+        inferredFeatureSlugs: namedFeatures.inferred,
         degradedTerms,
         unappliedTerms: picked.unapplied,
         unappliedTermsOmitted: picked.omitted,
