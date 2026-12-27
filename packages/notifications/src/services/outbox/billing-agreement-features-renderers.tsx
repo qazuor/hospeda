@@ -27,7 +27,7 @@ const additionSchema = z.discriminatedUnion('kind', [
 const payloadSchema = z.strictObject({
     locale: z.enum(AgreementNoticeLocaleSchema),
     tradeName: AgreementNoticeSubjectSchema.shape.agreement.shape.tradeName,
-    accountUnclaimed: z.boolean(),
+    accountUnclaimed: AgreementNoticeSubjectSchema.shape.accountUnclaimed,
     lines: z
         .array(
             z.strictObject({

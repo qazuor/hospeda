@@ -3,6 +3,7 @@ export * from './activate-agreement-payer.ts';
 export * from './agreement-amount-at.ts';
 export * from './agreement-consistency-check.ts';
 export * from './agreement-errors.ts';
+export * from './agreement-notice-recipient.ts';
 export * from './agreement-notice-subject.ts';
 export * from './agreement-offer.service.ts';
 export * from './agreement-scope-lock.ts';
