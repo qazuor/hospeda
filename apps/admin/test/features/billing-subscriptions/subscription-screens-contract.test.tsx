@@ -36,7 +36,9 @@ const SCREENS = [
             />
         ),
         data: { items: [{ id: SECRET, status: SECRET }], pagination },
-        generic: 'No se pudieron cargar las suscripciones.'
+        // F1.59 (HOS-3946): the billing tables use the shared error state, so
+        // the generic message is the shared one, not the screen's own.
+        generic: 'No pudimos cargar la lista.'
     },
     {
         name: 'detail',

@@ -7,6 +7,7 @@ import {
     VENUE_RESERVATION_KIND_BY_BUSINESS_LINE,
     VerticalEnum
 } from '@repo/schemas';
+import { chunkArray } from '@repo/utils';
 import {
     foldListingDelta,
     type RehydratedEffectiveSet,
@@ -267,6 +268,19 @@ export function deniedSet(userId: string, vertical: PublicVertical): RehydratedE
     });
 }
 
+/** Owners read at once: the default DB pool size, so one public page cannot flood the pool. */
+const OWNER_READ_CONCURRENCY = 10;
+
+/** Runs `read` once per distinct owner, {@link OWNER_READ_CONCURRENCY} at a time (HOS-3969). */
+async function forEachOwner(
+    ownerIds: readonly string[],
+    read: (userId: string) => Promise<void>
+): Promise<void> {
+    for (const batch of chunkArray([...new Set(ownerIds)], OWNER_READ_CONCURRENCY)) {
+        await Promise.all(batch.map(read));
+    }
+}
+
 /**
  * Reads one effective set per distinct owner (the N+1 guard of every public page).
  * A lookup that fails is logged and answered with {@link deniedSet}, so a failure
@@ -281,32 +295,29 @@ export async function readOwnerEffectiveSets(args: {
     readonly ownerIds: readonly string[];
     readonly onEffectiveSetFailure?: () => void;
 }): Promise<Map<string, RehydratedEffectiveSet>> {
-    const owners = [...new Set(args.ownerIds)];
     const effectiveByOwner = new Map<string, RehydratedEffectiveSet>();
-    await Promise.all(
-        owners.map(async (userId) => {
-            if (args.previewSet?.userId === userId) {
-                effectiveByOwner.set(userId, args.previewSet);
-                return;
-            }
-            try {
-                effectiveByOwner.set(
+    await forEachOwner(args.ownerIds, async (userId) => {
+        if (args.previewSet?.userId === userId) {
+            effectiveByOwner.set(userId, args.previewSet);
+            return;
+        }
+        try {
+            effectiveByOwner.set(
+                userId,
+                await getListingAccessPorts().effectiveSet({
                     userId,
-                    await getListingAccessPorts().effectiveSet({
-                        userId,
-                        vertical: VERTICALS[args.vertical]
-                    })
-                );
-            } catch {
-                args.onEffectiveSetFailure?.();
-                apiLogger.warn(
-                    { userId, vertical: VERTICALS[args.vertical] },
-                    'Effective set lookup failed for public listing'
-                );
-                effectiveByOwner.set(userId, deniedSet(userId, args.vertical));
-            }
-        })
-    );
+                    vertical: VERTICALS[args.vertical]
+                })
+            );
+        } catch {
+            args.onEffectiveSetFailure?.();
+            apiLogger.warn(
+                { userId, vertical: VERTICALS[args.vertical] },
+                'Effective set lookup failed for public listing'
+            );
+            effectiveByOwner.set(userId, deniedSet(userId, args.vertical));
+        }
+    });
     return effectiveByOwner;
 }
 
@@ -322,24 +333,22 @@ export async function readOwnerListingPhotoGrants(args: {
     readonly ownerIds: readonly string[];
 }): Promise<ReadonlyMap<string, readonly SourceGrant[]>> {
     const grants = new Map<string, readonly SourceGrant[]>();
-    await Promise.all(
-        [...new Set(args.ownerIds)].map(async (userId) => {
-            try {
-                const byListing = await getListingAccessPorts().ownerListingLimitDeltas({
-                    userId,
-                    vertical: VERTICALS[args.vertical],
-                    key: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[args.vertical]
-                });
-                for (const [listingId, listingGrants] of byListing)
-                    grants.set(listingId, listingGrants);
-            } catch {
-                apiLogger.warn(
-                    { userId, vertical: VERTICALS[args.vertical] },
-                    'Per-listing photo grants lookup failed for public listing'
-                );
-            }
-        })
-    );
+    await forEachOwner(args.ownerIds, async (userId) => {
+        try {
+            const byListing = await getListingAccessPorts().ownerListingLimitDeltas({
+                userId,
+                vertical: VERTICALS[args.vertical],
+                key: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[args.vertical]
+            });
+            for (const [listingId, listingGrants] of byListing)
+                grants.set(listingId, listingGrants);
+        } catch {
+            apiLogger.warn(
+                { userId, vertical: VERTICALS[args.vertical] },
+                'Per-listing photo grants lookup failed for public listing'
+            );
+        }
+    });
     return grants;
 }
 

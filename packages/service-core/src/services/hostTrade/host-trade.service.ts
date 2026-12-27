@@ -76,6 +76,13 @@ import {
 const OWNER_SCOPE_KEY: keyof SelectHostTrade = 'ownerUserId';
 
 /**
+ * Upper bound for the host-scoped accommodation read (HOS-3963). A host's set
+ * grows slowly; beyond this bound `findAllRows` fails loud instead of cutting
+ * the list silently.
+ */
+const HOST_ACCOMMODATIONS_MAX_ROWS = 2000;
+
+/**
  * Neutralises `categoryIds` in a write payload: it is not a column (the join
  * rows are written by `_afterCreate`/`_afterUpdate`). The base class merges the
  * hook result OVER the normalized input, so the key cannot be deleted, only
@@ -767,17 +774,15 @@ export class HostTradeService extends BaseCrudService<
                 // 1. Permission gate
                 checkCanViewHostTrade(actor);
 
-                // 2. Resolve the host's accommodations and collect distinct destinationIds
-                const accommodationResult = await this.accommodationModel.findAll(
-                    { ownerId: actor.id },
-                    undefined,
-                    undefined,
-                    ctx?.tx
-                );
-
-                const accommodations = Array.isArray(accommodationResult.items)
-                    ? accommodationResult.items
-                    : [];
+                // 2. Resolve the host's accommodations and collect distinct destinationIds.
+                // The host's set is bounded, so read it whole instead of cutting it
+                // at the default page size (HOS-3963). `findAllRows` has no
+                // soft-delete default, so the condition is explicit here.
+                const accommodations = await this.accommodationModel.findAllRows({
+                    where: { ownerId: actor.id, deletedAt: null },
+                    maxRows: HOST_ACCOMMODATIONS_MAX_ROWS,
+                    tx: ctx?.tx
+                });
 
                 if (accommodations.length === 0) {
                     return { trades: [] };

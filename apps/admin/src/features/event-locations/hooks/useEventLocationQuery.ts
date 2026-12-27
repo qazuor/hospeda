@@ -138,6 +138,7 @@ export const useRestoreEventLocationMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restoreEventLocation(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             queryClient.invalidateQueries({ queryKey: eventLocationQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: eventLocationQueryKeys.lists() });

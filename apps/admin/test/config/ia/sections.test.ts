@@ -1,13 +1,16 @@
 /**
  * Tests for apps/admin/src/config/ia/sections.ts (T-007, extended T-039)
  *
- * Verifies that all sections (7 original + 4 HOST) parse correctly against
+ * Verifies that all sections parse correctly against
  * SectionSchema and that canonical IDs and sidebar references are consistent.
  */
 
 import { describe, expect, it } from 'vitest';
 import { SectionSchema } from '@/config/ia/schema';
 import { sections } from '@/config/ia/sections';
+
+/** A label written once: a plain string with some text in it. */
+const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
 
 // All sidebar IDs referenced in the sections registry
 const ALL_SIDEBAR_IDS = [
@@ -19,9 +22,7 @@ const ALL_SIDEBAR_IDS = [
     'comercialSidebar',
     'plataformaSidebar',
     'analisisSidebar',
-    'miCuentaSidebar',
-    'misAlojamientosSidebar',
-    'consultasSidebar'
+    'miCuentaSidebar'
 ] as const;
 
 // Original 7 section IDs
@@ -35,17 +36,17 @@ const ORIGINAL_SECTION_IDS = [
     'analisis'
 ] as const;
 
-// HOST sections added in T-039
-const HOST_SECTION_IDS = ['miCuenta', 'misAlojamientos', 'consultas'] as const;
+// Sections added after the original 7
+const ADDED_SECTION_IDS = ['miCuenta', 'marketing'] as const;
 
 describe('sections', () => {
     describe('registry shape', () => {
-        it('should export exactly 11 sections (7 original + 3 HOST + 1 Marketing)', () => {
+        it('should export exactly 9 sections (7 original + miCuenta + marketing)', () => {
             // Arrange
             const keys = Object.keys(sections);
 
             // Assert
-            expect(keys).toHaveLength(11);
+            expect(keys).toHaveLength(9);
         });
 
         it('should contain all original section IDs', () => {
@@ -58,14 +59,16 @@ describe('sections', () => {
             }
         });
 
-        it('should contain all HOST section IDs (T-039)', () => {
+        it('should contain the sections added later and none of the retired owner ones', () => {
             // Arrange
             const keys = Object.keys(sections);
 
             // Assert
-            for (const id of HOST_SECTION_IDS) {
+            for (const id of ADDED_SECTION_IDS) {
                 expect(keys).toContain(id);
             }
+            expect(keys).not.toContain('misAlojamientos');
+            expect(keys).not.toContain('consultas');
         });
     });
 
@@ -134,21 +137,19 @@ describe('sections', () => {
             expect(sections.analisis.sidebar).toBe('analisisSidebar');
         });
 
-        it('should map each HOST section to its matching sidebar (T-039)', () => {
-            // Assert exact pairings for HOST 4
+        it('should map each added section to its matching sidebar', () => {
             expect(sections.miCuenta.sidebar).toBe('miCuentaSidebar');
-            expect(sections.misAlojamientos.sidebar).toBe('misAlojamientosSidebar');
-            expect(sections.consultas.sidebar).toBe('consultasSidebar');
+            expect(sections.marketing.sidebar).toBe('marketingSidebar');
         });
     });
 
     describe('i18n labels', () => {
-        it('should have non-empty es, en, and pt labels for every section', () => {
+        it('should have a non-empty label for every section', () => {
             // Assert
             for (const [key, section] of Object.entries(sections)) {
-                expect(section.label.es, `section '${key}' missing es label`).toBeTruthy();
-                expect(section.label.en, `section '${key}' missing en label`).toBeTruthy();
-                expect(section.label.pt, `section '${key}' missing pt label`).toBeTruthy();
+                expect(section.label, `section '${key}' needs a plain non-empty label`).toEqual(
+                    NON_EMPTY_TEXT
+                );
             }
         });
     });
@@ -163,20 +164,10 @@ describe('sections', () => {
         });
     });
 
-    describe('HOST sections (T-039)', () => {
-        it('should have miCuenta pointing to /me/profile', () => {
+    describe('miCuenta section', () => {
+        it('should have miCuenta pointing to /account/profile', () => {
             expect(sections.miCuenta.route).toBe('/account/profile');
             expect(sections.miCuenta.defaultRoute).toBe('/account/profile');
-        });
-
-        it('should have misAlojamientos pointing to /me/accommodations', () => {
-            expect(sections.misAlojamientos.route).toBe('/me/accommodations');
-            expect(sections.misAlojamientos.defaultRoute).toBe('/me/accommodations');
-        });
-
-        it('should have consultas pointing to /conversations', () => {
-            expect(sections.consultas.route).toBe('/conversations');
-            expect(sections.consultas.defaultRoute).toBe('/conversations');
         });
     });
 });

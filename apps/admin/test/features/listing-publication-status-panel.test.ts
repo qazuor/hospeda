@@ -14,7 +14,6 @@ import type { ColumnConfig } from '../../src/components/entity-list/types';
 import { ColumnType } from '../../src/components/table/DataTable';
 import { createAccommodationsColumns } from '../../src/features/accommodations/config/accommodations.columns';
 import { accommodationsConfig } from '../../src/features/accommodations/config/accommodations.config';
-import { meAccommodationsConfig } from '../../src/features/accommodations/config/me-accommodations.config';
 import { createExperienceColumns } from '../../src/features/experience/config/experience.columns';
 import {
     getPublicationStatusBadgeOptions,
@@ -58,10 +57,7 @@ function stateColumns<T>(columns: readonly ColumnConfig<T>[]): readonly ColumnCo
 }
 
 describe('the status filter of the accommodation lists', () => {
-    for (const [name, config] of [
-        ['admin list', accommodationsConfig],
-        ['host portfolio', meAccommodationsConfig as typeof accommodationsConfig]
-    ] as const) {
+    for (const [name, config] of [['admin list', accommodationsConfig]] as const) {
         it(`${name}: offers exactly the six publication states, no old lifecycle value`, () => {
             // Arrange / Act
             const options = statusOptions(config);

@@ -429,7 +429,7 @@ The communication step in every scenario above is more important than the techni
 | Edit a Coolify env var | `hops env-set <kind> KEY VALUE` | Needs `hops redeploy` to take effect. |
 | Run psql one-off | `hops psql 'SELECT ...'` | Or `hops psql` for interactive shell. |
 | Find a container by kind | `hops find postgres` | Returns the current Coolify-assigned name. |
-| List in-process crons | `hops cron-list` | Needs `HOPS_ADMIN_COOKIE`. |
+| List in-process crons | `hops cron-list` | Needs `HOPS_OPS_TOKEN`. |
 | Trigger a cron | `hops cron-trigger <N or name>` | `--dry-run` for safe test. |
 
 Full reference: `scripts/server-tools/README.md`.

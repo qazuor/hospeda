@@ -243,3 +243,26 @@ export function buildWhatsAppAssistantAddonUrl({
     const base = buildUrl({ locale, path: ADDON_STORE_PATH });
     return `${base}?product=${encodeURIComponent(WHATSAPP_ASSISTANT_ADDON_SLUG)}`;
 }
+
+/**
+ * Catalog slug of the WhatsApp extra-interactions pack (HOS-3253 add-on B): raises the
+ * monthly cap for an account that already has the assistant, by plan or by the enabler.
+ * Its size and price live in the catalog rows; only the identity is named here.
+ */
+export const WHATSAPP_EXTRA_INTERACTIONS_ADDON_SLUG = 'extra-whatsapp-interactions-150';
+
+/**
+ * Localized URL of the add-on store with the WhatsApp extra-interactions pack
+ * preselected: where the near-limit and limit-reached warnings lead.
+ *
+ * @param params.locale - Active locale.
+ * @returns The «Complementos» URL with `?product=` set to the pack.
+ */
+export function buildWhatsAppExtraInteractionsAddonUrl({
+    locale
+}: {
+    readonly locale: SupportedLocale;
+}): string {
+    const base = buildUrl({ locale, path: ADDON_STORE_PATH });
+    return `${base}?product=${encodeURIComponent(WHATSAPP_EXTRA_INTERACTIONS_ADDON_SLUG)}`;
+}

@@ -780,6 +780,7 @@
                 "limitReachedTrial": "Llegaste al límite de interacciones de tu prueba.",
                 "nearLimitMixed": "Ya usaste el 80% de tus interacciones.",
                 "limitReachedMixed": "Llegaste al límite de tus interacciones.",
+                "addExtraPack": "Sumar más interacciones",
                 "seePlans": "Ver planes"
             },
             "notInPlan": {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { FieldTypeEnum, LayoutTypeEnum } from '@/components/entity-form/enums/form-config.enums';
-import { validateCreatePayload } from '../validate-create-payload';
+import { validateCreatePayload } from '@/components/entity-pages/utils/validate-create-payload';
 
 const t = (key: string, params?: Record<string, unknown>) =>
     params?.field ? `${key}|${params.field}` : key;

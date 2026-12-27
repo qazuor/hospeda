@@ -58,6 +58,7 @@ import {
     ChartTooltip,
     ChartTooltipContent
 } from '@/components/ui/chart';
+import { resolveLabel } from '@/config/ia/primitives';
 import type { Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { useTranslations } from '@/hooks/use-translations';
@@ -452,8 +453,7 @@ export function ChartWidget({ widget }: ChartWidgetProps) {
     // -- 3. Fetch with TanStack Query ----------------------------------------
     const { data, isLoading, error, refetch } = useQuery(options);
 
-    // Derive display label from the widget's i18n label (admin locale = 'es').
-    const displayLabel = widget.label.es;
+    const displayLabel = resolveLabel({ label: widget.label });
 
     // Chart-type marker — kept for accessibility / tests only. Previously
     // rendered the raw chartType string in the header which looked like

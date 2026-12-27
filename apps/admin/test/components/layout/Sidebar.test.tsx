@@ -15,6 +15,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { I18nLabel } from '@/config/ia/primitives';
 import { validatedConfig } from '@/config/ia/validate';
 import type { VisibleGroupItem, VisibleLinkItem } from '@/hooks/use-visible-sidebar-items';
 
@@ -92,9 +93,10 @@ vi.mock('@/hooks/use-visible-sidebar-items', () => ({
 }));
 
 // ── useLocalizedLabel mock ────────────────────────────────────────────────────
-vi.mock('@/hooks/use-localized-label', () => ({
-    useLocalizedLabel: (label: { es: string; en: string; pt: string }) => label.es
-}));
+vi.mock('@/hooks/use-localized-label', async () => {
+    const { resolveLabel } = await import('@/config/ia/primitives');
+    return { useLocalizedLabel: (label: I18nLabel) => resolveLabel({ label }) };
+});
 
 // ── Icons mock ────────────────────────────────────────────────────────────────
 vi.mock('@repo/icons', () => ({

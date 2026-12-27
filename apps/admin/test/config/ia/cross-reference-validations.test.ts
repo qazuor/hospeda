@@ -20,6 +20,9 @@ import { AdminIAConfigSchema as Schema } from '@/config/ia/schema';
 
 type ConfigInput = z.input<typeof Schema>;
 
+/** Fixture-only key: the schema accepts any role string, enabled or not. */
+const DEFERRED_ROLE = 'DEFERRED_ROLE';
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Minimal valid config factory
 // ──────────────────────────────────────────────────────────────────────────────
@@ -84,12 +87,6 @@ function makeValidConfig(): ConfigInput {
                 ]
             }
         },
-        tabs: {
-            entity1: {
-                entity: 'entity1',
-                tabs: [{ id: 'tab1', label: { es: 'Tab 1', en: 'Tab 1', pt: 'Tab 1' } }]
-            }
-        },
         createActions: {
             createFoo: {
                 id: 'createFoo',
@@ -98,9 +95,9 @@ function makeValidConfig(): ConfigInput {
             }
         },
         roles: {
-            [RoleEnum.HOST]: {
+            [RoleEnum.ADMIN]: {
                 enabled: true,
-                label: { es: 'Anfitrión', en: 'Host', pt: 'Anfitrião' },
+                label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
                 mainMenu: ['sectionA', 'sectionB'],
                 dashboard: 'mainDashboard',
                 topbar: {
@@ -116,9 +113,9 @@ function makeValidConfig(): ConfigInput {
                     'sidebarA.itemLink': { es: 'Override', en: 'Override', pt: 'Override' }
                 } as Record<string, { es: string; en: string; pt: string }>
             },
-            [RoleEnum.SPONSOR]: {
+            [DEFERRED_ROLE]: {
                 enabled: false,
-                label: { es: 'Sponsor', en: 'Sponsor', pt: 'Patrocinador' }
+                label: { es: 'Futuro', en: 'Future', pt: 'Futuro' }
             }
         },
         // SPEC-174 T-006: tours field is now required in AdminIAConfigSchema.
@@ -128,11 +125,11 @@ function makeValidConfig(): ConfigInput {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Helper to get the HOST role from a mutable config
+// Helper to get the ADMIN role from a mutable config
 // ──────────────────────────────────────────────────────────────────────────────
 
-function getHost(config: ConfigInput) {
-    return config.roles[RoleEnum.HOST] as {
+function getAdmin(config: ConfigInput) {
+    return config.roles[RoleEnum.ADMIN] as {
         enabled: boolean;
         label: { es: string; en: string; pt: string };
         mainMenu?: string[];
@@ -195,25 +192,25 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
     describe('§13.2 role mainMenu section refs', () => {
         it('should fail when mainMenu references a non-existent section', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
+            const admin = getAdmin(config);
             // Break: add a non-existent section to mainMenu at index 2
-            host.mainMenu = ['sectionA', 'sectionB', 'doesNotExist'];
+            admin.mainMenu = ['sectionA', 'sectionB', 'doesNotExist'];
 
             const result = Schema.safeParse(config);
             expect(result.success).toBe(false);
             const paths = result.error?.issues.map((i) => i.path.join('.')) ?? [];
-            expect(paths).toContain(`roles.${RoleEnum.HOST}.mainMenu.2`);
+            expect(paths).toContain(`roles.${RoleEnum.ADMIN}.mainMenu.2`);
         });
 
         it('should not validate mainMenu for disabled roles', () => {
             const config = makeValidConfig();
-            // SPONSOR is disabled — adding a bad mainMenu should not produce issues
-            (config.roles[RoleEnum.SPONSOR] as { mainMenu?: string[] }).mainMenu = ['doesNotExist'];
+            // The deferred role is disabled — adding a bad mainMenu should not produce issues
+            (config.roles[DEFERRED_ROLE] as { mainMenu?: string[] }).mainMenu = ['doesNotExist'];
             const result = Schema.safeParse(config);
             // The only issues (if any) should not be about sponsor's mainMenu
             const sponsorMainMenuIssues =
                 result.error?.issues.filter((i) =>
-                    i.path.join('.').includes(`${RoleEnum.SPONSOR}.mainMenu`)
+                    i.path.join('.').includes(`${DEFERRED_ROLE}.mainMenu`)
                 ) ?? [];
             expect(sponsorMainMenuIssues).toHaveLength(0);
         });
@@ -224,13 +221,13 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
     describe('§13.3 role dashboard refs', () => {
         it('should fail when dashboard references a non-existent dashboard', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.dashboard = 'ghostDashboard';
+            const admin = getAdmin(config);
+            admin.dashboard = 'ghostDashboard';
 
             const result = Schema.safeParse(config);
             expect(result.success).toBe(false);
             const paths = result.error?.issues.map((i) => i.path.join('.')) ?? [];
-            expect(paths).toContain(`roles.${RoleEnum.HOST}.dashboard`);
+            expect(paths).toContain(`roles.${RoleEnum.ADMIN}.dashboard`);
         });
     });
 
@@ -239,38 +236,38 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
     describe('§13.4 create-action refs', () => {
         it('should fail when topbar.showQuickCreate lists a missing action', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.topbar!.showQuickCreate = ['createFoo', 'noSuchAction'];
+            const admin = getAdmin(config);
+            admin.topbar!.showQuickCreate = ['createFoo', 'noSuchAction'];
 
             const result = Schema.safeParse(config);
             expect(result.success).toBe(false);
             const paths = result.error?.issues.map((i) => i.path.join('.')) ?? [];
-            expect(paths).toContain(`roles.${RoleEnum.HOST}.topbar.showQuickCreate.1`);
+            expect(paths).toContain(`roles.${RoleEnum.ADMIN}.topbar.showQuickCreate.1`);
         });
 
         it('should fail when mobile.fab references a missing action', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.mobile!.fab = 'noSuchFab';
+            const admin = getAdmin(config);
+            admin.mobile!.fab = 'noSuchFab';
 
             const result = Schema.safeParse(config);
             expect(result.success).toBe(false);
             const paths = result.error?.issues.map((i) => i.path.join('.')) ?? [];
-            expect(paths).toContain(`roles.${RoleEnum.HOST}.mobile.fab`);
+            expect(paths).toContain(`roles.${RoleEnum.ADMIN}.mobile.fab`);
         });
 
         it('should accept showQuickCreate: "all" without checking create action IDs', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.topbar!.showQuickCreate = 'all';
+            const admin = getAdmin(config);
+            admin.topbar!.showQuickCreate = 'all';
             const result = Schema.safeParse(config);
             expect(result.success).toBe(true);
         });
 
         it('should accept mobile.fab: null (no FAB)', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.mobile!.fab = null;
+            const admin = getAdmin(config);
+            admin.mobile!.fab = null;
             const result = Schema.safeParse(config);
             expect(result.success).toBe(true);
         });
@@ -281,21 +278,21 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
     describe('§13.5 mobile.bottomNav refs', () => {
         it('should fail when bottomNav contains a section not in mainMenu', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
+            const admin = getAdmin(config);
             // sectionA and sectionB are in mainMenu; 'sectionC' is not
-            host.mainMenu = ['sectionA', 'sectionB'];
-            host.mobile!.bottomNav = ['sectionA', 'sectionC'];
+            admin.mainMenu = ['sectionA', 'sectionB'];
+            admin.mobile!.bottomNav = ['sectionA', 'sectionC'];
 
             const result = Schema.safeParse(config);
             expect(result.success).toBe(false);
             const paths = result.error?.issues.map((i) => i.path.join('.')) ?? [];
-            expect(paths).toContain(`roles.${RoleEnum.HOST}.mobile.bottomNav.1`);
+            expect(paths).toContain(`roles.${RoleEnum.ADMIN}.mobile.bottomNav.1`);
         });
 
         it('should accept bottomNav: null (hamburger-only mobile nav)', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.mobile!.bottomNav = null;
+            const admin = getAdmin(config);
+            admin.mobile!.bottomNav = null;
             const result = Schema.safeParse(config);
             expect(result.success).toBe(true);
         });
@@ -306,21 +303,21 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
     describe('§13.6 labelOverrides paths', () => {
         it('should fail when a labelOverride key uses a non-existent sidebar', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.labelOverrides = {
+            const admin = getAdmin(config);
+            admin.labelOverrides = {
                 'ghostSidebar.someItem': { es: 'X', en: 'X', pt: 'X' }
             };
 
             const result = Schema.safeParse(config);
             expect(result.success).toBe(false);
             const paths = result.error?.issues.map((i) => i.path.join('.')) ?? [];
-            expect(paths).toContain(`roles.${RoleEnum.HOST}.labelOverrides.ghostSidebar.someItem`);
+            expect(paths).toContain(`roles.${RoleEnum.ADMIN}.labelOverrides.ghostSidebar.someItem`);
         });
 
         it('should fail when a labelOverride key uses an existing sidebar but missing item', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.labelOverrides = {
+            const admin = getAdmin(config);
+            admin.labelOverrides = {
                 'sidebarA.nonExistentItem': { es: 'X', en: 'X', pt: 'X' }
             };
 
@@ -328,27 +325,27 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
             expect(result.success).toBe(false);
             const paths = result.error?.issues.map((i) => i.path.join('.')) ?? [];
             expect(paths).toContain(
-                `roles.${RoleEnum.HOST}.labelOverrides.sidebarA.nonExistentItem`
+                `roles.${RoleEnum.ADMIN}.labelOverrides.sidebarA.nonExistentItem`
             );
         });
 
         it('should fail when a labelOverride uses a section-format key that does not exist', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.labelOverrides = {
+            const admin = getAdmin(config);
+            admin.labelOverrides = {
                 ghostSection: { es: 'X', en: 'X', pt: 'X' }
             };
 
             const result = Schema.safeParse(config);
             expect(result.success).toBe(false);
             const paths = result.error?.issues.map((i) => i.path.join('.')) ?? [];
-            expect(paths).toContain(`roles.${RoleEnum.HOST}.labelOverrides.ghostSection`);
+            expect(paths).toContain(`roles.${RoleEnum.ADMIN}.labelOverrides.ghostSection`);
         });
 
         it('should accept a valid sidebarId.itemId override', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.labelOverrides = {
+            const admin = getAdmin(config);
+            admin.labelOverrides = {
                 'sidebarA.itemLink': { es: 'Renombrado', en: 'Renamed', pt: 'Renomeado' }
             };
             const result = Schema.safeParse(config);
@@ -357,9 +354,9 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
 
         it('should accept a valid sidebarId.nestedItemId (group child) override', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
+            const admin = getAdmin(config);
             // 'nestedLink' is inside itemGroup inside sidebarA
-            host.labelOverrides = {
+            admin.labelOverrides = {
                 'sidebarA.nestedLink': {
                     es: 'Anidado renombrado',
                     en: 'Renamed nested',
@@ -372,8 +369,8 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
 
         it('should accept a valid sectionId override', () => {
             const config = makeValidConfig();
-            const host = getHost(config);
-            host.labelOverrides = {
+            const admin = getAdmin(config);
+            admin.labelOverrides = {
                 sectionA: { es: 'Mi sección', en: 'My section', pt: 'Minha seção' }
             };
             const result = Schema.safeParse(config);
@@ -383,14 +380,14 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
         it('should not validate labelOverrides for disabled roles', () => {
             const config = makeValidConfig();
             (
-                config.roles[RoleEnum.SPONSOR] as {
+                config.roles[DEFERRED_ROLE] as {
                     labelOverrides?: Record<string, { es: string; en: string; pt: string }>;
                 }
             ).labelOverrides = { ghostPath: { es: 'X', en: 'X', pt: 'X' } };
             const result = Schema.safeParse(config);
             const sponsorOverrideIssues =
                 result.error?.issues.filter((i) =>
-                    i.path.join('.').includes(`${RoleEnum.SPONSOR}.labelOverrides`)
+                    i.path.join('.').includes(`${DEFERRED_ROLE}.labelOverrides`)
                 ) ?? [];
             expect(sponsorOverrideIssues).toHaveLength(0);
         });

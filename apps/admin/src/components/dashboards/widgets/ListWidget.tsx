@@ -51,6 +51,7 @@
 import { AlertTriangleIcon, ChevronDownIcon, ChevronRightIcon } from '@repo/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment, type ReactNode, useState } from 'react';
+import { resolveLabel } from '@/config/ia/primitives';
 import type { I18nLabel, Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { useWidgetActionHandlers } from '@/contexts/widget-action-handlers-context';
@@ -87,10 +88,9 @@ export interface ListItem {
      */
     readonly group?: string;
     /**
-     * Primary display text. Required. Accepts a plain string or a tri-locale
-     * {@link I18nLabel} object (resolved to the `es` locale at render time).
+     * Primary display text. Required. Read with `resolveLabel`.
      */
-    readonly label: string | I18nLabel;
+    readonly label: I18nLabel;
     /** Secondary text rendered below the label (subtitle, date, status…). */
     readonly meta?: string;
     /**
@@ -153,11 +153,9 @@ const STATUS_BADGE_CLASSES: Readonly<Record<ListItemBadgeVariant, string>> = {
  */
 export interface ListWidgetActionConfig {
     /**
-     * Text label for the action button/link. Accepts a plain string or a
-     * tri-locale {@link I18nLabel} (dashboard configs use the latter, e.g.
-     * `{ es: 'Ver', en: 'View', pt: 'Ver' }`); resolved to `es` at render time.
+     * Text label for the action button/link. Read with `resolveLabel`.
      */
-    readonly label: string | I18nLabel;
+    readonly label: I18nLabel;
     /**
      * URL template with `{id}` as the interpolation token.
      * Example: `"/admin/conversations/{id}"`.
@@ -182,8 +180,8 @@ export interface ListWidgetActionConfig {
  * ```
  */
 export interface ListWidgetFooterLinkConfig {
-    /** Display label. Accepts plain string or tri-locale I18nLabel. */
-    readonly label: string | I18nLabel;
+    /** Display label, read with `resolveLabel`. */
+    readonly label: I18nLabel;
     /**
      * Declarative action key resolved at render time via `onFooterLinkClick`.
      * The `ListWidget` component itself does not interpret this value — it
@@ -333,20 +331,6 @@ function resolveItemHref(
     return action.hrefTemplate.replace('{id}', token);
 }
 
-/**
- * Resolves a label that may be a plain string or a tri-locale {@link I18nLabel}
- * to display text. Renders the `es` locale (consistent with the rest of the
- * dashboard until T-034 threads the active locale through). Returns `''` for
- * nullish input so callers can apply their own fallback.
- *
- * Prevents the "Objects are not valid as a React child" crash when a config
- * supplies an `{ es, en, pt }` object where a string is rendered.
- */
-function resolveLabelText(value: string | I18nLabel | undefined): string {
-    if (value == null) return '';
-    return typeof value === 'string' ? value : (value.es ?? '');
-}
-
 // ============================================================================
 // VARIANT HELPERS — stars + header pill
 // ============================================================================
@@ -485,8 +469,9 @@ function ItemRow({
 }) {
     const itemKey = item.id ?? String(index);
     const href = actionCfg ? resolveItemHref(item, index, actionCfg) : undefined;
-    const labelText = resolveLabelText(item.label);
-    const actionLabelText = resolveLabelText(actionCfg?.label);
+    // API rows can arrive without a label.
+    const labelText = item.label ? resolveLabel({ label: item.label }) : '';
+    const actionLabelText = actionCfg?.label ? resolveLabel({ label: actionCfg.label }) : '';
 
     return (
         <li
@@ -622,7 +607,9 @@ function ItemRow({
                     `config.additionalActionsPerItem` after the primary CTA. */}
                 {(additionalActionsPerItem ?? []).map((extraAction) => {
                     const extraHref = resolveItemHref(item, index, extraAction);
-                    const extraLabelText = resolveLabelText(extraAction.label);
+                    const extraLabelText = extraAction.label
+                        ? resolveLabel({ label: extraAction.label })
+                        : '';
                     const extraKey = `${itemKey}-extra-${extraLabelText}`;
                     if (extraHref) {
                         return (
@@ -868,8 +855,7 @@ export function ListWidget({ widget }: ListWidgetProps) {
     // MUST be called unconditionally — Rules of Hooks.
     const actionHandlers = useWidgetActionHandlers();
 
-    // Derive display label (admin locale = 'es').
-    const displayLabel = widget.label.es;
+    const displayLabel = resolveLabel({ label: widget.label });
 
     // -- 4. Unavailable (source not registered) ------------------------------
     if (!found) {
@@ -994,7 +980,7 @@ export function ListWidget({ widget }: ListWidgetProps) {
         }
     }
 
-    const footerLinkLabel = footerLink ? resolveLabelText(footerLink.label) : '';
+    const footerLinkLabel = footerLink?.label ? resolveLabel({ label: footerLink.label }) : '';
 
     return (
         <WidgetCard

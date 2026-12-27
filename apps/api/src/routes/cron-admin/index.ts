@@ -3,7 +3,8 @@
  *
  * Provides admin-authenticated endpoints for viewing and manually triggering
  * registered cron jobs. These routes require admin-level access and use the
- * SYSTEM_MAINTENANCE_MODE permission.
+ * SYSTEM_MAINTENANCE_MODE permission. They also accept the ops service token
+ * (HOS-4504), which no other route does.
  *
  * Routes:
  * - GET  /api/v1/admin/cron           - List all registered cron jobs
@@ -28,6 +29,7 @@ import { z } from 'zod';
 import { cronJobs, getCronJob } from '../../cron/registry';
 import { runCronJob } from '../../cron/run-cron-job';
 import { CRON_SCHEDULES } from '../../cron/schedules.manifest';
+import { OPS_TOKEN_TRIGGER, opsTokenAuth } from '../../middlewares/ops-token-auth';
 import type { AppBindings } from '../../types';
 import { getActorFromContext } from '../../utils/actor';
 import { createRouter } from '../../utils/create-app';
@@ -160,14 +162,14 @@ export const listCronJobsHandler = async (
  * Handler for triggering a cron job by name.
  * Extracted for testing purposes.
  *
- * @param _c - Hono context
+ * @param c - Hono context, read to tell an ops-token run from an admin's
  * @param params - Route params containing jobName
  * @param _body - Request body (unused)
  * @param query - Query params containing optional dryRun flag
  * @returns Execution result with timing and outcome details
  */
 export const triggerCronJobHandler = async (
-    _c: Context<AppBindings>,
+    c: Context<AppBindings>,
     params: Record<string, unknown>,
     _body: Record<string, unknown>,
     query?: Record<string, unknown>
@@ -197,7 +199,13 @@ export const triggerCronJobHandler = async (
         });
     }
 
-    const decision = await runCronJob({ job, executionMode: 'manual', dryRun, newCycle });
+    const decision = await runCronJob({
+        job,
+        executionMode: 'manual',
+        dryRun,
+        newCycle,
+        ...(c.get('opsToken') === true ? { triggeredBy: OPS_TOKEN_TRIGGER } : {})
+    });
     if (!decision.started) {
         throw Object.assign(new Error(`Cron job is already running: ${jobName}`), {
             statusCode: 409,
@@ -287,6 +295,9 @@ const triggerCronJobRoute = createAdminRoute({
 // ─── Router Assembly ─────────────────────────────────────────────────────────
 
 const app = createRouter();
+
+// Before the routes, whose admin gate reads the actor this may set.
+app.use('*', opsTokenAuth());
 
 app.route('/', listCronJobsRoute);
 // Run-history reads (SPEC-161). `/runs/summary` is registered before `/runs/{id}`

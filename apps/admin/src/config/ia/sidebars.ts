@@ -13,11 +13,6 @@
  * IMPORTANT: All `link.route` values point to existing router files under
  * `apps/admin/src/routes/_authed/`. No new routes are created (SPEC-154 §11.2).
  *
- * HOST sidebars (T-039):
- *   - `miCuentaSidebar`        — /me/* personal account pages
- *   - `misAlojamientosSidebar` — HOST's accommodation portfolio + create
- *   - `consultasSidebar`       — HOST's conversation inbox
- *
  * @see apps/admin/src/config/ia/schema.ts  — Sidebar / SidebarItem type contracts
  */
 
@@ -49,7 +44,7 @@ const inicioSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'dashboard',
-            label: { es: 'Dashboard', en: 'Dashboard', pt: 'Dashboard' },
+            label: 'Dashboard',
             icon: 'DashboardIcon',
             route: '/dashboard',
             exact: true,
@@ -58,7 +53,7 @@ const inicioSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'inbox',
-            label: { es: 'Mi inbox (beta)', en: 'My inbox (beta)', pt: 'Minha caixa (beta)' },
+            label: 'Mi inbox (beta)',
             icon: 'NotificationIcon',
             route: '/notifications',
             exact: true,
@@ -90,7 +85,7 @@ const catalogoSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'alojamientos',
-            label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' },
+            label: 'Alojamientos',
             icon: 'AccommodationIcon',
             defaultOpen: true,
             permissions: ['ACCOMMODATION_VIEW_ALL', 'ACCOMMODATION_CREATE'],
@@ -98,7 +93,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'aloj-list',
-                    label: { es: 'Listado', en: 'List', pt: 'Lista' },
+                    label: 'Listado',
                     icon: 'ListIcon',
                     route: '/accommodations',
                     permissions: ['ACCOMMODATION_VIEW_ALL']
@@ -106,11 +101,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'aloj-new',
-                    label: {
-                        es: 'Crear alojamiento',
-                        en: 'Create accommodation',
-                        pt: 'Criar hospedagem'
-                    },
+                    label: 'Crear alojamiento',
                     icon: 'AddIcon',
                     route: '/accommodations/new',
                     permissions: ['ACCOMMODATION_CREATE']
@@ -119,14 +110,14 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'amenidades',
-                    label: { es: 'Amenidades', en: 'Amenities', pt: 'Amenidades' },
+                    label: 'Amenidades',
                     route: '/content/accommodation-amenities',
                     permissions: ['AMENITY_VIEW']
                 },
                 {
                     type: 'link',
                     id: 'caracteristicas',
-                    label: { es: 'Características', en: 'Features', pt: 'Características' },
+                    label: 'Características',
                     route: '/content/accommodation-features',
                     permissions: ['FEATURE_VIEW']
                 }
@@ -137,7 +128,7 @@ const catalogoSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'destinos',
-            label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' },
+            label: 'Destinos',
             icon: 'DestinationIcon',
             defaultOpen: false,
             permissions: ['DESTINATION_VIEW_ALL', 'DESTINATION_CREATE'],
@@ -145,7 +136,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'destinos-list',
-                    label: { es: 'Listado', en: 'List', pt: 'Lista' },
+                    label: 'Listado',
                     icon: 'ListIcon',
                     route: '/destinations',
                     permissions: ['DESTINATION_VIEW_ALL']
@@ -153,7 +144,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'destinos-new',
-                    label: { es: 'Crear destino', en: 'Create destination', pt: 'Criar destino' },
+                    label: 'Crear destino',
                     icon: 'AddIcon',
                     route: '/destinations/new',
                     permissions: ['DESTINATION_CREATE']
@@ -161,7 +152,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'atracciones',
-                    label: { es: 'Atracciones', en: 'Attractions', pt: 'Atrações' },
+                    label: 'Atracciones',
                     icon: 'MapIcon',
                     route: '/content/destination-attractions',
                     permissions: ['ATTRACTION_VIEW']
@@ -169,11 +160,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'puntos-de-interes',
-                    label: {
-                        es: 'Puntos de interés',
-                        en: 'Points of interest',
-                        pt: 'Pontos de interesse'
-                    },
+                    label: 'Puntos de interés',
                     icon: 'LocationIcon',
                     route: '/content/points-of-interest',
                     permissions: ['POINT_OF_INTEREST_VIEW']
@@ -185,7 +172,7 @@ const catalogoSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'gastronomia',
-            label: { es: 'Comer y salir', en: 'Food & nightlife', pt: 'Comer e sair' },
+            label: 'Comer y salir',
             icon: 'OffersIcon',
             defaultOpen: false,
             permissions: ['VENUE_VIEW_ALL', 'VENUE_CREATE'],
@@ -193,7 +180,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'venue-list',
-                    label: { es: 'Listado', en: 'List', pt: 'Lista' },
+                    label: 'Listado',
                     icon: 'ListIcon',
                     route: '/venues',
                     permissions: ['VENUE_VIEW_ALL']
@@ -201,11 +188,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'venue-new',
-                    label: {
-                        es: 'Nueva ficha de Comer y salir',
-                        en: 'New Food & nightlife listing',
-                        pt: 'Nova ficha de Comer e sair'
-                    },
+                    label: 'Nueva ficha de Comer y salir',
                     icon: 'AddIcon',
                     route: '/venues/new',
                     permissions: ['VENUE_CREATE']
@@ -217,7 +200,7 @@ const catalogoSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'experiencias',
-            label: { es: 'Experiencias', en: 'Experiences', pt: 'Experiências' },
+            label: 'Experiencias',
             icon: 'OffersIcon',
             defaultOpen: false,
             permissions: ['EXPERIENCE_VIEW_ALL', 'EXPERIENCE_CREATE'],
@@ -225,7 +208,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'experience-list',
-                    label: { es: 'Listado', en: 'List', pt: 'Lista' },
+                    label: 'Listado',
                     icon: 'ListIcon',
                     route: '/experiences',
                     permissions: ['EXPERIENCE_VIEW_ALL']
@@ -233,11 +216,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'experience-new',
-                    label: {
-                        es: 'Nueva experiencia',
-                        en: 'New experience',
-                        pt: 'Nova experiência'
-                    },
+                    label: 'Nueva experiencia',
                     icon: 'AddIcon',
                     route: '/experiences/new',
                     permissions: ['EXPERIENCE_CREATE']
@@ -249,11 +228,7 @@ const catalogoSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'alliance-leads',
-            label: {
-                es: 'Leads de aliados',
-                en: 'Alliance leads',
-                pt: 'Leads de aliados'
-            },
+            label: 'Leads de aliados',
             icon: 'MailIcon',
             route: '/platform/alliance-leads',
             permissions: ['ALLIANCE_LEAD_VIEW_ALL']
@@ -261,11 +236,7 @@ const catalogoSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'partner-applications',
-            label: {
-                es: 'Postulaciones de aliados',
-                en: 'Partner applications',
-                pt: 'Candidaturas de parceiros'
-            },
+            label: 'Postulaciones de aliados',
             icon: 'MailIcon',
             route: '/platform/partner-applications',
             permissions: ['PARTNER_RESOLVE_APPLICATION'],
@@ -276,11 +247,7 @@ const catalogoSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'content-moderation',
-            label: {
-                es: 'Moderación de Contenido',
-                en: 'Content Moderation',
-                pt: 'Moderação de Conteúdo'
-            },
+            label: 'Moderación de Contenido',
             icon: 'ShieldIcon',
             defaultOpen: false,
             // OR-gate: user needs at least one of these to see the group
@@ -294,7 +261,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'comments',
-                    label: { es: 'Comentarios', en: 'Comments', pt: 'Comentários' },
+                    label: 'Comentarios',
                     icon: 'ChatIcon',
                     route: '/comments',
                     // Same OR-gate as the route's RoutePermissionGuard.
@@ -304,7 +271,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'mod-terms',
-                    label: { es: 'Términos', en: 'Terms', pt: 'Termos' },
+                    label: 'Términos',
                     icon: 'ListIcon',
                     route: '/content/moderation-terms',
                     permissions: ['MODERATION_TERM_VIEW']
@@ -312,7 +279,7 @@ const catalogoSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'mod-thresholds',
-                    label: { es: 'Umbrales', en: 'Thresholds', pt: 'Limites' },
+                    label: 'Umbrales',
                     icon: 'SettingsIcon',
                     route: '/content/moderation-thresholds',
                     permissions: ['MODERATION_THRESHOLD_VIEW']
@@ -322,7 +289,7 @@ const catalogoSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'fix-requests',
-            label: { es: 'Arreglos pendientes', en: 'Pending fixes', pt: 'Correções pendentes' },
+            label: 'Arreglos pendientes',
             icon: 'ListIcon',
             route: '/content/fix-requests',
             permissions: ['LISTING_MODERATE'],
@@ -353,7 +320,7 @@ const editorialSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'blog',
-            label: { es: 'Blog', en: 'Blog', pt: 'Blog' },
+            label: 'Blog',
             icon: 'PostIcon',
             defaultOpen: true,
             permissions: ['POST_VIEW_ALL', 'POST_CREATE'],
@@ -361,7 +328,7 @@ const editorialSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'posts-list',
-                    label: { es: 'Posts (todos)', en: 'All posts', pt: 'Posts (todos)' },
+                    label: 'Posts (todos)',
                     icon: 'ListIcon',
                     route: '/posts',
                     permissions: ['POST_VIEW_ALL']
@@ -369,7 +336,7 @@ const editorialSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'post-new',
-                    label: { es: 'Crear post', en: 'Create post', pt: 'Criar post' },
+                    label: 'Crear post',
                     icon: 'AddIcon',
                     route: '/posts/new',
                     permissions: ['POST_CREATE']
@@ -377,7 +344,7 @@ const editorialSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'post-tags',
-                    label: { es: 'Tags de blog', en: 'Blog tags', pt: 'Tags do blog' },
+                    label: 'Tags de blog',
                     icon: 'TagsIcon',
                     route: '/tags/post-tags',
                     permissions: ['POST_TAG_VIEW', 'POST_TAG_CREATE']
@@ -389,7 +356,7 @@ const editorialSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'eventos',
-            label: { es: 'Eventos', en: 'Events', pt: 'Eventos' },
+            label: 'Eventos',
             icon: 'EventIcon',
             defaultOpen: false,
             permissions: ['EVENT_VIEW_ALL', 'EVENT_CREATE'],
@@ -397,7 +364,7 @@ const editorialSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'eventos-list',
-                    label: { es: 'Listado', en: 'List', pt: 'Lista' },
+                    label: 'Listado',
                     icon: 'ListIcon',
                     route: '/events',
                     permissions: ['EVENT_VIEW_ALL']
@@ -405,7 +372,7 @@ const editorialSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'evento-new',
-                    label: { es: 'Crear evento', en: 'Create event', pt: 'Criar evento' },
+                    label: 'Crear evento',
                     icon: 'AddIcon',
                     route: '/events/new',
                     permissions: ['EVENT_CREATE']
@@ -413,7 +380,7 @@ const editorialSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'locaciones',
-                    label: { es: 'Locaciones', en: 'Locations', pt: 'Locais' },
+                    label: 'Locaciones',
                     icon: 'EventLocationIcon',
                     route: '/events/locations',
                     permissions: ['EVENT_LOCATION_VIEW', 'EVENT_LOCATION_CREATE']
@@ -421,7 +388,7 @@ const editorialSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'organizadores',
-                    label: { es: 'Organizadores', en: 'Organizers', pt: 'Organizadores' },
+                    label: 'Organizadores',
                     icon: 'EventOrganizerIcon',
                     route: '/events/organizers',
                     permissions: ['EVENT_ORGANIZER_VIEW', 'EVENT_ORGANIZER_CREATE']
@@ -453,7 +420,7 @@ const comunidadSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'usuarios',
-            label: { es: 'Usuarios', en: 'Users', pt: 'Usuários' },
+            label: 'Usuarios',
             icon: 'UsersManagementIcon',
             defaultOpen: true,
             permissions: ['USER_READ_ALL', 'USER_CREATE'],
@@ -461,7 +428,7 @@ const comunidadSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'todos-usuarios',
-                    label: { es: 'Todos los usuarios', en: 'All users', pt: 'Todos os usuários' },
+                    label: 'Todos los usuarios',
                     icon: 'ListIcon',
                     route: '/access/users',
                     permissions: ['USER_READ_ALL']
@@ -469,7 +436,7 @@ const comunidadSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'usuario-new',
-                    label: { es: 'Invitar usuario', en: 'Invite user', pt: 'Convidar usuário' },
+                    label: 'Invitar usuario',
                     icon: 'AddIcon',
                     route: '/access/users/new',
                     permissions: ['USER_CREATE']
@@ -481,7 +448,7 @@ const comunidadSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'conversaciones',
-            label: { es: 'Conversaciones', en: 'Conversations', pt: 'Conversações' },
+            label: 'Conversaciones',
             icon: 'ChatIcon',
             defaultOpen: false,
             permissions: ['CONVERSATION_VIEW_OWN', 'CONVERSATION_VIEW_ALL'],
@@ -489,7 +456,7 @@ const comunidadSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'conversations-inbox',
-                    label: { es: 'Inbox', en: 'Inbox', pt: 'Inbox' },
+                    label: 'Inbox',
                     icon: 'MailIcon',
                     route: '/conversations',
                     permissions: ['CONVERSATION_VIEW_OWN', 'CONVERSATION_VIEW_ALL']
@@ -501,7 +468,7 @@ const comunidadSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'roles-permisos',
-            label: { es: 'Roles y permisos', en: 'Roles & permissions', pt: 'Papéis e permissões' },
+            label: 'Roles y permisos',
             icon: 'RolesIcon',
             defaultOpen: false,
             permissions: ['ACCESS_PERMISSIONS_MANAGE', 'PERMISSION_VIEW'],
@@ -509,7 +476,7 @@ const comunidadSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'roles',
-                    label: { es: 'Roles', en: 'Roles', pt: 'Papéis' },
+                    label: 'Roles',
                     icon: 'RolesIcon',
                     route: '/access/roles',
                     permissions: ['ACCESS_PERMISSIONS_MANAGE']
@@ -517,11 +484,7 @@ const comunidadSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'permisos',
-                    label: {
-                        es: 'Permisos (catálogo)',
-                        en: 'Permissions (catalog)',
-                        pt: 'Permissões (catálogo)'
-                    },
+                    label: 'Permisos (catálogo)',
                     icon: 'PermissionsIcon',
                     route: '/access/permissions',
                     permissions: ['ACCESS_PERMISSIONS_MANAGE', 'PERMISSION_VIEW']
@@ -556,11 +519,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'owner-promotions',
-            label: {
-                es: 'Promos para hosts',
-                en: 'Host promotions',
-                pt: 'Promoções para hosts'
-            },
+            label: 'Promos para hosts',
             icon: 'OffersIcon',
             route: '/billing/owner-promotions',
             permissions: ['OWNER_PROMOTION_VIEW'],
@@ -571,7 +530,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'sponsorships',
-            label: { es: 'Patrocinios', en: 'Sponsorships', pt: 'Patrocínios' },
+            label: 'Patrocinios',
             icon: 'PostSponsorshipIcon',
             defaultOpen: false,
             permissions: ['SPONSORSHIP_VIEW', 'POST_SPONSOR_VIEW'],
@@ -580,11 +539,7 @@ const comercialSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'sponsorships-list',
-                    label: {
-                        es: 'Patrocinios activos',
-                        en: 'Active sponsorships',
-                        pt: 'Patrocínios ativos'
-                    },
+                    label: 'Patrocinios activos',
                     icon: 'ListIcon',
                     route: '/billing/sponsorships',
                     permissions: ['SPONSORSHIP_VIEW'],
@@ -593,11 +548,7 @@ const comercialSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'sponsors',
-                    label: {
-                        es: 'Patrocinadores (entidad)',
-                        en: 'Sponsors (entity)',
-                        pt: 'Patrocinadores (entidade)'
-                    },
+                    label: 'Patrocinadores (entidad)',
                     icon: 'PostSponsorIcon',
                     route: '/sponsors',
                     permissions: ['POST_SPONSOR_VIEW'],
@@ -606,11 +557,7 @@ const comercialSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'partners',
-                    label: {
-                        es: 'Partners',
-                        en: 'Partners',
-                        pt: 'Partners'
-                    },
+                    label: 'Partners',
                     icon: 'UsersManagementIcon',
                     route: '/partners',
                     permissions: ['PARTNER_MANAGE'],
@@ -625,7 +572,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'exchange-rates',
-            label: { es: 'Tipos de cambio', en: 'Exchange rates', pt: 'Taxas de câmbio' },
+            label: 'Tipos de cambio',
             icon: 'DollarSignIcon',
             route: '/billing/exchange-rates',
             permissions: ['EXCHANGE_RATE_VIEW'],
@@ -634,7 +581,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'subscriptions',
-            label: { es: 'Suscripciones', en: 'Subscriptions', pt: 'Assinaturas' },
+            label: 'Suscripciones',
             icon: 'ListIcon',
             route: '/billing/subscriptions',
             permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
@@ -643,7 +590,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'reconciliation-marks',
-            label: { es: 'Conciliación', en: 'Reconciliation', pt: 'Conciliação' },
+            label: 'Conciliación',
             icon: 'DollarSignIcon',
             route: '/billing/reconciliation',
             permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
@@ -652,11 +599,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'proposed-refunds',
-            label: {
-                es: 'Devoluciones propuestas',
-                en: 'Proposed refunds',
-                pt: 'Reembolsos propostos'
-            },
+            label: 'Devoluciones propuestas',
             icon: 'DollarSignIcon',
             route: '/billing/reconciliation/refunds',
             permissions: ['BILLING_REFUND'],
@@ -665,7 +608,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'promo-codes',
-            label: { es: 'Códigos promocionales', en: 'Promo codes', pt: 'Códigos promocionais' },
+            label: 'Códigos promocionales',
             icon: 'CouponsIcon',
             route: '/billing/promo-codes',
             permissions: ['BILLING_MANAGE_PROMO_CODES'],
@@ -674,7 +617,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'referrals',
-            label: { es: 'Referidos', en: 'Referrals', pt: 'Indicações' },
+            label: 'Referidos',
             icon: 'UsersIcon',
             route: '/billing/referrals',
             permissions: ['BILLING_MANAGE_REFERRALS'],
@@ -683,7 +626,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'deadlines',
-            label: { es: 'Plazos', en: 'Deadlines', pt: 'Prazos' },
+            label: 'Plazos',
             icon: 'ClockIcon',
             route: '/billing/deadlines',
             permissions: ['MAINTENANCE_MODE_WRITE'],
@@ -692,7 +635,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'billing-settings',
-            label: { es: 'Configuración', en: 'Settings', pt: 'Configuração' },
+            label: 'Configuración',
             icon: 'SettingsIcon',
             route: '/billing/settings',
             permissions: ['BILLING_SETTINGS_VIEW'],
@@ -701,7 +644,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'plan-catalog',
-            label: { es: 'Planes y claves', en: 'Plans and keys', pt: 'Planos e chaves' },
+            label: 'Planes y claves',
             icon: 'SettingsIcon',
             route: '/billing/plan-catalog',
             permissions: ['MAINTENANCE_MODE_WRITE'],
@@ -710,11 +653,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'plan-migration',
-            label: {
-                es: 'Migrar plan retirado',
-                en: 'Migrate retired plan',
-                pt: 'Migrar plano retirado'
-            },
+            label: 'Migrar plan retirado',
             icon: 'SettingsIcon',
             route: '/billing/plan-migration',
             permissions: ['BILLING_MIGRATE_PLAN'],
@@ -723,7 +662,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'addon-catalog',
-            label: { es: 'Complementos', en: 'Add-ons', pt: 'Complementos' },
+            label: 'Complementos',
             icon: 'SettingsIcon',
             route: '/billing/addon-catalog',
             permissions: ['BILLING_PUBLISH_ADDON_VERSION'],
@@ -732,7 +671,7 @@ const comercialSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'permanent-grants',
-            label: { es: 'Grants permanentes', en: 'Permanent grants', pt: 'Grants permanentes' },
+            label: 'Grants permanentes',
             icon: 'DollarSignIcon',
             route: '/billing/permanent-grants',
             permissions: ['BILLING_GRANT_COMPLIMENTARY'],
@@ -763,11 +702,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'config-general',
-            label: {
-                es: 'Configuración general',
-                en: 'General settings',
-                pt: 'Configuração geral'
-            },
+            label: 'Configuración general',
             icon: 'SettingsIcon',
             defaultOpen: true,
             permissions: [
@@ -781,7 +716,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'seo',
-                    label: { es: 'SEO defaults', en: 'SEO defaults', pt: 'SEO padrão' },
+                    label: 'SEO defaults',
                     icon: 'SearchIcon',
                     route: '/platform/configuration/seo',
                     permissions: ['SEO_MANAGE']
@@ -789,7 +724,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'qr-codes',
-                    label: { es: 'Códigos QR', en: 'QR codes', pt: 'Códigos QR' },
+                    label: 'Códigos QR',
                     icon: 'QrCodeIcon',
                     route: '/platform/qr-codes',
                     // The gate the LIST route demands, not a broader one
@@ -801,11 +736,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'public-stats',
-                    label: {
-                        es: 'Estadísticas públicas',
-                        en: 'Public stats',
-                        pt: 'Estatísticas públicas'
-                    },
+                    label: 'Estadísticas públicas',
                     icon: 'AnalyticsIcon',
                     route: '/platform/public-stats',
                     // Same gate as the route's beforeLoad (the HOS-981 rule).
@@ -815,11 +746,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'public-stats-links',
-                    label: {
-                        es: 'Enlaces de estadísticas',
-                        en: 'Stats links',
-                        pt: 'Links de estatísticas'
-                    },
+                    label: 'Enlaces de estadísticas',
                     icon: 'AnalyticsIcon',
                     route: '/platform/public-stats/links',
                     // Same gate as the route's beforeLoad (the HOS-981 rule).
@@ -829,7 +756,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'email-previews',
-                    label: { es: 'Emails', en: 'Emails', pt: 'E-mails' },
+                    label: 'Emails',
                     icon: 'MailIcon',
                     route: '/platform/emails',
                     // Same gate as the route's RoutePermissionGuard (HOS-2519,
@@ -841,11 +768,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'critical-settings',
-                    label: {
-                        es: 'Configuración crítica',
-                        en: 'Critical settings',
-                        pt: 'Configuração crítica'
-                    },
+                    label: 'Configuración crítica',
                     icon: 'ShieldAlertIcon',
                     route: '/platform/critical',
                     // SUPER_ADMIN-only: gate on a permission ADMIN does NOT hold
@@ -857,11 +780,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'announcements',
-                    label: {
-                        es: 'Anuncios globales',
-                        en: 'Global announcements',
-                        pt: 'Anúncios globais'
-                    },
+                    label: 'Anuncios globales',
                     icon: 'NotificationIcon',
                     route: '/platform/critical/announcements',
                     // Same gate as the route's beforeLoad.
@@ -875,7 +794,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'cache-deploy',
-            label: { es: 'Cache y deploy', en: 'Cache & deploy', pt: 'Cache e deploy' },
+            label: 'Cache y deploy',
             icon: 'RefreshIcon',
             defaultOpen: false,
             permissions: ['REVALIDATION_TRIGGER', 'REVALIDATION_CONFIG_VIEW'],
@@ -883,11 +802,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'revalidation',
-                    label: {
-                        es: 'Revalidación ISR',
-                        en: 'ISR revalidation',
-                        pt: 'Revalidação ISR'
-                    },
+                    label: 'Revalidación ISR',
                     icon: 'RefreshIcon',
                     route: '/platform/cache/revalidation',
                     permissions: [
@@ -904,11 +819,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'location-duplicates',
-            label: {
-                es: 'Direcciones repetidas',
-                en: 'Repeated addresses',
-                pt: 'Endereços repetidos'
-            },
+            label: 'Direcciones repetidas',
             icon: 'ShieldAlertIcon',
             route: '/platform/location-duplicates',
             permissions: ['LISTING_LOCATION_EXCEPTION_MANAGE'],
@@ -918,11 +829,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'location-exception-requests',
-            label: {
-                es: 'Pedidos de excepción',
-                en: 'Exception requests',
-                pt: 'Pedidos de exceção'
-            },
+            label: 'Pedidos de excepción',
             icon: 'ShieldAlertIcon',
             route: '/platform/location-exception-requests',
             permissions: ['LISTING_LOCATION_EXCEPTION_MANAGE'],
@@ -933,7 +840,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'tags-sistema',
-            label: { es: 'Tags del sistema', en: 'System tags', pt: 'Tags do sistema' },
+            label: 'Tags del sistema',
             icon: 'TagsIcon',
             defaultOpen: false,
             permissions: ['TAG_SYSTEM_VIEW', 'TAG_INTERNAL_VIEW'],
@@ -941,7 +848,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'system-tags',
-                    label: { es: 'Tags de sistema', en: 'System tags', pt: 'Tags do sistema' },
+                    label: 'Tags de sistema',
                     icon: 'TagIcon',
                     route: '/platform/tags/system',
                     permissions: ['TAG_SYSTEM_VIEW']
@@ -949,11 +856,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'internal-tags',
-                    label: {
-                        es: 'Etiquetas internas',
-                        en: 'Internal tags',
-                        pt: 'Etiquetas internas'
-                    },
+                    label: 'Etiquetas internas',
                     icon: 'TagIcon',
                     route: '/platform/tags/internal',
                     permissions: ['TAG_INTERNAL_VIEW']
@@ -961,11 +864,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'user-tag-moderation',
-                    label: {
-                        es: 'Moderación de tags',
-                        en: 'Tag moderation',
-                        pt: 'Moderação de tags'
-                    },
+                    label: 'Moderación de tags',
                     icon: 'TagsIcon',
                     route: '/tags/user-moderation',
                     permissions: ['TAG_VIEW_ALL_USER_TAGS']
@@ -977,11 +876,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'system-ops',
-            label: {
-                es: 'Operaciones del sistema',
-                en: 'System operations',
-                pt: 'Operações do sistema'
-            },
+            label: 'Operaciones del sistema',
             icon: 'ClockIcon',
             defaultOpen: false,
             permissions: ['SYSTEM_MAINTENANCE_MODE'],
@@ -990,11 +885,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'platform-cron',
-                    label: {
-                        es: 'Tareas programadas',
-                        en: 'Scheduled tasks',
-                        pt: 'Tarefas agendadas'
-                    },
+                    label: 'Tareas programadas',
                     icon: 'ClockIcon',
                     route: '/platform/ops/cron',
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
@@ -1003,11 +894,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'platform-app-logs',
-                    label: {
-                        es: 'Logs de aplicación',
-                        en: 'Application logs',
-                        pt: 'Logs de aplicação'
-                    },
+                    label: 'Logs de aplicación',
                     icon: 'LogsIcon',
                     route: '/platform/ops/logs',
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
@@ -1016,11 +903,7 @@ const plataformaSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'platform-cloudinary-usage',
-                    label: {
-                        es: 'Uso de Cloudinary',
-                        en: 'Cloudinary usage',
-                        pt: 'Uso do Cloudinary'
-                    },
+                    label: 'Uso de Cloudinary',
                     icon: 'MetricsIcon',
                     route: '/platform/ops/cloudinary',
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
@@ -1033,7 +916,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'integrations',
-            label: { es: 'Integraciones', en: 'Integrations', pt: 'Integrações' },
+            label: 'Integraciones',
             icon: 'WebhookIcon',
             route: '/platform/integrations',
             permissions: ['INTEGRATION_CLIENT_VIEW'],
@@ -1043,7 +926,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'host-trades',
-            label: { es: 'Oficios / Proveedores', en: 'Host Trades', pt: 'Ofícios / Fornecedores' },
+            label: 'Oficios / Proveedores',
             icon: 'OffersIcon',
             route: '/platform/host-trades',
             permissions: ['HOST_TRADE_VIEW_ALL']
@@ -1051,11 +934,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'host-trade-moderation',
-            label: {
-                es: 'Moderación de proveedores',
-                en: 'Provider moderation',
-                pt: 'Moderação de fornecedores'
-            },
+            label: 'Moderación de proveedores',
             icon: 'ShieldIcon',
             route: '/platform/host-trades/moderation',
             // Same gate as the route's RoutePermissionGuard.
@@ -1065,11 +944,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'host-trade-usages',
-            label: {
-                es: 'Usos del beneficio',
-                en: 'Benefit usages',
-                pt: 'Usos do benefício'
-            },
+            label: 'Usos del beneficio',
             icon: 'OffersIcon',
             route: '/platform/host-trades/usages',
             permissions: ['HOST_TRADE_USAGE_VIEW_ALL']
@@ -1077,11 +952,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'host-trade-categories',
-            label: {
-                es: 'Categorías de proveedores',
-                en: 'Provider categories',
-                pt: 'Categorias de fornecedores'
-            },
+            label: 'Categorías de proveedores',
             icon: 'OffersIcon',
             route: '/content/host-trade-categories',
             permissions: ['HOST_TRADE_CATEGORY_VIEW']
@@ -1089,11 +960,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'partner-types',
-            label: {
-                es: 'Tipos de partner',
-                en: 'Partner types',
-                pt: 'Tipos de parceiro'
-            },
+            label: 'Tipos de partner',
             icon: 'OffersIcon',
             route: '/content/partner-types',
             permissions: ['PARTNER_TYPE_VIEW']
@@ -1103,11 +970,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'ai-settings',
-            label: {
-                es: 'Configuración IA',
-                en: 'AI Settings',
-                pt: 'Configuração IA'
-            },
+            label: 'Configuración IA',
             icon: 'MetricsIcon',
             route: '/ai/settings',
             permissions: ['AI_SETTINGS_MANAGE'],
@@ -1116,7 +979,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'ai-usage',
-            label: { es: 'Consumo de IA', en: 'AI Usage', pt: 'Consumo de IA' },
+            label: 'Consumo de IA',
             icon: 'MetricsIcon',
             route: '/ai/usage',
             permissions: ['AI_SETTINGS_MANAGE'],
@@ -1125,11 +988,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'ai-credentials',
-            label: {
-                es: 'Credenciales IA',
-                en: 'AI Credentials',
-                pt: 'Credenciais IA'
-            },
+            label: 'Credenciales IA',
             icon: 'ShieldIcon',
             route: '/ai/credentials',
             permissions: ['AI_SETTINGS_MANAGE'],
@@ -1138,11 +997,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'ai-prompts',
-            label: {
-                es: 'Prompts IA',
-                en: 'AI Prompts',
-                pt: 'Prompts IA'
-            },
+            label: 'Prompts IA',
             icon: 'FileTextIcon',
             route: '/ai/prompts',
             permissions: ['AI_SETTINGS_MANAGE'],
@@ -1151,11 +1006,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'ai-playground',
-            label: {
-                es: 'Playground IA',
-                en: 'AI Playground',
-                pt: 'Playground IA'
-            },
+            label: 'Playground IA',
             icon: 'SparkleIcon',
             route: '/ai/playground',
             permissions: ['AI_SETTINGS_MANAGE'],
@@ -1164,11 +1015,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'ai-conversations',
-            label: {
-                es: 'Conversaciones IA',
-                en: 'AI Conversations',
-                pt: 'Conversas IA'
-            },
+            label: 'Conversaciones IA',
             icon: 'ChatIcon',
             route: '/ai/conversations',
             permissions: ['AI_CONVERSATION_VIEW_ANY'],
@@ -1178,11 +1025,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'ai-whatsapp-spend',
-            label: {
-                es: 'Gasto de WhatsApp',
-                en: 'WhatsApp spend',
-                pt: 'Gasto do WhatsApp'
-            },
+            label: 'Gasto de WhatsApp',
             icon: 'MetricsIcon',
             route: '/ai/whatsapp-spend',
             permissions: ['AI_SETTINGS_MANAGE'],
@@ -1192,11 +1035,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'ai-whatsapp-link-reviews',
-            label: {
-                es: 'Vínculos de WhatsApp',
-                en: 'WhatsApp links',
-                pt: 'Vínculos do WhatsApp'
-            },
+            label: 'Vínculos de WhatsApp',
             icon: 'ChatIcon',
             route: '/ai/whatsapp-link-reviews',
             permissions: ['WHATSAPP_LINK_REVIEW_MANAGE'],
@@ -1207,7 +1046,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'audit-log',
-            label: { es: 'Log de auditoría', en: 'Audit log', pt: 'Log de auditoria' },
+            label: 'Log de auditoría',
             icon: 'LogsIcon',
             route: '/platform/ops/audit-logs',
             permissions: ['AUDIT_LOG_VIEW'],
@@ -1216,7 +1055,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'security-log',
-            label: { es: 'Log de seguridad', en: 'Security log', pt: 'Log de segurança' },
+            label: 'Log de seguridad',
             icon: 'ShieldIcon',
             route: '/platform/ops/security-logs',
             permissions: ['SECURITY_LOG_VIEW'],
@@ -1226,11 +1065,7 @@ const plataformaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'mcp-activity',
-            label: {
-                es: 'Uso de asistentes IA',
-                en: 'AI assistant activity',
-                pt: 'Uso de assistentes IA'
-            },
+            label: 'Uso de asistentes IA',
             icon: 'LogsIcon',
             route: '/platform/ops/mcp-activity',
             permissions: ['MCP_ACTIVITY_VIEW'],
@@ -1259,7 +1094,7 @@ const analisisSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'analytics-usage',
-            label: { es: 'Uso del sistema', en: 'System usage', pt: 'Uso do sistema' },
+            label: 'Uso del sistema',
             icon: 'MetricsIcon',
             route: '/analytics/usage',
             permissions: ['ANALYTICS_VIEW']
@@ -1267,7 +1102,7 @@ const analisisSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'analytics-business',
-            label: { es: 'Negocio', en: 'Business', pt: 'Negócio' },
+            label: 'Negocio',
             icon: 'StatisticsIcon',
             route: '/analytics/business',
             permissions: ['ANALYTICS_VIEW']
@@ -1275,7 +1110,7 @@ const analisisSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'analytics-views',
-            label: { es: 'Vistas', en: 'Views', pt: 'Visualizações' },
+            label: 'Vistas',
             icon: 'EyeIcon',
             route: '/analytics/views',
             permissions: ['ANALYTICS_VIEW']
@@ -1285,7 +1120,7 @@ const analisisSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'debug',
-            label: { es: 'Debug', en: 'Debug', pt: 'Debug' },
+            label: 'Debug',
             icon: 'DebugIcon',
             route: '/analytics/debug',
             permissions: ['DEBUG_TOOLS_ACCESS'],
@@ -1295,14 +1130,13 @@ const analisisSidebar: SidebarInput = {
 };
 
 // ---------------------------------------------------------------------------
-// T-039 — HOST-role sidebars
+// T-039 — miCuentaSidebar
 // ---------------------------------------------------------------------------
 
 /**
  * Mi cuenta sidebar — Personal profile, settings, security, and own tags.
  *
- * SHARED sidebar: accessible from any role via the avatar dropdown topbar menu,
- * but only HOST puts the parent section in their `mainMenu`.
+ * Reached from the avatar dropdown in the topbar.
  *
  * Routes verified against `apps/admin/src/routes/_authed/me/`:
  *   profile.tsx, settings.tsx, change-password.tsx, tags.tsx
@@ -1318,7 +1152,7 @@ const miCuentaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'mi-perfil',
-            label: { es: 'Mi perfil', en: 'My profile', pt: 'Meu perfil' },
+            label: 'Mi perfil',
             icon: 'UserIcon',
             route: '/account/profile',
             exact: true,
@@ -1327,7 +1161,7 @@ const miCuentaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'preferencias',
-            label: { es: 'Preferencias', en: 'Preferences', pt: 'Preferências' },
+            label: 'Preferencias',
             icon: 'SettingsIcon',
             route: '/account/preferences',
             exact: true,
@@ -1336,7 +1170,7 @@ const miCuentaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'notificaciones',
-            label: { es: 'Notificaciones', en: 'Notifications', pt: 'Notificações' },
+            label: 'Notificaciones',
             icon: 'BellIcon',
             route: '/account/notifications',
             exact: true,
@@ -1345,7 +1179,7 @@ const miCuentaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'seguridad',
-            label: { es: 'Seguridad', en: 'Security', pt: 'Segurança' },
+            label: 'Seguridad',
             icon: 'ShieldIcon',
             route: '/account/security',
             permissions: ['ACCESS_PANEL_ADMIN']
@@ -1353,7 +1187,7 @@ const miCuentaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'mis-datos',
-            label: { es: 'Mis datos', en: 'My data', pt: 'Meus dados' },
+            label: 'Mis datos',
             icon: 'FileTextIcon',
             route: '/account/data',
             exact: true,
@@ -1362,75 +1196,11 @@ const miCuentaSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'mis-tags',
-            label: { es: 'Mis tags', en: 'My tags', pt: 'Minhas tags' },
+            label: 'Mis tags',
             icon: 'TagsIcon',
             route: '/account/tags',
             exact: true,
             permissions: ['TAG_USER_VIEW_OWN']
-        }
-    ]
-};
-
-/**
- * Mis alojamientos sidebar — HOST accommodation portfolio and creation.
- *
- * Routes verified against `apps/admin/src/routes/_authed/`:
- *   me/accommodations/index.tsx, accommodations/new.tsx
- *
- * @example
- * ```ts
- * import { sidebars } from '@/config/ia/sidebars';
- * const items = sidebars.misAlojamientosSidebar.items; // 2 items
- * ```
- */
-const misAlojamientosSidebar: SidebarInput = {
-    items: [
-        {
-            type: 'link',
-            id: 'mis-alojamientos-list',
-            label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Minhas hospedagens' },
-            icon: 'AccommodationIcon',
-            route: '/me/accommodations',
-            exact: true,
-            permissions: ['ACCOMMODATION_UPDATE_OWN', 'ACCOMMODATION_VIEW_ALL']
-        },
-        {
-            type: 'link',
-            id: 'nuevo-alojamiento',
-            label: {
-                es: 'Nuevo alojamiento',
-                en: 'New accommodation',
-                pt: 'Nova hospedagem'
-            },
-            icon: 'AddIcon',
-            route: '/accommodations/new',
-            exact: true,
-            permissions: ['ACCOMMODATION_CREATE']
-        }
-    ]
-};
-
-/**
- * Consultas sidebar — HOST conversation inbox.
- *
- * Routes verified against `apps/admin/src/routes/_authed/conversations/index.tsx`.
- *
- * @example
- * ```ts
- * import { sidebars } from '@/config/ia/sidebars';
- * const items = sidebars.consultasSidebar.items; // 1 item
- * ```
- */
-const consultasSidebar: SidebarInput = {
-    items: [
-        {
-            type: 'link',
-            id: 'conversaciones',
-            label: { es: 'Conversaciones', en: 'Conversations', pt: 'Conversações' },
-            icon: 'ChatIcon',
-            route: '/conversations',
-            exact: false,
-            permissions: ['CONVERSATION_VIEW_OWN']
         }
     ]
 };
@@ -1454,7 +1224,7 @@ const marketingSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'newsletter',
-            label: { es: 'Newsletter', en: 'Newsletter', pt: 'Newsletter' },
+            label: 'Newsletter',
             icon: 'NewsletterIcon',
             defaultOpen: false,
             permissions: [
@@ -1466,7 +1236,7 @@ const marketingSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'campanas',
-                    label: { es: 'Campañas', en: 'Campaigns', pt: 'Campanhas' },
+                    label: 'Campañas',
                     icon: 'ListIcon',
                     route: '/newsletter/campaigns',
                     permissions: ['NEWSLETTER_CAMPAIGN_VIEW']
@@ -1474,7 +1244,7 @@ const marketingSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'campana-new',
-                    label: { es: 'Crear campaña', en: 'Create campaign', pt: 'Criar campanha' },
+                    label: 'Crear campaña',
                     icon: 'AddIcon',
                     route: '/newsletter/campaigns/new',
                     permissions: ['NEWSLETTER_CAMPAIGN_WRITE']
@@ -1482,7 +1252,7 @@ const marketingSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'suscriptores',
-                    label: { es: 'Suscriptores', en: 'Subscribers', pt: 'Assinantes' },
+                    label: 'Suscriptores',
                     icon: 'UsersIcon',
                     route: '/newsletter/subscribers',
                     permissions: ['NEWSLETTER_SUBSCRIBER_VIEW']
@@ -1490,11 +1260,7 @@ const marketingSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'plantillas-recurrentes',
-                    label: {
-                        es: 'Plantillas recurrentes',
-                        en: 'Recurring templates',
-                        pt: 'Modelos recorrentes'
-                    },
+                    label: 'Plantillas recurrentes',
                     icon: 'NewsletterIcon',
                     route: '/newsletter/schedules',
                     permissions: ['NEWSLETTER_SCHEDULE_VIEW']
@@ -1506,7 +1272,7 @@ const marketingSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'direct-emails',
-            label: { es: 'Correos directos', en: 'Direct emails', pt: 'E-mails diretos' },
+            label: 'Correos directos',
             icon: 'MailIcon',
             defaultOpen: false,
             permissions: ['DIRECT_EMAIL_VIEW'],
@@ -1514,7 +1280,7 @@ const marketingSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'direct-emails-history',
-                    label: { es: 'Historial', en: 'History', pt: 'Histórico' },
+                    label: 'Historial',
                     icon: 'ListIcon',
                     route: '/direct-emails',
                     permissions: ['DIRECT_EMAIL_VIEW']
@@ -1522,7 +1288,7 @@ const marketingSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'direct-emails-new',
-                    label: { es: 'Nuevo correo', en: 'New email', pt: 'Novo e-mail' },
+                    label: 'Nuevo correo',
                     icon: 'AddIcon',
                     route: '/direct-emails/new',
                     permissions: ['DIRECT_EMAIL_SEND']
@@ -1530,7 +1296,7 @@ const marketingSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'direct-emails-templates',
-                    label: { es: 'Plantillas', en: 'Templates', pt: 'Modelos' },
+                    label: 'Plantillas',
                     icon: 'FileTextIcon',
                     route: '/direct-emails/templates',
                     permissions: ['DIRECT_EMAIL_VIEW']
@@ -1538,7 +1304,7 @@ const marketingSidebar: SidebarInput = {
                 {
                     type: 'link',
                     id: 'direct-emails-suppressions',
-                    label: { es: 'Bajas', en: 'Suppressions', pt: 'Descadastros' },
+                    label: 'Bajas',
                     icon: 'ShieldIcon',
                     route: '/direct-emails/suppressions',
                     permissions: ['DIRECT_EMAIL_VIEW']
@@ -1553,7 +1319,7 @@ const marketingSidebar: SidebarInput = {
 // ---------------------------------------------------------------------------
 
 /**
- * Registry of all 12 admin sidebars (7 original + 4 HOST + 1 Marketing), keyed by canonical sidebar ID.
+ * Registry of all admin sidebars, keyed by canonical sidebar ID.
  *
  * Role configs reference these IDs in their `mainMenu` section references.
  * The renderer looks up the active sidebar from this registry.
@@ -1573,7 +1339,5 @@ export const sidebars: Record<string, SidebarInput> = {
     comercialSidebar,
     plataformaSidebar,
     analisisSidebar,
-    miCuentaSidebar,
-    misAlojamientosSidebar,
-    consultasSidebar
+    miCuentaSidebar
 };
