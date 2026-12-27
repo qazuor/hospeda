@@ -50,7 +50,12 @@ export const guideService = new ExperienceGuideService(
 /** Keeps public gate error details intact when adapting service results to HTTP. */
 export function departureResult<T>(result: ServiceOutput<T>): T {
     if (result.error)
-        throw new ServiceError(result.error.code, result.error.message, result.error.details);
+        throw new ServiceError(
+            result.error.code,
+            result.error.message,
+            result.error.details,
+            result.error.reason
+        );
     return result.data;
 }
 

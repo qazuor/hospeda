@@ -378,6 +378,9 @@ export const ExperienceOwnerUpdateInputSchema = z
                 // like it carrying NO entitlement — they sit with the other
                 // operational fields rather than behind a gate.
                 durationMinutes: true,
+                // HOS-1040: yearly season, ficha data like the duration.
+                seasonStart: true,
+                seasonEnd: true,
                 whatToBring: true,
                 requirements: true,
                 // HOS-2060: structured house rules. Owner-declared, no
@@ -450,6 +453,9 @@ export type ExperienceOwnerUpdateInput = z.infer<typeof ExperienceOwnerUpdateInp
  * here; the web form and draft persistence require it. Publish-readiness is separate.
  */
 export const ExperienceOwnerCreateInputSchema = ExperienceSchema.omit({
+    // HOS-1040: the season is declared from the editor, as a pair.
+    seasonStart: true,
+    seasonEnd: true,
     id: true,
     createdAt: true,
     updatedAt: true,

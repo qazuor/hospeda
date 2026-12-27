@@ -719,6 +719,22 @@ export class ExperienceService extends BaseListingService<
             }
             const validated = parseResult.data;
 
+            // HOS-1040: the season is a pair; half of one would break the DB CHECK.
+            const { seasonStart, seasonEnd } = validated;
+            if (
+                (seasonStart !== undefined || seasonEnd !== undefined) &&
+                (seasonStart === undefined ||
+                    seasonEnd === undefined ||
+                    (seasonStart === null) !== (seasonEnd === null))
+            ) {
+                return {
+                    error: {
+                        code: ServiceErrorCode.VALIDATION_ERROR,
+                        message: 'Validation failed: seasonStart: zodError.experience.season.pair'
+                    }
+                };
+            }
+
             // 2. Load the listing.
             const entity = await this.model.findById(experienceId, ctx?.tx);
             if (!entity) {

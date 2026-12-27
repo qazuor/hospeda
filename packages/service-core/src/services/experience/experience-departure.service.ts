@@ -13,6 +13,9 @@ import {
     ExperienceDepartureParentSchema,
     type ExperienceDeparturePatch,
     ExperienceDeparturePatchSchema,
+    type ExperienceDepartureRepeat,
+    type ExperienceDepartureRepeatResult,
+    ExperienceDepartureRepeatSchema,
     type OwnerExperienceDepartures,
     PermissionEnum,
     PublicationStatusEnum,
@@ -25,6 +28,7 @@ import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
 import { remainingSeats } from './experience-departure.capacity';
+import { weeklyCopies } from './experience-departure.repeat';
 import { guideProjection } from './experience-guide.service';
 
 /** Commercial authorization adapter, composed at the API boundary. */
@@ -266,6 +270,78 @@ export class ExperienceDepartureService extends BaseCrudService<
                     );
                     if (!updated) notFound('experienceDeparture');
                     return ownerProjection(updated);
+                })
+        });
+    }
+
+    /**
+     * Copies a departure every 7 days up to `until` (Argentina calendar,
+     * inclusive, at most {@link MAX_WEEKLY_COPIES}). Creates, in date order, the
+     * copies that fit under the owner-wide allowance and reports the rest.
+     * Copies are independent rows: capacity, guide and notes travel, the FULL
+     * mark and reservations do not.
+     */
+    repeatOwn(
+        input: DepartureInput & { data: ExperienceDepartureRepeat }
+    ): Promise<ServiceOutput<ExperienceDepartureRepeatResult>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'repeatOwn',
+            input,
+            schema: ExperienceDepartureParamsSchema.extend({
+                data: ExperienceDepartureRepeatSchema
+            }),
+            execute: async ({ experienceId, departureId, data }, actor) =>
+                withTransaction(async (tx) => {
+                    await this.assertOwner({ actor, experienceId, tx });
+                    await this.model.lockOwner({ ownerId: actor.id, tx });
+                    const source = await this.model.findOne(
+                        { id: departureId, experienceId, deletedAt: null },
+                        tx
+                    );
+                    if (!source) notFound('experienceDeparture');
+                    await this.gate.enforce({ userId: actor.id });
+                    if (source.status === 'CANCELLED') {
+                        throw new ServiceError(
+                            ServiceErrorCode.VALIDATION_ERROR,
+                            'A cancelled departure cannot be repeated',
+                            undefined,
+                            'DEPARTURE_CANCELLED'
+                        );
+                    }
+                    const now = new Date();
+                    const taken = await this.model.listLiveStartTimes({ experienceId, tx });
+                    const { fresh, duplicates } = weeklyCopies({
+                        from: source.startsAt,
+                        until: data.until,
+                        now,
+                        taken
+                    });
+                    const [{ limit }, held] = await Promise.all([
+                        this.gate.allowance({ userId: actor.id }),
+                        this.model.countForOwner({ ownerId: actor.id, now, tx })
+                    ]);
+                    const room = limit === null ? fresh.length : Math.max(0, limit - held);
+                    const creating = fresh.slice(0, room);
+                    for (const startsAt of creating) {
+                        await this.model.create(
+                            {
+                                experienceId,
+                                startsAt,
+                                capacity: source.capacity,
+                                guideId: source.guideId,
+                                notes: source.notes,
+                                status: 'SCHEDULED',
+                                createdById: actor.id,
+                                updatedById: actor.id
+                            },
+                            tx
+                        );
+                    }
+                    return {
+                        created: creating.length,
+                        skippedByLimit: fresh.length - creating.length,
+                        skippedDuplicate: duplicates
+                    };
                 })
         });
     }

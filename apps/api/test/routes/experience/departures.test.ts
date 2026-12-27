@@ -7,7 +7,8 @@ import {
     protectedCreateDepartureRoute,
     protectedDeleteDepartureRoute,
     protectedListDeparturesRoute,
-    protectedPatchDepartureRoute
+    protectedPatchDepartureRoute,
+    protectedRepeatDepartureRoute
 } from '../../../src/routes/experience/protected/departures';
 import { publicListDeparturesRoute } from '../../../src/routes/experience/public/departures';
 import type { AppBindings } from '../../../src/types';
@@ -114,4 +115,29 @@ it('serves a full departure on the guest route and rejects an invalid listing UU
     expect(await response.json()).toMatchObject({
         data: { items: [{ ...publicRow, guide: null, remaining: null }] }
     });
+});
+
+it('answers 404 when repeating a departure of somebody else and purges nothing', async () => {
+    // Arrange
+    scheduleRevalidation.mockClear();
+    vi.spyOn(departureService, 'repeatOwn').mockResolvedValue({
+        error: { code: ServiceErrorCode.NOT_FOUND, message: 'Departure not found' }
+    });
+    const app = new Hono<AppBindings>();
+    app.use(async (ctx, next) => {
+        ctx.set('actor', actor);
+        await next();
+    });
+    app.route('/', protectedRepeatDepartureRoute);
+
+    // Act
+    const response = await app.request(`${base}/${departureId}/repeat`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ until: '2099-12-01' })
+    });
+
+    // Assert
+    expect(response.status).toBe(404);
+    expect(scheduleRevalidation).not.toHaveBeenCalled();
 });

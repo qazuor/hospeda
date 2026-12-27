@@ -22,7 +22,8 @@ import {
     pgTable,
     text,
     timestamp,
-    uuid
+    uuid,
+    varchar
 } from 'drizzle-orm/pg-core';
 import { destinations } from '../destination/destination.dbschema.ts';
 import { ExperiencePriceUnitPgEnum, ExperienceTypePgEnum } from '../enums.dbschema.ts';
@@ -213,6 +214,12 @@ export const experiences = pgTable(
          * NOT entitlement-gated — ficha data from the basic tier.
          */
         durationMinutes: integer('duration_minutes'),
+        /**
+         * Yearly season the experience operates in, `MM-DD` (HOS-1040). Both or
+         * neither: the CHECK lives in `extras/070`.
+         */
+        seasonStart: varchar('season_start', { length: 5 }),
+        seasonEnd: varchar('season_end', { length: 5 }),
         /**
          * What the traveller has to BRING — repellent, closed shoes, swimsuit
          * (HOS-1046). One free-text line per item.

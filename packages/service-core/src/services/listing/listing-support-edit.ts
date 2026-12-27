@@ -183,6 +183,8 @@ export const LISTING_SUPPORT_EDIT_CONTENT_FIELDS = [
     'durationMinutes', // [BLANK] experience
     'whatToBring', // [BLANK] experience
     'requirements', // [BLANK] experience
+    'seasonStart', // [BLANK] experience
+    'seasonEnd', // [BLANK] experience
     'policies' // [BLANK] all three verticals (HOS-2060)
 ] as const;
 

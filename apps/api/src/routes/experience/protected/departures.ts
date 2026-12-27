@@ -6,6 +6,9 @@ import {
     ExperienceDepartureParentSchema,
     type ExperienceDeparturePatch,
     ExperienceDeparturePatchSchema,
+    type ExperienceDepartureRepeat,
+    ExperienceDepartureRepeatResultSchema,
+    ExperienceDepartureRepeatSchema,
     ExperienceDepartureSchema,
     OwnerExperienceDeparturesSchema
 } from '@repo/schemas';
@@ -76,6 +79,31 @@ export const protectedPatchDepartureRoute = createProtectedRoute({
                 experienceId: params.experienceId as string,
                 departureId: params.departureId as string,
                 data: body as ExperienceDeparturePatch
+            })
+        })
+});
+
+/** Copies a departure weekly up to a date. */
+export const protectedRepeatDepartureRoute = createProtectedRoute({
+    method: 'post',
+    actAs: 'ALLOW',
+    path: '/{experienceId}/departures/{departureId}/repeat',
+    summary: 'Repeat an experience departure weekly',
+    description:
+        'Creates one copy every 7 days up to the given date (at most 52), under max_experience_departures, and reports how many were skipped by the limit or already existed. Requires manage_experience_departures.',
+    tags: ['Experience'],
+    requestParams: ExperienceDepartureParamsSchema.shape,
+    requestBody: ExperienceDepartureRepeatSchema,
+    responseSchema: ExperienceDepartureRepeatResultSchema,
+    successStatusCode: 200,
+    handler: async (ctx, params, body) =>
+        departureWriteResult({
+            experienceId: params.experienceId as string,
+            result: await departureService.repeatOwn({
+                actor: getActorFromContext(ctx),
+                experienceId: params.experienceId as string,
+                departureId: params.departureId as string,
+                data: body as ExperienceDepartureRepeat
             })
         })
 });

@@ -39,7 +39,8 @@ import {
     protectedCreateDepartureRoute,
     protectedDeleteDepartureRoute,
     protectedListDeparturesRoute,
-    protectedPatchDepartureRoute
+    protectedPatchDepartureRoute,
+    protectedRepeatDepartureRoute
 } from './departures';
 import { protectedExperienceEngagementStatsRoute } from './engagementStats';
 import { protectedGetExperienceByIdRoute } from './getById';
@@ -88,6 +89,7 @@ app.route('/', protectedListDeparturesRoute);
 app.route('/', protectedCreateDepartureRoute);
 app.route('/', protectedPatchDepartureRoute);
 app.route('/', protectedDeleteDepartureRoute);
+app.route('/', protectedRepeatDepartureRoute);
 
 // POST / — Owner self-service create (HOS-166 §7.2). Root path, so it cannot
 // collide with any /{id}/... route.

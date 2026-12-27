@@ -183,4 +183,48 @@ describe('Experience departure service', () => {
             languages: ['es', 'en']
         });
     });
+
+    it.each([
+        [2, 5, { created: 3, skippedByLimit: 5 }],
+        [5, 5, { created: 0, skippedByLimit: 8 }],
+        [2, UNLIMITED_LIMIT_VALUE, { created: 8, skippedByLimit: 0 }]
+    ])('repeats 8 weeks holding %i under allowance %i', async (held, cap, expected) => {
+        // Arrange
+        find.mockResolvedValue(row(future, 'FULL'));
+        count.mockResolvedValue(held);
+        gate.allowance.mockResolvedValue({
+            enabled: true,
+            limit: cap === UNLIMITED_LIMIT_VALUE ? null : cap
+        });
+        vi.spyOn(model, 'listLiveStartTimes').mockResolvedValue([new Date(future)]);
+
+        // Act
+        const result = await service.repeatOwn({
+            actor,
+            experienceId,
+            departureId,
+            data: { until: '2099-11-26' }
+        });
+
+        // Assert
+        expect(result.data).toEqual({ ...expected, skippedDuplicate: 0 });
+        expect(create).toHaveBeenCalledTimes(expected.created);
+    });
+
+    it('does not repeat the departure of a listing that is not the caller’s', async () => {
+        // Arrange
+        listing.mockResolvedValue(null);
+
+        // Act
+        const result = await service.repeatOwn({
+            actor,
+            experienceId,
+            departureId,
+            data: { until: '2099-11-26' }
+        });
+
+        // Assert
+        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+        expect(create).not.toHaveBeenCalled();
+    });
 });

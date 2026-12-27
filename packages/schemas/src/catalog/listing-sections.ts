@@ -322,7 +322,14 @@ export const LISTING_SECTIONS = {
             id: 'practicalInfo',
             vertical: 'experience',
             common: true,
-            fields: ['durationMinutes', 'whatToBring', 'requirements'],
+            fields: [
+                'durationMinutes',
+                'whatToBring',
+                'requirements',
+                // HOS-1040: the yearly season is basic ficha data.
+                'seasonStart',
+                'seasonEnd'
+            ],
             order: 3,
             group: 'property'
         },

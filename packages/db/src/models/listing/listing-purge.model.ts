@@ -152,7 +152,8 @@ const BLANK_CONTENT: Record<ListingVertical, SQL> = {
         name_i18n = NULL, summary_i18n = NULL, description_i18n = NULL, rich_description_i18n = NULL,
         translation_meta = NULL, price_from = NULL, price_unit = NULL, is_price_on_request = true,
         location = NULL, meeting_point = NULL, meeting_point_lat = NULL, meeting_point_long = NULL,
-        meeting_point_directions = '{}', duration_minutes = NULL, what_to_bring = '{}',
+        meeting_point_directions = '{}', duration_minutes = NULL, season_start = NULL,
+        season_end = NULL, what_to_bring = '{}',
         requirements = '{}', contact_info = NULL, social_networks = NULL, opening_hours = NULL, videos = NULL, seo = NULL,
         policies = NULL`
 };

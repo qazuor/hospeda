@@ -53,6 +53,17 @@ export const ExperienceDeparturePatchSchema = ExperienceDepartureFieldsSchema.pa
 export const ExperienceDepartureSchema = ExperienceDepartureFieldsSchema.required().extend({
     id: z.uuid()
 });
+/** Body of «repeat weekly until»: the last day, inclusive, on the Argentina calendar. */
+export const ExperienceDepartureRepeatSchema = z.strictObject({
+    until: z.iso.date()
+});
+/** Outcome of a weekly repetition. */
+export const ExperienceDepartureRepeatResultSchema = z.object({
+    created: z.int().nonnegative(),
+    skippedByLimit: z.int().nonnegative(),
+    skippedDuplicate: z.int().nonnegative()
+});
+
 /** Public projection; owner notes stay private. */
 export const PublicExperienceDepartureSchema = ExperienceDepartureSchema.omit({
     notes: true,
@@ -76,6 +87,10 @@ export const OwnerExperienceDeparturesSchema = z.object({
 });
 /** Acknowledgement of soft deletion. */
 export const ExperienceDepartureDeleteSchema = z.object({ deleted: z.literal(true) });
+/** Repeat request payload. */
+export type ExperienceDepartureRepeat = z.infer<typeof ExperienceDepartureRepeatSchema>;
+/** Repeat outcome payload. */
+export type ExperienceDepartureRepeatResult = z.infer<typeof ExperienceDepartureRepeatResultSchema>;
 /** Create form payload. */
 export type ExperienceDepartureCreate = z.infer<typeof ExperienceDepartureCreateSchema>;
 /** Patch form payload. */

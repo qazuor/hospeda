@@ -3583,6 +3583,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/departures/:departureId/repeat"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/experiences/:experienceId/reviews"
         },
         {

@@ -28,6 +28,7 @@ export * from './eventOrganizer/index.js';
 export * from './exchangeRate/index.js';
 export * from './experience/experience-departure.schema.js';
 export * from './experience/experience-guide.schema.js';
+export * from './experience/experience-season.schema.js';
 export * from './experience/index.js';
 export * from './feature/index.js';
 export * from './feature-flag/index.js';

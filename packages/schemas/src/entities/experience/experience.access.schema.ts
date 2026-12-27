@@ -165,6 +165,8 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
     // never shown, and nothing anywhere reports an error. A field added to the
     // editor and forgotten here would repeat that bug exactly.
     durationMinutes: true,
+    seasonStart: true,
+    seasonEnd: true,
     whatToBring: true,
     requirements: true,
     // HOS-2060: structured house rules, public like the ficha fields above.
@@ -401,6 +403,8 @@ export const ExperienceProtectedSchema = ExperienceSchema.pick({
     // does — a field the form cannot read back re-opens blank and the next save
     // clears it silently.
     durationMinutes: true,
+    seasonStart: true,
+    seasonEnd: true,
     whatToBring: true,
     requirements: true,
     // HOS-2060: structured house rules, round-tripped to the owner editor.
