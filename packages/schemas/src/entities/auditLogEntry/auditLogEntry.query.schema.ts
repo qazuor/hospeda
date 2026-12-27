@@ -28,7 +28,8 @@ export type AuditLogEntrySortInput = z.infer<typeof AuditLogEntrySortInputSchema
  * AuditLogEntryFilterSchema
  *
  * Query filter schema for listing audit/security log entries in the admin
- * viewers. All filter fields are optional — omitted fields are not applied.
+ * viewers. All filter fields are optional — omitted fields are not applied, and an
+ * unknown field is rejected instead of silently returning unfiltered rows.
  *
  * IMPORTANT: `logType` is deliberately NOT a client-supplied filter. Each admin
  * route injects its own `logType` (`'audit'` or `'security'`) so a SUPER_ADMIN
@@ -40,13 +41,21 @@ export type AuditLogEntrySortInput = z.infer<typeof AuditLogEntrySortInputSchema
  * by Zod so arbitrary column names never reach the DB layer. Default:
  * `loggedAt:desc`.
  */
-export const AuditLogEntryFilterSchema = z.object({
+export const AuditLogEntryFilterSchema = z.strictObject({
     /** Filter by exact event type (e.g. 'auth.login.failed') */
     eventType: z.string().max(50).optional(),
     /** Filter by severity ('info' | 'critical') */
     severity: AuditLogSeverityEnum.optional(),
     /** Filter by exact acting user UUID */
     actorId: z.string().uuid().optional(),
+    /** Filter by exact kind of resource changed (e.g. 'accommodations') */
+    entity: z.string().min(1).max(80).optional(),
+    /** Filter by exact action (e.g. 'update', 'restore') */
+    action: z.string().min(1).max(80).optional(),
+    /** Filter by exact id of the resource touched. Not every target is a UUID. */
+    targetId: z.string().min(1).max(255).optional(),
+    /** Filter by the account the action was done on */
+    subjectId: z.string().uuid().optional(),
     /** Return only entries logged on or after this date */
     fromDate: z.coerce.date().optional(),
     /** Return only entries logged on or before this date */

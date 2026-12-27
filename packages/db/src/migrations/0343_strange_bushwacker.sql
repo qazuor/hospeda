@@ -41,5 +41,4 @@ CREATE UNIQUE INDEX "experience_reservation_live_uniq" ON "experience_departure_
 CREATE UNIQUE INDEX "experience_reservation_short_code_uniq" ON "experience_departure_reservation" USING btree ("short_code");--> statement-breakpoint
 CREATE INDEX "experience_reservation_expiry_idx" ON "experience_departure_reservation" USING btree ("status","expires_at") WHERE status = 'REQUESTED';--> statement-breakpoint
 CREATE INDEX "experience_reservation_retention_idx" ON "experience_departure_reservation" USING btree ("departure_id") WHERE anonymized_at IS NULL;--> statement-breakpoint
--- HOS-1040: departures the owner had marked full keep that mark.
 UPDATE "experience_departures" SET "manually_full" = true WHERE "status" = 'FULL';

@@ -141,6 +141,17 @@ export class EventService extends BaseCrudService<
     }
 
     /**
+     * Synthetic admin sort fields the base column check cannot see. The event
+     * start date lives inside the JSONB `date` column; `EventModel` orders by
+     * `(date->>'start')::timestamptz` when it receives `sortBy: 'startDate'`
+     * (HOS-3939), so `adminList` must accept it although the `events` table has
+     * no top-level `startDate` column.
+     */
+    protected override getSyntheticSortFields(): readonly string[] {
+        return ['startDate'];
+    }
+
+    /**
      * Optional Cloudinary media provider for asset cleanup on hard delete.
      * When null, media cleanup is skipped (Cloudinary not configured).
      */

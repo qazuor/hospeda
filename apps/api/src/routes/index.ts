@@ -370,6 +370,13 @@ export const setupRoutes = (app: AppOpenAPI) => {
         );
     }
 
+    // HOS-4427: force-password-change gate on ALL admin routes, the same one the
+    // protected tier mounts below. Until now the panel only redirected, so a direct
+    // API call skipped the obligation. Outside the rate-limit `if` on purpose (that
+    // switch must never turn this off) and before the first admin route, because
+    // Hono runs middleware in registration order.
+    app.use('/api/v1/admin/*', mustChangePasswordGate());
+
     app.route('/api/v1/admin/metrics', metricsRoutes);
 
     // ─── Auth routes ──────────────────────────────────────────────────────────

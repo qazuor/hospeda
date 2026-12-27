@@ -7,6 +7,7 @@
  * message only states what is true in both cases: it is active again.
  */
 
+import type { TranslationKey } from '@repo/i18n';
 import { RotateCcwIcon } from '@repo/icons';
 import type { PermissionEnum } from '@repo/schemas';
 import { useState } from 'react';
@@ -54,6 +55,12 @@ export interface RestoreRowButtonProps {
     readonly variant?: 'icon' | 'full' | 'responsive';
     /** Grammatical gender of the entity label. Defaults to `'m'`. */
     readonly entityGender?: 'm' | 'f';
+    /**
+     * Optional i18n key with a consequence the operator must know before confirming
+     * (e.g. a published event reappears on the public site, HOS-3816). Rendered under
+     * the confirmation message.
+     */
+    readonly confirmMessageNoteKey?: TranslationKey;
 }
 
 /**
@@ -67,7 +74,8 @@ export function RestoreRowButton({
     permission,
     useRestoreMutation,
     variant = 'icon',
-    entityGender = 'm'
+    entityGender = 'm',
+    confirmMessageNoteKey
 }: RestoreRowButtonProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
@@ -136,6 +144,9 @@ export function RestoreRowButton({
                             {t('admin-entities.confirmations.restore.message', {
                                 name: entityName || entityLabel
                             })}
+                            {confirmMessageNoteKey && (
+                                <span className="mt-1 block">{t(confirmMessageNoteKey)}</span>
+                            )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

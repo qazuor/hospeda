@@ -10,7 +10,7 @@ import {
 import { createEventOrganizersColumns } from './event-organizers.columns';
 
 export const eventOrganizersConfig: EntityConfig<EventOrganizer> = {
-    name: 'eventOrganizers',
+    name: 'event-organizers',
     entityKey: 'eventOrganizer',
     entityType: EntityType.EVENT_ORGANIZER,
 

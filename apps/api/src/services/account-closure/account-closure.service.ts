@@ -15,6 +15,8 @@ import { type AccountClosurePreview, ServiceErrorCode, VerticalEnum } from '@rep
 import {
     type Actor,
     acquireIntegrationRelayLock,
+    CANNOT_DELETE_LAST_SUPER_ADMIN,
+    lockActiveSuperAdminIds,
     pseudonymiseIntegrationDataOfUser,
     ServiceError
 } from '@repo/service-core';
@@ -24,6 +26,7 @@ import { revalidateExperienceSeats } from '../../routes/experience/reservation-s
 import { getClock } from '../../utils/clock';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { apiLogger } from '../../utils/logger';
+import { fingerprintAddress } from '../email-outbox/bounced-address-log';
 import { getMediaProvider } from '../media';
 import {
     ACCOUNT_CLOSURE_REJECTION_MESSAGES,
@@ -47,6 +50,12 @@ const LISTING_LOCK_VERTICALS = [
     VerticalEnum.VENUE,
     VerticalEnum.EXPERIENCE
 ] as const;
+
+/**
+ * The account id as the database writes it. The rules, the locks and the audit event use it
+ * as text, where an upper-case uuid would be another account.
+ */
+const canonicalUserId = ({ userId }: { readonly userId: string }): string => userId.toLowerCase();
 
 /** The account, as action 24 sees it once it holds every lock. */
 interface LockedPreconditions extends AccountClosurePreconditions {
@@ -86,6 +95,10 @@ interface LockedPreconditions extends AccountClosurePreconditions {
  * personal fields it replaced, never their old values (H5): the log is
  * append-only.
  *
+ * Mail log (HOS-4494): in the same transaction the address is replaced by a keyed
+ * fingerprint on the rows that bounced, so it stays suppressed without staying written.
+ * If none did, a mark with the fingerprint makes a later bounce be recorded without it.
+ *
  * Outbound integrations (HOS-2780 spec 7.12, AC-22): in the same transaction it
  * pseudonymises the account's past `user.*` and `listing.*` integration events and
  * scrubs its failed integration facts. The transaction takes the relay advisory
@@ -108,6 +121,7 @@ export class AccountClosureService {
     private readonly billing: Pick<BillingForVerticals, 'canCharge'> | undefined;
     private readonly acquireIntegrationRelayLock: typeof acquireIntegrationRelayLock;
     private readonly pseudonymiseIntegrationData: typeof pseudonymiseIntegrationDataOfUser;
+    private readonly lockActiveSuperAdminIds: typeof lockActiveSuperAdminIds;
 
     /**
      * @param input.billing - The `canCharge` port; defaults, on each call, to the
@@ -118,12 +132,15 @@ export class AccountClosureService {
      * @param input.pseudonymiseIntegrationData - Rewrites the account's past
      *   integration events and failed facts inside the closure transaction;
      *   defaults to `pseudonymiseIntegrationDataOfUser` (HOS-2780 AC-22).
+     * @param input.lockActiveSuperAdminIds - Locks and lists the active SUPER_ADMINs;
+     *   defaults to `lockActiveSuperAdminIds` (HOS-4437).
      */
     constructor(
         input: {
             readonly billing?: Pick<BillingForVerticals, 'canCharge'>;
             readonly acquireIntegrationRelayLock?: typeof acquireIntegrationRelayLock;
             readonly pseudonymiseIntegrationData?: typeof pseudonymiseIntegrationDataOfUser;
+            readonly lockActiveSuperAdminIds?: typeof lockActiveSuperAdminIds;
         } = {}
     ) {
         this.billing = input.billing;
@@ -131,6 +148,7 @@ export class AccountClosureService {
             input.acquireIntegrationRelayLock ?? acquireIntegrationRelayLock;
         this.pseudonymiseIntegrationData =
             input.pseudonymiseIntegrationData ?? pseudonymiseIntegrationDataOfUser;
+        this.lockActiveSuperAdminIds = input.lockActiveSuperAdminIds ?? lockActiveSuperAdminIds;
     }
 
     /**
@@ -145,16 +163,18 @@ export class AccountClosureService {
         readonly actor: Actor;
         readonly userId: string;
     }): Promise<AccountClosurePreview> {
-        this.assertStep3(input);
+        const { actor } = input;
+        const userId = canonicalUserId(input);
+        this.assertStep3({ actor, userId });
         const read = await getDb().transaction(async (rawTx) =>
             this.readLockedPreconditions({
                 tx: rawTx as DrizzleClient,
-                actor: input.actor,
-                userId: input.userId
+                actor,
+                userId
             })
         );
         return {
-            userId: input.userId,
+            userId,
             displayName: read.displayName,
             email: read.email,
             canCharge: read.canCharge,
@@ -181,12 +201,13 @@ export class AccountClosureService {
         readonly userId: string;
         readonly reason: string;
     }): Promise<{ closed: true }> {
-        this.assertStep3(input);
+        const { actor } = input;
+        const userId = canonicalUserId(input);
+        this.assertStep3({ actor, userId });
         const reason = input.reason.trim();
         if (reason.length === 0) {
             throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Reason required');
         }
-        const { actor, userId } = input;
         const at = getClock().clock.now();
         const correlationId = getRequestCorrelationId() ?? randomUUID();
 
@@ -212,7 +233,8 @@ export class AccountClosureService {
                 tx,
                 userId,
                 actorId: actor.id,
-                at
+                at,
+                fingerprintAddress
             });
             await this.pseudonymiseIntegrationData({ tx, userId });
             await domainEventModel.insert({
@@ -294,8 +316,9 @@ export class AccountClosureService {
     }
 
     /**
-     * The decision reads, in the order that closes the TOCTOU (H8): the account
-     * row, the subject's effective permissions (refused with 403
+     * The decision reads, in the order that closes the TOCTOU (H8): the active
+     * SUPER_ADMINs (the last one is refused with `CANNOT_DELETE_LAST_SUPER_ADMIN`,
+     * HOS-4437), the account row, the subject's effective permissions (refused with 403
      * `SUBJECT_OUTRANKS_ACTOR` when it holds any the actor lacks, Coord-235), the
      * three trial-machine locks, the listings, the presence, and only then
      * `canCharge`, all inside the caller's transaction.
@@ -306,6 +329,10 @@ export class AccountClosureService {
         readonly userId: string;
     }): Promise<LockedPreconditions> {
         const { tx, userId } = input;
+        // HOS-4437: before the account row, because every operation that can take a
+        // SUPER_ADMIN away locks them all in one order. Two of them closing each other
+        // would otherwise both be let through, or deadlock.
+        const activeSuperAdminIds = await this.lockActiveSuperAdminIds({ tx });
         const account = await accountClosureModel.lockAccount({ tx, userId });
         if (!account || account.deletedAt !== null) {
             throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'User not found');
@@ -324,6 +351,14 @@ export class AccountClosureService {
                 'Forbidden',
                 undefined,
                 SUBJECT_OUTRANKS_ACTOR
+            );
+        }
+        if (activeSuperAdminIds.length === 1 && activeSuperAdminIds[0] === userId) {
+            throw new ServiceError(
+                ServiceErrorCode.VALIDATION_ERROR,
+                'The last active SUPER_ADMIN cannot be closed',
+                undefined,
+                CANNOT_DELETE_LAST_SUPER_ADMIN
             );
         }
         for (const vertical of LISTING_LOCK_VERTICALS) {

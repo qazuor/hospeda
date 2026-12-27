@@ -306,8 +306,8 @@ describe('sidebars', () => {
     // -------------------------------------------------------------------------
 
     describe('miCuentaSidebar (T-039 / SPEC-156 T-026 + T-033)', () => {
-        it('should have exactly 6 items (profile, preferences, notifications, security, data, tags)', () => {
-            expect(sidebars.miCuentaSidebar.items).toHaveLength(6);
+        it('should have exactly 5 items (profile, preferences, notifications, security, tags) — the data page went away with HOS-4178', () => {
+            expect(sidebars.miCuentaSidebar.items).toHaveLength(5);
         });
 
         it('should parse against SidebarSchema', () => {
@@ -336,11 +336,6 @@ describe('sidebars', () => {
         it('should link the security entry to the area landing (SPEC-156 T-016)', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
             expect(links.map((l) => l.route)).toContain('/account/security');
-        });
-
-        it('should contain /account/data link (SPEC-156 T-017)', () => {
-            const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/data');
         });
 
         it('should contain /account/tags link', () => {

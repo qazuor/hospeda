@@ -15,7 +15,8 @@ const mocks = vi.hoisted(() => {
         relayLock: vi.fn(),
         insert: vi.fn(),
         canCharge: vi.fn(),
-        subjectPermissions: new Set<string>()
+        subjectPermissions: new Set<string>(),
+        superAdminIds: [] as string[]
     };
 });
 
@@ -71,6 +72,9 @@ vi.mock('../../../src/utils/listing-access/ports', () => ({
         throw new Error('the injected billing port must be used');
     }
 }));
+vi.mock('../../../src/services/email-outbox/bounced-address-log', () => ({
+    fingerprintAddress: ({ address }: { readonly address: string }) => `fingerprint:${address}`
+}));
 vi.mock('../../../src/middlewares/actor', () => ({ resolveEffectivePermissions: vi.fn() }));
 vi.mock(
     '../../../src/services/account-closure/account-closure-subject-permissions',
@@ -87,6 +91,7 @@ vi.mock(
 vi.mock('../../../src/utils/logger', () => ({ apiLogger: { info: vi.fn(), warn: vi.fn() } }));
 
 import { AccountClosureService } from '../../../src/services/account-closure/account-closure.service';
+import { fingerprintAddress } from '../../../src/services/email-outbox/bounced-address-log';
 
 const JUAN = '11111111-1111-4111-8111-111111111111';
 const ADMIN = '22222222-2222-4222-8222-222222222222';
@@ -108,6 +113,10 @@ function service(): AccountClosureService {
         acquireIntegrationRelayLock: async (args) => {
             mocks.calls.push('relayLock');
             mocks.relayLock(args);
+        },
+        lockActiveSuperAdminIds: async () => {
+            mocks.calls.push('lockSuperAdmins');
+            return mocks.superAdminIds;
         },
         pseudonymiseIntegrationData: async (args) => {
             mocks.calls.push('pseudonymise');
@@ -164,6 +173,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mocks.calls.length = 0;
     mocks.lockKeys.length = 0;
+    mocks.superAdminIds = [];
     mocks.subjectPermissions = new Set<string>([PermissionEnum.ACCESS_PANEL_ADMIN]);
 });
 
@@ -215,6 +225,26 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         expect(mocks.insert).not.toHaveBeenCalled();
     });
 
+    it('refuses the last active SUPER_ADMIN and writes nothing (HOS-4437)', async () => {
+        arrange({});
+        mocks.superAdminIds = [JUAN];
+
+        const error = await closeError();
+
+        expect(error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        expect(error?.reason).toBe('CANNOT_DELETE_LAST_SUPER_ADMIN');
+        expect(mocks.closeAccount).not.toHaveBeenCalled();
+        expect(mocks.insert).not.toHaveBeenCalled();
+    });
+
+    it('closes a SUPER_ADMIN while another active one remains (HOS-4437)', async () => {
+        arrange({});
+        mocks.superAdminIds = [JUAN, ADMIN];
+
+        expect(await closeError()).toBeUndefined();
+        expect(mocks.closeAccount).toHaveBeenCalledTimes(1);
+    });
+
     it('locks, reads, asks billing and writes in exactly this order, inside the transaction', async () => {
         // Arrange
         arrange({});
@@ -233,6 +263,7 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
             // HOS-2780: the relay lock comes first, before any row or advisory lock,
             // so a relay run in flight never waits behind the closure's locks.
             'relayLock',
+            'lockSuperAdmins',
             'lockAccount',
             'subjectPermissions',
             'lock',
@@ -256,7 +287,7 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
             `trial-start:${JUAN}:experience`
         ]);
         expect(mocks.closeAccount).toHaveBeenCalledWith(
-            expect.objectContaining({ userId: JUAN, actorId: ADMIN })
+            expect.objectContaining({ userId: JUAN, actorId: ADMIN, fingerprintAddress })
         );
         // HOS-1040: seats freed by the closure purge that experience's pages.
         expect(revalidateSeats).toHaveBeenCalledWith({ experienceId: 'exp-1' });
@@ -300,6 +331,7 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         });
         expect(mocks.calls).toEqual([
             'transaction',
+            'lockSuperAdmins',
             'lockAccount',
             'subjectPermissions',
             'lock',
@@ -371,6 +403,7 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         expect(mocks.calls).toEqual([
             'transaction',
             'relayLock',
+            'lockSuperAdmins',
             'lockAccount',
             'subjectPermissions'
         ]);

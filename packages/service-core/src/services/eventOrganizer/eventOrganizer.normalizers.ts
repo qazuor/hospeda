@@ -72,8 +72,17 @@ export const normalizeUpdateInput = (
     const result: EventOrganizerUpdateInput = {};
     if (data.name) result.name = data.name.trim();
     if (data.slug) result.slug = data.slug.trim();
-    if (data.description) result.description = data.description.trim();
-    if (data.logo) result.logo = data.logo.trim();
+    // HOS-3888: an explicit `null` is a clear request, not an omission — the
+    // schema accepts it (.nullish()) and the DB column is nullable. Dropping it
+    // here used to turn "clear the description" into "no change" and the old
+    // text survived every save. `""` still never reaches the DB: the schema's
+    // min(10) rejects it, so callers must clear with `null`.
+    if (data.description !== undefined) {
+        result.description = data.description === null ? null : data.description.trim();
+    }
+    if (data.logo !== undefined) {
+        result.logo = data.logo === null ? null : data.logo.trim();
+    }
     if (data.contactInfo) {
         result.contactInfo = normalizeContactInfo(data.contactInfo) as typeof data.contactInfo;
     }

@@ -1,6 +1,6 @@
 {
-  "id": "fa805228-2a42-4a72-a7db-bf843ac24c7e",
-  "prevId": "2a82d8c2-8518-49d2-969e-0b1f566873c0",
+  "id": "6ad44c51-3cb8-483f-8c37-bfd85c098d76",
+  "prevId": "361910d3-9f9f-4a61-b4d3-4f60f3fa680d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6625,6 +6625,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "entity": {
+          "name": "entity",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "changed_fields": {
+          "name": "changed_fields",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intent_id": {
+          "name": "intent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ip": {
           "name": "ip",
           "type": "varchar(64)",
@@ -6771,6 +6795,70 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auditLogEntries_target_logged_idx": {
+          "name": "auditLogEntries_target_logged_idx",
+          "columns": [
+            {
+              "expression": "target_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "logged_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auditLogEntries_entity_action_logged_idx": {
+          "name": "auditLogEntries_entity_action_logged_idx",
+          "columns": [
+            {
+              "expression": "entity",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "action",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "logged_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auditLogEntries_intent_uniq": {
+          "name": "auditLogEntries_intent_uniq",
+          "columns": [
+            {
+              "expression": "intent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"audit_log_entries\".\"intent_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -15389,18 +15477,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "season_start": {
-          "name": "season_start",
-          "type": "varchar(5)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "season_end": {
-          "name": "season_end",
-          "type": "varchar(5)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "what_to_bring": {
           "name": "what_to_bring",
           "type": "text[]",
@@ -21150,6 +21226,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "recipient_fingerprint": {
+          "name": "recipient_fingerprint",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "subject": {
           "name": "subject",
           "type": "varchar(500)",
@@ -21291,6 +21373,21 @@
               "expression": "lower(\"recipient\")",
               "asc": true,
               "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notificationLog_recipientFingerprint_idx": {
+          "name": "notificationLog_recipientFingerprint_idx",
+          "columns": [
+            {
+              "expression": "recipient_fingerprint",
+              "isExpression": false,
+              "asc": true,
               "nulls": "last"
             }
           ],

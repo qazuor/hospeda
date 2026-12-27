@@ -5,6 +5,7 @@
  * @module catalog/entries/notification-admin
  */
 
+import { buildAdminPanelUrl } from '@repo/config';
 import {
     type AdminLeadReceivedPayload,
     type AdminNotificationPayload,
@@ -114,7 +115,10 @@ export const NOTIFICATION_ADMIN_ENTRIES: readonly EmailCatalogEntry[] = [
                     contactPhone: '+54 9 3442 000000',
                     businessName: 'Comercio de Ejemplo',
                     message: 'Hola, quiero sumar mi negocio a Hospeda (ejemplo).',
-                    adminUrl: `${SAMPLE_ADMIN_URL}/alliance/leads`,
+                    adminUrl: buildAdminPanelUrl({
+                        adminUrl: SAMPLE_ADMIN_URL,
+                        target: { screen: 'allianceLeads' }
+                    }),
                     submittedAtLabel: '15 de febrero de 2026, 10:00'
                 }
             },
@@ -129,7 +133,10 @@ export const NOTIFICATION_ADMIN_ENTRIES: readonly EmailCatalogEntry[] = [
                     programLabel: 'Comer y salir',
                     contactName: 'Ana Ejemplo',
                     contactEmail: 'ana.ejemplo@example.com',
-                    adminUrl: `${SAMPLE_ADMIN_URL}/alliance/leads`,
+                    adminUrl: buildAdminPanelUrl({
+                        adminUrl: SAMPLE_ADMIN_URL,
+                        target: { screen: 'allianceLeads' }
+                    }),
                     submittedAtLabel: '15 de febrero de 2026, 10:00'
                 }
             }
@@ -297,7 +304,10 @@ export const NOTIFICATION_ADMIN_ENTRIES: readonly EmailCatalogEntry[] = [
                             spendMicroUsd: 0
                         }
                     ],
-                    adminUrl: `${SAMPLE_ADMIN_URL}/ai/whatsapp-spend`
+                    adminUrl: buildAdminPanelUrl({
+                        adminUrl: SAMPLE_ADMIN_URL,
+                        target: { screen: 'whatsappSpend' }
+                    })
                 }
             },
             {
@@ -318,7 +328,10 @@ export const NOTIFICATION_ADMIN_ENTRIES: readonly EmailCatalogEntry[] = [
                             spendMicroUsd: 0
                         }
                     ],
-                    adminUrl: `${SAMPLE_ADMIN_URL}/ai/whatsapp-spend`
+                    adminUrl: buildAdminPanelUrl({
+                        adminUrl: SAMPLE_ADMIN_URL,
+                        target: { screen: 'whatsappSpend' }
+                    })
                 }
             }
         ]
