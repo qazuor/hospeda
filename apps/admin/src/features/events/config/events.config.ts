@@ -53,6 +53,15 @@ export const eventsConfig: EntityConfig<Event> = {
                 order: 3
             },
             {
+                // The link from a destination record opens the list with it (HOS-4181).
+                paramKey: 'destinationId',
+                labelKey: 'admin-filters.destinationId.label',
+                type: 'text',
+                debounceMs: 400,
+                maxLength: 36,
+                order: 3
+            },
+            {
                 paramKey: 'startDate',
                 labelKey: 'admin-filters.startDate.label',
                 type: 'date-range',
