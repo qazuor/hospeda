@@ -205,7 +205,7 @@ describe('activateAgreementPayer', () => {
         expect(facts).toEqual([]);
     });
 
-    it('refuses a pending payer whose offer is closed, and writes nothing (A2.20 replaces it)', async () => {
+    it('AC-5.5 abandons a pending payer whose offer is closed, and leaves the cancel to the caller', async () => {
         // Arrange
         const { f, ports } = await pendingAgreement();
         await getServiceTestDb()
@@ -213,13 +213,26 @@ describe('activateAgreementPayer', () => {
             .set({ status: 'WITHDRAWN', closedAt: f.clock.now() })
             .where(eq(agreementVersions.id, f.versionId));
 
-        // Act and assert
-        await expect(
-            activateAgreementPayer({ subscriptionId: f.payerId, now: f.clock.now() }, ports)
-        ).rejects.toThrow('Agreement offer is closed');
+        const cancel = vi.spyOn(f.provider, 'cancel');
+
+        // Act
+        const result = await activateAgreementPayer(
+            { subscriptionId: f.payerId, now: f.clock.now() },
+            ports
+        );
+
+        // Assert
+        expect(result).toEqual({
+            activated: false,
+            terminal: true,
+            afterCommit: expect.any(Function)
+        });
         const state = await agreementState(f);
-        expect(state.payer.status).toBe('PENDING_AUTHORIZATION');
+        expect(state.payer.status).toBe('ABANDONED');
         expect(state.mails).toEqual([]);
+        expect(cancel).not.toHaveBeenCalled();
+        if (!result.activated) await result.afterCommit?.();
+        expect(cancel).toHaveBeenCalledExactlyOnceWith({ authorizationId: f.authorizationId });
     });
 
     it('never activates through a child', async () => {
