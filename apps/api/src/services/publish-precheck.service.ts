@@ -105,7 +105,11 @@ export async function resolvePublishPrecheck(input: {
                 { userId: actor.id, vertical: publicationVertical },
                 async (tx) =>
                     Promise.all([
-                        tx.countPublished({ vertical: publicationVertical, ownerId: actor.id }),
+                        tx.countPublished({
+                            vertical: publicationVertical,
+                            ownerId: actor.id,
+                            families: 'SINGLE'
+                        }),
                         tx.readPublishLimit({ userId: actor.id, vertical: publicationVertical })
                     ])
             ),

@@ -114,6 +114,16 @@ describe.each(VERTICALS)('publish precheck decision matrix — %s', (vertical) =
         expect(result.currentCount).toBe(1);
         expect(result.hasQuota).toBe(false);
     });
+
+    it('asks for the common listings only: a complex uses no slot (HOS-55)', async () => {
+        const { ctx } = arrange({ vertical, currentCount: 0, draftCount: 0 });
+        await resolvePublishPrecheck({ ctx, actor: ACTOR, vertical });
+        expect(countPublished).toHaveBeenCalledWith({
+            vertical,
+            ownerId: 'owner-1',
+            families: 'SINGLE'
+        });
+    });
 });
 
 describe('fail-open (AC-12, D-5)', () => {

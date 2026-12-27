@@ -21,6 +21,7 @@ function ports(overrides: Partial<ReconcilerPorts> = {}) {
         reader: {
             summarize: vi.fn(async () => ({
                 published: 0,
+                publishedAnyFamily: 0,
                 unpublishedByBilling: 0,
                 archived: 0,
                 archivedReturnable: 0
@@ -67,6 +68,17 @@ describe('TEST:V6:7 daily coverage reconciler', () => {
             label: 'PB2 coverage loss',
             covered: false,
             published: 2,
+            publishedAnyFamily: 2,
+            unpublishedByBilling: 0,
+            limit: null,
+            archived: 0,
+            archivedReturnable: 0
+        },
+        {
+            label: 'PB2 coverage loss of complexes and hotels only (HOS-55)',
+            covered: false,
+            published: 0,
+            publishedAnyFamily: 1,
             unpublishedByBilling: 0,
             limit: null,
             archived: 0,
@@ -76,6 +88,7 @@ describe('TEST:V6:7 daily coverage reconciler', () => {
             label: 'PB2 surplus',
             covered: true,
             published: 3,
+            publishedAnyFamily: 3,
             unpublishedByBilling: 0,
             limit: 2,
             archived: 0,
@@ -85,6 +98,7 @@ describe('TEST:V6:7 daily coverage reconciler', () => {
             label: 'PB3 restoration',
             covered: true,
             published: 1,
+            publishedAnyFamily: 1,
             unpublishedByBilling: 1,
             limit: 2,
             archived: 0,
@@ -94,6 +108,7 @@ describe('TEST:V6:7 daily coverage reconciler', () => {
             label: 'PB7 archived return',
             covered: true,
             published: 1,
+            publishedAnyFamily: 1,
             unpublishedByBilling: 0,
             limit: 2,
             archived: 1,
@@ -112,6 +127,7 @@ describe('TEST:V6:7 daily coverage reconciler', () => {
             reader: {
                 summarize: async () => ({
                     published: scenario.published,
+                    publishedAnyFamily: scenario.publishedAnyFamily,
                     unpublishedByBilling: scenario.unpublishedByBilling,
                     archived: scenario.archived,
                     archivedReturnable: scenario.archivedReturnable
@@ -137,6 +153,7 @@ describe('TEST:V6:7 daily coverage reconciler', () => {
             reader: {
                 summarize: async () => ({
                     published: 2,
+                    publishedAnyFamily: 2,
                     unpublishedByBilling: 0,
                     archived: 2,
                     archivedReturnable: 0

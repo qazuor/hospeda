@@ -20,7 +20,8 @@ const listing = (id: string, publicationStatus: PublicationStatusEnum): Publicat
     ownerId: userId,
     publicationStatus,
     createdAt: at,
-    inactiveSince: at
+    inactiveSince: at,
+    family: 'SINGLE'
 });
 
 /**

@@ -1,5 +1,10 @@
 import type { BillingForVerticals, CoverageChangedEvent } from '@repo/billing-verticals-contract';
-import { LimitKeyEnum, type PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import {
+    type AccommodationFamily,
+    LimitKeyEnum,
+    type PublicationStatusEnum,
+    VerticalEnum
+} from '@repo/schemas';
 import type { TrialStartTransaction } from '../trial/trial-start-types';
 import type { ListingRestitutionPayload } from './publication-notices';
 
@@ -32,10 +37,12 @@ export interface PublicationListing {
     readonly publicationStatus: PublicationStatusEnum;
     readonly createdAt: Date;
     readonly inactiveSince: Date;
+    /** HOS-55: `SINGLE` for a common listing, and always for venues and experiences. */
+    readonly family: AccommodationFamily;
 }
 
 /** Deadline snapshot and clock fields persisted on a listing. */
-export interface RetentionListing extends PublicationListing {
+export interface RetentionListing extends Omit<PublicationListing, 'family'> {
     readonly deletionAnnouncedAt: Date | null;
     readonly deadlinesVersion: number;
     readonly deadlines: {
@@ -178,9 +185,14 @@ export interface PublicationTransaction extends TrialStartTransaction {
         readonly vertical: PublicationVertical;
         readonly listingIds: readonly string[];
     }): Promise<ReadonlyMap<string, PublicationStatusEnum>>;
+    /**
+     * Counts the owner's published listings. `SINGLE` is what the plan's listing cap
+     * counts; `ANY` adds complexes and hotels, for the start of a trial (HOS-55).
+     */
     countPublished(args: {
         readonly vertical: PublicationVertical;
         readonly ownerId: string;
+        readonly families: 'SINGLE' | 'ANY';
     }): Promise<number>;
     listByOwner(args: {
         readonly vertical: PublicationVertical;
