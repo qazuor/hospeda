@@ -55,6 +55,8 @@
  * ordering is alphabetical purely so diffs stay readable.
  */
 export const CLIENT_I18N_KEY_PREFIXES = [
+    // HOS-55 — the publish form of a complex or hotel.
+    'accommodation-units.create',
     'accommodations.aiChat',
     'accommodations.amenityAttributes',
     'accommodations.amenityCategories',

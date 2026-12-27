@@ -39,6 +39,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     bungalows: ['en'],
     casa: ['pt'],
     casas: ['pt'],
+    // HOS-4022 what a complex rents out: the same nouns, as option labels.
+    Bungalows: ['en'],
+    Casas: ['pt'],
     // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.
     Métrica: ['pt'],
     Métricas: ['pt'],

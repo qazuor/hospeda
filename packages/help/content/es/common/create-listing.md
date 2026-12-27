@@ -49,7 +49,7 @@ covers:
   - "tool:create_listing"
   - "tool:get_listing_creation_guide"
 entryFor: []
-reviewedAt: "2026-11-28"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer

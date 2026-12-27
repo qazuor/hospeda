@@ -1,5 +1,5 @@
 {
-  "contentHash": "a77f9d3bde8b2c558369dccfeda75420541c73a114437e0695d549b4bfe7b752",
+  "contentHash": "073a41423f1e95f0c269470f9d5772a4afa3f7d37f9a6714e939f3ec7817fdf3",
   "locales": {
     "es": [
       {
@@ -672,7 +672,7 @@
           "photos",
           "pause-resume"
         ],
-        "reviewedAt": "2026-11-28",
+        "reviewedAt": "2026-12-27",
         "sections": {
           "canDo": "Crear una publicación nueva del rubro que elijas: {{link:create:accommodation|publicar un alojamiento}}, {{link:create:venue|publicar un comercio}} o {{link:create:experience|publicar una experiencia}}.\n\nUn asistente de IA conectado también puede crear el borrador por vos.",
           "expect": "- La publicación nace como borrador y no se ve en el sitio hasta que la publiques.\n- Si ya tenés un borrador, el sitio te ofrece retomarlo antes de crear otro; si llegás desde la página de planes, te lleva directo a retomarlo.\n- Después completás las secciones en el editor; las fotos se cargan como explica {{article:photos|la ayuda de fotos}}.",

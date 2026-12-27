@@ -46,7 +46,7 @@ import {
     StarIcon,
     TrendingUpIcon
 } from '@repo/icons';
-import { CreatePropertyMiniForm } from '@/components/host/CreatePropertyMiniForm.client';
+import { PublishKindChooser } from '@/components/host/create/PublishKindChooser.client';
 import PublishFormSlot from '@/components/publish/PublishFormSlot.astro';
 import PublishHero from '@/components/publish/PublishHero.astro';
 import PublishHowItWorks from '@/components/publish/PublishHowItWorks.astro';
@@ -189,7 +189,7 @@ const benefits = [
     </PublishHero>
 
     <PublishFormSlot locale={locale} vertical={VERTICAL} resolution={slot}>
-        <CreatePropertyMiniForm
+        <PublishKindChooser
             client:load
             locale={locale}
             apiUrl={apiUrl}
