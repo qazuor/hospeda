@@ -158,6 +158,7 @@ export const ADMIN_ROUTES = {
     },
     proposals: {
         list: '/billing/proposals',
+        detail: '/billing/proposals/$id',
         settings: '/billing/proposals/settings'
     },
     publicStats: {

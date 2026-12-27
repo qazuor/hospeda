@@ -62,6 +62,7 @@ export const breadcrumbLabels: Readonly<Record<string, string>> = {
  * dictionary.
  */
 export const breadcrumbRoutePatternLabels: Readonly<Record<string, string>> = {
+    '/billing/proposals/$id': 'admin-menu.billing.proposal',
     '/billing/subscriptions/$subscriptionId': 'admin-menu.billing.subscription'
 };
 

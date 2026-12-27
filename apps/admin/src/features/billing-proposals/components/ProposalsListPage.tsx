@@ -4,12 +4,14 @@ import {
     type CommercialProposalStatus,
     PermissionEnum
 } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { DataTable, type DataTableColumn } from '@/components/table/DataTable';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatCalendarShortDate } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type ProposalFilters, useProposalList } from '../hooks';
 import {
     formatProposalInstant,
@@ -140,9 +142,15 @@ function useProposalColumns(): ReadonlyArray<DataTableColumn<CommercialProposalL
             cell: ({ row }) => render(row)
         });
         return [
-            column('number', t('admin-commercial-proposals.list.columns.number'), (row) =>
-                formatProposalNumber({ number: row.number })
-            ),
+            column('number', t('admin-commercial-proposals.list.columns.number'), (row) => (
+                <Link
+                    to={ADMIN_ROUTES.proposals.detail}
+                    params={{ id: row.id }}
+                    className="font-medium underline-offset-4 hover:underline"
+                >
+                    {formatProposalNumber({ number: row.number })}
+                </Link>
+            )),
             column('recipient', t('admin-commercial-proposals.list.columns.recipient'), (row) =>
                 row.erasedAt ? (
                     <em>{t('admin-commercial-proposals.common.erasedRecipient')}</em>

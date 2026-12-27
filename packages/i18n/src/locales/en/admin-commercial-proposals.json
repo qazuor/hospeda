@@ -160,7 +160,39 @@
             "experience": "Experiences"
         }
     },
-    "detail": {},
+    "detail": {
+        "title": "Commercial proposal",
+        "loading": "Loading the proposal...",
+        "erased": "Personal data erased on {{date}}.",
+        "neverIssued": "No version has been issued yet.",
+        "validUntil": "Valid until {{date}}.",
+        "issuedBesideDraft": "Version {{version}} is already issued, valid until {{date}}. The draft does not change it until it is issued.",
+        "outcome": {
+            "ACCEPTED": "Version {{version}} accepted on {{date}}. Recorded by {{author}}.",
+            "REJECTED": "Version {{version}} rejected on {{date}}. Recorded by {{author}}."
+        },
+        "outcomeNote": "Note",
+        "currentVersion": "Current version: {{version}}",
+        "draftVersion": "Current version: {{version}} (draft)",
+        "internalHelp": "Anything marked as internal is not on the PDF and the customer never sees it.",
+        "internalPlan": "Internal · Base plan: {{plan}}",
+        "internalAdjusted": "Internal · Adjusted",
+        "total": "Total",
+        "download": "Download PDF",
+        "downloading": "Downloading...",
+        "downloadVersion": "Download PDF of version {{version}}",
+        "history": "Version history",
+        "columns": {
+            "version": "Version",
+            "issuedAt": "Issued",
+            "author": "Author",
+            "total": "Total",
+            "validUntil": "Valid until",
+            "pdf": "PDF"
+        },
+        "sends": "Emails",
+        "noSends": "No emails sent."
+    },
     "send": {},
     "settings": {
         "title": "Proposal settings",

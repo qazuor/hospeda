@@ -160,7 +160,39 @@
             "experience": "Experiencias"
         }
     },
-    "detail": {},
+    "detail": {
+        "title": "Propuesta comercial",
+        "loading": "Cargando la propuesta...",
+        "erased": "Datos personales borrados el {{date}}.",
+        "neverIssued": "Todavía no se emitió ninguna versión.",
+        "validUntil": "Válida hasta el {{date}}.",
+        "issuedBesideDraft": "La versión {{version}} ya está emitida, con validez hasta el {{date}}. El borrador no la cambia hasta que se emita.",
+        "outcome": {
+            "ACCEPTED": "Versión {{version}} aceptada el {{date}}. Lo registró {{author}}.",
+            "REJECTED": "Versión {{version}} rechazada el {{date}}. Lo registró {{author}}."
+        },
+        "outcomeNote": "Nota",
+        "currentVersion": "Versión actual: {{version}}",
+        "draftVersion": "Versión actual: {{version}} (borrador)",
+        "internalHelp": "Lo marcado como interno no aparece en el PDF ni lo ve el cliente.",
+        "internalPlan": "Interno · Plan base: {{plan}}",
+        "internalAdjusted": "Interno · Ajustado",
+        "total": "Total",
+        "download": "Descargar PDF",
+        "downloading": "Descargando...",
+        "downloadVersion": "Descargar PDF de la versión {{version}}",
+        "history": "Historial de versiones",
+        "columns": {
+            "version": "Versión",
+            "issuedAt": "Emitida",
+            "author": "Autor",
+            "total": "Total",
+            "validUntil": "Válida hasta",
+            "pdf": "PDF"
+        },
+        "sends": "Envíos",
+        "noSends": "Sin envíos."
+    },
     "send": {},
     "settings": {
         "title": "Ajustes de propuestas",

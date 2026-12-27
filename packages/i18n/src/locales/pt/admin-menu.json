@@ -85,7 +85,8 @@
         "subscriptionRefunds": "Devoluções",
         "cloudinaryUsage": "Uso do Cloudinary",
         "proposalSettings": "Configurações de propostas",
-        "proposals": "Propostas"
+        "proposals": "Propostas",
+        "proposal": "Proposta"
     },
     "notifications": "Notificações",
     "access": {

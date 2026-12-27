@@ -103,6 +103,9 @@ describe('commercial proposal issue and pdf', () => {
         expect(pdf.headers.get('content-type')).toBe('application/pdf');
         expect(pdf.headers.get('cache-control')).toBe('private, no-store');
         expect(pdf.headers.get('content-disposition')).toContain('hospeda-propuesta-');
+        const exposed = pdf.headers.get('access-control-expose-headers');
+        expect(exposed).toContain('Content-Disposition');
+        expect(exposed).toContain('X-Request-ID');
         const bytes = new Uint8Array(await pdf.arrayBuffer());
         expect(createHash('sha256').update(bytes).digest('hex')).toBe(document?.sha256);
         expect(Buffer.from(bytes).equals(Buffer.from(document?.pdf as Buffer))).toBe(true);
