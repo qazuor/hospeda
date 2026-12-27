@@ -50,3 +50,37 @@ describe('accommodation video-gallery signal (HOS-372)', () => {
         expect(signal?.check({ videos: [VIDEO] })).toEqual({ status: 'premium' });
     });
 });
+
+/** Resolves the `contact` quality signal. */
+function checkContactSignal(entity: Record<string, unknown>) {
+    const signals = createAccommodationSignals({ hasVideoGalleryFeature: true });
+    const signal = signals.find((s) => s.id === 'contact');
+    if (!signal) throw new Error('contact signal is missing from the config');
+    return signal.check(entity);
+}
+
+describe('accommodation contact signal (HOS-3878, AC-F1-2.7)', () => {
+    it.each([
+        'mobilePhone',
+        'personalEmail',
+        'whatsapp',
+        'website'
+    ])('is done when contactInfo.%s is filled', (key) => {
+        expect(checkContactSignal({ contactInfo: { [key]: '+54 11 1234-5678' } })).toEqual({
+            status: 'done'
+        });
+    });
+
+    it('is pending when the contact keys are absent', () => {
+        expect(checkContactSignal({ name: 'Hotel' })).toEqual({ status: 'pending' });
+    });
+
+    it('does not fall back to the legacy flat keys the form no longer writes', () => {
+        // The exact stale-read this fixes: the flat `phone`/`email` ids are gone
+        // from the schema, so a signal reading them can never see the contact
+        // the host just saved.
+        expect(checkContactSignal({ phone: '+54 11 1234-5678', email: 'a@b.com' })).toEqual({
+            status: 'pending'
+        });
+    });
+});
