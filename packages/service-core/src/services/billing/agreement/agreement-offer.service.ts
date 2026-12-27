@@ -100,7 +100,6 @@ async function mapOfferWriteError(input: {
     readonly customerUserId: string;
 }): Promise<never> {
     const { error, customerUserId } = input;
-    if (error instanceof ServiceError) throw error;
     const cause = extractPostgresErrorCause(error);
     if (cause?.code !== '23505' || cause.constraint !== ONE_OFFERED_INDEX) throw error;
     // The offer's transaction is already rolled back: this reads what the winner committed.
