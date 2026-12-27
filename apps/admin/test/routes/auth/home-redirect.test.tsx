@@ -12,7 +12,8 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ComponentType, ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -41,12 +42,17 @@ vi.mock('@repo/i18n', async (importOriginal) => ({
 }));
 
 const capturedRedirect = vi.hoisted(() => ({ current: '' }));
+const adminFetchMock = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
 
 vi.mock('@repo/auth-ui', () => ({
     SignInForm: ({ redirectTo }: { readonly redirectTo: string }): ReactElement => {
         capturedRedirect.current = redirectTo;
         return <div>sign-in-form</div>;
     }
+}));
+
+vi.mock('@/lib/api/admin-fetch', () => ({
+    adminFetch: adminFetchMock
 }));
 
 vi.mock('@/lib/auth-client', () => ({
@@ -63,11 +69,14 @@ import {
     sanitizeSigninRedirect
 } from '../../../src/lib/auth-signin-redirect';
 import { Route as CallbackRoute } from '../../../src/routes/auth/callback';
+import { Route as ChangePasswordRoute } from '../../../src/routes/auth/change-password';
 import { Route as SignInRoute } from '../../../src/routes/auth/signin';
 import { Route as RootRoute } from '../../../src/routes/index';
 
 const CallbackPage = (CallbackRoute as unknown as { readonly component: ComponentType }).component;
 const SignInPage = (SignInRoute as unknown as { readonly component: ComponentType }).component;
+const ChangePasswordPage = (ChangePasswordRoute as unknown as { readonly component: ComponentType })
+    .component;
 const rootBeforeLoad = (RootRoute as unknown as { readonly beforeLoad?: () => unknown }).beforeLoad;
 
 describe('the admin entry points take the home from one place (HOS-4206)', () => {
@@ -118,6 +127,44 @@ describe('the admin entry points take the home from one place (HOS-4206)', () =>
         await waitFor(() => {
             expect(navigateMock).toHaveBeenCalledWith({ to: '/' });
         });
+    });
+
+    it('changing the password lands on the panel home (M1)', async () => {
+        const replace = vi.fn();
+        const original = window.location;
+        Object.defineProperty(window, 'location', {
+            configurable: true,
+            writable: true,
+            value: { ...original, replace, href: '' }
+        });
+        try {
+            render(<ChangePasswordPage />);
+            const user = userEvent.setup({ delay: null });
+            await user.type(
+                screen.getByLabelText('admin-pages.me.changePassword.currentPassword'),
+                'Clave-Actual1'
+            );
+            await user.type(
+                screen.getByLabelText('admin-pages.me.changePassword.newPassword'),
+                'Nueva-Clave1'
+            );
+            await user.type(
+                screen.getByLabelText('admin-pages.me.changePassword.confirmPassword'),
+                'Nueva-Clave1'
+            );
+            fireEvent.click(
+                screen.getByRole('button', { name: 'admin-pages.me.changePassword.submit' })
+            );
+            await waitFor(() => {
+                expect(window.location.href).toBe(ADMIN_HOME_PATH);
+            });
+        } finally {
+            Object.defineProperty(window, 'location', {
+                configurable: true,
+                writable: true,
+                value: original
+            });
+        }
     });
 
     it('the login page without a destination hands the form the panel home', async () => {
