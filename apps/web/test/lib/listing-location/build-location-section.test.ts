@@ -176,18 +176,27 @@ describe('buildExperienceLocation — postal address (HOS-806)', () => {
         expect(model?.destination?.href).toBe('/es/destinos/gualeguaychu/');
     });
 
-    it('both: the meeting-point heading, the text first and the address after', () => {
+    it('both: «Ubicación», the text first and the address after', () => {
         const model = buildExperienceLocation({
             experience: experience({
                 location: venueLocation({ floor: '2', apartment: 'B' })
             }),
             locale: 'es'
         });
-        expect(model?.heading).toBe('Punto de encuentro');
+        expect(model?.heading).toBe('Ubicación');
         expect(model?.addressLines).toEqual([
             'Muelle del puerto',
             'San Martín 123, piso 2, depto. B'
         ]);
+    });
+
+    it('does not repeat an address already written as the meeting point', () => {
+        const model = buildExperienceLocation({
+            experience: experience({ meetingPoint: '  san martin  123. ', location: address }),
+            locale: 'es'
+        });
+        expect(model?.heading).toBe('Ubicación');
+        expect(model?.addressLines).toEqual(['  san martin  123. ']);
     });
 
     it('basic plan: shows the text and the address, no map and no directions', () => {
