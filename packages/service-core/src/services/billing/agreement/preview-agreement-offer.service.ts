@@ -1,4 +1,4 @@
-import { accountAccessGrantModel, type DrizzleClient, getDb } from '@repo/db';
+import { accountAccessGrantModel, agreementModel, type DrizzleClient, getDb } from '@repo/db';
 import type {
     AdminAgreementPreviewResponse,
     AgreementCustomer,
@@ -24,11 +24,15 @@ function openAgreementProblems(input: {
     readonly terms: AgreementVersionTerms;
     readonly customerUserId: string | null;
     readonly tx: DrizzleClient;
+    readonly replacingAgreementId: string | null;
 }): Promise<readonly PreviewProblem[]> {
-    const { terms, customerUserId, tx } = input;
+    const { terms, customerUserId, tx, replacingAgreementId } = input;
     if (customerUserId === null) return Promise.resolve([]);
     return readCustomerOpenAgreements({ tx, customerUserId }).then((agreements) =>
         agreements.flatMap((agreement): PreviewProblem[] => {
+            // A replacement never reports the agreement it is replacing (AC-8.15);
+            // every other open agreement of the customer still does.
+            if (agreement.agreementId === replacingAgreementId) return [];
             if (agreement.status === 'OFFERED') {
                 return [
                     {
@@ -71,9 +75,10 @@ function openAgreementProblems(input: {
  * `AGREEMENT_CUSTOMER_EXISTS`. An EXISTING customer whose account is missing
  * answers 404, and one that is banned or a system account lists
  * `AGREEMENT_CUSTOMER_UNAVAILABLE`. A replacement preview (`POST
- * /:id/versions/preview`) passes `replacingVersionId` so the offered version's
- * own children are not blockers and `AGREEMENT_ALREADY_OFFERED` never appears
- * (AC-8.15).
+ * /:id/versions/preview`) passes `replacingVersionId`: the offered version's own
+ * children are not blockers, and the replaced agreement's own
+ * `AGREEMENT_ALREADY_OFFERED` / `AGREEMENT_ALREADY_LIVE` never appears (AC-8.15);
+ * any other open agreement still lists its refusal.
  */
 export async function previewAgreementOffer(input: {
     readonly tx?: DrizzleClient;
@@ -130,10 +135,19 @@ export async function previewAgreementOffer(input: {
         vertical: row.vertical as VerticalEnum
     }));
 
+    const replacingAgreementId =
+        input.replacingVersionId === undefined
+            ? null
+            : await agreementModel.findAgreementIdForVersion({
+                  versionId: input.replacingVersionId,
+                  tx: db
+              });
+
     const openProblems = await openAgreementProblems({
         terms: input.terms,
         customerUserId,
-        tx: db
+        tx: db,
+        replacingAgreementId
     });
 
     const problems: PreviewProblem[] = [
