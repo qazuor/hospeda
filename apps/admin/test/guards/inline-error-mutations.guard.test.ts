@@ -31,7 +31,7 @@ const SRC_DIR = resolve(__dirname, '../../src');
 /** Time budget for the full-tree scan; the vitest default (5s) is too tight on CI. */
 const SCAN_TIMEOUT_MS = 60_000;
 /** The size of the list when it was created. Lower it as the list shrinks; never raise it. */
-const PENDING_CEILING = 196;
+const PENDING_CEILING = 189;
 /** The files whose mutations this leaf declared: none may be waiting. */
 const DECLARED_FILES = [
     'lib/factories/createEntityHooks.ts',
@@ -183,6 +183,12 @@ const SHOWN: Readonly<Record<string, string>> = {
         const save = useSaveThing();
         const run = async () => { await save.mutateAsync(); };
         const submit = async () => { try { await run(); } catch (e) { setError(e.message); } };
+    }`,
+    'marks its result as failed in the catch': `function Page() {
+        const save = useSaveThing();
+        const run = async () => {
+            try { await save.mutateAsync(); setResult('saved'); } catch { setResult('failed'); }
+        };
     }`
 };
 

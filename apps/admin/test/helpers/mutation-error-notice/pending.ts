@@ -7,15 +7,6 @@
  */
 
 export const PENDING_SILENT_MUTATIONS = {
-    'F1.34b': [
-        'features/faqs/hooks/useFaqs.ts#useFaqCreate',
-        'features/faqs/hooks/useFaqs.ts#useFaqReorder',
-        'hooks/use-accommodation-review-reply-moderation.ts#useModerateAccommodationReviewReply',
-        'hooks/use-host-trade-moderation.ts#useModerateHostTradeReply',
-        'hooks/use-host-trade-moderation.ts#useModerateHostTradeReview',
-        'hooks/use-listing-review-reply-moderation.ts#useModerateListingReviewReply',
-        'hooks/use-platform-setting.ts#useUpdatePlatformSetting'
-    ],
     'F1.34c': [
         'features/accommodations/hooks/useAccommodationImportMutation.ts#useAccommodationImportMutation',
         'features/ai-settings/hooks.ts#useCreateAiCredentialMutation',
