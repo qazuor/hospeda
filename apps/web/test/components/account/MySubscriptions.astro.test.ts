@@ -198,6 +198,17 @@ describe('MySubscriptions SSR block', () => {
         expect(source).toContain('data-testid="my-subscription-resubscribe"');
         expect(source).toContain('plansPathForVertical({ vertical: ended.vertical })');
     });
+    it('P-017: an ended subscription opens the plans only once its old charge is confirmed as cut', () => {
+        const ended = source.slice(source.indexOf('data-testid="my-subscription-ended"'));
+        const gate = ended.indexOf('{ended.chargesStopped === true');
+        const plansLink = ended.indexOf('data-testid="my-subscription-resubscribe"');
+        const checkAgain = ended.indexOf('data-testid="my-subscription-check-again"');
+        expect(gate).toBeGreaterThan(-1);
+        expect(plansLink).toBeGreaterThan(gate);
+        expect(checkAgain).toBeGreaterThan(plansLink);
+        expect(ended.slice(gate, plansLink)).toMatch(/=== true\s+\? <LinkButton/u);
+        expect(ended).toContain('{ended.chargesStopped !== true && <p');
+    });
     it('P-016: a card payer in grace gets the Mercado Pago subscriptions page as primary action', () => {
         expect(source).toContain(
             "row.status === 'GRACE_PERIOD' && row.paymentMethod === 'CARD' && <LinkButton size=\"md\" external locale={locale} href={MERCADO_PAGO_SUBSCRIPTIONS_URL}"

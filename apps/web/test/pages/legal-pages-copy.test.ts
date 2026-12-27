@@ -247,7 +247,10 @@ describe('legal copy states what the product does (HOS-2681)', () => {
     ] as const)('does not tie usage measurement to consent in all mode (%s)', (locale, conditional, always) => {
         expect(text({ locale, key: 'privacy.sections.cookies.body' })).not.toMatch(conditional);
         expect(text({ locale, key: 'privacy.cookiesTrackingMode.all' })).toContain(always);
-        expect(text({ locale, key: 'cookieConsent.descriptionAllMode' })).toContain(always);
+        // Owner decision 2026-12-27: the banner stays short, the policy carries «accept it or not».
+        expect(text({ locale, key: 'cookieConsent.descriptionAllMode' })).toContain(
+            always.split(',')[0]
+        );
         expect(privacySrc).toContain(
             "cookies: { neutral: t('privacy.cookiesTrackingMode.neutral')"
         );

@@ -93,6 +93,7 @@ import {
     venueDetailSectionsInSlot,
     type VenueDetailBodySectionId
 } from '@/lib/venue/venue-detail-sections';
+import ListingAboutHeading from '@/components/listing/ListingAboutHeading.astro';
 import ListingDetailSlot from '@/components/listing/ListingDetailSlot.astro';
 import DiscoveryCarousel from '@/components/listing/DiscoveryCarousel.astro';
 import WhatsNearbySection from '@/components/accommodation/WhatsNearbySection.astro';
@@ -530,6 +531,7 @@ const hasPoliciesSection = hasHouseRules({ policies: houseRulePolicies, locale }
 const sectionTabs = buildListingSectionTabs({
     present: {
         photos: galleryImages.length > 0,
+        details: hasDescriptionSection,
         booking: showReservations,
         menu: hasOwnCarta,
         events: (venue.venueEvents?.length ?? 0) > 0,
@@ -746,19 +748,11 @@ const headerProps = {
         </ListingDetailSlot>
         )}
 
-        <!-- Slot 3: description with «Leer más», then the videos (HOS-2258: lazy
-             facades, already gated by the owner's plan `can_embed_video` and
-             moderation-filtered). They sit below the text so the visitor reads what
-             the place is before playing anything. -->
-        {(hasDescriptionSection || hasVideos) && (
-            <ListingDetailSlot name="description" anchorId={hasDescriptionSection ? LISTING_SECTION_IDS.details : undefined}>
+        <!-- Slot 3: description with «Leer más». -->
+        {hasDescriptionSection && (
+            <ListingDetailSlot name="description" anchorId={LISTING_SECTION_IDS.details}>
+                <ListingAboutHeading name={venue.name} locale={locale} />
                 {descriptionBlocks.map(({ Component, props }) => <Component {...props} />)}
-                <HostedVideoPlayer video={hostedVideo} locale={locale} scope="venue" />
-                {venue.videos && venue.videos.length > 0 && (
-                    <div class="venue-detail__videos">
-                        <ListingVideoSection videos={venue.videos} locale={locale} scope="venue" />
-                    </div>
-                )}
             </ListingDetailSlot>
         )}
 
@@ -769,13 +763,21 @@ const headerProps = {
         )}
 
         <!-- Slot 4 «Lo que ofrece»: features, amenities, menu, daily specials,
-             the agenda with its CTA and the night info (owner decision D-3). -->
-        {hasOffersSection && (
+             the agenda with its CTA and the night info (owner decision D-3).
+             The videos close it (HOS-2258: lazy facades, gated by the owner's plan
+             and moderation-filtered), so they never push the menu down. -->
+        {(hasOffersSection || hasVideos) && (
             <ListingDetailSlot name="offers" anchorId={LISTING_SECTION_IDS.amenities}>
                 {offersBlocks.map(({ Component, props }) =>
                     Component === VenueEvents
                         ? <PreviewInert><Component {...props} /></PreviewInert>
                         : <Component {...props} />
+                )}
+                <HostedVideoPlayer video={hostedVideo} locale={locale} scope="venue" />
+                {venue.videos && venue.videos.length > 0 && (
+                    <div class="venue-detail__videos">
+                        <ListingVideoSection videos={venue.videos} locale={locale} scope="venue" />
+                    </div>
                 )}
             </ListingDetailSlot>
         )}

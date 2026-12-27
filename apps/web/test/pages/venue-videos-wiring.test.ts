@@ -12,14 +12,13 @@ describe('venue ficha (HOS-2258)', () => {
     const page = read('pages/[lang]/comer-y-salir/[slug].astro');
     const sections = read('lib/venue/venue-detail-sections.ts');
 
-    it('renders the videos block below the description, with the venue scope', () => {
-        expect(page).toContain('scope="venue"');
-        expect(page.indexOf('<Component {...props} />)}')).toBeLessThan(
-            page.indexOf('venue-detail__videos')
-        );
-        expect(page.indexOf('venue-detail__videos')).toBeLessThan(
-            page.indexOf('<ListingDetailSlot name="offers"')
-        );
+    it('renders the videos block after what the venue offers, with the venue scope', () => {
+        const offers =
+            page.match(
+                /<ListingDetailSlot name="offers"[^>]*>([\s\S]*?)<\/ListingDetailSlot>/
+            )?.[1] ?? '';
+
+        expect(offers).toMatch(/offersBlocks\.map[\s\S]*venue-detail__videos[\s\S]*scope="venue"/);
     });
 
     it('keeps the body registry free of a media entry (the gallery and videos are fixed)', () => {
@@ -30,13 +29,15 @@ describe('venue ficha (HOS-2258)', () => {
 describe('experience ficha (HOS-3039)', () => {
     const page = read('pages/[lang]/experiencias/[slug].astro');
 
-    it('puts videos below the description, even without a description or photos', () => {
-        const slot =
+    it('puts videos after features and amenities, even with none of those', () => {
+        const offers =
             page.match(
-                /<ListingDetailSlot name="description"[^>]*>([\s\S]*?)<\/ListingDetailSlot>/
+                /<ListingDetailSlot name="offers"[^>]*>([\s\S]*?)<\/ListingDetailSlot>/
             )?.[1] ?? '';
-        expect(slot).toMatch(/<ExperienceDepartures[\s\S]*<ListingVideoSection videos=\{videos\}/);
-        expect(page).toContain('{(hasDescriptionSection || hostedVideo || videos.length > 0) && (');
+
+        expect(offers).toMatch(/<AmenitiesGrid[\s\S]*<ListingVideoSection videos=\{videos\}/);
+        expect(page).toContain('{(hasAmenitiesSection || hasVideos) && (');
+        expect(page).toContain('const hasVideos = hostedVideo !== undefined || videos.length > 0;');
     });
 
     it('omits the video section when the projected, normalized videos are empty', () => {

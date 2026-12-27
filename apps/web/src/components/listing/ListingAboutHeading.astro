@@ -1,0 +1,31 @@
+---
+/**
+ * @file ListingAboutHeading.astro
+ * @description The visible `<h2>` «Sobre {name}» that opens the description slot on the
+ * three listing detail pages (accommodation, venue, experience).
+ */
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    /** The listing's name. */
+    readonly name: string;
+    readonly locale: SupportedLocale;
+}
+
+const { name, locale } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<h2 class="listing-about__title">{t('accommodations.detail.aboutTitle', 'Sobre {{name}}', { name })}</h2>
+
+<style>
+    .listing-about__title {
+        font-family: var(--font-heading);
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--core-foreground);
+        margin: 0 0 var(--space-4, 16px);
+        overflow-wrap: anywhere;
+    }
+</style>

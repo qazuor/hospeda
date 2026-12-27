@@ -1,6 +1,6 @@
 /**
  * HOS-3066: a listing whose only media is its own MP4 must still render the player. The
- * player lives in the description slot, so that slot has to open for the video alone.
+ * player closes the «offers» slot, so that slot has to open for the video alone.
  *
  * `.astro` files cannot be rendered under Vitest in this repo, so the wiring is pinned by
  * reading the pages.
@@ -12,15 +12,11 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string) => readFileSync(resolve(__dirname, '../../../src', path), 'utf8');
 
 const PAGES = [
-    [
-        'venue',
-        'pages/[lang]/comer-y-salir/[slug].astro',
-        '{(hasDescriptionSection || hasVideos) && ('
-    ],
+    ['venue', 'pages/[lang]/comer-y-salir/[slug].astro', '{(hasOffersSection || hasVideos) && ('],
     [
         'experience',
         'pages/[lang]/experiencias/[slug].astro',
-        '{(hasDescriptionSection || hostedVideo || videos.length > 0) && ('
+        '{(hasAmenitiesSection || hasVideos) && ('
     ]
 ] as const;
 
@@ -30,7 +26,7 @@ describe('own MP4 wiring (HOS-3066)', () => {
         const page = read(path);
         const slot =
             page.match(
-                /<ListingDetailSlot name="description"[^>]*>([\s\S]*?)<\/ListingDetailSlot>/
+                /<ListingDetailSlot name="offers"[^>]*>([\s\S]*?)<\/ListingDetailSlot>/
             )?.[1] ?? '';
 
         // Assert: the slot opens for a video alone and mounts the player with it.

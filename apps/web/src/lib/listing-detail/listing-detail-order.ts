@@ -12,10 +12,10 @@
 
 /** Canonical slots of a public listing detail page, in render order (HOS-2579). */
 export const LISTING_DETAIL_SLOTS = [
-    'galleryHeader', // 1. gallery + videos + ListingHeader
+    'galleryHeader', // 1. gallery + ListingHeader
     'summary', // 2. price / today's status / duration + Consultar
-    'description', // 3. description with «Leer más»
-    'offers', // 4. amenities+features / menu+daily specials+events+night info / what's included
+    'description', // 3. «Sobre {name}» + description with «Leer más»
+    'offers', // 4. amenities+features / menu+daily specials+events+night info, then videos
     'hours', // 5. opening hours (venue, experience)
     'promotions', // 6. promotions
     'location', // 7. location + map (+ what's nearby)

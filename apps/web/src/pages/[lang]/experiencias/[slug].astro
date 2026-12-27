@@ -42,6 +42,7 @@ import OpeningHoursSection from '@/components/venue/OpeningHoursSection.astro';
 import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
 import ListingHouseRules from '@/components/listing/ListingHouseRules.astro';
+import ListingAboutHeading from '@/components/listing/ListingAboutHeading.astro';
 import ListingDetailSlot from '@/components/listing/ListingDetailSlot.astro';
 import DiscoveryCarousel from '@/components/listing/DiscoveryCarousel.astro';
 import WhatsNearbySection from '@/components/accommodation/WhatsNearbySection.astro';
@@ -326,6 +327,8 @@ const hasDescriptionSection = hasListingDescription({
     richDescription: experience.richDescription
 });
 const hasAmenitiesSection = experience.features.length > 0 || experience.amenities.length > 0;
+// Videos close slot 4, so the slot also opens for a video alone.
+const hasVideos = hostedVideo !== undefined || videos.length > 0;
 // Experience hours use the same shape as venue hours (structurally identical).
 const openingHours =
     experience.openingHours && Object.keys(experience.openingHours).length > 0
@@ -350,6 +353,7 @@ const hasContactSection =
 const sectionTabs = buildListingSectionTabs({
     present: {
         photos: galleryImages.length > 0,
+        details: hasDescriptionSection,
         amenities: hasAmenitiesSection,
         hours: openingHours !== null,
         location: locationSection !== null,
@@ -479,24 +483,12 @@ const headerProps = {
                 fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
             />
             </PreviewInert>
-            {experience.priceUnit === 'per_person' && (
-                <PreviewInert>
-                <ListingPriceAlert
-                    experienceId={experience.id}
-                    locale={locale}
-                    apiUrl={getApiUrl()}
-                    placement="inline"
-                    price={contactPrice}
-                />
-                </PreviewInert>
-            )}
         </ListingDetailSlot>
 
-        <!-- Slot 3: description with «Leer más», then the videos below the text. -->
-        {(hasDescriptionSection || hostedVideo || videos.length > 0) && (
-            <ListingDetailSlot name="description" anchorId={hasDescriptionSection ? LISTING_SECTION_IDS.details : undefined}>
-                {hasDescriptionSection && (
-                <Fragment>
+        <!-- Slot 3: description with «Leer más», then the next departures. -->
+        {hasDescriptionSection && (
+            <ListingDetailSlot name="description" anchorId={LISTING_SECTION_IDS.details}>
+                <ListingAboutHeading name={experience.name} locale={locale} />
                 <ExperienceDescription
                     summary={experience.summary}
                     description={experience.description}
@@ -507,21 +499,19 @@ const headerProps = {
                 <PreviewInert>
                 <ExperienceDepartures items={upcomingDepartures} locale={locale} panelId={hasContactAction ? panelId : null} />
                 </PreviewInert>
-                </Fragment>
-                )}
-                <HostedVideoPlayer video={hostedVideo} locale={locale} scope="experience" />
-                {videos.length > 0 && (
-                    <ListingVideoSection videos={videos} locale={locale} scope="venue" />
-                )}
             </ListingDetailSlot>
         )}
 
         <!-- Slot 4: what is included — the features and amenities the provider
-             ticked (HOS-1072). -->
-        {hasAmenitiesSection && (
+             ticked (HOS-1072) — then the videos. -->
+        {(hasAmenitiesSection || hasVideos) && (
             <ListingDetailSlot name="offers" anchorId={LISTING_SECTION_IDS.amenities}>
                 <FeaturesGrid features={experience.features} lang={locale} />
                 <AmenitiesGrid amenities={experience.amenities} lang={locale} />
+                <HostedVideoPlayer video={hostedVideo} locale={locale} scope="experience" />
+                {videos.length > 0 && (
+                    <ListingVideoSection videos={videos} locale={locale} scope="venue" />
+                )}
             </ListingDetailSlot>
         )}
 
@@ -537,6 +527,17 @@ const headerProps = {
              active promotion renders nothing. -->
         <ListingDetailSlot name="promotions">
             <PreviewInert><ExperiencePromotions experienceId={experience.id} locale={locale} /></PreviewInert>
+            {experience.priceUnit === 'per_person' && (
+                <PreviewInert>
+                <ListingPriceAlert
+                    experienceId={experience.id}
+                    locale={locale}
+                    apiUrl={getApiUrl()}
+                    placement="inline"
+                    price={contactPrice}
+                />
+                </PreviewInert>
+            )}
         </ListingDetailSlot>
 
         <!-- Slot 7: where the experience starts (HOS-1048). Renders nothing when

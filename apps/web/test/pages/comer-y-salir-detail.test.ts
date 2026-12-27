@@ -212,7 +212,7 @@ describe('HOS-2579 — venue slots and section tabs (AC-2b, AC-6)', () => {
 
     it('creates a tab only for a slot that renders', () => {
         expect(src).toContain('photos: galleryImages.length > 0');
-        expect(src).not.toContain('details: hasDescriptionSection');
+        expect(src).toContain('details: hasDescriptionSection');
         expect(src).not.toContain('amenities: hasOffersSection');
         expect(src).toContain('hours: hasOpeningHours');
         expect(src).toContain('location: venueLocation !== null');
@@ -246,9 +246,11 @@ describe('HOS-2579 — venue slots and section tabs (AC-2b, AC-6)', () => {
 describe('HOS-2579 — a venue with no description and no offers mounts neither slot', () => {
     it('gates the description and «Lo que ofrece» wrappers on the same predicates as their tabs', () => {
         expect(src).toMatch(
-            /\{\(hasDescriptionSection \|\| hasVideos\) && \(\s*<ListingDetailSlot name="description"/
+            /\{hasDescriptionSection && \(\s*<ListingDetailSlot name="description"/
         );
-        expect(src).toMatch(/\{hasOffersSection && \(\s*<ListingDetailSlot name="offers"/);
+        expect(src).toMatch(
+            /\{\(hasOffersSection \|\| hasVideos\) && \(\s*<ListingDetailSlot name="offers"/
+        );
         // Never on the block lists, which are non-empty even when every block self-hides.
         expect(src).not.toContain('descriptionBlocks.length > 0 &&');
         expect(src).not.toContain('offersBlocks.length > 0 &&');

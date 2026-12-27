@@ -200,8 +200,11 @@ const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
                     <span slot="scope">{t(resolveMySubscriptionVerticalLabelKey({ vertical: ended.vertical }))}</span>
                     <StatusPill slot="status" tone="neutral">{t('account.subscription.mine.status.CANCEL_SCHEDULED')}</StatusPill>
                     <p class={styles.line}>{t(`account.subscription.mine.ended.${resolveCoverageEffect({ vertical: ended.vertical })}`, undefined, { date: date(ended.endedAt) })}</p>
+                    {ended.chargesStopped !== true && <p class={styles.line} data-testid="my-subscription-charge-unconfirmed">{t('account.subscription.mine.ended.chargeUnconfirmed')}</p>}
                     {!readOnly && <div class={styles.footer}>
-                        <LinkButton size="md" href={buildUrl({ locale, path: plansPathForVertical({ vertical: ended.vertical }) })} data-testid="my-subscription-resubscribe">{t('account.subscription.mine.ended.cta')}</LinkButton>
+                        {ended.chargesStopped === true
+                            ? <LinkButton size="md" href={buildUrl({ locale, path: plansPathForVertical({ vertical: ended.vertical }) })} data-testid="my-subscription-resubscribe">{t('account.subscription.mine.ended.cta')}</LinkButton>
+                            : <LinkButton size="md" variant="secondary" href={buildUrl({ locale, path: 'mi-cuenta/suscripcion' })} data-testid="my-subscription-check-again">{t('account.subscription.mine.ended.checkAgain')}</LinkButton>}
                     </div>}
                 </PlanSummary>
             </div>
