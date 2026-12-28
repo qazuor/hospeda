@@ -4,7 +4,7 @@
  */
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentType, ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dashboards } from '@/config/ia/dashboards';
@@ -114,12 +114,14 @@ describe('the translations of a record', () => {
 
     it('shows an ADMIN the state, without the buttons the API would refuse', () => {
         show(section, ADMIN);
+        fireEvent.click(screen.getByTestId('accordion-header-translations'));
         expect(screen.getByText('Hello')).toBeInTheDocument();
         expect(buttons()).toEqual([]);
     });
 
     it('lets SUPER_ADMIN translate and edit', () => {
         show(section, SUPER_ADMIN);
+        fireEvent.click(screen.getByTestId('accordion-header-translations'));
         expect(buttons().length).toBeGreaterThan(0);
     });
 });
