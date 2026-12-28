@@ -5,7 +5,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { assertVerticalNotInAgreement } from '../../../src/services/billing/agreement/assert-vertical-not-in-agreement.js';
 import { agreementFixtureNow } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
-import { offerRequest } from './support/agreement-offer-fixtures.js';
+import { agreementStaff, offerRequest } from './support/agreement-offer-fixtures.js';
 import { cleanOffers, lineOf, offer, people, written } from './support/agreement-offer-harness.js';
 import { seedCoveragePlanVersion, seedCoverageSubscription } from './support/coverage-fixtures.js';
 import { waitForBlockedBackends } from './support/lock-waiters.js';
@@ -39,6 +39,29 @@ describe('AC-18.9 the account of the customer', () => {
                 offerRequest({ userId: crypto.randomUUID(), lines: [await lineOf(V.VENUE)] })
             )
         ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+
+    it.each([
+        ['open', {}, (id: string) => id],
+        ['open, with the id in capitals', {}, (id: string) => id.toUpperCase()],
+        ['banned, which it does not tell', { banned: true }, (id: string) => id]
+    ])('refuses an offer to the own account of the staff member: %s', async (_name, patch, asActor) => {
+        const { userId } = await people();
+        const db = getServiceTestDb();
+        if (Object.keys(patch).length > 0)
+            await db.update(users).set(patch).where(eq(users.id, userId));
+
+        const refusal = await offer(
+            agreementStaff(asActor(userId)),
+            offerRequest({ userId, lines: [await lineOf(V.VENUE)] })
+        ).catch((error: unknown) => error);
+
+        expect(refusal).toMatchObject({
+            code: 'FORBIDDEN',
+            reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN',
+            details: undefined
+        });
+        expect((await written(userId)).agreements).toEqual([]);
     });
 
     /** Runs an offer against a holder of the account row, as the account removal is. */

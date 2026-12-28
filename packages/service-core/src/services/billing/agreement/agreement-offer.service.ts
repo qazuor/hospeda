@@ -18,6 +18,7 @@ import {
     agreementCustomerUnavailable,
     agreementStaffForbidden
 } from './agreement-errors.ts';
+import { assertNotOwnAgreement } from './assert-agreement-staff-access.ts';
 import { lockCustomerRow } from './lock-customer-row.ts';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements.ts';
 import { assertAgreementTermsValid, validateAgreementTerms } from './validate-agreement-terms.ts';
@@ -121,8 +122,8 @@ async function mapOfferWriteError(input: {
  * @param input.request - Body of `POST /`
  * @param ports - Clock and the account creation of a new customer
  * @returns The new agreement and version ids
- * @throws ServiceError 403 without the permission; 404 for an unknown customer; 422
- *   `AGREEMENT_CUSTOMER_UNAVAILABLE` or a term problem; 409 `AGREEMENT_ALREADY_OFFERED`,
+ * @throws ServiceError 403 without the permission or for the actor's own account; 404 for an
+ *   unknown customer; 422 `AGREEMENT_CUSTOMER_UNAVAILABLE` or a term problem; 409 `AGREEMENT_ALREADY_OFFERED`,
  *   `AGREEMENT_ALREADY_LIVE` or a blocked vertical; `INTERNAL_ERROR` for a MANUAL offer or a new
  *   customer, which no route reaches yet
  */
@@ -151,6 +152,7 @@ export async function createAgreementOffer(
             'Agreement offers to a new customer are not available yet'
         );
     const customerUserId = customer.userId;
+    assertNotOwnAgreement({ actor, customerUserId });
     try {
         return await getDb().transaction(async (tx) => {
             await lockCustomerRow({ tx, userId: customerUserId });
