@@ -58,6 +58,20 @@ describe('buildReceiptContent for an agreement', () => {
         ]);
     });
 
+    it('without frozen lines it prints the ones read from the version, and never over a snapshot', () => {
+        const other = { tradeName: 'Leído hoy', lines: agreement.lines.slice(0, 1) };
+        const details = { ...EMPTY_RECEIPT_DETAILS, agreement: other };
+        const read = buildReceiptContent({ receipt, details });
+        expect(read.line.title).toBe('Suscripción · Leído hoy');
+        expect(read.line.included).toEqual(['Alojamiento: Cabañas a medida']);
+        const frozen = buildReceiptContent({
+            receipt: { ...receipt, snapshot: { ...snapshot, agreement } },
+            details
+        });
+        expect(frozen.line.title).toBe('Suscripción · Costa Verde');
+        expect(frozen.line.included).toHaveLength(3);
+    });
+
     it('any other receipt lists nothing', () => {
         const { line } = contentOf({ ...snapshot, vertical: 'venue' });
         expect(line.title).toBe('Suscripción · Comer y salir');

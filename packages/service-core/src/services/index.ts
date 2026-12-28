@@ -153,6 +153,7 @@ export {
     permanentGrantVerticalInAgreement,
     propagatePayerTransition,
     readAgreementNoticeSubject,
+    readAgreementReceiptLinesAt,
     resolveAuthorizationTerms,
     resolveGraceDays,
     runAgreementConsistencyCheck,
