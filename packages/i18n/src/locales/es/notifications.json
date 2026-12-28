@@ -408,6 +408,14 @@
         "intro": "El {{date}} se usó el link de tu acuerdo {{tradeName}} para autorizar el pago.",
         "notRecognized": "Si no reconocés esta acción, escribinos."
     },
+    "agreementPriceDecreased": {
+        "subject": "Bajó el precio de tu acuerdo de {{tradeName}}",
+        "heading": "Bajó el precio de tu acuerdo",
+        "intro": "Tu acuerdo de {{tradeName}} ahora cuesta menos.",
+        "amounts": "Antes: {{oldAmount}}. Ahora: {{newAmount}}.",
+        "fromChargeOn": "Pagás el nuevo importe desde el cobro del {{date}}.",
+        "fromNextCharge": "Pagás el nuevo importe desde tu próximo cobro."
+    },
     "agreementFeaturesAdded": {
         "subject": "Tu acuerdo de {{tradeName}} sumó funciones",
         "heading": "Tu plan sumó funciones",

@@ -408,6 +408,14 @@
         "intro": "On {{date}} the link of your {{tradeName}} agreement was used to authorize the payment.",
         "notRecognized": "If you don't recognize this, contact us."
     },
+    "agreementPriceDecreased": {
+        "subject": "The price of your {{tradeName}} agreement went down",
+        "heading": "The price of your agreement went down",
+        "intro": "Your {{tradeName}} agreement now costs less.",
+        "amounts": "Before: {{oldAmount}}. Now: {{newAmount}}.",
+        "fromChargeOn": "You pay the new amount from the charge of {{date}}.",
+        "fromNextCharge": "You pay the new amount from your next charge."
+    },
     "agreementFeaturesAdded": {
         "subject": "Your {{tradeName}} agreement has new features",
         "heading": "Your plan has new features",

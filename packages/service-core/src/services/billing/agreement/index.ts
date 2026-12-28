@@ -7,6 +7,7 @@ export * from './agreement-errors.ts';
 export * from './agreement-notice-recipient.ts';
 export * from './agreement-notice-subject.ts';
 export * from './agreement-offer.service.ts';
+export * from './agreement-price-decreased-notice.ts';
 export * from './agreement-scope-lock.ts';
 export * from './agreement-terms-rules.ts';
 export * from './assert-agreement-staff-access.ts';
