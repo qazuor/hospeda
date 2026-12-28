@@ -1,5 +1,6 @@
 import type { Clock, CoverageChangedEvent } from '@repo/billing-verticals-contract';
 import {
+    accountClaimModel,
     addonInstances,
     and,
     buildEmailDedupKey,
@@ -360,7 +361,16 @@ export async function creditPayment(
                               amountMinor: payment.amount,
                               currency: payment.currency,
                               receiptId: receipt.receiptId,
-                              receiptNumber: receipt.receiptNumber
+                              receiptNumber: receipt.receiptNumber,
+                              // AC-18.10: the customer of an agreement may have no way in yet.
+                              ...(subscription?.class === 'ACUERDO'
+                                  ? {
+                                        accountUnclaimed: await accountClaimModel.isUnclaimed(
+                                            { userId: payerUserId },
+                                            tx
+                                        )
+                                    }
+                                  : {})
                           };
                     await emailOutboxModel.enqueue(
                         {
