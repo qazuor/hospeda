@@ -100,17 +100,6 @@ export class AccommodationConversionService {
         return this.flagsLazy;
     }
 
-    // Collaborators resolve on use, not at construction: the singleton below is built when
-    // the package is imported, and reading `@repo/db` there breaks every suite that mocks it.
-    private get model(): AccommodationConversionModel {
-        return this.modelOverride ?? accommodationConversionModel;
-    }
-
-    private get flags(): FlagEvaluator {
-        this.flagsLazy ??= this.flagsOverride ?? new FeatureFlagService();
-        return this.flagsLazy;
-    }
-
     /**
      * Asks for a conversion: `CONVERT` turns one listing into a complex or
      * hotel, `MERGE` joins two to fifty listings into the target. The target
