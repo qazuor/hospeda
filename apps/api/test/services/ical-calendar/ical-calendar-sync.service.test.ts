@@ -144,6 +144,7 @@ const buildCredential = (overrides?: Partial<IcalCredential>): IcalCredential =>
     feedUrl: 'https://www.airbnb.com/calendar/ical/12345.ics?s=abc',
     isActive: true,
     hasFeedDigest: true,
+    credentialMark: { accessTokenIv: 'iv', refreshTokenIv: null },
     createdById: 'host-1',
     ...overrides
 });
@@ -243,7 +244,8 @@ describe('ical-calendar-sync.service', () => {
                     },
                     { date: '2026-08-01', externalEventId: 'evt-2@airbnb.com', eventTitle: null }
                 ],
-                createdById: 'host-1'
+                createdById: 'host-1',
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: null }
             });
             expect(mockUpdateSyncState).toHaveBeenCalledWith(
                 expect.objectContaining({

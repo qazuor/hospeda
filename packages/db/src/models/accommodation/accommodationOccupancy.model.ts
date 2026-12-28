@@ -295,7 +295,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
      * @param params.rows - The desired blocked dates (deduped by date), each with its provenance event id.
      * @param params.createdById - The system actor recording this sync write.
      * @param params.onlyIfCalendarId - Optional guard: abort (`aborted: true`, nothing written) unless the connection still reads this calendar (HOS-3112).
-     * @param params.credentialMark - With `onlyIfCalendarId`, abort too unless it still holds this credential: `primary` names one calendar per account (HOS-4082).
+     * @param params.credentialMark - Optional guard: abort unless the connection is active and still holds this credential. A disconnect keeps the credential, and nobody would free the days a late sync imports (HOS-4082).
      * @param tx - Optional transaction client; reused directly when present.
      * @returns `removed` (rows deleted) and `inserted` (rows actually inserted,
      *   excluding dates skipped by the conflict target). `aborted` when nothing was
@@ -355,7 +355,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                     };
                 }
             }
-            if (onlyIfCalendarId !== undefined) {
+            if (onlyIfCalendarId !== undefined || credentialMark !== undefined) {
                 const [connection] = await txClient
                     .select({ externalCalendarId: accommodationCalendarSync.externalCalendarId })
                     .from(accommodationCalendarSync)
@@ -364,13 +364,15 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                             eq(accommodationCalendarSync.accommodationId, accommodationId),
                             matchesUnit({ column: accommodationCalendarSync.unitId, unitId }),
                             eq(accommodationCalendarSync.provider, source),
+                            credentialMark && eq(accommodationCalendarSync.isActive, true),
                             credentialMark && holdsCredential(credentialMark)
                         )
                     )
                     .for('update');
                 if (
                     connection === undefined ||
-                    connection.externalCalendarId !== onlyIfCalendarId
+                    (onlyIfCalendarId !== undefined &&
+                        connection.externalCalendarId !== onlyIfCalendarId)
                 ) {
                     return { removed: 0, inserted: 0, aborted: true as const };
                 }

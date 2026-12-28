@@ -111,8 +111,8 @@ export type IcalCalendarSyncResult =
       }
     | {
           readonly status: 'skipped';
-          /** Why the run was skipped (no connection / inactive / its unit was deleted). */
-          readonly reason: 'no-connection' | 'inactive' | 'unit-deleted';
+          /** Why the run was skipped (no connection / inactive / its unit was deleted / disconnected or replaced meanwhile). */
+          readonly reason: 'no-connection' | 'inactive' | 'unit-deleted' | 'credential-changed';
       }
     | {
           readonly status: 'error';
@@ -338,10 +338,14 @@ export const syncAccommodationIcalCalendar = async (params: {
                 externalEventId: row.externalEventId,
                 eventTitle: row.title
             })),
-            createdById: credential.createdById
+            createdById: credential.createdById,
+            credentialMark: credential.credentialMark
         });
-        if (written.unitDeleted === true) {
-            return { status: 'skipped', reason: 'unit-deleted' };
+        if (written.aborted === true) {
+            return {
+                status: 'skipped',
+                reason: written.unitDeleted === true ? 'unit-deleted' : 'credential-changed'
+            };
         }
         ({ removed, inserted } = written);
     } catch (error) {
