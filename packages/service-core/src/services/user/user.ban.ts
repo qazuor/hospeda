@@ -31,13 +31,13 @@
  */
 
 import type { UserModel } from '@repo/db';
-import type { UserBanResponse } from '@repo/schemas';
 import { PermissionEnum, ServiceErrorCode, UserBanInputSchema } from '@repo/schemas';
 import { z } from 'zod';
 import type { Actor, ServiceContext } from '../../types';
 import { ServiceError } from '../../types';
 import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction';
+import { changedBanFields, lockBanState, type UserBanOutcome } from './user.ban-changes';
 import { assertNotLastSuperAdmin, CANNOT_BAN_LAST_SUPER_ADMIN } from './user.last-super-admin';
 import {
     assertCanActOnPrivilegedTarget,
@@ -101,7 +101,7 @@ export interface ExecuteBanUserInput {
  * reason `CANNOT_BAN_LAST_SUPER_ADMIN`, decided inside the transaction (HOS-4437).
  *
  * @param params - {@link ExecuteBanUserInput}
- * @returns The ban state and how many session rows were deleted.
+ * @returns The ban state, how many session rows were deleted and which columns changed.
  * @throws ServiceError NOT_FOUND, VALIDATION_ERROR (`CANNOT_BAN_SELF`, `CANNOT_BAN_LAST_SUPER_ADMIN`) or
  *   FORBIDDEN (`TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`). Any
  *   revocation failure propagates, rolling the transaction back.
@@ -112,7 +112,7 @@ export const executeBanUser = async ({
     input,
     readTargetPermissions,
     ctx
-}: ExecuteBanUserInput): Promise<UserBanResponse> => {
+}: ExecuteBanUserInput): Promise<UserBanOutcome> => {
     const { userId, reason, expiresAt } = input;
     await assertLiveUser({ model, userId, ctx });
     if (actor.id === userId) {
@@ -126,20 +126,24 @@ export const executeBanUser = async ({
     await assertCanActOnPrivilegedTarget({ actor, userId, readTargetPermissions, ctx });
     const banExpires = expiresAt ? new Date(expiresAt) : null;
 
-    const run = async (txCtx: ServiceContext): Promise<UserBanResponse> => {
-        await assertNotLastSuperAdmin({
-            // biome-ignore lint/style/noNonNullAssertion: both branches below pass a context with tx
-            tx: txCtx.tx!,
-            userId,
-            reason: CANNOT_BAN_LAST_SUPER_ADMIN
-        });
-        await model.update(
+    const run = async (txCtx: ServiceContext): Promise<UserBanOutcome> => {
+        // biome-ignore lint/style/noNonNullAssertion: both branches below pass a context with tx
+        const tx = txCtx.tx!;
+        await assertNotLastSuperAdmin({ tx, userId, reason: CANNOT_BAN_LAST_SUPER_ADMIN });
+        const before = await lockBanState({ tx, userId });
+        const after = await model.update(
             { id: userId },
             { banned: true, banReason: reason, banExpires },
-            txCtx.tx
+            tx
         );
-        const { revokedCount } = await revokeUserSessions({ userId, tx: txCtx.tx });
-        return { userId, banned: true, banExpires, revokedSessionCount: revokedCount };
+        const { revokedCount } = await revokeUserSessions({ userId, tx });
+        return {
+            userId,
+            banned: true,
+            banExpires,
+            revokedSessionCount: revokedCount,
+            changedFields: changedBanFields({ before, after })
+        };
     };
 
     return ctx?.tx ? run(ctx) : withServiceTransaction(run, ctx);
@@ -160,7 +164,7 @@ export interface ExecuteUnbanUserInput {
  * sessions (a banned user has none left, and unbanning creates none).
  *
  * @param params - {@link ExecuteUnbanUserInput}
- * @returns The cleared ban state, with `revokedSessionCount: 0`.
+ * @returns The cleared ban state, with `revokedSessionCount: 0`, and which columns changed.
  * @throws ServiceError NOT_FOUND for a missing or deleted user, FORBIDDEN
  *   (`TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`) for a privileged target.
  */
@@ -170,14 +174,28 @@ export const executeUnbanUser = async ({
     input,
     readTargetPermissions,
     ctx
-}: ExecuteUnbanUserInput): Promise<UserBanResponse> => {
+}: ExecuteUnbanUserInput): Promise<UserBanOutcome> => {
     const { userId } = input;
     await assertLiveUser({ model, userId, ctx });
     await assertCanActOnPrivilegedTarget({ actor, userId, readTargetPermissions, ctx });
-    await model.update(
-        { id: userId },
-        { banned: false, banReason: null, banExpires: null },
-        ctx?.tx
-    );
-    return { userId, banned: false, banExpires: null, revokedSessionCount: 0 };
+
+    const run = async (txCtx: ServiceContext): Promise<UserBanOutcome> => {
+        // biome-ignore lint/style/noNonNullAssertion: both branches below pass a context with tx
+        const tx = txCtx.tx!;
+        const before = await lockBanState({ tx, userId });
+        const after = await model.update(
+            { id: userId },
+            { banned: false, banReason: null, banExpires: null },
+            tx
+        );
+        return {
+            userId,
+            banned: false,
+            banExpires: null,
+            revokedSessionCount: 0,
+            changedFields: changedBanFields({ before, after })
+        };
+    };
+
+    return ctx?.tx ? run(ctx) : withServiceTransaction(run, ctx);
 };

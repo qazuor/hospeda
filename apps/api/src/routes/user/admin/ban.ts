@@ -28,8 +28,8 @@ import {
     UserBanResponseSchema,
     UserIdSchema
 } from '@repo/schemas';
-import type { ServiceOutput } from '@repo/service-core';
-import { ServiceError, UserService } from '@repo/service-core';
+import type { ServiceOutput, UserBanOutcome } from '@repo/service-core';
+import { ServiceError, USER_BAN_FIELDS, UserService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { setAuditChangedFields } from '../../../middlewares/admin-mutation-audit';
 import { getActorFromContext } from '../../../utils/actor';
@@ -41,11 +41,9 @@ import { createTargetRuleResponse } from './target-rule-response';
 
 const userService = new UserService({ logger: apiLogger });
 
-/** Columns a ban writes and an unban clears; the register keeps their names, never a value. */
-const BAN_FIELDS = ['banned', 'banReason', 'banExpires'] as const;
-
 /**
- * Turns a service outcome into the route answer: the data on success, a 422
+ * Turns a service outcome into the route answer: the data on success, without the
+ * names of the changed columns (they are for the admin register), a 422
  * for the business rules, a 403 carrying the reason for the D-10
  * privileged-target rule, and the mapped status for anything else.
  */
@@ -54,14 +52,15 @@ const toRouteResult = ({
     result
 }: {
     readonly ctx: Context;
-    readonly result: ServiceOutput<UserBanResponse>;
+    readonly result: ServiceOutput<UserBanOutcome>;
 }) => {
     if (result.error) {
         const refused = createTargetRuleResponse({ ctx, error: result.error });
         if (refused) return refused;
         throw new ServiceError(result.error.code, result.error.message);
     }
-    return result.data;
+    const { changedFields: _changedFields, ...answer } = result.data;
+    return answer satisfies UserBanResponse;
 };
 
 /**
@@ -84,7 +83,7 @@ export const adminBanUserRoute = createAdminRoute({
         'reserved permission of the target must be held too (403 SUBJECT_OUTRANKS_ACTOR).',
     tags: ['Users', 'Admin'],
     requiredPermissions: [PermissionEnum.USER_BLOCK],
-    audit: { effectiveFields: BAN_FIELDS },
+    audit: { effectiveFields: USER_BAN_FIELDS },
     requestParams: { id: UserIdSchema },
     requestBody: UserBanInputSchema,
     responseSchema: UserBanResponseSchema,
@@ -105,7 +104,7 @@ export const adminBanUserRoute = createAdminRoute({
             readTargetPermissions: readBanTargetPermissions
         });
         if (!result.error) {
-            setAuditChangedFields(ctx, BAN_FIELDS);
+            setAuditChangedFields(ctx, result.data.changedFields);
             auditLog({
                 auditEvent: AuditEventType.USER_ADMIN_MUTATION,
                 actorId: actor.id,
@@ -134,7 +133,7 @@ export const adminUnbanUserRoute = createAdminRoute({
         'reserved permission of the target must be held too (403 SUBJECT_OUTRANKS_ACTOR).',
     tags: ['Users', 'Admin'],
     requiredPermissions: [PermissionEnum.USER_BLOCK],
-    audit: { effectiveFields: BAN_FIELDS },
+    audit: { effectiveFields: USER_BAN_FIELDS },
     requestParams: { id: UserIdSchema },
     responseSchema: UserBanResponseSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
@@ -147,7 +146,7 @@ export const adminUnbanUserRoute = createAdminRoute({
             readTargetPermissions: readBanTargetPermissions
         });
         if (!result.error) {
-            setAuditChangedFields(ctx, BAN_FIELDS);
+            setAuditChangedFields(ctx, result.data.changedFields);
             auditLog({
                 auditEvent: AuditEventType.USER_ADMIN_MUTATION,
                 actorId: actor.id,

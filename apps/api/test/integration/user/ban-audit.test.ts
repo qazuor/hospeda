@@ -1,6 +1,7 @@
 /**
  * HOS-4166 (AC-F2-8.1, AC-F2-8.2) over a real database: banning and unbanning leave the names
- * of the three columns they write, a refused ban leaves none, and nobody finds the reason.
+ * of the columns that really changed, a repeated or refused decision leaves none, and nobody
+ * finds the reason.
  */
 import { and, auditLogEntries, eq, getDb } from '@repo/db';
 import { AuditEventType } from '@repo/logger';
@@ -62,23 +63,71 @@ beforeEach(async () => {
 afterAll(async () => testDb.teardown());
 
 describe('ban and unban in the panel register (HOS-4166)', () => {
-    it.each([
-        { action: 'ban', body: { reason: REASON } },
-        { action: 'unban', body: undefined }
-    ] as const)('$action keeps the names of the three columns', async ({ action, body }) => {
+    const EXPIRES = '2099-01-01T00:00:00.000Z';
+    const BAN = { reason: REASON, expiresAt: EXPIRES };
+
+    /** Runs the decisions in order; the fields the register keeps for each one. */
+    const fieldsOf = async (
+        steps: readonly {
+            readonly action: 'ban' | 'unban';
+            readonly body?: typeof BAN | { reason: string };
+        }[]
+    ) => {
         const { id: userId } = await createOwner();
+        const fields: unknown[] = [];
+        for (const step of steps) {
+            await getDb().delete(auditLogEntries);
+            const response = await post({ userId, ...step });
+            expect(response.status).toBe(200);
+            expect((await response.json()).data).not.toHaveProperty('changedFields');
+            const [result, ...rest] = await resultOf(userId);
+            expect(rest).toEqual([]);
+            expect(result).toMatchObject({
+                actorId,
+                entity: 'users',
+                action: step.action,
+                statusCode: 200
+            });
+            fields.push(result?.changedFields);
+        }
+        return fields;
+    };
 
-        expect((await post({ userId, action, body })).status).toBe(200);
+    it('a ban and its unban keep the names of the columns that changed', async () => {
+        expect(await fieldsOf([{ action: 'ban', body: BAN }, { action: 'unban' }])).toEqual([
+            BAN_FIELDS,
+            BAN_FIELDS
+        ]);
+        expect(
+            await fieldsOf([{ action: 'ban', body: { reason: REASON } }, { action: 'unban' }])
+        ).toEqual([
+            ['banned', 'banReason'],
+            ['banned', 'banReason']
+        ]);
+    });
 
-        const results = await resultOf(userId);
-        expect(results).toHaveLength(1);
-        expect(results[0]).toMatchObject({
-            actorId,
-            entity: 'users',
-            action,
-            statusCode: 200,
-            changedFields: BAN_FIELDS
-        });
+    it('repeating the same decision keeps the attempt with no field', async () => {
+        expect(
+            await fieldsOf([
+                { action: 'unban' },
+                { action: 'ban', body: BAN },
+                { action: 'ban', body: BAN },
+                { action: 'unban' },
+                { action: 'unban' }
+            ])
+        ).toEqual([[], BAN_FIELDS, [], BAN_FIELDS, []]);
+    });
+
+    it('repeating a ban with another datum keeps that datum only', async () => {
+        const other = { reason: 'another reason', expiresAt: EXPIRES };
+        expect(
+            await fieldsOf([
+                { action: 'ban', body: BAN },
+                { action: 'ban', body: other },
+                { action: 'ban', body: { ...other, expiresAt: '2099-02-01T00:00:00.000Z' } },
+                { action: 'ban', body: { reason: other.reason } }
+            ])
+        ).toEqual([BAN_FIELDS, ['banReason'], ['banExpires'], ['banExpires']]);
     });
 
     it('a ban on oneself keeps the attempt with no field', async () => {
