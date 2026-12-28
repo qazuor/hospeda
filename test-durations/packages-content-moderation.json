@@ -1,11 +1,11 @@
 {
-    "test/compat/public-api-baseline.test.ts": 401,
-    "test/engine/cache.test.ts": 143,
-    "test/engine/orchestrator.test.ts": 178,
-    "test/moderate-text.compat.test.ts": 312,
-    "test/moderate-text.test.ts": 421,
-    "test/providers/local.provider.test.ts": 144,
-    "test/providers/openai.provider.test.ts": 140,
-    "test/providers/stub.provider.test.ts": 49,
-    "test/types.test.ts": 311
+    "test/compat/public-api-baseline.test.ts": 276,
+    "test/engine/cache.test.ts": 91,
+    "test/engine/orchestrator.test.ts": 195,
+    "test/moderate-text.compat.test.ts": 322,
+    "test/moderate-text.test.ts": 567,
+    "test/providers/local.provider.test.ts": 119,
+    "test/providers/openai.provider.test.ts": 97,
+    "test/providers/stub.provider.test.ts": 70,
+    "test/types.test.ts": 283
 }
