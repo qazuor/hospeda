@@ -17,6 +17,6 @@ describe('partner application panel route and navigation', () => {
             permissions: ['PARTNER_RESOLVE_APPLICATION'],
             onMissing: 'hide'
         });
-        expect(MENU_LABELS.get('/platform/partner-applications')).toBe('Postulaciones de aliados');
+        expect(MENU_LABELS.get('/platform/partner-applications')).toBe('Postulaciones');
     });
 });

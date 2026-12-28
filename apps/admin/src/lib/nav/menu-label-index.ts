@@ -78,7 +78,9 @@ export function menuLabelIndex({ config }: MenuLabelIndexInput): MenuLabelIndex 
         }
     };
 
-    // 1. The links: a link wins for its own route (H2).
+    // 1. The links: a link wins for its own route (H2). Their prefixes wait for the last link,
+    //    so a link of another section never loses its own route to one of them.
+    const linkPrefixes: { readonly route: string; readonly label: string }[] = [];
     for (const section of Object.values(config.sections)) {
         const sectionLabel = resolveLabel({ label: section.label });
         sectionLabels.set(section.id, sectionLabel);
@@ -96,11 +98,12 @@ export function menuLabelIndex({ config }: MenuLabelIndexInput): MenuLabelIndex 
                     labels.set(item.route, resolveLabel({ label: item.label }));
                 }
                 linkOwners.push({ route: item.route, sectionId: section.id });
-                registerPrefixes(item.route, groupLabel ?? sectionLabel);
+                linkPrefixes.push({ route: item.route, label: groupLabel ?? sectionLabel });
             }
         };
         walk(sidebar.items, undefined);
     }
+    for (const { route, label } of linkPrefixes) registerPrefixes(route, label);
 
     // 2. The sections: their address reads as the section wherever no link
     //    took it first, their deeper prefixes back the group labels, and the
