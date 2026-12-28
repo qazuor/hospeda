@@ -1,5 +1,5 @@
 {
-  "contentHash": "39488d679df61397a4c486bfc1db03a96f39deb5e594da6708bf0146ec685651",
+  "contentHash": "e43b1137d9a782ecb7021d9cd8fe74ac04559e9ded7049ec5d2d754735bcfd85",
   "locales": {
     "es": [
       {
@@ -892,7 +892,6 @@
           "pedir lugar",
           "cupo",
           "guias",
-          "temporada",
           "repetir semanalmente"
         ],
         "locale": "es",

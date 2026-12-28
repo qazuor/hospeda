@@ -14,7 +14,6 @@ keywords:
   - "pedir lugar"
   - "cupo"
   - "guias"
-  - "temporada"
   - "repetir semanalmente"
 destinations:
   - kind: ownEditorSection
