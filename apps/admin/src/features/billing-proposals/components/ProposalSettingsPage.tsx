@@ -108,7 +108,7 @@ function SettingsEditor({ initial }: { readonly initial: CommercialProposalDefau
             });
         }
     });
-    // The store types of the form and of `useStore` come from different versions of the library.
+    // TYPE-WORKAROUND: the form and `useStore` get their store type from different versions.
     const formStore = form.store as unknown as Parameters<typeof useStore>[0];
     type FormState = typeof form.state;
     const values = useStore(formStore, (state) => (state as FormState).values);

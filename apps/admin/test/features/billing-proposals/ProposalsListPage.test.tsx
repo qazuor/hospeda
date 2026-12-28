@@ -208,6 +208,17 @@ describe('filters in the address', () => {
     });
 });
 
+it('should go to the first page when a new search is still being typed', async () => {
+    answer([row], 45);
+    mount();
+    await screen.findByText('P-0042');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar' }), {
+        target: { value: 'ana' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: /siguiente/i }));
+    await waitFor(() => expect(lastQuery()).toMatchObject({ q: 'ana', page: '1' }));
+});
+
 describe('states', () => {
     it('should explain what a proposal is when there are none', async () => {
         answer([]);

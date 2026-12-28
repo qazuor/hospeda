@@ -106,7 +106,7 @@ it('should save the validity and the conditions of the three languages', async (
 
     await replaceText(validity(), '30');
     await user.click(tab(/^Portugués/));
-    await replaceText(conditions(), 'Condições novas');
+    await replaceText(conditions(), '  Condições novas  ');
     await save();
 
     await waitFor(() =>
@@ -125,6 +125,8 @@ it('should save the validity and the conditions of the three languages', async (
     await waitFor(() =>
         expect(addToast).toHaveBeenCalledWith({ message: 'Ajustes guardados.', variant: 'success' })
     );
+    // What stays on screen is what was saved, so leaving asks nothing.
+    expect(conditions()).toHaveValue('Condições novas');
     expect(blocker.isDirty()).toBe(false);
 });
 
