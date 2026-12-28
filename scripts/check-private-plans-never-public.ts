@@ -111,6 +111,8 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Reads the lines of one agreement version by ID; fk_agreement_line_version_visibility makes every line PRIVATE. Callers own authorization.',
     'packages/db/src/models/agreement/agreement-sweep.reads.ts#findDuplicatedTouristVipPrincipals':
         'Consistency check (e) detects a duplicated Tourist VIP by the anchored plan version of a live non-agreement PRINCIPAL; it never lists offers.',
+    [`${SERVICES}billing/agreement/assert-agreement-children-can-return.ts#findOwnVipInheritingSubscription`]:
+        'Reads one customer live subscription outside any agreement by its anchored plan version; returns only its id, never an offer.',
     [`${SERVICES}billing/agreement/resolve-authorization-terms.ts#resolveAuthorizationTerms`]:
         'Resolves one subscription by ID and its anchored billing-option/version pair, not catalog offers. Agreement terms are version-bound; agreement line plans are PRIVATE by fk_agreement_line_version_visibility. Callers own authorization.',
     [`${SERVICES}billing/agreement/validate-agreement-terms.ts#findOutsideVipPrincipal`]:
@@ -151,7 +153,9 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
     [`${SERVICES}plan-catalog/propagate-additions-to-private-plans.ts#lockPlans`]:
         'Locks the PRIVATE plans based on the public plans of a launch (HOS-3494); internal write path, returns only ids.',
     [`${SERVICES}plan-catalog/propagate-additions-to-private-plans.ts#previewAdditionsToPrivatePlans`]:
-        'Action 18 confirmation names the PRIVATE plans a publication reaches (HOS-3492); its callers check the permission first.'
+        'Action 18 confirmation names the PRIVATE plans a publication reaches (HOS-3492); its callers check the permission first.',
+    [`${SERVICES}plan-catalog/agreement-additions-notice.ts#enqueueAgreementAdditionsNotices`]:
+        'Names the additions of the PRIVATE plans an agreement already anchors for its customer notice (HOS-3497); no offer is listed.'
 };
 
 function nameOf(node: ts.Node): string | undefined {

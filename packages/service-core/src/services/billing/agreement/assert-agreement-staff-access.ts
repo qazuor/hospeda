@@ -1,3 +1,4 @@
+import { type DrizzleClient, eq, subscriptions } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import type { Actor } from '../../../types';
 import { hasPermission } from '../../../utils/permission';
@@ -35,4 +36,29 @@ export function assertAgreementStaffAccess(input: {
     if (!isAgreementRow(input.subject)) return;
     if (hasPermission(input.actor, PermissionEnum.BILLING_MANAGE_AGREEMENTS)) return;
     throw agreementStaffForbidden();
+}
+
+/**
+ * Reads a subscription's agreement shape and runs {@link assertAgreementStaffAccess} on it. A
+ * refund reaches its subject through the payment's `subscription_id`, a mark through its own.
+ *
+ * @param input.subscriptionId - The subscription the act hangs from; the gate is a no-op when
+ *   the id is absent (an add-on payment is never part of an agreement, D20).
+ */
+export async function assertAgreementStaffAccessForSubscription(input: {
+    readonly actor: Actor;
+    readonly subscriptionId: string | null;
+    readonly tx: DrizzleClient;
+}): Promise<void> {
+    if (!input.subscriptionId) return;
+    const [row] = await input.tx
+        .select({
+            class: subscriptions.class,
+            payerSubscriptionId: subscriptions.payerSubscriptionId
+        })
+        .from(subscriptions)
+        .where(eq(subscriptions.id, input.subscriptionId))
+        .limit(1);
+    if (!row) return;
+    assertAgreementStaffAccess({ actor: input.actor, subject: row });
 }

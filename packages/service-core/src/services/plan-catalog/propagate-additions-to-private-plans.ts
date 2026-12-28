@@ -18,6 +18,7 @@ import {
 import { ServiceErrorCode } from '@repo/schemas';
 import { deriveOwnValues } from '@repo/verticals';
 import { ServiceError } from '../../types';
+import { enqueueAgreementAdditionsNotices } from './agreement-additions-notice.js';
 import {
     type PrivatePlanAddition,
     type PrivatePlanAdditions,
@@ -249,6 +250,17 @@ export async function propagateAdditionsToPrivatePlans(
     });
     const gained = versions.filter(({ additions }) => additions.additions.length > 0);
     await writeAdditions({ tx, launchKey, versions: gained });
+    // The customer notice is enqueued in the same transaction: a launch that commits mails, one
+    // that rolls back mails nothing (AC-17.9, AC-17.11).
+    await enqueueAgreementAdditionsNotices({
+        tx,
+        launchKey,
+        now: input.now,
+        gained: gained.map(({ planVersionId, additions }) => ({
+            planVersionId,
+            additions: additions.additions
+        }))
+    });
     const affectedPlanIds = [...new Set(gained.map((version) => version.planId))];
     return {
         affectedPlanIds,

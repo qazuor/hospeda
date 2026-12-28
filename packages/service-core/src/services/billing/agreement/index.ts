@@ -23,6 +23,8 @@ export * from './propagate-payer-transition.ts';
 export * from './read-agreement-amount.ts';
 export * from './read-agreement-period-terms.ts';
 export * from './read-customer-open-agreements.ts';
+export * from './realign-agreement-children.service.ts';
 export * from './reject-activation-over-closed-version.ts';
+export * from './resolve-agreement-payer.ts';
 export * from './resolve-authorization-terms.ts';
 export * from './validate-agreement-terms.ts';

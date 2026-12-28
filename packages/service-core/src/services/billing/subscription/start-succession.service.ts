@@ -16,10 +16,12 @@ import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.servi
 import type { MirrorDelegates } from '../notice/provider-notice-ports.js';
 import { exitPlanMigration } from '../plan-migration/plan-migration-exit.js';
 import { admitSuccessionPredecessor } from './admit-succession-predecessor.js';
+import { lockCustomerForVipPlanPurchase } from './assert-no-agreement-tourist-line-for-vip-plan.js';
 import { floorToWholeSecond } from './first-charge-precision.js';
 import { readCycleDeadlines } from './plan-change-cycle-deadlines.js';
 import { assertSelfServiceCardCheckout } from './plan-payment-methods.js';
 import {
+    assertNoAgreementTouristLineForVipPlan,
     assertPlanForSale,
     assertTouristVipPurchaseAllowed,
     authorizePendingSubscription,
@@ -133,6 +135,11 @@ export async function startSuccession(
         vertical: choice.vertical,
         userId: input.userId,
         touristVipInheritance: ports.touristVipInheritance
+    });
+    // D26 / AC-7.10: a VIP-inheriting plan cannot be bought next to a live agreement tourist child.
+    await assertNoAgreementTouristLineForVipPlan({
+        userId: input.userId,
+        inheritsTouristVip: choice.inheritsTouristVip
     });
 
     const admitted = await admitSuccessionPredecessor(
@@ -295,6 +302,11 @@ export async function startSuccession(
     let pending: PendingAuthorizationRow;
     try {
         pending = await getDb().transaction(async (tx) => {
+            await lockCustomerForVipPlanPurchase({
+                tx,
+                userId: input.userId,
+                inheritsTouristVip: choice.inheritsTouristVip
+            });
             await revalidateSuccessorWindow({
                 tx,
                 predecessorId: admitted.predecessorId,
