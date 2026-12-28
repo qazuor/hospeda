@@ -7,7 +7,8 @@ import {
     accommodationConversions,
     accommodations,
     type DrizzleClient,
-    eq
+    eq,
+    inArray
 } from '@repo/db';
 import { RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -17,10 +18,11 @@ import {
     mergeInput,
     newService,
     ownerActor,
+    raceAgainstOpenTransaction,
     seedListings,
     seedUser
 } from './accommodation-conversion.helpers';
-import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
 
 afterAll(async () => {
     await closeServiceTestPool();
@@ -93,5 +95,34 @@ describe('accommodation conversion repeated request access', () => {
 
             expect(await snapshot(tx, conversion.id)).toEqual(before);
         });
+    });
+
+    it('does not hand it to the new owner either when both requests race', async () => {
+        const db = getServiceTestDb();
+        const service = newService();
+        const { ownerId, listingIds } = await seedListings(db, 2);
+        const [targetId, sourceId] = listingIds as [string, string];
+        const input = mergeInput(targetId, [sourceId]);
+        const newOwnerId = crypto.randomUUID();
+        await seedUser(db, newOwnerId, 'Owner');
+
+        const { outcome } = await raceAgainstOpenTransaction({
+            work: async (tx) => {
+                await service.requestConversion({ actor: ownerActor(ownerId), input }, tx);
+            },
+            loser: async () => {
+                await db
+                    .update(accommodations)
+                    .set({ ownerId: newOwnerId })
+                    .where(inArray(accommodations.id, listingIds));
+                return service.requestConversion({ actor: ownerActor(newOwnerId), input });
+            }
+        });
+
+        await expectError(
+            outcome,
+            ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+            'ALREADY_IN_CONVERSION'
+        );
     });
 });

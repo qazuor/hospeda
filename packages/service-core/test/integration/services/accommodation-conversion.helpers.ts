@@ -13,6 +13,7 @@ import {
 import {
     type AccommodationConversionStatus,
     type AccommodationFamily,
+    type ConversionPlan,
     PermissionEnum,
     PublicationStatusEnum,
     RoleEnum,
@@ -22,7 +23,9 @@ import { sql } from 'drizzle-orm';
 import { expect } from 'vitest';
 import {
     AccommodationConversionService,
-    type ConversionTransitionAction
+    buildConversionProposal,
+    type ConversionTransitionAction,
+    readConversionSource
 } from '../../../src/services/accommodation-conversion';
 import type { Actor } from '../../../src/types';
 import { getServiceTestDb, getServiceTestPool } from './helpers';
@@ -197,6 +200,28 @@ export function expectError(promise: Promise<unknown>, code: ServiceErrorCode, r
     });
 }
 
+/** Reads a conversion as it is stored. */
+export async function readConversion(tx: DrizzleClient, conversionId: string) {
+    const [conversion] = await tx
+        .select()
+        .from(accommodationConversions)
+        .where(eq(accommodationConversions.id, conversionId));
+    if (!conversion) throw new Error('The conversion does not exist');
+    return conversion;
+}
+
+/** A plan that fits the conversion, whatever its status. */
+export async function planFor(tx: DrizzleClient, conversionId: string): Promise<ConversionPlan> {
+    const conversion = await readConversion(tx, conversionId);
+    const source = await readConversionSource({ conversion, tx });
+    return buildConversionProposal({ source, family: conversion.targetFamily });
+}
+
+/** The hash the server stored: the one the owner is shown. */
+export async function storedHash(tx: DrizzleClient, conversionId: string): Promise<string> {
+    return (await readConversion(tx, conversionId)).planHash ?? 'no-hash';
+}
+
 /** Moves a conversion to `status`, returning the conversion in that status. */
 export async function reachStatus(
     service: AccommodationConversionService,
@@ -217,7 +242,7 @@ export async function reachStatus(
         {
             actor: staffActor(adminId),
             conversionId: conversion.id,
-            input: { plan: {}, planHash: 'hash-a' }
+            input: { plan: await planFor(tx, conversion.id) }
         },
         tx
     );
@@ -228,7 +253,11 @@ export async function reachStatus(
     );
     if (status === 'SENT') return sent;
     const accepted = await service.accept(
-        { actor: ownerActor(ownerId), conversionId: conversion.id, planHash: 'hash-a' },
+        {
+            actor: ownerActor(ownerId),
+            conversionId: conversion.id,
+            planHash: await storedHash(tx, conversion.id)
+        },
         tx
     );
     if (status === 'ACCEPTED') return accepted;
@@ -236,7 +265,7 @@ export async function reachStatus(
 }
 
 /** Applies one state-machine action with the actor each action requires. */
-export function applyAction(
+export async function applyAction(
     service: AccommodationConversionService,
     action: ConversionTransitionAction,
     { ownerId, adminId, conversionId }: { ownerId: string; adminId: string; conversionId: string },
@@ -248,7 +277,7 @@ export function applyAction(
                 {
                     actor: staffActor(adminId),
                     conversionId,
-                    input: { plan: {}, planHash: 'hash-b' }
+                    input: { plan: await planFor(tx, conversionId) }
                 },
                 tx
             );
@@ -256,7 +285,11 @@ export function applyAction(
             return service.send({ actor: staffActor(adminId), conversionId }, tx);
         case 'ACCEPT':
             return service.accept(
-                { actor: ownerActor(ownerId), conversionId, planHash: 'hash-a' },
+                {
+                    actor: ownerActor(ownerId),
+                    conversionId,
+                    planHash: await storedHash(tx, conversionId)
+                },
                 tx
             );
         case 'DECLINE':
