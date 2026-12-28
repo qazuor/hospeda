@@ -31,12 +31,10 @@ vi.mock('@repo/db', async () => {
     };
 });
 vi.mock('@repo/service-core', async (importOriginal) => {
-    // Under vitest the base alias resolves the package to src while
-    // `@repo/service-core/types` (what `response-helpers.ts` imports) resolves to
-    // its own module instance, so a ServiceError thrown from a route is not the
-    // class `handleRouteError` checks with `instanceof` and every mapped code
-    // degrades to 500. Re-exporting the `/types` class as the package's makes
-    // both sides see one class, exactly like the built dist does.
+    // The global mock in `test/setup.ts` replaces the package's ServiceError with its
+    // own class, but not the one of `@repo/service-core/types`, which
+    // `response-helpers.ts` checks with `instanceof`: every mapped code would answer
+    // 500. This mock replaces the global one and exports the real class.
     const actual = await importOriginal<Record<string, unknown>>();
     const types = await import('@repo/service-core/types');
     return { ...actual, ServiceError: types.ServiceError };
