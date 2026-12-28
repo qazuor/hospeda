@@ -83,6 +83,12 @@ keep the order and document it, rather than move the gate after auth.
 | Venue event guest list (HOS-2274): sign-up refused. Top-level `error.reason` is `LIST_FULL` (capacity counts people, per date), `LIST_CLOSED` (closed by hand, by the closing hour or the event is switched off), `ALREADY_REGISTERED` (one live entry per user and date), `CANCEL_WINDOW_CLOSED` (the guest cancels up to 2 h before the start) `INVALID_TRANSITION` (mark or cancel from a state that does not allow it) or `TOO_EARLY_TO_MARK` (`check_in` before the event day in Argentina time, HOS-3194) | **409** | the reason itself, except `ALREADY_REGISTERED`, which keeps `ALREADY_EXISTS` (HOS-3195) |
 | Venue event guest list (HOS-2274): an agenda save that would delete an event with a live entry on a date still to come (`PUT /protected/venues/:id/events`); the venue closes the list first (`DELETE .../events/:eventId/guest-list`), which cancels and emails the guests. `error.reason = EVENT_HAS_ACTIVE_ENTRIES` | **409** | `EVENT_HAS_ACTIVE_ENTRIES` (HOS-3195) |
 | Venue event guest list (HOS-2274): a venue, event or entry that is not the caller's (owner routes and `POST /protected/me/guest-list-entries/:id/cancel`) | **404** | `NOT_FOUND` |
+| Experience guide team (HOS-1040): technical cap of 50 guides per owner (not a catalog limit), `POST /protected/experience-guides`; `error.details` is `{ limit }`. A guide of somebody else, on any `experience-guides` route or as `guideId` of a departure, answers 404 | **403** | `LIMIT_REACHED` |
+| Repeating a cancelled experience departure (HOS-1040, `POST /protected/experiences/:experienceId/departures/:departureId/repeat`); `error.reason` is `DEPARTURE_CANCELLED` | **400** | `VALIDATION_ERROR` |
+| Departure reservation refused (HOS-1040, `/protected/experience-departure-reservations`, `/me/…/cancel` and `/protected/experiences/{experienceId}/reservations/…`); `error.reason` is `NO_AVAILABILITY`, `RESERVATIONS_DISABLED`, `DUPLICATE_REQUEST`, `PENDING_LIMIT_REACHED`, `INVALID_TRANSITION` or `TOO_LATE_TO_CANCEL`. A reservation, departure or experience of somebody else is **404** | **409** | `ALREADY_EXISTS` |
+| Requesting seats less than 2 hours before the departure (HOS-1040); `error.reason` is `OUTSIDE_BOOKING_WINDOW` | **400** | `VALIDATION_ERROR` |
+| Cancelling, rescheduling or changing the capacity of a departure that already started (owner, act-as and admin paths), or the owner cancelling one of its reservations (`DEPARTURE_STARTED`; deleting it stays allowed) (HOS-1040) | **409** | `DEPARTURE_STARTED` (the service throws `ALREADY_EXISTS`) |
+| Editing a departure's capacity below its confirmed seats (`CAPACITY_BELOW_CONFIRMED`, `details.confirmed`), deleting a departure with live reservations (`HAS_ACTIVE_RESERVATIONS`), or purging an experience with confirmed future ones (`HAS_CONFIRMED_RESERVATIONS`) (HOS-1040) | **409** | `ALREADY_EXISTS` |
 | Venue notifications (HOS-2266): `PUT /protected/venues/:id/follow` or `PUT .../events/:eventId/subscription` on a venue whose owner plan lacks `venue_event_notifications` (the gate is read on follow and subscribe only, never on unfollow, unsubscribe or reads, and fails closed). `error.reason` and `error.details.reason` are both `NOTIFICATIONS_NOT_AVAILABLE`; the owner following their own venue answers the same status with `details.reason = OWNER_CANNOT_FOLLOW` | **422** | `VALIDATION_ERROR` |
 | Venue notifications (HOS-3207): `PUT /protected/venues/:id/events/:eventId/subscription` ("Avisame") on a ONE-OFF event whose reminder could not be sent any more (a weekly event never answers it: the reminder rolls to the following occurrence): the send instant already passed, or less than 2 h remain to the start (the rule is `canReminderStillBeSent` in `@repo/utils`, the same the reminder job applies). `error.code`, `error.reason` and `error.details.reason` are all `REMINDER_TOO_LATE` (HOS-3195 rename at the transport). Read after the 404s, the owner check and the plan gate (a venue without notifications still answers 422 `NOTIFICATIONS_NOT_AVAILABLE`) | **409** | `REMINDER_TOO_LATE` |
 | Venue event suspension (HOS-2269, `POST /protected/venues/:id/events/:eventId/suspend` and `/resume`): the event is not one of that venue's (the venue is the caller's, the event id is another venue's or unknown). Step 4, before any business rule | **404** | `NOT_FOUND` |
@@ -692,7 +698,7 @@ The two reasons differ because the retry differs: a 429 is refused before proces
 
 ### Pending signup attempt cancellation (HOS-1735)
 
-`GET /api/v1/protected/billing/subscriptions/signup-notice/{billingOptionId}` includes `pendingAttempt`: `null` unless the caller has a live pending attempt for another billing option in the requested vertical; otherwise it contains the attempt plan, authorization-window end, and a resumable checkout URL when the stored creation result is valid.
+`GET /api/v1/protected/billing/subscriptions/signup-notice/{billingOptionId}` includes `pendingAttempt`: `null` unless the caller has a live pending attempt for another billing option in the requested vertical; otherwise it contains the attempt plan, authorization-window end, and a resumable checkout URL when the stored creation result is valid. `unconfirmedCharge` is `true` when something the caller cancelled in that vertical may still charge, because no provider read has seen it cancelled; it only drives a warning and never rejects the signup.
 
 `POST /api/v1/protected/billing/subscriptions/{subscriptionId}/pending-attempt-cancellation` returns 200 with `{ subscriptionId, outcome: 'ABANDONED' | 'ALREADY_ABANDONED' }`. An unknown subscription or one owned by another person returns 404 `NOT_FOUND`. `COMMITMENT_TAKEN` and `PREVIOUS_ATTEMPT_IN_PROGRESS` return 409 `ALREADY_EXISTS` with the corresponding `reason`.
 
@@ -1004,6 +1010,11 @@ The POST declares `CLOSE_ACCOUNT` for the unverified-email step; both GET routes
 | `CANCELLATION_FORBIDDEN` | 403 | `FORBIDDEN` |
 | `CANCELLATION_NOT_PRINCIPAL` | 409 | `ALREADY_EXISTS` |
 | `CANCELLATION_STATE_NOT_ALLOWED` | 409 | `ALREADY_EXISTS` |
+| `CANCELLATION_STATUS_CHANGED` | 409 | `ALREADY_EXISTS` |
+
+The POST body may carry `expectedStatus`, the status the person confirmed over. If the subscription has another one,
+before or under the lock, nothing is cancelled and the answer is `CANCELLATION_STATUS_CHANGED` with
+`details.currentStatus`. Without the field the cancellation applies to whatever status it finds.
 
 States without self-service cancellation at this cut, including `PAUSED` and `PENDING_AUTHORIZATION`, answer
 409 `ALREADY_EXISTS` with `CANCELLATION_STATE_NOT_ALLOWED`.
@@ -1332,6 +1343,10 @@ with a customer-request pause. Early owner resume still refuses a courtesy pause
 `GET /api/v1/protected/billing-subscription/{subscriptionId}/pause-preview` requires `BILLING_VIEW_OWN` and permits an unverified email for `READ_OWN`. The response reports `offered: false` with the typed S8 refusal reason (and `courtesyEndsAt` for `COURTESY_IN_FORCE`), or `offered: true` with allowed months, the UTC end date per month, remaining quota, and affected recurring addons.
 
 `POST /{subscriptionId}/pause` takes a strict `{ months: 1..4 }` body and returns `PAUSED`, `pauseId`, `expectedEndAt`, and `complements`. `POST /{subscriptionId}/resume` takes a strict empty body and returns `RESUMED` with `nextCharge`. Both POST routes require a verified email. All three resolve ownership before calling the service; an alien id returns 404. The POST routes use the typed S8/S10 rejection mapping above and record `BILLING_MUTATION` only on success, without an administrative action id. A courtesy pause returns 409 `PAUSE_NOT_CUSTOMER_REQUEST` before any provider call.
+
+`GET /api/v1/protected/billing-subscription/{subscriptionId}/plan-change-preview?billingOptionId=` requires `BILLING_VIEW_OWN` and permits an unverified email for `READ_OWN`. It writes nothing and never calls the provider. It answers `SUCCESSION` (amount and first charge), `DOWNGRADE` (amount, effective date and how many published listings go down) or `UNAVAILABLE` when the change would be refused; the reason is given by the `POST /plan-change` itself. An alien id or an unknown option returns 404.
+
+The `POST /plan-change` of either tier answers 409 `CONFLICT` with `SCHEDULED_CHANGE_DUE` when the queued change it would undo or replace has reached its date, even if the cron has not applied it yet.
 
 ### Administrative temporary courtesy grant and previews (ACC:1, HOS-1592)
 

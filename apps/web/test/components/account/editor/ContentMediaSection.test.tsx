@@ -475,7 +475,8 @@ describe('ContentMediaSection — per-operation persistence (HOS-390)', () => {
             for (const button of screen.getAllByLabelText('Eliminar')) {
                 expect(button).toBeDisabled();
             }
-            expect(screen.getByLabelText('Agregar foto')).toBeDisabled();
+            expect(screen.queryByLabelText('Agregar foto')).not.toBeInTheDocument();
+            expect(screen.getByText(/Podés ver las fotos, pero no cambiarlas/)).toBeInTheDocument();
             const { featured, gallery } = fileInputs();
             expect(featured).toBeDisabled();
             expect(gallery).toBeDisabled();

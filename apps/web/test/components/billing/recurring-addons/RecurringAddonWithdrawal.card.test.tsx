@@ -80,7 +80,7 @@ describe('active add-ons as cards (HOS-2988)', () => {
         expect(accountCard).toHaveTextContent('Para tu cuenta');
         expect(
             within(accountCard as HTMLElement).getByTestId('addon-scope-applies')
-        ).toHaveTextContent('Todas las verticales');
+        ).toHaveTextContent('Todos tus rubros');
         expect(within(accountCard as HTMLElement).getByTestId('addon-scope-how')).toHaveTextContent(
             'Por cuenta'
         );

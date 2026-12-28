@@ -399,6 +399,14 @@ export class OwnerPromotionModel extends BaseModelImpl<OwnerPromotion> {
         }
     }
 
+    /** Counts the owner's active accommodation promotions that occupy quota slots. */
+    async countActiveForAccommodationOwner(
+        { ownerId }: { readonly ownerId: string },
+        tx?: DrizzleClient
+    ): Promise<number> {
+        return this.venueQueries.countActiveForAccommodationOwner({ ownerId }, tx);
+    }
+
     /** Counts the owner's active venue promotions that occupy quota slots. */
     async countActiveForVenueOwner(
         { ownerId }: { readonly ownerId: string },

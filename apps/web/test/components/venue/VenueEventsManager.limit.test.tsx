@@ -111,7 +111,7 @@ describe('VenueEventsManager active-event limit', () => {
 
         // Assert
         expect(await screen.findByText('Eventos activos: 1 de 10')).toBeTruthy();
-        expect(screen.getByText('quedan 9')).toBeTruthy();
+        expect(screen.getByText('venue.owner.editor.venueEventsManager.remaining:9')).toBeTruthy();
     });
 
     it('shows the unlimited label without printing the sentinel', async () => {
@@ -132,7 +132,9 @@ describe('VenueEventsManager active-event limit', () => {
 
         // Assert
         // The button is also disabled while loading, so wait for the loaded state first.
-        expect(await screen.findByText(/quedan 0/)).toBeTruthy();
+        expect(
+            await screen.findByText('venue.owner.editor.venueEventsManager.remaining:0')
+        ).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Agregar evento' })).toBeDisabled();
         const addon = await screen.findByRole('link', { name: /Event Pack/ });
         expect(addon).toHaveAttribute(
@@ -150,12 +152,15 @@ describe('VenueEventsManager active-event limit', () => {
             maxActiveEvents: 1
         });
         await screen.findAllByLabelText('Título');
-        const active = screen.getAllByRole('checkbox', { name: /Activo/ });
+        // Collapsed rows stay mounted; `hidden` reaches the checkbox of each one.
+        const active = screen.getAllByRole('checkbox', { name: /Activo/, hidden: true });
         expect(active).toHaveLength(2);
 
         // Act: the second row cannot switch on at the cap; the first can switch off.
         fireEvent.click(active[1] as HTMLElement);
-        expect(screen.getAllByText('No podés activar otro evento: quedan 0.')).toHaveLength(2);
+        expect(
+            screen.getAllByText('No podés activar otro evento: ya no te quedan lugares.')
+        ).toHaveLength(2);
         fireEvent.click(active[0] as HTMLElement);
 
         // Assert

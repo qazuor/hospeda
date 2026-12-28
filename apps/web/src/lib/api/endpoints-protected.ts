@@ -48,6 +48,7 @@ import type {
     PublicationStatusEnum,
     RedeemPromoCodeResponseSchema,
     ReportFixedResponse,
+    SelfCancellationExpectedStatus,
     SignupNoticeResponse,
     StartSubscriptionResponseSchema,
     SubscribeDestinationResponseSchema,
@@ -77,6 +78,7 @@ import {
     type SelfSubscriptionResumeResponseSchema,
     type SubscriptionCancellationPreviewResponseSchema,
     type SubscriptionCancellationResponseSchema,
+    type SubscriptionPlanChangePreviewResponseSchema,
     type SubscriptionPlanChangeResponseSchema,
     type VenueListingSectionStatesSchema
 } from '@repo/schemas';
@@ -4827,6 +4829,19 @@ export const ownerPromotionApi = {
     },
 
     /**
+     * Publish a draft or resume a paused promotion (needs `create_promotions`).
+     *
+     * @param params - Promotion ID
+     * @returns The updated promotion or an error result
+     */
+    activate({ id }: { readonly id: string }): Promise<ApiResult<Record<string, unknown>>> {
+        return apiClient.patch({
+            path: `${PROTECTED}/owner-promotions/${id}`,
+            body: { lifecycleState: 'ACTIVE' }
+        });
+    },
+
+    /**
      * Soft-delete an owner promotion.
      *
      * @param params - Promotion ID to delete
@@ -6270,6 +6285,19 @@ export const billingSubscriptionApi = {
             body: { billingOptionId, payerEmail }
         });
     },
+    /** Read what a plan change would do (path, amount, date) without applying it. */
+    planChangePreview({
+        subscriptionId,
+        billingOptionId
+    }: {
+        readonly subscriptionId: string;
+        readonly billingOptionId: string;
+    }): Promise<ApiResult<z.infer<typeof SubscriptionPlanChangePreviewResponseSchema>>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/billing-subscription/${subscriptionId}/plan-change-preview`,
+            params: { billingOptionId }
+        });
+    },
     /** Read the backend-resolved pricing situation for one vertical. */
     pricingSituation({
         vertical,
@@ -6351,17 +6379,22 @@ export const billingSubscriptionApi = {
             path: `${PROTECTED}/billing-subscription/${subscriptionId}/cancellation-preview`
         });
     },
-    /** Request cancellation with an optional reason. */
+    /** Request cancellation; with `expectedStatus` it is refused (409) over any other status. */
     cancel({
         subscriptionId,
-        reason
+        reason,
+        expectedStatus
     }: {
         readonly subscriptionId: string;
         readonly reason?: CancellationReasonEnum;
+        readonly expectedStatus?: SelfCancellationExpectedStatus;
     }): Promise<ApiResult<z.infer<typeof SubscriptionCancellationResponseSchema>>> {
         const path = `${PROTECTED}/billing-subscription/${subscriptionId}/cancellation`;
-        return reason
-            ? apiClient.postProtected({ path, body: { reason } })
+        return reason || expectedStatus
+            ? apiClient.postProtected({
+                  path,
+                  body: { ...(reason && { reason }), ...(expectedStatus && { expectedStatus }) }
+              })
             : apiClient.postProtected({ path });
     },
     /**

@@ -272,7 +272,7 @@ describe('VenueReservationSettingsForm: allowsGroups', () => {
         expect(toggle).toHaveAttribute('aria-checked', 'true');
         fireEvent.click(toggle);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(resApi.putReservationSettings).toHaveBeenCalledTimes(1));
         expect(resApi.putReservationSettings.mock.calls[0]?.[0]).toMatchObject({
@@ -293,7 +293,8 @@ describe('VenueReservationSettingsForm: allowsGroups', () => {
 
         expect(screen.getByRole('switch', { name: 'Aceptar reservas de grupo' })).toBeDisabled();
         expect(screen.getByText(/desde el plan Pro/)).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.change(screen.getByLabelText(/Aforo por noche/), { target: { value: '90' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
         await waitFor(() => expect(resApi.putReservationSettings).toHaveBeenCalledTimes(1));
         expect(resApi.putReservationSettings.mock.calls[0]?.[0]).not.toHaveProperty('allowsGroups');
     });
@@ -304,7 +305,7 @@ describe('VenueReservationSettingsForm: allowsGroups', () => {
         const toggle = screen.getByRole('switch', { name: 'Aceptar reservas de grupo' });
         expect(toggle).toBeEnabled();
         fireEvent.click(toggle);
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
         await waitFor(() => expect(resApi.putReservationSettings).toHaveBeenCalledTimes(1));
         expect(resApi.putReservationSettings.mock.calls[0]?.[0].allowsGroups).toBe(false);
     });

@@ -31,7 +31,7 @@ const SOURCE = readFileSync(
 );
 
 const PAGE_SOURCE = readFileSync(
-    resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/aliados/index.astro'),
+    resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/partner/index.astro'),
     'utf8'
 );
 
@@ -132,7 +132,7 @@ describe('PartnerMentionsSection — web styling rules', () => {
 
 describe('PartnerMentionsSection — wired by ownership, never by permission', () => {
     it('is gated on the partner row existing, not on a permission', () => {
-        expect(PAGE_MARKUP).toContain('visible={myPartner !== null}');
+        expect(PAGE_MARKUP).toContain('partner !== null\n        ? await Promise.all([');
     });
 
     it('never adds an acquiredPermission to the partner door option', () => {
@@ -168,7 +168,7 @@ describe('PartnerMentionsSection — wired by ownership, never by permission', (
     });
 
     it('degrades to an empty list rather than erroring the page', () => {
-        expect(PAGE_MARKUP).toContain('myMentionsResult.ok ? myMentionsResult.data.batches : []');
+        expect(PAGE_MARKUP).toContain('myMentionsResult?.ok ? myMentionsResult.data.batches : []');
     });
 });
 

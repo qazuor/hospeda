@@ -40,6 +40,10 @@ const planName = result ? resolvePlanBadge({ result, entitlement: 'price_alerts'
 )}
 <style>
     .listing-price-alert--summary { display: none; flex-basis: 100%; }
+    /* P-177: below the price card the alert is a compact secondary button. */
+    @media (min-width: 768px) {
+        .listing-price-alert--inline { align-self: flex-start; max-width: 24rem; }
+    }
     @media (max-width: 1024px) {
         .listing-price-alert--summary { display: block; }
         .listing-price-alert--sidebar { display: none; }

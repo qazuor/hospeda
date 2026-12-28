@@ -84,9 +84,9 @@ export function ListingReviewForm({
     const { votes, setVote, reset: resetDimensionVotes } = useReviewDimensionVotes();
 
     // Session resolved client-side (HOS-369 WB0-4). Until it resolves the card
-    // shows the sign-in variant — the same thing the server renders, so there
-    // is no hydration mismatch and a guest sees no flicker.
-    const { user } = useAccountPermissions();
+    // shows a disabled «write a review» button (also what the server renders), so
+    // a signed-in visitor never reads «sign in» first.
+    const { user, isResolved } = useAccountPermissions();
     const isAuthenticated = user !== null;
     const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -207,7 +207,7 @@ export function ListingReviewForm({
                             locale,
                             fallback: t(
                                 'review.form.errors.submitFailed',
-                                'Error al enviar la reseña. Por favor, intenta de nuevo.'
+                                'No pudimos enviar la reseña. Probá de nuevo.'
                             )
                         })
                     );
@@ -283,6 +283,7 @@ export function ListingReviewForm({
                     signInHref={signInHref}
                     empty={empty}
                     onOpen={isAuthenticated ? handleOpen : undefined}
+                    pending={!isAuthenticated && !isResolved}
                 />
             )}
 
@@ -449,7 +450,7 @@ export function ListingReviewForm({
                                         onChange={(event) => setContent(event.target.value)}
                                         placeholder={t(
                                             'review.form.contentPlaceholder',
-                                            'Comparte tu experiencia en detalle...'
+                                            'Contá tu experiencia en detalle...'
                                         )}
                                         disabled={submitting}
                                         aria-invalid={!contentValid}

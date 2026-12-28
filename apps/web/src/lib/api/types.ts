@@ -667,6 +667,12 @@ export interface EventEditListItem {
     readonly visibility: EditorContentVisibility;
     readonly lifecycleState: EditorContentLifecycleState;
     readonly updatedAt: string;
+    /** ISO start / end of the event; empty string when the payload has none. */
+    readonly startDate: string;
+    readonly endDate: string;
+    readonly datePrecision: 'EXACT' | 'MONTH';
+    /** City of the event location's destination; empty string when unknown. */
+    readonly cityName: string;
 }
 
 /**

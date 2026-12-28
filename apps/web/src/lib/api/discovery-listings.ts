@@ -95,3 +95,21 @@ export async function listHomeDiscovery({
         data: newestCards.length > 0 ? { mode: 'newest', cards: newestCards } : undefined
     };
 }
+
+/**
+ * The heading of a homepage discovery block: it names what it lists (places or
+ * experiences) in every mode, organic ones included (P-213).
+ */
+export function resolveHomeDiscoveryTitle({
+    vertical,
+    mode,
+    t
+}: {
+    readonly vertical: DiscoveryVertical;
+    readonly mode: HomeDiscoverySelection['mode'];
+    readonly t: (key: string) => string;
+}): string {
+    return mode === 'featured'
+        ? t(`home.featuredDiscovery.${vertical}.title`)
+        : t(`home.discoveryFallback.${vertical}.${mode}`);
+}

@@ -260,7 +260,9 @@ describe('HOS-817 wiring — Description.astro only ever set:html the sanitized 
     });
 
     it('emits the description body via set:html bound to descriptionHtml', () => {
-        expect(COMPONENT_CODE).toMatch(/set:html=\{descriptionHtml\}/);
+        expect(COMPONENT_CODE).toMatch(
+            /set:html=\{shiftDescriptionHeadings\(\{ html: descriptionHtml \}\)\}/
+        );
     });
 
     it('has exactly one set:html in the whole component', () => {

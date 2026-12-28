@@ -297,6 +297,8 @@ const KNOWN_NON_BUGS = new Set<string>([
     'accommodations::byType.labels.emptyTitle', // {type}, categorical
     'event::categoryPage.labels.emptyTitle', // {category}, categorical
     'home::categories.viewAriaLabel', // {type}, categorical
+    'common::card.verticalPlan.experience', // {plan}, a plan NAME («Experiencias Pro»)
+    'common::card.verticalPlan.partner', // {plan}, a plan NAME («Partners Gold»)
     'accommodations::comparison.bar.counter', // "Comparás" is a verb, not a noun
     // "Somos" (we are) is a verb the regex misreads as a noun ending in "s";
     // this key glues two ALREADY-pluralized phrases (adultsPhrase/childrenPhrase,

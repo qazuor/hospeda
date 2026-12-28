@@ -46,11 +46,8 @@ const seeAllHref = `/${locale}/publicaciones/${destinationId ? `?destinationId=$
 <section class="dest-related-posts" aria-labelledby="dest-related-posts-title">
     <header class="dest-related-posts__header">
         <h2 class="dest-related-posts__title" id="dest-related-posts-title">
-            {t('destinations.detail.relatedPosts.title', '{{name}}', { name: destinationName })}
+            {t('destinations.detail.relatedPosts.title', 'Notas y guías sobre {{name}}', { name: destinationName })}
         </h2>
-        <p class="dest-related-posts__subtitle">
-            {t('destinations.detail.relatedPosts.subtitle', 'Notas y guías relacionadas')}
-        </p>
     </header>
 
     <div class="dest-related-posts__grid">
@@ -92,13 +89,6 @@ const seeAllHref = `/${locale}/publicaciones/${destinationId ? `?destinationId=$
         font-size: clamp(1.25rem, 1.5vw + 0.75rem, 1.75rem);
         font-weight: 700;
         color: var(--core-foreground);
-        margin: 0 0 0.375rem;
-    }
-
-    .dest-related-posts__subtitle {
-        font-family: var(--font-sans);
-        font-size: 0.9rem;
-        color: var(--core-muted-foreground);
         margin: 0;
     }
 

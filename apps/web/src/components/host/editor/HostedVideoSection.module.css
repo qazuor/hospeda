@@ -1,13 +1,25 @@
 /**
  * @file HostedVideoSection.module.css
- * @description The own-MP4 block of the accommodation «Fotos» editor (HOS-2033).
+ * @description The own-MP4 block of the «Fotos» editor (HOS-2033). It lives
+ * inside the «Videos» card; a listing whose plan has no linked videos gets it
+ * as a card of its own.
  */
 
-.root {
+.standalone,
+.embedded {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding-block-start: var(--space-6);
+}
+
+.standalone {
+    composes: card from "../../account/AccountSection.module.css";
+    margin-block-start: var(--space-6);
+}
+
+.embedded {
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--border);
 }
 
 .title {

@@ -123,6 +123,11 @@ import {
     protectedExperienceRoutes,
     publicExperienceRoutes
 } from './experience';
+import { protectedExperienceGuideRoutes } from './experience-guide/protected';
+import {
+    protectedExperienceReservationRoutes,
+    protectedMyExperienceReservationRoutes
+} from './experience-reservation';
 import { adminFeatureRoutes, protectedFeatureRoutes, publicFeatureRoutes } from './feature';
 import {
     adminFeatureFlagRoutes,
@@ -618,6 +623,14 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/protected/venues', protectedVenueNotificationRoutes);
         app.route('/api/v1/protected/me/venue-notifications', protectedMyVenueNotificationRoutes);
         // Table / VIP reservations, the guest's side (HOS-2275 T-5)
+        app.route(
+            '/api/v1/protected/experience-departure-reservations',
+            protectedExperienceReservationRoutes
+        );
+        app.route(
+            '/api/v1/protected/me/experience-departure-reservations',
+            protectedMyExperienceReservationRoutes
+        );
         app.route('/api/v1/protected/venue-reservations', protectedVenueReservationRoutes);
         app.route('/api/v1/protected/me/venue-reservations', protectedMyVenueReservationRoutes);
         // Named group reservations: the invite join and the member's own groups (HOS-2277)
@@ -628,6 +641,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         );
         // Experience listings (SPEC-240 T-020)
         app.route('/api/v1/protected/experiences', protectedExperienceRoutes);
+        // HOS-1040: the owner's guide team
+        app.route('/api/v1/protected/experience-guides', protectedExperienceGuideRoutes);
         // Alliance applicant self-service: my own applications (HOS-278 AC-5)
         app.route('/api/v1/protected/alliance', protectedAllianceRoutes);
         app.route('/api/v1/protected/host', protectedHostRoutes);

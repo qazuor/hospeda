@@ -17,13 +17,18 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { userState, getWhatsApp, getExperienceWhatsApp } = vi.hoisted(() => ({
-    userState: { user: null as { id: string } | null },
+    userState: { user: null as { id: string } | null, isResolved: true },
     getWhatsApp: vi.fn(),
     getExperienceWhatsApp: vi.fn()
 }));
 
 vi.mock('@/hooks/use-account-permissions', () => ({
-    useAccountPermissions: () => ({ user: userState.user, permissions: null, roles: [] })
+    useAccountPermissions: () => ({
+        user: userState.user,
+        permissions: null,
+        roles: [],
+        isResolved: userState.isResolved
+    })
 }));
 vi.mock('@/lib/api/endpoints-protected', () => ({
     protectedVenuesApi: { getWhatsApp: (...args: unknown[]) => getWhatsApp(...args) },
@@ -48,8 +53,23 @@ const base = { venueId: 'v-1', venueName: 'El Bar', signInHref: SIGN_IN, locale:
 describe('VenueWhatsAppButton', () => {
     beforeEach(() => {
         userState.user = null;
+        userState.isResolved = true;
         getWhatsApp.mockReset();
         getExperienceWhatsApp.mockReset();
+    });
+
+    it('does not ask to sign in while the session is unresolved', () => {
+        userState.isResolved = false;
+
+        render(
+            <VenueWhatsAppButton
+                {...base}
+                whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
+            />
+        );
+
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('Cargando WhatsApp');
     });
 
     it('uses the phone button treatment for the inline channel', () => {

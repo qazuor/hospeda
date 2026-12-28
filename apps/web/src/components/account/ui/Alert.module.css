@@ -3,6 +3,7 @@
 
 .alert {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--space-3);
     box-sizing: border-box;
@@ -50,7 +51,7 @@
 
 .body {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     flex-direction: column;
     gap: var(--space-1);
     min-inline-size: 0;
@@ -66,8 +67,22 @@
     margin: 0;
 }
 
+/* Phones (P-015): a side action squeezes the message into a one-word column, so it
+   wraps onto its own line under the text, aligned with it. */
 .action {
-    flex: none;
+    flex: 0 0 100%;
+    padding-inline-start: calc(var(--space-6) + var(--space-3));
+}
+
+@media (min-width: 48rem) {
+    .alert {
+        flex-wrap: nowrap;
+    }
+
+    .action {
+        flex: none;
+        padding-inline-start: 0;
+    }
 }
 
 .visuallyHidden {

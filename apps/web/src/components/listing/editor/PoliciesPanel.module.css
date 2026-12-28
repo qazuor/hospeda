@@ -53,6 +53,12 @@
     color: var(--core-foreground);
 }
 
+.optionGrid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+}
+
 .pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

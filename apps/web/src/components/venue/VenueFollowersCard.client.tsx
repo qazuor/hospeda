@@ -5,18 +5,19 @@
  * reminded about an event, with no personal data (the API answers two integers).
  *
  * When the owner's plan lacks the notifications key the API answers
- * `403 ENTITLEMENT_REQUIRED`; the card then shows the locked state: a lock, a line
- * of copy and a link to the pricing page. The copy NEVER names a plan
+ * `403 ENTITLEMENT_REQUIRED`; the card then shows the kit `LockedState` with
+ * «Ver planes». The copy NEVER names a plan
  * (`venue-editor-upsell-no-plan-names.guard.test.ts`). Any other failure is shown as a
  * failure, never as a zero.
  *
  * Hydration: caller MUST use `client:load`.
  */
 
-import { LockIcon, UsersIcon } from '@repo/icons';
+import { UsersIcon } from '@repo/icons';
 import type { VenueFollowerSummary } from '@repo/schemas';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
+import { LockedState } from '@/components/account/ui/LockedState';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
@@ -103,26 +104,25 @@ export function VenueFollowersCard({ listingId, locale }: VenueFollowersCardProp
 
             {state.kind === 'locked' ? (
                 <div
-                    className={styles.locked}
                     role="status"
                     data-testid="venue-followers-locked"
                 >
-                    <LockIcon
-                        size={16}
-                        aria-hidden="true"
+                    <LockedState
+                        locale={locale}
+                        reason={{
+                            kind: 'plan',
+                            feature: title,
+                            description: t(
+                                'account.venueFollowers.locked',
+                                'Con tu plan actual todavía no podés avisarle a tus seguidores. Mejorá tu plan para ver cuánta gente te sigue.'
+                            ),
+                            plans: [],
+                            plansHref: buildUrl({
+                                locale,
+                                path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
+                            })
+                        }}
                     />
-                    <p className={styles.muted}>
-                        {t(
-                            'account.venueFollowers.locked',
-                            'Con tu plan actual todavía no podés avisarle a tus seguidores. Mejorá tu plan para ver cuánta gente te sigue.'
-                        )}{' '}
-                        <a
-                            className={styles.link}
-                            href={buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.venue })}
-                        >
-                            {t('account.venueFollowers.seePlans', 'Ver planes')}
-                        </a>
-                    </p>
                 </div>
             ) : null}
 

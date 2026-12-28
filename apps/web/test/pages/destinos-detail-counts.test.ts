@@ -57,6 +57,15 @@ describe('destinos/[...path].astro — real counts (T-045)', () => {
             expect(src).toContain('<DestinationStatsCard');
         });
 
+        it('shows the counts and quick links once per width, near the top up to 1024px', () => {
+            const access = src.indexOf('<DestinationMobileAccess');
+            expect(access).toBeGreaterThan(src.indexOf('</figure>'));
+            expect(access).toBeLessThan(src.indexOf('<!-- Description'));
+            expect(src).toMatch(
+                /@media \(max-width: 1024px\) \{\s*\.dest-sidebar > :global\(\.dest-stats-card\),\s*\.dest-sidebar > :global\(\.dest-cta-card\) \{\s*display: none;/
+            );
+        });
+
         it('feeds the stats card with locally derived counts as fallback', () => {
             // When the dedicated stats endpoint fails, the page falls back to
             // accCount / eventsCount / attractions.length to keep the sidebar populated.
@@ -91,7 +100,7 @@ describe('destinos/[...path].astro — real counts (T-045)', () => {
         it('wires the FAQ accordion + FAQPage JSON-LD behind a faqs guard (SPEC-158)', () => {
             expect(src).toContain('toDestinationFaqs');
             expect(src).toContain('FAQPageJsonLd');
-            expect(src).toContain('faqs.length > 0');
+            expect(src).toContain('remainingFaqs.length > 0');
         });
 
         it('fetches aggregated stats via destinationsApi.getStats', () => {

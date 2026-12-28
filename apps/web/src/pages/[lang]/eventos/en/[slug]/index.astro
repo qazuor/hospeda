@@ -17,6 +17,7 @@ import EmptyState from '@/components/shared/feedback/EmptyState.astro';
 import ErrorBanner from '@/components/shared/feedback/ErrorBanner.astro';
 import Pagination from '@/components/shared/feedback/Pagination.astro';
 import { eventsApi, eventLocationsApi } from '@/lib/api/endpoints';
+import { resolveEventLocationName } from '@/lib/events/event-location-name';
 import { toEventCardProps } from '@/lib/api/transforms';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -37,7 +38,7 @@ const locResult = await eventLocationsApi.getBySlug({ slug });
 if (!locResult.ok) return new Response(null, { status: 404 });
 const locData = locResult.data as Record<string, unknown>;
 const locationId = String(locData.id || '');
-const locationName = String(locData.name || slug);
+const locationName = resolveEventLocationName({ location: locData, fallback: slug });
 const city = locData.cityDestination;
 const destinationName = city && typeof city === 'object' && 'name' in city && typeof city.name === 'string' ? city.name : locationName;
 

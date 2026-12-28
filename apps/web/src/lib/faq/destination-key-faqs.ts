@@ -77,7 +77,12 @@ export function selectDestinationKeyFaqs({
         if (selected.size === 3) break;
         selected.add(faq);
     }
-    return { keyFaqs: [...selected] };
+    // The rest of the page lists only what the key block did not already print.
+    const shown = new Set([...selected].map((faq) => normalizeQuestion(faq.question)));
+    return {
+        keyFaqs: [...selected],
+        remainingFaqs: faqs.filter((faq) => !shown.has(normalizeQuestion(faq.question)))
+    };
 }
 
 /** Builds structured-data sections from all visible FAQs, keeping the first answer per question. */

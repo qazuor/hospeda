@@ -36,6 +36,7 @@ import DestinationGallery from '@/components/destination/DestinationGallery.astr
 import DestinationPOISection from '@/components/destination/DestinationPOISection.astro';
 import { DestinationPOIFilter } from '@/components/destination/DestinationPOIFilter.client';
 import { DestinationPOIMap } from '@/components/destination/DestinationPOIMap.client';
+import DestinationMobileAccess from '@/components/destination/DestinationMobileAccess.astro';
 import DestinationMiniMap from '@/components/destination/DestinationMiniMap.astro';
 import DestinationSidebarCtas from '@/components/destination/DestinationSidebarCtas.astro';
 import DestinationStatsCard from '@/components/destination/DestinationStatsCard.astro';
@@ -326,7 +327,7 @@ const ratingBreakdown = dest.rating as Record<string, number | undefined> | null
 // which is already guarded on the derived `faqSections` being non-empty.
 const faqs = faqsInPageLanguage(toDestinationFaqs(dest.faqs, locale), locale);
 const { sections: faqSections } = buildDestinationFaqSections({ faqs });
-const { keyFaqs } = selectDestinationKeyFaqs({ faqs, locale });
+const { keyFaqs, remainingFaqs } = selectDestinationKeyFaqs({ faqs, locale });
 
 // --- Venue and experience previews (outside the count/robots load block below) ---
 const discoveryVerticals = ['venue', 'experience'] as const;
@@ -693,6 +694,7 @@ const isThinContent = resolveDestinationNoindex({
 	destinationType: dest.destinationType as string | null | undefined,
 	childCityCounts: departmentCityCounts
 });
+const showStats = !isProvince || Object.values(stats).some((count) => count > 0);
 ---
 
 <DetailLayout
@@ -769,6 +771,16 @@ const isThinContent = resolveDestinationNoindex({
 				</figcaption>
 			)}
 		</figure>
+
+		<!-- Up to 1024px only: the sidebar falls below the whole content there. -->
+		<DestinationMobileAccess
+			slug={slug}
+			stats={stats}
+			showStats={showStats}
+			isProvince={isProvince}
+			hasCities={provinceCities.length > 0}
+			locale={locale}
+		/>
 
 		{provinceCities.length > 0 && (
 			<DestinationNearbySection destinations={provinceCities} locale={locale} variant="cities" />
@@ -890,9 +902,9 @@ const isThinContent = resolveDestinationNoindex({
 		</div>
 
 		<!-- FAQs (SPEC-158): rendered only when the destination has FAQs -->
-		{faqs.length > 0 && (
+		{remainingFaqs.length > 0 && (
 			<div class="dest-detail__section">
-				<DestinationFaqAccordion faqs={faqs} lang={locale} />
+				<DestinationFaqAccordion faqs={remainingFaqs} lang={locale} />
 			</div>
 		)}
 
@@ -1042,7 +1054,7 @@ const isThinContent = resolveDestinationNoindex({
 	<!-- Sidebar: stats + mini-map + climate + quick CTAs.
 	     The DetailLayout already makes the <aside> sticky on desktop. -->
 	<div slot="sidebar" class="dest-sidebar">
-		{(!isProvince || Object.values(stats).some((count) => count > 0)) && (
+		{showStats && (
 			<DestinationStatsCard stats={stats} locale={locale} />
 		)}
 
@@ -1234,6 +1246,14 @@ const isThinContent = resolveDestinationNoindex({
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
+	}
+
+	/* DestinationMobileAccess shows these two near the top instead. */
+	@media (max-width: 1024px) {
+		.dest-sidebar > :global(.dest-stats-card),
+		.dest-sidebar > :global(.dest-cta-card) {
+			display: none;
+		}
 	}
 
 	@media (max-width: 768px) {

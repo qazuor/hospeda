@@ -31,6 +31,8 @@ import {
     emailOutboxSenderJob,
     entityViewsPurgeJob,
     exchangeRateFetchJob,
+    experienceReservationExpiryJob,
+    experienceReservationRetentionJob,
     hostTradeStatsReconcileJob,
     hostTradeUsageExpiryJob,
     hostTradeUsageReminderJob,
@@ -191,6 +193,9 @@ export const cronJobs: CronJobDefinition[] = [
     // HOS-2275: unanswered reservation requests expire; guest PII is anonymized at 90 days.
     venueReservationExpiryJob,
     venueReservationRetentionJob,
+    // HOS-1040: departure reservations expire unanswered; PII is anonymized at 90 days.
+    experienceReservationExpiryJob,
+    experienceReservationRetentionJob,
     // HOS-2589: the weekly VIP promotions digest and the «Solo VIP» pause sweep (D-8).
     vipPromotionsWeeklyDigestJob,
     vipOnlyPromotionsPauseJob,

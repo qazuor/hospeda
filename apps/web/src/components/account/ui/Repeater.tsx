@@ -28,14 +28,15 @@
  *   `ConfirmDialog` is confirmed. Cancel leaves the list untouched.
  * - **Move** is two labelled buttons per row (keyboard and screen-reader
  *   operable); the first row cannot go up and the last cannot go down.
+ * - **Collapsed mode** (`collapsible`) is for long lists: see the prop.
  * - **Layout** follows the container (`@container`), never the viewport: the
  *   actions wrap under the label in a narrow column.
  *
  * @module components/account/ui/Repeater
  */
 
-import { AddIcon, ChevronDownIcon, ChevronUpIcon } from '@repo/icons';
-import { type ReactNode, useId } from 'react';
+import { AddIcon, AlertCircleIcon, ChevronDownIcon, ChevronUpIcon } from '@repo/icons';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { Button } from './Button';
 import { cx } from './cx';
@@ -92,6 +93,25 @@ export interface RepeaterProps<T> {
     };
     /** Disables every built-in action (while saving, for example). */
     readonly disabled?: boolean;
+    /**
+     * Collapsed mode for long lists: each row is its label, an optional summary
+     * and «Editar», and ONE row is open at a time. Closed rows stay mounted
+     * (hidden), so nothing typed in them is lost. The add button moves above the
+     * list and the new row opens.
+     */
+    readonly collapsible?: boolean;
+    /** One line shown under the label of a row in collapsed mode. */
+    readonly getItemSummary?: (item: T, index: number) => string | null | undefined;
+    /**
+     * Rows a failed save refused (collapsed mode). Pass a NEW set on each failure:
+     * the first one opens, and every one is marked with an error text and icon, so
+     * no error stays hidden in a closed row.
+     */
+    readonly invalidRows?: ReadonlySet<number>;
+    /** Controlled open row (collapsed mode); omit to let the list keep it. */
+    readonly openIndex?: number | null;
+    /** Called when the open row changes (collapsed mode). */
+    readonly onOpenIndexChange?: (index: number | null) => void;
     /** Help anchor (`data-help`). */
     readonly helpId?: HelpAnchor;
     /** Extra class from the caller (layout only). */
@@ -121,12 +141,49 @@ export function Repeater<T>({
     canAdd = true,
     empty,
     disabled = false,
+    collapsible = false,
+    getItemSummary,
+    invalidRows,
+    openIndex: controlledOpen,
+    onOpenIndexChange,
     helpId,
     className
 }: RepeaterProps<T>) {
     const t = createT(locale);
     const baseId = useId();
     const { confirm: askConfirm, confirmDialog } = useConfirm({ locale });
+
+    const [ownOpen, setOwnOpen] = useState<number | null>(null);
+    const open = controlledOpen === undefined ? ownOpen : controlledOpen;
+    const setOpen = (next: number | null): void => {
+        setOwnOpen(next);
+        onOpenIndexChange?.(next);
+    };
+    const listRef = useRef<HTMLOListElement>(null);
+
+    // Bring the row that just opened into view (a new one sits at the far end).
+    useEffect(() => {
+        if (!collapsible || open === null) return;
+        listRef.current?.children[open]?.scrollIntoView?.({ block: 'nearest' });
+    }, [collapsible, open]);
+
+    // biome-ignore lint/correctness/useExhaustiveDependencies: reacts to a new set only
+    useEffect(() => {
+        if (!collapsible || !invalidRows || invalidRows.size === 0) return;
+        setOpen(Math.min(...invalidRows));
+    }, [invalidRows]);
+
+    const move = (index: number, delta: -1 | 1): void => {
+        // The open row is a position: follow it through the swap.
+        if (open === index) setOpen(index + delta);
+        else if (open === index + delta) setOpen(index);
+        onMove?.(index, delta);
+    };
+
+    const add = (): void => {
+        if (collapsible) setOpen(items.length);
+        onAdd?.();
+    };
 
     const askAndRemove = async (item: T, index: number): Promise<void> => {
         if (!onRemove) return;
@@ -137,15 +194,36 @@ export function Repeater<T>({
             confirmLabel: t('account.ui.repeater.confirmLabel')
         };
         if (await askConfirm(copy)) {
+            if (open === index) setOpen(null);
+            else if (open !== null && open > index) setOpen(open - 1);
             await onRemove(index);
         }
     };
+
+    const addButton = onAdd ? (
+        <div className={styles.footer}>
+            <Button
+                variant="secondary"
+                size="lg"
+                disabled={disabled || !canAdd}
+                onClick={add}
+            >
+                <AddIcon
+                    size="sm"
+                    aria-hidden="true"
+                />
+                {addLabel ?? t('account.ui.repeater.add')}
+            </Button>
+        </div>
+    ) : null;
 
     return (
         <div
             {...helpAttr({ helpId })}
             className={cx(styles.root, className)}
         >
+            {collapsible ? addButton : null}
+
             {items.length === 0 && empty ? (
                 <EmptyState
                     variant="compact"
@@ -155,6 +233,7 @@ export function Repeater<T>({
                 />
             ) : (
                 <ol
+                    ref={listRef}
                     className={styles.list}
                     aria-label={label}
                 >
@@ -165,6 +244,9 @@ export function Repeater<T>({
                             up: index > 0,
                             down: index < items.length - 1
                         };
+                        const isOpen = !collapsible || open === index;
+                        const summary = collapsible ? getItemSummary?.(item, index) : null;
+                        const bodyId = `${baseId}-body-${index}`;
                         return (
                             <li
                                 key={getKey(item, index)}
@@ -172,13 +254,49 @@ export function Repeater<T>({
                                 aria-labelledby={labelId}
                             >
                                 <div className={styles.head}>
-                                    <p
-                                        id={labelId}
-                                        className={styles.rowLabel}
-                                    >
-                                        {itemLabel}
-                                    </p>
+                                    <div className={styles.title}>
+                                        <p
+                                            id={labelId}
+                                            className={styles.rowLabel}
+                                        >
+                                            {itemLabel}
+                                        </p>
+                                        {summary ? (
+                                            <p className={styles.summary}>{summary}</p>
+                                        ) : null}
+                                        {invalidRows?.has(index) ? (
+                                            <p className={styles.invalid}>
+                                                <AlertCircleIcon
+                                                    size="sm"
+                                                    aria-hidden="true"
+                                                />
+                                                {t('account.ui.repeater.invalid')}
+                                            </p>
+                                        ) : null}
+                                    </div>
                                     <div className={styles.actions}>
+                                        {collapsible ? (
+                                            <Button
+                                                variant="secondary"
+                                                size="lg"
+                                                aria-label={t(
+                                                    isOpen
+                                                        ? 'account.ui.repeater.close'
+                                                        : 'account.ui.repeater.edit',
+                                                    undefined,
+                                                    { item: itemLabel }
+                                                )}
+                                                aria-expanded={isOpen}
+                                                aria-controls={bodyId}
+                                                onClick={() => setOpen(isOpen ? null : index)}
+                                            >
+                                                {t(
+                                                    isOpen
+                                                        ? 'account.ui.repeater.closeShort'
+                                                        : 'account.ui.repeater.editShort'
+                                                )}
+                                            </Button>
+                                        ) : null}
                                         {onMove ? (
                                             <>
                                                 <Button
@@ -193,7 +311,7 @@ export function Repeater<T>({
                                                         }
                                                     )}
                                                     disabled={disabled || !moves.up}
-                                                    onClick={() => onMove(index, -1)}
+                                                    onClick={() => move(index, -1)}
                                                 >
                                                     <ChevronUpIcon
                                                         size="sm"
@@ -212,7 +330,7 @@ export function Repeater<T>({
                                                         }
                                                     )}
                                                     disabled={disabled || !moves.down}
-                                                    onClick={() => onMove(index, 1)}
+                                                    onClick={() => move(index, 1)}
                                                 >
                                                     <ChevronDownIcon
                                                         size="sm"
@@ -243,29 +361,20 @@ export function Repeater<T>({
                                         ) : null}
                                     </div>
                                 </div>
-                                <div className={styles.body}>{renderItem(item, index)}</div>
+                                <div
+                                    id={bodyId}
+                                    className={styles.body}
+                                    hidden={!isOpen}
+                                >
+                                    {renderItem(item, index)}
+                                </div>
                             </li>
                         );
                     })}
                 </ol>
             )}
 
-            {onAdd ? (
-                <div className={styles.footer}>
-                    <Button
-                        variant="secondary"
-                        size="lg"
-                        disabled={disabled || !canAdd}
-                        onClick={onAdd}
-                    >
-                        <AddIcon
-                            size="sm"
-                            aria-hidden="true"
-                        />
-                        {addLabel ?? t('account.ui.repeater.add')}
-                    </Button>
-                </div>
-            ) : null}
+            {collapsible ? null : addButton}
 
             {confirmDialog}
         </div>

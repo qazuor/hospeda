@@ -3,7 +3,7 @@
         "counts": {
             "accommodations": 34,
             "venues": 34,
-            "experiences": 28
+            "experiences": 29
         },
         "rows": [
             {
@@ -41,6 +41,10 @@
             {
                 "key": "venues.external_reputation_auto_enabled_at",
                 "reason": "Owner preference audit, same as accommodations."
+            },
+            {
+                "key": "experiences.accepts_reservations",
+                "reason": "HOS-1040: owner operating switch for departure reservation requests, not content; a purged listing is not published, so it takes none."
             },
             {
                 "key": "experiences.show_external_reputation",

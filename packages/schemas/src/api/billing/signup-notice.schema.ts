@@ -77,6 +77,11 @@ export const SignupNoticeResponseSchema = z.object({
             checkoutDeadline: z.iso.datetime().nullable()
         })
         .optional(),
+    /**
+     * Whether something this user cancelled in the vertical may still charge, because the
+     * provider has not confirmed the cut. It warns and never blocks the signup.
+     */
+    unconfirmedCharge: z.boolean().optional(),
     /** Vertical selected by the billing option. */
     vertical: VerticalEnumSchema,
     /** Payment methods the selected plan version accepts (HOS-2196); absent reads as card-only. */

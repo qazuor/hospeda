@@ -29,9 +29,24 @@ export const OwnerRecurringAddonSchema = z.object({
     nextRenewalAt: z.iso.datetime().nullable().optional()
 });
 
+/** One active one-time boost owned by the requesting actor: it ends on its own, never renews. */
+export const OwnerActiveBoostSchema = z.object({
+    addonInstanceId: z.uuid(),
+    /** Stable catalog key used to resolve the addon's localized display name. */
+    slug: z.string().min(1),
+    name: z.string().min(1),
+    targetName: z.string().nullable(),
+    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER']),
+    verticals: z.array(z.string().min(1)),
+    /** ISO date the boost ends; `null` when no end is written. */
+    endsAt: z.iso.datetime().nullable()
+});
+
 /** Response for the owner recurring addon list. */
 export const OwnerRecurringAddonsResponseSchema = z.object({
-    items: z.array(OwnerRecurringAddonSchema)
+    items: z.array(OwnerRecurringAddonSchema),
+    /** Active one-time boosts. Optional on the wire (deploy order). */
+    boosts: z.array(OwnerActiveBoostSchema).optional()
 });
 
 /** UUID path parameter for withdrawing one addon instance. */
@@ -71,5 +86,7 @@ export type OwnerRedundantAddonsResponse = z.infer<typeof OwnerRedundantAddonsRe
 
 /** One owner recurring addon returned by the API. */
 export type OwnerRecurringAddon = z.infer<typeof OwnerRecurringAddonSchema>;
+/** One active one-time boost returned by the API. */
+export type OwnerActiveBoost = z.infer<typeof OwnerActiveBoostSchema>;
 /** Owner recurring addon list returned by the API. */
 export type OwnerRecurringAddonsResponse = z.infer<typeof OwnerRecurringAddonsResponseSchema>;

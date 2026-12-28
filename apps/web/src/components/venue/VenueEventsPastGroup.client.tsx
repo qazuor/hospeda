@@ -12,8 +12,8 @@
 
 import type { JSX } from 'react';
 import { Button } from '@/components/account/ui/Button';
-import type { TranslationFn } from '@/lib/i18n';
-import type { EventDraft } from '@/lib/venue/venue-event-draft';
+import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
+import { type EventDraft, formatEventDay } from '@/lib/venue/venue-event-draft';
 import styles from './VenueEventsManager.module.css';
 
 /** Props of {@link VenueEventsPastGroup}. */
@@ -24,6 +24,7 @@ export interface VenueEventsPastGroupProps {
     readonly pastIndexes: readonly number[];
     /** Whether the live ceiling is reached: duplicating would exceed it. */
     readonly atMax: boolean;
+    readonly locale: SupportedLocale;
     readonly t: TranslationFn;
     readonly tPlural: (key: string, count: number, params?: Record<string, unknown>) => string;
     readonly onDuplicate: (index: number) => void;
@@ -41,6 +42,7 @@ export function VenueEventsPastGroup({
     entries,
     pastIndexes,
     atMax,
+    locale,
     t,
     tPlural,
     onDuplicate,
@@ -81,7 +83,7 @@ export function VenueEventsPastGroup({
                     >
                         <p className={styles.readOnlyName}>{entry.title}</p>
                         <p className={styles.intro}>
-                            {`${entry.date} · ${entry.startTime}${
+                            {`${formatEventDay({ date: entry.date, locale })} · ${entry.startTime}${
                                 entry.endTime ? ` – ${entry.endTime}` : ''
                             }`}
                         </p>
@@ -129,6 +131,7 @@ export function VenueEventsPastGroup({
 /** Props of {@link VenueEventsReadOnlyList}. */
 export interface VenueEventsReadOnlyListProps {
     readonly entries: readonly EventDraft[];
+    readonly locale: SupportedLocale;
     readonly t: TranslationFn;
     /** The seven weekday names, `0` = Sunday. */
     readonly weekdayLabels: readonly string[];
@@ -142,6 +145,7 @@ export interface VenueEventsReadOnlyListProps {
  */
 export function VenueEventsReadOnlyList({
     entries,
+    locale,
     t,
     weekdayLabels
 }: VenueEventsReadOnlyListProps): JSX.Element {
@@ -168,7 +172,7 @@ export function VenueEventsReadOnlyList({
                         {entry.recurrence === 'weekly'
                             ? ` · ${weekdayLabels[entry.weekday] ?? ''}`
                             : entry.date
-                              ? ` · ${entry.date}`
+                              ? ` · ${formatEventDay({ date: entry.date, locale })}`
                               : ''}
                         {` · ${entry.startTime}${entry.endTime ? ` – ${entry.endTime}` : ''}`}
                     </p>

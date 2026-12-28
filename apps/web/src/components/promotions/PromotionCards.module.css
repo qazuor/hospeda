@@ -144,9 +144,10 @@
 .status {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-2, 8px);
     margin: 0;
+    text-align: center;
     color: var(--core-muted-foreground);
 }
 
@@ -156,9 +157,38 @@
     margin: 0;
 }
 
+/* `.placeLink` is built for the foot of a card: undo its card alignment here. */
+.status .placeLink,
+.statusActions .placeLink {
+    margin-top: 0;
+    align-self: center;
+}
+
+/* The one block a guest sees instead of the locked cards. */
+.invite {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3, 12px);
+    width: min(100%, 36rem);
+    margin-inline: auto;
+    padding: var(--space-6, 24px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card, 20px);
+    background-color: var(--core-card);
+    color: var(--core-foreground);
+    text-align: center;
+}
+
+.invite > p {
+    margin: 0;
+    color: var(--core-muted-foreground);
+}
+
 .statusActions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-2, 8px);
     margin-block-start: var(--space-1, 4px);
 }

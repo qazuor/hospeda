@@ -3105,6 +3105,26 @@
             "max": "Você não pode adicionar mais de {{max}} itens do que levar",
             "max_one": "Você não pode adicionar mais de {{max}} item do que levar",
             "max_other": "Você não pode adicionar mais de {{max}} itens do que levar"
+        },
+        "guide": {
+            "name": {
+                "required": "O nome do guia é obrigatório",
+                "max": "O nome do guia não pode passar de 80 caracteres"
+            },
+            "languages": {
+                "required": "Escolha pelo menos um idioma",
+                "duplicate": "Não repita idiomas"
+            }
+        },
+        "season": {
+            "format": "A data da temporada deve ter o formato mês-dia",
+            "day": "Esse dia não existe nesse mês",
+            "pair": "A temporada precisa de início e fim"
+        },
+        "reservation": {
+            "phone": {
+                "invalid": "Informe um telefone válido"
+            }
         }
     },
     "experienceCertificate": {

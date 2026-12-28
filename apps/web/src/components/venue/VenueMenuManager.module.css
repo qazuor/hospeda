@@ -150,6 +150,11 @@
     outline-offset: 2px;
 }
 
+/* The AI translation is a secondary action, never a full-width button. */
+.aiAction {
+    align-self: flex-start;
+}
+
 .itemFields {
     display: flex;
     flex-direction: column;
@@ -232,6 +237,42 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     margin-block-start: var(--space-2);
+}
+
+/* AI translation proposal: label on top, full-width fields (P-049). */
+.proposal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-control);
+}
+
+.proposalFields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.proposalField {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font: var(--app-caption);
+}
+
+/* In a column the flex-basis of `.input` would become its height. */
+.proposalField .input {
+    flex: 0 0 auto;
+    inline-size: 100%;
+}
+
+.proposalActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
 }
 
 /* ── Locked (read-only) carta — HOS-1854 ──────────────────────────────── */

@@ -1,10 +1,13 @@
 import { GalleryIcon, LocationIcon, StarIcon } from '@repo/icons';
 import type { CSSProperties, ReactNode } from 'react';
+import { RatingStars } from '@/components/account/ui/RatingStars';
 import { CompareButton } from '@/components/shared/compare/CompareButton.client';
 import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.client';
 import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import type { MapSidebarCardData } from './MapCardsSidebar.client';
 import styles from './MapSidebarCard.module.css';
 
@@ -64,6 +67,37 @@ function CardClickable({
     );
 }
 
+/**
+ * The card's call to action. On mobile the whole card is already a link to the
+ * same page, and a link inside a link is invalid HTML, so it renders as text.
+ */
+function CardCta({
+    isMobile,
+    href,
+    className,
+    ariaLabel,
+    children
+}: {
+    readonly isMobile: boolean;
+    readonly href: string;
+    readonly className: string;
+    readonly ariaLabel: string;
+    readonly children: ReactNode;
+}) {
+    if (isMobile) return <span className={className}>{children}</span>;
+    return (
+        <a
+            href={href}
+            className={className}
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            aria-label={ariaLabel}
+        >
+            {children}
+        </a>
+    );
+}
+
 /** Renders one sidebar result and forwards its selection and focus to the map. */
 export function MapSidebarCard({
     item,
@@ -85,7 +119,6 @@ export function MapSidebarCard({
     /** HOS-2961: catalog plans that compare more than the floor, named in the compare limit toast. */
     readonly upgrades?: readonly CompareUpgrade[];
 }) {
-    const fullStars = Math.floor(item.averageRating ?? 0);
     const hasRating = typeof item.averageRating === 'number' && item.averageRating > 0;
     const photos = item.photoCount ?? 0;
     return (
@@ -263,24 +296,24 @@ export function MapSidebarCard({
                     {/* Stars + rating */}
                     {hasRating ? (
                         <div className={styles.cardStars}>
-                            {Array.from({ length: 5 }).map((_, i) => (
-                                <span
-                                    // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length list of decorative stars
-                                    key={i}
-                                    className={
-                                        i < fullStars ? styles.cardStarFilled : styles.cardStarEmpty
+                            <RatingStars
+                                value={item.averageRating ?? 0}
+                                size={14}
+                                locale={locale}
+                                label={createTranslations(locale).t(
+                                    'common.ratingStars.label',
+                                    undefined,
+                                    {
+                                        value: formatRating({
+                                            value: item.averageRating ?? 0,
+                                            locale
+                                        }),
+                                        max: 5
                                     }
-                                    aria-hidden="true"
-                                >
-                                    <StarIcon
-                                        size={14}
-                                        weight={i < fullStars ? 'fill' : 'regular'}
-                                        aria-hidden={true}
-                                    />
-                                </span>
-                            ))}
+                                )}
+                            />
                             <span className={styles.cardRatingValue}>
-                                {item.averageRating?.toFixed(1)}
+                                {formatRating({ value: item.averageRating ?? 0, locale })}
                             </span>
                             {item.reviewsLabel ? (
                                 <span className={styles.cardReviewsCount}>{item.reviewsLabel}</span>
@@ -345,15 +378,14 @@ export function MapSidebarCard({
                             )}
                         </div>
                         {item.ctaLabel && item.detailHref ? (
-                            <a
+                            <CardCta
+                                isMobile={isMobile}
                                 href={item.detailHref}
                                 className={cn(
                                     styles.cardCta,
                                     !item.priceLabel && styles.cardCtaCompact
                                 )}
-                                onClick={(e) => e.stopPropagation()}
-                                onMouseDown={(e) => e.stopPropagation()}
-                                aria-label={`${item.priceLabel ? item.ctaLabel : (item.noPriceCtaLabel ?? item.ctaLabel)} — ${item.name}`}
+                                ariaLabel={`${item.priceLabel ? item.ctaLabel : (item.noPriceCtaLabel ?? item.ctaLabel)} — ${item.name}`}
                             >
                                 {item.priceLabel
                                     ? item.ctaLabel
@@ -361,7 +393,7 @@ export function MapSidebarCard({
                                 {!item.priceLabel && item.noPriceCtaLabel ? (
                                     <span aria-hidden="true"> →</span>
                                 ) : null}
-                            </a>
+                            </CardCta>
                         ) : null}
                     </div>
                 </div>

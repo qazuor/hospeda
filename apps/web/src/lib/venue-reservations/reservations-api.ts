@@ -146,14 +146,18 @@ export function putReservationSettings({
 /** Lists one service day of the venue's reservations. */
 export function listReservationDay({
     venueId,
-    date
+    date,
+    cookieHeader
 }: {
     readonly venueId: string;
     readonly date: string;
+    /** Session cookie, for a server-side read. */
+    readonly cookieHeader?: string;
 }): Promise<ApiResult<ReservationDay>> {
     return apiClient.getProtected({
         path: `${PROTECTED_VENUES}/${venueId}/reservations`,
-        params: { date }
+        params: { date },
+        cookieHeader
     });
 }
 

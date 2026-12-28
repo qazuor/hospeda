@@ -104,6 +104,62 @@ export const loadDestinationsByIds = async (ids: string[]): Promise<SelectOption
     }
 };
 
+/** What an address search needs to know about the selected destination. */
+export interface DestinationGeocodeContext {
+    readonly name: string;
+    readonly state?: string;
+    readonly country?: string;
+    readonly center?: { readonly lat: number; readonly lng: number };
+}
+
+/**
+ * Load the name, province, country and centre of one destination.
+ *
+ * @returns `null` when the destination cannot be read.
+ */
+export const loadDestinationGeocodeContext = async ({
+    id
+}: {
+    readonly id: string;
+}): Promise<DestinationGeocodeContext | null> => {
+    try {
+        const response = await fetchApi<{
+            data: Array<{
+                name: string;
+                location?: {
+                    state?: string | null;
+                    country?: string | null;
+                    coordinates?: { lat: string; long: string } | null;
+                } | null;
+            } | null>;
+        }>({
+            path: '/api/v1/admin/destinations/batch',
+            method: 'POST',
+            body: { ids: [id], fields: ['id', 'name', 'location'] }
+        });
+
+        const destination = response.data.data?.[0];
+        if (!destination) return null;
+
+        const { location } = destination;
+        const lat = Number.parseFloat(location?.coordinates?.lat ?? '');
+        const lng = Number.parseFloat(location?.coordinates?.long ?? '');
+
+        return {
+            name: destination.name,
+            state: location?.state ?? undefined,
+            country: location?.country ?? undefined,
+            center: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : undefined
+        };
+    } catch (error) {
+        adminLogger.error(
+            'Error loading destination for geocoding:',
+            error instanceof Error ? error.message : String(error)
+        );
+        return null;
+    }
+};
+
 /**
  * Load all destinations via the /options endpoint.
  * Requires ACCESS_PANEL_ADMIN (no DESTINATION_VIEW_ALL needed).

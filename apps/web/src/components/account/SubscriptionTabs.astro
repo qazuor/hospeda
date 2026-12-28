@@ -5,7 +5,7 @@
  * add-ons and the receipts pages (HOS-2485, AC-8; «Recibos» added by HOS-2713, which shows for billing presence or receipts): kit `NavTabs`,
  * real links between the pages, the current one marked.
  */
-import { NavTabs } from '@/components/account/ui';
+import { NavTabs } from '@/components/account/ui/Tabs';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 
@@ -25,6 +25,7 @@ const { t } = createTranslations(locale);
 ---
 
 {(showAddons || showReceipts) && <NavTabs
+    client:load
     ariaLabel={t('account.subscription.tabs.ariaLabel')}
     items={[
         {

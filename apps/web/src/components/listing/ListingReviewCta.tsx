@@ -11,12 +11,15 @@ export function ListingReviewCta({
     signInHref,
     onOpen,
     empty,
+    pending = false,
     children
 }: {
     readonly locale: SupportedLocale;
     readonly signInHref: string;
     readonly onOpen?: () => void;
     readonly empty: boolean;
+    /** The session is still unresolved: neither «write» nor «sign in» is known yet. */
+    readonly pending?: boolean;
     readonly children?: ReactNode;
 }) {
     const { t } = createTranslations(locale);
@@ -31,7 +34,16 @@ export function ListingReviewCta({
                 <StarIcon aria-hidden="true" /> {t('review.venueSidebar.title')}
             </h3>
             {children ??
-                (onOpen ? (
+                (pending ? (
+                    <button
+                        className={styles.action}
+                        type="button"
+                        disabled
+                        aria-busy="true"
+                    >
+                        {label}
+                    </button>
+                ) : onOpen ? (
                     <button
                         className={styles.action}
                         type="button"

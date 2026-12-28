@@ -20,7 +20,7 @@ import {
     users
 } from '@repo/db';
 import { type BillingCycle, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
-import { PUBLICATION_LIMIT_KEYS } from '@repo/verticals';
+import { type LimitAfterPlanChange, PUBLICATION_LIMIT_KEYS } from '@repo/verticals';
 import { getServiceTestDb, getServiceTestPool, seedAccommodation } from '../helpers.js';
 import { seedCoveragePlanVersion } from './coverage-fixtures.js';
 import { nextPlanVersionRank } from './plan-version-rank.js';
@@ -241,7 +241,8 @@ export async function seedPlanChange(input: {
         ports: {
             ...successionPorts(seeded.provider),
             planPolicy: verticals.planPolicy.bind(verticals),
-            changeDirection: verticals.changeDirection.bind(verticals)
+            changeDirection: verticals.changeDirection.bind(verticals),
+            limitAfterPlanChange: planOnlyLimit
         },
         input: {
             actor: { id: choice.user.id },
@@ -252,6 +253,15 @@ export async function seedPlanChange(input: {
         }
     };
 }
+
+/** The limit after a change for an owner without add-ons: the target plan's own value. */
+export const planOnlyLimit: LimitAfterPlanChange = async ({ key, targetPlanVersionId }) => {
+    const { rows } = await getServiceTestPool().query<{ value: number }>(
+        'SELECT value FROM plan_version_limit WHERE plan_version_id = $1 AND key = $2',
+        [targetPlanVersionId, key]
+    );
+    return rows[0]?.value ?? null;
+};
 
 /** Adds another higher-rank destination to exercise a queued downgrade replacement. */
 export async function seedAdditionalPlanChangeTarget(input: {

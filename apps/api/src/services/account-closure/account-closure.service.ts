@@ -24,10 +24,12 @@ import {
 } from '@repo/service-core';
 import { trialMachineLockKey } from '@repo/verticals';
 import { getRequestCorrelationId } from '../../lib/request-context';
+import { revalidateExperienceSeats } from '../../routes/experience/reservation-side-effects';
 import { getClock } from '../../utils/clock';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { apiLogger } from '../../utils/logger';
 import { fingerprintAddress } from '../email-outbox/bounced-address-log';
+import { getMediaProvider } from '../media';
 import {
     ACCOUNT_CLOSURE_REJECTION_MESSAGES,
     type AccountClosurePreconditions,
@@ -266,6 +268,11 @@ export class AccountClosureService {
             return closed;
         });
 
+        await this.deleteGuidePhotos({ publicIds: written.guidePhotoPublicIds ?? [], userId });
+        for (const experienceId of written.releasedExperienceIds ?? []) {
+            revalidateExperienceSeats({ experienceId });
+        }
+
         apiLogger.info(
             {
                 userId,
@@ -278,6 +285,23 @@ export class AccountClosureService {
             'Account closed on request (ACC:24)'
         );
         return { closed: true };
+    }
+
+    /** Best-effort, after the commit: a provider failure never reopens a closed account. */
+    private async deleteGuidePhotos(input: {
+        readonly publicIds: readonly string[];
+        readonly userId: string;
+    }): Promise<void> {
+        for (const publicId of input.publicIds) {
+            try {
+                await getMediaProvider()?.delete({ publicId });
+            } catch (error) {
+                apiLogger.warn(
+                    { error, userId: input.userId, publicId },
+                    'Closed account guide photo could not be deleted'
+                );
+            }
+        }
     }
 
     /**

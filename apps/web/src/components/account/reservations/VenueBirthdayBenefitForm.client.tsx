@@ -3,9 +3,8 @@
  * @description The "Cumpleaños" section of the venue editor (HOS-2278): ONE birthday
  * benefit per venue, shown on the listing like a sign and claimed at the venue.
  *
- * The section saves itself through `PUT`/`DELETE .../birthday-benefit` (it owns its
- * endpoint, like the capacity form), so the page shows its own buttons instead of the
- * editor bar. Without the plan key the form is replaced by the standard locked state,
+ * The section saves through `PUT`/`DELETE .../birthday-benefit` (it owns its
+ * endpoint, like the capacity form) and reports to the editor's save bar and chip. Without the plan key the form is replaced by the standard locked state,
  * and the API also rejects the write with `403 ENTITLEMENT_REQUIRED`, which this form
  * handles too. Every text the owner types is plain text: it is rendered as text on the
  * public page, never as HTML.
@@ -13,7 +12,9 @@
  * @module components/account/reservations/VenueBirthdayBenefitForm
  */
 
-import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
+import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import {
     Alert,
     Button,
@@ -25,8 +26,10 @@ import {
     Textarea,
     TextInput
 } from '@/components/account/ui';
+import type { SaveOutcome } from '@/components/account/ui/use-save-bar';
 import type { ApiError } from '@/lib/api/types';
 import { translateApiError } from '@/lib/api-errors';
+import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
@@ -48,6 +51,7 @@ import {
     getBirthdayBenefit,
     putBirthdayBenefit
 } from '@/lib/venue-reservations/group-api';
+import styles from './VenueSectionForm.module.css';
 
 /** Props of {@link VenueBirthdayBenefitForm}. */
 export interface VenueBirthdayBenefitFormProps {
@@ -61,7 +65,7 @@ export interface VenueBirthdayBenefitFormProps {
     readonly upsellPlanName: string | null;
 }
 
-type Status = 'loading' | 'ready' | 'saving' | 'saved' | 'error';
+type Status = 'loading' | 'ready' | 'saving' | 'deactivating';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0] as const;
 
@@ -78,11 +82,11 @@ export function VenueBirthdayBenefitForm({
 }: VenueBirthdayBenefitFormProps) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [draft, setDraft] = useState<BirthdayBenefitDraft>(EMPTY_BENEFIT_DRAFT);
+    /** What the venue has stored; the form is dirty while it differs. */
+    const [stored, setStored] = useState<BirthdayBenefitDraft>(EMPTY_BENEFIT_DRAFT);
     const [status, setStatus] = useState<Status>('loading');
-    /** The banner text with its own tone, so a later status change cannot recolor a saved notice. */
+    /** The banner text with its own tone, so a later status change cannot recolor a notice. */
     const [notice, setNotice] = useState<{ text: string; tone: 'success' | 'danger' } | null>(null);
-    const setMessage = (text: string | null, tone: 'success' | 'danger' = 'danger') =>
-        setNotice(text === null ? null : { text, tone });
     const [errors, setErrors] = useState<readonly BenefitDraftError[]>([]);
     const [lockedByApi, setLockedByApi] = useState(false);
 
@@ -93,11 +97,13 @@ export function VenueBirthdayBenefitForm({
             if (cancelled) return;
             if (!result.ok) {
                 setNotice({ text: t('venue.birthday.editor.loadFailed'), tone: 'danger' });
-                setStatus('error');
+                setStatus('ready');
                 return;
             }
             if (result.data.benefit) {
-                setDraft(toBenefitDraft({ benefit: result.data.benefit }));
+                const next = toBenefitDraft({ benefit: result.data.benefit });
+                setDraft(next);
+                setStored(next);
             }
             setStatus('ready');
         })();
@@ -107,7 +113,8 @@ export function VenueBirthdayBenefitForm({
     }, [venueId, t]);
 
     const locked = sectionState === 'locked' || lockedByApi;
-    const busy = status === 'loading' || status === 'saving';
+    const busy = status !== 'ready';
+    const isDirty = JSON.stringify(draft) !== JSON.stringify(stored);
 
     const setText = ({
         field,
@@ -119,74 +126,88 @@ export function VenueBirthdayBenefitForm({
         readonly value: string;
     }) => setDraft((current) => ({ ...current, [field]: { ...current[field], [lang]: value } }));
 
-    const handleApiFailure = (error: ApiError) => {
+    /** Locks the section on a 403 of the plan; otherwise returns the message to show. */
+    const failureMessage = (error: ApiError): string | undefined => {
         if (error.status === 403 && error.code === 'ENTITLEMENT_REQUIRED') {
             setLockedByApi(true);
-            return;
+            return undefined;
         }
-        setMessage(
-            translateApiError({
-                error,
-                locale,
-                fallback: t('venue.birthday.editor.saveFailed')
-            })
-        );
+        return translateApiError({
+            error,
+            locale,
+            fallback: t('venue.birthday.editor.saveFailed')
+        });
     };
 
-    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        if (locked || busy) return;
+    const save = async (): Promise<SaveOutcome> => {
         const found = validateBenefitDraft({ draft });
         setErrors(found);
-        if (found.length > 0) return;
-        setMessage(null);
+        if (found.length > 0) return { ok: false };
+        setNotice(null);
+        // Locks the fields and «Desactivar»: the response replaces the draft.
         setStatus('saving');
-        const result = await putBirthdayBenefit({ venueId, benefit: toBenefitBody({ draft }) });
-        if (result.ok) {
-            if (result.data.benefit) {
-                setDraft(toBenefitDraft({ benefit: result.data.benefit }));
-            }
-            setStatus('saved');
-            setMessage(t('venue.birthday.editor.saved'), 'success');
-            return;
+        try {
+            const result = await putBirthdayBenefit({ venueId, benefit: toBenefitBody({ draft }) });
+            if (!result.ok) return { ok: false, message: failureMessage(result.error) };
+            const next = result.data.benefit
+                ? toBenefitDraft({ benefit: result.data.benefit })
+                : draft;
+            setDraft(next);
+            setStored(next);
+            return { ok: true };
+        } finally {
+            setStatus('ready');
         }
-        setStatus('ready');
-        handleApiFailure(result.error);
+    };
+
+    const discard = () => {
+        setDraft(stored);
+        setErrors([]);
     };
 
     const handleDeactivate = async () => {
         if (locked || busy) return;
-        setMessage(null);
-        setStatus('saving');
+        setNotice(null);
+        setStatus('deactivating');
         const result = await deleteBirthdayBenefit({ venueId });
+        setStatus('ready');
         if (result.ok) {
             setDraft((current) => ({ ...current, isActive: false }));
-            setStatus('saved');
-            setMessage(t('venue.birthday.editor.deactivated'), 'success');
+            setStored((current) => ({ ...current, isActive: false }));
+            setNotice({ text: t('venue.birthday.editor.deactivated'), tone: 'success' });
             return;
         }
-        setStatus('ready');
-        handleApiFailure(result.error);
+        const message = failureMessage(result.error);
+        if (message) setNotice({ text: message, tone: 'danger' });
     };
 
     if (locked) {
         return (
-            <div data-testid="birthday-benefit-locked">
-                <LockedState
-                    locale={locale}
-                    reason={{
-                        kind: 'plan',
-                        feature: t('venue.birthday.editor.title'),
-                        description: upsellPlanName
-                            ? t('venue.birthday.editor.lockedMessage', undefined, {
-                                  plan: upsellPlanName
-                              })
-                            : t('venue.birthday.editor.lockedMessageNoPlan'),
-                        plans: upsellPlanName ? [{ name: upsellPlanName }] : [],
-                        plansHref: buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.venue })
-                    }}
-                />
-            </div>
+            <EditorSection
+                locale={locale}
+                title={t('venue.birthday.editor.title')}
+                helpId={sectionHelpId({ vertical: 'venue', slug: 'cumpleanos' })}
+            >
+                <div data-testid="birthday-benefit-locked">
+                    <LockedState
+                        locale={locale}
+                        reason={{
+                            kind: 'plan',
+                            feature: t('venue.birthday.editor.title'),
+                            description: upsellPlanName
+                                ? t('venue.birthday.editor.lockedMessage', undefined, {
+                                      plan: upsellPlanName
+                                  })
+                                : t('venue.birthday.editor.lockedMessageNoPlan'),
+                            plans: upsellPlanName ? [{ name: upsellPlanName }] : [],
+                            plansHref: buildUrl({
+                                locale,
+                                path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
+                            })
+                        }}
+                    />
+                </div>
+            </EditorSection>
         );
     }
 
@@ -194,188 +215,206 @@ export function VenueBirthdayBenefitForm({
     const days = draft.validWeekdays;
 
     return (
-        <form
-            onSubmit={handleSubmit}
-            noValidate
+        <EditorSection
+            locale={locale}
+            title={t('venue.birthday.editor.title')}
+            helpId={sectionHelpId({ vertical: 'venue', slug: 'cumpleanos' })}
         >
-            <h2>{t('venue.birthday.editor.title')}</h2>
-            <p>{t('venue.birthday.editor.description')}</p>
+            <form
+                className={styles.form}
+                onSubmit={(event) => event.preventDefault()}
+                noValidate
+            >
+                <p className={styles.intro}>{t('venue.birthday.editor.description')}</p>
 
-            <div>
-                <Switch
-                    aria-label={t('venue.birthday.editor.active')}
-                    checked={draft.isActive}
-                    onCheckedChange={(isActive) =>
-                        setDraft((current) => ({ ...current, isActive }))
-                    }
-                    disabled={busy}
-                />
-                <span aria-hidden="true">{t('venue.birthday.editor.active')}</span>
-            </div>
+                <div className={styles.switchRow}>
+                    <Switch
+                        aria-label={t('venue.birthday.editor.active')}
+                        checked={draft.isActive}
+                        onCheckedChange={(isActive) =>
+                            setDraft((current) => ({ ...current, isActive }))
+                        }
+                        disabled={busy}
+                    />
+                    <span aria-hidden="true">{t('venue.birthday.editor.active')}</span>
+                </div>
 
-            {BENEFIT_LOCALES.map((lang) => (
-                <fieldset key={lang}>
-                    <legend>{t(`venue.birthday.editor.language.${lang}`)}</legend>
-                    <Field
-                        label={t('venue.birthday.editor.titleLabel')}
-                        locale={locale}
-                        required={lang === 'es'}
-                        optional={lang !== 'es'}
-                        error={
-                            lang === 'es' && has('title_required')
-                                ? t('venue.birthday.editor.errors.titleRequired')
-                                : undefined
-                        }
+                {BENEFIT_LOCALES.map((lang) => (
+                    <section
+                        key={lang}
+                        className={styles.block}
+                        aria-labelledby={`birthday-lang-${lang}`}
                     >
-                        <TextInput
-                            value={draft.titleI18n[lang]}
-                            maxLength={BENEFIT_LIMITS.title}
-                            disabled={busy}
-                            onChange={(event) =>
-                                setText({
-                                    field: 'titleI18n',
-                                    locale: lang,
-                                    value: event.target.value
-                                })
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label={t('venue.birthday.editor.descriptionLabel')}
-                        locale={locale}
-                        required={lang === 'es'}
-                        optional={lang !== 'es'}
-                        error={
-                            lang === 'es' && has('description_required')
-                                ? t('venue.birthday.editor.errors.descriptionRequired')
-                                : undefined
-                        }
-                    >
-                        <Textarea
-                            limit={BENEFIT_LIMITS.description}
+                        <h3
+                            id={`birthday-lang-${lang}`}
+                            className={styles.blockTitle}
+                        >
+                            {t(`venue.birthday.editor.language.${lang}`)}
+                        </h3>
+                        <Field
+                            label={t('venue.birthday.editor.titleLabel')}
                             locale={locale}
-                            rows={3}
-                            value={draft.descriptionI18n[lang]}
-                            disabled={busy}
-                            onChange={(event) =>
-                                setText({
-                                    field: 'descriptionI18n',
-                                    locale: lang,
-                                    value: event.target.value
-                                })
+                            required={lang === 'es'}
+                            optional={lang !== 'es'}
+                            error={
+                                lang === 'es' && has('title_required')
+                                    ? t('venue.birthday.editor.errors.titleRequired')
+                                    : undefined
                             }
-                        />
-                    </Field>
-                </fieldset>
-            ))}
+                        >
+                            <TextInput
+                                value={draft.titleI18n[lang]}
+                                maxLength={BENEFIT_LIMITS.title}
+                                disabled={busy}
+                                onChange={(event) =>
+                                    setText({
+                                        field: 'titleI18n',
+                                        locale: lang,
+                                        value: event.target.value
+                                    })
+                                }
+                            />
+                        </Field>
+                        <Field
+                            label={t('venue.birthday.editor.descriptionLabel')}
+                            locale={locale}
+                            required={lang === 'es'}
+                            optional={lang !== 'es'}
+                            error={
+                                lang === 'es' && has('description_required')
+                                    ? t('venue.birthday.editor.errors.descriptionRequired')
+                                    : undefined
+                            }
+                        >
+                            <Textarea
+                                limit={BENEFIT_LIMITS.description}
+                                locale={locale}
+                                rows={3}
+                                value={draft.descriptionI18n[lang]}
+                                disabled={busy}
+                                onChange={(event) =>
+                                    setText({
+                                        field: 'descriptionI18n',
+                                        locale: lang,
+                                        value: event.target.value
+                                    })
+                                }
+                            />
+                        </Field>
+                    </section>
+                ))}
 
-            <Field
-                label={t('venue.birthday.editor.minParty')}
-                locale={locale}
-                optional
-                hint={t('venue.birthday.editor.minPartyHint')}
-                error={
-                    has('min_party_range') ? t('venue.birthday.editor.errors.minParty') : undefined
-                }
-            >
-                <TextInput
-                    type="number"
-                    inputMode="numeric"
-                    min={BENEFIT_LIMITS.minParty}
-                    max={BENEFIT_LIMITS.maxParty}
-                    value={draft.minPartySize === null ? '' : String(draft.minPartySize)}
-                    disabled={busy}
-                    onChange={(event) => {
-                        const raw = event.target.value;
-                        setDraft((current) => ({
-                            ...current,
-                            minPartySize: raw === '' ? null : Number(raw)
-                        }));
-                    }}
-                />
-            </Field>
-
-            <CheckboxGroup
-                legend={t('venue.birthday.editor.weekdays')}
-                locale={locale}
-                hint={t('venue.birthday.editor.weekdaysHint')}
-                error={
-                    has('weekdays_empty') ? t('venue.birthday.editor.errors.weekdays') : undefined
-                }
-                disabled={busy}
-            >
-                {WEEKDAYS.map((day) => (
-                    <Checkbox
-                        key={day}
-                        label={t(`venue.birthday.weekdays.${day}`)}
-                        checked={days === null || days.includes(day)}
-                        onChange={() =>
+                <Field
+                    label={t('venue.birthday.editor.minParty')}
+                    locale={locale}
+                    optional
+                    hint={t('venue.birthday.editor.minPartyHint')}
+                    error={
+                        has('min_party_range')
+                            ? t('venue.birthday.editor.errors.minParty')
+                            : undefined
+                    }
+                >
+                    <TextInput
+                        type="number"
+                        inputMode="numeric"
+                        min={BENEFIT_LIMITS.minParty}
+                        max={BENEFIT_LIMITS.maxParty}
+                        value={draft.minPartySize === null ? '' : String(draft.minPartySize)}
+                        disabled={busy}
+                        onChange={(event) => {
+                            const raw = event.target.value;
                             setDraft((current) => ({
                                 ...current,
-                                validWeekdays: toggleWeekday({
-                                    current: current.validWeekdays,
-                                    day
-                                })
-                            }))
-                        }
+                                minPartySize: raw === '' ? null : Number(raw)
+                            }));
+                        }}
                     />
-                ))}
-            </CheckboxGroup>
+                </Field>
 
-            <div>
-                <Switch
-                    aria-label={t('venue.birthday.editor.requiresId')}
-                    checked={draft.requiresId}
-                    onCheckedChange={(requiresId) =>
-                        setDraft((current) => ({ ...current, requiresId }))
+                <CheckboxGroup
+                    legend={t('venue.birthday.editor.weekdays')}
+                    locale={locale}
+                    hint={t('venue.birthday.editor.weekdaysHint')}
+                    error={
+                        has('weekdays_empty')
+                            ? t('venue.birthday.editor.errors.weekdays')
+                            : undefined
                     }
                     disabled={busy}
-                />
-                <span aria-hidden="true">{t('venue.birthday.editor.requiresId')}</span>
-            </div>
-
-            {has('too_long') && (
-                <Alert
-                    tone="danger"
-                    locale={locale}
+                    className={styles.days}
                 >
-                    {t('venue.birthday.editor.errors.tooLong')}
-                </Alert>
-            )}
+                    {WEEKDAYS.map((day) => (
+                        <Checkbox
+                            key={day}
+                            label={t(`venue.birthday.weekdays.${day}`)}
+                            checked={days === null || days.includes(day)}
+                            onChange={() =>
+                                setDraft((current) => ({
+                                    ...current,
+                                    validWeekdays: toggleWeekday({
+                                        current: current.validWeekdays,
+                                        day
+                                    })
+                                }))
+                            }
+                        />
+                    ))}
+                </CheckboxGroup>
 
-            <div
-                role="status"
-                aria-live="polite"
-            >
-                {notice && (
+                <div className={styles.switchRow}>
+                    <Switch
+                        aria-label={t('venue.birthday.editor.requiresId')}
+                        checked={draft.requiresId}
+                        onCheckedChange={(requiresId) =>
+                            setDraft((current) => ({ ...current, requiresId }))
+                        }
+                        disabled={busy}
+                    />
+                    <span aria-hidden="true">{t('venue.birthday.editor.requiresId')}</span>
+                </div>
+
+                {has('too_long') && (
                     <Alert
-                        tone={notice.tone}
+                        tone="danger"
                         locale={locale}
                     >
-                        {notice.text}
+                        {t('venue.birthday.editor.errors.tooLong')}
                     </Alert>
                 )}
-            </div>
 
-            <p>
-                <Button
-                    type="submit"
-                    loading={status === 'saving'}
-                    disabled={status === 'loading'}
+                <div
+                    role="status"
+                    aria-live="polite"
                 >
-                    {status === 'saving'
-                        ? t('venue.birthday.editor.saving')
-                        : t('venue.birthday.editor.save')}
-                </Button>{' '}
-                <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={handleDeactivate}
-                >
-                    {t('venue.birthday.editor.deactivate')}
-                </Button>
-            </p>
-        </form>
+                    {notice && (
+                        <Alert
+                            tone={notice.tone}
+                            locale={locale}
+                        >
+                            {notice.text}
+                        </Alert>
+                    )}
+                </div>
+
+                <div className={styles.actions}>
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={handleDeactivate}
+                    >
+                        {t('venue.birthday.editor.deactivate')}
+                    </Button>
+                </div>
+
+                <EditorSaveBar
+                    locale={locale}
+                    isDirty={isDirty}
+                    onSave={save}
+                    onDiscard={discard}
+                />
+            </form>
+        </EditorSection>
     );
 }

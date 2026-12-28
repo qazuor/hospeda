@@ -212,7 +212,7 @@ describe('ReviewSidebarCard — content min-length gate (HOS-190)', () => {
         openDialog();
         rateAllAspects();
 
-        fireEvent.change(screen.getByPlaceholderText(/comparte tu experiencia en detalle/i), {
+        fireEvent.change(screen.getByPlaceholderText(/contá tu experiencia en detalle/i), {
             target: { value: 'too short' } // 9 chars
         });
 
@@ -228,7 +228,7 @@ describe('ReviewSidebarCard — content min-length gate (HOS-190)', () => {
         openDialog();
         rateAllAspects();
 
-        fireEvent.change(screen.getByPlaceholderText(/comparte tu experiencia en detalle/i), {
+        fireEvent.change(screen.getByPlaceholderText(/contá tu experiencia en detalle/i), {
             target: { value: 'short' }
         });
 
@@ -244,7 +244,7 @@ describe('ReviewSidebarCard — content min-length gate (HOS-190)', () => {
         openDialog();
         rateAllAspects();
 
-        const textarea = screen.getByPlaceholderText(/comparte tu experiencia en detalle/i);
+        const textarea = screen.getByPlaceholderText(/contá tu experiencia en detalle/i);
         fireEvent.change(textarea, { target: { value: 'short' } });
         expect(screen.getByRole('button', { name: /enviar reseña/i })).toBeDisabled();
 

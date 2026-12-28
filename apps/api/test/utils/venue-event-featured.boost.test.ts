@@ -39,12 +39,13 @@ const run = (input: {
     }).map((e) => [e.id, e.isFeatured]);
 
 describe('resolvePublicEventsIsFeatured', () => {
-    it('features every event of a featured venue and keeps the order', () => {
+    it('features every event of a featured venue and orders them by next occurrence', () => {
+        // Tuesday 17: the weekly Thursday (19) comes before the one-off of Friday 20.
         expect(
             run({ events: [once('a', '2026-11-20'), weekly('b')], venueFeatured: true })
         ).toEqual([
-            ['a', true],
-            ['b', true]
+            ['b', true],
+            ['a', true]
         ]);
     });
 

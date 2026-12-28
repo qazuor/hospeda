@@ -255,8 +255,8 @@ describe('UserMenu — permission-gated items', () => {
         ]);
         expect(links).toEqual([
             ['Administrar alojamientos', '/es/mi-cuenta/host-dashboard/'],
-            ['Administrar Comer y salir', '/es/mi-cuenta/comercio/?vertical=venue'],
-            ['Administrar experiencias', '/es/mi-cuenta/comercio/?vertical=experience'],
+            ['Mis locales', '/es/mi-cuenta/comercio/?vertical=venue'],
+            ['Mis experiencias', '/es/mi-cuenta/comercio/?vertical=experience'],
             ['Administrar contenido editorial', '/es/mi-cuenta/publicaciones/'],
             ['Administrar ficha de proveedor', '/es/mi-cuenta/proveedor/']
         ]);
@@ -286,7 +286,7 @@ describe('UserMenu — permission-gated items', () => {
         expect(links).toEqual([['Administrar ficha de aliado', '/es/mi-cuenta/partner/']]);
     });
 
-    it('shows only «Administrar experiencias» for an experience-only owner', async () => {
+    it('shows only «Mis experiencias» for an experience-only owner', async () => {
         sessionStorage.setItem(
             AUTH_ME_CACHE_KEY,
             JSON.stringify({
@@ -300,9 +300,7 @@ describe('UserMenu — permission-gated items', () => {
         renderMenu();
         await waitFor(() => {
             open();
-            expect(
-                screen.getByRole('menuitem', { name: /administrar experiencias/i })
-            ).toBeInTheDocument();
+            expect(screen.getByRole('menuitem', { name: /mis experiencias/i })).toBeInTheDocument();
         });
         expect(
             screen.queryByRole('menuitem', { name: /administrar comer y salir/i })

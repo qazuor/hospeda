@@ -29,17 +29,13 @@
             "upgradeHint_one": "Con {{plan}} comparás hasta {{count}}.",
             "upgradeHint_other": "Con {{plan}} comparás hasta {{count}}."
         },
-        "toast": {
-            "added": "Agregado a la comparación",
-            "removed": "Quitado de la comparación",
-            "view": "Comparar ahora"
-        },
         "upsell": {
             "title": "Comparación de alojamientos",
             "message_one": "Comparar alojamientos está disponible en el plan {{plans}}.",
             "message_other": "Comparar alojamientos está disponible en los planes {{plans}}.",
             "messageNoPlans": "Comparar alojamientos no está incluido en tu plan actual.",
-            "cta": "Ver planes"
+            "cta": "Ver planes",
+            "signInCta": "Iniciá sesión o creá tu cuenta gratis"
         },
         "limit": {
             "title": "Llegaste al máximo",
@@ -450,11 +446,11 @@
     "tagline": "Encontrá tu lugar ideal",
     "typeInLocation": "{{type}} en {{location}}",
     "destinationMetaDescription": "{{listing}}: compará opciones, consultá servicios y planificá dónde hospedarte durante tu viaje.",
-    "description": "Descubre alojamientos únicos y encuentra el lugar perfecto para tu próxima aventura.",
+    "description": "Descubrí alojamientos únicos y encontrá el lugar perfecto para tu próxima aventura.",
     "emptyTitle": "No hay alojamientos disponibles",
     "emptyMessage": "Pronto agregaremos más opciones de hospedaje para ti.",
     "heading": "Alojamientos",
-    "subheading": "Descubre alojamientos únicos y encuentra el lugar perfecto para tu próxima aventura",
+    "subheading": "Descubrí alojamientos únicos y encontrá el lugar perfecto para tu próxima aventura",
     "seeAll": "Ver todos los alojamientos →",
     "filters": {
         "title": "Filtros",
@@ -629,7 +625,7 @@
         "name": "Alojamiento",
         "namePlural": "Alojamientos",
         "title": "Gestión de Alojamientos",
-        "description": "Administra la información de los alojamientos"
+        "description": "Administrá la información de los alojamientos"
     },
     "sections": {
         "basicInfo": {
@@ -653,12 +649,12 @@
         "typeDetails": {
             "hotel": {
                 "name": "Hoteles",
-                "description": "Descubre los mejores hoteles en el Litoral entrerriano. Comodidad y servicios de calidad para tu estadía.",
+                "description": "Descubrí los mejores hoteles en el Litoral entrerriano. Comodidad y servicios de calidad para tu estadía.",
                 "pageTitle": "Alojamientos - Hoteles"
             },
             "hostel": {
                 "name": "Hostels",
-                "description": "Encuentra hostels económicos y con ambiente joven. Ideal para viajeros que buscan conectar con otros aventureros.",
+                "description": "Encontrá hostels económicos y con ambiente joven. Ideal para viajeros que buscan conectar con otros aventureros.",
                 "pageTitle": "Alojamientos - Hostels"
             },
             "cabin": {
@@ -775,10 +771,11 @@
         "of": "de",
         "results": "resultados",
         "noResults": "No se encontraron alojamientos",
-        "noResultsMessage": "Intenta ajustar los filtros o buscar de otra manera.",
+        "noResultsMessage": "Intentá ajustar los filtros o buscar de otra manera.",
         "clearFilters": "Limpiar filtros"
     },
     "detail": {
+        "aboutTitle": "Sobre {{name}}",
         "descriptionToggle": {
             "more": "Leer más",
             "less": "Leer menos"
@@ -786,6 +783,9 @@
         "sectionTabs": {
             "label": "Secciones del alojamiento",
             "photos": "Fotos",
+            "booking": "Reservar",
+            "menu": "Carta",
+            "events": "Agenda",
             "details": "Detalles",
             "amenities": "Comodidades",
             "location": "Ubicación",
@@ -801,6 +801,8 @@
             "bar": {
                 "dockMenu": "Carta",
                 "dockChat": "Chat",
+                "dockInquire": "Consultar",
+                "dockMore": "Más",
                 "dockSave": "Guardar",
                 "dockShare": "Compartir",
                 "dockCompare": "Comparar",
@@ -809,6 +811,7 @@
                     "viewMenu": "Ver carta",
                     "whatsapp": "Escribir por WhatsApp",
                     "call": "Llamar",
+                    "more": "Más acciones",
                     "favoriteAdd": "Guardar en favoritos",
                     "favoriteRemove": "Quitar de favoritos",
                     "share": "Compartir",
@@ -923,13 +926,15 @@
         "checkIn": "Check-in",
         "checkOut": "Check-out",
         "stars": "estrellas",
-        "reviewsLabel": "reseñas",
         "quickFacts": {
             "scrollLabel": "Datos del alojamiento",
             "capacity": "Capacidad",
-            "bedrooms": "Habitaciones",
-            "beds": "Camas",
-            "bathrooms": "Baños",
+            "bedrooms_one": "Habitación",
+            "bedrooms_other": "Habitaciones",
+            "beds_one": "Cama",
+            "beds_other": "Camas",
+            "bathrooms_one": "Baño",
+            "bathrooms_other": "Baños",
             "minNights": "Mínimo de noches",
             "maxNights": "Máximo de noches",
             "guests_one": "{{count}} huésped",

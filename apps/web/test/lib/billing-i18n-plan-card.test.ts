@@ -17,7 +17,8 @@ import {
     formatLimitValue,
     getLimitHelp,
     getLimitName,
-    getPlanRecommendedFor
+    getPlanRecommendedFor,
+    getUnlimitedLabel
 } from '@/lib/billing-i18n';
 
 /**
@@ -122,6 +123,24 @@ describe('getLimitHelp', () => {
         expect(getLimitHelp({ key: 'max_accommodations', t })).not.toBe(
             getLimitName({ key: 'max_accommodations', t })
         );
+    });
+});
+
+describe('getUnlimitedLabel agreement (P-139)', () => {
+    const t = translatorOver({});
+
+    it.each([
+        ['max_venue_guest_list_size', 'Ilimitados'],
+        ['max_accommodations', 'Ilimitados'],
+        ['max_compare_items', 'Ilimitados'],
+        ['max_venues', 'Ilimitados'],
+        ['max_active_alerts', 'Ilimitadas'],
+        ['max_properties', 'Ilimitadas'],
+        ['max_staff_accounts', 'Ilimitadas'],
+        ['max_active_promotions', 'Ilimitadas'],
+        ['max_search_history_entries', 'Ilimitado']
+    ])('%s reads «%s»', (limitKey, expected) => {
+        expect(getUnlimitedLabel({ limitKey, t })).toBe(expected);
     });
 });
 

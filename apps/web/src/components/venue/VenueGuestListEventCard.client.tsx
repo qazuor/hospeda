@@ -41,6 +41,7 @@ import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import type { VenueEventRow } from '@/lib/venue/venue-event-draft';
+import { formatEventDay } from '@/lib/venue/venue-event-draft';
 import {
     downloadGuestListCsv,
     type GuestListEventShape,
@@ -277,7 +278,9 @@ export function VenueGuestListEventCard({
     const when =
         event.recurrence === 'weekly' && event.weekday !== null
             ? (weekdayLabels[event.weekday] ?? '')
-            : (event.date ?? '');
+            : event.date
+              ? formatEventDay({ date: event.date, locale })
+              : '';
     const showConfig = !readOnly && (enabled || state.kind === 'ready');
     const ready = state.kind === 'ready' ? state.view : null;
 

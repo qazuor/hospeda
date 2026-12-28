@@ -33,7 +33,7 @@
  * @module components/shared/compare/CompareBar
  */
 
-import { ArrowRightIcon, XIcon } from '@repo/icons';
+import { ArrowRightIcon, CloseIcon } from '@repo/icons';
 import { getMediaUrl, stripCloudinaryTransform } from '@repo/media';
 import type { FC, MouseEvent } from 'react';
 import { useCallback, useEffect } from 'react';
@@ -305,7 +305,7 @@ export const CompareBar: FC<CompareBarProps> = ({
                                             { name: item.name ?? '' }
                                         )}
                                     >
-                                        <XIcon
+                                        <CloseIcon
                                             size={14}
                                             weight="bold"
                                             aria-hidden="true"

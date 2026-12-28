@@ -288,6 +288,13 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/subscription/read-own-ended-subscriptions.ts",
+            "symbol": "readOwnEndedSubscriptions",
+            "row": null,
+            "why": "Mi Suscripción shows the last ended subscription of each vertical only when no live one occupies it; read-only, it never writes a subscription.",
+            "subject": "subscription"
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon-catalog/addon-version-publication.service.ts",
             "symbol": "countLiveInstances",
             "row": 20,

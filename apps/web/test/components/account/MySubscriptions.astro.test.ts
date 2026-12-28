@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 const source = readFileSync(
@@ -91,17 +90,11 @@ describe('MySubscriptions SSR block', () => {
         }
     });
 
-    it('renders the individual grace notice only for card payments with their grace date', () => {
+    it('renders every state paragraph from the resolver, one block per card', () => {
+        // The wording per state is covered by my-subscription-state-lines.test.ts.
         expect(source).toContain(
-            "row.status === 'GRACE_PERIOD' && GRACE_NOTICE[row.paymentMethod] && row.graceEndsAt"
+            '{resolveMySubscriptionStateLines({ row, locale, t }).map((line) => <p class={styles.line} data-testid={line.testId}>{line.text}</p>)}'
         );
-        expect(source).toContain('data-testid="my-subscription-grace"');
-        expect(source).toContain('date: date(row.graceEndsAt)');
-        expect(source).toContain('data-testid="my-subscription-plan-change-grace"');
-        expect(source).toMatch(
-            /\{row\.status === 'GRACE_PERIOD' && <p[^>]*data-testid="my-subscription-plan-change-grace"/u
-        );
-        expect(source).toContain('GRACE_PLAN_CHANGE_KEY[row.paymentMethod]');
     });
     it('points the empty state «Ver planes» at the role-resolved plans page (owner decision 2)', () => {
         expect(source).toContain('readonly plansPath: string;');
@@ -143,41 +136,16 @@ describe('MySubscriptions SSR block', () => {
         expect(article).toContain('subscriptionId={row.id}');
         expect(article).toContain('vertical={row.vertical as PricingSituationVertical}');
         expect([...article.matchAll(/<PlanChangeOffer client:visible/gu)]).toHaveLength(1);
-        expect(
-            [...article.matchAll(/data-testid="my-subscription-plan-change-[^"]+"/gu)].map(
-                ([attribute]) => attribute
-            )
-        ).toEqual([
-            'data-testid="my-subscription-plan-change-checkout"',
-            'data-testid="my-subscription-plan-change-deadline"',
-            'data-testid="my-subscription-plan-change-coverage"',
-            'data-testid="my-subscription-plan-change-paused"',
-            'data-testid="my-subscription-plan-change-grace"'
-        ]);
     });
-    it('passes current and deferred courtesy months to the plan offer and shows the successor deadline', () => {
+    it('passes current and deferred courtesy months to the plan offer', () => {
         expect(source).toContain(
             'totalCourtesyMonths({ row, deferredCourtesies: result.deferredCourtesies })'
         );
-        expect(source).toContain('row.succession?.checkoutDeadline');
-        expect(source).toContain('date: date(row.succession.checkoutDeadline)');
     });
-    it('HOS-2381 shows the queued plan change date from the read, so it survives a reload', () => {
-        const article = source.slice(
-            source.indexOf('<PlanSummary name={summary.title}'),
-            source.indexOf('</PlanSummary>')
+    it('P-131 offers to undo only a change the owner queued on an ACTIVE card subscription', () => {
+        expect(source).toContain(
+            "row.status === 'ACTIVE' && row.paymentMethod === 'CARD' && row.scheduledChange?.undoable && row.scheduledChange.target && <ScheduledChangeUndo"
         );
-        const notice = article.match(
-            /\{([^{}]+) && <p class=\{styles\.line\} data-testid="my-subscription-scheduled-change">\{t\('account\.subscription\.mine\.planChange\.downgrade', undefined, \{ date: date\(row\.scheduledChange\.effectiveAt\) \}\)\}<\/p>\}/u
-        );
-        expect(notice).not.toBeNull();
-        const shows = (row: { status: string; scheduledChange?: { effectiveAt: string } | null }) =>
-            Boolean(runInNewContext(notice?.[1] ?? 'false', { row }));
-        const queued = { effectiveAt: '2026-12-05T22:10:44.000Z' };
-        expect(shows({ status: 'ACTIVE', scheduledChange: queued })).toBe(true);
-        expect(shows({ status: 'ACTIVE', scheduledChange: null })).toBe(false);
-        expect(shows({ status: 'ACTIVE' })).toBe(false);
-        expect(shows({ status: 'PAUSED', scheduledChange: queued })).toBe(false);
     });
     it('HOS-2344 offers resume and cancel for an open successor checkout in any status', () => {
         expect(source).toContain(
@@ -187,35 +155,29 @@ describe('MySubscriptions SSR block', () => {
             '{row.succession?.checkoutOpen && row.succession.successorId && <PlanChangeCheckoutPending client:visible successorId={row.succession.successorId} checkoutUrl={row.succession.checkoutUrl ?? null} locale={locale} />}'
         );
     });
-    it('TEST:B9b:8 mounts pause for ACTIVE and PAUSED courtesy, but not other PAUSED reasons', () => {
+    it('TEST:B9b:8 / P-018 mounts pause for ACTIVE, and as a named forfeit over free months', () => {
         const article = source.slice(
             source.indexOf('<PlanSummary name={summary.title}'),
             source.indexOf('</PlanSummary>')
         );
-        const pauseOffer = article.match(/\{\(([^{}]+)\) && <PauseOffer client:visible/u);
-        expect(pauseOffer).not.toBeNull();
-        expect([...article.matchAll(/<PauseOffer client:visible/gu)]).toHaveLength(1);
-        expect(pauseOffer?.[1]).toBe(
-            "row.status === 'ACTIVE' || (row.status === 'PAUSED' && row.pause?.reason === 'COURTESY')"
+        expect([...article.matchAll(/<PauseOffer client:visible/gu)]).toHaveLength(2);
+        expect(article).toMatch(
+            /row\.status === 'PAUSED' && row\.pause\?\.reason === 'COURTESY' && <PauseOffer client:visible [^>]* forfeitsCourtesy \/>/u
         );
-        const mountsPauseOffer = (row: { status: string; pause?: { reason: string } }) =>
-            runInNewContext(pauseOffer?.[1] ?? 'false', { row }) as boolean;
-        expect(mountsPauseOffer({ status: 'ACTIVE' })).toBe(true);
-        expect(mountsPauseOffer({ status: 'PAUSED', pause: { reason: 'COURTESY' } })).toBe(true);
-        expect(mountsPauseOffer({ status: 'PAUSED', pause: { reason: 'CUSTOMER_REQUEST' } })).toBe(
-            false
-        );
-        expect(mountsPauseOffer({ status: 'PAUSED', pause: { reason: 'ADMIN' } })).toBe(false);
-        expect(article).toContain(
-            "row.status === 'PAUSED' && row.pause?.reason === 'CUSTOMER_REQUEST' && <ResumeOffer client:visible"
+        expect(article).toContain("{row.status === 'ACTIVE' && <PauseOffer client:visible");
+        expect(source).toContain(
+            "if (row.status === 'PAUSED' && row.pause?.reason === 'COURTESY') return 'account.subscription.mine.status.COURTESY';"
         );
     });
     it('renders deferred courtesy balances with plural wording and the payment condition', () => {
         expect(source).toContain('result?.deferredCourtesies.map((c) =>');
         expect(source).toContain('tPlural(DEFERRED_COURTESY_KEY, c.balanceMonths');
         expect(source).toContain('data-testid="my-subscription-deferred-courtesy"');
+        expect(source).toContain(
+            "<PlanSummary name={t('account.subscription.mine.deferredCourtesyTitle')}>"
+        );
     });
-    it('TEST:B8b:25 mounts resume only for customer pauses and keeps the paused change-plan refusal', () => {
+    it('TEST:B8b:25 mounts resume only for customer pauses', () => {
         const article = source.slice(
             source.indexOf('<PlanSummary name={summary.title}'),
             source.indexOf('</PlanSummary>')
@@ -224,26 +186,68 @@ describe('MySubscriptions SSR block', () => {
             "row.status === 'PAUSED' && row.pause?.reason === 'CUSTOMER_REQUEST' && <ResumeOffer client:visible"
         );
         expect([...article.matchAll(/<ResumeOffer client:visible/gu)]).toHaveLength(1);
-        expect(article).toContain(
-            'row.status === \'PAUSED\' && <p class={styles.line} data-testid="my-subscription-plan-change-paused"'
-        );
         expect(article).toContain("row.status === 'PAUSED' && <PausedCancel client:visible");
-        expect(article).toContain("row.status === 'PAUSED' && row.pause?.expectedEndAt");
         expect(source).toContain("PAUSED: 'account.subscription.mine.status.PAUSED'");
-        expect(article).toContain(
-            'row.status === \'SUSPENDED\' && row.succession?.checkoutOpen && <p class={styles.line} data-testid="my-subscription-plan-change-coverage"'
+    });
+    it('shows empty only when there is no card to draw, worded for who reads it', () => {
+        expect(source).toContain('result && !hasOwnSubscriptionContent({ result })');
+        expect(source).toContain('account.subscription.mine.freeTourist.title');
+    });
+    it('P-124: tells an ended subscription with a way to subscribe again', () => {
+        expect(source).toContain('data-testid="my-subscription-ended"');
+        expect(source).toContain('data-testid="my-subscription-resubscribe"');
+        expect(source).toContain('plansPathForVertical({ vertical: ended.vertical })');
+    });
+    it('P-017: an ended subscription opens the plans only once its old charge is confirmed as cut', () => {
+        const ended = source.slice(source.indexOf('data-testid="my-subscription-ended"'));
+        const gate = ended.indexOf('{ended.chargesStopped === true');
+        const plansLink = ended.indexOf('data-testid="my-subscription-resubscribe"');
+        const checkAgain = ended.indexOf('data-testid="my-subscription-check-again"');
+        expect(gate).toBeGreaterThan(-1);
+        expect(plansLink).toBeGreaterThan(gate);
+        expect(checkAgain).toBeGreaterThan(plansLink);
+        expect(ended.slice(gate, plansLink)).toMatch(/=== true\s+\? <LinkButton/u);
+        expect(ended).toContain('{ended.chargesStopped !== true && <p');
+    });
+    it('P-016: a card payer in grace gets the Mercado Pago subscriptions page as primary action', () => {
+        expect(source).toContain(
+            "row.status === 'GRACE_PERIOD' && row.paymentMethod === 'CARD' && <LinkButton size=\"md\" external locale={locale} href={MERCADO_PAGO_SUBSCRIPTIONS_URL}"
         );
     });
-    it('shows empty only when subscriptions and deferred courtesies are both empty', () => {
+    it('P-017: offers to resubscribe before the plain cancellation, inside the actions row', () => {
+        const actions = source.indexOf('data-testid="my-subscription-actions"');
+        const resubscribe = source.indexOf('{resubscribeVertical && <ResubscribeOffer');
+        expect(resubscribe).toBeGreaterThan(actions);
+        expect(resubscribe).toBeLessThan(source.indexOf('<SubscriptionCancel client:visible'));
+    });
+    it('P-150: leaves out every action the API refuses while acting inside a client account', () => {
         expect(source).toContain(
-            'result.subscriptions.length === 0 && result.deferredCourtesies.length === 0'
+            '{!readOnly && <div class={styles.actions} data-testid="my-subscription-actions">'
+        );
+        expect(source).toContain(
+            "{!readOnly && row.status === 'PENDING_AUTHORIZATION' && <PendingAuthorizationActions"
+        );
+        expect(source).toContain(
+            '{!readOnly && PROMO_REDEEM_OFFERED[row.status][row.paymentMethod] &&'
+        );
+        const page = readFileSync(
+            resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/suscripcion/index.astro'),
+            'utf8'
+        );
+        expect(page).toContain('const isActingAs = Boolean(user.actingAs);');
+        expect(page).toContain(
+            '...(isActingAs && { declinedSignups: [], expiredDeclinedSignups: [] })'
+        );
+        expect(page).not.toMatch(/\bownSubscriptions\?\.(?:declined|expiredDeclined)Signups/u);
+        expect(page).toContain('const addonsHref = hasAddonTargets && !isActingAs ?');
+        expect(page).toContain(
+            '{activeTrials.length > 0 && !isActingAs && <div data-testid="trial-promo-redeem">'
         );
     });
     it('uses the scheduled-renewal resolver and the live service end for the row 22 copy', () => {
         expect(source).toContain('resolveScheduledRenewal({ row })');
         expect(source).toContain('data-renewal=');
-        expect(source).toContain('date: date(row.serviceEndsAt)');
-        expect(source).toContain('paidAfterCancellationAddons');
+        expect(source).toContain('{date(row.serviceEndsAt)}');
     });
 });
 
@@ -279,9 +283,6 @@ describe('MySubscriptions plan summary — TEST:1755:9', () => {
 
     it('uses the account vertical label for deferred courtesy cards (AC:1755:6)', () => {
         expect(source).toContain('resolveMySubscriptionVerticalLabelKey({ vertical: c.vertical })');
-        expect(source).toContain(
-            '<PlanSummary name={t(resolveMySubscriptionVerticalLabelKey({ vertical: c.vertical }))}>'
-        );
     });
 });
 
