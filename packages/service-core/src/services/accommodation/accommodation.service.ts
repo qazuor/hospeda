@@ -138,6 +138,7 @@ import { liveParentOrNull } from '../../utils/live-parent';
 import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction.js';
 import { findAccommodationsWithReadyUnit } from '../accommodation-unit';
+import { readAccommodationFamily } from '../accommodation-unit/accommodation-family';
 import {
     lockCommonArea,
     lockPhotoListing,
@@ -3709,7 +3710,7 @@ export class AccommodationService extends BaseCrudService<
                     // listing, and the cap step 7 judged is judged again, so two uploads at
                     // once never share the last place. A common listing works as it did.
                     const { commonAreaId } = validated.media;
-                    const hasUnits = ['COMPLEX', 'HOTEL'].includes(accommodation.family);
+                    const hasUnits = readAccommodationFamily(accommodation) !== 'SINGLE';
                     if (hasUnits || commonAreaId) {
                         const { accommodationId } = validated;
                         await lockPhotoListing({ accommodationId, tx });

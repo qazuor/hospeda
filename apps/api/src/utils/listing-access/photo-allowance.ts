@@ -13,8 +13,11 @@
  */
 import { accommodationMediaModel, experienceMediaModel, venueMediaModel } from '@repo/db';
 import {
+    type Accommodation,
+    type AccommodationFamily,
     isUnlimitedLimit,
     LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL,
+    LimitKeyEnum,
     type ListingPhotoAllowance,
     ModerationStatusEnum,
     PublicationStatusEnum,
@@ -153,6 +156,29 @@ export async function readListingPhotoCap({
         listingGrants
     });
     return raw;
+}
+
+/**
+ * Reads the gallery cap the service judges again under the lock of a complex or hotel (HOS-55).
+ *
+ * @param input.listing - The listing the photo is added to.
+ * @returns The cap; `undefined` for a common listing, whose cap only step 7 judges.
+ */
+export async function readMultiUnitGalleryLimits({
+    listing
+}: {
+    readonly listing: Pick<Accommodation, 'id'>;
+}): Promise<{ readonly maxPhotos: number } | undefined> {
+    // TYPE-WORKAROUND: the row carries `family`, which the entity schema does not declare yet.
+    const { family = 'SINGLE' } = listing as { readonly family?: AccommodationFamily };
+    if (family === 'SINGLE') return undefined;
+    return {
+        maxPhotos: await readListingPhotoCap({
+            vertical: VerticalEnum.ACCOMMODATION,
+            listingId: listing.id,
+            key: LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION
+        })
+    };
 }
 
 /** Whether the contributions add up to the cap step 7 reads (AC-5). */

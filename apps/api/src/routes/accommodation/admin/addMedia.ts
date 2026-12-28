@@ -16,7 +16,6 @@ import {
     type AccommodationMediaAddPayload,
     AccommodationMediaAddPayloadSchema,
     AccommodationMediaSingleOutputSchema,
-    LimitKeyEnum,
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
@@ -25,7 +24,7 @@ import type { Context } from 'hono';
 
 import { runListingContentCall } from '../../../middlewares/listing-access';
 import { getActorFromContext } from '../../../utils/actor';
-import { readListingPhotoCap } from '../../../utils/listing-access/photo-allowance';
+import { readMultiUnitGalleryLimits } from '../../../utils/listing-access/photo-allowance';
 import { accommodationGalleryPhotoLimit } from '../../../utils/listing-access/photo-limit';
 import { apiLogger } from '../../../utils/logger';
 import { deleteRefusedUpload, notingUpload } from '../../../utils/media/refused-upload';
@@ -88,16 +87,7 @@ export const adminAddMediaRoute = createAdminRoute({
         };
 
         // HOS-55: a complex or hotel judges the cap again under the lock of the listing.
-        const limits =
-            accommodation.data.family === 'SINGLE'
-                ? undefined
-                : {
-                      maxPhotos: await readListingPhotoCap({
-                          vertical: VerticalEnum.ACCOMMODATION,
-                          listingId: accommodationId,
-                          key: LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION
-                      })
-                  };
+        const limits = await readMultiUnitGalleryLimits({ listing: accommodation.data });
         const result = await runListingContentCall({
             ctx,
             run: () => accommodationService.addMedia(actor, input, undefined, limits)
