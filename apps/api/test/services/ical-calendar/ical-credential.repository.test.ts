@@ -116,6 +116,7 @@ describe('ical-credential.repository', () => {
                 unitId: null,
                 accessTokenCiphertext: `enc:${AIRBNB_FEED_URL}`,
                 accessTokenIv: 'iv',
+                refreshTokenIv: null,
                 accessTokenAuthTag: 'tag',
                 isActive: true,
                 feedDigest: null,
@@ -136,6 +137,7 @@ describe('ical-credential.repository', () => {
                 feedUrl: AIRBNB_FEED_URL,
                 isActive: true,
                 hasFeedDigest: false,
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: null },
                 createdById: 'host-1'
             });
         });
@@ -147,6 +149,7 @@ describe('ical-credential.repository', () => {
                 unitId: null,
                 accessTokenCiphertext: `enc:${AIRBNB_FEED_URL}`,
                 accessTokenIv: 'iv',
+                refreshTokenIv: null,
                 accessTokenAuthTag: 'tag',
                 isActive: false,
                 feedDigest: null,
@@ -171,6 +174,8 @@ describe('ical-credential.repository', () => {
             unitId: 'unit-ceibo',
             provider: 'AIRBNB',
             accessTokenCiphertext: `enc:${AIRBNB_FEED_URL}`,
+            accessTokenIv: 'iv',
+            refreshTokenIv: null,
             isActive: true,
             feedDigest: null,
             createdById: 'host-1'
@@ -185,6 +190,7 @@ describe('ical-credential.repository', () => {
                 feedUrl: AIRBNB_FEED_URL,
                 isActive: true,
                 hasFeedDigest: false,
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: null },
                 createdById: 'host-1'
             });
             expect(mockFindById).toHaveBeenCalledWith('conn-ceibo');

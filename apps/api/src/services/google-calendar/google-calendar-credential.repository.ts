@@ -238,34 +238,30 @@ export async function saveRefreshedGoogleTokens(
 
     const accessTokenEncrypted = encryptSecret({ plaintext: accessToken });
 
-    const refreshTokenColumns =
-        refreshToken === undefined
-            ? {}
-            : (() => {
-                  const enc = encryptSecret({ plaintext: refreshToken });
-                  return {
-                      refreshTokenCiphertext: enc.ciphertext,
-                      refreshTokenIv: enc.iv,
-                      refreshTokenAuthTag: enc.authTag
-                  };
-              })();
+    const rotated =
+        refreshToken === undefined ? undefined : encryptSecret({ plaintext: refreshToken });
 
-    const savedMark: CredentialMark = {
-        accessTokenIv: accessTokenEncrypted.iv,
-        refreshTokenIv: credentialMark.refreshTokenIv,
-        ...refreshTokenColumns
-    };
     const saved = await accommodationCalendarSyncModel.updateTokens({
         connectionId,
         credentialMark,
         accessTokenCiphertext: accessTokenEncrypted.ciphertext,
         accessTokenIv: accessTokenEncrypted.iv,
         accessTokenAuthTag: accessTokenEncrypted.authTag,
-        ...refreshTokenColumns,
+        ...(rotated === undefined
+            ? {}
+            : {
+                  refreshTokenCiphertext: rotated.ciphertext,
+                  refreshTokenIv: rotated.iv,
+                  refreshTokenAuthTag: rotated.authTag
+              }),
         ...(tokenScope === undefined ? {} : { tokenScope }),
         tokenExpiresAt
     });
-    return saved ? savedMark : null;
+    if (!saved) return null;
+    return {
+        accessTokenIv: accessTokenEncrypted.iv,
+        refreshTokenIv: rotated?.iv ?? credentialMark.refreshTokenIv
+    };
 }
 
 /**
