@@ -611,4 +611,34 @@ describe('TEST:B11:23 creations sweep over the fake', () => {
             )[0]?.providerId
         );
     });
+
+    it('recreates a principal with its own first charge date and plan reason', async () => {
+        const time = createAdjustableClock({ start: new Date(Date.now() + 60_000) });
+        const { fake } = createReconciliationFake(time);
+        const row = await seedPendingCreation();
+        const firstChargeAt = new Date(time.now().getTime() + 5 * 86_400_000);
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({ firstChargeAt })
+            .where(eq(subscriptions.id, row.subscription.id));
+        vi.spyOn(fake, 'searchAuthorizations').mockResolvedValue({ authorizations: [] });
+        const authorize = vi.spyOn(fake, 'authorize');
+        time.advance({ ms: CREATION_RECREATE_AFTER_MS + 1 });
+
+        const result = await withSeededPendingCreations(() =>
+            runCreationsSweep(
+                {},
+                { provider: fake, clock: time, returnUrl: 'https://example.test' }
+            )
+        );
+
+        expect(result.recreated).toBe(1);
+        expect(authorize).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+                reference: row.subscription.id,
+                reason: 'Hospeda · Alojamiento Reconciliation',
+                firstChargeAt: firstChargeAt.toISOString()
+            })
+        );
+    });
 });
