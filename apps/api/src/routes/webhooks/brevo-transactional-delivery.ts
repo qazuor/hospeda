@@ -51,11 +51,10 @@ const EMAIL_IN_TEXT = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
  * explains; the caller stores `null` when Brevo sent no text at all (it does
  * not for `blocked` and `invalid_email`).
  *
- * The address is stripped before matching, and `mailbox_not_found` is judged
- * before the domain and the temporary ones (HOS-3775 review round 2, M3):
- * `<later@example.com> user unknown` used to answer `temporary` via the word
- * "later", and a `relay` host in "user unknown in relay recipient table"
- * answered `domain_problem` instead of naming the mailbox.
+ * The address is stripped before matching, so its words never decide, and the order
+ * matters: a phrase that names the mailbox wins over the temporary and domain words,
+ * and those win over the generic phrases, which servers also use for a missing domain
+ * or a mailbox that is only busy.
  */
 const REASON_PATTERNS: ReadonlyArray<readonly [pattern: RegExp, code: MailDeliveryReason]> = [
     [/quota|mailbox is full|storage|insufficient/, 'mailbox_full'],
@@ -64,14 +63,15 @@ const REASON_PATTERNS: ReadonlyArray<readonly [pattern: RegExp, code: MailDelive
         'rejected_as_spam'
     ],
     [
-        /unknown user|user unknown|no such user|recipient not found|unknown recipient|does not exist|not found|no mailbox|mailbox unavailable|invalid recipient|bad destination|unknown address/,
+        /unknown user|user unknown|no such user|recipient not found|unknown recipient|no mailbox|invalid recipient|bad destination|unknown address/,
         'mailbox_not_found'
     ],
     [
         /temporar|greylist|graylist|try again|later|timed out|timeout|busy|deferred|\b4[2-5]\d\b/,
         'temporary'
     ],
-    [/dns|\bmx\b|domain|no mail exchanger|relay|nxdomain/, 'domain_problem']
+    [/dns|\bmx\b|domain|no mail exchanger|relay|nxdomain/, 'domain_problem'],
+    [/does not exist|not found|mailbox unavailable/, 'mailbox_not_found']
 ];
 
 /**

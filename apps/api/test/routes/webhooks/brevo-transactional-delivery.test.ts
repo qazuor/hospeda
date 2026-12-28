@@ -117,18 +117,30 @@ describe('classifyDeliveryReason', () => {
         expect(classifyDeliveryReason(null)).toBe(null);
     });
 
-    // HOS-3775 review round 2 (M3): Brevo prefixes its reasons with the
-    // recipient address, and the address words must not decide the code —
-    // `later@example.com` matched "temporary" and a `relay` host named the
-    // domain instead of the mailbox. The address goes out before matching, and
-    // mailbox_not_found is judged before the domain and the temporary ones.
-    it('ignores the address inside the reason and names the mailbox first', () => {
-        expect(classifyDeliveryReason('<later@example.com> user unknown')).toBe(
+    // Order decides these: a phrase that names the mailbox wins over the temporary and
+    // domain words, and those win over the phrases that only say "not found".
+    it.each([
+        [
+            'Host or domain name not found. Name service error for name=foo.com type=MX',
+            'domain_problem'
+        ],
+        ['550 5.1.2 domain does not exist', 'domain_problem'],
+        ['NXDOMAIN: host not found', 'domain_problem'],
+        ['450 Requested mail action not taken: mailbox unavailable', 'temporary'],
+        ['450 4.2.0 <ana@x.com>: mailbox unavailable, try again later', 'temporary'],
+        [
+            '550 5.1.1 <ana@midomain.com>: Recipient address rejected: User unknown in relay recipient table',
             'mailbox_not_found'
-        );
-        expect(classifyDeliveryReason('User unknown in relay recipient table')).toBe(
-            'mailbox_not_found'
-        );
+        ],
+        ['550 5.1.1 <later@example.com> user unknown', 'mailbox_not_found'],
+        ['550 mailbox unavailable', 'mailbox_not_found']
+    ] as const)('resolves the overlapping words of "%s" as %s', (reason, code) => {
+        expect(classifyDeliveryReason(reason)).toBe(code);
+    });
+
+    it('never lets the words of an address decide the code', () => {
+        expect(classifyDeliveryReason('<later@example.com> rejected')).toBe('unknown');
+        expect(classifyDeliveryReason('<ana@relay.example.com> rejected')).toBe('unknown');
     });
 });
 
