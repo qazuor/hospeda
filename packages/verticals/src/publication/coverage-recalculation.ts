@@ -212,11 +212,16 @@ export async function recalculateCoverage(args: {
                 }
             }
 
-            const excluded = new Set(loweredBySurplus);
-            const stampIds = singles.filter((row) => !excluded.has(row.id)).map((row) => row.id);
-            if (stampIds.length > 0)
-                await tx.stampInactiveSince({ vertical: args.vertical, listingIds: stampIds, at });
-            stamped.push(...stampIds);
+            // The coverage fact of every listing but the ones lowered by the surplus, which keep
+            // their clock. It goes after the lowering of its rows.
+            const stampCovered = async (rows: readonly PublicationListing[]) => {
+                const excluded = new Set(loweredBySurplus);
+                const listingIds = rows.map(({ id }) => id).filter((id) => !excluded.has(id));
+                if (listingIds.length > 0)
+                    await tx.stampInactiveSince({ vertical: args.vertical, listingIds, at });
+                stamped.push(...listingIds);
+            };
+            await stampCovered(singles);
 
             const notRestored: string[] = [];
             if (limit !== null) {
@@ -280,14 +285,15 @@ export async function recalculateCoverage(args: {
             for (const family of UNIT_FAMILIES) {
                 const ofFamily = listings.filter((row) => row.family === family);
                 if (ofFamily.length === 0) continue;
-                const units = await recalculateUnitFamily({ ...args, tx, family, ofFamily, at });
+                const units = await recalculateUnitFamily({ ...args, tx, family, ofFamily });
                 lowered.push(...units.lowered);
                 loweredBySurplus.push(...units.lowered);
                 restored.push(...units.restored);
                 restoredFromArchived.push(...units.restoredFromArchived);
                 notRestored.push(...units.notRestored);
-                stamped.push(...units.stamped);
             }
+
+            await stampCovered(applicable.filter((row) => row.family !== 'SINGLE'));
 
             // One notice per change: a second one with the same correlation would be dropped.
             if (restored.length > 0)
@@ -347,16 +353,15 @@ async function recalculateUnitFamily(args: {
     readonly ofFamily: readonly PublicationListing[];
     readonly keepUnitIds?: ReadonlySet<string>;
     readonly correlationId: string;
-    readonly at: Date;
-}): Promise<UnitCoverageResult & { readonly stamped: readonly string[] }> {
+}): Promise<UnitCoverageResult> {
     const { tx, clock, vertical, userId, family, ofFamily, correlationId } = args;
-    const { DRAFT, PUBLISHED, UNPUBLISHED_BY_BILLING, ARCHIVED } = PublicationStatusEnum;
+    const { PUBLISHED, UNPUBLISHED_BY_BILLING, ARCHIVED } = PublicationStatusEnum;
     const archived = ofFamily.filter((row) => row.publicationStatus === ARCHIVED);
     const origins =
         archived.length > 0
             ? await tx.readArchiveOrigins({ vertical, listingIds: archived.map(({ id }) => id) })
             : new Map<string, PublicationStatusEnum>();
-    const result = await applyUnitCoverage({
+    return applyUnitCoverage({
         tx,
         clock,
         vertical,
@@ -371,18 +376,4 @@ async function recalculateUnitFamily(args: {
         ...(args.keepUnitIds ? { keepUnitIds: args.keepUnitIds } : {}),
         correlationId
     });
-    // The same coverage fact the common listings get: every one but the lowered by the surplus.
-    const lowered = new Set(result.lowered);
-    const stamped = ofFamily
-        .filter(
-            ({ id, publicationStatus }) =>
-                !lowered.has(id) &&
-                (publicationStatus === DRAFT ||
-                    publicationStatus === PUBLISHED ||
-                    publicationStatus === UNPUBLISHED_BY_BILLING)
-        )
-        .map(({ id }) => id);
-    if (stamped.length > 0)
-        await tx.stampInactiveSince({ vertical, listingIds: stamped, at: args.at });
-    return { ...result, stamped };
 }

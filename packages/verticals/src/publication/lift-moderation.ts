@@ -119,13 +119,15 @@ export async function liftModeration(args: {
                 });
                 const isSingle = listing.family === 'SINGLE';
                 if (coverage.covered && !isSingle) {
+                    const hidden = await tx.readListing({
+                        vertical: args.vertical,
+                        listingId: listing.id
+                    });
                     const { restored } = await applyUnitCoverage({
                         tx,
                         clock: args.clock,
                         vertical: args.vertical,
-                        listings: [
-                            { ...listing, publicationStatus: firstTarget, inactiveSince: at }
-                        ],
+                        listings: hidden ? [hidden] : [],
                         slots: await readUnitSlots({
                             tx,
                             userId: args.ownerId,
