@@ -1,5 +1,5 @@
 {
-  "id": "2d1132d6-02d3-4e65-ba0d-bc9e6a549121",
+  "id": "361910d3-9f9f-4a61-b4d3-4f60f3fa680d",
   "prevId": "25c8488f-a366-45b0-a0ad-1169caee0e92",
   "version": "7",
   "dialect": "postgresql",
@@ -6625,6 +6625,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "entity": {
+          "name": "entity",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "changed_fields": {
+          "name": "changed_fields",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intent_id": {
+          "name": "intent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ip": {
           "name": "ip",
           "type": "varchar(64)",
@@ -6771,6 +6795,70 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auditLogEntries_target_logged_idx": {
+          "name": "auditLogEntries_target_logged_idx",
+          "columns": [
+            {
+              "expression": "target_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "logged_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auditLogEntries_entity_action_logged_idx": {
+          "name": "auditLogEntries_entity_action_logged_idx",
+          "columns": [
+            {
+              "expression": "entity",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "action",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "logged_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auditLogEntries_intent_uniq": {
+          "name": "auditLogEntries_intent_uniq",
+          "columns": [
+            {
+              "expression": "intent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"audit_log_entries\".\"intent_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -20946,6 +21034,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "recipient_fingerprint": {
+          "name": "recipient_fingerprint",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "subject": {
           "name": "subject",
           "type": "varchar(500)",
@@ -21087,6 +21181,21 @@
               "expression": "lower(\"recipient\")",
               "asc": true,
               "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notificationLog_recipientFingerprint_idx": {
+          "name": "notificationLog_recipientFingerprint_idx",
+          "columns": [
+            {
+              "expression": "recipient_fingerprint",
+              "isExpression": false,
+              "asc": true,
               "nulls": "last"
             }
           ],
@@ -48239,7 +48348,6 @@
         "billing.pauseSubscription",
         "billing.changeSubscriptionPlan",
         "billing.manageReferrals",
-        "commercialProposal.manage",
         "user.update.self",
         "ai.settings.manage",
         "aiConversation.viewAny",

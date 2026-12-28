@@ -151,6 +151,30 @@ describe('RecommendationService.getFeed', () => {
         });
     });
 
+    describe('city of each card (P-108)', () => {
+        it('carries the eager-loaded destination as cityDestination', async () => {
+            const row = createJoinedRow();
+            const destination = {
+                id: row.destinationId,
+                slug: 'colon',
+                name: 'Colón',
+                summary: 'Ciudad de termas y playas sobre el río Uruguay.',
+                destinationType: 'CITY',
+                level: 4,
+                path: '/argentina/litoral/entre-rios/colon',
+                pathIds: row.destinationId
+            };
+            asMock(accommodationModelMock.findTopRated).mockResolvedValue([
+                { ...row, destination }
+            ]);
+
+            const result = await service.getFeed(actor);
+
+            expectSuccess(result);
+            expect(result.data?.items[0]?.accommodation.cityDestination?.name).toBe('Colón');
+        });
+    });
+
     // -------------------------------------------------------------------------
     // Personalized path + exclusion
     // -------------------------------------------------------------------------

@@ -26,7 +26,10 @@
     padding-block-end: var(--space-3);
 }
 
-/* Align the send action with the bottom of the textarea and its counter. */
-.panel .composer > div:last-child {
-    align-items: flex-end;
+/* Side by side only: align the send action with the bottom of the textarea and
+   its counter. Stacked (phones) the text box must keep the full width (P-110). */
+@container (width >= 30rem) {
+    .panel .composer > div:last-child {
+        align-items: flex-end;
+    }
 }

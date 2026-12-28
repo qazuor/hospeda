@@ -6,8 +6,8 @@
  * `sortOrder ASC`. Supports an optional `state` query filter (defaults to
  * `'visible'`).
  *
- * Gated on the same permission as editing the post itself — enforced inside
- * `getPostMedia` via `checkPostCanEditMedia`. There is no separate public read
+ * Readable by the author (also once approval locks the edit) and by staff,
+ * enforced inside `getPostMedia` via `checkPostCanViewMedia`; anyone else gets 404. There is no separate public read
  * path for media management: public consumers read the composed `media` field
  * on the post.
  */
@@ -31,7 +31,7 @@ export const protectedGetPostMediaRoute = createProtectedRoute({
     description:
         'Retrieves all media rows for a post, ordered by sortOrder ASC. ' +
         'Supports an optional `state` query filter (default: visible). ' +
-        'Requires the same permission as updating the post.',
+        'Requires authorship, POST_VIEW_ALL or POST_UPDATE.',
     tags: ['Post', 'Post Media'],
     protectedTag: false,
     requestParams: {

@@ -18,6 +18,8 @@ export const GRANT_REFUSAL_KEYS: Readonly<Record<string, TranslationKey>> = {
         'admin-billing.permanentGrants.refusals.PRIVATE_PLAN_VERSION_NOT_ALLOWED',
     PERMANENT_GRANT_LISTING_SOFT_DELETED:
         'admin-billing.permanentGrants.refusals.PERMANENT_GRANT_LISTING_SOFT_DELETED',
+    PERMANENT_GRANT_VERTICAL_IN_AGREEMENT:
+        'admin-billing.permanentGrants.refusals.PERMANENT_GRANT_VERTICAL_IN_AGREEMENT',
     INVALID_PERMANENT_GRANT_INPUT:
         'admin-billing.permanentGrants.refusals.INVALID_PERMANENT_GRANT_INPUT'
 };

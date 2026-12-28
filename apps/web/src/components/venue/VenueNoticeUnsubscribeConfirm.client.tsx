@@ -29,12 +29,15 @@ export interface VenueNoticeUnsubscribeConfirmProps {
     /** HMAC unsubscribe token from the mail link. May be empty on a broken link. */
     readonly token: string;
     readonly locale: SupportedLocale;
+    /** What the button confirms. Shown only with a token: a broken link asks nothing. */
+    readonly description?: string;
 }
 
 /** Confirm the unsubscribe of a venue notice only after the user clicks. */
 export function VenueNoticeUnsubscribeConfirm({
     token,
-    locale
+    locale,
+    description
 }: VenueNoticeUnsubscribeConfirmProps) {
     const { t } = createTranslations(locale);
     const liveRegionId = useId();
@@ -104,6 +107,7 @@ export function VenueNoticeUnsubscribeConfirm({
 
     return (
         <div className={styles.wrapper}>
+            {credential && description && <p className={styles.description}>{description}</p>}
             {credential ? (
                 <button
                     type="button"

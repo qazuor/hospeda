@@ -155,3 +155,56 @@ describe('Repeater', () => {
         expect(css).not.toContain('@media');
     });
 });
+
+describe('Repeater, collapsed mode (P-040)', () => {
+    const props = {
+        collapsible: true,
+        renderItem: (row: Row) => (
+            <input
+                aria-label={`Nombre de ${row.name}`}
+                defaultValue={row.name}
+            />
+        )
+    };
+
+    it('keeps one row open at a time and keeps what was typed in a closed one', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderRepeater(props);
+        expect(screen.queryByRole('textbox')).toBeNull();
+
+        await user.click(screen.getByRole('button', { name: 'Editar Empanadas' }));
+        await user.type(screen.getByRole('textbox'), ' salteñas');
+        await user.click(screen.getByRole('button', { name: 'Editar Locro' }));
+        expect(screen.getAllByRole('textbox')).toHaveLength(1);
+        await user.click(screen.getByRole('button', { name: 'Editar Empanadas' }));
+
+        expect(screen.getByRole('textbox')).toHaveValue('Empanadas salteñas');
+    });
+
+    it('puts the add button before the list', () => {
+        renderRepeater(props);
+
+        const add = screen.getByRole('button', { name: 'Agregar plato' });
+        const list = screen.getByRole('list', { name: 'Platos' });
+        expect(add.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+});
+
+describe('Repeater, rows a save refused', () => {
+    it('opens the first one and marks each, even while closed', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderRepeater({
+            collapsible: true,
+            invalidRows: new Set([1]),
+            renderItem: (row: Row) => <input aria-label={`Nombre de ${row.name}`} />
+        });
+
+        expect(screen.getByRole('textbox', { name: 'Nombre de Locro' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Editar Empanadas' }));
+
+        const rows = screen.getAllByRole('listitem');
+        expect(
+            within(rows[1] as HTMLElement).getByText('Revisá los datos de esta fila.')
+        ).toBeVisible();
+    });
+});

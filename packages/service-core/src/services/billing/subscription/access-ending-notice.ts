@@ -1,7 +1,7 @@
 /**
  * The "access ending" reminder of a scheduled cancellation (HOS-2580 §C).
  *
- * A `CANCEL_SCHEDULED` principal keeps its service until `service_ends_at` (S11) and then S12
+ * A `CANCEL_SCHEDULED` principal, or agreement payer, keeps its service until `service_ends_at` (S11) and then S12
  * cuts it. A few days before that instant the person gets ONE reminder. The window is the
  * larger PLAZO:13 offset, the same offsets the renewal notice uses (5 and 1 days by default),
  * so a person who cancels hears from us at the same distance as one who renews.
@@ -21,6 +21,7 @@ import { notExists } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject.js';
 import { resolvePlanDisplayName } from '../plan-display-name';
 
 const logger = createLogger('access-ending-notice');
@@ -103,9 +104,62 @@ async function readWindowDays(readValues?: () => Promise<unknown>): Promise<numb
     return Math.max(...milestone.data.daysBefore);
 }
 
+/** The selected fields that say who loses access and to what. */
+interface AccessEndingRow {
+    readonly subscriptionId: string;
+    readonly class: string;
+    readonly userId: string | null;
+    readonly email: string;
+    readonly vertical: string | null;
+    readonly planName: string | null;
+    readonly planSlug: string | null;
+}
+
 /**
- * Enqueues the due access-ending reminders: `CANCEL_SCHEDULED` principals whose service ends
- * inside the window. Active renewing rows are never selected (they get the renewal notice),
+ * The recipient and the payload fields that name what ends: the agreement for its payer, the plan
+ * for everything else. `null` when the row does not name a person and a plan.
+ *
+ * @throws ServiceError when an agreement payer has no readable agreement
+ */
+async function readAccessEndingContent({
+    db,
+    row
+}: {
+    readonly db: DrizzleClient;
+    readonly row: AccessEndingRow;
+}): Promise<{
+    readonly recipient: { readonly userId: string; readonly email: string };
+    readonly subject: Readonly<Record<string, unknown>>;
+} | null> {
+    if (row.class === 'ACUERDO') {
+        const read = await readAgreementNoticeSubject({
+            tx: db,
+            payerSubscriptionId: row.subscriptionId
+        });
+        if (!read)
+            throw new ServiceError(
+                ServiceErrorCode.CONFIGURATION_ERROR,
+                'Access-ending notice recipient is incomplete'
+            );
+        return { recipient: read.recipient, subject: { ...read.subject, locale: read.locale } };
+    }
+    if (!row.userId || !row.vertical || !row.planName || !row.planSlug) return null;
+    return {
+        recipient: { userId: row.userId, email: row.email },
+        subject: {
+            vertical: row.vertical,
+            planName: await resolvePlanDisplayName({
+                vertical: row.vertical,
+                plan: { slug: row.planSlug, name: row.planName }
+            })
+        }
+    };
+}
+
+/**
+ * Enqueues the due access-ending reminders: `CANCEL_SCHEDULED` principals and agreement payers
+ * (CARD and MANUAL) whose service ends inside the window. An agreement child is never selected:
+ * its payer's reminder names the whole agreement. Active renewing rows are never selected (they get the renewal notice),
  * ended rows are `CANCELLED` or past `service_ends_at`, and a row already notified answers
  * `ALREADY_ENQUEUED` through the outbox dedup key.
  *
@@ -139,6 +193,8 @@ export async function sendAccessEndingNotices(
         inArray,
         LIVE_SUBSCRIPTION_STATUSES,
         lte,
+        ne,
+        or,
         plans,
         planVersions,
         subscriptions,
@@ -165,6 +221,7 @@ export async function sendAccessEndingNotices(
     const selected = await db
         .select({
             subscriptionId: subscriptions.id,
+            class: subscriptions.class,
             userId: subscriptions.userId,
             vertical: subscriptions.vertical,
             serviceEndsAt: subscriptions.serviceEndsAt,
@@ -174,11 +231,18 @@ export async function sendAccessEndingNotices(
         })
         .from(subscriptions)
         .innerJoin(users, eq(users.id, subscriptions.userId))
-        .innerJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
-        .innerJoin(plans, eq(plans.id, planVersions.planId))
+        // An agreement payer has no plan of its own: an inner join would drop it silently.
+        .leftJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
+        .leftJoin(plans, eq(plans.id, planVersions.planId))
         .where(
             and(
-                eq(subscriptions.class, 'PRINCIPAL'),
+                or(
+                    eq(subscriptions.class, 'ACUERDO'),
+                    and(
+                        eq(subscriptions.class, 'PRINCIPAL'),
+                        ne(subscriptions.paymentMethod, 'AGREEMENT')
+                    )
+                ),
                 eq(subscriptions.status, 'CANCEL_SCHEDULED'),
                 gt(subscriptions.serviceEndsAt, now),
                 lte(subscriptions.serviceEndsAt, horizon),
@@ -199,28 +263,25 @@ export async function sendAccessEndingNotices(
                       daysBefore: windowDays
                   })
                 : null;
-            if (!due || !row.userId || !row.vertical || !row.serviceEndsAt) {
+            const content = due ? await readAccessEndingContent({ db, row }) : null;
+            if (!due || !content || !row.serviceEndsAt) {
                 counts.notDue += 1;
                 rows.push({ subscriptionId: row.subscriptionId, outcome: 'NOT_DUE' });
                 continue;
             }
             const queued = await emailOutboxModel.enqueue(
                 {
-                    recipientUserId: row.userId,
-                    recipientEmail: row.email,
+                    recipientUserId: content.recipient.userId,
+                    recipientEmail: content.recipient.email,
                     template: ACCESS_ENDING_NOTICE_TEMPLATE,
                     payload: {
                         subscriptionId: row.subscriptionId,
-                        vertical: row.vertical,
-                        planName: await resolvePlanDisplayName({
-                            vertical: row.vertical,
-                            plan: { slug: row.planSlug, name: row.planName }
-                        }),
+                        ...content.subject,
                         serviceEndsAt: row.serviceEndsAt.toISOString(),
                         daysRemaining: due.daysRemaining
                     },
                     dedupKey: buildEmailDedupKey({
-                        recipient: row.userId,
+                        recipient: content.recipient.userId,
                         template: ACCESS_ENDING_NOTICE_TEMPLATE,
                         occurrence: buildEventOccurrence({ eventId: row.subscriptionId })
                     })

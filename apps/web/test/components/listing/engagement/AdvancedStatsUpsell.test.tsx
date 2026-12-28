@@ -8,21 +8,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AdvancedStatsUpsell } from '../../../../src/components/listing/engagement/AdvancedStatsUpsell.client';
 
-vi.mock('../../../../src/lib/i18n', () => ({
-    createT: () => (key: string) => key,
-    createTranslations: () => ({
-        t: (key: string, fallback?: string, params?: Record<string, unknown>) =>
-            Object.entries(params ?? {}).reduce(
-                (value, [name, item]) => value.replace(`{{${name}}}`, String(item)),
-                fallback ?? key
-            ),
-        tPlural: (_key: string, count: number) => `${count}`
-    })
-}));
-vi.mock('../../../../src/components/listing/engagement/AdvancedStatsUpsell.module.css', () => ({
-    default: new Proxy({} as Record<string, string>, { get: (_target, key) => String(key) })
-}));
-
 const statsOffer = (over: Record<string, unknown> = {}) => ({
     productId: '11111111-1111-4111-8111-111111111111',
     addonVersionId: '22222222-2222-4222-8222-222222222222',
@@ -55,6 +40,8 @@ describe('AdvancedStatsUpsell (HOS-2938)', () => {
         render(
             <AdvancedStatsUpsell
                 locale="es"
+                feature="Estadísticas avanzadas"
+                description="Bloqueado"
                 vertical="venue"
                 pricingPath="planes/comer-y-salir/precios"
                 unlockingPlanName="Premium"
@@ -63,17 +50,15 @@ describe('AdvancedStatsUpsell (HOS-2938)', () => {
         );
 
         // Assert
-        const addon = await screen.findByTestId('advanced-stats-upsell-addon');
+        const addon = await screen.findByRole('link', { name: /^Sumar / });
         expect(addon).toHaveTextContent('Estadísticas avanzadas');
         expect(addon.textContent).toMatch(/8\.000/);
         expect(addon).toHaveAttribute(
             'href',
             '/es/mi-cuenta/complementos/?product=advanced-stats-venue#addons-venue'
         );
-        expect(screen.getByTestId('advanced-stats-upsell-plan')).toHaveTextContent(
-            'Pasarte a Premium'
-        );
-        expect(screen.getByTestId('advanced-stats-upsell-plan')).toHaveAttribute(
+        expect(screen.getByText('Premium')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute(
             'href',
             expect.stringContaining('planes/comer-y-salir/precios')
         );
@@ -89,6 +74,8 @@ describe('AdvancedStatsUpsell (HOS-2938)', () => {
         render(
             <AdvancedStatsUpsell
                 locale="es"
+                feature="Estadísticas avanzadas"
+                description="Bloqueado"
                 vertical="experience"
                 pricingPath="planes/experiencias/precios"
                 unlockingPlanName="Premium"
@@ -98,8 +85,8 @@ describe('AdvancedStatsUpsell (HOS-2938)', () => {
 
         // Assert
         await waitFor(() => expect(fetchOffers).toHaveBeenCalledTimes(1));
-        expect(screen.queryByTestId('advanced-stats-upsell-addon')).toBeNull();
-        expect(screen.getByTestId('advanced-stats-upsell-plan')).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /^Sumar / })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Ver planes' })).toBeInTheDocument();
     });
 
     it('keeps the plan link and names no plan when the catalog read fails', async () => {
@@ -112,6 +99,8 @@ describe('AdvancedStatsUpsell (HOS-2938)', () => {
         render(
             <AdvancedStatsUpsell
                 locale="es"
+                feature="Estadísticas avanzadas"
+                description="Bloqueado"
                 vertical="accommodation"
                 pricingPath="planes/anfitriones/precios"
                 unlockingPlanName={null}
@@ -121,7 +110,7 @@ describe('AdvancedStatsUpsell (HOS-2938)', () => {
 
         // Assert
         await waitFor(() => expect(fetchOffers).toHaveBeenCalledTimes(1));
-        expect(screen.queryByTestId('advanced-stats-upsell-addon')).toBeNull();
-        expect(screen.getByTestId('advanced-stats-upsell-plan')).toHaveTextContent('Ver planes');
+        expect(screen.queryByRole('link', { name: /^Sumar / })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Ver planes' })).toBeInTheDocument();
     });
 });

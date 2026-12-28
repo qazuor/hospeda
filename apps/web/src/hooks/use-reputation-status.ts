@@ -94,13 +94,17 @@ const STATUS_BASE = `${getApiUrl()}/api/v1/protected`;
  * @param accommodationId - UUID of the accommodation to poll.
  * @param enabled - Whether polling should be active. Pass `false` when the
  *   owner has not triggered a refresh (avoids unnecessary requests on mount).
- *   When set to `true` the hook immediately fetches, then polls every 10 s.
+ *   When set to `true` the hook immediately fetches, then polls every 10 s
+ *   while any platform is not settled.
+ * @param vertical - Listing vertical the id belongs to.
+ * @param runKey - Bump it to fetch again (and restart polling) after a refresh.
  * @returns Status data, a settled flag, a loading flag, and an error string.
  */
 export function useReputationStatus(
     accommodationId: string,
     enabled: boolean,
-    vertical: ReputationVertical = 'accommodation'
+    vertical: ReputationVertical = 'accommodation',
+    runKey = 0
 ): UseReputationStatusResult {
     const [platforms, setPlatforms] = useState<
         Readonly<Partial<Record<string, ReputationPlatformStatus>>>
@@ -158,15 +162,20 @@ export function useReputationStatus(
         }
     }, [accommodationId, vertical]);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: `runKey` is not read, it restarts the effect.
     useEffect(() => {
         if (!enabled) {
             clearPollInterval();
             return;
         }
 
+        // A response that lands after cleanup must not start an interval.
+        let cancelled = false;
+
         // Initial fetch immediately on enable.
         setLoading(true);
         void fetchStatus().then(({ ok, settled }) => {
+            if (cancelled) return;
             setLoading(false);
             if (!ok) {
                 // Hard error on first fetch — don't start interval.
@@ -187,12 +196,13 @@ export function useReputationStatus(
         });
 
         return () => {
+            cancelled = true;
             clearPollInterval();
         };
         // fetchStatus and clearPollInterval are stable via useCallback.
-        // We intentionally re-run the effect only when `enabled` or
-        // `accommodationId` changes (which are captured in fetchStatus).
-    }, [enabled, fetchStatus, clearPollInterval]);
+        // We intentionally re-run the effect only when `enabled`, `runKey` or
+        // `accommodationId` changes (the latter is captured in fetchStatus).
+    }, [enabled, runKey, fetchStatus, clearPollInterval]);
 
     // Stop interval when allSettled transitions to true mid-poll.
     useEffect(() => {

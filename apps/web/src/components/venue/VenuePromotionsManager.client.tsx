@@ -361,7 +361,7 @@ export function VenuePromotionsManager({
     const remove = async (item: PromotionRow) => {
         setLimitError(null);
         const confirmed = await askConfirm({
-            title: t('venue.owner.editor.promotionsManager.deleteTitle', 'Borrar promoción'),
+            title: t('venue.owner.editor.promotionsManager.deleteTitle', 'Eliminar promoción'),
             description: t('host.promotions.actions.confirmDelete'),
             confirmLabel: t('venue.owner.editor.promotionsManager.actions.delete'),
             cancelLabel: t('common.cancel', 'Cancelar')
@@ -382,6 +382,9 @@ export function VenuePromotionsManager({
             }
         });
     };
+
+    // The quota is per owner, not per listing: the copy says so (P-047).
+    const countSuffix = vertical === 'experience' ? 'Experience' : '';
 
     // HOS-2589 D-8 / AC-36: the in-app notice of the «Solo VIP» pause.
     const { titles: vipPausedTitles } = listVipPausedTitles({ items });
@@ -406,42 +409,35 @@ export function VenuePromotionsManager({
                 <p className={styles.count}>
                     {isUnlimitedLimit({ value: maxActive })
                         ? t(
-                              'venue.owner.editor.promotionsManager.unlimitedCount',
-                              'Promociones activas: {{count}} · sin tope',
-                              { count: activeCount }
+                              `venue.owner.editor.promotionsManager.unlimitedCount${countSuffix}`,
+                              undefined,
+                              {
+                                  count: activeCount
+                              }
                           )
-                        : t(
-                              'venue.owner.editor.promotionsManager.count',
-                              'Promociones activas: {{count}} / {{max}}',
-                              { count: activeCount, max: maxActive }
-                          )}
+                        : t(`venue.owner.editor.promotionsManager.count${countSuffix}`, undefined, {
+                              count: activeCount,
+                              max: maxActive
+                          })}
                 </p>
-                {sectionState === 'locked' &&
-                    (upsellPlanName ? (
-                        <LockedState
-                            locale={locale}
-                            reason={{
-                                kind: 'plan',
-                                feature: t(
-                                    'venue.owner.editor.promotionsManager.title',
-                                    'Promociones'
-                                ),
-                                description: lockedMessage(),
-                                plans: [{ name: upsellPlanName }],
-                                plansHref: buildUrl({
-                                    locale,
-                                    path: PRICING_PAGE_PATH_BY_AUDIENCE[vertical]
-                                })
-                            }}
-                        />
-                    ) : (
-                        <Alert
-                            locale={locale}
-                            tone="info"
-                        >
-                            {lockedMessage()}
-                        </Alert>
-                    ))}
+                {sectionState === 'locked' && (
+                    <LockedState
+                        locale={locale}
+                        reason={{
+                            kind: 'plan',
+                            feature: t('venue.owner.editor.promotionsManager.title', 'Promociones'),
+                            description: lockedMessage(),
+                            plans: upsellPlanName ? [{ name: upsellPlanName }] : [],
+                            // No plan offers it: nothing to compare, so no «Ver planes».
+                            plansHref: upsellPlanName
+                                ? buildUrl({
+                                      locale,
+                                      path: PRICING_PAGE_PATH_BY_AUDIENCE[vertical]
+                                  })
+                                : undefined
+                        }}
+                    />
+                )}
                 {/* Owner decision 18: locked promotions are view + pause only. */}
                 {sectionState === 'locked' && items.length > 0 ? (
                     <Alert

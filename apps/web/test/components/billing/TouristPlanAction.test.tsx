@@ -44,6 +44,18 @@ describe('tourist commercial action', () => {
         expect(load).not.toHaveBeenCalled();
     });
 
+    it('leaves the price sentence out when the card prints its own price line', () => {
+        const html = renderToString(
+            <TouristPlanAction
+                {...props}
+                showOfferCopy={false}
+            />
+        );
+
+        expect(html).not.toContain('Base o Travel Plus desde');
+        expect(html).toContain(props.label);
+    });
+
     it.each([
         false,
         true

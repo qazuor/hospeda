@@ -50,7 +50,7 @@
         },
         "cookies": {
             "title": "Cookies e tecnologias semelhantes",
-            "body": "Usamos cookies e tecnologias semelhantes para manter sua sessão, lembrar sua decisão sobre cookies e, se você aceitar, reportar erros e medir o uso do site. Você pode mudar sua decisão a qualquer momento em «Preferências de cookies», no rodapé de cada página, e ver os detalhes na Política de Cookies."
+            "body": "Usamos cookies e tecnologias semelhantes para manter sua sessão e lembrar sua decisão sobre cookies. Você pode mudar sua decisão a qualquer momento em «Preferências de cookies», no rodapé de cada página, e ver os detalhes na Política de Cookies."
         },
         "sessionRecording": {
             "title": "Gravações de sessão e mapas de calor",
@@ -103,6 +103,11 @@
             "title": "Contato e mudanças nesta política",
             "body": "Para dúvidas sobre esta política de privacidade, escreva para info@hospeda.com.ar ou use nosso formulário de contato. Se mudarmos esta política, publicamos a nova versão nesta página com a data de atualização."
         }
+    },
+    "cookiesTrackingMode": {
+        "neutral": "Sua decisão sobre cookies rege o relatório de erros do seu navegador e as gravações de sessão, que só acontecem se você os aceitar. Conforme a configuração vigente do site, a medição de uso pode ocorrer mesmo que você não a tenha aceitado, como explicamos em «Medição de uso».",
+        "consent": "Se você aceitar, seu navegador também nos envia erros, contamos com o Umami as páginas que você vê e o que faz no site, e podemos gravar uma amostra das sessões.",
+        "all": "Sua decisão sobre cookies rege o relatório de erros do seu navegador e as gravações de sessão, que só acontecem se você os aceitar. O uso do site é medido em todas as visitas, você aceitando ou não, como explicamos em «Medição de uso»."
     },
     "trackingMode": {
         "neutral": "Conforme a configuração vigente do site, a medição de uso com o Umami (visualizações de página e eventos) pode ocorrer mesmo que você não tenha aceitado os cookies de análise e, se você estiver logado, pode ficar associada ao identificador interno da sua conta, nunca ao seu e-mail. Com o seu consentimento de análise, somam-se as gravações de sessão e os mapas de calor. A partir do seu navegador medimos também o desempenho das páginas com o Cloudflare Web Analytics, de forma agregada e sem cookies.",

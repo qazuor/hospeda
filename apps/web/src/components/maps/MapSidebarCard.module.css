@@ -284,17 +284,6 @@
     gap: 4px;
 }
 
-.cardStarFilled {
-    color: var(--rating-star, var(--brand-accent));
-    display: inline-flex;
-}
-
-.cardStarEmpty {
-    color: var(--core-muted-foreground);
-    opacity: 0.4;
-    display: inline-flex;
-}
-
 .cardRatingValue {
     font-family: var(--font-sans);
     font-weight: 700;

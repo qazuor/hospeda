@@ -67,7 +67,7 @@
         "loading": "Carregando…",
         "saving": "Salvando…",
         "listTitle": "Resumos que você não recebe",
-        "empty": "Você não cancelou o recebimento de nenhum resumo.",
+        "empty": "Você recebe todos os resumos",
         "loadError": "Não foi possível carregar seus resumos.",
         "retry": "Tentar novamente",
         "revert": "Voltar a receber",

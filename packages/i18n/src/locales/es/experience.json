@@ -239,7 +239,7 @@
         "empty": "Todavía no emitiste ningún certificado.",
         "error": "No pudimos emitir el certificado. Probá de nuevo en un momento.",
         "downloadError": "No pudimos generar el certificado. Probá de nuevo en un momento.",
-        "locked": "Los certificados están disponibles desde el plan Profesional de Experiencias."
+        "locked": "Tu plan actual no incluye los certificados."
     },
     "collections": {
         "names": {
@@ -297,11 +297,6 @@
             "upgradeHintUnlimited": "Con {{plan}} comparás sin límite.",
             "upgradeHint_one": "Con {{plan}} comparás hasta {{count}}.",
             "upgradeHint_other": "Con {{plan}} comparás hasta {{count}}."
-        },
-        "toast": {
-            "added": "Agregada a la comparación",
-            "removed": "Quitada de la comparación",
-            "view": "Comparar ahora"
         },
         "upsell": {
             "title": "Comparación de experiencias",

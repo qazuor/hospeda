@@ -1,9 +1,14 @@
 import { OwnSubscriptionsResponseSchema, PermissionEnum } from '@repo/schemas';
-import { readLiveGrantAnchors, readOwnPlanState } from '@repo/service-core';
+import {
+    readLiveGrantAnchors,
+    readOwnEndedSubscriptions,
+    readOwnPlanState
+} from '@repo/service-core';
 import { getActorFromContext } from '../../utils/actor';
 import { getClock } from '../../utils/clock';
 import { createProtectedRoute } from '../../utils/route-factory';
 import { readOwnDeclinedSignups } from './read-own-declined-signups';
+import { touristVipInheritance } from './tourist-vip-inheritance';
 
 /** List the authenticated owner's principal subscriptions and permanent grants. */
 export const protectedReadOwnSubscriptionsRoute = createProtectedRoute({
@@ -23,14 +28,27 @@ export const protectedReadOwnSubscriptionsRoute = createProtectedRoute({
         const [
             { subscriptions, deferredCourtesies },
             { retry: declined, expired: expiredDeclined },
-            grantAnchors
+            grantAnchors,
+            ended
         ] = await Promise.all([
             // HOS-2553: this page also tells about a declined charge and a checkout
             // waiting for authorization; `get_my_plan` keeps reading the settled ones only.
             readOwnPlanState({ userId, now: getClock().clock.now(), includeUnsettled: true }),
             readOwnDeclinedSignups(userId),
-            readLiveGrantAnchors({ userId })
+            readLiveGrantAnchors({ userId }),
+            readOwnEndedSubscriptions({ userId })
         ]);
+        // An ended subscription is told only where nothing else speaks for its vertical: a grant
+        // or an inherited Tourist VIP still covers it, a declined signup carries its own retry.
+        const spokenFor = new Set(
+            [...grantAnchors, ...declined, ...expiredDeclined].map(({ vertical }) => vertical)
+        );
+        if (
+            ended.some(({ vertical }) => vertical === 'tourist') &&
+            (await touristVipInheritance.inherits({ userId }))
+        )
+            spokenFor.add('tourist');
+        const endedSubscriptions = ended.filter(({ vertical }) => !spokenFor.has(vertical));
         return {
             ...(grantAnchors.length > 0 && {
                 permanentGrants: grantAnchors.map(({ vertical, plan }) => ({ vertical, plan }))
@@ -53,6 +71,12 @@ export const protectedReadOwnSubscriptionsRoute = createProtectedRoute({
                     paidAfterCancellation: row.paidAfterCancellation
                 })),
             deferredCourtesies,
+            ...(endedSubscriptions.length > 0 && {
+                endedSubscriptions: endedSubscriptions.map((row) => ({
+                    ...row,
+                    endedAt: row.endedAt.toISOString()
+                }))
+            }),
             declinedSignups: declined.map((notice) => ({
                 ...notice,
                 declinedAt: notice.declinedAt.toISOString()

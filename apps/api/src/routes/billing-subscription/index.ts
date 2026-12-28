@@ -29,6 +29,7 @@ import {
 import { protectedPausePreviewRoute, protectedPauseRoute, protectedResumeRoute } from './pause';
 import { protectedPendingAttemptCancellationRoute } from './pending-attempt-cancellation';
 import { protectedPlanChangeRoute } from './plan-change';
+import { protectedPlanChangePreviewRoute } from './plan-change-preview';
 import { protectedPricingSituationRoute } from './pricing-situation';
 import { respondToAuthorizeProviderError } from './provider-authorize-error';
 import { protectedReadSubscriptionRoute } from './read';
@@ -230,6 +231,7 @@ readRouter.route('/', protectedReadSubscriptionRoute);
 readRouter.route('/', protectedCancellationPreviewRoute);
 readRouter.route('/', protectedCancelSubscriptionRoute);
 readRouter.route('/', protectedPlanChangeRoute);
+readRouter.route('/', protectedPlanChangePreviewRoute);
 readRouter.route('/', protectedPausePreviewRoute);
 readRouter.route('/', protectedPauseRoute);
 readRouter.route('/', protectedResumeRoute);

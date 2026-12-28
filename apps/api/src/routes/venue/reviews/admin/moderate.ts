@@ -37,6 +37,8 @@ const venueReviewService = new VenueReviewService({ logger: apiLogger });
  * @throws 400 if `decision` is not `APPROVED` or `REJECTED`.
  * @throws 403 if the actor lacks VENUE_MODERATE_REVIEW.
  * @throws 404 if the review does not exist.
+ * @throws 409 (`error.reason = MODERATION_ALREADY_RESOLVED`) if `expectedState` was sent
+ *   and the review is no longer in that state.
  */
 export const adminModerateVenueReviewRoute = createAdminRoute({
     method: 'post',
@@ -60,15 +62,20 @@ export const adminModerateVenueReviewRoute = createAdminRoute({
     ) => {
         const actor = getActorFromContext(ctx);
         const id = params.id as string;
-        const { decision, reason } = ReviewModerateInputSchema.parse(body);
+        const { decision, reason, expectedState } = ReviewModerateInputSchema.parse(body);
 
         const result = await venueReviewService.moderateReviewWithOutcome(
-            { id, decision, reason },
+            { id, decision, reason, expectedState },
             actor
         );
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
         // Notifies only if this approval makes the review public for the first time.

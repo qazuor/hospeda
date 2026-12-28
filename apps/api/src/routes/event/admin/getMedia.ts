@@ -7,7 +7,7 @@
  * `'visible'`).
  *
  * Gated on EVENT_UPDATE, the broad grant — enforced inside
- * `getEventMedia` via `checkEventCanEditMedia`. There is no separate public read
+ * `getEventMedia` via `checkEventCanViewMedia`. There is no separate public read
  * path for media management: public consumers read the composed `media` field
  * on the event.
  */

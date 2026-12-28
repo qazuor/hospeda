@@ -166,7 +166,9 @@ describe('OpenAiAdapter', () => {
             // Assert
             expect(mockCreateOpenAI).toHaveBeenCalledWith({
                 apiKey: TEST_API_KEY,
-                baseURL: 'http://localhost:11434/v1'
+                baseURL: 'http://localhost:11434/v1',
+                // Follows no redirect: see operator-address-redirects.test.ts.
+                fetch: expect.any(Function)
             });
         });
 

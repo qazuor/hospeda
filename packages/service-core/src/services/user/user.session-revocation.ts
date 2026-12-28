@@ -25,31 +25,42 @@
  * which does not have to destroy anything to be effective.
  */
 
-import { type DrizzleClient, eq, getDb, sessions } from '@repo/db';
+import { and, type DrizzleClient, eq, getDb, ne, sessions } from '@repo/db';
 
 /**
- * Deletes every session row belonging to one account.
+ * Deletes the session rows belonging to one account, of the web and of the panel: all of
+ * them, or all but `exceptSessionId`.
  *
  * Always scoped to the single `userId` it is given: an unscoped delete here
  * would sign out every account on the platform.
  *
  * @param params - Receive-object payload.
  * @param params.userId - The account whose sessions are being revoked.
+ * @param params.exceptSessionId - The one session to keep: the one whose owner is changing
+ *   the password (HOS-4419).
  * @param params.tx - Optional transaction, so the revocation commits or rolls
  *   back together with the delete that triggered it.
  * @returns The number of session rows removed.
  */
 export const revokeUserSessions = async (params: {
     userId: string;
+    exceptSessionId?: string;
     tx?: DrizzleClient;
 }): Promise<{ revokedCount: number }> => {
-    const { userId, tx } = params;
+    const { userId, exceptSessionId, tx } = params;
 
     // Table references are resolved inside the function: reading a `@repo/db`
     // column at module scope breaks every test that boots the app at import
     // time, before a single assertion runs.
     const db = tx ?? getDb();
-    const removed = await db.delete(sessions).where(eq(sessions.userId, userId));
+    const ownedByAccount = eq(sessions.userId, userId);
+    const removed = await db
+        .delete(sessions)
+        .where(
+            exceptSessionId === undefined
+                ? ownedByAccount
+                : and(ownedByAccount, ne(sessions.id, exceptSessionId))
+        );
 
     // node-postgres resolves a DELETE without RETURNING to a QueryResult whose
     // `rowCount` is the number of rows removed (HOS-2766: the ban route reports

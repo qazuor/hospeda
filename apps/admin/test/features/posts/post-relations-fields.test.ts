@@ -22,6 +22,10 @@ describe('post form relations', () => {
             ])
         );
         expect(ids).not.toContain('sponsorshipId');
-        expect(fields.map(({ type }) => type)).not.toContain(FieldTypeEnum.POST_SPONSORSHIP_SELECT);
+        // HOS-3903: the field type itself is gone from the enum — a typo'd or
+        // resurrected selector can no longer reference it.
+        expect(
+            (FieldTypeEnum as Record<string, string | undefined>).POST_SPONSORSHIP_SELECT
+        ).toBeUndefined();
     });
 });

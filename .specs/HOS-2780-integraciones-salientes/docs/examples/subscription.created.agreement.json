@@ -1,0 +1,68 @@
+{
+    "id": "91a2b3c4-d5e6-4f07-8a19-2b3c4d5e6f71",
+    "seq": 19002,
+    "type": "subscription.created",
+    "version": 1,
+    "occurredAt": "2026-12-04T14:10:02.118Z",
+    "emittedAt": "2026-12-04T14:10:41.502Z",
+    "historical": false,
+    "naturalKey": "subscription.created:7c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+    "subject": {
+        "userId": "a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d",
+        "vertical": null
+    },
+    "data": {
+        "subscriptionId": "7c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+        "class": "ACUERDO",
+        "chainId": "7c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+        "succeedsSubscriptionId": null,
+        "plan": null,
+        "addon": null,
+        "agreement": {
+            "agreementId": "0a1b2c3d-4e5f-4a7b-8c9d-0e1f2a3b4c5d",
+            "agreementVersionId": "1b2c3d4e-5f60-4b8c-9d0e-1f2a3b4c5d6e",
+            "tradeName": "Grupo del Río",
+            "amountMinor": 150000,
+            "currency": "ARS",
+            "cycleMonths": 1,
+            "lines": [
+                {
+                    "vertical": "accommodation",
+                    "planId": "2b3c4d5e-6f71-4b8c-9d0e-1f2a3b4c5d6e",
+                    "planName": "Alojamiento Pro",
+                    "planVersionId": "3c4d5e6f-7082-4b8c-9d0e-1f2a3b4c5d6e",
+                    "complements": [
+                        {
+                            "slug": "fotos-extra",
+                            "name": "Fotos extra",
+                            "quantity": 2
+                        }
+                    ]
+                },
+                {
+                    "vertical": "venue",
+                    "planId": "4d5e6f70-8193-4b8c-9d0e-1f2a3b4c5d6e",
+                    "planName": "Venue Pro",
+                    "planVersionId": "5e6f7081-92a4-4b8c-9d0e-1f2a3b4c5d6e",
+                    "complements": []
+                },
+                {
+                    "vertical": "experience",
+                    "planId": "6f708192-a3b5-4b8c-9d0e-1f2a3b4c5d6e",
+                    "planName": "Experiencias",
+                    "planVersionId": "708192a3-b4c6-4b8c-9d0e-1f2a3b4c5d6e",
+                    "complements": [
+                        {
+                            "slug": "destacado",
+                            "name": "Destacado",
+                            "quantity": 1
+                        }
+                    ]
+                }
+            ],
+            "items": ["Photo session", "Banner in the July newsletter"]
+        },
+        "paymentMethod": "CARD",
+        "status": "PENDING_AUTHORIZATION"
+    }
+}

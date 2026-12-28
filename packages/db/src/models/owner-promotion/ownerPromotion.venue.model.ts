@@ -134,8 +134,31 @@ export class OwnerPromotionVenueModel extends BaseModelImpl<OwnerPromotion> {
         { ownerId }: { readonly ownerId: string },
         tx?: DrizzleClient
     ): Promise<number> {
+        return this.countHeldSlots({ ownerId, entityType: 'venue' }, tx);
+    }
+
+    /**
+     * Counts active accommodation promotions holding a quota slot, owner-wide ones and
+     * future starts included: the same rule as venues and experiences.
+     */
+    async countActiveForAccommodationOwner(
+        { ownerId }: { readonly ownerId: string },
+        tx?: DrizzleClient
+    ): Promise<number> {
+        return this.countHeldSlots({ ownerId, entityType: 'accommodation' }, tx);
+    }
+
+    /** Active, not deleted and not finished, whether or not it has started. */
+    private async countHeldSlots(
+        {
+            ownerId,
+            entityType
+        }: { readonly ownerId: string; readonly entityType: 'accommodation' | 'venue' },
+        tx?: DrizzleClient
+    ): Promise<number> {
         const db = this.getClient(tx);
-        const method = 'countActiveForVenueOwner';
+        const method = 'countHeldSlots';
+        const input = { ownerId, entityType };
         try {
             const now = new Date();
             const rows = await db
@@ -144,17 +167,17 @@ export class OwnerPromotionVenueModel extends BaseModelImpl<OwnerPromotion> {
                 .where(
                     and(
                         eq(ownerPromotions.ownerId, ownerId),
-                        eq(ownerPromotions.entityType, 'venue'),
+                        eq(ownerPromotions.entityType, entityType),
                         eq(ownerPromotions.lifecycleState, 'ACTIVE'),
                         isNull(ownerPromotions.deletedAt),
                         or(isNull(ownerPromotions.validUntil), gte(ownerPromotions.validUntil, now))
                     )
                 );
-            logQuery(this.entityName, method, { ownerId }, { total: rows.length });
+            logQuery(this.entityName, method, input, { total: rows.length });
             return rows.length;
         } catch (error) {
-            logError(this.entityName, method, { ownerId }, error as Error);
-            throw new DbError(this.entityName, method, { ownerId }, (error as Error).message);
+            logError(this.entityName, method, input, error as Error);
+            throw new DbError(this.entityName, method, input, (error as Error).message);
         }
     }
 

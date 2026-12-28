@@ -8,7 +8,7 @@
 import type { Accommodation, Experience, Venue } from '@repo/schemas';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { AccommodationModel } from '../../src/models/accommodation/accommodation.model.ts';
 import { ExperienceModel } from '../../src/models/experience/experience.model.ts';
 import { listingContractModel } from '../../src/models/listing/listing-contract.model.ts';
@@ -157,6 +157,45 @@ describe('TEST:V6:34 AC:V6:26 listingContractModel.findListingsById', () => {
                     publicationStatus: PublicationStatusEnum.PURGED
                 }
             ]);
+        });
+    });
+});
+
+describe('HOS-3602 listingContractModel.findListingIdsInVertical', () => {
+    it('answers which ids belong to one vertical with a single query', async () => {
+        await withTestTransaction(async (tx) => {
+            // Arrange: two live venues, a deleted one, one accommodation and an unknown id.
+            const owner = await arrangeOwner(tx);
+            const status = PublicationStatusEnum.PUBLISHED;
+            const venueIds: string[] = [];
+            for (let index = 0; index < 3; index += 1)
+                venueIds.push(
+                    (await createListing({ tx, vertical: 'venue', status, ...owner })).id
+                );
+            const [deleted, ...live] = venueIds;
+            await tx.execute(sql`UPDATE venues SET deleted_at = now() WHERE id = ${deleted}`);
+            const other = await createListing({ tx, vertical: 'accommodation', status, ...owner });
+            const execute = vi.spyOn(tx, 'execute');
+
+            // Act
+            const found = await listingContractModel.findListingIdsInVertical({
+                vertical: 'venue',
+                listingIds: [...venueIds, other.id, crypto.randomUUID()],
+                tx
+            });
+
+            // Assert
+            expect([...found].sort()).toEqual([...live].sort());
+            expect(execute).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    it('reads nothing for an empty list', async () => {
+        await withTestTransaction(async (tx) => {
+            const execute = vi.spyOn(tx, 'execute');
+            const args = { vertical: 'venue', listingIds: [], tx } as const;
+            expect(await listingContractModel.findListingIdsInVertical(args)).toEqual([]);
+            expect(execute).not.toHaveBeenCalled();
         });
     });
 });

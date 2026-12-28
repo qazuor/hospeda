@@ -24,7 +24,10 @@ const owner = (id: string): Actor => ({ id, roles: [], permissions: [] });
 const admin = (): Actor => ({
     id: crypto.randomUUID(),
     roles: [],
-    permissions: [PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]
+    permissions: [
+        PermissionEnum.BILLING_CANCEL_SUBSCRIPTION,
+        PermissionEnum.BILLING_MANAGE_AGREEMENTS
+    ]
 });
 const clock = { now: () => agreementFixtureNow };
 const planPolicy = pausePlanPolicy(false);

@@ -12,8 +12,9 @@ describe('tourist landing presentation', () => {
         // renders the flat accent button itself.
         expect(page).toMatch(/<TouristPlanAction\s+slot="cta"/);
         const action = source('components/billing/TouristPlanAction.client.tsx');
-        expect(action).toContain('variant="accent"');
-        expect(action).toMatch(/variant="accent"\s+flat/);
+        // Only the free card is outlined; the landing CTA keeps the filled accent.
+        expect(action).toContain("variant={mode === 'freeCard' ? 'outline-accent' : 'accent'}");
+        expect(action).toMatch(/shape="rounded"\s+flat/);
     });
 
     it('decorates inline accent text, including wrapped lines', () => {

@@ -23,6 +23,7 @@ import { injectClock } from '../../src/utils/clock';
 const cancellationRouteMocks = vi.hoisted(() => ({
     readOwnPlanState: vi.fn(async () => ({ subscriptions: [], deferredCourtesies: [] })),
     readLiveGrantAnchors: vi.fn(async () => []),
+    readOwnEndedSubscriptions: vi.fn(async () => []),
     readSubscription: vi.fn(async () => null)
 }));
 // HOS-2328: the own-subscriptions read moved to the service-core plan-state reader.
@@ -30,7 +31,8 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
     readOwnPlanState: cancellationRouteMocks.readOwnPlanState,
     // The own-subscriptions read also lists live permanent grants (HOS-2758): a DB read.
-    readLiveGrantAnchors: cancellationRouteMocks.readLiveGrantAnchors
+    readLiveGrantAnchors: cancellationRouteMocks.readLiveGrantAnchors,
+    readOwnEndedSubscriptions: cancellationRouteMocks.readOwnEndedSubscriptions
 }));
 vi.mock('../../src/routes/billing-subscription/read-own-declined-signups', () => ({
     readOwnDeclinedSignups: vi.fn(async () => ({ retry: [], expired: [] }))

@@ -45,3 +45,32 @@ export const SubscriptionPlanChangeResponseSchema = z.discriminatedUnion('outcom
     }),
     z.strictObject({ outcome: z.literal('REGRET'), amountMinor: z.number().int().nonnegative() })
 ]);
+
+/** The destination a plan change is previewed for. */
+export const SubscriptionPlanChangePreviewQuerySchema = z.strictObject({
+    billingOptionId: z.uuid()
+});
+
+/**
+ * What confirming a plan change would do, read without changing anything:
+ * - `SUCCESSION`: it goes through a Mercado Pago authorization; the current plan stays until then.
+ * - `DOWNGRADE`: nothing is paid now; the new plan starts on `effectiveAt`.
+ * - `UNAVAILABLE`: it cannot be told in advance; the change itself answers why.
+ */
+export const SubscriptionPlanChangePreviewResponseSchema = z.discriminatedUnion('outcome', [
+    z.strictObject({
+        outcome: z.literal('SUCCESSION'),
+        amountMinor: z.number().int().nonnegative(),
+        firstChargeAt: z.iso.datetime()
+    }),
+    z.strictObject({
+        outcome: z.literal('DOWNGRADE'),
+        amountMinor: z.number().int().nonnegative(),
+        effectiveAt: z.iso.datetime(),
+        listingsToUnpublish: z.number().int().nonnegative()
+    }),
+    z.strictObject({ outcome: z.literal('UNAVAILABLE') })
+]);
+export type SubscriptionPlanChangePreviewResponse = z.infer<
+    typeof SubscriptionPlanChangePreviewResponseSchema
+>;

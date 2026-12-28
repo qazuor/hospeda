@@ -4,6 +4,7 @@ import { createLogger } from '@repo/logger';
 import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { isAgreementChild } from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { creditedPaymentsFromLedger } from '../payment/payment-ledger';
@@ -157,7 +158,7 @@ export async function openDueManualInstallments(
                 if (!result.enteredGrace) summary.skipped++;
                 if (result.enteredGrace && result.row.userId) {
                     const vertical = VerticalEnumSchema.safeParse(result.row.vertical);
-                    if (vertical.success)
+                    if (vertical.success && !isAgreementChild(result.row))
                         emitBillingFact({
                             sink: ports.billingFacts,
                             fact: {

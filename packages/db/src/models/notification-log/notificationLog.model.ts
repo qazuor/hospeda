@@ -1,9 +1,15 @@
-import { and, count, eq, gte, sql } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, or, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { notificationLog } from '../../schemas/notification-log/notification_log.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { DbError, toSafeDbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
+import {
+    ADDRESS_FREE_METADATA_KEYS,
+    CLOSED_ACCOUNT_LOG_MARK,
+    lockFingerprint,
+    withoutAddress
+} from './closedAccountAddress.ts';
 
 /** Row type inferred from the notification_log table */
 type NotificationLogRow = typeof notificationLog.$inferSelect;
@@ -40,6 +46,11 @@ export interface RecordEmailAttemptInput {
     readonly outboxId: string;
     /** Address the mail went (or would have gone) to. */
     readonly recipient: string;
+    /**
+     * Fingerprint of the same address (HOS-4494). A `bounced` record of a closed account
+     * keeps it instead of the address.
+     */
+    readonly recipientFingerprint?: string;
     /** Template identifier of the outbox row. */
     readonly template: string;
     /** Rendered subject, or the template id when nothing was rendered. */
@@ -81,13 +92,35 @@ export interface RecordAppEmailInput {
 /** Input of {@link NotificationLogModel.hasHardBounce}. */
 export interface HasHardBounceInput {
     readonly recipient: string;
+    /**
+     * Fingerprint of the same address (HOS-4494). Without it, a bounced address of a closed
+     * account is not recognised.
+     */
+    readonly recipientFingerprint?: string;
     readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link NotificationLogModel.forgetClosedAccountAddress}. */
+export interface ForgetClosedAccountAddressInput {
+    /** Address of the account that closes. */
+    readonly recipient: string;
+    /** Its keyed fingerprint. */
+    readonly recipientFingerprint: string;
+    /** Instant of the closure. */
+    readonly at: Date;
+    /** The transaction of the closure: the lock on the address lives in it. */
+    readonly tx: DrizzleClient;
 }
 
 /** Input of {@link NotificationLogModel.recordProviderHardBounce}. */
 export interface RecordProviderHardBounceInput {
     /** Address the provider reported as hard-bounced. */
     readonly recipient: string;
+    /**
+     * Fingerprint of the same address (HOS-4494). When a closed account left it, the bounce
+     * is recorded with it, once, and the address is not written.
+     */
+    readonly recipientFingerprint?: string;
     /** Email provider that reported the bounce (e.g. `brevo`). */
     readonly provider: string;
     /**
@@ -139,38 +172,42 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
      * @throws DbError if the insert fails.
      */
     async recordEmailAttempt(input: RecordEmailAttemptInput): Promise<NotificationLogRow> {
-        const db = this.getClient(input.tx);
         const logContext = { outboxId: input.outboxId, status: input.status };
         try {
-            const rows = await db
-                .insert(notificationLog)
-                .values({
-                    type: input.template,
-                    channel: 'email',
-                    recipient: input.recipient,
-                    subject: input.subject,
-                    templateId: input.template,
-                    status: input.status,
-                    sentAt: input.status === 'sent' ? input.at : null,
-                    errorMessage: input.errorMessage ?? null,
-                    createdAt: input.at,
-                    metadata: {
-                        ...(input.metadata ?? {}),
-                        source: 'email_outbox',
-                        outboxId: input.outboxId,
-                        emailClass: input.emailClass,
-                        messageId: input.providerMessageId ?? null
-                    }
-                })
-                .returning();
-            const row = rows[0];
+            const values = {
+                type: input.template,
+                channel: 'email',
+                recipient: input.recipient,
+                subject: input.subject,
+                templateId: input.template,
+                status: input.status,
+                sentAt: input.status === 'sent' ? input.at : null,
+                errorMessage: input.errorMessage ?? null,
+                createdAt: input.at,
+                metadata: {
+                    ...(input.metadata ?? {}),
+                    source: 'email_outbox',
+                    outboxId: input.outboxId,
+                    emailClass: input.emailClass,
+                    messageId: input.providerMessageId ?? null
+                }
+            };
+            const row =
+                input.status === 'bounced'
+                    ? (await this.insertBounce({ ...input, values })).row
+                    : (
+                          await this.getClient(input.tx)
+                              .insert(notificationLog)
+                              .values(values)
+                              .returning()
+                      )[0];
             if (!row) {
                 throw new Error('notification_log insert returned no row');
             }
             this.logOk('recordEmailAttempt', logContext, row.id);
             return row;
         } catch (error) {
-            this.fail('recordEmailAttempt', logContext, error);
+            this.fail('recordEmailAttempt', logContext, toSafeDbError(error));
         }
     }
 
@@ -209,11 +246,7 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
                 );
             this.logOk('recordAppEmail', logContext, input.recipients.length);
         } catch (error) {
-            const safe = toSafeDbError(error);
-            try {
-                logError(this.entityName, 'recordAppEmail', logContext, safe);
-            } catch {}
-            throw new DbError(this.entityName, 'recordAppEmail', logContext, safe.message, safe);
+            this.fail('recordAppEmail', logContext, toSafeDbError(error));
         }
     }
 
@@ -234,51 +267,50 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
     async recordProviderHardBounce(
         input: RecordProviderHardBounceInput
     ): Promise<{ readonly inserted: boolean }> {
-        const db = this.getClient(input.tx);
         const logContext = { op: 'recordProviderHardBounce', provider: input.provider };
         try {
-            const rows = await db
-                .insert(notificationLog)
-                .values({
-                    type: 'email_hard_bounce',
-                    channel: 'email',
-                    recipient: input.recipient,
-                    subject: 'hard_bounce',
-                    templateId: null,
-                    status: 'bounced',
-                    sentAt: null,
-                    errorMessage: input.reason ?? null,
-                    createdAt: input.at,
-                    metadata: {
-                        source: 'provider_webhook',
-                        kind: 'provider_bounce',
-                        provider: input.provider,
-                        messageId: input.providerMessageId ?? null,
-                        idempotencyKey: input.idempotencyKey
-                    }
-                })
-                .onConflictDoNothing()
-                .returning({ id: notificationLog.id });
-            const inserted = rows.length > 0;
+            const values = {
+                type: 'email_hard_bounce',
+                channel: 'email',
+                recipient: input.recipient,
+                subject: 'hard_bounce',
+                templateId: null,
+                status: 'bounced',
+                sentAt: null,
+                errorMessage: input.reason ?? null,
+                createdAt: input.at,
+                metadata: {
+                    source: 'provider_webhook',
+                    kind: 'provider_bounce',
+                    provider: input.provider,
+                    messageId: input.providerMessageId ?? null,
+                    idempotencyKey: input.idempotencyKey
+                }
+            };
+            const { row } = await this.insertBounce({ ...input, values, once: true });
+            const inserted = row !== undefined;
             this.logOk('recordProviderHardBounce', logContext, inserted);
             return { inserted };
         } catch (error) {
-            this.fail('recordProviderHardBounce', logContext, error);
+            // The driver's error quotes the bound values: the address and its fingerprint.
+            this.fail('recordProviderHardBounce', logContext, toSafeDbError(error));
         }
     }
 
     /**
      * Whether an address has ever hard-bounced. A hard bounce suppresses every
      * later mail to that address, forever (DEC-MAIL-001 📌1), so there is no
-     * time window. The comparison is case-insensitive.
+     * time window. The comparison is case-insensitive, by address or by the fingerprint a
+     * closed account left (HOS-4494).
      *
-     * @param input - Recipient address.
+     * @param input - Recipient address and its fingerprint.
      * @returns `true` when a `bounced` row exists for the address.
      * @throws DbError if the query fails.
      */
     async hasHardBounce(input: HasHardBounceInput): Promise<boolean> {
         const db = this.getClient(input.tx);
         const logContext = { op: 'hasHardBounce' };
+        const sameAddress = sql`lower(${notificationLog.recipient}) = lower(${input.recipient})`;
         try {
             const rows = await db
                 .select({ id: notificationLog.id })
@@ -286,15 +318,131 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
                 .where(
                     and(
                         eq(notificationLog.status, 'bounced'),
-                        sql`lower(${notificationLog.recipient}) = lower(${input.recipient})`
+                        input.recipientFingerprint
+                            ? or(
+                                  sameAddress,
+                                  eq(
+                                      notificationLog.recipientFingerprint,
+                                      input.recipientFingerprint
+                                  )
+                              )
+                            : sameAddress
                     )
                 )
                 .limit(1);
             this.logOk('hasHardBounce', logContext, rows.length);
             return rows.length > 0;
         } catch (error) {
-            this.fail('hasHardBounce', logContext, error);
+            // The driver's error quotes the bound values: the address and its fingerprint.
+            this.fail('hasHardBounce', logContext, toSafeDbError(error));
         }
+    }
+
+    /**
+     * Forgets the address of an account that closes (HOS-4494). `bounced` rows are never
+     * purged, so on them the address is replaced by its fingerprint: it stays suppressed
+     * without staying written. With none, it leaves a mark that suppresses nothing and makes
+     * a later bounce be recorded by fingerprint (`CLOSED_ACCOUNT_LOG_MARK`).
+     *
+     * Everything else that can name the person goes too: the subject, the provider's text,
+     * and every `metadata` key outside a short list (`idempotencyKey` is built with the
+     * address). Rows of any other status are left alone: retention purges them.
+     *
+     * Safe to repeat: a replaced row has no address left to match, and a fingerprint already
+     * stored is not marked again.
+     *
+     * @param input - The address, its fingerprint and the instant of the closure.
+     * @returns How many rows were replaced.
+     * @throws DbError if a write fails. The error carries no value of the row.
+     */
+    async forgetClosedAccountAddress(
+        input: ForgetClosedAccountAddressInput
+    ): Promise<{ readonly replaced: number }> {
+        const db = this.getClient(input.tx);
+        const logContext = { op: 'forgetClosedAccountAddress' };
+        try {
+            // Its own statement: the update below then sees a bounce that was in flight.
+            await lockFingerprint({ tx: db, recipientFingerprint: input.recipientFingerprint });
+            const rows = await db
+                .update(notificationLog)
+                .set({
+                    recipient: '',
+                    recipientFingerprint: input.recipientFingerprint,
+                    subject: sql`${notificationLog.type}`,
+                    errorMessage: null,
+                    metadata: sql`(
+                        SELECT coalesce(jsonb_object_agg(entry.key, entry.value), '{}'::jsonb)
+                        FROM jsonb_each(coalesce(${notificationLog.metadata}, '{}'::jsonb)) AS entry
+                        WHERE ${inArray(sql`entry.key`, [...ADDRESS_FREE_METADATA_KEYS])}
+                    )`
+                })
+                .where(
+                    and(
+                        eq(notificationLog.status, 'bounced'),
+                        sql`lower(${notificationLog.recipient}) = lower(${input.recipient.trim()})`
+                    )
+                )
+                .returning({ id: notificationLog.id });
+            if ((await this.readFingerprint(input)) === null) {
+                await db.insert(notificationLog).values({
+                    type: CLOSED_ACCOUNT_LOG_MARK,
+                    channel: 'email',
+                    recipient: '',
+                    recipientFingerprint: input.recipientFingerprint,
+                    subject: CLOSED_ACCOUNT_LOG_MARK,
+                    status: CLOSED_ACCOUNT_LOG_MARK,
+                    createdAt: input.at
+                });
+            }
+            this.logOk('forgetClosedAccountAddress', logContext, rows.length);
+            return { replaced: rows.length };
+        } catch (error) {
+            this.fail('forgetClosedAccountAddress', logContext, toSafeDbError(error));
+        }
+    }
+
+    /**
+     * Writes a `bounced` row, without the address if its account closed. The lock is what
+     * makes the answer hold until the insert: a closure either finds the row or has already
+     * left its fingerprint.
+     */
+    private async insertBounce(input: {
+        readonly values: typeof notificationLog.$inferInsert & {
+            readonly metadata: Record<string, unknown>;
+        };
+        readonly recipientFingerprint?: string;
+        /** Write nothing when the bounce is already recorded. */
+        readonly once?: boolean;
+        readonly tx?: DrizzleClient;
+    }): Promise<{ readonly row: NotificationLogRow | undefined }> {
+        const { values, recipientFingerprint, once } = input;
+        return this.getClient(input.tx).transaction(async (tx) => {
+            if (recipientFingerprint) await lockFingerprint({ tx, recipientFingerprint });
+            const known = await this.readFingerprint({ recipientFingerprint, tx });
+            if (once && known === 'bounced') return { row: undefined };
+            const insert = tx
+                .insert(notificationLog)
+                .values(known ? withoutAddress({ values, recipientFingerprint }) : values);
+            const rows = await (once ? insert.onConflictDoNothing() : insert).returning();
+            return { row: rows[0] };
+        });
+    }
+
+    /**
+     * What a closed account left for a fingerprint: a `bounced` row, only the mark, or
+     * nothing.
+     */
+    private async readFingerprint(input: {
+        readonly recipientFingerprint?: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<'bounced' | 'marked' | null> {
+        if (!input.recipientFingerprint) return null;
+        const rows = await this.getClient(input.tx)
+            .selectDistinct({ status: notificationLog.status })
+            .from(notificationLog)
+            .where(eq(notificationLog.recipientFingerprint, input.recipientFingerprint));
+        if (rows.length === 0) return null;
+        return rows.some((row) => row.status === 'bounced') ? 'bounced' : 'marked';
     }
 
     /**

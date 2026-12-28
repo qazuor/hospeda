@@ -17,7 +17,7 @@
  */
 
 import { AddIcon, DeleteIcon } from '@repo/icons';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import { Alert, Button, Field, TextInput } from '@/components/account/ui';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -47,6 +47,8 @@ export interface VideoSectionProps {
     readonly copyScope: VideoCopyScope;
     /** Most videos the surface accepts; absent means no cap. */
     readonly maxVideos?: number | undefined;
+    /** More video controls drawn inside the same card (the own-MP4 block). */
+    readonly children?: ReactNode;
 }
 
 /** Field-id prefix per scope; the accommodation one predates the shared widget. */
@@ -145,7 +147,8 @@ export function VideoSection({
     initialVideos,
     save,
     copyScope,
-    maxVideos
+    maxVideos,
+    children
 }: VideoSectionProps) {
     const { t } = createTranslations(locale);
     const copy = getVideoSectionCopy({ scope: copyScope });
@@ -233,6 +236,7 @@ export function VideoSection({
                         </Button>
                     </div>
                 </form>
+                {children}
             </section>
         </div>
     );

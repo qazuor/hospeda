@@ -12,8 +12,10 @@ interface Props {
     readonly helpId: HelpAnchor;
     /** The page title: every list is named after it, then the state (e.g. «Mis alojamientos: Publicadas (2)»). */
     readonly listLabel: string;
+    /** Plans page of the vertical, offered by the group the plan took down. */
+    readonly plansHref: string;
 }
-const { locale, counts, helpId, listLabel } = Astro.props;
+const { locale, counts, helpId, listLabel, plansHref } = Astro.props;
 const { t } = createTranslations(locale);
 const sections = await Promise.all(OWNER_LISTING_BUCKETS.filter((bucket) => counts[bucket] > 0).map(async (bucket) => ({
     bucket,
@@ -26,7 +28,7 @@ const sections = await Promise.all(OWNER_LISTING_BUCKETS.filter((bucket) => coun
         const label = t(`listing.owner.list.buckets.${bucket}`);
         const title = `${label} (${counts[bucket]})`;
         return bucket === 'archived' || bucket === 'deleted' ? (
-            <Section title={label} helpId={helpId}>
+            <Section title="" ariaLabel={title} helpId={helpId}>
                 <Disclosure summary={title}>
                     <ListingCardGrid label={`${listLabel}: ${title}`} helpId={helpId}>
                         <Fragment set:html={html} />
@@ -35,6 +37,14 @@ const sections = await Promise.all(OWNER_LISTING_BUCKETS.filter((bucket) => coun
             </Section>
         ) : (
             <Section title={title} helpId={helpId}>
+                {bucket === 'unpublished' && (
+                    <p class={styles.reason}>
+                        {t('listing.owner.list.unpublishedReason')}{' '}
+                        <a class={styles.reasonLink} href={plansHref}>
+                            {t('listing.owner.list.seePlans')}
+                        </a>
+                    </p>
+                )}
                 <ListingCardGrid label={`${listLabel}: ${title}`} helpId={helpId}>
                     <Fragment set:html={html} />
                 </ListingCardGrid>

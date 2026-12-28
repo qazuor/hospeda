@@ -93,6 +93,10 @@ describe('HOS-2398 — the asTourist group reads the Tourist VIP plan', () => {
             compare: 'yes',
             searchHistory: 100,
             alertsOffers: 'no',
+            compareItems: 'no',
+            activeAlerts: 'no',
+            vipPromotions: 'no',
+            vipSupport: 'no',
             aiSearch: 50,
             aiChat: 30
         });

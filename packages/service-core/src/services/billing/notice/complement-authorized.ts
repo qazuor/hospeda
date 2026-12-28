@@ -3,54 +3,42 @@ import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { applyA2Recurring, emitAddonCoverageAdded } from '../addon/addon-instance-a2';
 import type { A5Ports } from '../addon/addon-instance-a5';
+import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
-import { activatePendingWithSignupNotice } from '../subscription/activate-pending-with-signup-notice';
-import {
-    type AfterSubscriptionActivatedPorts,
-    afterSubscriptionActivated
-} from '../subscription/after-activation-commit';
-import type { SuccessionCloser } from '../subscription/subscription-billing-ports';
 
-/** Dispatches an authorized pending row by class; only PRINCIPAL runs signup effects. */
-export async function activateAuthorizedPending(
+/**
+ * A2 of a recurring add-on whose authorization the provider reads as active. Only the funnel
+ * (`activatePending`) calls it, after it dispatched the row by class.
+ *
+ * @param input.subscriptionId - The pending `COMPLEMENTO` row
+ * @param input.now - The act's instant
+ * @param input.nextChargeAt - The provider's next payment date from the authorizing read (HOS-2223)
+ * @param ports - The add-on policy, required, and the after-commit sinks
+ * @returns Whether this call activated the add-on
+ */
+export async function activateAuthorizedComplement(
     input: {
-        readonly row: Parameters<typeof afterSubscriptionActivated>[0]['subscription'] & {
-            readonly class: string;
-        };
+        readonly subscriptionId: string;
         readonly now: Date;
-        /** HOS-2223: the provider's next payment date from the authorizing re-read. */
         readonly nextChargeAt?: Date | null;
     },
-    ports: AfterSubscriptionActivatedPorts & {
-        readonly successionCloser: SuccessionCloser;
+    ports: {
         readonly complements?: A5Ports;
         readonly coverageNotices?: CoverageNotices;
+        readonly billingFacts?: BillingFactSink;
     }
 ): Promise<boolean> {
-    if (input.row.class === 'PRINCIPAL') {
-        const changed = await activatePendingWithSignupNotice(
-            { subscriptionId: input.row.id, now: input.now, nextChargeAt: input.nextChargeAt },
-            { successionCloser: ports.successionCloser }
-        );
-        if (changed) await afterSubscriptionActivated({ subscription: input.row }, ports);
-        return changed;
-    }
-    if (input.row.class !== 'COMPLEMENTO')
-        throw new ServiceError(
-            ServiceErrorCode.INTERNAL_ERROR,
-            'Unsupported pending subscription class'
-        );
-    if (!ports.complements)
+    const { complements } = ports;
+    if (!complements)
         throw new ServiceError(
             ServiceErrorCode.INTERNAL_ERROR,
             'Addon policy ports are not registered'
         );
-    const complements = ports.complements;
     const activated = await getDb().transaction((tx) =>
         applyA2Recurring(
             {
                 tx,
-                complementSubscriptionId: input.row.id,
+                complementSubscriptionId: input.subscriptionId,
                 now: input.now,
                 nextChargeAt: input.nextChargeAt
             },

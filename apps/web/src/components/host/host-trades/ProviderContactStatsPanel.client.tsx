@@ -15,11 +15,12 @@
  */
 
 import { type JSX, useEffect, useState } from 'react';
-import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Skeleton } from '@/components/account/ui/Skeleton';
+import { StatCard, StatGrid } from '@/components/account/ui/StatCard';
 import { hostTradesApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import styles from './ProviderContactStatsPanel.module.css';
 
 /** Props of {@link ProviderContactStatsPanel}. */
 export interface ProviderContactStatsPanelProps {
@@ -83,22 +84,25 @@ export function ProviderContactStatsPanel({ locale }: ProviderContactStatsPanelP
             )}
             {state.status === 'ready' && (
                 <>
-                    <KeyValueList
-                        items={[
-                            {
-                                key: 'total',
-                                label: t('account.provider.stats.total', 'intentos de contacto'),
-                                value: state.total.toLocaleString(locale)
-                            }
-                        ]}
-                    />
-                    <p>
+                    <StatGrid>
+                        <StatCard
+                            id="provider-contact-attempts"
+                            className={styles.figure}
+                            locale={locale}
+                            label={t('account.provider.stats.total', 'Intentos de contacto')}
+                            state={{
+                                status: 'ready',
+                                data: { value: state.total.toLocaleString(locale) }
+                            }}
+                        />
+                    </StatGrid>
+                    <p className={styles.note}>
                         {t(
                             'account.provider.stats.note',
                             'Cuenta las veces que un anfitrión tocó tu teléfono, WhatsApp, sitio web o email desde el directorio. No asegura que se haya comunicado, y abrir la ventana de contacto no cuenta. Si el mismo anfitrión toca varias veces en media hora, cuenta una.'
                         )}
                     </p>
-                    <p>
+                    <p className={styles.note}>
                         {state.measuredSince
                             ? t(
                                   'account.provider.stats.measuredSince',

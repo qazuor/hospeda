@@ -302,6 +302,7 @@ export const createEntityHooks = <
         const queryClient = useQueryClient();
 
         return useMutation({
+            meta: { errorNotice: 'silent' },
             mutationFn: async (id: string) => {
                 await fetchApi({
                     path: `${apiEndpoint}/${id}/restore`,

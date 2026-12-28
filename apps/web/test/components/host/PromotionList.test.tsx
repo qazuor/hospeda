@@ -13,13 +13,15 @@ const mockOwnerPromotionList = vi.fn();
 const mockOwnerPromotionRemove = vi.fn();
 const mockGetEffectiveSet = vi.fn();
 const mockOwnerPromotionPause = vi.fn();
+const mockOwnerPromotionActivate = vi.fn();
 
 vi.mock('@/lib/api/endpoints-protected', () => ({
     get ownerPromotionApi() {
         return {
             list: mockOwnerPromotionList,
             remove: mockOwnerPromotionRemove,
-            pause: mockOwnerPromotionPause
+            pause: mockOwnerPromotionPause,
+            activate: mockOwnerPromotionActivate
         };
     }
 }));
@@ -249,8 +251,8 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
         // Percentage discount
         expect(screen.getByText('20%')).toBeInTheDocument();
         // Lifecycle badges (lowercase key mapping: ACTIVE → active → "Activa", DRAFT → draft → "Borrador")
-        expect(screen.getByText(/activa/i)).toBeInTheDocument();
-        expect(screen.getByText(/borrador/i)).toBeInTheDocument();
+        expect(screen.getByText('Activa')).toBeInTheDocument();
+        expect(screen.getByText('Borrador')).toBeInTheDocument();
     });
 
     it('renders the "Agregar promoción" link', async () => {
@@ -554,7 +556,7 @@ describe('owner decision 18: locked promotions are view + pause only', () => {
         ).toBeInTheDocument();
     });
 
-    it('with the key, keeps the edit link and offers no pause', async () => {
+    it('with the key, keeps the edit link and offers pause too (P-079)', async () => {
         mockGetEffectiveSet.mockResolvedValue({
             entitlements: { create_promotions: 1 },
             limits: {},
@@ -565,6 +567,53 @@ describe('owner decision 18: locked promotions are view + pause only', () => {
         expect(
             await screen.findByRole('link', { name: /editar «descuento de verano»/i })
         ).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /pausar/i })).toBeNull();
+        expect(
+            screen.getByRole('button', { name: /pausar «descuento de verano»/i })
+        ).toBeInTheDocument();
+    });
+});
+
+describe('promotion actions by state (P-048/P-079/P-094)', () => {
+    beforeEach(() => {
+        mockGetEffectiveSet.mockResolvedValue({
+            entitlements: { create_promotions: 1 },
+            limits: {},
+            failed: false
+        });
+    });
+
+    it.each([
+        'ACTIVE',
+        'INACTIVE',
+        'DRAFT'
+    ])('shows an ended %s promotion as «Vencida», with no pause nor activate', async (state) => {
+        mockOwnerPromotionList.mockResolvedValue(
+            makeListResponse([
+                { ...mockPromo1, lifecycleState: state, validUntil: '2020-01-01T00:00:00.000Z' }
+            ])
+        );
+        render(<PromotionList locale="es" />);
+
+        expect(await screen.findByText('Vencida')).toBeInTheDocument();
+        expect(
+            await screen.findByRole('link', { name: /renovar fechas de «descuento de verano»/i })
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /pausar|activar/i })).toBeNull();
+        expect(screen.getByRole('button', { name: /eliminar/i })).toBeInTheDocument();
+    });
+
+    it('offers «Activar» on a draft and patches it to ACTIVE', async () => {
+        mockOwnerPromotionActivate.mockResolvedValue({ ok: true, data: {} });
+        mockOwnerPromotionList.mockResolvedValue(
+            makeListResponse([{ ...mockPromo1, lifecycleState: 'DRAFT', validUntil: null }])
+        );
+        const user = userEvent.setup({ delay: null });
+        render(<PromotionList locale="es" />);
+
+        await user.click(
+            await screen.findByRole('button', { name: /activar «descuento de verano»/i })
+        );
+
+        expect(mockOwnerPromotionActivate).toHaveBeenCalledWith({ id: mockPromo1.id });
     });
 });

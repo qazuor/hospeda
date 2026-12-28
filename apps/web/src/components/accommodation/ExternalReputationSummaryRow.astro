@@ -11,6 +11,8 @@
  * same URL.
  */
 
+import { externalRatingScale, formatRating } from '@/lib/rating-format';
+import { RatingStars as KitRatingStars } from '@/components/account/ui/RatingStars';
 import { ExternalLinkIcon, StarIcon } from '@repo/icons';
 import type { ExternalReputationPlatformItem } from '@repo/schemas';
 import GradientButton from '@/components/shared/ui/GradientButton.astro';
@@ -45,8 +47,12 @@ const platformName = t(platformKey as Parameters<typeof t>[0], item.platform);
  * leaves the row's score intact.
  */
 const deepLinkHref = showLink ? resolvePlatformHref({ item }) : undefined;
-const rounded =
-    item.rating != null ? Math.min(5, Math.max(0, Math.round(item.rating))) : null;
+const scale =
+    item.rating != null
+        ? externalRatingScale({ platform: item.platform, rating: item.rating })
+        : 5;
+/** The score converted to the site's five stars. */
+const starValue = item.rating != null ? Math.min(5, Math.max(0, (item.rating * 5) / scale)) : null;
 ---
 
 <div class={styles.summaryRow}>
@@ -54,27 +60,24 @@ const rounded =
 
     {item.rating != null && (
         <span class={styles.summaryRating}>
-            <StarIcon size="sm" weight="fill" color="var(--brand-accent)" aria-hidden="true" />
-            <strong class={styles.summaryRatingNumber}>{item.rating.toFixed(1)}</strong>
+            <StarIcon size="sm" weight="fill" color="var(--rating-star)" aria-hidden="true" />
+            <strong class={styles.summaryRatingNumber}>
+                {formatRating({ value: item.rating, locale: locale as SupportedLocale })}
+                {scale === 10 && '/10'}
+            </strong>
         </span>
     )}
 
-    {rounded != null && (
-        <span
-            class={styles.stars}
-            role="img"
-            aria-label={t('external-reputation.reviews.starsLabel', '{{count}} de 5 estrellas', {
-                count: rounded
-            })}
-        >
-            {Array.from({ length: 5 }, (_, i) => (
-                <StarIcon
-                    size="xs"
-                    weight={i < rounded ? 'fill' : 'regular'}
-                    color={i < rounded ? 'var(--brand-accent)' : 'var(--border)'}
-                    aria-hidden="true"
-                />
-            ))}
+    {starValue != null && (
+        <span class={styles.stars}>
+            <KitRatingStars
+                value={starValue}
+                size={12}
+                label={t('common.ratingStars.label', undefined, {
+                    value: formatRating({ value: starValue, locale: locale as SupportedLocale }),
+                    max: 5
+                })}
+            />
         </span>
     )}
 

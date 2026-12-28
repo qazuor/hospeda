@@ -82,6 +82,7 @@
         "GENERIC": "Algo salió mal. Intentá de nuevo en un momento.",
         "RATE_LIMIT_EXCEEDED": "Demasiadas solicitudes. Esperá unos segundos y volvé a intentar.",
         "VALIDATION_ERROR": "Los datos enviados no son válidos.",
+        "ADMIN_AUDIT_UNAVAILABLE": "No se pudo registrar la acción, así que no se hizo. Probá de nuevo.",
         "ICAL_FEED_UNREACHABLE": "No pudimos leer ese calendario. Revisá que el link sea correcto y que siga activo, e intentá de nuevo.",
         "ICAL_FEED_NOT_CALENDAR": "Ese link respondió, pero no es un calendario iCal (.ics) válido.",
         "UNAUTHORIZED": "Necesitás iniciar sesión para realizar esta acción.",
@@ -240,7 +241,8 @@
     "pricePerNight": "por noche",
     "readMore": "Ver más",
     "required": "Requerido",
-    "reviews": "reseñas",
+    "reviewsCount_one": "{{count}} reseña",
+    "reviewsCount_other": "{{count}} reseñas",
     "search": "Buscar",
     "seeAll": "Ver todos →",
     "sort": "Ordenar",
@@ -394,6 +396,9 @@
     "close": "Cerrar",
     "deleting": "Eliminando...",
     "anonymous": "Usuario",
+    "ratingStars": {
+        "label": "Calificación: {{value}} de {{max}}"
+    },
     "qrSheet": {
         "pillHeadline": "Escaneá para conocer",
         "help": "Una hoja A4 con el calco de tu ficha (19 cm, con marcas de corte), para imprimir, recortar y pegar en la puerta o el mostrador.",
@@ -420,6 +425,13 @@
         "favoriteUsage": "Favoritos: {{count}} de {{max}}",
         "favoritesUnlimited": "Favoritos ilimitados",
         "planUntil": "{{plan}} hasta {{date}}",
+        "plansWithIncluded": "{{plans}} · Incluye {{included}}",
+        "verticalPlan": {
+            "accommodation": "Alojamiento {{plan}}",
+            "venue": "Comer y salir {{plan}}",
+            "experience": "Experiencias {{plan}}",
+            "partner": "Aliados {{plan}}"
+        },
         "upgradePlan": "Mejorar a {{plan}}"
     },
     "promotions": {
@@ -438,7 +450,9 @@
         "viewVenue": "Ver local",
         "viewAccommodation": "Ver alojamiento",
         "viewExperience": "Ver experiencia",
-        "guestPrompt": "Creá tu cuenta gratis o iniciá sesión para ver promociones",
+        "guestInviteTitle_one": "Hay {{total}} promoción activa",
+        "guestInviteTitle_other": "Hay {{total}} promociones activas",
+        "guestInviteBody": "Creá tu cuenta gratis o iniciá sesión para ver las que incluye tu plan.",
         "visibleStatus_one": "Ves {{visible}} de {{total}} promoción",
         "visibleStatus_other": "Ves {{visible}} de {{total}} promociones",
         "allAccess_one": "Tenés acceso a {{total}} promoción",

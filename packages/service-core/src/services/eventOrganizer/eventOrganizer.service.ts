@@ -33,6 +33,7 @@ import {
     checkCanAdminList,
     checkCanCreateEventOrganizer,
     checkCanDeleteEventOrganizer,
+    checkCanRestoreEventOrganizer,
     checkCanUpdateEventOrganizer
 } from './eventOrganizer.permissions';
 
@@ -144,7 +145,7 @@ export class EventOrganizerService extends BaseCrudService<
         checkCanDeleteEventOrganizer(actor);
     }
     protected async _canRestore(actor: Actor, _entity: EventOrganizer) {
-        checkCanUpdateEventOrganizer(actor);
+        checkCanRestoreEventOrganizer(actor);
     }
     protected async _canView(_actor: Actor, _entity: EventOrganizer) {
         // Public: all users can view event organizers

@@ -21,6 +21,7 @@ import {
     resolveDashboardFreeCard,
     resolveDashboardPlanStat
 } from '@/lib/billing/dashboard-plan-stat';
+import { resolveVerticalPlanName } from '@/lib/billing/my-subscription-summary';
 import type { TranslationFn } from '@/lib/i18n';
 
 /** Stable ids of the general dashboard's widgets (`data-widget`). */
@@ -97,9 +98,9 @@ export function buildGeneralDashboardLinks({
         ...(isOwner
             ? [
                   {
-                      // Same label key as the sidebar entry, so the two cannot drift.
+                      // Same label keys as the sidebar entries, so they cannot drift.
                       id: 'listings',
-                      labelKey: 'listing.owner.nav',
+                      labelKey: ownsVenues ? 'account.nav.myVenues' : 'account.nav.myExperiences',
                       descriptionKey: 'account.pages.dashboard.nav.myListingDesc',
                       path: 'mi-cuenta/comercio',
                       icon: 'briefcase' as const
@@ -165,7 +166,7 @@ const ACTION_LABEL_KEY = {
 
 /** One subscription row of the card when the user holds two or more (HOS-2553). */
 export interface SubscriptionStatRow {
-    /** Catalog plan name. */
+    /** Vertical and catalog plan name, e.g. «Alojamiento Premium». */
     readonly plan: string;
     /** Translated exact status. */
     readonly status: string;
@@ -300,7 +301,11 @@ export function resolveSubscriptionStatText({
                 value: listCountText(planStat),
                 hint: null,
                 rows: planStat.rows.map((row) => ({
-                    plan: row.label,
+                    plan: resolveVerticalPlanName({
+                        vertical: row.vertical,
+                        planName: row.label,
+                        t
+                    }),
                     status: t(STATUS_LABEL_KEY[row.statusKey])
                 })),
                 action: firstAction ?? null,

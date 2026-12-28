@@ -123,3 +123,60 @@ it.each([
         else expect(result.current).toBeNull();
     });
 });
+
+it('P-106 reads the business plans in force and marks the inherited Turista VIP as included', async () => {
+    vi.clearAllMocks();
+    catalog.mockResolvedValue({ ok: true, plans: [floor, paid] });
+    pricingSituation.mockResolvedValue({ ok: true, data: { situation: 'TOURIST_VIP_INHERITED' } });
+    const row = (vertical: string, status: string, name = 'Premium') => ({
+        vertical,
+        status,
+        pause: null,
+        plan: { slug: `${vertical}-premium`, name }
+    });
+    listMine.mockResolvedValue({
+        ok: true,
+        data: {
+            subscriptions: [
+                row('accommodation', 'ACTIVE'),
+                row('venue', 'GRACE_PERIOD'),
+                row('experience', 'SUSPENDED')
+            ],
+            permanentGrants: [{ vertical: 'partner', plan: { slug: 'gold', name: 'Gold' } }]
+        }
+    });
+
+    const { result } = renderHook(() => useTouristMenuPlan({ account: 'account', open: true }));
+
+    await waitFor(() =>
+        expect(result.current).toMatchObject({
+            name: paid.name,
+            included: true,
+            businessPlans: [
+                { vertical: 'accommodation', name: 'Premium' },
+                { vertical: 'venue', name: 'Premium' },
+                { vertical: 'partner', name: 'Gold' }
+            ]
+        })
+    );
+});
+
+it('P-106 shows a paid business plan instead of the free tourist floor', () => {
+    render(
+        <UserMenuQuickLinks
+            items={getCuratedAccountNav({ permissions: [] }).quickItems}
+            locale="es"
+            plan={{
+                name: floor.name,
+                paid: false,
+                until: null,
+                upgrade: null,
+                businessPlans: [{ vertical: 'accommodation', name: 'Básico' }]
+            }}
+            t={createT('es')}
+            onNavigate={vi.fn()}
+        />
+    );
+
+    expect(screen.getByText('Alojamiento Básico')).toBeVisible();
+});

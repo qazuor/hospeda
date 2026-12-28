@@ -42,6 +42,7 @@ import {
     // calling them from a public path, not the helpers themselves.
     checkCanListFeatures,
     checkCanRemoveFeatureFromAccommodation,
+    checkCanRestoreFeature,
     checkCanUpdateFeature,
     checkCanViewFeature
 } from './feature.permissions';
@@ -180,7 +181,9 @@ export class FeatureService extends BaseCrudRelatedService<
         checkCanDeleteFeature(actor, entity);
     }
     protected _canRestore(actor: Actor, entity: Feature): void {
-        checkCanUpdateFeature(actor, entity);
+        // HOS-3812: the admin restore route gates on FEATURE_DELETE (there is no
+        // FEATURE_RESTORE), so the service asks for the very same permission.
+        checkCanRestoreFeature(actor, entity);
     }
     protected _canUpdateVisibility(actor: Actor, entity: Feature, _newVisibility?: unknown): void {
         checkCanUpdateFeature(actor, entity);

@@ -1,4 +1,8 @@
-import { OwnManualInstallmentsResponseSchema, OwnSubscriptionsResponseSchema } from '@repo/schemas';
+import {
+    OwnManualInstallmentsResponseSchema,
+    OwnSubscriptionsResponseSchema,
+    SETTLED_OWN_SUBSCRIPTION_STATUSES
+} from '@repo/schemas';
 import { formatSelfCancelDate } from '@/lib/billing/self-cancel';
 import { getPlanName } from '@/lib/billing-i18n';
 import { formatPrice } from '@/lib/format-utils';
@@ -20,6 +24,31 @@ export function hasActivePartnerSubscription(result: unknown): boolean {
         parsed.data.subscriptions.some(
             (subscription) =>
                 subscription.vertical === 'partner' && subscription.status === 'ACTIVE'
+        )
+    );
+}
+
+/**
+ * Whether the owner ever held a Partner plan that was authorized: a subscription
+ * in a settled status (active, grace, suspended, paused, cancel scheduled). A
+ * checkout still waiting, or a declined first charge, grants nothing to recover.
+ */
+export function hasSettledPartnerSubscription(result: unknown): boolean {
+    if (
+        !result ||
+        typeof result !== 'object' ||
+        !('ok' in result) ||
+        result.ok !== true ||
+        !('data' in result)
+    )
+        return false;
+    const parsed = OwnSubscriptionsResponseSchema.safeParse(result.data);
+    const settled: readonly string[] = SETTLED_OWN_SUBSCRIPTION_STATUSES;
+    return (
+        parsed.success &&
+        parsed.data.subscriptions.some(
+            (subscription) =>
+                subscription.vertical === 'partner' && settled.includes(subscription.status)
         )
     );
 }

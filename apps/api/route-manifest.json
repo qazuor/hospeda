@@ -1282,6 +1282,10 @@
             "path": "/api/v1/admin/events/options"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/exchange-rates"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/exchange-rates"
         },
@@ -3380,6 +3384,10 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/billing-subscription/:subscriptionId/plan-change"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing-subscription/:subscriptionId/plan-change-preview"
         },
         {
             "method": "POST",

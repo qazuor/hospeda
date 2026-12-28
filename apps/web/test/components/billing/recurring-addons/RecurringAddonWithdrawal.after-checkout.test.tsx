@@ -116,13 +116,13 @@ describe('TEST:HOS-2974 active add-ons list after the checkout return', () => {
             />
         );
         expect(await screen.findByTestId(`recurring-addon-${older.addonInstanceId}`)).toBeTruthy();
-        expect(screen.getByTestId('recurring-addons-processing')).toBeTruthy();
+        // P-135: the status card above the list says it; the list does not repeat it.
+        expect(screen.queryByTestId('recurring-addons-processing')).toBeNull();
 
         // Act: the poll budget ended before the activation landed.
         act(() => announceAddonPurchaseSettled({ instanceId, outcome: 'TIMEOUT' }));
         await waitFor(() => expect(listRecurringAddons).toHaveBeenCalledTimes(2));
         expect(screen.queryByTestId(`recurring-addon-${instanceId}`)).toBeNull();
-        expect(screen.getByTestId('recurring-addons-processing')).toBeTruthy();
         await act(() => vi.advanceTimersByTimeAsync(SETTLED_REREAD_INTERVAL_MS));
         await act(() => vi.advanceTimersByTimeAsync(SETTLED_REREAD_INTERVAL_MS));
 
@@ -166,6 +166,34 @@ describe('TEST:HOS-2974 active add-ons list after the checkout return', () => {
         );
         act(() => announceAddonPurchaseSettled({ instanceId, outcome: 'CLOSED' }));
         expect(await screen.findByText('No tenés complementos activos.')).toBeTruthy();
+        expect(listRecurringAddons).toHaveBeenCalledTimes(2);
+    });
+
+    it('lists an active one-time boost with its end date and settles on it (P-126)', async () => {
+        const boost = {
+            addonInstanceId: instanceId,
+            slug: 'impulso-alfa',
+            name: 'Impulso Alfa',
+            targetName: 'Cabaña Sol',
+            scopeType: 'LISTING',
+            verticals: ['accommodation'],
+            endsAt: '2027-01-15T15:00:00.000Z'
+        };
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [], boosts: [boost] } });
+        announceAddonPurchaseSettled({ instanceId, outcome: 'ACTIVE' });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={null}
+                awaitingPurchase={true}
+            />
+        );
+
+        const card = await screen.findByTestId(`active-boost-${instanceId}`);
+        expect(card).toHaveTextContent('Impulso Alfa');
+        expect(card).toHaveTextContent('Activo hasta el 15 de enero de 2027');
+        expect(screen.queryByText('No tenés complementos activos.')).toBeNull();
+        expect(screen.queryByTestId('recurring-addons-processing')).toBeNull();
         expect(listRecurringAddons).toHaveBeenCalledTimes(2);
     });
 });

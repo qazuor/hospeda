@@ -20,6 +20,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor.js';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger.js';
+import { getClock } from '../../../utils/clock.js';
 import { createRouter } from '../../../utils/create-app.js';
 import { invalidateAllEffectiveSets } from '../../../utils/effective-set-cache.js';
 import { createAdminRoute } from '../../../utils/route-factory.js';
@@ -146,11 +147,18 @@ export const adminPublishPlanVersionRoute = createAdminRoute({
         body: Record<string, unknown>
     ) => {
         const actor = getActorFromContext(ctx);
-        const parsed = PublishPlanVersionRequestSchema.parse(body);
+        const {
+            confirmed: _confirmed,
+            includePrivatePlans,
+            excludePrivatePlansReason,
+            ...content
+        } = PublishPlanVersionRequestSchema.parse(body);
         const row = await publishPlanVersion({
             actor,
             planId: String(params.planId),
-            content: parsed
+            content,
+            now: getClock().clock.now(),
+            includePrivatePlans
         });
         await invalidateAllEffectiveSets();
         auditLog({
@@ -165,7 +173,9 @@ export const adminPublishPlanVersionRoute = createAdminRoute({
                 rank: row.rank,
                 sellable: row.sellable,
                 trialDays: row.trialDays,
-                graceDays: row.graceDays
+                graceDays: row.graceDays,
+                includePrivatePlans,
+                ...(includePrivatePlans ? {} : { excludePrivatePlansReason })
             }
         });
         return serializePlanVersion(row);

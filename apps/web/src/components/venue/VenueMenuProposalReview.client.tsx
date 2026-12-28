@@ -39,15 +39,18 @@ export function VenueMenuProposalReview({
     const keys = Object.keys(fields) as (keyof MenuTranslationPatch)[];
     return (
         <fieldset
-            className={styles.translationsBlock}
+            className={styles.proposal}
             disabled={disabled}
         >
             <legend>{t('venueMenuAi.review')}</legend>
             <p>{t('venueMenuAi.reviewHint')}</p>
-            <div className={styles.translationsGrid}>
+            <div className={styles.proposalFields}>
                 {keys.map((key) =>
                     values[key] === undefined ? null : (
-                        <label key={key}>
+                        <label
+                            key={key}
+                            className={styles.proposalField}
+                        >
                             {t(fields[key])}
                             <input
                                 className={styles.input}
@@ -61,29 +64,31 @@ export function VenueMenuProposalReview({
                     )
                 )}
             </div>
-            <Button
-                size="sm"
-                disabled={keys.some((key) => values[key] !== undefined && !values[key]?.trim())}
-                onClick={() =>
-                    onAccept(
-                        Object.fromEntries(
-                            keys.flatMap((key) => {
-                                const value = values[key];
-                                return value === undefined ? [] : [[key, value.trim()]];
-                            })
+            <div className={styles.proposalActions}>
+                <Button
+                    size="sm"
+                    disabled={keys.some((key) => values[key] !== undefined && !values[key]?.trim())}
+                    onClick={() =>
+                        onAccept(
+                            Object.fromEntries(
+                                keys.flatMap((key) => {
+                                    const value = values[key];
+                                    return value === undefined ? [] : [[key, value.trim()]];
+                                })
+                            )
                         )
-                    )
-                }
-            >
-                {t('venueMenuAi.accept')}
-            </Button>{' '}
-            <Button
-                size="sm"
-                variant="secondary"
-                onClick={onDiscard}
-            >
-                {t('venueMenuAi.discard')}
-            </Button>
+                    }
+                >
+                    {t('venueMenuAi.accept')}
+                </Button>
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={onDiscard}
+                >
+                    {t('venueMenuAi.discard')}
+                </Button>
+            </div>
         </fieldset>
     );
 }

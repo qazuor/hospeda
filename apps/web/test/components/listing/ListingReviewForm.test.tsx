@@ -52,10 +52,11 @@ vi.mock('@/components/listing/ListingReviewForm.module.css', () => ({
 // HOS-369 WB0-4: the component resolves the session client-side via
 // `useAccountPermissions`, which reads `auth-cache`. See test/helpers/auth-session.ts.
 const mockReadCachedAuthMe = vi.fn();
+const mockFetchAuthMe = vi.fn((): Promise<unknown> => new Promise(() => undefined));
 
 vi.mock('@/lib/auth-cache', () => ({
     readCachedAuthMe: () => mockReadCachedAuthMe(),
-    fetchAuthMe: () => new Promise(() => undefined),
+    fetchAuthMe: () => mockFetchAuthMe(),
     writeCachedAuthMe: () => undefined,
     resetInFlightAuthMe: () => undefined
 }));
@@ -82,6 +83,12 @@ function renderForm({
     ...overrides
 }: Partial<FormProps> & { readonly isAuthenticated?: boolean } = {}) {
     mockReadCachedAuthMe.mockReturnValue(buildAuthSnapshot({ isAuthenticated }));
+    // A cached guest is not trusted: the session settles when `/auth/me` answers.
+    mockFetchAuthMe.mockImplementation(() =>
+        isAuthenticated
+            ? new Promise(() => undefined)
+            : Promise.resolve(buildAuthSnapshot({ isAuthenticated: false }))
+    );
     return render(
         <ListingReviewForm
             {...DEFAULT_PROPS}
@@ -137,7 +144,7 @@ describe('ListingReviewForm — title/content min-length gate (HOS-190)', () => 
         openDialog();
         rateFiveStars();
 
-        fireEvent.change(screen.getByPlaceholderText(/comparte tu experiencia en detalle/i), {
+        fireEvent.change(screen.getByPlaceholderText(/contá tu experiencia en detalle/i), {
             target: { value: 'too short' }
         });
 
@@ -178,7 +185,7 @@ describe('ListingReviewForm — title/content min-length gate (HOS-190)', () => 
         rateFiveStars();
 
         const titleInput = screen.getByPlaceholderText(/resumen de tu experiencia/i);
-        const contentTextarea = screen.getByPlaceholderText(/comparte tu experiencia en detalle/i);
+        const contentTextarea = screen.getByPlaceholderText(/contá tu experiencia en detalle/i);
 
         fireEvent.change(titleInput, { target: { value: 'ab' } });
         fireEvent.change(contentTextarea, { target: { value: 'short' } });
@@ -197,21 +204,28 @@ describe('ListingReviewForm — client-side session resolution (HOS-369 WB0-4)',
         setupDialogMocks();
     });
 
-    it('shows the sign-in card for a guest', () => {
+    it('does not ask to sign in while the session is unresolved (P-168)', () => {
+        mockReadCachedAuthMe.mockReturnValue(null);
+        mockFetchAuthMe.mockImplementation(() => new Promise(() => undefined));
+        render(<ListingReviewForm {...DEFAULT_PROPS} />);
+
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /dejar reseña/i })).toBeDisabled();
+    });
+
+    it('shows the sign-in card for a guest', async () => {
         renderForm({ isAuthenticated: false });
-        expect(screen.getByRole('link', { name: 'Iniciá sesión para opinar' })).toHaveAttribute(
-            'href',
-            DEFAULT_PROPS.signInHref
-        );
+        expect(
+            await screen.findByRole('link', { name: 'Iniciá sesión para opinar' })
+        ).toHaveAttribute('href', DEFAULT_PROPS.signInHref);
         expect(screen.queryByRole('button', { name: /dejar reseña/i })).not.toBeInTheDocument();
     });
 
-    it('offers a single first-review CTA in the empty state (CARD-052 H-8)', () => {
+    it('offers a single first-review CTA in the empty state (CARD-052 H-8)', async () => {
         renderForm({ empty: true, isAuthenticated: false });
-        expect(screen.getByRole('link', { name: 'Sé el primero en reseñar' })).toHaveAttribute(
-            'href',
-            DEFAULT_PROPS.signInHref
-        );
+        expect(
+            await screen.findByRole('link', { name: 'Sé el primero en reseñar' })
+        ).toHaveAttribute('href', DEFAULT_PROPS.signInHref);
         expect(
             screen.queryByRole('link', { name: 'Iniciá sesión para opinar' })
         ).not.toBeInTheDocument();

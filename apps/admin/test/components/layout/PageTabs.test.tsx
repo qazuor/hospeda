@@ -9,6 +9,8 @@
  * 5. Accessibility attributes
  */
 
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -267,6 +269,21 @@ describe('PageTabs', () => {
     });
 
     describe('pre-defined tab configurations', () => {
+        /** One pattern per page file of the panel: `billing/settings.tsx` matches `/billing/settings`. */
+        const PANEL_PAGES: readonly RegExp[] = readdirSync(
+            resolve(import.meta.dirname, '../../../src/routes/_authed'),
+            { recursive: true, encoding: 'utf8' }
+        )
+            .filter((file) => file.endsWith('.tsx') && !/(^|\/)-|\.test\.|__tests__/.test(file))
+            .map((file) => {
+                const segments = file
+                    .slice(0, -'.tsx'.length)
+                    .split(/[/.]/)
+                    .filter((part) => part !== 'index')
+                    .map((part) => (part.startsWith('$') ? '[^/]+' : part.replace(/_$/, '')));
+                return new RegExp(`^/${segments.join('/')}$`);
+            });
+
         it('should export accommodationTabs', () => {
             expect(accommodationTabs).toBeDefined();
             expect(accommodationTabs).toHaveLength(8);
@@ -284,21 +301,14 @@ describe('PageTabs', () => {
 
         it('should export destinationTabs', () => {
             expect(destinationTabs).toBeDefined();
-            expect(destinationTabs).toHaveLength(6);
-            expect(destinationTabs.map((t) => t.id)).toEqual([
-                'overview',
-                'attractions',
-                'accommodations',
-                'events',
-                'seo',
-                'faqs'
-            ]);
+            expect(destinationTabs).toHaveLength(3);
+            expect(destinationTabs.map((t) => t.id)).toEqual(['overview', 'seo', 'faqs']);
         });
 
         it('should export userTabs', () => {
             expect(userTabs).toBeDefined();
-            expect(userTabs).toHaveLength(3);
-            expect(userTabs.map((t) => t.id)).toEqual(['profile', 'permissions', 'activity']);
+            expect(userTabs).toHaveLength(2);
+            expect(userTabs.map((t) => t.id)).toEqual(['profile', 'permissions']);
         });
 
         it.each([
@@ -338,6 +348,28 @@ describe('PageTabs', () => {
                 'seo',
                 'reviews'
             ]);
+        });
+
+        it('links every remaining destination tab to a route that exists (HOS-4181)', () => {
+            const basePath = '/destinations/test-id';
+            for (const tab of destinationTabs) {
+                const href = `${basePath}${tab.href}`;
+                expect(
+                    PANEL_PAGES.some((page) => page.test(href)),
+                    `${href} is not a page of the panel`
+                ).toBe(true);
+            }
+        });
+
+        it('links every remaining user tab to a route that exists (HOS-4178)', () => {
+            const basePath = '/access/users/test-id';
+            for (const tab of userTabs) {
+                const href = `${basePath}${tab.href}`;
+                expect(
+                    PANEL_PAGES.some((page) => page.test(href)),
+                    `${href} is not a page of the panel`
+                ).toBe(true);
+            }
         });
     });
 

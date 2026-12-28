@@ -380,7 +380,7 @@ describe('ProviderReviewsPanel', () => {
             />
         );
         expect(container.querySelector('[data-palette][aria-hidden="true"]')).not.toBeNull();
-        expect(screen.getByText('Aprobado')).toBeInTheDocument();
+        expect(screen.getByText('Aprobada')).toBeInTheDocument();
     });
     it('shows a PENDING reply as in review, never as missing', () => {
         // The directory listing hides an unapproved answer. Doing that here

@@ -13,9 +13,14 @@
  * Zero JavaScript of its own (the optional slots may hold islands).
  */
 
-import { BuildingIcon, ChevronRightIcon, ExternalLinkIcon } from '@repo/icons';
+import {
+	BuildingIcon,
+	CalendarIcon,
+	ChevronRightIcon,
+	ExternalLinkIcon,
+} from '@repo/icons';
 import { getMediaUrl } from '@repo/media';
-import { StatusPill } from '@/components/account/ui';
+import { Alert, LinkButton, StatusPill } from '@/components/account/ui';
 import EditorHub from '@/components/host/editor/EditorHub.astro';
 import type { EditorCompleteness } from '@/lib/editor/editor-completeness';
 import type { EditorSectionStatus } from '@/lib/editor/editor-hub-status-model';
@@ -33,9 +38,28 @@ interface Props {
 	readonly entityId: string;
 	readonly statuses: Readonly<Record<string, EditorSectionStatus>>;
 	readonly completeness?: EditorCompleteness;
+	/** The page renders the preview link below, so the header can point at it. */
+	readonly hasPreviewLink?: boolean;
+	/** Set when the plan took the listing down: where «Ver planes» goes. */
+	readonly takenDownPlansHref?: string;
+	/** Reservation requests waiting for an answer (venues only). */
+	readonly pendingReservations?: { readonly count: number; readonly href: string };
 }
 
-const { locale, model, name, photoUrl, entityId, statuses, completeness } = Astro.props;
+const {
+	locale,
+	model,
+	name,
+	photoUrl,
+	entityId,
+	statuses,
+	completeness,
+	hasPreviewLink = false,
+	takenDownPlansHref,
+	pendingReservations,
+} = Astro.props;
+const pendingCount = pendingReservations?.count ?? 0;
+const nothingPending = model.toAttend.isEmpty && !takenDownPlansHref && pendingCount === 0;
 const registry = model.editListing.listRegistry;
 const { t, tPlural } = createTranslations(locale);
 const photoSrc = photoUrl ? getMediaUrl(photoUrl, { preset: 'card', height: 160 }) : undefined;
@@ -78,7 +102,9 @@ const blockTitleIds = {
 					<span class="sr-only"> ({t('account.hub.opensInNewTab')})</span>
 				</a>
 			) : (
-				<p class={styles.hint}>{t('account.hub.notPublishedYet')}</p>
+				<p class={styles.hint}>
+					{t(hasPreviewLink ? 'account.hub.previewHint' : 'account.hub.notPublishedYet')}
+				</p>
 			)
 		}
 	</section>
@@ -90,11 +116,30 @@ const blockTitleIds = {
 					<section class={styles.block} aria-labelledby={blockTitleIds.toAttend} data-hub-block="toAttend">
 						<h2 class={styles.blockTitle} id={blockTitleIds.toAttend}>{t('account.hub.toAttend')}</h2>
 						<div class={styles.stack}>
+							{takenDownPlansHref && (
+								<div data-testid="hub-taken-down">
+									<Alert locale={locale} tone="warning" title={t('account.hub.takenDownTitle')}>
+										{t('account.hub.takenDownBody')}
+										<LinkButton slot="action" size="sm" variant="secondary" href={takenDownPlansHref}>
+											{t('account.hub.seePlans')}
+										</LinkButton>
+									</Alert>
+								</div>
+							)}
 							<slot name="attend" />
 						</div>
-						{model.toAttend.isEmpty && <p class={styles.empty} data-hub-empty>{t('account.hub.nothingPending')}</p>}
-						{model.toAttend.rows.length > 0 && (
+						{nothingPending && <p class={styles.empty} data-hub-empty>{t('account.hub.nothingPending')}</p>}
+						{(model.toAttend.rows.length > 0 || pendingCount > 0) && (
 							<ul class={styles.list}>
+								{pendingReservations && pendingCount > 0 && (
+									<li>
+										<a class={styles.row} href={pendingReservations.href} data-hub-row="pendingReservations">
+											<span class={styles.icon} aria-hidden="true"><CalendarIcon size={28} /></span>
+											<span class={styles.label}>{tPlural('account.hub.reservationsToAnswer', pendingCount)}</span>
+											<span class={styles.chevron} aria-hidden="true"><ChevronRightIcon size={20} /></span>
+										</a>
+									</li>
+								)}
 								{model.toAttend.rows.map((row) => {
 									const Icon = row.icon;
 									return (

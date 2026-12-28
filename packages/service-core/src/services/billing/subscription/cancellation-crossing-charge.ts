@@ -1,5 +1,5 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import type { ReconciliationMarkReason } from '@repo/db';
+import type { DrizzleClient, ReconciliationMarkReason } from '@repo/db';
 import {
     addonInstances,
     addonProducts,
@@ -18,6 +18,8 @@ import { createLogger } from '@repo/logger';
 import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition';
 import { createPaymentReconciliationMarkPayments } from '../payment/payment-ledger';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { unwiredCoverageNotices } from '../payment/payment-ports';
@@ -81,6 +83,7 @@ const MARK_PAYMENT_ALREADY_HUNG = 'MARK_PAYMENT_ALREADY_HUNG';
  * payment, is hung on a human reconciliation mark. A charge credited after S13/S20
  * cancelled the row is hung on COBRO_POSTERIOR_AL_GRANT; the grant never waits for it,
  * and no refund is requested. B5.9 and Coord-8 also call this exported rule for action 14.
+ * On an agreement payer the extension moves the children to the same date (S50, HOS-3577).
  */
 export async function settleChargeAcrossCancellation(
     input: { readonly paymentId: string },
@@ -90,6 +93,7 @@ export async function settleChargeAcrossCancellation(
     let coverageNotice:
         | { readonly userId: string; readonly vertical: z.infer<typeof VerticalEnumSchema> }
         | undefined;
+    let agreementNotice: Parameters<typeof emitAgreementCoverageChanges>[0] | undefined;
     const result = await getDb().transaction(async (tx): Promise<CancellationCrossingResult> => {
         const [payment] = await tx
             .select()
@@ -137,13 +141,14 @@ export async function settleChargeAcrossCancellation(
                 .limit(1);
             if (!period) return { outcome: 'NOT_APPLICABLE', reason: 'NO_COVERED_PERIOD' };
             let formula: Date;
-            if (subscription.class === 'PRINCIPAL') {
+            if (subscription.class === 'PRINCIPAL' || subscription.class === 'ACUERDO') {
                 const facts = await readS11ServiceEndFacts({ tx, subscription });
                 formula = computeS11ServiceEnd({
                     now: decision.decidedAt,
                     paidPeriodStart: period.periodStart,
                     everyMonths: facts.everyMonths,
-                    creditEndsAt: facts.creditEndsAt
+                    creditEndsAt: facts.creditEndsAt,
+                    agreementPaymentMethod: facts.agreementPaymentMethod
                 }).serviceEndsAt;
             } else if (subscription.class === 'COMPLEMENTO') {
                 const [instance] = await tx
@@ -187,26 +192,26 @@ export async function settleChargeAcrossCancellation(
                     subscriptionId: subscription.id,
                     serviceEndsAt: subscription.serviceEndsAt
                 };
-            const writers: Record<
-                'PRINCIPAL' | 'COMPLEMENTO',
-                (serviceEndsAt: Date) => Promise<void>
-            > = {
-                PRINCIPAL: (serviceEndsAt) =>
-                    writeCrossingExtensionOnPrincipal({
-                        tx,
-                        id: subscription.id,
-                        serviceEndsAt,
-                        now: ports.clock.now()
-                    }),
-                COMPLEMENTO: (serviceEndsAt) =>
-                    writeCrossingExtensionOnComplement({
-                        tx,
-                        id: subscription.id,
-                        serviceEndsAt,
-                        now: ports.clock.now()
-                    })
-            };
-            await writers[subscription.class as 'PRINCIPAL' | 'COMPLEMENTO'](end.serviceEndsAt);
+            const now = ports.clock.now();
+            await writeCrossingExtension({
+                tx,
+                id: subscription.id,
+                subscriptionClass: subscription.class,
+                serviceEndsAt: end.serviceEndsAt,
+                now
+            });
+            if (subscription.class === 'ACUERDO') {
+                const { changedVerticals } = await propagatePayerTransition({
+                    tx,
+                    payerSubscriptionId: subscription.id,
+                    payerPreviousStatus: 'CANCEL_SCHEDULED',
+                    transition: { kind: 'SERVICE_END_MOVED', serviceEndsAt: end.serviceEndsAt },
+                    now,
+                    onMismatch: 'MARK'
+                });
+                if (subscription.userId)
+                    agreementNotice = { userId: subscription.userId, verticals: changedVerticals };
+            }
             if (subscription.class === 'PRINCIPAL' && subscription.userId) {
                 const vertical = VerticalEnumSchema.safeParse(subscription.vertical);
                 if (vertical.success)
@@ -275,6 +280,7 @@ export async function settleChargeAcrossCancellation(
             throw error;
         }
     });
+    if (agreementNotice) await emitAgreementCoverageChanges(agreementNotice, ports.coverageNotices);
     if (result.outcome === 'EXTENDED' && coverageNotice) {
         try {
             await (ports.coverageNotices ?? unwiredCoverageNotices).emitCoverageChanged({
@@ -294,11 +300,13 @@ export async function settleChargeAcrossCancellation(
 
 const logger = createLogger('cancellation-crossing-charge');
 
-async function writeCrossingExtensionOnPrincipal(input: {
-    tx: import('@repo/db').DrizzleClient;
-    id: string;
-    serviceEndsAt: Date;
-    now: Date;
+/** Moves the scheduled end of the locked row; the class pins the row the date was computed for. */
+async function writeCrossingExtension(input: {
+    readonly tx: DrizzleClient;
+    readonly id: string;
+    readonly subscriptionClass: string;
+    readonly serviceEndsAt: Date;
+    readonly now: Date;
 }): Promise<void> {
     const [row] = await input.tx
         .update(subscriptions)
@@ -307,32 +315,7 @@ async function writeCrossingExtensionOnPrincipal(input: {
             and(
                 eq(subscriptions.id, input.id),
                 eq(subscriptions.status, 'CANCEL_SCHEDULED'),
-                eq(subscriptions.class, 'PRINCIPAL')
-            )
-        )
-        .returning({ id: subscriptions.id });
-    if (!row)
-        throw new ServiceError(
-            ServiceErrorCode.INTERNAL_ERROR,
-            'Subscription changed during cancellation extension',
-            undefined,
-            'CROSSING_EXTENSION_STATE_CHANGED'
-        );
-}
-async function writeCrossingExtensionOnComplement(input: {
-    tx: import('@repo/db').DrizzleClient;
-    id: string;
-    serviceEndsAt: Date;
-    now: Date;
-}): Promise<void> {
-    const [row] = await input.tx
-        .update(subscriptions)
-        .set({ serviceEndsAt: input.serviceEndsAt, updatedAt: input.now })
-        .where(
-            and(
-                eq(subscriptions.id, input.id),
-                eq(subscriptions.status, 'CANCEL_SCHEDULED'),
-                eq(subscriptions.class, 'COMPLEMENTO')
+                eq(subscriptions.class, input.subscriptionClass)
             )
         )
         .returning({ id: subscriptions.id });

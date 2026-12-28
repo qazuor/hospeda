@@ -19,13 +19,15 @@ import {
 import type { Actor } from '../../types';
 import { ServiceError } from '../../types';
 import { buildConfirmation } from './plan-publication.confirmation.js';
-import { buildPublicationContext } from './plan-publication.reader.js';
+import { buildPublicationContext, loadEffects } from './plan-publication.reader.js';
 import {
     type CountAnchoredCustomersPort,
     type PlanVersionRow,
     zeroAnchoredCustomers
 } from './plan-publication.types.js';
 import { validatePublication } from './plan-publication.validation.js';
+import { propagateAdditionsToPrivatePlans } from './propagate-additions-to-private-plans.js';
+import { resolvePublicPlanChange } from './public-plan-launch-change.js';
 
 /**
  * Action 18 — *publish a plan version* (HOS-1436, piece V2, AC:V2:6 and
@@ -113,13 +115,23 @@ export async function previewPlanVersion(input: {
  * this action: the retire publishes a non-sellable version, the undo publishes
  * a sellable one. Previous current version is flipped off, the new version and
  * its effects are written in the SAME transaction (extras 041 requires it).
+ *
+ * What the version adds or raises also reaches the private plans based on the plan, in that same
+ * transaction (HOS-2211, D45): if it cannot, nothing is published.
+ *
+ * @param input.now - The publication's instant
+ * @param input.includePrivatePlans - `false` leaves the private plans as they are; the caller
+ *   records the reason
  */
 export async function publishPlanVersion(input: {
     actor: Actor;
     planId: string;
     content: PlanVersionContentInput;
+    now: Date;
+    includePrivatePlans?: boolean;
     countAnchoredCustomers?: CountAnchoredCustomersPort;
 }): Promise<PlanVersionRow> {
+    const { includePrivatePlans = true } = input;
     requirePlanPublisher(input.actor);
     return getDb().transaction(async (tx) => {
         const context = await buildPublicationContext({
@@ -191,6 +203,21 @@ export async function publishPlanVersion(input: {
                     value: item.value
                 }))
             );
+        }
+        if (includePrivatePlans) {
+            const change = resolvePublicPlanChange({
+                previous: context.previous
+                    ? await loadEffects({ client: tx, versionId: context.previous.id })
+                    : { entitlements: [], limits: [] },
+                content: context.content
+            });
+            if (change)
+                await propagateAdditionsToPrivatePlans({
+                    tx,
+                    launchKey: `plan-version:${published.id}`,
+                    now: input.now,
+                    changes: [{ originPlanId: context.planId, ...change }]
+                });
         }
         return published;
     });

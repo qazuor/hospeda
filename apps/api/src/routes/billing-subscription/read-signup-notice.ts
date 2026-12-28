@@ -18,6 +18,7 @@ import {
     readBillingChoice,
     readOwnSubscriptions,
     readResumableCheckoutUrl,
+    resolveChargesStopped,
     ServiceError
 } from '@repo/service-core';
 import { isTrialRunning } from '../../services/listing-notices/listing-notices.builder';
@@ -157,11 +158,17 @@ export async function readSignupNotice(input: {
         .where(and(eq(trials.userId, input.userId), eq(trials.vertical, vertical.data)))
         .limit(1);
     const paymentMethods = PlanPaymentMethodsSchema.parse(choice.paymentMethods);
+    // A failed read counts as unconfirmed: the notice only warns, so silence is the worse error.
+    const unconfirmedCharge = !(await resolveChargesStopped({
+        userId: input.userId,
+        vertical: vertical.data
+    }));
     if (!isTrialRunning({ trial: trial ?? null, now }).running || !trial?.endsAt) {
         return {
             plan,
             pendingAttempt,
             ...(blockingCommitment ? { blockingCommitment } : {}),
+            unconfirmedCharge,
             vertical: vertical.data,
             paymentMethods,
             touristVip,
@@ -173,6 +180,7 @@ export async function readSignupNotice(input: {
         plan,
         pendingAttempt,
         ...(blockingCommitment ? { blockingCommitment } : {}),
+        unconfirmedCharge,
         vertical: vertical.data,
         paymentMethods,
         touristVip,

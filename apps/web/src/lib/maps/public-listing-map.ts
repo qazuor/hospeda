@@ -13,8 +13,18 @@ import { buildUrl } from '@/lib/urls';
 
 /** Route and copy for each public map that uses exact listing coordinates. */
 export const PUBLIC_MAP_CONFIG = {
-    venue: { path: 'comer-y-salir', crumb: 'eatAndDrink', kind: 'venues' },
-    experience: { path: 'experiencias', crumb: 'experiences', kind: 'experiences' }
+    venue: {
+        path: 'comer-y-salir',
+        crumb: 'eatAndDrink',
+        kind: 'venues',
+        unlocatedKey: 'ui.listing.unlocatedVenues'
+    },
+    experience: {
+        path: 'experiencias',
+        crumb: 'experiences',
+        kind: 'experiences',
+        unlocatedKey: 'ui.listing.unlocatedExperiences'
+    }
 } as const;
 
 /** Public maps fed by the existing venue and experience listing APIs. */
@@ -151,7 +161,12 @@ export function loadPublicListingMap({
                 displayCap,
                 list: (pagination) => venueApi.list({ ...filters, priceRange, ...pagination }),
                 project: (item: VenuePublic) => {
-                    const point = resolveVenuePinCoordinates({ location: item.location });
+                    // The API nests the pin under `location.coordinates`; the shared
+                    // resolver reads the flat `{ lat, long }` shape.
+                    const coordinates = item.location?.coordinates;
+                    const point = resolveVenuePinCoordinates({
+                        location: { lat: coordinates?.lat, long: coordinates?.long }
+                    });
                     if (!point) return null;
                     const card = toVenueCardProps({ item, locale });
                     return toMapCard({

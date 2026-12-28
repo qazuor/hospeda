@@ -144,6 +144,13 @@ cannot be used to probe permissions. The allowed operations are `VERIFY_EMAIL`,
 They are declared by `emailUnverifiedOperation` on `createProtectedRoute` and `createProtectedListRoute`. For `CHANGE_EMAIL`, the Partner link is read through `PartnerService.getOwn`; a failed lookup returns 503.
 For an unverified account, an operation on the list runs without the staff permissions in `UNVERIFIED_STAFF_BYPASS_PERMISSIONS` (`apps/api/src/middlewares/step2-staff-bypass.ts`), so a foreign resource answers exactly as it does for an account without that permission.
 
+An account that must change its password (`users.must_change_password`) receives
+**403** `PASSWORD_CHANGE_REQUIRED` on every `/api/v1/protected/*` and, since HOS-4427,
+every `/api/v1/admin/*` route, before the permission check. The only exempt route of
+both tiers is `POST /api/v1/protected/auth/change-password`; reading the session and
+signing out live outside them. The gate is `mustChangePasswordGate`
+(`apps/api/src/middlewares/must-change-password.ts`).
+
 ### The one-address rule (HOS-1810)
 
 Accommodation and venue follow "one listing = one physical place = one address". When a publish (`POST /api/v1/protected/{accommodations,venues}/:id/publish`) or an edit that moves the address of a `PUBLISHED` listing (`PATCH /api/v1/protected/{accommodations,venues}/:id`) would put the listing on a place another `PUBLISHED`, live listing of the **same owner and the same vertical** already holds, the answer is 409 `ALREADY_EXISTS` with `details: { reason: 'DUPLICATE_LOCATION', existingListingId }`. The stored address does not change.
@@ -453,6 +460,8 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `ALREADY_EXISTS` with `reason: 'DUPLICATE_LOCATION'` | `{ reason: 'DUPLICATE_LOCATION', existingListingId }` | The owner editor links to the listing that already holds the address. The id is always one of the caller's own listings: a duplicate held by another owner never produces this error. |
 | `ALREADY_EXISTS` with `reason: 'MODERATION_ALREADY_RESOLVED'` | `{ currentState }` | The admin moderation queue says that someone else already decided and shows the state the item is in now (HOS-4141). Admin-only routes; no user data travels. |
 | `ALREADY_EXISTS` with `reason: 'LOCATION_EXCEPTION_REVOKE_CONFLICT'` | `{ reason: 'LOCATION_EXCEPTION_REVOKE_CONFLICT', existingListingId }` | The admin form links to the owner's other published listing that would share the address once the exception is removed. Admin-only route; the id is the same owner's. |
+| `VALIDATION_ERROR` with `reason: 'AI_PROVIDER_URL_NOT_ALLOWED'` | `{ field: 'metadata.baseURL', reason }` | The admin AI credential form shows the refusal next to the address (HOS-4435). It never says what the name resolves to nor which check failed. Admin-only routes: saving, rotating the key, listing the models and previewing them, because the stored address is checked again before the key is sent. |
+| `VALIDATION_ERROR` with `reason: 'AI_KEY_REQUIRED_FOR_NEW_HOST'` | `{ field: 'plaintextKey', reason }` | The same form asks for the key again when the credential moves to another server (HOS-4435). No part of the stored key travels. |
 | `VALIDATION_ERROR` with `reason: 'BUSINESS_LINES_INVALID'` | `{ field: 'businessLines', reason }` | `apps/web/src/lib/forms/field-errors.ts` maps `details.reason` to the business-line selector's message; without it production falls back to the generic banner instead of naming the rejected rule. |
 | `VALIDATION_ERROR` with `reason: 'SECTION_ABSENT'` | `{ reason: 'SECTION_ABSENT', section }` | The admin create form needs the absent section identifier to explain which section the selected business lines do not offer. |
 | `VALIDATION_ERROR` with `reason: 'NO_SOURCE_TEXT'` | `{ reason: 'NO_SOURCE_TEXT' }` | "Traducir con IA" on a field whose Spanish source is empty (HOS-2658 AC-20). The translations section tells the owner to write the Spanish first instead of showing a generic error. Gated on the code AND the exact top-level reason; carries no listing data. |
@@ -724,7 +733,7 @@ Two rules specific to this surface:
 
 ## S1 rejections (B3)
 
-`PLAN_NOT_FOR_SALE` and `PLAN_NOT_SELF_SERVICE` are 422 `VALIDATION_ERROR`; `PREVIOUS_ATTEMPT_CLOSING` and `COMMITMENT_TAKEN` are 409 `ALREADY_EXISTS`; `TOURIST_VIP_INHERITED` is 409 `ALREADY_EXISTS`; `PLAN_ALREADY_GRANTED` is 409 `ALREADY_EXISTS` (HOS-2665: the public checkout is for the plan the person already holds through a live permanent grant; a different plan of the same vertical stays allowed; it is checked after `PLAN_NOT_FOR_SALE` and `TOURIST_VIP_INHERITED`, and only on the public checkout, not on action 6). `PLAN_NOT_SELF_SERVICE` means the plan version also accepts manual payment (`plan_version.payment_methods`, HOS-2196), so the team sells it and the public `?opcion=` checkout refuses it (HOS-1739; today Partner). The team creates the subscription with administrative action 6 (HOS-1489), choosing among the methods the plan accepts: a manual one (paid by bank transfer, PM-617) or a card one, which returns the single-use Mercado Pago authorization link. Action 6 answers `PAYMENT_METHOD_NOT_ACCEPTED` (422 `VALIDATION_ERROR`) when the chosen method is not one the plan accepts, and `PROVIDER_REJECTED` (422) or `PROVIDER_BUSY`/`PROVIDER_UNAVAILABLE` (503) when the provider refuses the card authorization. `TOURIST_VIP_INHERITED` means the person already has the benefit; it is not a missing entitlement (`403 ENTITLEMENT_REQUIRED`).
+`PLAN_NOT_FOR_SALE` and `PLAN_NOT_SELF_SERVICE` are 422 `VALIDATION_ERROR`; `VERTICAL_IN_AGREEMENT` is 409 `ALREADY_EXISTS` (HOS-3587: a live commercial agreement, pending ones included, already covers the vertical; action 6, manual signups and successions over an agreement child answer the same) and `AGREEMENT_TOURIST_VIP_REDUNDANT` is 422 `VALIDATION_ERROR`; `PREVIOUS_ATTEMPT_CLOSING` and `COMMITMENT_TAKEN` are 409 `ALREADY_EXISTS`; `TOURIST_VIP_INHERITED` is 409 `ALREADY_EXISTS`; `PLAN_ALREADY_GRANTED` is 409 `ALREADY_EXISTS` (HOS-2665: the public checkout is for the plan the person already holds through a live permanent grant; a different plan of the same vertical stays allowed; it is checked after `PLAN_NOT_FOR_SALE` and `TOURIST_VIP_INHERITED`, and only on the public checkout, not on action 6). `PLAN_NOT_SELF_SERVICE` means the plan version also accepts manual payment (`plan_version.payment_methods`, HOS-2196), so the team sells it and the public `?opcion=` checkout refuses it (HOS-1739; today Partner). The team creates the subscription with administrative action 6 (HOS-1489), choosing among the methods the plan accepts: a manual one (paid by bank transfer, PM-617) or a card one, which returns the single-use Mercado Pago authorization link. Action 6 answers `PAYMENT_METHOD_NOT_ACCEPTED` (422 `VALIDATION_ERROR`) when the chosen method is not one the plan accepts, and `PROVIDER_REJECTED` (422) or `PROVIDER_BUSY`/`PROVIDER_UNAVAILABLE` (503) when the provider refuses the card authorization. `TOURIST_VIP_INHERITED` means the person already has the benefit; it is not a missing entitlement (`403 ENTITLEMENT_REQUIRED`).
 
 `NEW_PAID_SIGNUPS_FROZEN` answers 409 at HTTP step 6 (business rules), after
 resource 404s and S1's own 422 rejections. The first-publish PB1 refusal also
@@ -743,7 +752,7 @@ The two reasons differ because the retry differs: a 429 is refused before proces
 
 ### Pending signup attempt cancellation (HOS-1735)
 
-`GET /api/v1/protected/billing/subscriptions/signup-notice/{billingOptionId}` includes `pendingAttempt`: `null` unless the caller has a live pending attempt for another billing option in the requested vertical; otherwise it contains the attempt plan, authorization-window end, and a resumable checkout URL when the stored creation result is valid.
+`GET /api/v1/protected/billing/subscriptions/signup-notice/{billingOptionId}` includes `pendingAttempt`: `null` unless the caller has a live pending attempt for another billing option in the requested vertical; otherwise it contains the attempt plan, authorization-window end, and a resumable checkout URL when the stored creation result is valid. `unconfirmedCharge` is `true` when something the caller cancelled in that vertical may still charge, because no provider read has seen it cancelled; it only drives a warning and never rejects the signup.
 
 `POST /api/v1/protected/billing/subscriptions/{subscriptionId}/pending-attempt-cancellation` returns 200 with `{ subscriptionId, outcome: 'ABANDONED' | 'ALREADY_ABANDONED' }`. An unknown subscription or one owned by another person returns 404 `NOT_FOUND`. `COMMITMENT_TAKEN` and `PREVIOUS_ATTEMPT_IN_PROGRESS` return 409 `ALREADY_EXISTS` with the corresponding `reason`.
 
@@ -924,6 +933,7 @@ The three previews reject for the same reasons, in the same order, as their corr
 | `PERMANENT_GRANT_FLOOR_NOT_CURRENT` | 422 | `VALIDATION_ERROR` |
 | `PRIVATE_PLAN_VERSION_NOT_ALLOWED` | 422 | `VALIDATION_ERROR` |
 | `PERMANENT_GRANT_LISTING_SOFT_DELETED` | 409 | `ALREADY_EXISTS` |
+| `PERMANENT_GRANT_VERTICAL_IN_AGREEMENT` | 409 | `ALREADY_EXISTS` |
 | `INVALID_PERMANENT_GRANT_INPUT` | 422 | `VALIDATION_ERROR` |
 
 The floor is validated before writing: missing reference, then private visibility,
@@ -1058,6 +1068,11 @@ The POST declares `CLOSE_ACCOUNT` for the unverified-email step; both GET routes
 | `CANCELLATION_FORBIDDEN` | 403 | `FORBIDDEN` |
 | `CANCELLATION_NOT_PRINCIPAL` | 409 | `ALREADY_EXISTS` |
 | `CANCELLATION_STATE_NOT_ALLOWED` | 409 | `ALREADY_EXISTS` |
+| `CANCELLATION_STATUS_CHANGED` | 409 | `ALREADY_EXISTS` |
+
+The POST body may carry `expectedStatus`, the status the person confirmed over. If the subscription has another one,
+before or under the lock, nothing is cancelled and the answer is `CANCELLATION_STATUS_CHANGED` with
+`details.currentStatus`. Without the field the cancellation applies to whatever status it finds.
 
 States without self-service cancellation at this cut, including `PAUSED` and `PENDING_AUTHORIZATION`, answer
 409 `ALREADY_EXISTS` with `CANCELLATION_STATE_NOT_ALLOWED`.
@@ -1105,6 +1120,43 @@ proposal (DEC-RF-002).
 
 A non-uuid `markId`, a body without an integer `expectedVersion` ≥ 1, an extra key, a repeated payment pair, or an empty or over-2000-character note is a 400 from the schema. The mark is read before the subject, so an unknown mark is 404 for an actor with the permission, as in actions 8 and 14; 403 can come from the route factory (permission) or the service (system actor, actor = subject). `MARK_HAS_UNRESOLVED_PAYMENTS` is a hung payment attached to the mark, unresolved, and not named in the request; `MARK_PAYMENT_NOT_HUNG` is a named payment that is not an unresolved hung payment on that mark; `MARK_VERSION_CONFLICT` means the mark changed since the person read it (for example, a new hung payment arrived): reread and confirm again. `MARK_CLOSES_ONLY_BY_REFUND` is a request that names payments to resolve without refund on a page-charge mark of a one-time addon (`DIVERGENCIA_DE_MONTO`, `COBRO_DUPLICADO`, `ORDEN_PAGADA_SIN_INSTANCIA`): since HOS-2179 D1 that mark holds the charge's own payment, which closes only through a refund (owner decision, option 3). It can be lifted once the refund settles that payment (or a chargeback resolves it); the list marks it with `liftRequiresRefund: true` until then. `CHARGEBACK_OUTCOME_REQUIRED` is a `CONTRACARGO` mark lifted without `chargebackOutcome` (`UPHELD`: the chargeback stands; `REVERSED`: the bank reversed it in Hospeda's favour), and `CHARGEBACK_OUTCOME_NOT_ALLOWED` is an outcome sent for any other reason (HOS-2780 D-6). Both are 422 business rules, like `MARK_PAYMENT_NOT_HUNG`: the body shape is valid and whether an outcome is required depends on the stored mark's reason, so the service answers it right after reading the mark, before the lifted, payment and version checks. An outcome outside those two values is a 400 from the schema. No rejection writes anything.
 
+## Deleting, banning and demoting a privileged account (HOS-4437)
+
+`DELETE /api/v1/admin/users/{id}` follows the same rule as `POST .../{id}/ban`. After
+permission (403), shape (400) and existence (404, also for an account already deleted):
+
+| Situation | Status | `error.code` | `error.reason` |
+|---|---|---|---|
+| Target = actor | **422** | `VALIDATION_ERROR` | `CANNOT_DELETE_SELF` / `CANNOT_BAN_SELF` |
+| Target holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED` and the actor lacks `USER_BLOCK_PRIVILEGED` | **403** | `FORBIDDEN` | `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` |
+| Target is the last active SUPER_ADMIN | **422** | `VALIDATION_ERROR` | `CANNOT_DELETE_LAST_SUPER_ADMIN` / `CANNOT_BAN_LAST_SUPER_ADMIN` |
+
+`DELETE /api/v1/admin/users/{id}/roles/SUPER_ADMIN` on that same account answers **400**
+`VALIDATION_ERROR` with `LAST_SUPER_ADMIN_REVOKE`, next to the `LAST_ROLE_REVOKE` of the
+same endpoint. Active means not deleted and not under an active ban. The four operations
+(the fourth is action 24, below) count inside their transaction with the same row lock
+(`packages/service-core/src/services/user/user.last-super-admin.ts`), so two simultaneous
+requests cannot leave the panel without a SUPER_ADMIN. `users.lifecycle_state` is not part
+of the rule: it does not decide who can sign in.
+
+`POST /api/v1/admin/users/{id}/restore` applies the second row of the table, right after
+existence (404): a deleted account keeps its roles, so restoring a privileged one gives
+that power back.
+
+## A closed account does not come back (HOS-4501)
+
+Action 24 (below) and the removal of an account nobody claimed replace its mailbox and
+delete its credentials for good. After permission, shape, existence and the
+privileged-target rule, these answer **409** `ALREADY_EXISTS` with
+`error.reason: ACCOUNT_CLOSED`, and write nothing:
+
+- `POST /api/v1/admin/users/{id}/restore`;
+- `PUT` and `PATCH /api/v1/admin/users/{id}` with an `email` other than the current one.
+
+What decides is what the closure wrote (the `account.closed_on_request` event, or the
+pseudonym of that account), read by `accountClosureModel.isClosed`. An account deleted
+any other way is still restored.
+
 ## Action 24 (V8a.3, HOS-1494)
 
 `GET` and `POST /api/v1/admin/users/{id}/close-on-request`: administrative
@@ -1122,6 +1174,7 @@ there never reveals whether the account exists.
 | Target holds an effective permission the actor lacks (an ADMIN closing a SUPER_ADMIN) | **403** | `FORBIDDEN` | `SUBJECT_OUTRANKS_ACTOR` |
 | `POST` reason missing, blank or over 2000 characters | **400** | `VALIDATION_ERROR` | — |
 | Account does not exist, or is already closed (`deleted_at` set) | **404** | `NOT_FOUND` | — |
+| Target is the last active SUPER_ADMIN (HOS-4437; two of them closing each other at once) | **422** | `VALIDATION_ERROR` | `CANNOT_DELETE_LAST_SUPER_ADMIN` |
 | `canCharge` (`puedeCobrarle`) answers yes | **422** | `VALIDATION_ERROR` | `ACCOUNT_CAN_STILL_BE_CHARGED` |
 | A listing with `deleted_at IS NULL` is outside `PURGED` | **422** | `VALIDATION_ERROR` | `ACCOUNT_HAS_LISTINGS` |
 | The live partner presence still holds content | **422** | `VALIDATION_ERROR` | `ACCOUNT_HAS_PARTNER_PRESENCE` |
@@ -1322,7 +1375,7 @@ administrator as actor.
 
 Pause refuses `NOT_ACTIVE`, `COURTESY_IN_FORCE`, `PAUSE_COUNT_EXHAUSTED`, and `MONTHS_EXHAUSTED` with 409 `CONFLICT`; `NOT_PRINCIPAL`, `MANUAL_PAYER`, `NOT_MONTHLY`, `PLAN_DISALLOWS_PAUSE`, `MONTHS_OUT_OF_RANGE`, and `NO_PROVIDER_LINK` with 422 `VALIDATION_ERROR`. Resume refuses `NOT_PAUSED`, `NO_OPEN_PAUSE`, and `PAUSE_NOT_CUSTOMER_REQUEST` with 409; provider calls are forbidden for a courtesy pause. `NOT_APPLIED` and `LOST_RACE` are 409. Each typed error carries `error.reason` and `error.details.reason`. Provider rejection is 422 `PROVIDER_REJECTED`; transient provider failure is 503 with `Retry-After` when available. The preview records `BILLING_READ`, and only a successful POST records `BILLING_MUTATION` with `administrativeAction: ACC_9` and the admin as actor.
 
-Protected addon purchase (`POST /api/v1/protected/billing/addons/purchases`) requires a non-guest session; absent authentication returns 401. The strict body rejects extra fields with 400, and it has no payment field: a `payment`, a card token or any other card data returns 400 for every product (HOS-2179 §6.2, AC-2). A one-time product is paid on a Mercado Pago payment page and a recurring one at its checkout; both answer 201 (`CREATED`) or 200 (`EXISTING`) with the sanitized `checkoutUrl` to redirect to. A replay of a one-time purchase that is no longer waiting answers 200 with `processing: false` and no `checkoutUrl`, so a paid purchase is never offered for payment again. A one-time purchase whose page could not be opened on this request answers with `processing: true` and no `checkoutUrl`. Product and target refusals return 404 `ADDON_PRODUCT_NOT_FOUND` and `ADDON_TARGET_NOT_FOUND`; an inaccessible or ineligible listing has the same `ADDON_TARGET_NOT_FOUND` response. The 409 purchase codes are `ADDON_NO_VALID_TITLE`, `ADDON_NOT_ELIGIBLE` (the plan does not grant the base capacity, the rubro does not match, or the plan already grants the key, HOS-2292), which carries `error.details.reason` with the closed reason the eligibility function gave: `NO_BASE_CAPACITY`, `RUBRO_MISMATCH` or `ALREADY_GRANTED` (HOS-3195; on the free choice route too), `ADDON_VERSION_NOT_CURRENT`, `ADDON_ALREADY_ACTIVE`, `ADDON_FREE_UNDER_GRANT`, `ADDON_ORDER_REQUEST_REUSED`, and `ADDON_ORDER_REQUEST_ABANDONED` (the order id was released, including a one-time purchase released before its page opened: mint a new one). A new order id over the same owner's waiting one-time purchase (the owner came back from the page without paying) answers 200 `EXISTING` with that purchase's page link while the page takes payments; once the page stopped taking payments, the purchase is decided by a search and a re-read by id: with no approved payment it is abandoned and the request proceeds (201 with a new page), with one it is activated and the request answers 409 `ADDON_ALREADY_ACTIVE` (also when it was activated while its page was being resumed), and a provider that does not answer returns 503. `PENDING_ELSEWHERE` (200 with `processing: true`) is left only for a recurring checkout and a card order still waiting; it carries no order id the screen can read, so the screen ends it with the come-back-later copy instead of waiting. A provider refusal of the checkout or of the payment page returns 422 `PROVIDER_REJECTED`; transient provider failures return 503 as in signup. `GET /api/v1/protected/billing/addons/purchases/{orderRequestId}` returns 404 `ADDON_PURCHASE_NOT_FOUND` for an absent purchase or one owned by another actor. For a one-time purchase still waiting on its page, it first searches the payments by reference and re-reads each by id (HOS-2179 §5.3 path 2); a provider that does not answer leaves the stored state, never an error.
+Protected addon purchase (`POST /api/v1/protected/billing/addons/purchases`) requires a non-guest session; absent authentication returns 401. The strict body rejects extra fields with 400, and it has no payment field: a `payment`, a card token or any other card data returns 400 for every product (HOS-2179 §6.2, AC-2). A one-time product is paid on a Mercado Pago payment page and a recurring one at its checkout; both answer 201 (`CREATED`) or 200 (`EXISTING`) with the sanitized `checkoutUrl` to redirect to. A replay of a one-time purchase that is no longer waiting answers 200 with `processing: false` and no `checkoutUrl`, so a paid purchase is never offered for payment again. A one-time purchase whose page could not be opened on this request answers with `processing: true` and no `checkoutUrl`. Product and target refusals return 404 `ADDON_PRODUCT_NOT_FOUND` and `ADDON_TARGET_NOT_FOUND`; an inaccessible or ineligible listing has the same `ADDON_TARGET_NOT_FOUND` response. The 409 purchase codes are `ADDON_NO_VALID_TITLE`, `ADDON_NOT_ELIGIBLE` (the plan does not grant the base capacity, the rubro does not match, or the plan already grants the key, HOS-2292), which carries `error.details.reason` with the closed reason the eligibility function gave: `NO_BASE_CAPACITY`, `RUBRO_MISMATCH` or `ALREADY_GRANTED` (HOS-3195; on the free choice route too), `ADDON_VERSION_NOT_CURRENT`, `ADDON_ALREADY_ACTIVE`, `ADDON_FREE_UNDER_GRANT`, `ADDON_ORDER_REQUEST_REUSED`, and `ADDON_ORDER_REQUEST_ABANDONED` (the order id was released, including a one-time purchase released before its page opened: mint a new one). A purchase for a vertical a live commercial agreement covers, or an account-wide one whose only possible titles are in such verticals, answers 409 `ALREADY_EXISTS` with `reason: 'AGREEMENT_ADDONS_NOT_AVAILABLE'` (HOS-3585) before the title is read. A new order id over the same owner's waiting one-time purchase (the owner came back from the page without paying) answers 200 `EXISTING` with that purchase's page link while the page takes payments; once the page stopped taking payments, the purchase is decided by a search and a re-read by id: with no approved payment it is abandoned and the request proceeds (201 with a new page), with one it is activated and the request answers 409 `ADDON_ALREADY_ACTIVE` (also when it was activated while its page was being resumed), and a provider that does not answer returns 503. `PENDING_ELSEWHERE` (200 with `processing: true`) is left only for a recurring checkout and a card order still waiting; it carries no order id the screen can read, so the screen ends it with the come-back-later copy instead of waiting. A provider refusal of the checkout or of the payment page returns 422 `PROVIDER_REJECTED`; transient provider failures return 503 as in signup. `GET /api/v1/protected/billing/addons/purchases/{orderRequestId}` returns 404 `ADDON_PURCHASE_NOT_FOUND` for an absent purchase or one owned by another actor. For a one-time purchase still waiting on its page, it first searches the payments by reference and re-reads each by id (HOS-2179 §5.3 path 2); a provider that does not answer leaves the stored state, never an error.
 
 Protected owner recurring addons (`GET /api/v1/protected/billing/addons/instances`) require a non-guest session and return only the actor's `PERIODICO` instances in `PENDING_AUTHORIZATION` or `ACTIVE`, ordered by acquisition time and id. Optional `listingId` must be a UUID. `POST /api/v1/protected/billing/addons/instances/{instanceId}/withdrawal` withdraws one such instance through A5 and returns 200 with its cancelled status and provider call result. Both routes reject without a session or for a guest with 401. The withdrawal rejects a malformed UUID with 400 `VALIDATION_ERROR`, an absent or foreign instance with 404 `NOT_FOUND`, and a one-time or terminal instance with 409 `ALREADY_EXISTS` and `error.reason: ADDON_NOT_WITHDRAWABLE`. No permission beyond the owner's session is required. A successful withdrawal records `BILLING_MUTATION` with the requesting actor id.
 
@@ -1339,6 +1392,10 @@ with a customer-request pause. Early owner resume still refuses a courtesy pause
 `GET /api/v1/protected/billing-subscription/{subscriptionId}/pause-preview` requires `BILLING_VIEW_OWN` and permits an unverified email for `READ_OWN`. The response reports `offered: false` with the typed S8 refusal reason (and `courtesyEndsAt` for `COURTESY_IN_FORCE`), or `offered: true` with allowed months, the UTC end date per month, remaining quota, and affected recurring addons.
 
 `POST /{subscriptionId}/pause` takes a strict `{ months: 1..4 }` body and returns `PAUSED`, `pauseId`, `expectedEndAt`, and `complements`. `POST /{subscriptionId}/resume` takes a strict empty body and returns `RESUMED` with `nextCharge`. Both POST routes require a verified email. All three resolve ownership before calling the service; an alien id returns 404. The POST routes use the typed S8/S10 rejection mapping above and record `BILLING_MUTATION` only on success, without an administrative action id. A courtesy pause returns 409 `PAUSE_NOT_CUSTOMER_REQUEST` before any provider call.
+
+`GET /api/v1/protected/billing-subscription/{subscriptionId}/plan-change-preview?billingOptionId=` requires `BILLING_VIEW_OWN` and permits an unverified email for `READ_OWN`. It writes nothing and never calls the provider. It answers `SUCCESSION` (amount and first charge), `DOWNGRADE` (amount, effective date and how many published listings go down) or `UNAVAILABLE` when the change would be refused; the reason is given by the `POST /plan-change` itself. An alien id or an unknown option returns 404.
+
+The `POST /plan-change` of either tier answers 409 `CONFLICT` with `SCHEDULED_CHANGE_DUE` when the queued change it would undo or replace has reached its date, even if the cron has not applied it yet.
 
 ### Administrative temporary courtesy grant and previews (ACC:1, HOS-1592)
 

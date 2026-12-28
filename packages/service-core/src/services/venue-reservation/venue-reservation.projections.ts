@@ -26,7 +26,8 @@ export function toReservationClock({ value }: { readonly value: string }): strin
  * Never the email nor the account id.
  *
  * @param params.row - The stored reservation.
- * @param params.noShowCount - NO_SHOW rows of this guest at this venue.
+ * @param params.noShowCount - NO_SHOW rows of this guest at this venue, this one included.
+ *   The view reports only the OTHERS, so a row never counts itself (P-058).
  */
 export function projectOwnerView({
     row,
@@ -56,7 +57,7 @@ export function projectOwnerView({
         contactPhone: row.contactPhone,
         note: row.note,
         checkedInAt: row.checkedInAt,
-        noShowCount,
+        noShowCount: Math.max(0, noShowCount - (row.status === 'NO_SHOW' ? 1 : 0)),
         // "7 de 12 confirmados": the organizer counts as confirmed. Only counts and
         // the group name leave here, never a member's name, id or email (AC-11).
         group: row.groupName

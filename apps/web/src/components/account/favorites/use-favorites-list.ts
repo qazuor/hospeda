@@ -101,8 +101,8 @@ export function useFavoritesList({ base }: { readonly base: string }): UseFavori
         return () => ctrl.abort();
     }, [base, tab, page, attempt]);
 
-    // Tab counts: every bookmark of the type, collected or not (HOS-2420: the
-    // uncollected total above is smaller, so it never feeds the badge).
+    // Tab counts: the uncollected bookmarks of each type, i.e. exactly what the
+    // tab lists across all its pages (P-107).
     useEffect(() => {
         const ctrl = new AbortController();
         const run = async (key: FavoritesTabKey) => {
@@ -158,9 +158,8 @@ export function useFavoritesList({ base }: { readonly base: string }): UseFavori
 
     const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-    // A bookmark leaving for good lowers its own tab and «Todos» by one. A
-    // count that could not be read stays absent. Moving into a collection does
-    // not call this: the counts include collected bookmarks.
+    // A bookmark leaving the list (removed, or moved into a collection) lowers
+    // its own tab and «Todos» by one. A count that could not be read stays absent.
     const shiftCounts = useCallback(({ entityType, by }: { entityType: string; by: 1 | -1 }) => {
         setCounts((prev) => {
             const next = { ...prev };
@@ -232,6 +231,7 @@ export function useFavoritesList({ base }: { readonly base: string }): UseFavori
             // The list is server-filtered to uncollected bookmarks: one that just
             // joined a collection leaves the list and its total.
             if (collectionId === null || bookmark.collectionId) return;
+            shiftCounts({ entityType: bookmark.entityType, by: -1 });
             removedRef.current = true;
             setPageState((prev) =>
                 prev.status === 'ready'
@@ -245,7 +245,7 @@ export function useFavoritesList({ base }: { readonly base: string }): UseFavori
                     : prev
             );
         },
-        []
+        [shiftCounts]
     );
 
     const applyNote = useCallback(

@@ -1,0 +1,42 @@
+---
+/**
+ * @file mi-cuenta/editor-no-disponible.astro
+ * @description Fail-closed screen of the venue/experience editor when the section-state
+ * map cannot be read (the API answers `503`, never a degraded map). Reached only through
+ * `Astro.rewrite()` from `resolveListingEditorPage`, so the URL stays the editor's and the
+ * retry reloads it.
+ * @route /{lang}/mi-cuenta/editor-no-disponible/
+ * @rendering SSR (on-demand, auth-protected)
+ */
+
+import { LinkButton, PageHeader } from '@/components/account/ui';
+import { PageLoadError } from '@/components/account/PageLoadError.client';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { ownerListPath, parseOwnerListVertical } from '@/lib/listing/owner-list-vertical';
+import { buildUrl } from '@/lib/urls';
+
+export const prerender = false;
+
+Astro.response.status = 503;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+const locale = Astro.locals.locale as SupportedLocale;
+const { t } = createTranslations(locale);
+const vertical =
+    parseOwnerListVertical({ value: Astro.url.searchParams.get('vertical') }) ?? 'venue';
+const title = t('listing.owner.editor.errorPage.title', 'No pudimos cargar el editor');
+const description = t(
+    'listing.owner.editor.errorPage.description',
+    'No pudimos leer el estado de las secciones de tu ficha. Probá de nuevo en unos minutos.'
+);
+---
+
+<AccountLayout locale={locale} title={title} description={description}>
+    <PageHeader title={title} locale={locale} />
+    <PageLoadError client:load locale={locale} title={title} description={description} />
+    <LinkButton href={buildUrl({ locale, path: ownerListPath({ vertical }) })} variant="secondary">
+        {t('listing.owner.editor.errorPage.back', 'Volver a mis fichas')}
+    </LinkButton>
+</AccountLayout>

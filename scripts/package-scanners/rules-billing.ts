@@ -5,6 +5,7 @@
  */
 
 import { type ScannerRule, type SourceTree, scanFloor, workspaceSrcRoots } from './core.js';
+import { agreementChildEmitsNoFact } from './rules-agreement-facts.js';
 
 const SC = 'packages/service-core/src';
 const BILLING = `${SC}/services/billing`;
@@ -98,43 +99,47 @@ const summaryWindowSource: ScannerRule = {
     }
 };
 
+/** The one door of a provider-read activation (HOS-3559) and the three sites that must use it. */
+const ACTIVATION_FUNNEL = 'subscription/activate-pending-funnel.ts';
+const ACTIVATION_SITES = [
+    'notice/process-provider-notice.service.ts',
+    'subscription/activate-subscription.service.ts',
+    'subscription/expire-authorization-windows.service.ts'
+];
+
 /**
- * TEST:1741:4 every S2 activation has the shared post-commit step. An agreement payer
- * (HOS-3553) activates only through `activateAgreementPayer`, whose returned `afterCommit` is
- * `afterAgreementActivated`: the function must wire it and every caller must run it.
+ * TEST:1741:4 every S2 activation has the shared post-commit step. The three provider sites
+ * activate through one funnel, `activatePending` (HOS-3559), the only caller of
+ * `activatePendingWithSignupNotice`, which must run `afterSubscriptionActivated`. An agreement
+ * payer (HOS-3553) activates only through `activateAgreementPayer`, whose returned `afterCommit`
+ * is `afterAgreementActivated`: the function must wire it and every caller must run it.
  */
 const activationAfterCommit: ScannerRule = {
     id: 'activation-after-commit',
     origin: `${SCT}/services/billing/subscription/activation-after-commit.guard.test.ts`,
     check: ({ tree }) => {
-        const callers = tree
-            .walk({ dir: BILLING })
-            .filter((path) => path.endsWith('.ts'))
-            .map((path) => ({
-                path: path.slice(BILLING.length + 1),
-                code: stripCommentsSpace(tree.read(path))
-            }))
-            .filter(
-                ({ path, code }) =>
-                    path !== 'subscription/activate-pending-with-signup-notice.ts' &&
-                    /\bactivatePendingWithSignupNotice\s*\(/.test(code)
-            );
         const out: string[] = [];
-        if (callers.length < 3)
-            out.push(`only ${callers.length} activation site(s), expected >= 3`);
-        for (const { path, code } of callers) {
-            if (!/\bafterSubscriptionActivated\s*\(/.test(code)) {
-                out.push(`${BILLING}/${path}: activates without afterSubscriptionActivated`);
-            }
+        for (const site of ACTIVATION_SITES) {
+            const code = stripCommentsSpace(tree.read(`${BILLING}/${site}`));
+            if (!/\bactivatePending\s*\(/.test(code))
+                out.push(`${BILLING}/${site}: does not activate through the funnel`);
         }
-        for (const expected of [
-            'notice/complement-authorized.ts',
-            'subscription/activate-subscription.service.ts',
-            'subscription/expire-authorization-windows.service.ts'
-        ]) {
-            if (!callers.some(({ path }) => path === expected)) {
-                out.push(`${BILLING}/${expected}: no longer an activation site`);
-            }
+        const funnel = stripCommentsSpace(tree.read(`${BILLING}/${ACTIVATION_FUNNEL}`));
+        if (!/\bactivatePendingWithSignupNotice\s*\(/.test(funnel))
+            out.push(`${BILLING}/${ACTIVATION_FUNNEL}: no longer activates a principal`);
+        if (!/\bafterSubscriptionActivated\s*\(/.test(funnel))
+            out.push(
+                `${BILLING}/${ACTIVATION_FUNNEL}: activates without afterSubscriptionActivated`
+            );
+        for (const path of tree.walk({ dir: BILLING })) {
+            if (
+                !path.endsWith('.ts') ||
+                path === `${BILLING}/${ACTIVATION_FUNNEL}` ||
+                path === `${BILLING}/subscription/activate-pending-with-signup-notice.ts`
+            )
+                continue;
+            if (/\bactivatePendingWithSignupNotice\s*\(/.test(stripCommentsSpace(tree.read(path))))
+                out.push(`${path}: activates a principal outside the funnel`);
         }
         const agreementFile = 'agreement/activate-agreement-payer.ts';
         const agreementCode = stripCommentsSpace(tree.read(`${BILLING}/${agreementFile}`));
@@ -376,5 +381,6 @@ export const BILLING_RULES: readonly ScannerRule[] = [
     activationAfterCommit,
     complementHooks,
     coveredPeriodInserts,
-    permanentGrantRejections
+    permanentGrantRejections,
+    agreementChildEmitsNoFact
 ];

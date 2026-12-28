@@ -6,6 +6,7 @@ import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.clie
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import type { AccommodationListingItem } from './ListingMap.client';
 import styles from './ListingMap.module.css';
 
@@ -182,10 +183,10 @@ export function AccommodationPopupContent({
                     <span
                         className={styles.popupRating}
                         role="img"
-                        aria-label={`${item.averageRating?.toFixed(1)} ${t('accommodations.detail.stars')}`}
+                        aria-label={`${formatRating({ value: item.averageRating ?? 0, locale })} ${t('accommodations.detail.stars')}`}
                     >
                         <span aria-hidden="true">★</span>
-                        <span>{item.averageRating?.toFixed(1)}</span>
+                        <span>{formatRating({ value: item.averageRating ?? 0, locale })}</span>
                         <span className={styles.popupReviewsCount}>
                             {item.reviewsLabel ?? `(${item.reviewsCount})`}
                         </span>

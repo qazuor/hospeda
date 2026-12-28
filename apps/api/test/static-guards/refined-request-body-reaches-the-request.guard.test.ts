@@ -63,6 +63,12 @@ import {
 } from '../../src/utils/route-factory';
 import { z } from '../../src/utils/zod';
 
+// This project has no `test/setup.ts` and no database, and an admin change that cannot be
+// recorded is refused before its body is checked (HOS-3785).
+vi.mock('../../src/middlewares/admin-mutation-audit.store', () => ({
+    recordAdminMutation: async () => ({ id: '00000000-0000-4000-8000-00000000a0d1' })
+}));
+
 const HEADERS = {
     'Content-Type': 'application/json',
     // `API_VALIDATION_REQUIRED_HEADERS` defaults to user-agent; without it the

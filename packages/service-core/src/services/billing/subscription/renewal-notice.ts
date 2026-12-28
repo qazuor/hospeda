@@ -5,6 +5,7 @@ import { getLocalDateString } from '@repo/utils';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject.js';
 import { resolvePlanDisplayName } from '../plan-display-name';
 
 const logger = createLogger('renewal-notice');
@@ -88,6 +89,74 @@ const renewalMilestoneSchema = z.strictObject({
     daysBefore: z.tuple([z.number().int().positive(), z.number().int().positive()])
 });
 
+/**
+ * Whether this kind of row gets the renewal notice. A MANUAL agreement payer does not yet: its
+ * notice names the last payable day and how to pay, which arrive with the manual installments
+ * (HOS-2211, phase 4b). An agreement child (`AGREEMENT`) never does.
+ */
+function hasRenewalNotice(row: {
+    readonly class: string;
+    readonly paymentMethod: string | null;
+}): boolean {
+    if (row.class === 'ACUERDO') return row.paymentMethod === 'CARD';
+    return (
+        row.class === 'PRINCIPAL' &&
+        (row.paymentMethod === 'CARD' || row.paymentMethod === 'MANUAL')
+    );
+}
+
+/** The locked row's fields that say who hears about the renewal and of what. */
+interface RenewalNoticeRow {
+    readonly subscriptionId: string;
+    readonly class: string;
+    readonly userId: string | null;
+    readonly email: string | null;
+    readonly vertical: string | null;
+    readonly planName: string | null;
+    readonly planSlug: string | null;
+}
+
+/**
+ * The recipient and the payload fields that name what renews: the agreement for its payer, the
+ * plan for everything else.
+ *
+ * @throws ServiceError when the row does not say who to write to or about what
+ */
+async function readRenewalNoticeContent({
+    tx,
+    row
+}: {
+    readonly tx: DrizzleClient;
+    readonly row: RenewalNoticeRow;
+}): Promise<{
+    readonly recipient: { readonly userId: string; readonly email: string };
+    readonly subject: Readonly<Record<string, unknown>>;
+}> {
+    if (row.class === 'ACUERDO') {
+        const read = await readAgreementNoticeSubject({
+            tx,
+            payerSubscriptionId: row.subscriptionId
+        });
+        if (read)
+            return { recipient: read.recipient, subject: { ...read.subject, locale: read.locale } };
+    } else if (row.userId && row.email && row.vertical && row.planName && row.planSlug) {
+        return {
+            recipient: { userId: row.userId, email: row.email },
+            subject: {
+                vertical: row.vertical,
+                planName: await resolvePlanDisplayName({
+                    vertical: row.vertical,
+                    plan: { slug: row.planSlug, name: row.planName }
+                })
+            }
+        };
+    }
+    throw new ServiceError(
+        ServiceErrorCode.CONFIGURATION_ERROR,
+        'Renewal notice recipient is incomplete'
+    );
+}
+
 /** Applies the frozen PLAZO:13 notice logic and enqueue for one locked subscription. */
 export async function applyRenewalNotice(input: {
     readonly tx: DrizzleClient;
@@ -128,8 +197,9 @@ export async function applyRenewalNotice(input: {
         })
         .from(subscriptions)
         .innerJoin(users, eq(users.id, subscriptions.userId))
-        .innerJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
-        .innerJoin(plans, eq(plans.id, planVersions.planId))
+        // An agreement payer has no plan of its own: an inner join would drop it silently.
+        .leftJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
+        .leftJoin(plans, eq(plans.id, planVersions.planId))
         .leftJoin(
             billingDeadlineVersions,
             eq(billingDeadlineVersions.version, subscriptions.renewalNoticeDeadlineVersion)
@@ -139,8 +209,7 @@ export async function applyRenewalNotice(input: {
         .for('update', { of: subscriptions });
     if (
         row?.status !== 'ACTIVE' ||
-        row.class !== 'PRINCIPAL' ||
-        (row.paymentMethod !== 'CARD' && row.paymentMethod !== 'MANUAL') ||
+        !hasRenewalNotice(row) ||
         !row.nextChargeAt ||
         row.nextChargeAt <= input.now
     ) {
@@ -190,11 +259,7 @@ export async function applyRenewalNotice(input: {
             milestone: null,
             stamped: needsStamp
         };
-    if (!row.userId || !row.email || !row.vertical || !row.planName)
-        throw new ServiceError(
-            ServiceErrorCode.CONFIGURATION_ERROR,
-            'Renewal notice recipient is incomplete'
-        );
+    const { recipient, subject } = await readRenewalNoticeContent({ tx: input.tx, row });
     const occurrence = buildScheduleOccurrence({
         subjectKind: 'sub',
         subjectId: row.subscriptionId,
@@ -203,22 +268,18 @@ export async function applyRenewalNotice(input: {
     });
     const milestoneName = `renov:-${milestone.daysBefore}d`;
     const dedupKey = buildEmailDedupKey({
-        recipient: row.userId,
+        recipient: recipient.userId,
         template: RENEWAL_UPCOMING_TEMPLATE,
         occurrence
     });
     const queued = await emailOutboxModel.enqueue(
         {
-            recipientUserId: row.userId,
-            recipientEmail: row.email,
+            recipientUserId: recipient.userId,
+            recipientEmail: recipient.email,
             template: RENEWAL_UPCOMING_TEMPLATE,
             payload: {
                 subscriptionId: row.subscriptionId,
-                vertical: row.vertical,
-                planName: await resolvePlanDisplayName({
-                    vertical: row.vertical,
-                    plan: { slug: row.planSlug, name: row.planName }
-                }),
+                ...subject,
                 renewalDate: milestone.targetDate,
                 daysBefore: milestone.daysBefore,
                 paymentMethod: row.paymentMethod,

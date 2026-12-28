@@ -146,6 +146,12 @@ describe('TEST:B3:9 authorization activation', () => {
             billingFacts: { emit: (fact) => facts.push(fact) }
         });
         expect(facts).toHaveLength(0);
+        // HOS-3559: nor does it activate the row behind the back of its add-on instance (A2).
+        const [row] = await getServiceTestDb()
+            .select({ status: subscriptions.status })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, started.subscriptionId));
+        expect(row?.status).toBe('PENDING_AUTHORIZATION');
     });
 
     it('TEST:1878:5 emits the committed S2 fact after direct activation', async () => {

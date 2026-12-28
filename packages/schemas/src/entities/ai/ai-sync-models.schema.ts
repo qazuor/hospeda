@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AiProviderBaseUrlSchema } from './ai-credential.schema.js';
 
 /**
  * AI provider model-sync schemas (HOS-94).
@@ -114,7 +115,7 @@ export const AiSyncModelsPreflightInputSchema = z
         /** The raw, not-yet-saved API key. Consumed once — never returned. */
         plaintextKey: z.string().min(1),
         /** Optional base URL override (required by self-hosted providers like Ollama). */
-        baseURL: z.string().url().optional()
+        baseURL: AiProviderBaseUrlSchema.optional()
     })
     .strict();
 

@@ -154,6 +154,14 @@
             "count": 1,
             "why": "Effective permission resolution strips panel access outside eligible roles; routes remain permission-gated",
             "spec": [".specs/HOS-3606-admin-panel/fases/F3.md:149-152"]
+        },
+        {
+            "file": "packages/service-core/src/services/user-role/user-role.service.ts",
+            "symbol": "revokeRole",
+            "form": "compare",
+            "count": 1,
+            "why": "the role compared is the one being removed, not the actor's: the last SUPER_ADMIN stays",
+            "spec": [".specs/HOS-3606-admin-panel/fases/F5.md:277"]
         }
     ]
 }

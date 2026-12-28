@@ -104,7 +104,7 @@ describe('MyGuestListEntries', () => {
         await waitFor(() =>
             expect(screen.queryByRole('button', { name: /^Cancelar:/ })).not.toBeInTheDocument()
         );
-        expect(screen.getByText('Cancelada por el invitado')).toBeInTheDocument();
+        expect(screen.getByText('Cancelada por vos')).toBeInTheDocument();
     });
 
     it('hides the cancel button and explains the 2 h cut-off when the API says it is too late', async () => {

@@ -8,6 +8,7 @@
 import { getPublicStatsRowLabel, type PublicStatsDetailMetricKey } from '@repo/schemas';
 import styles from './PublicStatsDashboard.module.css';
 import {
+    formatStatDate,
     formatStatMonth,
     formatStatValue,
     type StatsLocale,
@@ -132,6 +133,18 @@ function Card({
     const points = data.points ?? [];
     const chartPoints: ChartPoint[] = points.map((p) => ({ label: p.t, value: p.value }));
     const isRanked = RANKED.has(metric);
+    const dateLabel = (key: string) =>
+        data.granularity !== 'month' && key.length > 7
+            ? formatStatDate({ date: key, locale })
+            : formatStatMonth({ key, locale });
+    const maxLabel = String(copy.chartMax).replace(
+        '{{value}}',
+        formatStatValue({
+            value: Math.max(...points.map((p) => p.value), 0),
+            approximate: data.approximate,
+            locale
+        })
+    );
     return (
         <article
             className={styles.card}
@@ -162,6 +175,9 @@ function Card({
                     points={chartPoints}
                     jumpIndex={jumpIndexOf({ points, note })}
                     jumpLabel={String(copy.trackingMarker)}
+                    startLabel={points[0] ? dateLabel(points[0].t) : ''}
+                    endLabel={points.length > 0 ? dateLabel(points.at(-1)?.t ?? '') : ''}
+                    maxLabel={maxLabel}
                 />
             )}
             {isRanked && data.rows && (

@@ -145,6 +145,11 @@ const ENQUEUE_SITES: Readonly<
         'verticals.listing-retention-before-archive',
         'verticals.listing-retention-before-deletion'
     ],
+    'packages/service-core/src/services/billing/agreement/activate-agreement-payer.ts': [
+        'billing.agreement-confirmed'
+    ],
+    'packages/service-core/src/services/billing/agreement/cancel-agreement-payer.ts':
+        'BEFORE_CANCEL_TEMPLATE_BY_KIND',
     'packages/service-core/src/services/billing/reconciliation/summary/run-summary-tick.service.ts':
         ['billing.reconciliation-summary'],
     'packages/service-core/src/services/billing/reconciliation/immediate-notice.ts': [
@@ -161,9 +166,6 @@ const ENQUEUE_SITES: Readonly<
     ],
     'packages/service-core/src/services/billing/reconciliation/revocation-refund-failed-notice.ts':
         ['billing.revocation-refund-failed'],
-    'packages/service-core/src/services/billing/agreement/activate-agreement-payer.ts': [
-        'billing.agreement-confirmed'
-    ],
     'packages/service-core/src/services/billing/subscription/signup-confirmed-notice.ts': [
         'billing.signup-confirmed'
     ],

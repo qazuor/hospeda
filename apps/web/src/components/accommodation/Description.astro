@@ -33,6 +33,7 @@
  */
 
 import ClampedText from '@/components/listing/ClampedText.astro';
+import { shiftDescriptionHeadings } from '@/lib/listing/shift-description-headings';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { DescriptionBlockLang } from '@/lib/seo/translation-indexability';
 
@@ -63,7 +64,7 @@ const { lang, summary, descriptionHtml, blockLang } = Astro.props;
 
 {descriptionHtml && (
   <ClampedText lang={lang}>
-    <div class="description__body description__body--rich" lang={blockLang?.body} set:html={descriptionHtml} />
+    <div class="description__body description__body--rich" lang={blockLang?.body} set:html={shiftDescriptionHeadings({ html: descriptionHtml })} />
   </ClampedText>
 )}
 
@@ -99,13 +100,24 @@ const { lang, summary, descriptionHtml, blockLang } = Astro.props;
      `:global()` is required: Astro's scoped-style hashing only rewrites
      elements present in the template, and these nodes are injected at
      runtime. Mirrors `ExperienceDescription.astro`'s `--rich` block. */
-  .description__body--rich :global(h2),
   .description__body--rich :global(h3),
-  .description__body--rich :global(h4) {
+  .description__body--rich :global(h4),
+  .description__body--rich :global(h5),
+  .description__body--rich :global(h6) {
     font-family: var(--font-heading);
     font-weight: 600;
     color: var(--core-foreground);
     margin-bottom: var(--space-2, 8px);
+  }
+  .description__body--rich :global(h3) {
+    font-size: 1.25rem;
+  }
+  .description__body--rich :global(h4) {
+    font-size: 1.125rem;
+  }
+  .description__body--rich :global(h5),
+  .description__body--rich :global(h6) {
+    font-size: 1rem;
   }
   .description__body--rich :global(strong) {
     font-weight: 700;

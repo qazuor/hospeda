@@ -143,7 +143,7 @@ describe('GeneralDashboardStats (HOS-2473)', () => {
         );
     });
 
-    it('keeps multiple subscription details on the single clamped action line and «Ver todas»', async () => {
+    it('P-098 names vertical, plan and status of each subscription on its own line, and «Ver todas»', async () => {
         // Arrange
         const row = (slug: string, status: string) => ({
             slug,
@@ -159,7 +159,7 @@ describe('GeneralDashboardStats (HOS-2473)', () => {
                 activeSubscriptionsCount: 2,
                 subscriptions: [
                     row('owner-pro', 'ACTIVE'),
-                    row('venue-pro', 'PENDING_AUTHORIZATION'),
+                    { ...row('venue-pro', 'PENDING_AUTHORIZATION'), vertical: 'venue' },
                     row('experience-pro', 'CHARGE_DECLINED'),
                     row('partner-gold', 'ACTIVE')
                 ]
@@ -178,12 +178,17 @@ describe('GeneralDashboardStats (HOS-2473)', () => {
         );
         // Assert
         const sub = card(container, 'subscription');
-        const detail = within(sub).getByTitle(/Pro anfitrión · Activo/);
-        expect(detail.title).toContain('VENUE-PRO · Esperando autorización');
+        const detail = within(sub).getByTitle(/Alojamiento Pro anfitrión · Activa/);
+        expect(detail.title).toContain('Comer y salir VENUE-PRO · Esperando autorización');
         expect(detail.title).toContain('EXPERIENCE-PRO · Cobro rechazado');
         expect(detail.title).not.toContain('PARTNER-GOLD');
-        // The first row that needs action decides the line.
-        expect(detail.textContent).toMatch(/autorices el pago/);
+        expect([...detail.querySelectorAll('span')].map((line) => line.textContent)).toEqual([
+            'Alojamiento Pro anfitrión · Activa',
+            'Comer y salir VENUE-PRO · Esperando autorización',
+            'Alojamiento EXPERIENCE-PRO · Cobro rechazado',
+            // The first row that needs action adds what to do.
+            expect.stringMatching(/autorices el pago/)
+        ]);
         expect(within(sub).getByRole('link', { name: 'Ver todas' })).toBeInTheDocument();
         expect(trialSummary).not.toHaveBeenCalled();
     });

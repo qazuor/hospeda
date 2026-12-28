@@ -15,6 +15,7 @@ import {
     resolveSignupRejection,
     resolveSignupTouristVipNotice,
     resolveSignupTrialNotice,
+    resolveSignupUnconfirmedCharge,
     SIGNUP_CYCLE_LABEL_KEY,
     SIGNUP_VERTICAL_LABEL_KEY
 } from '@/lib/billing/signup-checkout';
@@ -65,7 +66,14 @@ describe('signup checkout helpers — B3 UI (B3.md:1045-1053)', () => {
             false,
             false
         ],
-        ['CREATION_NOT_APPLIED', 'billing.checkout.signup.rejection.generic', true, false]
+        ['CREATION_NOT_APPLIED', 'billing.checkout.signup.rejection.generic', true, false],
+        ['VERTICAL_IN_AGREEMENT', 'billing.agreements.errors.VERTICAL_IN_AGREEMENT', false, false],
+        [
+            'AGREEMENT_TOURIST_VIP_REDUNDANT',
+            'billing.agreements.blocked.AGREEMENT_TOURIST_VIP_REDUNDANT',
+            false,
+            false
+        ]
     ] as const)('maps %s to its localized rejection policy', (reason, messageKey, retryable, showPlansLink) => {
         expect(
             resolveSignupRejection({
@@ -459,5 +467,29 @@ describe('TEST:1730:5 helper declared payer email', () => {
 
     it.each(['', 'not-an-email', null])('rejects invalid email value %s', (value) => {
         expect(resolveDeclaredPayerEmail({ value })).toEqual({ ok: false });
+    });
+});
+
+describe('resolveSignupUnconfirmedCharge', () => {
+    const data = {
+        pendingAttempt: null,
+        plan: { name: 'Básico', amount: 1500000, currency: 'ARS', cycle: 'monthly' },
+        vertical: 'accommodation',
+        touristVip: { status: 'NOT_AFFECTED' },
+        trial: { status: 'NOT_RUNNING' }
+    };
+
+    it.each([
+        [
+            'the charge is unconfirmed',
+            { ok: true, data: { ...data, unconfirmedCharge: true } },
+            true
+        ],
+        ['every charge stopped', { ok: true, data: { ...data, unconfirmedCharge: false } }, false],
+        ['an older API does not say', { ok: true, data }, false],
+        ['the read failed', { ok: false }, false],
+        ['the notice is unreadable', { ok: true, data: { unconfirmedCharge: true } }, false]
+    ])('when %s', (_label, result, expected) => {
+        expect(resolveSignupUnconfirmedCharge({ result })).toBe(expected);
     });
 });

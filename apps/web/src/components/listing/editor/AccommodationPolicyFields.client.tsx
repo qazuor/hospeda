@@ -12,7 +12,10 @@
 
 import { ACCOMMODATION_SPOKEN_LANGUAGES } from '@repo/schemas';
 import type { JSX } from 'react';
+import { Field } from '@/components/account/ui/Field';
+import { Select } from '@/components/account/ui/Select';
 import { TextField } from '@/components/ui/TextField';
+import type { SupportedLocale } from '@/lib/i18n';
 import {
     isEmptyPolicyNote,
     type ListingDepositPolicyValue,
@@ -108,11 +111,13 @@ function PolicyNoteGrid({
  */
 export function DepositPolicyField({
     t,
+    locale,
     idPrefix,
     errors,
     deposit,
     onChange
 }: FieldBaseProps & {
+    readonly locale: SupportedLocale;
     readonly deposit: ListingDepositPolicyValue | undefined;
     readonly onChange: (deposit: ListingDepositPolicyValue | undefined) => void;
 }): JSX.Element {
@@ -125,26 +130,26 @@ export function DepositPolicyField({
             <legend className={styles.groupTitle}>
                 {t('listing.policies.deposit.label', 'Seña para reservar')}
             </legend>
-            <TextField
-                as="select"
-                prefix={idPrefix}
-                name="policies.deposit.required"
+            <Field
+                locale={locale}
+                idParts={{ prefix: idPrefix, name: 'policies.deposit.required' }}
                 label={t('listing.policies.deposit.editorLabel', '¿Pedís seña para reservar?')}
-                labelClassName={fieldStyles.hint}
-                className={fieldStyles.input}
                 error={errors['policies.deposit.required'] ?? errors['policies.deposit']}
-                value={selectValue}
-                onChange={(event) => {
-                    const raw = event.target.value;
-                    if (raw === '') onChange(undefined);
-                    else if (raw === 'no') onChange({ required: false });
-                    else onChange({ ...(deposit?.required ? deposit : {}), required: true });
-                }}
             >
-                <option value="">{t('listing.policies.notInformed', 'No informado')}</option>
-                <option value="yes">{t('listing.policies.yes', 'Sí')}</option>
-                <option value="no">{t('listing.policies.no', 'No')}</option>
-            </TextField>
+                <Select
+                    value={selectValue}
+                    onChange={(event) => {
+                        const raw = event.target.value;
+                        if (raw === '') onChange(undefined);
+                        else if (raw === 'no') onChange({ required: false });
+                        else onChange({ ...(deposit?.required ? deposit : {}), required: true });
+                    }}
+                >
+                    <option value="">{t('listing.policies.notInformed', 'No informado')}</option>
+                    <option value="yes">{t('listing.policies.yes', 'Sí')}</option>
+                    <option value="no">{t('listing.policies.no', 'No')}</option>
+                </Select>
+            </Field>
             {deposit?.required === true && (
                 <>
                     <TextField
@@ -263,12 +268,14 @@ export function SpokenLanguagesField({
  */
 export function EventsDetailsField({
     t,
+    locale,
     idPrefix,
     errors,
     eventsAllowed,
     details,
     onChange
 }: FieldBaseProps & {
+    readonly locale: SupportedLocale;
     readonly eventsAllowed: boolean | undefined;
     readonly details: ListingEventsDetailsValue | undefined;
     readonly onChange: (details: ListingEventsDetailsValue | undefined) => void;
@@ -324,33 +331,33 @@ export function EventsDetailsField({
             </div>
             {/* Tri-state on purpose: "no amplified sound" is information a guest
                 planning a quiet gathering wants, unlike an unticked box. */}
-            <TextField
-                as="select"
-                prefix={idPrefix}
-                name="policies.eventsDetails.amplifiedSound"
+            <Field
+                locale={locale}
+                idParts={{ prefix: idPrefix, name: 'policies.eventsDetails.amplifiedSound' }}
                 label={t(
                     'listing.policies.eventsDetails.amplifiedSoundLabel',
                     'Se permite música o sonido amplificado'
                 )}
-                labelClassName={fieldStyles.hint}
-                className={fieldStyles.input}
                 error={errors['policies.eventsDetails.amplifiedSound']}
-                value={
-                    current.amplifiedSound === undefined
-                        ? ''
-                        : current.amplifiedSound
-                          ? 'yes'
-                          : 'no'
-                }
-                onChange={(event) => {
-                    const raw = event.target.value;
-                    set('amplifiedSound', raw === '' ? undefined : raw === 'yes');
-                }}
             >
-                <option value="">{t('listing.policies.notInformed', 'No informado')}</option>
-                <option value="yes">{t('listing.policies.yes', 'Sí')}</option>
-                <option value="no">{t('listing.policies.no', 'No')}</option>
-            </TextField>
+                <Select
+                    value={
+                        current.amplifiedSound === undefined
+                            ? ''
+                            : current.amplifiedSound
+                              ? 'yes'
+                              : 'no'
+                    }
+                    onChange={(event) => {
+                        const raw = event.target.value;
+                        set('amplifiedSound', raw === '' ? undefined : raw === 'yes');
+                    }}
+                >
+                    <option value="">{t('listing.policies.notInformed', 'No informado')}</option>
+                    <option value="yes">{t('listing.policies.yes', 'Sí')}</option>
+                    <option value="no">{t('listing.policies.no', 'No')}</option>
+                </Select>
+            </Field>
             <label className={fieldStyles.checkbox}>
                 <input
                     type="checkbox"

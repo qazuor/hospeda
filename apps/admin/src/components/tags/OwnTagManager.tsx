@@ -28,7 +28,6 @@ const LIFECYCLE_TABS: ReadonlyArray<{ value: string; label: string }> = [
  */
 export function OwnTagManager() {
     const [activeTab, setActiveTab] = useState('');
-    const [page, setPage] = useState(1);
 
     const { data: quotaData } = useOwnTagQuota();
     const quotaUsed = quotaData?.used ?? 0;
@@ -37,15 +36,15 @@ export function OwnTagManager() {
     const quotaPercent = Math.min(100, Math.round((quotaUsed / Math.max(quotaLimit, 1)) * 100));
 
     const { data, isLoading, error } = useOwnTags({
-        page,
-        pageSize: 25,
         lifecycleState: activeTab || undefined
     });
 
     const deleteMutation = useDeleteOwnTag();
 
-    const items: Tag[] = data?.data?.items ?? [];
-    const pagination = data?.data?.pagination;
+    // The own-tags endpoint answers `{ tags: Tag[] }` without pagination
+    // (HOS-3949); reading it as a paginated `{ items, pagination }` kept the
+    // manager permanently empty.
+    const items: Tag[] = data?.data?.tags ?? [];
 
     function handleDeleteConfirm(id: string) {
         deleteMutation.mutate(id);
@@ -142,7 +141,6 @@ export function OwnTagManager() {
                         aria-selected={activeTab === tab.value}
                         onClick={() => {
                             setActiveTab(tab.value);
-                            setPage(1);
                         }}
                         className={`flex-1 rounded-md px-3 py-1.5 font-medium text-sm transition-colors ${
                             activeTab === tab.value
@@ -237,39 +235,6 @@ export function OwnTagManager() {
                         </tbody>
                     </table>
                 </div>
-            )}
-
-            {/* Pagination */}
-            {pagination && pagination.totalPages > 1 && (
-                <nav
-                    className="flex items-center justify-between text-sm"
-                    aria-label="Paginación"
-                >
-                    <span className="text-muted-foreground">{pagination.total} tags en total</span>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page <= 1}
-                            onClick={() => setPage((p) => p - 1)}
-                            aria-label="Página anterior"
-                        >
-                            Anterior
-                        </Button>
-                        <span className="flex items-center px-2">
-                            {page} / {pagination.totalPages}
-                        </span>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page >= pagination.totalPages}
-                            onClick={() => setPage((p) => p + 1)}
-                            aria-label="Página siguiente"
-                        >
-                            Siguiente
-                        </Button>
-                    </div>
-                </nav>
             )}
         </div>
     );
