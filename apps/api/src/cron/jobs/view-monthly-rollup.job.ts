@@ -3,7 +3,7 @@
  *
  * Writes one aggregate row per (entity, month) into
  * `entity_view_monthly_rollups` and `partner_logo_click_monthly_rollups`, and one
- * per (entity, kind, event, month) into `entity_interaction_monthly_rollups`
+ * per (entity, kind, event, unit group, month) into `entity_interaction_monthly_rollups`
  * (HOS-2256), before the 120-day purge destroys the events they summarise.
  *
  * ## Why this exists at all

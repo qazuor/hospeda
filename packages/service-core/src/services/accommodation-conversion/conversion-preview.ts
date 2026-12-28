@@ -87,7 +87,11 @@ export interface ConversionPreview {
         readonly type: ConversionPlan['type'];
         readonly unitNoun: ConversionPlan['unitNoun'];
         readonly coverPhotoId: string | null;
-        /** The "Desde" price, in units of the currency. `null` while no group counts for it. */
+        /**
+         * The "Desde" price, in units of the currency: the lowest among the units that end up
+         * published. When none does, the lowest among the groups with every value, so the owner
+         * still sees one. `null` when no group has them.
+         */
         readonly priceFrom: { readonly price: number; readonly currency: string } | null;
         readonly groups: readonly ConversionPreviewGroup[];
     };
@@ -145,6 +149,9 @@ export interface BuildConversionPreviewInput {
  * Decides the status of each unit. Only the one of a listing the owner has published, with a
  * complete group, is published, and only while it fits: the rest of those are stored, in the order
  * the publication uses. Every other unit is a draft.
+ *
+ * A listing the system took down for lack of coverage is not visible today, so its unit competes as
+ * a stored one: however old, it never takes the place of the unit of a visible listing.
  */
 function settleUnits(input: BuildConversionPreviewInput, incomplete: ReadonlySet<string>) {
     const { source, plan, maxUnits, unitsInUse } = input;
@@ -152,7 +159,16 @@ function settleUnits(input: BuildConversionPreviewInput, incomplete: ReadonlySet
     const candidates = plan.units.flatMap(({ id, groupId, sourceListingId }) => {
         const listing = sourceListingId === null ? undefined : listings.get(sourceListingId);
         return listing && isPublishedByOwner(listing) && !incomplete.has(groupId)
-            ? [{ id, status: 'PUBLISHED' as const, firstPublishedAt: listing.firstPublishedAt }]
+            ? [
+                  {
+                      id,
+                      status:
+                          listing.publicationStatus === PublicationStatusEnum.PUBLISHED
+                              ? ('PUBLISHED' as const)
+                              : ('STORED' as const),
+                      firstPublishedAt: listing.firstPublishedAt
+                  }
+              ]
             : [];
     });
     const { published, stored } = allocateUnitSlots({
@@ -209,7 +225,8 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
 
     const unitsOf = (groupId: string) => units.filter((unit) => unit.groupId === groupId);
     const { price: priceFrom } = computeUnitDerivedFields({
-        isPublished: target.publicationStatus === PublicationStatusEnum.PUBLISHED,
+        // By the outcome, not by the target today: a stored unit must not set a visible price.
+        isPublished: units.some(({ status }) => status === 'PUBLISHED'),
         groups: plan.groups.map((group) => ({
             ...group,
             deletedAt: null,

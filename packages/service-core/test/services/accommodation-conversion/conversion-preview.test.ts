@@ -111,7 +111,7 @@ describe('conversion preview', () => {
         ).toEqual([751, 753].map(uuid));
     });
 
-    it('a listing taken down for lack of coverage competes for the cap as a published one', () => {
+    it('a listing taken down for lack of coverage competes for the cap after the visible ones', () => {
         const source = sourceOf([
             listing(1, { firstPublishedAt: day(30) }),
             listing(2, { publicationStatus: 'UNPUBLISHED_BY_BILLING' }),
@@ -125,7 +125,76 @@ describe('conversion preview', () => {
             'STORED',
             'DRAFT'
         ]);
-        expect(storedListings(source, { maxUnits: 1 })).toEqual([1, 3]);
+        // The visible one keeps its place, though the second was published before it.
+        expect(storedListings(source, { maxUnits: 1 })).toEqual([2, 3]);
+        expect(preview(source, { maxUnits: 0 }).plan).toMatchObject({
+            planRequired: true,
+            storedUnitIds: [0, 1, 2].map((index) => planOf(source).units[index]?.id)
+        });
+    });
+
+    it.each<[string, string[], Partial<BuildConversionPreviewInput>, string[], number]>([
+        [
+            'the target is published',
+            ['PUBLISHED', 'PUBLISHED', 'PUBLISHED'],
+            { maxUnits: 1 },
+            ['PUBLISHED', 'STORED', 'STORED'],
+            5000
+        ],
+        [
+            'every listing lost its coverage',
+            Array(3).fill('UNPUBLISHED_BY_BILLING'),
+            { maxUnits: 1 },
+            ['PUBLISHED', 'STORED', 'STORED'],
+            5000
+        ],
+        [
+            'only the target lost its coverage',
+            ['UNPUBLISHED_BY_BILLING', 'PUBLISHED', 'PUBLISHED'],
+            { maxUnits: 1 },
+            ['STORED', 'PUBLISHED', 'STORED'],
+            3000
+        ],
+        [
+            'the target is a draft',
+            ['DRAFT', 'PUBLISHED', 'PUBLISHED'],
+            { maxUnits: 1 },
+            ['DRAFT', 'PUBLISHED', 'STORED'],
+            3000
+        ],
+        [
+            'the target is paused',
+            ['PAUSED', 'PUBLISHED', 'PUBLISHED'],
+            { maxUnits: 1 },
+            ['DRAFT', 'PUBLISHED', 'STORED'],
+            3000
+        ],
+        [
+            'other listings take the whole cap',
+            ['PUBLISHED', 'PUBLISHED', 'PUBLISHED'],
+            { maxUnits: 2, unitsInUse: 2 },
+            ['STORED', 'STORED', 'STORED'],
+            1000
+        ],
+        [
+            'every listing is a draft',
+            ['DRAFT', 'DRAFT', 'DRAFT'],
+            { maxUnits: 1 },
+            ['DRAFT', 'DRAFT', 'DRAFT'],
+            1000
+        ]
+    ])('shows the lowest visible price when %s', (_case, listingStatuses, cap, unitStatuses, price) => {
+        const source = sourceOf(
+            [5000, 3000, 1000].map((amount, index) =>
+                listing(index + 1, {
+                    price: { price: amount, currency: PriceCurrencyEnum.ARS },
+                    publicationStatus: listingStatuses[index] as never
+                })
+            )
+        );
+        const result = preview(source, cap);
+        expect(result.plan.units.map(({ status }) => status)).toEqual(unitStatuses);
+        expect(result.stays.priceFrom).toEqual({ price, currency: 'ARS' });
     });
 
     it('AC-18.11: stores the newest units over the cap, and names them', () => {
@@ -284,9 +353,38 @@ describe('hash of a plan', () => {
         expect(hash).toMatch(/^[0-9a-f]{64}$/);
     });
 
+    const address = (listingId: string) => ({
+        listingId,
+        street: 'Street',
+        number: '1',
+        destinationId: uuid(800),
+        reason: 'Seen'
+    });
+    const correction = (listingId: string) => ({
+        listingId,
+        priceMinor: 100,
+        currency: PriceCurrencyEnum.ARS,
+        reason: 'Asked'
+    });
+    it.each<[string, (ids: string[]) => Partial<ConversionPlan>]>([
+        [
+            'the groups of an amenity',
+            (groupIds) => ({ amenities: [{ scope: 'UNIT', amenityId: uuid(700), groupIds }] })
+        ],
+        ['the added features', (addedFeatureIds) => ({ addedFeatureIds })],
+        ['the verified addresses', (ids) => ({ verifiedAddresses: ids.map(address) })],
+        ['the corrected prices', (ids) => ({ priceCorrections: ids.map(correction) })]
+    ])('does not depend on the order of %s', (_name, change) => {
+        const hashOf = (ids: string[]) =>
+            computeConversionPlanHash({ plan: { ...plan, ...change(ids) }, source });
+        expect(hashOf([uuid(2), uuid(1)])).toBe(hashOf([uuid(1), uuid(2)]));
+        expect(hashOf([uuid(1)])).not.toBe(hashOf([uuid(1), uuid(2)]));
+    });
+
     it.each<[string, Partial<ReturnType<typeof listing>>]>([
         ['owner', { ownerId: uuid(901) }],
         ['publication status', { publicationStatus: 'PAUSED' }],
+        ['first publication', { firstPublishedAt: day(3) }],
         ['deletion', { deletedAt: day(5) }],
         ['family', { family: 'COMPLEX' }],
         ['unit noun', { unitNoun: 'CABIN' }],
@@ -309,6 +407,17 @@ describe('hash of a plan', () => {
         ['areas', { areas: [{ id: uuid(1), updatedAt: day(1) }] }]
     ])('changes with the %s of a listing', (_name, change) => {
         expect(hashWith(change)).not.toBe(hash);
+    });
+
+    it('changes when the first publication swaps which unit is stored', () => {
+        const swapped = sourceOf([listing(1, { firstPublishedAt: day(3) }), listing(2)]);
+        const original = sourceOf([listing(1), listing(2)]);
+        expect(storedListings(original, { maxUnits: 1 })).toEqual([2]);
+        expect(storedListings(swapped, { maxUnits: 1 })).toEqual([1]);
+        const samePlan = planOf(original);
+        expect(computeConversionPlanHash({ plan: samePlan, source: swapped })).not.toBe(
+            computeConversionPlanHash({ plan: samePlan, source: original })
+        );
     });
 
     it('ignores the counters and the repeated reviews', () => {

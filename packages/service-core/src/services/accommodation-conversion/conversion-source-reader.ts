@@ -55,28 +55,35 @@ export interface ConversionCounts {
     readonly promotions: number;
 }
 
-/** The columns of `accommodations` the plan uses. */
-const LISTING_COLUMNS = {
-    id: accommodations.id,
-    ownerId: accommodations.ownerId,
-    publicationStatus: accommodations.publicationStatus,
-    deletedAt: accommodations.deletedAt,
-    createdAt: accommodations.createdAt,
-    family: accommodations.family,
-    unitNoun: accommodations.unitNoun,
-    type: accommodations.type,
-    slug: accommodations.slug,
-    name: accommodations.name,
-    summary: accommodations.summary,
-    description: accommodations.description,
-    richDescription: accommodations.richDescription,
-    price: accommodations.price,
-    extraInfo: accommodations.extraInfo,
-    destinationId: accommodations.destinationId,
-    location: accommodations.location
-} as const;
+/**
+ * The columns of `accommodations` the plan uses. A function, because the package is imported by
+ * suites that mock `@repo/db`: its tables are only read on use.
+ */
+const listingColumns = () =>
+    ({
+        id: accommodations.id,
+        ownerId: accommodations.ownerId,
+        publicationStatus: accommodations.publicationStatus,
+        deletedAt: accommodations.deletedAt,
+        createdAt: accommodations.createdAt,
+        family: accommodations.family,
+        unitNoun: accommodations.unitNoun,
+        type: accommodations.type,
+        slug: accommodations.slug,
+        name: accommodations.name,
+        summary: accommodations.summary,
+        description: accommodations.description,
+        richDescription: accommodations.richDescription,
+        price: accommodations.price,
+        extraInfo: accommodations.extraInfo,
+        destinationId: accommodations.destinationId,
+        location: accommodations.location
+    }) as const;
 
-type ListingColumns = Pick<typeof accommodations.$inferSelect, keyof typeof LISTING_COLUMNS>;
+type ListingColumns = Pick<
+    typeof accommodations.$inferSelect,
+    keyof ReturnType<typeof listingColumns>
+>;
 
 /** One listing of a conversion, with everything the plan needs of it. */
 export interface ConversionListing extends ListingColumns {
@@ -247,7 +254,7 @@ export async function readConversionSource({
     const ids = participants.map(({ accommodationId }) => accommodationId);
 
     const listings = await tx
-        .select(LISTING_COLUMNS)
+        .select(listingColumns())
         .from(accommodations)
         .where(inArray(accommodations.id, ids));
     const photos = await accommodationMediaModel.findByAccommodations({

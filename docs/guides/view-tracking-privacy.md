@@ -124,7 +124,9 @@ views.
 The same beacon now also records phone, website and WhatsApp taps on accommodation and experience
 pages (the valid kind per vertical is closed in `INTERACTION_KINDS_BY_ENTITY_TYPE`). The server
 refuses a tap on a channel the listing does not publish, and an anonymous tap on a signed-in-only
-WhatsApp link. Two more things are recorded, both server-side and pseudonymous:
+WhatsApp link. On a complex or hotel it also records which unit group was opened, or which one a
+WhatsApp tap came from (`unit_group_id`, HOS-4128): the id of a listing's group, nothing about the
+visitor. Two more things are recorded, both server-side and pseudonymous:
 
 - **Favorite activity** (`entity_favorite_activity`): one row per successful save of a listing,
   written in the same transaction as the bookmark. The row holds `account_key =

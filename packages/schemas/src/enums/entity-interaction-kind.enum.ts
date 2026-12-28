@@ -43,5 +43,11 @@ export enum EntityInteractionKindEnum {
      * Stored only on `HOST_TRADE` rows and written only by the protected
      * `POST /host-trades/{id}/contact-click`; never accepted by the public capture.
      */
-    PROVIDER_CONTACT_CLICK = 'PROVIDER_CONTACT_CLICK'
+    PROVIDER_CONTACT_CLICK = 'PROVIDER_CONTACT_CLICK',
+    /**
+     * The visitor opened one unit group of a complex or hotel: its photos or its
+     * inquiry (HOS-55, carries a unit group id). Not a contact, see
+     * `CONTACT_INTERACTION_KINDS`.
+     */
+    UNIT_GROUP_VIEW = 'UNIT_GROUP_VIEW'
 }

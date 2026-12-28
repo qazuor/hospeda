@@ -56,7 +56,8 @@ const anyKey = (info: Readonly<Record<string, unknown>>, keys: readonly string[]
  * map link needs what the page needs (`venueHasMapLink`: street plus usable pin;
  * HOS-2187: venue channels are checked too). Ticket taps are validated against the
  * event itself in the service (it must belong to the venue and carry a safe ticket
- * URL), so they answer `true` here; the per-vertical kind allow-list of the schema bounds the rest.
+ * URL), and so are unit group views against the group (HOS-4128), so both answer `true`
+ * here; the per-vertical kind allow-list of the schema bounds the rest.
  *
  * @param input.kind - Interaction kind.
  * @param input.contactInfo - The listing's `contact_info`, or nullish.
