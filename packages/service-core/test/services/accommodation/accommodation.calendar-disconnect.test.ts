@@ -168,13 +168,19 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
     });
 
     it('stores no value of a query that failed inside the adapter (HOS-4082)', async () => {
-        const digest = 'c3'.repeat(32);
+        // Account fingerprint, token, calendar address and encrypted text.
+        const values = [
+            'c3'.repeat(32),
+            'ya29.synthetic-access-token',
+            'host@example.test',
+            'c3ludGhldGljLWNpcGhlcnRleHQ='
+        ];
         deactivate.mockResolvedValue(inactiveRow(OccupancySourceEnum.GOOGLE_CALENDAR));
         revoke.mockRejectedValue(
             new DrizzleQueryError(
                 'select $1',
-                [digest],
-                Object.assign(new Error('terminated'), { code: '57P01' })
+                values,
+                Object.assign(new Error(`terminated: ${values}`), { code: '57P01' })
             )
         );
 
@@ -190,6 +196,12 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
                 errorMessage: `${REVOCATION_FAILURE_PREFIX}: adapter threw: database error 57P01`
             })
         );
+        const said = JSON.stringify([
+            markRevocationFailed.mock.calls,
+            vi.mocked(logger.error).mock.calls
+        ]);
+        expect(said).toContain('57P01');
+        expect(values.filter((value) => said.includes(value))).toEqual([]);
     });
 
     it('still disconnects when stamping the failure itself throws', async () => {

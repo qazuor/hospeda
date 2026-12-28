@@ -4,13 +4,20 @@
  */
 import { OccupancySourceEnum, ServiceErrorCode } from '@repo/schemas';
 import { extractPostgresErrorCause, ServiceError } from '@repo/service-core';
-import { DrizzleQueryError } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    CALENDAR_SECRETS,
+    expectNoCalendarSecret,
+    expectOnlyTheCode,
+    failedCalendarQuery
+} from '../../helpers/calendar-secrets';
 
 const mocks = vi.hoisted(() => ({
+    fillFeedDigest: vi.fn(),
     fillProviderAccountDigest: vi.fn(),
     replaceFutureSyncOccupancy: vi.fn(),
     updateSyncState: vi.fn(),
+    updateExternalCalendarId: vi.fn(),
     findConnectedFeed: vi.fn(),
     findAccountRevocationContext: vi.fn(),
     deleteConnectionByCredential: vi.fn(),
@@ -24,7 +31,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@repo/db', () => ({
     ...mocks,
     CALENDAR_FEED_DIGEST_UNIQUE: 'digest_uq',
-    accommodationCalendarSyncModel: { updateSyncState: mocks.updateSyncState },
+    accommodationCalendarSyncModel: {
+        updateSyncState: mocks.updateSyncState,
+        updateExternalCalendarId: mocks.updateExternalCalendarId
+    },
     accommodationOccupancyModel: {
         replaceFutureSyncOccupancy: mocks.replaceFutureSyncOccupancy
     },
@@ -43,6 +53,10 @@ vi.mock('../../../src/services/ical-calendar/ical-credential.repository.js', () 
 vi.mock('../../../src/services/ical-calendar/ical-parser.js', () => ({
     fetchAndParseIcsFeed: async () => ({ ok: true, rows: [] })
 }));
+vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    buildGoogleFeedDigest: () => DIGEST
+}));
 vi.mock('../../../src/services/calendar-sync/provider-account-digest.js', () => ({
     buildProviderAccountDigest: () => DIGEST
 }));
@@ -56,22 +70,17 @@ const { saveUnlessConnected } = await import(
 const { syncAccommodationCalendar } = await import(
     '../../../src/services/google-calendar/google-calendar-sync.service.js'
 );
+const { listGoogleCalendars, selectGoogleCalendar } = await import(
+    '../../../src/services/google-calendar/google-calendar-selection.service.js'
+);
 const { syncAccommodationIcalCalendar } = await import(
     '../../../src/services/ical-calendar/ical-calendar-sync.service.js'
 );
 const { hideQueryValues } = await import('../../../src/utils/hide-query-values.js');
 
-const DIGEST = 'b2'.repeat(32);
+const DIGEST = CALENDAR_SECRETS.fingerprint;
 const { GOOGLE_CALENDAR, AIRBNB } = OccupancySourceEnum;
 const listing = { accommodationId: 'acc-1', unitId: null };
-
-/** A failed query whose parameters hold the digest, as Drizzle throws it. */
-const failedQuery = () =>
-    new DrizzleQueryError(
-        'update "accommodation_calendar_sync" set "provider_account_digest" = $1',
-        [DIGEST],
-        Object.assign(new Error('deadlock detected'), { code: '40P01', severity: 'ERROR' })
-    );
 
 const credential = (overrides: object = {}) => ({
     connectionId: 'conn-1',
@@ -87,13 +96,6 @@ const credential = (overrides: object = {}) => ({
     createdById: 'host-1',
     ...overrides
 });
-
-/** Checks a text (or whatever was logged) for the code and against the digest. */
-function expectSafe(value: unknown): void {
-    const text = JSON.stringify(value);
-    expect(text).toContain('40P01');
-    expect(text).not.toContain(DIGEST);
-}
 
 beforeEach(() => {
     vi.resetAllMocks();
@@ -112,7 +114,7 @@ describe('a failed calendar query leaks no value (HOS-4082)', () => {
         mocks.getGoogleCredential.mockResolvedValue(
             credential({ hasProviderAccountDigest: false })
         );
-        mocks.fillProviderAccountDigest.mockRejectedValue(failedQuery());
+        mocks.fillProviderAccountDigest.mockRejectedValue(failedCalendarQuery());
         mocks.replaceFutureSyncOccupancy.mockResolvedValue({ removed: 0, inserted: 0 });
 
         const result = await syncAccommodationCalendar(listing);
@@ -120,37 +122,43 @@ describe('a failed calendar query leaks no value (HOS-4082)', () => {
         expect(result.status).toBe('ok');
         expect(mocks.log.warn).toHaveBeenCalledTimes(1);
         expect(mocks.log.warn.mock.calls[0]?.[0]).toMatchObject({ connectionId: 'conn-1' });
-        expectSafe(mocks.log.warn.mock.calls);
+        expectOnlyTheCode(mocks.log.warn.mock.calls);
     });
 
     it.each([
         ['Google', () => syncAccommodationCalendar(listing)],
         ['iCal', () => syncAccommodationIcalCalendar({ ...listing, provider: AIRBNB })]
     ])('%s: the occupancy write and the state write that follows it', async (_name, sync) => {
-        mocks.replaceFutureSyncOccupancy.mockRejectedValue(failedQuery());
-        mocks.updateSyncState.mockRejectedValue(failedQuery());
+        mocks.replaceFutureSyncOccupancy.mockRejectedValue(failedCalendarQuery());
+        mocks.updateSyncState.mockRejectedValue(failedCalendarQuery());
 
         const result = await sync();
 
         expect(result).toMatchObject({ status: 'error', kind: 'unknown' });
-        expectSafe(result);
-        expectSafe(mocks.updateSyncState.mock.calls);
-        expectSafe(mocks.log.error.mock.calls);
+        expectOnlyTheCode(result);
+        expectOnlyTheCode(mocks.updateSyncState.mock.calls);
+        expectOnlyTheCode(mocks.log.error.mock.calls);
     });
 
     it('saving a refreshed token reports the code in the stored message', async () => {
         mocks.getGoogleCredentialByConnection.mockResolvedValue(credential({ expiresAt: null }));
-        mocks.saveRefreshedGoogleTokens.mockRejectedValue(failedQuery());
+        mocks.saveRefreshedGoogleTokens.mockRejectedValue(failedCalendarQuery());
 
         const result = await syncAccommodationCalendar(listing);
 
         expect(result).toMatchObject({ status: 'error', kind: 'transient' });
-        expectSafe(mocks.updateSyncState.mock.calls);
+        expectOnlyTheCode(mocks.updateSyncState.mock.calls);
     });
 
     it.each([
-        ['read', () => mocks.getGoogleCredentialByConnection.mockRejectedValue(failedQuery())],
-        ['check', () => mocks.findAccountRevocationContext.mockRejectedValue(failedQuery())],
+        [
+            'read',
+            () => mocks.getGoogleCredentialByConnection.mockRejectedValue(failedCalendarQuery())
+        ],
+        [
+            'check',
+            () => mocks.findAccountRevocationContext.mockRejectedValue(failedCalendarQuery())
+        ],
         [
             'delete',
             () => {
@@ -158,7 +166,7 @@ describe('a failed calendar query leaks no value (HOS-4082)', () => {
                     ownDigest: null,
                     siblingDigests: []
                 });
-                mocks.deleteConnectionByCredential.mockRejectedValue(failedQuery());
+                mocks.deleteConnectionByCredential.mockRejectedValue(failedCalendarQuery());
             }
         ]
     ])('revoking: the reason of a failed %s', async (_name, arrange) => {
@@ -170,11 +178,11 @@ describe('a failed calendar query leaks no value (HOS-4082)', () => {
         });
 
         expect(result).toMatchObject({ revoked: false });
-        expectSafe(result);
+        expectOnlyTheCode(result);
     });
 
     it('saving a connection rethrows the code but not the digest', async () => {
-        mocks.findConnectedFeed.mockRejectedValue(failedQuery());
+        mocks.findConnectedFeed.mockRejectedValue(failedCalendarQuery());
 
         const failure = await saveUnlessConnected({
             scope: { ...listing, provider: GOOGLE_CALENDAR },
@@ -182,8 +190,134 @@ describe('a failed calendar query leaks no value (HOS-4082)', () => {
             save: async () => undefined
         }).catch((error: unknown) => error as Error);
 
-        expectSafe([failure?.message, failure?.stack, failure?.cause]);
+        expectOnlyTheCode([failure?.message, failure?.stack, failure?.cause]);
         expect(extractPostgresErrorCause(failure)?.code).toBe('40P01');
+    });
+
+    it('the message of the token read, when that query fails', async () => {
+        mocks.getGoogleCredentialByConnection.mockRejectedValue(failedCalendarQuery());
+
+        const result = await syncAccommodationCalendar(listing);
+
+        expect(result).toMatchObject({ status: 'error', kind: 'unknown' });
+        expectOnlyTheCode(result);
+        expectOnlyTheCode(mocks.updateSyncState.mock.calls);
+    });
+
+    it('the message of the events read, whatever it throws', async () => {
+        vi.stubGlobal('fetch', async () => {
+            throw failedCalendarQuery();
+        });
+
+        const result = await syncAccommodationCalendar(listing);
+
+        expect(result).toMatchObject({ status: 'error', kind: 'unknown' });
+        expectOnlyTheCode(result);
+        expectOnlyTheCode(mocks.updateSyncState.mock.calls);
+    });
+
+    it('completing the calendar digest logs the code', async () => {
+        mocks.getGoogleCredential.mockResolvedValue(credential({ hasFeedDigest: false }));
+        mocks.fillFeedDigest.mockRejectedValue(failedCalendarQuery());
+        mocks.replaceFutureSyncOccupancy.mockResolvedValue({ removed: 0, inserted: 0 });
+
+        expect((await syncAccommodationCalendar(listing)).status).toBe('ok');
+
+        expectOnlyTheCode(mocks.log.warn.mock.calls);
+    });
+
+    it.each([
+        ['listing the calendars', () => listGoogleCalendars({ accommodationId: 'acc-1' })],
+        ['choosing a calendar', () => selectGoogleCalendar({ ...listing, calendarId: 'any' })]
+    ])('%s answers the code', async (_name, run) => {
+        mocks.getGoogleCredentialByConnection.mockRejectedValue(failedCalendarQuery());
+
+        const result = await run();
+
+        expect(result.status).toBe('upstream_error');
+        expectOnlyTheCode(result);
+    });
+
+    it('looking for the other unit after a clash rethrows the code', async () => {
+        const clash = Object.assign(new Error('clash'), {
+            code: '23505',
+            constraint: 'digest_uq'
+        });
+        mocks.findConnectedFeed
+            .mockResolvedValueOnce(null)
+            .mockRejectedValueOnce(failedCalendarQuery());
+
+        const failure = await saveUnlessConnected({
+            scope: { ...listing, provider: GOOGLE_CALENDAR },
+            feedDigest: DIGEST,
+            save: async () => {
+                throw clash;
+            }
+        }).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(Error);
+        expectOnlyTheCode(failure);
+    });
+});
+
+describe('what Google answers is not repeated (HOS-4082)', () => {
+    /** Google quoting every value back, as an error body may. */
+    const quoting = (status: number, code: string) =>
+        Response.json(
+            { error: code, error_description: Object.values(CALENDAR_SECRETS).join(' ') },
+            { status }
+        );
+
+    it.each([
+        ['a rejected refresh', 400, 'invalid_grant'],
+        ['an outage of the refresh', 503, 'backend_error']
+    ])('%s', async (_name, status, code) => {
+        mocks.getGoogleCredentialByConnection.mockResolvedValue(
+            credential({ expiresAt: null, refreshToken: CALENDAR_SECRETS.token })
+        );
+        vi.stubGlobal('fetch', async () => quoting(status, code));
+
+        const result = await syncAccommodationCalendar(listing);
+
+        expect(result.status).toBe('error');
+        expectNoCalendarSecret([result, mocks.updateSyncState.mock.calls, mocks.log]);
+    });
+
+    it('a refused calendar read', async () => {
+        vi.stubGlobal('fetch', async () => quoting(403, 'forbidden'));
+
+        const result = await syncAccommodationCalendar(listing);
+
+        expect(result).toMatchObject({ status: 'error', kind: 'terminal' });
+        expectNoCalendarSecret([result, mocks.updateSyncState.mock.calls, mocks.log]);
+    });
+
+    it('a refused revocation, and a request that fails before any answer', async () => {
+        mocks.getGoogleCredentialByConnection.mockResolvedValue(
+            credential({ refreshToken: CALENDAR_SECRETS.token })
+        );
+        mocks.findAccountRevocationContext.mockResolvedValue({
+            ownDigest: DIGEST,
+            siblingDigests: []
+        });
+        const revoke = () =>
+            calendarConnectionRevocationAdapter.revoke({
+                connectionId: 'conn-1',
+                provider: GOOGLE_CALENDAR
+            });
+
+        vi.stubGlobal('fetch', async () => quoting(500, 'backend_error'));
+        const refused = await revoke();
+        vi.stubGlobal('fetch', async () => {
+            throw failedCalendarQuery();
+        });
+        const failed = await revoke();
+
+        expect(refused).toMatchObject({
+            reason: 'google revocation failed (google responded 500)'
+        });
+        expectNoCalendarSecret(refused);
+        expectOnlyTheCode(failed);
     });
 });
 
@@ -191,13 +325,13 @@ describe('hideQueryValues', () => {
     it('finds the failed query under the errors that wrap it', () => {
         const wrapped = new ServiceError(
             ServiceErrorCode.INTERNAL_ERROR,
-            `An unexpected error occurred: ${failedQuery().message}`,
-            failedQuery()
+            `An unexpected error occurred: ${failedCalendarQuery().message}`,
+            failedCalendarQuery()
         );
 
         const hidden = hideQueryValues({ error: wrapped });
 
-        expectSafe([hidden.message, hidden.stack, hidden.cause]);
+        expectOnlyTheCode([hidden.message, hidden.stack, hidden.cause]);
     });
 
     it('returns any other error as it is', () => {

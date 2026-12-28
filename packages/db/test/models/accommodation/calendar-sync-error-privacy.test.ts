@@ -18,17 +18,21 @@ vi.mock('../../../src/utils/logger', () => ({
     dbLogger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }
 }));
 
+/** Account fingerprint, and the text a leak check looks for first. */
 const SECRET = 'a1'.repeat(32);
 const ADDRESS = 'host@example.test';
+const TOKEN = 'ya29.synthetic-access-token';
+const CIPHERTEXT = 'c3ludGhldGljLWNpcGhlcnRleHQ=';
+const VALUES = [SECRET, ADDRESS, TOKEN, CIPHERTEXT];
 
 /** A client whose every query fails as Drizzle fails, with the secret in its parameters. */
 function failingClient(): DrizzleClient {
-    const cause = Object.assign(new Error(`Key (feed_digest)=(${SECRET}) already exists`), {
+    const cause = Object.assign(new Error(`Key (feed_digest)=(${VALUES}) already exists`), {
         code: '23505',
         constraint: 'some_uq',
-        detail: `Key (feed_digest)=(${SECRET}) already exists.`
+        detail: `Key (feed_digest)=(${VALUES}) already exists.`
     });
-    const failure = new DrizzleQueryError('update "x" set "y" = $1', [SECRET, ADDRESS], cause);
+    const failure = new DrizzleQueryError('update "x" set "y" = $1', VALUES, cause);
     const query: object = new Proxy(() => undefined, {
         get: (_target, key) =>
             key === 'then'
@@ -45,7 +49,7 @@ const scope = {
     unitId: 'unit-1',
     provider: OccupancySourceEnum.GOOGLE_CALENDAR
 };
-const token = { accessTokenCiphertext: SECRET, accessTokenIv: 'iv', accessTokenAuthTag: 'tag' };
+const token = { accessTokenCiphertext: CIPHERTEXT, accessTokenIv: 'iv', accessTokenAuthTag: 'tag' };
 
 describe('calendar queries that fail (HOS-4082)', () => {
     beforeEach(() => {
@@ -113,8 +117,7 @@ describe('calendar queries that fail (HOS-4082)', () => {
 
         expect(logged).toHaveLength(1);
         expect(everything).toContain('SQLSTATE 23505');
-        expect(everything).not.toContain(SECRET);
-        expect(everything).not.toContain(ADDRESS);
+        expect(VALUES.filter((value) => everything.includes(value))).toEqual([]);
         // What the API needs to answer a conflict.
         expect(cause).toMatchObject({ code: '23505', constraint: 'some_uq' });
     });
