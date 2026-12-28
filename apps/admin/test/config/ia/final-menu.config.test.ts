@@ -212,14 +212,16 @@ const CREATE_SCREENS = [
 
 const ROLES = Object.entries(validatedConfig.roles);
 
+/** A link of the menu with the name of its group, `null` when it stands alone. */
+interface MenuEntry {
+    readonly group: LinkItem['label'] | null;
+    readonly link: LinkItem;
+}
+
 /** The links of a section with the name of the group that holds each one. */
-function linksOf({
-    sectionId
-}: {
-    readonly sectionId: string;
-}): { readonly group: LinkItem['label'] | null; readonly link: LinkItem }[] {
+function linksOf({ sectionId }: { readonly sectionId: string }): MenuEntry[] {
     const sidebarId = validatedConfig.sections[sectionId]?.sidebar ?? '';
-    return (validatedConfig.sidebars[sidebarId]?.items ?? []).flatMap((item) => {
+    return (validatedConfig.sidebars[sidebarId]?.items ?? []).flatMap((item): MenuEntry[] => {
         if (item.type === 'separator') return [];
         if (item.type === 'link') return [{ group: null, link: item }];
         return item.items
