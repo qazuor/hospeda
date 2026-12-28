@@ -269,6 +269,20 @@ describe('a notice of the provider that arrives twice', () => {
         ]);
     });
 
+    it('a late charge is judged by its own credit, not by an earlier one of the payer', async () => {
+        // Arrange: the first charge was credited while the agreement was alive
+        const { f, ports } = await paid();
+        await revokeSubscription({ actor: await staffActor(), subscriptionId: f.payerId }, ports);
+        f.clock.advance({ ms: DAY_MS });
+        const { paymentId } = await creditWithoutSettling(f, `late-${crypto.randomUUID()}`);
+
+        // Act
+        const settled = await settleChargeAcrossCancellation({ paymentId }, ports);
+
+        // Assert
+        expect(settled).toMatchObject({ outcome: 'MARKED', subscriptionId: f.payerId });
+    });
+
     it('a charge made after a scheduled end was decided is marked also once that end arrived', async () => {
         // Arrange
         const { f, ports } = await paid();
