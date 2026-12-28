@@ -280,8 +280,7 @@ describe('AC-F7b-6.3: every failure is a typed unavailable reason', () => {
     });
 
     it('a null culprit drops nothing: the issue survives with its culprit null', async () => {
-        // Act: the API documents culprit as nullable; a list where one issue
-        // carries a null must not lose the whole page (revision 1, M5).
+        // Act: one issue with a null culprit must not lose the whole page.
         const outcome = await fetchOpenSentryIssues({
             fetchImpl: (async () =>
                 jsonRes([issueBody({ culprit: null })])) as unknown as typeof fetch
