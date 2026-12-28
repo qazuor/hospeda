@@ -4623,6 +4623,7 @@ export class AccommodationService extends BaseCrudService<
      * This mirrors how addFaq/restore works elsewhere in this service. If product
      * decides to enforce the cap on restore in the future, it must be added
      * explicitly — the handler was intentionally left without an inline cap check.
+     * The same holds for the photo of a unit group and `max_photos_per_unit` (HOS-55).
      *
      * @param actor - The actor performing the action.
      * @param data  - Input containing accommodationId and mediaId.
