@@ -16,7 +16,6 @@ import { getActorFromContext } from '../../../../utils/actor';
 import { readListingPhotoCap } from '../../../../utils/listing-access/photo-allowance';
 import { unitGroupPhotoLimit } from '../../../../utils/listing-access/photo-limit';
 import { resolveOwnedUploadMedia } from '../../../../utils/media/owned-upload-media';
-import { deleteRefusedUpload, notingUpload } from '../../../../utils/media/refused-upload';
 import { createProtectedRoute } from '../../../../utils/route-factory';
 import { unitGroupMediaService, unitResult } from './unit-routes.shared';
 
@@ -29,7 +28,7 @@ export const protectedAddUnitGroupPhotoRoute = createProtectedRoute({
         vertical: VerticalEnum.ACCOMMODATION,
         operation: 'EDIT',
         idParam: 'id',
-        limit: notingUpload({ limit: unitGroupPhotoLimit })
+        limit: unitGroupPhotoLimit
     },
     summary: 'Add a photo to a unit group of an own complex or hotel',
     description:
@@ -38,7 +37,6 @@ export const protectedAddUnitGroupPhotoRoute = createProtectedRoute({
     requestParams: UnitGroupHttpParamsSchema.shape,
     requestBody: UnitGroupPhotoHttpBodySchema,
     responseSchema: OwnerUnitGroupPhotoSchema,
-    options: { middlewares: [deleteRefusedUpload] },
     handler: async (ctx, params, body) => {
         const accommodationId = params.id as string;
         // HOS-2597: only an image uploaded to this listing, and never a state the caller chose.

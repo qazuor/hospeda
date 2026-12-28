@@ -666,7 +666,7 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | `POST` | `/unit-groups` | `EDIT` | **201** the group with its 1 to 50 units, all in draft |
 | `PUT` | `/unit-groups/order` | `EDIT` | `{ groupIds }`; the body names every live group once |
 | `PATCH` | `/unit-groups/{groupId}` | `EDIT` | The group. `version` is required: an old one answers 409 `STALE_VERSION` |
-| `POST` | `/unit-groups/{groupId}/media` | `EDIT` + `max_photos_per_unit` | **201** `{ media }`, last in the group. Any 4xx deletes the uploaded image |
+| `POST` | `/unit-groups/{groupId}/media` | `EDIT` + `max_photos_per_unit` | **201** `{ media }`, last in the group |
 | `PUT` | `/unit-groups/{groupId}/media/order` | `EDIT` | `{ mediaIds }`; the body names every visible photo of the group once, and the first is its cover |
 | `POST` | `/unit-groups/{groupId}/units` | `EDIT` | **201** `{ units }`, only the new ones |
 | `PATCH` | `/units/{unitId}` | `EDIT` | The unit; `{ name?, outOfService? }` |

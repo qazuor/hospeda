@@ -27,7 +27,6 @@ import { getActorFromContext } from '../../../utils/actor';
 import { readMultiUnitGalleryLimits } from '../../../utils/listing-access/photo-allowance';
 import { accommodationGalleryPhotoLimit } from '../../../utils/listing-access/photo-limit';
 import { apiLogger } from '../../../utils/logger';
-import { deleteRefusedUpload, notingUpload } from '../../../utils/media/refused-upload';
 import { createAdminRoute } from '../../../utils/route-factory';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
@@ -64,7 +63,7 @@ export const adminAddMediaRoute = createAdminRoute({
         vertical: VerticalEnum.ACCOMMODATION,
         operation: 'EDIT',
         idParam: 'id',
-        limit: notingUpload({ limit: accommodationGalleryPhotoLimit })
+        limit: accommodationGalleryPhotoLimit
     },
     handler: async (
         ctx: Context,
@@ -103,6 +102,5 @@ export const adminAddMediaRoute = createAdminRoute({
         }
 
         return result.data;
-    },
-    options: { middlewares: [deleteRefusedUpload] }
+    }
 });

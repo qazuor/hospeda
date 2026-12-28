@@ -2,8 +2,7 @@
  * The owner's routes for the photos of a unit group (HOS-4471): the cap that step 7 judges and its
  * details (AC-3.2), the pre-trial draft and the trial (AC-15.7, AC-15.8), whose cap it is, and what
  * reaches the service. The cap under the lock and the order are in
- * `packages/service-core/test/integration/services/unit-group-media-race.integration.test.ts`; the
- * image of a refused photo, in `test/integration/listing-photos/`.
+ * `packages/service-core/test/integration/services/unit-group-media-race.integration.test.ts`.
  */
 import { accommodationMediaModel } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
@@ -67,10 +66,6 @@ vi.mock('../../../../src/utils/listing-access/ports', async () => {
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
     ServiceError: (await import('@repo/service-core/types')).ServiceError
-}));
-vi.mock('../../../../src/utils/media/refused-upload', () => ({
-    notingUpload: ({ limit }: { limit: unknown }) => limit,
-    deleteRefusedUpload: (_ctx: unknown, next: () => Promise<void>) => next()
 }));
 
 const { createErrorHandler } = await import('../../../../src/middlewares/response.js');

@@ -87,11 +87,6 @@ export const RAW_READ_EXCEPTIONS: readonly RawReadException[] = [
         file: 'packages/db/src/models/listing/listing-photo-moderation.model.ts',
         reads: 1,
         why: 'The approval queue covers every photo that waits, the ones of a unit group included.'
-    },
-    {
-        file: 'apps/api/src/utils/media/refused-upload.ts',
-        reads: 1,
-        why: 'Asks whether any photo shows an image before deleting it, whoever the photo belongs to.'
     }
 ];
 

@@ -15,7 +15,6 @@ import { readMultiUnitGalleryLimits } from '../../../utils/listing-access/photo-
 import { accommodationGalleryPhotoLimit } from '../../../utils/listing-access/photo-limit';
 import { apiLogger } from '../../../utils/logger';
 import { resolveOwnedUploadMedia } from '../../../utils/media/owned-upload-media';
-import { deleteRefusedUpload, notingUpload } from '../../../utils/media/refused-upload';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
@@ -43,9 +42,7 @@ export const protectedAddMediaRoute = createProtectedRoute({
         vertical: VerticalEnum.ACCOMMODATION,
         operation: 'EDIT',
         idParam: 'id',
-        limit: notingUpload({
-            limit: accommodationGalleryPhotoLimit
-        })
+        limit: accommodationGalleryPhotoLimit
     },
     tags: ['Accommodations', 'Media'],
     protectedTag: false,
@@ -100,6 +97,5 @@ export const protectedAddMediaRoute = createProtectedRoute({
         }
 
         return result.data;
-    },
-    options: { middlewares: [deleteRefusedUpload] }
+    }
 });
