@@ -38,8 +38,8 @@ if (!user) {
     return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
 }
 const { t } = createTranslations(locale);
-// F-19 (HOS-2610): «Plan» and «Complementos» read as one page, so they share
-// the H1 and the sidebar item of «Suscripción».
+// F-19 (HOS-2610): «Plan» and «Complementos» read as one page, so they share the H1. The
+// sidebar highlights the entry the person clicked (owner decision, 2026-12-27).
 const title = t('account.pages.subscription.title', 'Suscripción');
 const returnOrderRequestId = parseReturnOrderRequestId({ search: Astro.url.search });
 const listingId = Astro.url.searchParams.get('listing');
@@ -47,6 +47,11 @@ const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
 if (!returnOrderRequestId && !await hasBillingPresence({ userId: user.id, cookieHeader })) {
     return Astro.redirect(buildUrl({ locale, path: 'mi-cuenta' }));
 }
+// A payment return can land here before the account has billing presence, and then the sidebar has
+// no «Complementos» entry to highlight. The read is cached, and the layout makes it anyway.
+const addonsEntryHidden =
+    returnOrderRequestId !== null && !await hasBillingPresence({ userId: user.id, cookieHeader });
+const activeSection = addonsEntryHidden ? 'suscripcion' : 'complementos';
 
 // The verticals whose subscription can take an add-on (the store shows them together). Skipped while a
 // payment return settles. A failed read is NOT «no eligible vertical»: it renders the retryable
@@ -72,7 +77,7 @@ if (!returnOrderRequestId) {
 const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && addonVerticals.length === 0;
 ---
 
-<AccountLayout locale={locale} title={title} activeSection="suscripcion">
+<AccountLayout locale={locale} title={title} activeSection={activeSection}>
     <div class="addons-page">
     <PageHeader locale={locale} title={title}>
         <PageHelpLink slot="help" locale={locale} />
