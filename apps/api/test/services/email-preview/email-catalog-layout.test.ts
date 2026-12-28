@@ -71,6 +71,10 @@ const NO_ACCOUNT_KEYS = [
  * never activated theirs (AC-18.10, HOS-3368). Frozen like the set above.
  */
 const NO_ACCOUNT_SCENARIOS: readonly string[] = [
+    'outbox.account.claim-invite / en-agreement',
+    'outbox.account.claim-invite / es-agreement',
+    'outbox.account.claim-invite / es-agreement-listings',
+    'outbox.account.claim-invite / pt-agreement',
     'outbox.billing.payment-credited / agreement-unclaimed'
 ];
 
