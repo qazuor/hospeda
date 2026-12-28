@@ -58,6 +58,12 @@
  * - Callers are looked at one level up: the caller of a listed caller is not. A caller is found by
  *   the writer's name, so one that takes it by a computed name (`model[method]`) is not seen, and
  *   neither is a new caller of a `refusesItself` writer or of an `INVENTORIED` one with no list.
+ *
+ * It also errs the other way: a `class` is told by its name, not by its row, so `styles[el.class]`
+ * or `x.class === 'PRINCIPAL'` over something that is not a subscription asks for a decision too.
+ *
+ * Out of its scope:
+ *
  * - `packages/db/src/{schemas,migrations}`, tests, and anything outside `apps/api/src` and
  *   `packages/<name>/src`.
  */

@@ -6,30 +6,6 @@
         "reason": "Not the provider: reads the authorization header of our own Mercado Pago account."
     },
     {
-        "file": "apps/api/src/lib/auth-session-hooks.ts",
-        "symbol": "createSessionCreateBefore",
-        "sites": 1,
-        "reason": "Not the payment provider: the login provider of a session."
-    },
-    {
-        "file": "apps/api/src/routes/host-trade/protected/contact-click.ts",
-        "symbol": "handleRecordContactClick",
-        "sites": 2,
-        "reason": "Not the payment provider: the id of a tradesperson of the host trades directory."
-    },
-    {
-        "file": "apps/api/src/services/ai-service.factory.ts",
-        "symbol": "buildGetProvider",
-        "sites": 4,
-        "reason": "Not the payment provider: the name of an AI provider."
-    },
-    {
-        "file": "packages/ai-core/src/engine/engine.ts",
-        "symbol": "routeWithFallback",
-        "sites": 2,
-        "reason": "Not the payment provider: the name of an AI provider."
-    },
-    {
         "file": "packages/db/src/models/provider-charge-snapshot/provider-charge-snapshot.model.ts",
         "symbol": "upsertOrdered",
         "sites": 1,
@@ -94,17 +70,5 @@
         "symbol": "authorizePendingSubscription",
         "sites": 1,
         "reason": "Creates the authorization of a pending row, by its id. The callers hand it the row they just inserted (PRINCIPAL or payer), the live attempt of S1, which refuses a child, the successor of a succession, new or read back by its key (a CHECK keeps succeeds_id NULL on a child), or a row of the creations sweep, whose page is CARD only."
-    },
-    {
-        "file": "packages/service-core/src/services/media/image-search.service.ts",
-        "symbol": "mapPexelsResponse",
-        "sites": 1,
-        "reason": "Not the payment provider: the id of a photo in a stock library."
-    },
-    {
-        "file": "packages/service-core/src/services/media/image-search.service.ts",
-        "symbol": "mapUnsplashResponse",
-        "sites": 1,
-        "reason": "Not the payment provider: the id of a photo in a stock library."
     }
 ]

@@ -14,11 +14,11 @@
  *    ({@link PROVIDER_ID_NAMES}): a property or parameter with that name. A `const` is followed
  *    to its initializer inside its file.
  * 2. In all of `apps/api/src` and `packages/<name>/src` but `packages/payments`, every object that
- *    FILLS one of those names (`authorizationId: x`) takes `x` from another of them. This is what
- *    keeps a wrapper honest: `cancelOurAuthorization({ authorizationId: child.id })` fails at the
- *    caller, whatever the wrapper is called. `providerId` also names a login, an AI or a photo
- *    provider: those few functions are inventoried as such. A fixed string, a boolean and a schema
- *    (`z.…`, `SomethingSchema`) fill no id.
+ *    FILLS an `authorizationId`, `chargeId` or `paymentPageId` takes the value from a provider-side
+ *    name. This is what keeps a wrapper honest: `cancelOurAuthorization({ authorizationId: child.id })`
+ *    fails at the caller, whatever the wrapper is called. In the billing folders ({@link BILLING_CODE})
+ *    what fills a `providerId` or a `providerFactId` is checked too. A fixed string, a boolean and a
+ *    schema (`z.…`, `SomethingSchema`) fill no id.
  * 3. Whatever is neither is in `scripts/guards/agreement-provider-call-inventory.json`, with how
  *    many sites its function holds and why no child reaches it. An entry that no longer matches
  *    the code fails, and so does one more site in the same function.
@@ -34,6 +34,9 @@
  *   does not type it, and used there as `gateway.pause(input)`, is not seen.
  * - A value that LIES about its name: a parameter called `authorizationId` filled by position
  *   (`cancelIt(child.id)`), a spread, a computed key, or an assignment after the declaration.
+ * - A `providerId` or `providerFactId` filled with a child's id OUTSIDE the billing folders
+ *   (`{ providerId: child.id }`), nor a call that then takes it from there by that name. Outside
+ *   billing `providerId` names a login, an AI, a photo or a trades provider.
  * - A direct HTTP call to Mercado Pago (`fetch('https://api.mercadopago.com/…')`). No guard covers
  *   it: `check-sdk-outside-adapter` (G12) only forbids importing the SDK outside the adapter. There
  *   is none today outside `packages/payments`.
@@ -107,14 +110,22 @@ const DISTINCTIVE = new Set([
 const CALL_KEYS = new Set(['authorizationId', 'chargeId', 'paymentPageId']);
 
 /**
- * The names that hold a provider-side id. Rule 2 checks whatever fills them. `providerFactId` is
- * the `payment` column written from a charge the provider reported.
+ * The names that hold a provider-side id. In billing, rule 2 checks whatever fills them.
+ * `providerFactId` is the `payment` column written from a charge the provider reported.
  */
 export const PROVIDER_ID_NAMES: ReadonlySet<string> = new Set([
     ...CALL_KEYS,
     'providerId',
     'providerFactId'
 ]);
+
+/** Where `providerId` means the payment provider's; elsewhere it names other things. */
+const BILLING_CODE = [
+    /^packages\/service-core\/src\/services\/billing\//,
+    /^packages\/db\/src\/models\/(?:account-closure|addon|agreement|billing|creation|payment|plan|provider|reconciliation|subscription)/,
+    /^apps\/api\/src\/(?:routes|services|utils)\/(?:account-closure|addon|agreement|billing|partner-billing|payment|plan|provider-watch|trial|vertical|webhooks)/,
+    /^apps\/api\/src\/cron\//
+];
 
 /** One use of the provider, or one filled provider id, that the predicate cannot derive. */
 export interface Site {
@@ -296,6 +307,9 @@ export function inspectSource({ sf }: { readonly sf: ts.SourceFile }): {
     readonly unproven: readonly Site[];
 } {
     const providers = providerNames(sf);
+    const checked = BILLING_CODE.some((pattern) => pattern.test(sf.fileName))
+        ? PROVIDER_ID_NAMES
+        : CALL_KEYS;
     const unproven: Site[] = [];
     let uses = 0;
     const report = (node: ts.Node, what: string) =>
@@ -331,7 +345,7 @@ export function inspectSource({ sf }: { readonly sf: ts.SourceFile }): {
             report(node, `takes the provider's ${source} without calling it`);
         } else if (ts.isObjectLiteralExpression(node)) {
             for (const property of node.properties) {
-                const id = filledId(property, PROVIDER_ID_NAMES);
+                const id = filledId(property, checked);
                 if (id && !isProviderId(id) && !isDeclaration(id))
                     report(property, `fills ${propertyName(property.name)} with ${id.getText(sf)}`);
             }

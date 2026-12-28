@@ -208,6 +208,66 @@ describe('check-agreement-children-never-call-provider', () => {
     });
 
     it.each([
+        'authorizationId',
+        'chargeId',
+        'paymentPageId'
+    ])('rejects a child handed over as %s outside billing', (key) => {
+        const file = 'apps/api/src/lib/zz.ts';
+        const result = check(
+            `export async function f(child: Row, ports: Ports) { await wrapper({ ${key}: child.id }, ports); }`,
+            [],
+            file
+        );
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain(`${file}:1 f fills ${key} with child.id`);
+    });
+
+    it.each([
+        'packages/service-core/src/services/billing/zz.ts',
+        'packages/db/src/models/provider-link/zz.ts',
+        'packages/db/src/models/subscription/zz.ts',
+        'apps/api/src/routes/billing-agreement/zz.ts',
+        'apps/api/src/services/account-closure/zz.ts',
+        'apps/api/src/utils/provider-watch/zz.ts',
+        'apps/api/src/cron/jobs/zz.ts'
+    ])('rejects a child handed over as providerId or providerFactId in %s', (file) => {
+        for (const key of ['providerId', 'providerFactId']) {
+            const result = check(
+                `export async function f(child: Row) { await wrapper({ ${key}: child.id }); }`,
+                [],
+                file
+            );
+            expect(result.exitCode).toBe(1);
+            expect(result.output).toContain(`${file}:1 f fills ${key} with child.id`);
+        }
+    });
+
+    it.each([
+        [
+            'an AI provider, twice',
+            'apps/api/src/services/ai-service.factory.ts',
+            'export function f(id: string) { if (off) throw new AiProviderUnconfiguredError({ providerId: id }); throw new AiProviderUnconfiguredError({ providerId: id }); }'
+        ],
+        [
+            'a new AI error',
+            'packages/ai-core/src/engine/zz.ts',
+            'export function f(id: string) { throw new AiProviderDownError({ providerId: id }); }'
+        ],
+        [
+            'a login provider',
+            'apps/api/src/lib/zz.ts',
+            'export const f = (profile: Profile) => ({ providerId: profile.provider });'
+        ],
+        [
+            'a photo',
+            'packages/service-core/src/services/media/zz.ts',
+            'export const f = (p: Photo) => ({ providerId: String(p.id) });'
+        ]
+    ])('takes a providerId that names %s', (_what, file, source) => {
+        expect(check(source, [], file)).toMatchObject({ exitCode: 0 });
+    });
+
+    it.each([
         [
             'a fixed word that names a login provider',
             'export const f = () => db.insert(accounts).values({ providerId: "credential" });'
