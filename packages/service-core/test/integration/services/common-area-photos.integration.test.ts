@@ -369,6 +369,16 @@ describe('the photos of an area', () => {
 });
 
 describe('a common listing', () => {
+    it('is told apart by what getById answers, which the route reads the cap by', async () => {
+        const family = async () =>
+            ((await listings.getById(owner, ids.accommodationId)).data as { family?: string })
+                ?.family;
+
+        expect(await family()).toBe('COMPLEX');
+        await makeCommon();
+        expect(await family()).toBe('SINGLE');
+    });
+
     it('adds and edits photos as before, whatever cap comes along', async () => {
         await makeCommon();
 
