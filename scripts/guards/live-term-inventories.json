@@ -403,6 +403,12 @@
     ],
     "marca_abierta": [
         {
+            "file": "packages/service-core/src/services/billing/insights/money-events.ts",
+            "symbol": "lostPaymentsQuery",
+            "row": null,
+            "why": "AC-F7a (HOS-3711): the money reads take liftedAt of an already lifted lost-chargeback mark as the date the money was lost; read only, it never treats the mark as open."
+        },
+        {
             "file": "packages/service-core/src/services/billing/reconciliation/open-reconciliation-mark.service.ts",
             "symbol": "openReconciliationMark",
             "row": 10,
@@ -524,6 +530,13 @@
         }
     ],
     "cortesia_diferida": [
+        {
+            "file": "packages/service-core/src/services/billing/insights/business-mrr.service.ts",
+            "symbol": "readFreeCustomers",
+            "row": null,
+            "why": "AC-F7a (HOS-3712): the count of customers with a courtesy leaves out the deferred one (balanceMonths not null), which is not running.",
+            "subject": "courtesy_grant"
+        },
         {
             "file": "packages/service-core/src/services/billing/subscription/admin-subscription-detail.service.ts",
             "symbol": "getAdminSubscriptionDetail",
