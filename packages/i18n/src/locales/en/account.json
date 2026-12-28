@@ -2572,6 +2572,7 @@
         "description": "The link may be out of date or the content may no longer exist.",
         "back": {
             "account": "Back to my account",
+            "receipts": "Back to my receipts",
             "messages": "Back to my inquiries",
             "ownerMessages": "Back to my listing inquiries",
             "listings": "Back to my listings",
@@ -2731,7 +2732,7 @@
         },
         "error": {
             "title": "We could not load this",
-            "description": "Check your connection and try again.",
+            "description": "Try again in a moment.",
             "retry": "Try again"
         },
         "saveBar": {

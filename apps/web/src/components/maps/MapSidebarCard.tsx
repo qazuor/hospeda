@@ -67,6 +67,37 @@ function CardClickable({
     );
 }
 
+/**
+ * The card's call to action. On mobile the whole card is already a link to the
+ * same page, and a link inside a link is invalid HTML, so it renders as text.
+ */
+function CardCta({
+    isMobile,
+    href,
+    className,
+    ariaLabel,
+    children
+}: {
+    readonly isMobile: boolean;
+    readonly href: string;
+    readonly className: string;
+    readonly ariaLabel: string;
+    readonly children: ReactNode;
+}) {
+    if (isMobile) return <span className={className}>{children}</span>;
+    return (
+        <a
+            href={href}
+            className={className}
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            aria-label={ariaLabel}
+        >
+            {children}
+        </a>
+    );
+}
+
 /** Renders one sidebar result and forwards its selection and focus to the map. */
 export function MapSidebarCard({
     item,
@@ -347,15 +378,14 @@ export function MapSidebarCard({
                             )}
                         </div>
                         {item.ctaLabel && item.detailHref ? (
-                            <a
+                            <CardCta
+                                isMobile={isMobile}
                                 href={item.detailHref}
                                 className={cn(
                                     styles.cardCta,
                                     !item.priceLabel && styles.cardCtaCompact
                                 )}
-                                onClick={(e) => e.stopPropagation()}
-                                onMouseDown={(e) => e.stopPropagation()}
-                                aria-label={`${item.priceLabel ? item.ctaLabel : (item.noPriceCtaLabel ?? item.ctaLabel)} — ${item.name}`}
+                                ariaLabel={`${item.priceLabel ? item.ctaLabel : (item.noPriceCtaLabel ?? item.ctaLabel)} — ${item.name}`}
                             >
                                 {item.priceLabel
                                     ? item.ctaLabel
@@ -363,7 +393,7 @@ export function MapSidebarCard({
                                 {!item.priceLabel && item.noPriceCtaLabel ? (
                                     <span aria-hidden="true"> →</span>
                                 ) : null}
-                            </a>
+                            </CardCta>
                         ) : null}
                     </div>
                 </div>
