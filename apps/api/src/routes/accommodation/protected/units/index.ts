@@ -6,6 +6,7 @@
  */
 import { createRouter } from '../../../../utils/create-app';
 import { protectedGetUnitsRoute } from './getUnits';
+import { protectedUnitOccupancyBatchRoute } from './occupancyBatch';
 import {
     protectedCreateUnitGroupRoute,
     protectedPatchUnitGroupRoute,
@@ -22,6 +23,7 @@ app.route('/', protectedCreateUnitGroupRoute);
 app.route('/', protectedReorderUnitGroupsRoute);
 app.route('/', protectedPatchUnitGroupRoute);
 app.route('/', protectedAddUnitsRoute);
+app.route('/', protectedUnitOccupancyBatchRoute);
 app.route('/', protectedPatchUnitRoute);
 
 export { app as protectedAccommodationUnitRoutes };

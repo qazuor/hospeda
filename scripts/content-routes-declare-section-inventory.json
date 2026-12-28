@@ -68,6 +68,10 @@
         "section": "calendar",
         "intent": "write"
     },
+    "apps/api/src/routes/accommodation/protected/units/occupancyBatch.ts": {
+        "section": "calendar",
+        "intent": "write"
+    },
     "apps/api/src/routes/accommodation/protected/updateOccupancyEvent.ts": {
         "section": "calendar",
         "intent": "write"

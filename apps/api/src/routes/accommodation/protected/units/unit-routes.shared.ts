@@ -15,7 +15,8 @@ import {
     AccommodationUnitGroupService,
     AccommodationUnitReadService,
     AccommodationUnitService,
-    type ServiceOutput
+    type ServiceOutput,
+    UnitOccupancyService
 } from '@repo/service-core';
 // Same module instance `utils/response-helpers` compares against (see sectionStates.ts).
 import { ServiceError } from '@repo/service-core/types';
@@ -26,6 +27,9 @@ export const unitGroupService = new AccommodationUnitGroupService({ logger: apiL
 
 /** Adds, names and takes units out of service. */
 export const unitService = new AccommodationUnitService({ logger: apiLogger });
+
+/** Blocks and frees nights of several units by hand. */
+export const unitOccupancyService = new UnitOccupancyService({ logger: apiLogger });
 
 /** Reads the units of a listing. */
 export const unitReadService = new AccommodationUnitReadService({ logger: apiLogger });
