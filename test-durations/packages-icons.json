@@ -1,13 +1,13 @@
 {
-    "test/arrow-left-icon.test.tsx": 171,
-    "test/basic.test.tsx": 74,
-    "test/create-brand-icon.test.tsx": 218,
-    "test/domain.test.ts": 32,
-    "test/icon-resolver.test.ts": 24,
-    "test/listing-detail-icons.test.tsx": 82,
-    "test/phosphor-props.test.tsx": 135,
-    "test/sprite-default-off.test.tsx": 133,
-    "test/sprite-symbol-membership.test.tsx": 130,
-    "test/sprite.test.tsx": 235,
-    "test/whatsapp-logo.test.tsx": 106
+    "test/arrow-left-icon.test.tsx": 8732,
+    "test/basic.test.tsx": 1415,
+    "test/create-brand-icon.test.tsx": 1438,
+    "test/domain.test.ts": 5908,
+    "test/icon-resolver.test.ts": 5823,
+    "test/listing-detail-icons.test.tsx": 9981,
+    "test/phosphor-props.test.tsx": 5563,
+    "test/sprite-default-off.test.tsx": 9719,
+    "test/sprite-symbol-membership.test.tsx": 10615,
+    "test/sprite.test.tsx": 10305,
+    "test/whatsapp-logo.test.tsx": 9807
 }
