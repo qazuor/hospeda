@@ -6181,6 +6181,14 @@ All new codes go to `apps/api/docs/error-contract.md`; a 4xx is never `INTERNAL_
   `apps/api/test/routes/administrative-action-route-permissions.guard.fixtures.ts` in the PR that
   adds it, from the first private-plan endpoints on; the private-plan options, the customer lookup and
   the claim link included.
+- **Never on their own agreement.** An administrative action never has its actor as its subject
+  (rule 5 of `.specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/17-autorizacion.md`), so a
+  staff member cannot offer, change or end an agreement of their own account: another holder of the
+  permission does it. One service-core helper, `assertNotOwnAgreement({ actor, customerUserId })` in
+  `agreement/assert-agreement-staff-access.ts`, throws the same 403
+  `ADMINISTRATIVE_ACTION_FORBIDDEN`, through `resolveAdministrativeActionStep`. Every `ACC_28` act
+  calls it as soon as it knows the customer, before any write and before answering anything about
+  that account; an offer to a new customer calls it when the email resolves to an account.
 - **Agreement staff gate (D25, AC-10.3).** One service-core helper,
   `assertAgreementStaffAccess({ actor, subject })` in `agreement/agreement-errors.ts` (subject: a
   subscription, payment or reconciliation mark id already loaded by the act), throws 403
