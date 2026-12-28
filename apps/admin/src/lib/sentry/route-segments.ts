@@ -23,7 +23,7 @@ const SEGMENTS = `
     close close-on-request cloudinary cloudinary-usage comments config configuration confirm
     contact content content-moderation conversations cost-report courtesy credentials critical
     cron daily daily-series dashboard data deadlines debug declaration-suspension
-    declare-unpaid decline deliveries descendants destination-attractions destinations
+    declare-unpaid decline deliveries departures descendants destination-attractions destinations
     direct-email-suppressions direct-email-templates direct-emails disable download duplicate
     dynamic-sources edit effective-set email-previews emails empty-presence end entities
     entity errors event-locations event-organizers events exchange-rates experiences extend
