@@ -43,7 +43,7 @@ import {
 } from './publication-routes.helpers';
 import { ownerWithPlan, seedUnits } from './unit-publication.helpers';
 
-const vertical = VerticalEnum.ACCOMMODATION;
+const vertical: VerticalEnum.ACCOMMODATION = VerticalEnum.ACCOMMODATION;
 const NOW = new Date('2026-10-10T12:00:00.000Z');
 const { DRAFT, PUBLISHED, UNPUBLISHED_BY_BILLING, ARCHIVED } = PublicationStatusEnum;
 const CAP = LimitKeyEnum.MAX_COMPLEX_UNITS;
