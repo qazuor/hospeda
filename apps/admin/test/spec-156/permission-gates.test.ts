@@ -88,7 +88,7 @@ const ADMIN_API_HELPER = {
 
 const ADMIN_API_PAGES: ReadonlyArray<GatedPage> = [
     // (HOS-4497: /platform/ops/cron asks for SYSTEM_MAINTENANCE_MODE, like its API; exercised in
-    // test/config/ia/admin-only-sees-allowed.test.ts.)
+    // test/config/ia/admin-only-sees-allowed.test.tsx.)
     // (HOS-1416: the /platform/ops/webhooks roster entry was removed with the
     // deleted billing webhook-events page.)
     // (HOS-4498: /platform/configuration/seo moved to `requireAdminPermission`; its gate is
