@@ -150,6 +150,28 @@ describe('calendar export lifecycle (persisted)', () => {
         }
     });
 
+    it('an issue waits for another one of the same listing (HOS-4089)', async () => {
+        let settled = false;
+        let pending: Promise<unknown> = Promise.resolve();
+        await getDb().transaction(async (tx) => {
+            await tx.execute(
+                sql`SELECT id FROM accommodations WHERE id = ${fixture.listingId}::uuid FOR NO KEY UPDATE`
+            );
+            pending = issueCalendarExport({
+                accommodationId: fixture.listingId,
+                unitId: null,
+                ownerId: fixture.ownerId
+            }).finally(() => {
+                settled = true;
+            });
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            expect(settled).toBe(false);
+        });
+
+        await pending;
+        expect(settled).toBe(true);
+    });
+
     it('revoking stops the feed, is idempotent, and issuing again revives it', async () => {
         const issued = await issueCalendarExport({
             accommodationId: fixture.listingId,
