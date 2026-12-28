@@ -153,7 +153,8 @@ export class ReconciliationInventoryModel {
     }
 
     /**
-     * Lists keyset-paginated linked PRINCIPAL and COMPLEMENTO rows in live states.
+     * Lists keyset-paginated linked PRINCIPAL, COMPLEMENTO and ACUERDO rows in live states. The
+     * children of an agreement and a MANUAL payer have no provider link, so they never appear.
      * Terminal rows return through the exception queries, starting with
      * {@link ReconciliationInventoryModel.listCancellationRetryPage}; a receipt
      * tombstone is LAPIDA and enters through exception 4. INNER JOIN excludes rows without a
@@ -174,7 +175,7 @@ export class ReconciliationInventoryModel {
             .innerJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
             .where(
                 and(
-                    inArray(subscriptions.class, ['PRINCIPAL', 'COMPLEMENTO']),
+                    inArray(subscriptions.class, ['PRINCIPAL', 'COMPLEMENTO', 'ACUERDO']),
                     inArray(subscriptions.status, LIVE_SUBSCRIPTION_STATUSES),
                     input.excludeSubscriptionIds && input.excludeSubscriptionIds.length > 0
                         ? notInArray(subscriptions.id, [...input.excludeSubscriptionIds])

@@ -61,3 +61,31 @@ export async function findLiveAgreementVerticals(input: {
         );
     return rows.flatMap((row) => (row.vertical ? [row.vertical] : []));
 }
+
+/**
+ * Whether the user holds, in any vertical, a live AGREEMENT child of an agreement already
+ * accepted. A child of an agreement only offered is `PENDING_AUTHORIZATION`, which is live for
+ * the vertical (nobody can buy over it) and is not a purchase yet (HOS-3442).
+ */
+export async function hasStartedAgreementChild(input: {
+    readonly userId: string;
+    readonly tx?: DrizzleClient;
+}): Promise<boolean> {
+    const db = input.tx ?? getDb();
+    // Inside the function: a module-level read breaks every consumer that mocks `@repo/db`.
+    const startedStatuses = LIVE_SUBSCRIPTION_STATUSES.filter(
+        (status) => status !== 'PENDING_AUTHORIZATION'
+    );
+    const [row] = await db
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(
+            and(
+                eq(subscriptions.userId, input.userId),
+                eq(subscriptions.paymentMethod, 'AGREEMENT'),
+                inArray(subscriptions.status, startedStatuses)
+            )
+        )
+        .limit(1);
+    return row !== undefined;
+}

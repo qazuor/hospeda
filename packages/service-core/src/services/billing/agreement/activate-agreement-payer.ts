@@ -27,6 +27,11 @@ import { readAgreementNoticeSubject } from './agreement-notice-subject.ts';
 import { lockAgreementScopeForPayer } from './agreement-scope-lock.ts';
 import { emitAgreementCoverageChanges } from './emit-agreement-coverage-changes.ts';
 import { propagatePayerTransition } from './propagate-payer-transition.ts';
+import {
+    cancelRejectedActivation,
+    type RejectedActivation,
+    rejectActivationOverClosedVersion
+} from './reject-activation-over-closed-version.ts';
 
 const logger = createLogger('agreement-activation');
 
@@ -56,10 +61,16 @@ export interface ActivatedAgreement {
 
 /**
  * Outcome of an activation attempt. `terminal` tells the caller there is nothing left to retry.
- * `afterCommit` must run once the transaction that activated the payer has committed.
+ * `afterCommit` must run once the transaction that activated the payer, or refused to, has
+ * committed.
  */
 export type ActivateAgreementPayerResult =
-    | { readonly activated: false; readonly terminal: true }
+    | {
+          readonly activated: false;
+          readonly terminal: true;
+          /** Present only when the offer was closed: cancels the preapproval (AC-5.5). */
+          readonly afterCommit?: () => Promise<void>;
+      }
     | {
           readonly activated: true;
           readonly afterCommit: () => Promise<{ readonly touristVipCancelled: number }>;
@@ -114,7 +125,9 @@ async function activateInTransaction(input: {
     readonly subscriptionId: string;
     readonly now: Date;
     readonly nextChargeAt?: Date | null;
-}): Promise<ActivatedAgreement | null> {
+}): Promise<
+    { readonly agreement: ActivatedAgreement } | { readonly rejection: RejectedActivation } | null
+> {
     const { tx, subscriptionId, now } = input;
     const scope = await lockAgreementScopeForPayer({ tx, payerSubscriptionId: subscriptionId });
     if (!scope) throw new Error('Only an agreement payer activates through this act');
@@ -123,7 +136,8 @@ async function activateInTransaction(input: {
         .from(subscriptions)
         .where(eq(subscriptions.id, subscriptionId))
         .for('update');
-    // Pending check first (AC-5.7): a second caller must never reach the offer guard below.
+    // Pending check first (AC-5.7): past it, the offer guard below would cancel the live
+    // preapproval of an agreement another caller has just activated.
     if (payer?.status !== 'PENDING_AUTHORIZATION') return null;
     if (!payer.agreementVersionId || !payer.userId) throw new Error('Agreement payer is malformed');
     const [offer] = await tx
@@ -131,9 +145,18 @@ async function activateInTransaction(input: {
         .from(agreementVersions)
         .innerJoin(agreements, eq(agreements.id, agreementVersions.agreementId))
         .where(eq(agreementVersions.id, payer.agreementVersionId));
-    // A2.20 (HOS-3554) replaces this error with the closed-offer branch (AC-5.5).
-    if (offer?.version.status !== 'OFFERED' || offer.agreementStatus !== 'OFFERED')
-        throw new Error('Agreement offer is closed; the payer cannot activate');
+    if (offer?.version.status !== 'OFFERED' || offer.agreementStatus !== 'OFFERED') {
+        // No provider authorized a MANUAL payer: its registration is refused and rolls back.
+        if (payer.paymentMethod !== 'CARD')
+            throw new Error('Agreement offer is closed; the payer cannot activate');
+        return {
+            rejection: await rejectActivationOverClosedVersion({
+                tx,
+                payer: { id: payer.id, userId: payer.userId },
+                now
+            })
+        };
+    }
     const { version } = offer;
     const wrote = await subscriptionModel.activatePendingAuthorization({
         subscriptionId,
@@ -178,13 +201,15 @@ async function activateInTransaction(input: {
     });
     await enqueueAgreementConfirmed({ tx, payerSubscriptionId: subscriptionId, version });
     return {
-        payerSubscriptionId: subscriptionId,
-        userId: payer.userId,
-        changedVerticals,
-        factLines: await readAgreementFactLines({ tx, payer }),
-        cycle: version.cycle as ActivatedAgreement['cycle'],
-        amountMinor: version.amountMinor,
-        activatedAt: now
+        agreement: {
+            payerSubscriptionId: subscriptionId,
+            userId: payer.userId,
+            changedVerticals,
+            factLines: await readAgreementFactLines({ tx, payer }),
+            cycle: version.cycle as ActivatedAgreement['cycle'],
+            amountMinor: version.amountMinor,
+            activatedAt: now
+        }
     };
 }
 
@@ -192,13 +217,14 @@ async function activateInTransaction(input: {
  * Activates a pending agreement in ONE transaction: payer, children (S41), version (AV3),
  * agreement (AG2) and the queued confirmation commit or roll back together (AC-5.1). A payer that
  * is no longer pending under the locks is a resolved no-op, whoever got there first (AC-5.7).
+ * A pending CARD payer of a closed offer is abandoned and marked instead (AC-5.5).
  *
  * @param input.subscriptionId - The `ACUERDO` payer
  * @param input.now - The act's instant
  * @param input.nextChargeAt - The provider's next payment date, when the caller read one
  * @param input.tx - The caller's transaction; without one the act opens its own
  * @param ports - Used only by the returned after-commit work
- * @returns The no-op, or the work the caller runs after ITS transaction commits
+ * @returns Whether it activated, and the work the caller runs after ITS transaction commits
  */
 export async function activateAgreementPayer(
     input: {
@@ -209,10 +235,18 @@ export async function activateAgreementPayer(
     },
     ports: AgreementActivationPorts
 ): Promise<ActivateAgreementPayerResult> {
-    const agreement = input.tx
+    const outcome = input.tx
         ? await activateInTransaction({ ...input, tx: input.tx })
         : await getDb().transaction((tx) => activateInTransaction({ ...input, tx }));
-    if (!agreement) return NOT_ACTIVATED;
+    if (!outcome) return NOT_ACTIVATED;
+    if ('rejection' in outcome) {
+        const { rejection } = outcome;
+        return {
+            ...NOT_ACTIVATED,
+            afterCommit: () => cancelRejectedActivation({ rejection }, ports)
+        };
+    }
+    const { agreement } = outcome;
     return { activated: true, afterCommit: () => afterAgreementActivated({ agreement }, ports) };
 }
 

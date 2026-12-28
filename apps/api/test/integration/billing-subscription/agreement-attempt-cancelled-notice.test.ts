@@ -1,4 +1,4 @@
-// HOS-3556 and HOS-3555: the notices of an agreement attempt that dies name the agreement.
+// HOS-3556, HOS-3555 and HOS-3563: the notices of an agreement attempt that dies name the agreement.
 import {
     agreements,
     agreementVersionLines,
@@ -109,7 +109,8 @@ describe('the attempt-cancelled notice of an agreement', () => {
 
     it.each([
         'ATTEMPT_CANCELLED',
-        'FIRST_CHARGE_DECLINED'
+        'FIRST_CHARGE_DECLINED',
+        'AUTHORIZATION_EXPIRED'
     ] as const)('%s names the agreement when the attempt belongs to its payer', async (kind) => {
         const { userId, payerId } = await seedPayer();
         const payload = await payloadOf({
@@ -137,7 +138,7 @@ describe('the attempt-cancelled notice of an agreement', () => {
     it('leaves the other kinds of a payer as they were', async () => {
         const { userId, payerId } = await seedPayer();
         expect(
-            await payloadOf({ subscriptionId: payerId, userId, kind: 'AUTHORIZATION_EXPIRED' })
+            await payloadOf({ subscriptionId: payerId, userId, kind: 'DIRECT_CANCELLATION' })
         ).toEqual({ subscriptionId: payerId });
     });
 });

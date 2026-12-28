@@ -1,5 +1,5 @@
 import type { DrizzleClient } from '@repo/db';
-import { and, coveredPeriods, eq, isNotNull, ne, referrals, subscriptions } from '@repo/db';
+import { and, coveredPeriods, eq, ne, referrals, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { ReferralStatus, ReferralVoidReason } from '@repo/schemas';
 import { z } from 'zod';
@@ -8,6 +8,7 @@ import {
     type ReferralQualificationDecision
 } from './referral-decisions';
 import {
+    countsForReferral,
     type ReferralFirstCharge,
     readReferralFirstCharge,
     toReferralFirstChargeColumns
@@ -29,8 +30,8 @@ export interface QualifyingSubscription {
 export interface QualifyReferralOnCreditInput {
     /** The credit transaction (P1). The referral row is locked in it. */
     readonly tx: DrizzleClient;
-    /** The payment `creditPayment` just turned `SUCCEEDED`. */
-    readonly paymentId: string;
+    /** The charge being credited: the payment `creditPayment` just turned `SUCCEEDED`. */
+    readonly charge: ReferralFirstCharge;
     /** The subscription the payment belongs to; `undefined` for a one-time add-on charge. */
     readonly subscription: QualifyingSubscription | undefined;
     /** Whether the charge is its subscription's first credited charge (P1's ledger read). */
@@ -56,19 +57,20 @@ export interface ReferralQualification {
 }
 
 const qualifyInputSchema = z.object({
-    paymentId: z.uuid(),
+    charge: z.object({ source: z.enum(['PAYMENT', 'MANUAL_PAYMENT']), id: z.uuid() }),
     isFirstCharge: z.boolean(),
     creditedAt: z.date()
 });
 
 /**
  * Whether the user had a paid subscription other than the one being charged, in
- * any vertical: a covered period, open or released, backed by a provider
- * payment on any other of their subscriptions. A checkout abandoned before its
- * first charge leaves no covered period, so it does not make the user a prior
- * subscriber. A period paid by manual payment (bank transfer) does not count
- * either: manual payments do not qualify referrals in the MVP, so counting them
- * would void a legitimate referee who paid another vertical by transfer.
+ * any vertical: a covered period, open or released, that `countsForReferral` on
+ * any other of their subscriptions. So a previous agreement counts by either
+ * payment method. A checkout abandoned before its first charge leaves no covered
+ * period, so it does not make the user a prior subscriber. A manual payment (bank
+ * transfer) of an ordinary subscription does not count either: it does not
+ * qualify a referral, so counting it would void a legitimate referee who paid
+ * another vertical by transfer.
  *
  * @param input.tx - The caller's transaction
  * @param input.userId - The payer
@@ -88,7 +90,7 @@ export async function readHadPriorSubscription(input: {
             and(
                 eq(subscriptions.userId, input.userId),
                 ne(subscriptions.id, input.subscriptionId),
-                isNotNull(coveredPeriods.paymentId)
+                countsForReferral()
             )
         )
         .limit(1);
@@ -99,8 +101,8 @@ export async function readHadPriorSubscription(input: {
  * P1's referral step (AC-8, AC-10). Runs inside `creditPayment`'s transaction,
  * after the payment turned `SUCCEEDED` and before commit.
  *
- * When the credited charge is the first of a PRINCIPAL subscription and its
- * payer has a `SIGNED_UP` referral, the referral moves to `QUALIFYING` with
+ * When the credited charge is the first of a PRINCIPAL subscription, or of an
+ * agreement payer (`ACUERDO`, HOS-3429), and its payer has a `SIGNED_UP` referral, the referral moves to `QUALIFYING` with
  * `first_charge_payment_id` and `first_charge_at`. When the payer had a paid
  * subscription before this one, it moves to `VOIDED` (`PRIOR_SUBSCRIBER`)
  * instead, still recording the payment. A move to `QUALIFYING` also enqueues
@@ -121,8 +123,11 @@ export async function qualifyReferralOnCredit(
     input: QualifyReferralOnCreditInput
 ): Promise<QualifyReferralOnCreditResult> {
     qualifyInputSchema.parse(input);
-    const { tx, subscription } = input;
-    if (subscription?.class !== 'PRINCIPAL' || !subscription.userId)
+    const { tx, subscription, charge } = input;
+    if (
+        !subscription?.userId ||
+        (subscription.class !== 'PRINCIPAL' && subscription.class !== 'ACUERDO')
+    )
         return { decision: { action: 'NONE', reason: 'NOT_PRINCIPAL' }, referralId: null };
     if (!input.isFirstCharge)
         return { decision: { action: 'NONE', reason: 'NOT_FIRST_CHARGE' }, referralId: null };
@@ -139,7 +144,6 @@ export async function qualifyReferralOnCredit(
                   subscriptionId: subscription.id
               })
             : { hadPriorSubscription: false };
-    const charge: ReferralFirstCharge = { source: 'PAYMENT', id: input.paymentId };
     const decision = decideReferralQualification({
         isFirstCharge: input.isFirstCharge,
         charge,
@@ -173,7 +177,7 @@ export async function qualifyReferralOnCredit(
         })
         .where(and(eq(referrals.id, referral.id), eq(referrals.status, 'SIGNED_UP')));
     logger.info(
-        { referralId: referral.id, paymentId: input.paymentId, action: decision.action },
+        { referralId: referral.id, charge, action: decision.action },
         'Referral first charge recorded'
     );
     if (!voided)
@@ -218,7 +222,7 @@ export async function qualifyReferralIsolated(
     return runIsolatedReferralStep({
         db: tx,
         step: 'QUALIFY_ON_CREDIT',
-        context: { paymentId: step.paymentId },
+        context: { chargeSource: step.charge.source, chargeId: step.charge.id },
         run: (savepoint) => qualification.qualifyOnCredit({ ...step, tx: savepoint })
     });
 }

@@ -65,7 +65,10 @@ export async function activatePending(
                 { subscriptionId, now, nextChargeAt },
                 ports
             );
-            if (!result.activated) return { ...NOT_WRITTEN, terminal: result.terminal };
+            if (!result.activated) {
+                await result.afterCommit?.();
+                return { ...NOT_WRITTEN, terminal: result.terminal };
+            }
             const { touristVipCancelled } = await result.afterCommit();
             return { activated: true, terminal: false, touristVipCancelled };
         }
