@@ -174,8 +174,14 @@ export interface CredentialMark {
 /**
  * Whether the row still holds the credential that was read. A refresh replaces the access
  * token, so that one is only compared when the credential has no refresh token.
+ *
+ * It goes in the `WHERE` of the write itself: a write that waits for a reconnect to commit
+ * checks the row again, while a read before the write would not.
  */
-function holdsCredential({ accessTokenIv, refreshTokenIv }: CredentialMark): SQL | undefined {
+export function holdsCredential({
+    accessTokenIv,
+    refreshTokenIv
+}: CredentialMark): SQL | undefined {
     return refreshTokenIv === null
         ? and(
               isNull(accommodationCalendarSync.refreshTokenIv),

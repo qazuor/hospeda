@@ -7,6 +7,7 @@ import { accommodationUnits } from '../../schemas/accommodation/accommodation_un
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import { accommodationOccupancy } from '../../schemas/accommodation/accommodationOccupancy.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
+import { type CredentialMark, holdsCredential } from './calendar-sync-unit-queries.ts';
 import { matchesUnit } from './unit-scope.ts';
 
 /**
@@ -294,6 +295,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
      * @param params.rows - The desired blocked dates (deduped by date), each with its provenance event id.
      * @param params.createdById - The system actor recording this sync write.
      * @param params.onlyIfCalendarId - Optional guard: abort (`aborted: true`, nothing written) unless the connection still reads this calendar (HOS-3112).
+     * @param params.credentialMark - With `onlyIfCalendarId`, abort too unless it still holds this credential: `primary` names one calendar per account (HOS-4082).
      * @param tx - Optional transaction client; reused directly when present.
      * @returns `removed` (rows deleted) and `inserted` (rows actually inserted,
      *   excluding dates skipped by the conflict target). `aborted` when nothing was
@@ -322,11 +324,12 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
              * the OLD calendar's days, and past rows are never deleted again.
              */
             onlyIfCalendarId?: string;
+            credentialMark?: CredentialMark;
         },
         tx?: DrizzleClient
     ): Promise<{ removed: number; inserted: number; aborted?: true; unitDeleted?: true }> {
-        const { accommodationId, unitId, source, fromDate, rows, createdById, onlyIfCalendarId } =
-            params;
+        const { accommodationId, unitId, source, fromDate, rows, createdById } = params;
+        const { onlyIfCalendarId, credentialMark } = params;
 
         return withTransaction(async (txClient) => {
             // The unit is locked BEFORE the connection: the manual block and the unit
@@ -360,7 +363,8 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                         and(
                             eq(accommodationCalendarSync.accommodationId, accommodationId),
                             matchesUnit({ column: accommodationCalendarSync.unitId, unitId }),
-                            eq(accommodationCalendarSync.provider, source)
+                            eq(accommodationCalendarSync.provider, source),
+                            credentialMark && holdsCredential(credentialMark)
                         )
                     )
                     .for('update');

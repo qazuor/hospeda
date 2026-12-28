@@ -86,6 +86,8 @@ export interface GoogleCredential {
 export interface SaveRefreshedGoogleTokensInput {
     /** The connection whose token was refreshed. */
     readonly connectionId: string;
+    /** The credential that was refreshed: if the row holds another one, nothing is saved. */
+    readonly credentialMark: CredentialMark;
     /** The newly-issued plaintext access token to encrypt and persist. MUST NOT be logged. */
     readonly accessToken: string;
     /**
@@ -215,11 +217,14 @@ function decryptRow(row: AccommodationCalendarSync): GoogleCredential {
  * is omitted, the stored refresh-token columns are left unchanged.
  *
  * @param input - The refreshed tokens + expiry to persist.
+ * @returns The mark of the stored credential, or `null` when the host reconnected or
+ * disconnected during the refresh and nothing was saved (HOS-4082).
  *
  * @example
  * ```ts
  * await saveRefreshedGoogleTokens({
  *   connectionId,
+ *   credentialMark: credential.credentialMark,
  *   accessToken: refreshed.accessToken,
  *   tokenExpiresAt: new Date(Date.now() + refreshed.expiresIn * 1000),
  * });
@@ -227,8 +232,9 @@ function decryptRow(row: AccommodationCalendarSync): GoogleCredential {
  */
 export async function saveRefreshedGoogleTokens(
     input: SaveRefreshedGoogleTokensInput
-): Promise<void> {
+): Promise<CredentialMark | null> {
     const { connectionId, accessToken, refreshToken, tokenScope, tokenExpiresAt } = input;
+    const { credentialMark } = input;
 
     const accessTokenEncrypted = encryptSecret({ plaintext: accessToken });
 
@@ -244,8 +250,14 @@ export async function saveRefreshedGoogleTokens(
                   };
               })();
 
-    await accommodationCalendarSyncModel.updateTokens({
+    const savedMark: CredentialMark = {
+        accessTokenIv: accessTokenEncrypted.iv,
+        refreshTokenIv: credentialMark.refreshTokenIv,
+        ...refreshTokenColumns
+    };
+    const saved = await accommodationCalendarSyncModel.updateTokens({
         connectionId,
+        credentialMark,
         accessTokenCiphertext: accessTokenEncrypted.ciphertext,
         accessTokenIv: accessTokenEncrypted.iv,
         accessTokenAuthTag: accessTokenEncrypted.authTag,
@@ -253,6 +265,7 @@ export async function saveRefreshedGoogleTokens(
         ...(tokenScope === undefined ? {} : { tokenScope }),
         tokenExpiresAt
     });
+    return saved ? savedMark : null;
 }
 
 /**

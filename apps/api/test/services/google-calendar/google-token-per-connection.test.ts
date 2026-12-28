@@ -56,7 +56,7 @@ const expiredRow = (unit: string) => ({
 describe('single-flight refresh per connection (HOS-4084)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mockUpdateTokens.mockResolvedValue(undefined);
+        mockUpdateTokens.mockResolvedValue(true);
         mockFindById.mockImplementation(async (id: string) => expiredRow(id.replace('conn-', '')));
         mockRefreshAccessToken.mockImplementation(
             ({ refreshToken }: { refreshToken: string }) =>

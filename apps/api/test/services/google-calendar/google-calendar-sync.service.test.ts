@@ -53,7 +53,7 @@ const {
     mockGetGoogleCredential: vi.fn(),
     mockGetValidGoogleToken: vi.fn(),
     mockListEvents: vi.fn(),
-    mockUpdateSyncState: vi.fn().mockResolvedValue(null),
+    mockUpdateSyncState: vi.fn(),
     mockReplaceFutureSyncOccupancy: vi.fn()
 }));
 
@@ -62,7 +62,10 @@ vi.mock('../../../src/services/google-calendar/google-calendar-credential.reposi
 }));
 
 vi.mock('../../../src/services/google-calendar/google-token.service.js', () => ({
-    getValidGoogleToken: mockGetValidGoogleToken
+    getValidGoogleAccess: async (params: { connectionId: string }) => ({
+        accessToken: await mockGetValidGoogleToken(params),
+        credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' }
+    })
 }));
 
 vi.mock(
@@ -164,7 +167,7 @@ describe('google-calendar-sync.service', () => {
         vi.setSystemTime(FROZEN_NOW);
 
         vi.clearAllMocks();
-        mockUpdateSyncState.mockResolvedValue(null);
+        mockUpdateSyncState.mockResolvedValue({ id: 'conn-1' });
         mockReplaceFutureSyncOccupancy.mockResolvedValue({ removed: 0, inserted: 0 });
         mockGetValidGoogleToken.mockResolvedValue('access-token');
     });
@@ -285,7 +288,8 @@ describe('google-calendar-sync.service', () => {
                     }
                 ],
                 createdById: 'host-1',
-                onlyIfCalendarId: 'primary'
+                onlyIfCalendarId: 'primary',
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' }
             });
             // Google normalizes timed events to the AR market zone.
             expect(mockListEvents.mock.calls[0]?.[0]).toMatchObject({

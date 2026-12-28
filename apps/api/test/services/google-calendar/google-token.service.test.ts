@@ -268,8 +268,9 @@ describe('google-token.service', () => {
 
         it('should refresh independently for two DIFFERENT connections overlapping', async () => {
             // Arrange
-            mockGetGoogleCredential.mockResolvedValue(
-                buildCredential({ expiresAt: new Date(Date.now() - 1000) })
+            mockGetGoogleCredential.mockImplementation(
+                async ({ connectionId }: { connectionId: string }) =>
+                    buildCredential({ connectionId, expiresAt: new Date(Date.now() - 1000) })
             );
             mockRefreshAccessToken.mockImplementation(
                 () =>

@@ -12,6 +12,7 @@ import {
     CALENDAR_FEED_DIGEST_UNIQUE,
     type ConnectedFeed,
     type ConnectionScope,
+    type CredentialMark,
     type DrizzleClient,
     fillFeedDigest,
     findConnectedFeed,
@@ -104,6 +105,7 @@ export async function saveUnlessConnected<T>({
  * @param input.accommodationId - Its listing, for the log.
  * @param input.provider - Its provider.
  * @param input.externalCalendarId - The Google calendar id that was read, or `null`.
+ * @param input.credentialMark - The credential it was read with, for an account's calendar.
  * @param input.resolveDigest - Computes the digest, or `null` when it cannot be known.
  */
 export async function completeFeedDigest({
@@ -111,12 +113,14 @@ export async function completeFeedDigest({
     accommodationId,
     provider,
     externalCalendarId,
+    credentialMark,
     resolveDigest
 }: {
     readonly connectionId: string;
     readonly accommodationId: string;
     readonly provider: OccupancySourceEnum;
     readonly externalCalendarId: string | null;
+    readonly credentialMark?: CredentialMark;
     readonly resolveDigest: () => string | null | Promise<string | null>;
 }): Promise<void> {
     const logContext = { connectionId, accommodationId, provider };
@@ -128,7 +132,8 @@ export async function completeFeedDigest({
             connectionId,
             provider,
             externalCalendarId,
-            feedDigest
+            feedDigest,
+            credentialMark
         });
     } catch (error) {
         // The message of a failed query holds its parameters, so only the code is logged.
