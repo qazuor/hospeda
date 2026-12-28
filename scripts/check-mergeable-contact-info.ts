@@ -32,7 +32,7 @@
  *     or `.$type<SocialNetwork>()`. This is the SHAPE anchor, and it is what
  *     catches a column whose database name does not say what it holds —
  *     `event_organizers.social` (property `socialNetworks`) and
- *     `events.contact` (property `contact`) both do;
+ *     `events.contact` (property `contactInfo`) both do;
  *   - its database name is one of {@link GUARDED_DB_COLUMNS}. This is the
  *     fallback for a column declared with no `$type` at all.
  *
