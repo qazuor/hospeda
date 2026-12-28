@@ -213,7 +213,11 @@ const CREATE_SCREENS = [
 const ROLES = Object.entries(validatedConfig.roles);
 
 /** The links of a section with the name of the group that holds each one. */
-function linksOf({ sectionId }: { readonly sectionId: string }) {
+function linksOf({
+    sectionId
+}: {
+    readonly sectionId: string;
+}): { readonly group: LinkItem['label'] | null; readonly link: LinkItem }[] {
     const sidebarId = validatedConfig.sections[sectionId]?.sidebar ?? '';
     return (validatedConfig.sidebars[sidebarId]?.items ?? []).flatMap((item) => {
         if (item.type === 'separator') return [];

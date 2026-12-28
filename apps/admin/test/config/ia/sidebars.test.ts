@@ -123,13 +123,14 @@ describe('sidebars', () => {
         });
     });
 
-    describe('comunicacionSidebar', 'iaSidebar', () => {
+    describe('comunicacionSidebar', () => {
         it('keeps newsletter and direct email navigation without social publishing', () => {
             const { items } = sidebars.comunicacionSidebar;
             expect(items.map(({ id }) => id)).toEqual([
                 'newsletter',
-                'sep-direct-emails-mk',
-                'direct-emails'
+                'direct-emails',
+                'announcements',
+                'email-previews'
             ]);
 
             const links = collectAllLinks(items);
