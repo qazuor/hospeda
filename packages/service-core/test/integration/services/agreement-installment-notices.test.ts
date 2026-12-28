@@ -252,7 +252,9 @@ describe('how to pay an agreement (AC-12.54)', () => {
 describe('the staff notice of an installment', () => {
     /** Notifies one staff member about an installment and returns the payload. */
     async function staffPayload(
-        f: Awaited<ReturnType<typeof openInstallment>>,
+        f: Pick<Awaited<ReturnType<typeof openInstallment>>, 'installmentId' | 'periodStart'> & {
+            readonly payerId: string;
+        },
         subject: { readonly vertical: string } | { readonly agreementDueAt: Date }
     ) {
         const db = getServiceTestDb();
@@ -311,7 +313,7 @@ describe('the staff notice of an installment', () => {
     it('throws when the subscription is not an agreement payer', async () => {
         const f = await openInstallment();
         await expect(
-            staffPayload({ ...f, payerId: f.childIds[0] ?? f.payerId }, { agreementDueAt: dueAt })
+            staffPayload({ ...f, payerId: f.childIds[0] ?? '' }, { agreementDueAt: dueAt })
         ).rejects.toThrow('no agreement to name');
     });
 });
