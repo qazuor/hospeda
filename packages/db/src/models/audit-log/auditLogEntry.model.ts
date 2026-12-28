@@ -178,7 +178,9 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
                 page: filter.page,
                 pageSize: filter.pageSize,
                 sortBy,
-                sortOrder
+                sortOrder,
+                // Changes of the same instant would repeat or vanish between pages without it.
+                thenSortBy: 'id'
             },
             conditions,
             tx

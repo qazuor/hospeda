@@ -64,7 +64,8 @@ describe('AuditLogEntryModel', () => {
                 page: 2,
                 pageSize: 25,
                 sortBy: 'loggedAt',
-                sortOrder: 'desc'
+                sortOrder: 'desc',
+                thenSortBy: 'id'
             });
             // The range, plus the one that hides an intent with its result.
             expect(conditions).toHaveLength(3);

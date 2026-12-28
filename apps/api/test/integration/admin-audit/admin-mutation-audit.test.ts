@@ -166,6 +166,31 @@ describe('admin mutation audit, real rows', () => {
         });
     });
 
+    it('pages every change once when they share the date', async () => {
+        const row = {
+            logType: 'audit',
+            eventType: 'admin.mutation',
+            severity: 'info',
+            message: 'x',
+            loggedAt: new Date('2026-12-01T10:00:00.000Z')
+        };
+        await getDb()
+            .insert(auditLogEntries)
+            .values(Array.from({ length: 300 }, () => row));
+        const app = initApp();
+        for (const sort of ['loggedAt:desc', 'severity:desc']) {
+            const ids: string[] = [];
+            for (let page = 1; page <= 15; page += 1) {
+                const path = `?pageSize=20&page=${page}&sort=${sort}`;
+                const { data } = await (await readAudit({ app, path })).json();
+                ids.push(...data.items.map((item: { id: string }) => item.id));
+            }
+            expect(ids).toHaveLength(300);
+            expect(new Set(ids).size).toBe(300);
+            expect(ids).toEqual([...ids].sort());
+        }
+    });
+
     it('offers the entities and actions of the last 90 days of the audit family', async () => {
         const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
         const event = {
