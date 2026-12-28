@@ -162,7 +162,11 @@ function closedSubscriptionAuthorizationCancel(row: EmailOutboxRow) {
         );
     return {
         subject: CLOSED_SUBSCRIPTION_AUTHORIZATION_CANCEL_SUBJECT,
-        react: <ClosedSubscriptionAuthorizationCancel />
+        react: (
+            <ClosedSubscriptionAuthorizationCancel
+                accountUnclaimed={data.accountUnclaimed === true}
+            />
+        )
     };
 }
 
