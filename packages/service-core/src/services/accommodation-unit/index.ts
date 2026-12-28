@@ -34,6 +34,7 @@ export {
     MAX_UNIT_GROUPS_PER_LISTING,
     MAX_UNITS_PER_LISTING
 } from './unit-listing-lock';
+export { UnitOccupancyService } from './unit-occupancy.service';
 export {
     hasReadyUnit,
     type ReadinessGroup,
