@@ -5,6 +5,7 @@
  * `/unit-groups/:groupId`, and any `/units/<word>` before `/units/:unitId`.
  */
 import { createRouter } from '../../../../utils/create-app';
+import { protectedUnitCalendarExportRoutes } from './calendarExport';
 import { protectedGetUnitsRoute } from './getUnits';
 import {
     protectedCreateUnitGroupRoute,
@@ -23,5 +24,6 @@ app.route('/', protectedReorderUnitGroupsRoute);
 app.route('/', protectedPatchUnitGroupRoute);
 app.route('/', protectedAddUnitsRoute);
 app.route('/', protectedPatchUnitRoute);
+for (const route of protectedUnitCalendarExportRoutes) app.route('/', route);
 
 export { app as protectedAccommodationUnitRoutes };

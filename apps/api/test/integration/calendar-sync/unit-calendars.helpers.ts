@@ -6,6 +6,7 @@
  * the files that run after it. U14.9 drops them for real and removes this step.
  */
 import {
+    accommodationCalendarExport,
     accommodationCalendarSync,
     accommodationOccupancy,
     accommodations,
@@ -59,6 +60,9 @@ export async function allowSeveralUnits(): Promise<() => Promise<void>> {
     await dropLegacyUnitUniques({ db });
     return async () => {
         if (seeded.length > 0) {
+            await db
+                .delete(accommodationCalendarExport)
+                .where(inArray(accommodationCalendarExport.accommodationId, seeded));
             await db
                 .delete(accommodationCalendarSync)
                 .where(inArray(accommodationCalendarSync.accommodationId, seeded));

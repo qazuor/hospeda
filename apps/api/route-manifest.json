@@ -3102,6 +3102,18 @@
             "path": "/api/v1/protected/accommodations/:id/units/:unitId"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-export"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-export"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-export"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/unpublish"
         },

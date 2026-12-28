@@ -19,3 +19,4 @@ export * from './rAccommodationAmenity.model.ts';
 export * from './rAccommodationFeature.model.ts';
 export * from './unit-group-match-clause.ts';
 export * from './unit-group-summaries.ts';
+export * from './unit-scope.ts';

@@ -56,18 +56,16 @@ export function addDaysToDate(input: { readonly date: string; readonly days: num
 }
 
 /**
- * Deterministic opaque UID for one listing/date pair. A hash, so the UID
- * leaks neither the accommodation id nor the date and never changes.
+ * Deterministic opaque UID for one scope/date pair. A hash, so the UID leaks
+ * neither the id nor the date and never changes. The hashed text is the one of
+ * the feeds already published: changing it replaces every event out there.
  *
- * @param input.accommodationId - The accommodation.
+ * @param input.scopeId - The stored `uid_scope`, else the unit, else the common listing.
  * @param input.date - The blocked day, `YYYY-MM-DD`.
  */
-export function buildEventUid(input: {
-    readonly accommodationId: string;
-    readonly date: string;
-}): string {
+export function buildEventUid(input: { readonly scopeId: string; readonly date: string }): string {
     const digest = createHash('sha256')
-        .update(`hospeda-ical-export:${input.accommodationId}:${input.date}`)
+        .update(`hospeda-ical-export:${input.scopeId}:${input.date}`)
         .digest('hex')
         .slice(0, 32);
     return `${digest}@${ICAL_UID_DOMAIN}`;
@@ -78,12 +76,12 @@ export function buildEventUid(input: {
  * and duplicates collapse to one event, so a bad row can never produce a
  * malformed feed. An empty list is a valid, empty calendar.
  *
- * @param input.accommodationId - Used only to derive the opaque UIDs.
+ * @param input.scopeId - Used only to derive the opaque UIDs.
  * @param input.blocks - The blocked dates.
  * @returns The calendar text, CRLF terminated.
  */
 export function serializeIcalFeed(input: {
-    readonly accommodationId: string;
+    readonly scopeId: string;
     readonly blocks: readonly IcalFeedBlock[];
 }): string {
     const byDate = new Map<string, IcalFeedBlock>();
@@ -106,7 +104,7 @@ export function serializeIcalFeed(input: {
         const block = byDate.get(date) as IcalFeedBlock;
         lines.push(
             'BEGIN:VEVENT',
-            `UID:${buildEventUid({ accommodationId: input.accommodationId, date })}`,
+            `UID:${buildEventUid({ scopeId: input.scopeId, date })}`,
             `DTSTAMP:${toBasicUtcDateTime(block.updatedAt)}`,
             `DTSTART;VALUE=DATE:${toBasicDate(date)}`,
             `DTEND;VALUE=DATE:${toBasicDate(addDaysToDate({ date, days: 1 }))}`,
