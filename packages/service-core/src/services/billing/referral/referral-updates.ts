@@ -129,10 +129,11 @@ const UserIdSchema = z.uuid();
  * referrals page.
  *
  * Answers 0 whenever the page would not show the list (program disabled, or
- * the user may not refer): the same gate as `getMyReferrals`
- * ({@link resolveReferrerViewAccess}), because only the ready page moves the
- * marker, so an item counted there could never clear. A user who referred
- * nobody also answers 0.
+ * the user has no title): the same gate as `getMyReferrals`
+ * ({@link resolveReferrerViewAccess}), because only a page that shows the list
+ * moves the marker, so an item counted elsewhere could never clear. An
+ * agreement-only user still sees the list (`HISTORY_ONLY`), so it counts for
+ * them. A user who referred nobody also answers 0.
  *
  * @param input.userId - The authenticated user
  * @param input.now - The instant eligibility is measured at
@@ -152,7 +153,7 @@ export async function countReferralUpdates(input: {
     }
     const userId = parsed.data;
     const access = await resolveReferrerViewAccess({ userId, now: input.now, deps });
-    if (access.status !== 'ELIGIBLE') return { count: 0 };
+    if (access.status === 'DISABLED' || access.status === 'INELIGIBLE') return { count: 0 };
     const { rows } = await deps.referralModel.listForReferrer({ referrerUserId: userId });
     if (rows.length === 0) return { count: 0 };
     const { seenAt } = await deps.seenStore.readSeenAt({ userId });

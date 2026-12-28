@@ -18,6 +18,7 @@ import {
     type ReferralRewardPorts
 } from '../../../src/services/billing/referral/referral-reward-application.js';
 import { grantTemporaryCourtesy } from '../../../src/services/billing/subscription/grant-temporary-courtesy.service.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     courtesyNow,
@@ -391,5 +392,39 @@ describe('HOS-3060 target fallback (review M3)', () => {
         // Assert
         expect(result).toEqual({ outcome: 'APPLIED', kind: 'TRIAL_EXTENSION' });
         expect(pauses(grace)).toBe(0);
+    });
+});
+
+describe('HOS-3434 agreement-only referrer keeps the month banked (AC-13.11)', () => {
+    // Agreement terms are immutable (DB trigger) and keyed by a fresh user id,
+    // so they are left to the worker's ephemeral database like every other fixture.
+
+    it('banks the month without touching the child, then applies it once an ordinary subscription exists', async () => {
+        const agreement = await seedAgreement({
+            tx: db,
+            lines: [{ vertical: 'venue' }],
+            state: 'ACTIVE',
+            paymentMethod: 'CARD'
+        });
+        const childId = agreement.childIds[0];
+        if (!childId) throw new Error('Expected agreement child');
+        const { referralId } = await pendingReward(agreement.userId);
+
+        const banked = await applyPendingReferralReward(
+            { referralId },
+            enginePorts({ clock: engineClock() })
+        );
+        expect(banked).toEqual({ outcome: 'BANKED', reason: 'NO_SUBSCRIPTION' });
+        expect(await grantsOf(childId)).toHaveLength(0);
+        expect(await rewardMails(agreement.userId)).toHaveLength(0);
+
+        const referrer = await seedCourtesyPrincipal({ userId: agreement.userId });
+        const applied = await applyPendingReferralReward(
+            { referralId },
+            enginePorts({ clock: engineClock(), referrer })
+        );
+        expect(applied).toEqual({ outcome: 'APPLIED', kind: 'COURTESY_MONTH' });
+        expect(await grantsOf(referrer.subscriptionId)).toHaveLength(1);
+        expect(await grantsOf(childId)).toHaveLength(0);
     });
 });

@@ -80,6 +80,46 @@ describe('MyReferralsResponseSchema', () => {
     });
 });
 
+/** HOS-3437: the answer for a customer whose only title is an agreement. */
+describe('MyReferralsResponseSchema — agreement only', () => {
+    const agreementOnly = {
+        eligible: false,
+        enabled: true,
+        reason: 'AGREEMENT_ONLY',
+        program: { rewardMonths: 1, annualCapMonths: 6 },
+        readAt: '2026-12-15T12:00:00.000Z',
+        referrals: [],
+        summary: { monthsApplied: 0, monthsBanked: 2, capRemainingMonths: 6 }
+    };
+
+    it('accepts the history and keeps every field', () => {
+        expect(MyReferralsResponseSchema.parse(agreementOnly)).toEqual(agreementOnly);
+    });
+
+    it.each([
+        ['a code', { code: 'AB3K9X2Q' }],
+        ['a link', { link: 'https://hospeda.com.ar/r/AB3K9X2Q/' }],
+        ['a disabled program', { enabled: false }],
+        ['an unknown reason', { reason: 'OTHER' }],
+        ['eligible: true', { eligible: true }]
+    ])('rejects %s', (_label, change) => {
+        expect(MyReferralsResponseSchema.safeParse({ ...agreementOnly, ...change }).success).toBe(
+            false
+        );
+    });
+
+    it.each([
+        'reason',
+        'program',
+        'readAt',
+        'referrals',
+        'summary'
+    ] as const)('requires %s', (field) => {
+        const { [field]: _dropped, ...rest } = agreementOnly;
+        expect(MyReferralsResponseSchema.safeParse(rest).success).toBe(false);
+    });
+});
+
 /** HOS-3144: the response of `POST /api/v1/protected/referrals/me/seen`. */
 describe('MyReferralsSeenResponseSchema', () => {
     it('accepts an ISO instant', () => {

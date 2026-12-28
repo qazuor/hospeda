@@ -67,6 +67,21 @@ const TouristVipInheritedSchema = z.object({
     /** The backend S1 inheritance port reports inherited tourist VIP. */
     situation: z.literal('TOURIST_VIP_INHERITED')
 });
+/**
+ * A live agreement child covers the vertical with no purchase (HOS-3443).
+ * Nothing is bought or renewed from this page, so it carries no status,
+ * billing option or renewal date beyond the agreement's state and method.
+ */
+const AgreementSchema = z.object({
+    /** The backend agreement reader found a live child in this vertical. */
+    situation: z.literal('AGREEMENT'),
+    /** The agreement the child belongs to. */
+    agreementId: z.string().uuid(),
+    /** `PENDING_AUTHORIZATION` exactly when the child is; any other live status is `INCLUDED`. */
+    agreementState: z.enum(['PENDING_AUTHORIZATION', 'INCLUDED']),
+    /** The agreement version's payment method. */
+    paymentMethod: z.enum(['CARD', 'MANUAL'])
+});
 
 /** A pricing situation resolved by the backend composition layer. */
 export const PricingSituationResponseSchema = z.discriminatedUnion('situation', [
@@ -77,6 +92,7 @@ export const PricingSituationResponseSchema = z.discriminatedUnion('situation', 
     CoveredSchema,
     GrantedSchema,
     NoPlansSchema,
-    TouristVipInheritedSchema
+    TouristVipInheritedSchema,
+    AgreementSchema
 ]);
 export type PricingSituationResponse = z.infer<typeof PricingSituationResponseSchema>;

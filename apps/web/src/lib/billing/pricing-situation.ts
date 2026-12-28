@@ -74,6 +74,15 @@ export type PlanCardCtaView =
     | { readonly kind: 'vipInherited' }
     /** HOS-2665: the card's plan is held through a permanent grant; nothing to buy or renew. */
     | { readonly kind: 'granted' }
+    /**
+     * HOS-3443: the vertical is covered by a live agreement; nothing to buy, try
+     * or change. `agreementState` and `paymentMethod` drive the copy.
+     */
+    | {
+          readonly kind: 'agreement';
+          readonly agreementState: 'PENDING_AUTHORIZATION' | 'INCLUDED';
+          readonly paymentMethod: 'CARD' | 'MANUAL';
+      }
     | { readonly kind: 'none' };
 
 type Plan = {
@@ -115,7 +124,8 @@ export function resolvePlanCardTrialOffer({
         COVERED: false,
         GRANTED: false,
         NO_PLANS: false,
-        TOURIST_VIP_INHERITED: false
+        TOURIST_VIP_INHERITED: false,
+        AGREEMENT: false
     };
     return bySituation[result.data.situation];
 }
@@ -165,6 +175,15 @@ export function resolvePlanCardCta({
                 ? { kind: 'granted' }
                 : none,
         TOURIST_VIP_INHERITED: () => ({ kind: 'vipInherited' }),
+        // HOS-3443: a live agreement covers the vertical; no checkout, trial or plan change.
+        AGREEMENT: () =>
+            parsed.situation === 'AGREEMENT'
+                ? {
+                      kind: 'agreement',
+                      agreementState: parsed.agreementState,
+                      paymentMethod: parsed.paymentMethod
+                  }
+                : none,
         SUBSCRIBED: () => {
             if (parsed.situation !== 'SUBSCRIBED') return none;
             if (parsed.status === 'PENDING_AUTHORIZATION') {

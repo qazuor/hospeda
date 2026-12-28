@@ -13,8 +13,12 @@ import {
 import { VerticalEnum } from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { sweepReferrals } from '../../../src/services/billing/referral/referral-reward-engine.service.js';
+import {
+    createReferralReward,
+    sweepReferrals
+} from '../../../src/services/billing/referral/referral-reward-engine.service.js';
 import { enqueueReferralRewardMail } from '../../../src/services/billing/referral/referral-reward-mail.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     courtesyNow,
@@ -290,6 +294,36 @@ describe('HOS-3060 eligibility re-check at reward time (D2)', () => {
         } finally {
             await db.update(referralPrograms).set({ enabled: true });
         }
+    });
+});
+
+describe('HOS-3434 an agreement-only referrer keeps the reward held and it is delivered once (AC-13.11)', () => {
+    it('holds a QUALIFIED referral while the agreement is the only title, then rewards it once', async () => {
+        const { userId } = await seedAgreement({
+            tx: db,
+            lines: [{ vertical: 'venue' }],
+            state: 'ACTIVE',
+            paymentMethod: 'CARD'
+        });
+        const referralId = await qualifiedReferral(userId);
+
+        const held = await createReferralReward({ referralId, now: courtesyNow });
+        expect(held).toEqual({ outcome: 'INELIGIBLE', reason: 'REFERRER_NOT_ELIGIBLE' });
+        expect(await referralRow(referralId)).toMatchObject({ status: 'QUALIFIED' });
+        expect(await rewardOf(referralId)).toBeNull();
+
+        await seedCourtesyPrincipal({ userId });
+        const created = await createReferralReward({ referralId, now: courtesyNow });
+        expect(created.outcome).toBe('CREATED');
+        expect(await referralRow(referralId)).toMatchObject({ status: 'REWARDED' });
+        expect(await rewardOf(referralId)).toMatchObject({
+            status: 'PENDING_APPLICATION',
+            kind: 'BANKED_MONTH'
+        });
+
+        const again = await createReferralReward({ referralId, now: courtesyNow });
+        expect(again).toEqual({ outcome: 'NONE' });
+        expect(await rewardOf(referralId)).toMatchObject({ status: 'PENDING_APPLICATION' });
     });
 });
 

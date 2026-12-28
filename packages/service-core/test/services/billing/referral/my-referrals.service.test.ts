@@ -3,6 +3,7 @@
  * Persistence is injected; the eligibility SQL is covered by the db
  * integration test of `ReferralEligibilityReader`.
  */
+import { MyReferralsResponseSchema } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     MASKED_FIRST_NAME_MAX_LENGTH,
@@ -43,6 +44,7 @@ function makeDeps(
         paying?: boolean;
         trial?: boolean;
         courtesyPaused?: boolean;
+        agreement?: boolean;
         rows?: Row[];
         seenAt?: Date | null;
     } = {}
@@ -55,7 +57,8 @@ function makeDeps(
     const listForReferrer = vi.fn(async () => ({ rows: overrides.rows ?? [] }));
     const readFacts = vi.fn(async () => ({
         hasPayingSubscription: overrides.paying ?? false,
-        hasRunningTrial: overrides.trial ?? false
+        hasRunningTrial: overrides.trial ?? false,
+        hasAgreement: overrides.agreement ?? false
     }));
     const readCourtesyPauseFact = vi.fn(async () => ({
         hasCourtesyPausedSubscription: overrides.courtesyPaused ?? false
@@ -277,6 +280,98 @@ describe('getMyReferrals — payload (AC-18)', () => {
         const result = await getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
 
         expect(JSON.stringify(result)).not.toContain('@');
+    });
+});
+
+describe('getMyReferrals — agreement customers (HOS-3437, AC-13.9, AC-13.12)', () => {
+    const history = {
+        program: { enabled: true, rewardMonths: 2, annualCapMonths: 8 },
+        seenAt: new Date('2026-12-05T00:00:00.000Z'),
+        rows: [
+            row({
+                status: 'REWARDED',
+                qualifiedAt: new Date('2026-12-10T00:00:00.000Z'),
+                rewardKind: 'BANKED_MONTH',
+                rewardStatus: 'PENDING_APPLICATION',
+                rewardMonths: 2,
+                rewardCreatedAt: new Date('2026-12-11T00:00:00.000Z')
+            })
+        ]
+    };
+
+    it('answers only the history, and mints no code, when the agreement is the only title', async () => {
+        // Arrange
+        const { deps, getOrCreateCode, listForReferrer } = makeDeps({
+            ...history,
+            agreement: true
+        });
+
+        // Act
+        const result = await getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
+
+        // Assert: the whole answer, so a leaked `code` or `link` fails here.
+        expect(result).toEqual({
+            eligible: false,
+            enabled: true,
+            reason: 'AGREEMENT_ONLY',
+            program: { rewardMonths: 2, annualCapMonths: 8 },
+            readAt: NOW.toISOString(),
+            referrals: [
+                {
+                    id: '33333333-3333-4333-8333-333333333333',
+                    status: 'REWARDED',
+                    createdAt: '2026-12-01T10:00:00.000Z',
+                    qualifiedAt: '2026-12-10T00:00:00.000Z',
+                    rewardKind: 'BANKED_MONTH',
+                    rewardStatus: 'PENDING_APPLICATION',
+                    refereeDisplayName: 'Lucía',
+                    isNew: true
+                }
+            ],
+            summary: { monthsApplied: 0, monthsBanked: 2, capRemainingMonths: 6 }
+        });
+        expect(MyReferralsResponseSchema.safeParse(result).success).toBe(true);
+        expect(getOrCreateCode).not.toHaveBeenCalled();
+        expect(listForReferrer).toHaveBeenCalledWith({ referrerUserId: USER });
+    });
+
+    it.each([
+        { label: 'an ordinary paying subscription', title: { paying: true } },
+        { label: 'a running trial', title: { trial: true } },
+        { label: 'a subscription paused by a courtesy', title: { courtesyPaused: true } }
+    ])('answers exactly the ordinary view with $label, agreement or not', async ({ title }) => {
+        // Arrange
+        const ordinary = makeDeps({ ...history, ...title });
+        const withAgreement = makeDeps({ ...history, ...title, agreement: true });
+        const read = (deps: MyReferralsDeps) =>
+            getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
+
+        // Act
+        const before = await read(ordinary.deps);
+        const after = await read(withAgreement.deps);
+
+        // Assert
+        expect(after).toEqual(before);
+        expect(after).toMatchObject({
+            eligible: true,
+            code: 'AB3K9X2Q',
+            link: 'https://hospeda.com.ar/r/AB3K9X2Q/'
+        });
+        expect(after).not.toHaveProperty('reason');
+        expect(withAgreement.getOrCreateCode).toHaveBeenCalledWith({ userId: USER });
+    });
+
+    it('answers a disabled program the same way for an agreement customer', async () => {
+        const { deps, listForReferrer } = makeDeps({
+            ...history,
+            agreement: true,
+            program: { enabled: false, rewardMonths: 1, annualCapMonths: 6 }
+        });
+
+        const result = await getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
+
+        expect(result).toEqual({ eligible: false, enabled: false });
+        expect(listForReferrer).not.toHaveBeenCalled();
     });
 });
 

@@ -189,7 +189,8 @@ export async function listCourtesyCandidates(input: {
             and(
                 eq(subscriptions.userId, input.userId),
                 eq(subscriptions.class, 'PRINCIPAL'),
-                inArray(subscriptions.status, COURTESY_CANDIDATE_STATUSES)
+                inArray(subscriptions.status, COURTESY_CANDIDATE_STATUSES),
+                ne(subscriptions.paymentMethod, 'AGREEMENT')
             )
         )
         .orderBy(

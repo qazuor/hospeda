@@ -110,6 +110,20 @@ describe('ReferralInviteCard (HOS-3101)', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
+    it('renders nothing for a customer whose only title is an agreement (HOS-3437)', async () => {
+        const { code: _code, link: _link, ...history } = eligible().data;
+        mockGetMine.mockResolvedValue({
+            ok: true,
+            data: { ...history, eligible: false, reason: 'AGREEMENT_ONLY' }
+        });
+
+        const { container } = render(<ReferralInviteCard locale="es" />);
+
+        await waitFor(() => expect(mockGetMine).toHaveBeenCalledTimes(1));
+        await Promise.resolve();
+        expect(container).toBeEmptyDOMElement();
+    });
+
     it('renders nothing when the program is disabled', async () => {
         mockGetMine.mockResolvedValue({ ok: true, data: { eligible: false, enabled: false } });
 
