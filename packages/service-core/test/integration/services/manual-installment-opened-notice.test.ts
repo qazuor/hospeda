@@ -21,6 +21,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { enqueueManualInstallmentOpenedNotice } from '../../../src/services/billing/subscription/manual-installment-opened-notice';
 import { openDueManualInstallments } from '../../../src/services/billing/subscription/open-manual-installment.service';
 import { startManualSubscription } from '../../../src/services/billing/subscription/start-manual-subscription.service';
+import { agreementFixtureNow, seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { seedScheduledChange } from './support/scheduled-change-fixtures';
@@ -390,6 +391,46 @@ describe('HOS-2130 manual installment opened integration', () => {
         );
         // Assert
         expect(await ownerMail(owner.id)).toEqual([]);
+    });
+
+    it('mails the payer of an agreement, which has no plan (HOS-3396)', async () => {
+        // Arrange
+        const db = getServiceTestDb();
+        const agreement = await db.transaction((tx) =>
+            seedAgreement({ tx, paymentMethod: 'MANUAL', amountMinor: 9_000 })
+        );
+        const [payer] = await db
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, agreement.payerId));
+        if (!payer) throw new Error('Payer missing');
+        const manualPaymentId = crypto.randomUUID();
+        // Act
+        const result = await db.transaction((tx) =>
+            enqueueManualInstallmentOpenedNotice({
+                tx,
+                subscription: payer,
+                manualPaymentId,
+                periodStart: agreementFixtureNow,
+                dueAt: new Date('2027-01-11T03:00:00.000Z'),
+                firstInstallment: false
+            })
+        );
+        const rows = await ownerMail(agreement.userId);
+        await db
+            .update(subscriptions)
+            .set({ status: 'CANCELLED' })
+            .where(eq(subscriptions.userId, agreement.userId));
+        // Assert
+        expect(result).toEqual({ enqueued: true });
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.payload).toMatchObject({
+            manualPaymentId,
+            agreement: { tradeName: 'Integration agreement' },
+            amountMinor: 9_000,
+            lastPayableDay: '2027-01-10'
+        });
+        expect(rows[0]?.payload).not.toHaveProperty('planSlug');
     });
 
     it('writes the account locale into the payload', async () => {
