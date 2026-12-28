@@ -29,6 +29,11 @@ describe('isStorableText', () => {
         ['a NUL in a nested text node', text('a\u0000b')],
         ['a lone surrogate in a nested text node', text('a\ud800b')],
         ['a NUL in an attribute of a mark', { marks: [{ attrs: { href: 'a\u0000' } }] }],
+        ['a NUL past the first item of a list', ['ok', 'a\u0000', 'ok']],
+        [
+            'a lone surrogate in the last node',
+            { content: [text('ok'), text('ok'), text('a\ud800')] }
+        ],
         ['a NUL in a key', { attrs: { 'a\u0000': 1 } }]
     ])('refuses %s', (_case, value) => {
         expect(isStorableText(value)).toBe(false);
