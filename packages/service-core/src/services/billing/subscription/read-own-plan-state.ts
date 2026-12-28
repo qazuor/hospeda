@@ -138,6 +138,7 @@ export async function readOwnSubscriptions(input: {
             and(
                 eq(subscriptions.userId, userId),
                 eq(subscriptions.class, 'PRINCIPAL'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 inArray(subscriptions.status, statuses),
                 or(
                     isNull(subscriptions.succeedsId),

@@ -51,6 +51,11 @@ export function trackSeededReconciliationRow(subscriptionId: string): void {
     seededIds.add(subscriptionId);
 }
 
+/** Adds a pending creation row (e.g. an `ACUERDO` payer) to the creations-sweep isolation set. */
+export function trackPendingCreation(subscriptionId: string): void {
+    seededIds.add(subscriptionId);
+}
+
 /**
  * Isolates the cancellation-retry population (HOS-1603, AC:B11:6) to this test's rows, like
  * {@link withSeededReconciliationInventory}: other suites leave terminal rows with decisions.

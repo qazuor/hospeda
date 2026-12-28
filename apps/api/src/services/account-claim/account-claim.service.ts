@@ -14,10 +14,12 @@ import {
     withTransaction
 } from '@repo/db';
 import type { AccountClaimInput, AccountClaimResult, AccountClaimView } from '@repo/schemas';
+import { ServiceErrorCode } from '@repo/schemas';
 import {
     acquireIntegrationRelayLock,
     entityNotFoundError,
-    pseudonymiseIntegrationDataOfUser
+    pseudonymiseIntegrationDataOfUser,
+    ServiceError
 } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getAuth } from '../../lib/auth';
@@ -25,11 +27,21 @@ import { linkAnonymousConversations } from '../../lib/link-anonymous-conversatio
 import { readCurrentTrialPlanDays } from '../../routes/plan-catalog/public/read-sellable-catalog';
 import { apiLogger } from '../../utils/logger';
 import { fingerprintAddress } from '../email-outbox/bounced-address-log';
+import { notifyClaimOperator } from './account-claim-notices';
 import { publishClaimedListings } from './account-claim-publication';
 import { claimPreviewTokenOf, digestClaimToken } from './account-claim-token';
 
 /** An expired, used, replaced or cancelled link is the same as one that never existed. */
 const linkNotFound = () => entityNotFoundError({ entityName: 'Claim link' });
+
+/** The customer has an agreement, so the account is a paying customer and cannot be removed. */
+const agreementBlocksRemoval = () =>
+    new ServiceError(
+        ServiceErrorCode.ALREADY_EXISTS,
+        'This account has an agreement with Hospeda.',
+        undefined,
+        'ACCOUNT_HAS_AGREEMENT'
+    );
 
 /** The listings of an account by id, to name the ones a claim publishes. */
 export const ownedListingsById = async (input: {
@@ -143,21 +155,27 @@ export async function claimAccount(input: {
  * Removes an account nobody claimed, with everything prepared in it. The mailbox is freed.
  *
  * @param input.spareLiveInvite - Leaves it alone when its customer has a usable link.
- * @returns Whether it was removed; `false` when it was claimed or invited meanwhile.
+ * @returns Whether it was removed, and whether an agreement kept it (`AGREEMENT`). An
+ *   account with an agreement in `OFFERED`, `ACTIVE` or `ENDED` is never removed
+ *   (HOS-3347, AC-18.6): it is a paying customer.
  */
 export async function removeUnclaimedAccount(input: {
     readonly userId: string;
     readonly now: Date;
     readonly spareLiveInvite?: boolean;
-}): Promise<boolean> {
+}): Promise<{ readonly removed: boolean; readonly blockedBy: 'AGREEMENT' | null }> {
     const { userId, now, spareLiveInvite = false } = input;
     return withTransaction(async (tx) => {
         // The relay lock goes before any of ours, like in every account closure (HOS-2780).
         await acquireIntegrationRelayLock({ tx });
         await accountClosureModel.lockAccount({ tx, userId });
-        if (!(await accountClaimModel.isUnclaimed({ userId }, tx))) return false;
+        if (!(await accountClaimModel.isUnclaimed({ userId }, tx)))
+            return { removed: false, blockedBy: null };
+        if (await accountClaimModel.accountHasBindingAgreement({ userId }, tx)) {
+            return { removed: false, blockedBy: 'AGREEMENT' };
+        }
         if (spareLiveInvite && (await accountClaimModel.findLiveInviteOf({ userId, now }, tx))) {
-            return false;
+            return { removed: false, blockedBy: null };
         }
         await accountClaimModel.cancelInvites({ userId, now }, tx);
         await accountClaimModel.removePrepared(
@@ -172,14 +190,16 @@ export async function removeUnclaimedAccount(input: {
             fingerprintAddress
         });
         await pseudonymiseIntegrationDataOfUser({ tx, userId });
-        return true;
+        return { removed: true, blockedBy: null };
     });
 }
 
 /**
  * «I did not ask for this»: removes the account behind the link.
  *
- * @throws {ServiceError} NOT_FOUND for any link that is no longer worth anything.
+ * @throws {ServiceError} NOT_FOUND for any link that is no longer worth anything;
+ *   ALREADY_EXISTS (`ACCOUNT_HAS_AGREEMENT`) when the account has an agreement: it stays,
+ *   the link stays usable, and the operator who created it is told (HOS-3347, AC-18.6).
  */
 export async function rejectClaim(input: {
     readonly token: string;
@@ -189,9 +209,22 @@ export async function rejectClaim(input: {
         tokenDigest: digestClaimToken(input),
         now: input.now
     });
-    if (!invite || !(await removeUnclaimedAccount({ userId: invite.userId, now: input.now }))) {
-        throw linkNotFound();
+    if (!invite) throw linkNotFound();
+    const { removed, blockedBy } = await removeUnclaimedAccount({
+        userId: invite.userId,
+        now: input.now
+    });
+    if (blockedBy === 'AGREEMENT') {
+        if (invite.provisionedById)
+            await notifyClaimOperator({
+                operatorId: invite.provisionedById,
+                accountId: invite.userId,
+                kind: 'REJECTED_WITH_AGREEMENT',
+                listingNames: []
+            });
+        throw agreementBlocksRemoval();
     }
+    if (!removed) throw linkNotFound();
     apiLogger.info({ userId: invite.userId }, '[account-claim] Rejected by the customer');
     return { removed: true };
 }
