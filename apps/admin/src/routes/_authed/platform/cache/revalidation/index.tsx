@@ -57,6 +57,7 @@ import {
 } from '@/features/revalidation/components/revalidation-shared';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { useHasPermission } from '@/hooks/use-user-permissions';
 import { REVALIDATION_QUERY_KEYS } from '@/hooks/useRevalidation';
 import { requireAdminApiAccess } from '@/lib/admin-api-access';
 import {
@@ -133,6 +134,7 @@ function ConfigTab() {
     const { t } = useTranslations();
     const queryClient = useQueryClient();
     const { addToast } = useToast();
+    const canEdit = useHasPermission(PermissionEnum.REVALIDATION_CONFIG_EDIT);
 
     const {
         data: configs = [],
@@ -218,7 +220,7 @@ function ConfigTab() {
                                         <td className="px-4 py-3 text-center">
                                             <Switch
                                                 checked={config.enabled}
-                                                disabled={updateMutation.isPending}
+                                                disabled={!canEdit || updateMutation.isPending}
                                                 aria-label={`Toggle ${config.entityType} revalidation enabled`}
                                                 onCheckedChange={() =>
                                                     handleToggle(config, 'enabled')
@@ -228,7 +230,7 @@ function ConfigTab() {
                                         <td className="px-4 py-3 text-center">
                                             <Switch
                                                 checked={config.autoRevalidateOnChange}
-                                                disabled={updateMutation.isPending}
+                                                disabled={!canEdit || updateMutation.isPending}
                                                 aria-label={`Toggle ${config.entityType} auto-revalidate on change`}
                                                 onCheckedChange={() =>
                                                     handleToggle(config, 'autoRevalidateOnChange')
@@ -236,32 +238,40 @@ function ConfigTab() {
                                             />
                                         </td>
                                         <td className="px-4 py-3 text-right">
-                                            <InlineNumberField
-                                                value={config.cronIntervalMinutes}
-                                                min={1}
-                                                max={10080}
-                                                aria-label={`${config.entityType} cron interval minutes`}
-                                                onSave={(v) =>
-                                                    updateMutation.mutate({
-                                                        id: config.id,
-                                                        input: { cronIntervalMinutes: v }
-                                                    })
-                                                }
-                                            />
+                                            {canEdit ? (
+                                                <InlineNumberField
+                                                    value={config.cronIntervalMinutes}
+                                                    min={1}
+                                                    max={10080}
+                                                    aria-label={`${config.entityType} cron interval minutes`}
+                                                    onSave={(v) =>
+                                                        updateMutation.mutate({
+                                                            id: config.id,
+                                                            input: { cronIntervalMinutes: v }
+                                                        })
+                                                    }
+                                                />
+                                            ) : (
+                                                config.cronIntervalMinutes
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 text-right">
-                                            <InlineNumberField
-                                                value={config.debounceSeconds}
-                                                min={0}
-                                                max={300}
-                                                aria-label={`${config.entityType} debounce seconds`}
-                                                onSave={(v) =>
-                                                    updateMutation.mutate({
-                                                        id: config.id,
-                                                        input: { debounceSeconds: v }
-                                                    })
-                                                }
-                                            />
+                                            {canEdit ? (
+                                                <InlineNumberField
+                                                    value={config.debounceSeconds}
+                                                    min={0}
+                                                    max={300}
+                                                    aria-label={`${config.entityType} debounce seconds`}
+                                                    onSave={(v) =>
+                                                        updateMutation.mutate({
+                                                            id: config.id,
+                                                            input: { debounceSeconds: v }
+                                                        })
+                                                    }
+                                                />
+                                            ) : (
+                                                config.debounceSeconds
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

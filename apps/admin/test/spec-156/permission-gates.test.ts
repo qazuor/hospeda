@@ -87,13 +87,8 @@ const ADMIN_API_HELPER = {
 } as const;
 
 const ADMIN_API_PAGES: ReadonlyArray<GatedPage> = [
-    {
-        label: '/platform/ops/cron — cron jobs list',
-        file: `${ADMIN_SRC_ROOT}/platform/ops/cron.tsx`,
-        mustReferencePermissions: ['ACCESS_API_ADMIN'],
-        notes: 'Used to gate on BILLING_READ_ALL by mistake; swapped to the admin-api helper so ADMIN can reach it per checklist.',
-        viaHelper: ADMIN_API_HELPER
-    },
+    // (HOS-4497: /platform/ops/cron asks for SYSTEM_MAINTENANCE_MODE, like its API; exercised in
+    // test/config/ia/admin-only-sees-allowed.test.ts.)
     // (HOS-1416: the /platform/ops/webhooks roster entry was removed with the
     // deleted billing webhook-events page.)
     // (HOS-4498: /platform/configuration/seo moved to `requireAdminPermission`; its gate is
@@ -179,7 +174,7 @@ describe('SPEC-156 permission gate audit (T-043)', () => {
         it('audits all SPEC-156 PR-4 routes that introduce new beforeLoad gates', () => {
             // Defensive checksum so any future task adds itself to the
             // ALL_GATED_PAGES roster instead of silently being skipped.
-            expect(ALL_GATED_PAGES.length).toBe(8);
+            expect(ALL_GATED_PAGES.length).toBe(7);
         });
     });
 });

@@ -205,11 +205,7 @@ export const tours = {
                     en: 'Business analytics',
                     pt: 'Análise do negócio'
                 },
-                body: {
-                    es: 'Acá tenés una vista completa del rendimiento de la plataforma: métricas de uso, analítica de contenido, posicionamiento SEO y comportamiento de los usuarios.',
-                    en: 'Here you have a complete view of platform performance: usage metrics, content analytics, SEO positioning and user behavior.',
-                    pt: 'Aqui você tem uma visão completa do desempenho da plataforma: métricas de uso, análise de conteúdo, posicionamento SEO e comportamento dos usuários.'
-                }
+                body: 'Acá ves cómo se usa la plataforma y cuántas vistas recibe cada contenido.'
             },
             {
                 id: 'sidebar',
@@ -219,11 +215,7 @@ export const tours = {
                     en: 'Different analytics perspectives',
                     pt: 'Diferentes perspectivas de análise'
                 },
-                body: {
-                    es: 'El sidebar te permite navegar entre las vistas de negocio (KPIs generales), uso (actividad de usuarios), contenido (métricas editoriales) y SEO (tráfico orgánico).',
-                    en: 'The sidebar lets you navigate between the business view (general KPIs), usage (user activity), content (editorial metrics) and SEO (organic traffic).',
-                    pt: 'A barra lateral permite navegar entre as visualizações de negócio (KPIs gerais), uso (atividade de usuários), conteúdo (métricas editoriais) e SEO (tráfego orgânico).'
-                },
+                body: 'El menú de la izquierda te lleva a las pantallas de esta sección: el uso del sistema y las vistas del contenido.',
                 side: 'right'
             },
             {

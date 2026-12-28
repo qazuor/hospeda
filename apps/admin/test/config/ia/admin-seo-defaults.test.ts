@@ -8,7 +8,7 @@ import { isRedirect } from '@tanstack/react-router';
 import { describe, expect, it, vi } from 'vitest';
 import type { SidebarItem } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
-import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
+import { isPermissionGateGranted, resolveSectionLanding } from '@/lib/nav/permission-visibility';
 import { Route } from '@/routes/_authed/platform/configuration/seo';
 import { ROLE_PERMISSIONS } from '../../../../../packages/seed/src/required/rolePermissions.seed';
 
@@ -59,7 +59,13 @@ describe('the landing screen of each ADMIN section (HOS-4498)', () => {
     it.each(sections)('%s opens on a screen the ADMIN may see', (id) => {
         const section = validatedConfig.sections[id];
         const sidebar = section?.sidebar ? validatedConfig.sidebars[section.sidebar] : undefined;
-        const landing = section?.defaultRoute ?? section?.route;
+        const landing =
+            section &&
+            resolveSectionLanding({
+                section,
+                items: sidebar?.items ?? [],
+                userPermissions: ADMIN
+            });
         const link = linksOf(sidebar?.items ?? []).find(({ route }) => route === landing);
 
         if (id === 'plataforma') expect(link).toBeDefined();

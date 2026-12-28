@@ -1,5 +1,5 @@
 import type { FeatureFlag } from '@repo/schemas';
-import { RoleEnum } from '@repo/schemas';
+import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 /**
  * Edit Feature Flag page — admin panel.
@@ -13,9 +13,12 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
+import { requireAdminPermission } from '@/lib/admin-api-access';
 import { fetchApi } from '@/lib/api/client';
 
 export const Route = createFileRoute('/_authed/platform/feature-flags/$id_/edit')({
+    beforeLoad: ({ context }) =>
+        requireAdminPermission(context, PermissionEnum.FEATURE_FLAG_MANAGE),
     component: EditFeatureFlag,
     loader: async ({ params }) => ({ id: params.id })
 });

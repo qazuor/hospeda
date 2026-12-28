@@ -140,6 +140,8 @@ const adminBaseDashboard: DashboardInput = {
                 pt: 'Crons'
             },
             scope: 'all',
+            permissions: ['SYSTEM_MAINTENANCE_MODE'],
+            onMissing: 'hide',
             // Bento: big square (2×2) — grouped list with categories + scrollable body.
             gridSpan: { cols: 2, rows: 2 },
             config: {
@@ -167,6 +169,8 @@ const adminBaseDashboard: DashboardInput = {
                 pt: 'Estado do sistema'
             },
             scope: 'all',
+            permissions: ['SYSTEM_MAINTENANCE_MODE'],
+            onMissing: 'hide',
             // Bento: wide (2×1) — 3 chips + 4 metric tiles row needs horizontal room.
             gridSpan: { cols: 2 },
             config: {
@@ -201,6 +205,8 @@ const adminBaseDashboard: DashboardInput = {
                 pt: 'Pendente de moderação'
             },
             scope: 'all',
+            permissions: ['ACCOMMODATION_MODERATION_CHANGE'],
+            onMissing: 'hide',
             config: {
                 source: 'admin.moderation.pending',
                 accent: 'warning',
@@ -227,6 +233,8 @@ const adminBaseDashboard: DashboardInput = {
                 pt: 'Usuários'
             },
             scope: 'all',
+            permissions: ['USER_READ_ALL'],
+            onMissing: 'hide',
             // Bento: wide (2×1) — horizontal ranking bars need width to show role spread.
             gridSpan: { cols: 2 },
             config: {
@@ -255,6 +263,8 @@ const adminBaseDashboard: DashboardInput = {
                 pt: 'Visualizações da plataforma'
             },
             scope: 'all',
+            permissions: ['ANALYTICS_VIEW'],
+            onMissing: 'hide',
             // Bento: wide (2×1) — three entity-type rows read better with horizontal room.
             gridSpan: { cols: 2 },
             config: {

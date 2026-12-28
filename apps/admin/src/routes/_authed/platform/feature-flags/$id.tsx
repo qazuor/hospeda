@@ -1,4 +1,5 @@
 import type { FeatureFlag } from '@repo/schemas';
+import { PermissionEnum } from '@repo/schemas';
 import { useSuspenseQuery } from '@tanstack/react-query';
 /**
  * View Feature Flag page — admin panel.
@@ -8,10 +9,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
+import { requireAdminPermission } from '@/lib/admin-api-access';
 import { fetchApi } from '@/lib/api/client';
 import { formatShortDate } from '@/lib/format-helpers';
 
 export const Route = createFileRoute('/_authed/platform/feature-flags/$id')({
+    beforeLoad: ({ context }) =>
+        requireAdminPermission(context, PermissionEnum.FEATURE_FLAG_MANAGE),
     component: ViewFeatureFlag,
     loader: async ({ params }) => ({ id: params.id })
 });

@@ -6,13 +6,14 @@
  */
 
 import { ChevronDownIcon, ChevronRightIcon } from '@repo/icons';
-import { PermissionCategoryEnum } from '@repo/schemas';
-import { createFileRoute } from '@tanstack/react-router';
+import { PermissionCategoryEnum, PermissionEnum } from '@repo/schemas';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
+import type { AuthState } from '@/lib/auth-session';
 import {
     categoryTranslationKey,
     GROUP_TRANSLATION_KEYS,
@@ -20,6 +21,15 @@ import {
 } from '@/lib/permission-category-groups';
 
 export const Route = createFileRoute('/_authed/access/permissions')({
+    // Same gate as its menu entry: either permission opens the catalog.
+    beforeLoad: ({ context }) => {
+        // TYPE-WORKAROUND: the router context cannot infer the auth fields of the parent route.
+        const { permissions } = context as unknown as AuthState;
+        const canOpen =
+            permissions?.includes(PermissionEnum.ACCESS_PERMISSIONS_MANAGE) ||
+            permissions?.includes(PermissionEnum.PERMISSION_VIEW);
+        if (!canOpen) throw redirect({ to: '/auth/forbidden' });
+    },
     component: PermissionsPage
 });
 

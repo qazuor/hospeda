@@ -50,7 +50,8 @@ const inicioSidebar: SidebarInput = {
             icon: 'DashboardIcon',
             route: '/dashboard',
             exact: true,
-            permissions: ['ACCESS_PANEL_ADMIN']
+            permissions: ['ACCESS_PANEL_ADMIN'],
+            onMissing: 'hide'
         },
         {
             type: 'link',
@@ -59,7 +60,8 @@ const inicioSidebar: SidebarInput = {
             icon: 'NotificationIcon',
             route: '/notifications',
             exact: true,
-            permissions: ['ACCESS_PANEL_ADMIN']
+            permissions: ['ACCESS_PANEL_ADMIN'],
+            onMissing: 'hide'
         }
     ]
 };
@@ -87,7 +89,8 @@ const analisisSidebar: SidebarInput = {
             label: 'Uso del sistema',
             icon: 'MetricsIcon',
             route: '/analytics/usage',
-            permissions: ['ANALYTICS_VIEW']
+            permissions: ['ANALYTICS_VIEW'],
+            onMissing: 'hide'
         },
         {
             type: 'link',
@@ -95,7 +98,8 @@ const analisisSidebar: SidebarInput = {
             label: 'Vistas',
             icon: 'EyeIcon',
             route: '/analytics/views',
-            permissions: ['ANALYTICS_VIEW']
+            permissions: ['ANALYTICS_VIEW'],
+            onMissing: 'hide'
         },
         { type: 'separator', id: 'sep-debug' },
         // ── Debug (onMissing: 'hide') ─────────────────
@@ -138,7 +142,8 @@ const miCuentaSidebar: SidebarInput = {
             icon: 'UserIcon',
             route: '/account/profile',
             exact: true,
-            permissions: ['USER_VIEW_PROFILE']
+            permissions: ['USER_VIEW_PROFILE'],
+            onMissing: 'hide'
         },
         {
             type: 'link',
@@ -147,7 +152,8 @@ const miCuentaSidebar: SidebarInput = {
             icon: 'SettingsIcon',
             route: '/account/preferences',
             exact: true,
-            permissions: ['USER_SETTINGS_UPDATE']
+            permissions: ['USER_SETTINGS_UPDATE'],
+            onMissing: 'hide'
         },
         {
             type: 'link',
@@ -156,7 +162,8 @@ const miCuentaSidebar: SidebarInput = {
             icon: 'BellIcon',
             route: '/account/notifications',
             exact: true,
-            permissions: ['USER_SETTINGS_UPDATE']
+            permissions: ['USER_SETTINGS_UPDATE'],
+            onMissing: 'hide'
         },
         {
             type: 'link',
@@ -164,7 +171,8 @@ const miCuentaSidebar: SidebarInput = {
             label: 'Seguridad',
             icon: 'ShieldIcon',
             route: '/account/security',
-            permissions: ['ACCESS_PANEL_ADMIN']
+            permissions: ['ACCESS_PANEL_ADMIN'],
+            onMissing: 'hide'
         },
         {
             type: 'link',
@@ -173,7 +181,8 @@ const miCuentaSidebar: SidebarInput = {
             icon: 'TagsIcon',
             route: '/account/tags',
             exact: true,
-            permissions: ['TAG_USER_VIEW_OWN']
+            permissions: ['TAG_USER_VIEW_OWN'],
+            onMissing: 'hide'
         }
     ]
 };

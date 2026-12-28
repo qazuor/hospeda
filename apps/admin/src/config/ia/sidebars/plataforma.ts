@@ -27,6 +27,7 @@ export const plataformaSidebar: SidebarInput = {
                 'ANALYTICS_TRACKING_MODE_MANAGE',
                 'SYSTEM_MAINTENANCE_MODE'
             ],
+            onMissing: 'hide',
             items: [
                 {
                     type: 'link',
@@ -81,6 +82,7 @@ export const plataformaSidebar: SidebarInput = {
             icon: 'RefreshIcon',
             defaultOpen: false,
             permissions: ['REVALIDATION_TRIGGER', 'REVALIDATION_CONFIG_VIEW'],
+            onMissing: 'hide',
             items: [
                 {
                     type: 'link',
@@ -94,7 +96,8 @@ export const plataformaSidebar: SidebarInput = {
                         'REVALIDATION_CONFIG_EDIT',
                         'REVALIDATION_LOG_VIEW'
                     ],
-                    aliases: ['ISR', 'cache']
+                    aliases: ['ISR', 'cache'],
+                    onMissing: 'hide'
                 }
             ]
         },
@@ -137,6 +140,7 @@ export const plataformaSidebar: SidebarInput = {
             defaultOpen: false,
             // OR-gate: user needs at least one of these to see the group
             permissions: ['MODERATION_TERM_VIEW', 'MODERATION_THRESHOLD_VIEW'],
+            onMissing: 'hide',
             items: [
                 {
                     type: 'link',
@@ -144,7 +148,8 @@ export const plataformaSidebar: SidebarInput = {
                     label: 'Términos',
                     icon: 'ListIcon',
                     route: '/content/moderation-terms',
-                    permissions: ['MODERATION_TERM_VIEW']
+                    permissions: ['MODERATION_TERM_VIEW'],
+                    onMissing: 'hide'
                 },
                 {
                     type: 'link',
@@ -152,7 +157,8 @@ export const plataformaSidebar: SidebarInput = {
                     label: 'Umbrales',
                     icon: 'SettingsIcon',
                     route: '/content/moderation-thresholds',
-                    permissions: ['MODERATION_THRESHOLD_VIEW']
+                    permissions: ['MODERATION_THRESHOLD_VIEW'],
+                    onMissing: 'hide'
                 }
             ]
         },

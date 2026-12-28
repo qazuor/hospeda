@@ -1,13 +1,16 @@
 import type { TranslationKey } from '@repo/i18n';
+import { PermissionEnum } from '@repo/schemas';
 import { useQueries } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
+import { requireAdminPermission } from '@/lib/admin-api-access';
 import { fetchApi } from '@/lib/api/client';
 
 export const Route = createFileRoute('/_authed/analytics/business')({
+    beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.ANALYTICS_VIEW),
     component: AnalyticsBusinessPage
 });
 

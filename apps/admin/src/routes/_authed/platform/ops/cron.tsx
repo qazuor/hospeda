@@ -5,14 +5,16 @@
  */
 
 import { ClockIcon } from '@repo/icons';
+import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { CronJobsPanel } from '@/features/cron-jobs';
 import { useTranslations } from '@/hooks/use-translations';
-import { requireAdminApiAccess } from '@/lib/admin-api-access';
+import { requireAdminPermission } from '@/lib/admin-api-access';
 
 export const Route = createFileRoute('/_authed/platform/ops/cron')({
-    beforeLoad: ({ context }) => requireAdminApiAccess(context),
+    beforeLoad: ({ context }) =>
+        requireAdminPermission(context, PermissionEnum.SYSTEM_MAINTENANCE_MODE),
     component: CronJobsPage
 });
 

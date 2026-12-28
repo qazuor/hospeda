@@ -15,14 +15,17 @@ import {
     UserIcon,
     UsersIcon
 } from '@repo/icons';
-import { RoleEnum } from '@repo/schemas';
+import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
+import { requireAdminPermission } from '@/lib/admin-api-access';
 
 export const Route = createFileRoute('/_authed/access/roles')({
+    beforeLoad: ({ context }) =>
+        requireAdminPermission(context, PermissionEnum.ACCESS_PERMISSIONS_MANAGE),
     component: RolesPage
 });
 

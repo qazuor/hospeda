@@ -51,11 +51,7 @@ export const welcomeTours = {
                     en: 'Operations dashboard',
                     pt: 'Painel de operações'
                 },
-                body: {
-                    es: 'Acá ves en tiempo real el estado de las entidades del catálogo, el resultado de los crons, la salud del sistema y las tareas de moderación pendientes.',
-                    en: 'Here you see in real time the status of catalog entities, cron results, system health and pending moderation tasks.',
-                    pt: 'Aqui você vê em tempo real o status das entidades do catálogo, o resultado dos crons, a saúde do sistema e as tarefas de moderação pendentes.'
-                },
+                body: 'Acá ves el estado de las entidades del catálogo y las tareas de moderación pendientes.',
                 side: 'top'
             },
             {

@@ -38,6 +38,7 @@ import {
 } from '@/features/ai-settings';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { requireAiAccess } from '@/lib/ai-access';
 import { getFriendlyErrorInfo, reportError } from '@/lib/errors';
 import {
     ALL_FEATURES,
@@ -60,6 +61,7 @@ import {
 } from './-components/ai-settings-save-guard.utils';
 
 export const Route = createFileRoute('/_authed/ai/settings')({
+    beforeLoad: ({ context }) => requireAiAccess(context),
     component: AiSettingsPage
 });
 
