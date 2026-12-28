@@ -139,7 +139,7 @@ smoke:
 | D46 | (approved 2026-12-26) Access is decided by the permission `BILLING_MANAGE_AGREEMENTS`, never by role. It is seeded to SUPER_ADMIN only. Granting it later to another role or user is a data change and needs no code. Detail in AC-10.5 and AC-10.6. |
 | D47 | (decided by the team on the owner's delegation, 2026-12-26) The customer is never asked to create an account. A proposal needs none. An agreement needs a `users` row: staff picks an existing account or, when that email has none, the offer creates an unclaimed one (HOS-354) in its own transaction. The customer can pay without ever claiming it. Detail in US-18. |
 | D48 | (approved 2026-12-26) Partner is an ordinary child, listed wherever the children are. The wizard starts with a Partner line that staff can remove. It is a UX default, not a rule of the server. |
-| D49 | (approved 2026-12-26) A private plan's own limit of 0 is a value staff chose, not a missing one. When a public launch raises that limit, the 0 is kept, like any own value below the old public one. Detail in US-17. |
+| D49 | (approved 2026-12-26) A private plan's own limit of 0 is a value staff chose, not a missing one. When a public launch raises that limit, the 0 is kept, like any own value below the old public one. If the old public value was also 0, staff lowered nothing, and the 0 rises to the new value. Detail in US-17. |
 
 ### User Stories & Acceptance Criteria
 
@@ -1817,7 +1817,8 @@ Rules: "Public launches reach private plans (D45)".
 - **AC-17.5** (raise) **Given** private plans based on X with 5, 10, 15, 30 and unlimited, **When** X
   raises that limit from 10 to 20, **Then** those with 10 and 15 get 20, the one with 30 keeps 30, the
   one with 5 keeps 5, and the unlimited one stays unlimited. **Given** one whose own value is 0,
-  **When** the same raise runs, **Then** its own value stays 0 (D49).
+  **When** the same raise runs, **Then** its own value stays 0 (D49). **Given** an own value of 0 and an
+  old public value of 0, **When** X raises that limit from 0 to 20, **Then** the own value is 20.
 - **AC-17.6** (complements) **Given** a private plan with 10 of its own plus a complement of 40 (stored
   50) and a `SUM` limit, **When** X goes from 10 to 20, **Then** the stored value is 60, and its own
   value reads 20.
@@ -4249,7 +4250,8 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
    anchor check, no `assertPlanAcceptsPaymentMethod` (`:198-201`; `plan_version.payment_methods`
    is never read inside an agreement, D27), no billing choice, no promo composition
    (`resolveAuthorizationAmount`), and `buildAgreementReturnUrl` (step 7). Amount, currency, cycle
-   and reason come from the version. Everything after `provider.authorize` (`:226-324`) is reused
+   and reason come from the version. The `reason`, the text the customer sees in MercadoPago, is
+   `Hospeda · <trade_name>`. Everything after `provider.authorize` (`:226-324`) is reused
    unchanged. The agreement path never goes through `createPendingWithPromos` and accepts no
    `promoCode`, so it gets no referee discount either (D33). The request is `everyMonths` 1 or 12,
    agreement `reason` and **no `firstChargeAt`** (EX-38, M9, G11).
@@ -5166,8 +5168,8 @@ propagateAdditionsToPrivatePlans({
 | Entitlement absent | added, with the public plan's `plan_quota`; `trial_quota` is 0 when metered |
 | Entitlement present | unchanged, except a quota raise (below) |
 | Limit absent | added with the public value, plus its complements if the strategy is `SUM`, or the greater one if it is `MAX` |
-| Limit or quota raised in the public plan, own value equal to or above the old public value and below the new one | raised to the new value |
-| Limit or quota raised, own value below the old public value, 0 included | unchanged: staff lowered it on purpose (D49) |
+| Limit or quota raised in the public plan, own value equal to or above the old public value and below the new one, both at 0 included | raised to the new value |
+| Limit or quota raised, own value below the old public value, an own 0 under a public value above 0 included | unchanged: staff lowered it on purpose (D49) |
 | Key new in the public plan, which the private plan already had | unchanged: staff set it |
 | Own value already equal or higher, or unlimited | unchanged |
 | Key removed or lowered in the public plan | unchanged, always |
@@ -6537,7 +6539,7 @@ errors. The hourly consistency job reads tens of payers and at most a handful of
 | Unclaimed customer, 60 days or "I did not ask for this" | the account stays while it has an agreement that is not `WITHDRAWN` (AC-18.6) |
 | Partner line and no Partner profile | the agreement covers Partner, but nothing shows until the profile exists; the wizard and the detail say so (AC-1.13) |
 | Private plan version retired while anchored | children keep their anchor; an offered version stays authorizable; new offers need current versions |
-| Customer asks to close the account | action 24 is refused while the account can still be charged (`ACCOUNT_CAN_STILL_BE_CHARGED`, `apps/api/src/services/account-closure/account-closure-rejection.ts:30`); the customer cancels the agreement first (or staff ends it IMMEDIATE), then closes the account |
+| Customer asks to close the account | action 24 is refused while the account can still be charged (`ACCOUNT_CAN_STILL_BE_CHARGED`, `apps/api/src/services/account-closure/account-closure-rejection.ts:30`); the customer cancels the agreement first (or staff ends it IMMEDIATE), then closes the account. A MANUAL agreement already cancelled (`CANCEL_SCHEDULED`) keeps blocking the closure until its service ends, like any subscription without a provider link (rule I-4, `can-charge.ts`) |
 | Trial in a line's vertical | converts on the payer's first credit, or on its first registered manual payment (`charged` via payer) |
 
 ## Implementation Approach
@@ -7823,3 +7825,4 @@ Four fixes from a scoped review of the seventh pass:
 | 2026-12-26 | owner decisions D44-D48 (epic HOS-3258) | New US-16 (automatic notices), US-17 (public launches reach private plans, replaces D38) and US-18 (customer without an account), AC-1.12, AC-1.13 and AC-10.6. AC-2.11 and AC-10.5 changed: access goes by `BILLING_MANAGE_AGREEMENTS`, in no SUPER_ADMIN-exclusive list. New Phase 6b, plan options, customer lookup and claim link endpoints. Phases merge into the umbrella `epic/HOS-3258-acuerdos-comerciales`. ACs without a Given or a When were completed, with no change of meaning. |
 | 2026-12-27 | owner decision D49 and third integration batch | D49: a private plan's own limit of 0 is kept when a public launch raises that limit (AC-17.5, rule table). `end_reason`: no V1 transition writes `ARREARS`. The AC-11.1 test row says that the S48 mirror emits its fact, as the criterion does. The permission numbers are the landed ones. |
 | 2026-12-27 | third merge of staging | Staging took schema 0340 and seed 0260, so ours moved up by one: schema 0343 to 0345 and seed 0263. The extras are cited as landed: 071 private plan complements, 072 agreement version, 073 subscription and `provider_link`. |
+| 2026-12-27 | fifth integration batch | D49 and AC-17.5: an own 0 rises when the old public value was also 0. The MercadoPago `reason` is `Hospeda · <trade_name>`. A cancelled MANUAL agreement blocks the account closure until its service ends (I-4). |
