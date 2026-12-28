@@ -12,6 +12,7 @@ import {
 } from '@repo/db';
 import { RoleEnum, VerticalEnum as V } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { ServiceError } from '../../../src/types/index.js';
 import {
     type AgreementFixtureState,
     agreementFixtureNow,
@@ -313,25 +314,40 @@ describe('AC-1.4 and AC-8.7 another agreement of the customer', () => {
         expect((await written(userId)).agreements).toHaveLength(1);
     });
 
-    it.each([
-        ['another index failed', 'uq_other', true],
-        [
-            'the offer that won was withdrawn meanwhile',
-            'uq_agreement_one_offered_per_customer',
-            false
-        ]
-    ])('keeps the original error when %s', async (_name, constraint, otherOffer) => {
+    it('answers a 409 that names nothing when the offer that won is gone by then', async () => {
         const { userId, actor } = await people();
         const request = offerRequest({ userId, lines: [await lineOf(V.VENUE)] });
-        const failure = Object.assign(new Error('duplicate key'), { code: '23505', constraint });
+        vi.spyOn(agreementModel, 'insertOffer').mockRejectedValueOnce(
+            Object.assign(new Error('duplicate key'), {
+                code: '23505',
+                constraint: 'uq_agreement_one_offered_per_customer'
+            })
+        );
+
+        const refusal = await offer(actor, request).catch((error: unknown) => error);
+
+        expect(refusal).toBeInstanceOf(ServiceError);
+        expect(refusal).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'AGREEMENT_ALREADY_OFFERED',
+            details: undefined
+        });
+    });
+
+    it('keeps the original error when another index failed', async () => {
+        const { userId, actor } = await people();
+        const request = offerRequest({ userId, lines: [await lineOf(V.VENUE)] });
+        const failure = Object.assign(new Error('duplicate key'), {
+            code: '23505',
+            constraint: 'uq_other'
+        });
         vi.spyOn(agreementModel, 'insertOffer').mockImplementationOnce(async () => {
-            if (otherOffer)
-                await getServiceTestDb().insert(agreements).values({
-                    customerUserId: userId,
-                    tradeName: 'Winner',
-                    status: 'OFFERED',
-                    createdBy: userId
-                });
+            await getServiceTestDb().insert(agreements).values({
+                customerUserId: userId,
+                tradeName: 'Winner',
+                status: 'OFFERED',
+                createdBy: userId
+            });
             throw failure;
         });
 

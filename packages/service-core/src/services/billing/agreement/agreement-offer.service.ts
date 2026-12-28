@@ -104,9 +104,8 @@ async function mapOfferWriteError(input: {
     // The offer's transaction is already rolled back: this reads what the winner committed.
     const open = await readCustomerOpenAgreements({ customerUserId });
     const winner = open.find(({ status }) => status === 'OFFERED');
-    // The winner was withdrawn in between: nothing to name, so the original error stands.
-    if (!winner) throw error;
-    throw agreementAlreadyOffered({ existingAgreementId: winner.agreementId });
+    // The winner may be withdrawn or accepted by now: the refusal is the same, naming nothing.
+    throw agreementAlreadyOffered(winner && { existingAgreementId: winner.agreementId });
 }
 
 /**

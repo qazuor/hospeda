@@ -48,8 +48,11 @@ export const agreementNotLive = (): ServiceError => conflict('AGREEMENT_NOT_LIVE
 /** The version is not the first terms of an open offer. */
 export const agreementVersionNotOffered = (): ServiceError =>
     conflict('AGREEMENT_VERSION_NOT_OFFERED');
-/** The customer already has an agreement waiting to be accepted (AC-1.4). */
-export const agreementAlreadyOffered = (input: {
+/**
+ * The customer already has an agreement waiting to be accepted (AC-1.4). Without details when the
+ * offer that got there first is no longer open to be named.
+ */
+export const agreementAlreadyOffered = (input?: {
     readonly existingAgreementId: string;
 }): ServiceError => conflict('AGREEMENT_ALREADY_OFFERED', input);
 /** The customer already has a live agreement that is not ending (AC-1.4). */
