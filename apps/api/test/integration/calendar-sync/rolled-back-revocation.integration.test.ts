@@ -10,6 +10,7 @@ import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import {
     cascadeCalendarConnectionsOnAccommodationDelete,
     getCalendarConnectionRevocationPort,
+    REVOCATION_FAILURE_PREFIX,
     setCalendarConnectionRevocationPort
 } from '@repo/service-core';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -25,6 +26,8 @@ import { ensureVaultKey, seedCommonListing } from './unit-calendars.helpers';
 
 /** Requests that reached the fake Google, by endpoint. */
 let asked: string[];
+/** What Google answers instead of the usual, by endpoint, when a test sets it. */
+let trouble: Partial<Record<'token' | 'calendar', () => Response>>;
 /** Whether the first grant was revoked. */
 let revoked: boolean;
 let ownerId: string;
@@ -39,12 +42,14 @@ function googleAnswer(url: string, init?: RequestInit): Response {
     }
     if (url === 'https://oauth2.googleapis.com/token') {
         asked.push('token');
+        if (trouble.token) return trouble.token();
         return Response.json({ error: 'invalid_grant' }, { status: 400 });
     }
     if (!url.startsWith('https://www.googleapis.com/calendar/v3/')) {
         throw new Error('Unexpected outbound request');
     }
     asked.push('calendar');
+    if (trouble.calendar) return trouble.calendar();
     const isOldGrant = new Headers(init?.headers).get('authorization') === 'Bearer access-old';
     return revoked && isOldGrant
         ? Response.json({ error: { code: 401 } }, { status: 401 })
@@ -106,6 +111,7 @@ beforeEach(async () => {
     ownerId = (await createOwner()).id;
     accommodationId = await seedCommonListing({ ownerId });
     asked = [];
+    trouble = {};
     revoked = false;
     vi.stubGlobal('fetch', async (url: string | URL, init?: RequestInit) =>
         googleAnswer(String(url), init)
@@ -162,4 +168,57 @@ it('asks the host to reconnect, stops asking Google, and syncs again after recon
     await connect('new');
     expect(await sweep()).toMatchObject({ success: true, needsReconnect: 0, ok: 1 });
     expect(await readRow()).toMatchObject({ lastSyncStatus: CalendarSyncStatusEnum.OK });
+});
+
+const quota = () =>
+    Response.json({ error: { code: 429, status: 'RESOURCE_EXHAUSTED' } }, { status: 429 });
+const offline = () => {
+    throw new TypeError('fetch failed');
+};
+
+it.each<[string, 'token' | 'calendar', () => Response]>([
+    ['the network fails', 'token', offline],
+    ['the network fails', 'calendar', offline],
+    ['Google is down (503)', 'token', () => new Response('', { status: 503 })],
+    ['Google is down (503)', 'calendar', () => new Response('', { status: 503 })],
+    ['the quota is spent (429)', 'token', quota],
+    ['the quota is spent (429)', 'calendar', quota],
+    ['Google forbids it (403)', 'token', () => new Response('', { status: 403 })],
+    ['Google forbids it (403)', 'calendar', () => new Response('', { status: 403 })],
+    [
+        'our client is misconfigured',
+        'token',
+        () => Response.json({ error: 'invalid_client' }, { status: 401 })
+    ],
+    ['the 400 says nothing', 'token', () => new Response('', { status: 400 })]
+])('keeps retrying when %s at the %s endpoint', async (_name, endpoint, answer) => {
+    if (endpoint === 'token') await patchRow({ tokenExpiresAt: new Date(Date.now() - 1000) });
+    trouble = { [endpoint]: answer };
+
+    await sweep();
+    expect(await readRow()).toMatchObject({ lastSyncStatus: CalendarSyncStatusEnum.ERROR });
+
+    expect((await sweep()).asked).toContain(endpoint);
+
+    trouble = {
+        token: () => Response.json({ access_token: 'access-2', expires_in: 3600, token_type: 'B' })
+    };
+    expect(await sweep()).toMatchObject({ success: true, ok: 1 });
+    expect(await readRow()).toMatchObject({
+        lastSyncStatus: CalendarSyncStatusEnum.OK,
+        lastErrorMessage: null
+    });
+});
+
+it('does not take the mark of a failed revocation for a rejected grant', async () => {
+    const row = await readRow();
+    if (!row) throw new Error('The connection was not stored');
+    await accommodationCalendarSyncModel.deactivate({ connectionId: row.id });
+    await accommodationCalendarSyncModel.markRevocationFailed({
+        connectionId: row.id,
+        errorMessage: `${REVOCATION_FAILURE_PREFIX}: Google rejected the refresh token (invalid_grant)`
+    });
+    await patchRow({ isActive: true });
+
+    expect(await sweep()).toMatchObject({ ok: 1, needsReconnect: 0 });
 });

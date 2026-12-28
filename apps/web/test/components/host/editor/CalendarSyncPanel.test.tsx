@@ -523,6 +523,40 @@ describe('CalendarSyncPanel', () => {
         expect(airbnbRow.getByText('Desconectar')).toBeInTheDocument();
     });
 
+    it('offers to reconnect a Google calendar whose access was lost, and starts the consent', async () => {
+        mockStatus.mockResolvedValue({
+            ok: true,
+            data: {
+                connections: [
+                    {
+                        ...connectionRow({ provider: 'GOOGLE_CALENDAR', lastSyncStatus: 'ERROR' }),
+                        lastErrorMessage:
+                            'Google rejected the refresh token (invalid_grant) — the host must reconnect the calendar'
+                    }
+                ]
+            }
+        });
+        mockConnectGoogle.mockResolvedValue({ ok: true, data: { authorizeUrl: '' } });
+        const user = userEvent.setup({ delay: null });
+
+        render(
+            <CalendarSyncPanel
+                locale="es"
+                accommodationId={ACC_ID}
+            />
+        );
+
+        const row = within(await screen.findByTestId('calendar-provider-row-GOOGLE_CALENDAR'));
+        expect(row.getByText('Desconectar')).toBeInTheDocument();
+        // The stored text is for operations, in English: the host does not read it.
+        expect(row.queryByText(/invalid_grant/)).not.toBeInTheDocument();
+        await user.click(row.getByRole('button', { name: 'Reconectar' }));
+
+        await waitFor(() => {
+            expect(mockConnectGoogle).toHaveBeenCalledWith(expect.objectContaining({ id: ACC_ID }));
+        });
+    });
+
     it('re-submits the corrected feed URL from the broken-feed re-paste form', async () => {
         mockStatus.mockResolvedValue({
             ok: true,
