@@ -2521,6 +2521,11 @@
             "sites": 1,
             "decision": "ADMITS_PAYER",
             "reason": "The CRM feed must carry the payer and skip children (D41, US-15). Today it is the other way round for a status change: each child emits its own subscription.status_changed and the payer emits none. AC-15.2 fixes it together with billing-credit.ts and translate-covered-period-fact.ts, which take the class without comparing it with PRINCIPAL and are not seen by this guard.",
+            "evidence": [
+                {
+                    "code": "if (subscriptionClass !== 'PRINCIPAL' && subscriptionClass !== 'COMPLEMENTO') return [];"
+                }
+            ],
             "awaits": "phase 4c (referrals and CRM translators)"
         },
         {
