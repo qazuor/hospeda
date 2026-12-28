@@ -413,6 +413,22 @@
             "invalid": "Escolha uma das palavras disponíveis para as suas unidades"
         }
     },
+    "accommodationUnitOccupancy": {
+        "unitIds": {
+            "invalid": "Escolha unidades válidas",
+            "min": "Escolha pelo menos uma unidade",
+            "max": "É possível escolher até 300 unidades por vez",
+            "repeated": "Há uma unidade repetida"
+        },
+        "action": {
+            "invalid": "Informe se quer bloquear ou liberar as noites"
+        },
+        "range": {
+            "checkOutAfterCheckIn": "A saída deve ser depois da entrada.",
+            "tooLong": "O intervalo não pode passar de 366 noites",
+            "tooManyRows": "São noites demais para tantas unidades. Escolha menos unidades ou um intervalo mais curto"
+        }
+    },
     "accommodationUnitGroup": {
         "name": {
             "invalid": "O nome deve ser um texto",

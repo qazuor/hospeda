@@ -6,3 +6,4 @@ export * from './accommodation-unit.http.schema.js';
 export * from './common-area.schema.js';
 export * from './unit.schema.js';
 export * from './unit-group.schema.js';
+export * from './unit-occupancy.http.schema.js';
