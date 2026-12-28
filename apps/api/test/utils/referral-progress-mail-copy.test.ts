@@ -225,8 +225,8 @@ describe('HOS-3103 referral progress mail copy', () => {
     ] as const)('tells an agreement-only customer why, in %s, through the production sender (HOS-2211)', async (locale, reason) => {
         const render = buildOutboxSenderRender({ siteUrl: 'https://hospeda.test' });
         const mail = (bankReason: string) =>
-            render(
-                row({
+            render({
+                row: row({
                     referralId: 'referral-1',
                     locale,
                     refereeDisplayName: 'Mariana',
@@ -234,7 +234,7 @@ describe('HOS-3103 referral progress mail copy', () => {
                     months: 1,
                     bankReason
                 })
-            );
+            });
 
         const agreementOnly = renderToStaticMarkup((await mail('AGREEMENT_ONLY')).react);
         const nothing = renderToStaticMarkup((await mail('NO_SUBSCRIPTION')).react);
