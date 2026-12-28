@@ -1,51 +1,39 @@
 /**
  * @file webhooks/brevo.ts
  *
- * Brevo webhook receiver for newsletter delivery events (SPEC-101 T-101-32,
- * auth mechanism revisited in SPEC-115).
+ * Brevo webhook receiver (SPEC-101 T-101-32, auth revisited in SPEC-115).
  *
  *   POST /api/v1/public/webhooks/brevo/:token
  *
- * Public route — there is no user session involved — but the request is
- * gated by a static shared token embedded in the URL path. Brevo does NOT
- * send any authentication header on outgoing webhook deliveries by default
- * (the legacy `X-Sib-Webhook-Token` was a Sendinblue-era convention that
- * did not survive the rebrand). The dashboard UI does not expose
- * configuration for custom headers or bearer auth either, so the only
- * reliable authentication that is robust across UI edits is to encode the
- * secret in the webhook URL itself. The path param is matched against
- * `HOSPEDA_BREVO_WEBHOOK_SECRET` via `timingSafeEqual` to defeat
- * short-circuit comparison attacks.
+ * Public route gated by a static shared token in the URL path, matched against
+ * `HOSPEDA_BREVO_WEBHOOK_SECRET` via `timingSafeEqual` (Brevo sends no auth
+ * header and its dashboard cannot configure one, so the secret lives in the
+ * webhook URL; `timingSafeEqual` defeats short-circuit comparison attacks).
  *
- * Body shape: Brevo posts either a single event object or an array of
- * events; we normalise to an array and pass each through
- * `NewsletterTrackingService.processBrevoWebhookEvent`. Events with an
- * `event` field outside the SPEC-101 §4.4 whitelist are silently skipped
- * — Brevo emits "request", "proxy_open", etc. that we don't care about.
+ * Body: a single event or an array; normalised to an array. `FORWARDED_EVENTS`
+ * go to `NewsletterTrackingService.processBrevoWebhookEvent`; anything else on
+ * `event` that is not a delivery notice is silently skipped.
  *
- * Opens (HOS-2583): Brevo sends `unique_opened` on the FIRST open of a message and
- * `opened` only on later re-opens. A `unique_opened` is reported to Umami as `email-open`
- * (see `resolveEmailOpen`, emitted only when the batch answers 200) and written as
- * `opened_at` (forwarded to the tracking service as its `opened` event). A re-open
- * (`opened`) is still forwarded to the tracking service, which no-ops when `opened_at`
- * is already set, but is never reported to Umami, so each mail counts once. The email
- * carries no pixel of ours, so this is the only open measurement. A transactional open is attributed through the `template:<catalog key>`
- * tag Brevo echoes back in the event's `tags` array.
+ * Per-event side writes, in order:
+ * - Hard bounces (HOS-1627, AC:U2:12): also the idempotent `bounced` row of the
+ *   address in `notification_log` (outbox suppression). Failed write → 503 so
+ *   Brevo redelivers; invalid fields → logged and skipped (a poison event must
+ *   never be redelivered forever).
+ * - Direct emails (HOS-2685, AC-9): the matching `direct_email_recipient` row
+ *   by message id (`brevo-direct-email.ts`). Failed write → 503.
+ * - Delivery notices (HOS-3775): one `mail_delivery_event` row per notice
+ *   (`brevo-transactional-delivery.ts`), only when the direct email reader said
+ *   the message id is not one of its recipients. Failed write → 503.
+ * - Newsletter tracking, then (only on a 200) the collected Umami opens.
  *
- * Hard bounces (HOS-1627, AC:U2:12): a `hard_bounce` event is ALSO written as
- * the idempotent `bounced` row of the address in `notification_log`, which
- * the email outbox suppression reads. That write happens before the
- * newsletter forwarding, and its failure answers 503 so Brevo redelivers.
- * A hard_bounce whose fields fail validation is logged and skipped.
+ * Opens (HOS-2583): `unique_opened` (first open) is reported to Umami as
+ * `email-open` and written as `opened_at`; a re-open (`opened`) only feeds the
+ * tracking service, which no-ops when `opened_at` is set. Transactional opens
+ * are attributed through the `template:<catalog key>` tag Brevo echoes back.
  *
- * Admin direct emails (HOS-2685, AC-9): `delivered`, `opened`, `hard_bounce` and
- * `soft_bounce` events also update the matching `direct_email_recipient` row by message
- * id (`brevo-direct-email.ts`); a failed write answers 503 so Brevo redelivers.
- *
- * Logging policy: a signature mismatch is logged as a WARN (it's almost
- * certainly a misconfiguration or a probe — not an exception). Other
- * processing errors per-event are warns; we still return 200 to Brevo so
- * it does not retry the entire batch forever.
+ * Logging policy: a signature mismatch is a WARN (misconfiguration or probe);
+ * per-event processing errors are warns and the batch still answers 200 so
+ * Brevo does not retry it forever.
  *
  * Security trade-off: the secret lives in the URL. The API's own sinks (access
  * log, request context, error logs, metrics, Sentry) redact it through
@@ -75,6 +63,11 @@ import { createRouter } from '../../utils/create-app';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
 import { recordDirectEmailEvent } from './brevo-direct-email';
+import {
+    ACCEPTED_NOTICE_EVENTS,
+    parseNoticeTime,
+    recordTransactionalDelivery
+} from './brevo-transactional-delivery';
 
 // ---------------------------------------------------------------------------
 // Singleton — lazily constructed so the API can boot without a webhook secret
@@ -301,19 +294,11 @@ function emitEmailOpens(opens: readonly EmailOpenInput[]): void {
 
 /**
  * Best-effort timestamp parse. Brevo sends either `date` (ISO string),
- * `ts_event` (unix seconds) or `ts` (unix seconds, older payload shape).
+ * `ts_event` (unix seconds) or `ts` (unix seconds, older payload shape). The
+ * parsing lives in `brevo-transactional-delivery.ts`; here a missing time still
+ * falls back to now, because every consumer of this wrapper tolerates it.
  */
-function parseEventDate(raw: RawBrevoEvent): Date {
-    if (typeof raw.date === 'string') {
-        const parsed = new Date(raw.date);
-        if (!Number.isNaN(parsed.getTime())) return parsed;
-    }
-    const seconds = raw.ts_event ?? raw.ts;
-    if (typeof seconds === 'number' && Number.isFinite(seconds)) {
-        return new Date(seconds * 1000);
-    }
-    return new Date();
-}
+const parseEventDate = (raw: RawBrevoEvent): Date => parseNoticeTime(raw) ?? new Date();
 
 // ---------------------------------------------------------------------------
 // Route handler
@@ -368,7 +353,10 @@ async function brevoWebhookHandler(c: Context): Promise<Response> {
             continue;
         }
         const eventType = typeof raw.event === 'string' ? raw.event.trim() : '';
-        if (!FORWARDED_EVENTS.has(eventType)) {
+        // HOS-3775: `blocked`, `deferred` and `error` are accepted here for the
+        // delivery record but are NOT forwarded — the tracking service's `event`
+        // is a closed union and does not know them.
+        if (!FORWARDED_EVENTS.has(eventType) && !ACCEPTED_NOTICE_EVENTS.has(eventType)) {
             skipped += 1;
             continue;
         }
@@ -412,58 +400,78 @@ async function brevoWebhookHandler(c: Context): Promise<Response> {
             return c.json({ error: 'service_unavailable' }, 503);
         }
 
-        try {
-            const result = await tracking.processBrevoWebhookEvent({
-                // The tracking service knows one open event; a first open and a re-open
-                // both feed it (`opened_at` only takes the first, WHERE opened_at IS NULL).
-                event: (eventType === 'unique_opened' ? 'opened' : eventType) as
-                    | 'delivered'
-                    | 'hard_bounce'
-                    | 'soft_bounce'
-                    | 'spam'
-                    | 'complained'
-                    | 'unsubscribed'
-                    | 'invalid_email'
-                    | 'opened'
-                    | 'click',
+        // HOS-3775 — the delivery notice of every transactional and newsletter mail, only
+        // when the direct email reader said the message id is not one of its recipients.
+        if (directOutcome === 'ignored') {
+            const deliveryOutcome = await recordTransactionalDelivery({
+                eventType,
                 email,
-                messageId: messageId ?? undefined,
-                date: parseEventDate(raw)
+                messageId: typeof messageId === 'string' ? messageId : undefined,
+                reason: typeof raw.reason === 'string' ? raw.reason : undefined,
+                at: parseNoticeTime(raw)
             });
-            if (result.error) {
-                apiLogger.warn(
-                    { code: result.error.code, message: result.error.message, eventType },
-                    'Brevo webhook: per-event processing returned an error'
-                );
-                skipped += 1;
-            } else {
-                processed += 1;
-            }
-            if (eventType === 'unique_opened') {
-                const open = resolveEmailOpen({
-                    raw,
-                    messageId,
-                    campaignSlug: result.data?.openedCampaignSlug,
-                    at: parseEventDate(raw)
-                });
-                if (open) pendingOpens.push(open);
-            }
-        } catch (err) {
-            if (err instanceof ServiceError && err.code === ServiceErrorCode.SERVICE_UNAVAILABLE) {
-                apiLogger.error(
-                    { code: err.code, message: err.message },
-                    'Brevo webhook: tracking service unavailable, aborting batch'
-                );
+            if (deliveryOutcome === 'write_failed') {
                 return c.json({ error: 'service_unavailable' }, 503);
             }
-            apiLogger.warn(
-                {
-                    error: err instanceof Error ? err.message : String(err),
-                    eventType
-                },
-                'Brevo webhook: unexpected error processing event'
-            );
-            skipped += 1;
+        }
+
+        if (FORWARDED_EVENTS.has(eventType)) {
+            try {
+                const result = await tracking.processBrevoWebhookEvent({
+                    // The tracking service knows one open event; a first open and a re-open
+                    // both feed it (`opened_at` only takes the first, WHERE opened_at IS NULL).
+                    event: (eventType === 'unique_opened' ? 'opened' : eventType) as
+                        | 'delivered'
+                        | 'hard_bounce'
+                        | 'soft_bounce'
+                        | 'spam'
+                        | 'complained'
+                        | 'unsubscribed'
+                        | 'invalid_email'
+                        | 'opened'
+                        | 'click',
+                    email,
+                    messageId: messageId ?? undefined,
+                    date: parseEventDate(raw)
+                });
+                if (result.error) {
+                    apiLogger.warn(
+                        { code: result.error.code, message: result.error.message, eventType },
+                        'Brevo webhook: per-event processing returned an error'
+                    );
+                    skipped += 1;
+                } else {
+                    processed += 1;
+                }
+                if (eventType === 'unique_opened') {
+                    const open = resolveEmailOpen({
+                        raw,
+                        messageId,
+                        campaignSlug: result.data?.openedCampaignSlug,
+                        at: parseEventDate(raw)
+                    });
+                    if (open) pendingOpens.push(open);
+                }
+            } catch (err) {
+                if (
+                    err instanceof ServiceError &&
+                    err.code === ServiceErrorCode.SERVICE_UNAVAILABLE
+                ) {
+                    apiLogger.error(
+                        { code: err.code, message: err.message },
+                        'Brevo webhook: tracking service unavailable, aborting batch'
+                    );
+                    return c.json({ error: 'service_unavailable' }, 503);
+                }
+                apiLogger.warn(
+                    {
+                        error: err instanceof Error ? err.message : String(err),
+                        eventType
+                    },
+                    'Brevo webhook: unexpected error processing event'
+                );
+                skipped += 1;
+            }
         }
     }
 

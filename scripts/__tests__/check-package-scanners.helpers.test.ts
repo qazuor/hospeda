@@ -23,6 +23,7 @@ import { DBSCHEMA_IMPORT, writesPublicationStatus } from '../package-scanners/ru
 import { PLACEHOLDER_MARKER } from '../package-scanners/rules-i18n.js';
 import {
     closedChargeSnapshotViolations,
+    domainEventOrderViolations,
     passesCompletedViolations,
     shareProviderReadViolations,
     sweepSingleModeViolations
@@ -98,6 +99,67 @@ describe('repo-wide scanners', () => {
                     source: `${call}({ mode: ${SINGLE} }, ports)`
                 }
             ])
+        ).toEqual([]);
+    });
+
+    it('domain-event-order: the seq tie-break stays mandatory for every table but mail_delivery_event', () => {
+        // The outgoing-mail lateral (HOS-3771): its table has no seq column, and the
+        // received_at tie-break it carries is what the rule asks domain_event for.
+        expect(
+            domainEventOrderViolations({
+                name: 'x.ts',
+                source: [
+                    'sql`',
+                    '  LEFT JOIN LATERAL (',
+                    '    SELECT d2.event FROM mail_delivery_event d2',
+                    '    WHERE d2.provider_message_id = m.provider_message_id',
+                    '    ORDER BY d2.occurred_at DESC, d2.received_at DESC',
+                    '    LIMIT 1',
+                    '  ) d ON true',
+                    '`'
+                ].join('\n')
+            })
+        ).toEqual([]);
+
+        // The rule is not loosened: a real domain_event ordering without seq still fails.
+        expect(
+            domainEventOrderViolations({
+                name: 'y.ts',
+                source: [
+                    'sql`',
+                    '  SELECT * FROM domain_event',
+                    '  WHERE aggregate_id = 1',
+                    '  ORDER BY occurred_at DESC',
+                    '`'
+                ].join('\n')
+            })
+        ).toHaveLength(1);
+
+        // The exact table only: any other table that merely starts the same fails too.
+        expect(
+            domainEventOrderViolations({
+                name: 'z.ts',
+                source: [
+                    'sql`',
+                    '  SELECT * FROM mail_delivery_event_archive',
+                    '  ORDER BY occurred_at DESC',
+                    '`'
+                ].join('\n')
+            })
+        ).toHaveLength(1);
+
+        // The Drizzle half of the rule keeps its own requirement.
+        expect(
+            domainEventOrderViolations({
+                name: 'w.ts',
+                source: 'db.select().from(domainEvent).orderBy(desc(domainEvent.occurredAt))'
+            })
+        ).toHaveLength(1);
+        expect(
+            domainEventOrderViolations({
+                name: 'v.ts',
+                source: 'db.select().from(domainEvent).orderBy(desc(domainEvent.occurredAt), asc(domainEvent.seq))'
+            })
         ).toEqual([]);
     });
 });
