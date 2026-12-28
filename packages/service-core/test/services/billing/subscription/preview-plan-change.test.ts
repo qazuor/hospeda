@@ -8,7 +8,8 @@ const mocks = vi.hoisted(() => ({
     credit: vi.fn(),
     surplus: vi.fn(),
     deadlines: vi.fn(),
-    hasCreditedCharge: vi.fn()
+    hasCreditedCharge: vi.fn(),
+    agreementChild: vi.fn()
 }));
 
 vi.mock('@repo/db', async (importOriginal) => ({
@@ -30,6 +31,9 @@ vi.mock('../../../../src/services/billing/subscription/plan-change-cycle-deadlin
 }));
 vi.mock('../../../../src/services/billing/subscription/successor-window-credit.js', () => ({
     readHasCreditedCharge: mocks.hasCreditedCharge
+}));
+vi.mock('../../../../src/services/billing/agreement/live-agreement-child-reads.js', () => ({
+    findLiveAgreementChild: mocks.agreementChild
 }));
 
 import { previewPlanChange } from '../../../../src/services/billing/subscription/preview-plan-change.service';
@@ -55,7 +59,8 @@ const target = {
     amount: 1800000,
     currency: 'ARS',
     cycle: 'monthly',
-    vertical: 'accommodation'
+    vertical: 'accommodation',
+    inheritsTouristVip: false
 };
 
 describe('previewPlanChange (P-133, P-134)', () => {
@@ -72,6 +77,7 @@ describe('previewPlanChange (P-133, P-134)', () => {
             values: { '10': { cardHours: 24 }, '15': { hoursRemaining: 1 } }
         });
         mocks.hasCreditedCharge.mockResolvedValue({ hasCreditedCharge: true });
+        mocks.agreementChild.mockResolvedValue(null);
         changeDirection.mockResolvedValue({ direction: 'DOWN' });
     });
 
@@ -111,6 +117,25 @@ describe('previewPlanChange (P-133, P-134)', () => {
         mocks.target.mockResolvedValue({ ...target, cycle: 'annual' });
 
         expect(await preview()).toMatchObject({ outcome: 'SUCCESSION' });
+    });
+
+    it.each([
+        ['refuses a plan that inherits Tourist VIP next to an agreement line', true, 'UNAVAILABLE'],
+        ['offers a plan without Tourist VIP next to an agreement line', false, 'SUCCESSION']
+    ])('AC-7.10: %s', async (_label, inheritsTouristVip, outcome) => {
+        changeDirection.mockResolvedValue({ direction: 'UP' });
+        mocks.target.mockResolvedValue({ ...target, inheritsTouristVip });
+        mocks.agreementChild.mockResolvedValue({ id: id(7) });
+
+        expect(await preview()).toMatchObject({ outcome });
+    });
+
+    it('offers a plan that inherits Tourist VIP to an account without an agreement line', async () => {
+        changeDirection.mockResolvedValue({ direction: 'UP' });
+        mocks.target.mockResolvedValue({ ...target, inheritsTouristVip: true });
+
+        expect(await preview()).toMatchObject({ outcome: 'SUCCESSION' });
+        expect(mocks.agreementChild).toHaveBeenCalledWith({ userId: id(1), vertical: 'tourist' });
     });
 
     it('asks no direction for the same plan in another period', async () => {

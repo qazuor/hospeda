@@ -2,6 +2,7 @@ import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contrac
 import { getDb } from '@repo/db';
 import { BillingCycleSchema, VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
+import { findLiveAgreementChild } from '../agreement/live-agreement-child-reads.js';
 import {
     type DowngradeSurplusPorts,
     previewDowngradeSurplus
@@ -127,6 +128,13 @@ export async function previewPlanChange(
             listingsToUnpublish: surplus.applicable ? surplus.surplusCount : 0
         };
     }
+
+    // D26: the succession refuses a plan that inherits Tourist VIP next to an agreement tourist line.
+    if (
+        target.inheritsTouristVip &&
+        (await findLiveAgreementChild({ userId: value.userId, vertical: 'tourist' }))
+    )
+        return UNAVAILABLE;
 
     const now = ports.clock.now();
     const deadlines = await peekCycleDeadlines({ subscriptionId: value.subscriptionId });

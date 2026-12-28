@@ -85,7 +85,8 @@ export async function readPlanChangeTarget(input: { readonly billingOptionId: st
             amount: billingOptions.amount,
             currency: billingOptions.currency,
             cycle: billingOptions.cycle,
-            vertical: planVersions.vertical
+            vertical: planVersions.vertical,
+            inheritsTouristVip: planVersions.inheritsTouristVip
         })
         .from(billingOptions)
         .innerJoin(planVersions, eq(planVersions.id, billingOptions.planVersionId))
