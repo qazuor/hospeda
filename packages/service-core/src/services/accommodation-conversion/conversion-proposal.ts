@@ -32,7 +32,7 @@ const MAX_UNIT_NAME = 60;
 
 /**
  * Turns an amount with decimals into minor units, rounding half up on the decimal digits and not
- * on the binary product: `1234.565 * 100` is `123456.49999999999`, one centavo short.
+ * on the binary product: `1.005 * 100` is `100.49999999999999`, one centavo short.
  *
  * @param amount - The amount, in units of the currency
  * @returns The integer minor units, or `null` when a group cannot store them
