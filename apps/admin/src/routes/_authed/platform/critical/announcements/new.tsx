@@ -13,10 +13,10 @@
 
 import { type AnnouncementItem, type AnnouncementsValue, PermissionEnum } from '@repo/schemas';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { AnnouncementForm } from '@/features/announcements/AnnouncementForm';
-import { useFlashyToast } from '@/hooks/use-flashy-toast';
 import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platform-setting';
+import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
 
@@ -37,10 +37,11 @@ export const Route = createFileRoute('/_authed/platform/critical/announcements/n
 function NewAnnouncementPage() {
     const { t } = useTranslations();
     const navigate = useNavigate();
-    const { success: toastSuccess, error: toastError } = useFlashyToast();
+    const { addToast } = useToast();
 
     const query = usePlatformSetting({ key: 'announcements.global' });
     const mutation = useUpdatePlatformSetting({ key: 'announcements.global' });
+    const saving = useRef(false);
 
     // crypto.randomUUID() is available in every browser that the admin
     // supports + in the jsdom test environment, so no polyfill is needed.
@@ -50,14 +51,22 @@ function NewAnnouncementPage() {
     const existing: AnnouncementsValue = query.data?.row?.value ?? [];
 
     const handleSubmit = (item: AnnouncementItem): void => {
+        saving.current = true;
         const next: AnnouncementsValue = [...existing, item];
         mutation.mutate(next, {
             onSuccess: () => {
-                toastSuccess(t('admin-pages.announcements.list.newAnnouncement'));
+                addToast({
+                    message: t('admin-pages.announcements.list.newAnnouncement'),
+                    variant: 'success'
+                });
                 navigate({ to: '/platform/critical/announcements' });
             },
             onError: () => {
-                toastError(t('admin-pages.announcements.form.errorGeneric'));
+                saving.current = false;
+                addToast({
+                    message: t('admin-pages.announcements.form.errorGeneric'),
+                    variant: 'error'
+                });
             }
         });
     };
@@ -76,6 +85,7 @@ function NewAnnouncementPage() {
             <AnnouncementForm
                 itemId={newId}
                 submitting={mutation.isPending}
+                isSaving={() => saving.current}
                 submitLabel={t('admin-pages.announcements.form.submitCreate')}
                 cancelHref="/platform/critical/announcements"
                 onSubmit={handleSubmit}

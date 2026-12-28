@@ -219,10 +219,6 @@
     "marketing": {
         "title": "Marketing",
         "subtitle": "Access Hospeda's communication and outreach tools",
-        "social": {
-            "title": "Social",
-            "description": "Social media posts, campaigns, and audiences"
-        },
         "newsletter": {
             "title": "Newsletter",
             "description": "Email campaigns and subscriber management",
@@ -369,97 +365,6 @@
                     "paused": "Template was paused",
                     "other": "No further details are available."
                 }
-            }
-        }
-    },
-    "sponsor": {
-        "dashboard": {
-            "title": "Sponsorship Dashboard",
-            "subtitle": "Manage your sponsorships and view statistics",
-            "loadError": "Could not load summary. Please verify the API is working.",
-            "activeSponsorships": "Active Sponsorships",
-            "totalImpressions": "Total Impressions",
-            "totalClicks": "Total Clicks",
-            "investment": "Investment",
-            "quickActions": "Quick Actions",
-            "quickActionsDesc": "Manage your sponsorships and view reports",
-            "mySponsorships": "My Sponsorships",
-            "mySponshorshipsDesc": "View and manage sponsorships",
-            "analytics": "Analytics",
-            "analyticsDesc": "View performance metrics",
-            "invoices": "Invoices",
-            "invoicesDesc": "View and download invoices",
-            "recentActivity": "Recent Activity",
-            "recentActivityDesc": "Latest events from your sponsorships",
-            "noRecentActivity": "No recent activity",
-            "activityApiPending": "Requires activity API implementation"
-        },
-        "invoices": {
-            "title": "My Invoices",
-            "subtitle": "View and download your sponsorship invoices",
-            "loadError": "Could not load invoices. Please verify the API is working.",
-            "listTitle": "Invoice list",
-            "noInvoices": "No invoices",
-            "invoiceCount_one": "{{count}} invoice",
-            "invoiceCount_other": "{{count}} invoices",
-            "loading": "Loading...",
-            "emptyMessage": "No invoices registered yet",
-            "emptyHint": "Invoices will be generated automatically when payments are processed",
-            "colNumber": "Invoice No.",
-            "colDate": "Date",
-            "colAmount": "Amount",
-            "colStatus": "Status",
-            "colActions": "Actions",
-            "statusDraft": "Draft",
-            "statusOpen": "Open",
-            "statusPaid": "Paid",
-            "statusVoid": "Void",
-            "download": "Download",
-            "downloadTooltip": "Requires billing API",
-            "summaryTitle": "Summary",
-            "summaryTotal": "Total invoices:",
-            "summaryPaid": "Paid invoices:",
-            "summaryPending": "Pending invoices:",
-            "summaryInvested": "Total invested:"
-        },
-        "sponsorships": {
-            "title": "My Sponsorships",
-            "subtitle": "View and manage your active sponsorships",
-            "loadError": "Could not load sponsorships. Please verify the API is working.",
-            "colType": "Type",
-            "colTarget": "Target",
-            "colLevel": "Level",
-            "colStatus": "Status",
-            "colStart": "Start",
-            "colEnd": "End",
-            "colImpressions": "Impressions",
-            "colClicks": "Clicks",
-            "colActions": "Actions",
-            "typeEvent": "Event",
-            "typePost": "Post",
-            "levelBronze": "Bronze",
-            "levelSilver": "Silver",
-            "levelGold": "Gold",
-            "statusPending": "Pending",
-            "statusActive": "Active",
-            "statusExpired": "Expired",
-            "statusCancelled": "Cancelled",
-            "filterAllStatuses": "All statuses",
-            "filterAllTypes": "All types",
-            "filterStatusLabel": "Filter by status",
-            "filterTypeLabel": "Filter by type",
-            "viewDetails": "View details",
-            "dialog": {
-                "details": "Sponsorship details",
-                "status": "Status:",
-                "type": "Type:",
-                "level": "Level:",
-                "period": "Period:",
-                "metrics": "Metrics",
-                "impressions": "Impressions:",
-                "clicks": "Clicks:",
-                "ctr": "CTR:",
-                "close": "Close"
             }
         }
     },
@@ -827,15 +732,6 @@
                 "HOST_TRADE": "Host Trade",
                 "PARTNER": "Partners",
                 "ALLIANCE_LEAD": "Alliance Leads",
-                "SOCIAL_POST": "Social Posts",
-                "SOCIAL_HASHTAG": "Hashtags",
-                "SOCIAL_CAMPAIGN": "Social Campaigns",
-                "SOCIAL_BATCH": "Social Batches",
-                "SOCIAL_AUDIENCE": "Social Audiences",
-                "SOCIAL_PLATFORM": "Social Platforms",
-                "SOCIAL_FOOTER": "Social Footers",
-                "SOCIAL_SETTINGS": "Social Settings",
-                "SOCIAL_AUDIT": "Social Audit",
                 "INTEGRATION": "Integrations",
                 "QR_CODE": "QR Codes"
             },
@@ -1307,54 +1203,6 @@
         "localeTabs": "SEO language",
         "translatedLocaleNote": "This title and description only show on the page in this language. If you leave them empty, the page uses the text generated in this language, never the Spanish one."
     },
-    "events": {
-        "attendees": {
-            "managementTitle": "Attendee Management",
-            "eventCapacity": "Event Capacity",
-            "attendeesUnit": "attendees",
-            "underDevelopment": "The attendee registration and tracking system is currently under development.",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "The full attendee management system will be available in a future update. Features will include:",
-            "featureViewManage": "View and manage all registered attendees",
-            "featureCheckin": "Check-in functionality with QR code scanning",
-            "featureExport": "Export attendee lists and reports",
-            "featureNotifications": "Send notifications and updates to attendees",
-            "featureStats": "Track attendance statistics and trends",
-            "featureWaitlists": "Manage waitlists when events reach capacity"
-        },
-        "tickets": {
-            "pricingInfo": "Pricing Information",
-            "eventType": "Event Type",
-            "freeEvent": "Free Event",
-            "paidEvent": "Paid Event",
-            "ticketPrice": "Ticket Price",
-            "capacity": "Capacity",
-            "maxAttendees": "Maximum Attendees",
-            "people": "people",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "Advanced ticket management features will be available in a future update. You will be able to:",
-            "featureTicketTypes": "Create multiple ticket types and tiers",
-            "featureDynamicPricing": "Set dynamic pricing and early bird discounts",
-            "featureAvailability": "Configure ticket availability windows",
-            "featureInventory": "Manage ticket inventory and sales",
-            "featureQr": "Generate QR codes for ticket validation",
-            "featureSalesTracking": "Track ticket sales and revenue"
-        },
-        "locationEvents": {
-            "eventsAt": "Events at",
-            "noEvents": "No events found at this location.",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "This tab will display all events held at this location, including past, current, and upcoming events with quick actions.",
-            "defaultLocationName": "Location"
-        },
-        "organizerEvents": {
-            "eventsBy": "Events by",
-            "noEvents": "No events found for this organizer.",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "This tab will display all events organized by this organizer, including past, current, and upcoming events with quick actions.",
-            "defaultOrganizerName": "Organizer"
-        }
-    },
     "accommodations": {
         "contactInfo": {
             "primaryContact": "Primary Contact",
@@ -1417,9 +1265,6 @@
             "summary": "Reviews Summary",
             "averageRating": "Average Rating",
             "totalReviews": "Total Reviews",
-            "ratingDistribution": "Rating Distribution",
-            "detailedNote": "Detailed review listings will be available in a future update. Currently showing aggregated review statistics only.",
-            "detailedNoteLabel": "Note:",
             "replies": {
                 "title": "Owner replies",
                 "help": "Review and moderate the replies owners posted on this accommodation's reviews.",
@@ -1785,7 +1630,8 @@
         },
         "excluded": {
             "ACTOR_IS_SUBJECT": "This is your own account",
-            "ALREADY_IN_MIGRATION": "Already in another migration"
+            "ALREADY_IN_MIGRATION": "Already in another migration",
+            "AGREEMENT_TOURIST_VIP_REDUNDANT": "Already includes Tourist VIP via their agreement"
         },
         "list": {
             "show": "View announced migrations",

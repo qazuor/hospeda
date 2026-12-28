@@ -23,8 +23,7 @@ const loaderData = vi.hoisted(() => ({
             email: 'bea@example.com',
             avatar: null,
             emailVerified: true,
-            languageWeb: null,
-            languageAdmin: null
+            languageWeb: null
         }
     }
 }));

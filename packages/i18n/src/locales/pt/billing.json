@@ -909,6 +909,12 @@
             "experienceDepartureLimit": "Quantas saídas futuras você pode ter cadastradas entre todas as suas experiências.",
             "listingPdf": "Baixe a ficha da sua publicação em PDF para compartilhar ou imprimir.",
             "aiChatListing": "Quantidade de consultas à IA disponíveis para a sua publicação, por mês calendário.",
+            "listingAdvancedStats": "Relatórios detalhados de desempenho e tendências do seu anúncio.",
+            "listingFeatured": "Seu anúncio ocupa lugares de destaque nos resultados de busca.",
+            "listingRespondReviews": "Responda publicamente às avaliações que os visitantes deixam no seu anúncio.",
+            "venuePhotos": "Quantidade de fotos que você pode enviar por anúncio.",
+            "experiencePhotos": "Quantidade de fotos que você pode enviar por experiência.",
+            "aiFaqDraft": "A IA cria um rascunho de resposta para as perguntas frequentes. Por mês calendário.",
             "venueGroupReservations": "Aceite reservas de grupo com um link para compartilhar e mostre um benefício de aniversário na sua ficha."
         },
         "note": {
@@ -1310,6 +1316,15 @@
         "name": {
             "monthly": "{{plan}} — mensal",
             "annual": "{{plan}} — anual"
+        }
+    },
+    "agreements": {
+        "errors": {
+            "AGREEMENT_ADDONS_NOT_AVAILABLE": "Seu plano foi acordado diretamente com a Hospeda e não aceita complementos à parte. Se faltar algo, fale com a gente.",
+            "VERTICAL_IN_AGREEMENT": "Você já tem um plano acordado com a Hospeda que inclui esta categoria. Se quiser mudar algo, fale com a gente."
+        },
+        "blocked": {
+            "AGREEMENT_TOURIST_VIP_REDUNDANT": "Seu plano já inclui os benefícios de Turista VIP, então não é preciso contratá-lo à parte."
         }
     }
 }

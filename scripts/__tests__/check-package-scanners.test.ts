@@ -48,6 +48,7 @@ const DIRECTORY_SCANS: readonly (readonly [string, string])[] = [
     ['featured-media-single-implementation', SC],
     ['provider-cancel-sites', BILLING],
     ['activation-after-commit', BILLING],
+    ['agreement-child-emits-no-fact', BILLING],
     ['summary-window-source', `${BILLING}/reconciliation/summary`],
     ['permanent-grant-rejections', `${BILLING}/grant`],
     ['last-swept-at-writer', 'packages/db/src'],
@@ -87,11 +88,13 @@ describe('check:package-scanners over the real tree', () => {
         }
     );
 
-    it('carries unique ids, and every origin is a package test path', () => {
+    it('carries unique ids, and every origin points to a package or scanner test', () => {
         const ids = PACKAGE_SCANNER_RULES.map((candidate) => candidate.id);
         expect(new Set(ids).size).toBe(ids.length);
         for (const { origin } of PACKAGE_SCANNER_RULES)
-            expect(origin).toMatch(/^packages\/[^/]+\/(test|src\/__tests__)\//);
+            expect(origin).toMatch(
+                /^(packages\/[^/]+\/(test|src\/__tests__)\/|scripts\/__tests__\/)/
+            );
     });
 
     it('reports a rule that throws as a violation, never as a pass', () => {
@@ -176,7 +179,7 @@ describe('branches with no fixture of their own', () => {
     });
 
     it('activation-after-commit fails when the post-commit call is only in a comment', () => {
-        const file = `${BILLING}/subscription/activate-subscription.service.ts`;
+        const file = `${BILLING}/subscription/activate-pending-funnel.ts`;
         const violations = violationsOf('activation-after-commit', [
             {
                 path: file,
@@ -184,6 +187,66 @@ describe('branches with no fixture of their own', () => {
                 to: '// await afterSubscriptionActivated('
             }
         ]);
-        expect(violations).toContain(`${file}: activates without afterSubscriptionActivated`);
+        expect(violations).toEqual([`${file}: activates without afterSubscriptionActivated`]);
+    });
+
+    it('activation-after-commit fails when the funnel no longer activates a principal', () => {
+        const file = `${BILLING}/subscription/activate-pending-funnel.ts`;
+        const violations = violationsOf('activation-after-commit', [
+            {
+                path: file,
+                from: 'await activatePendingWithSignupNotice(',
+                to: 'await skipped('
+            }
+        ]);
+        expect(violations).toEqual([`${file}: no longer activates a principal`]);
+    });
+
+    it.each([
+        'notice/process-provider-notice.service.ts',
+        'subscription/activate-subscription.service.ts',
+        'subscription/expire-authorization-windows.service.ts'
+    ])('activation-after-commit fails when %s skips the funnel', (site) => {
+        const file = `${BILLING}/${site}`;
+        const violations = violationsOf('activation-after-commit', [
+            { path: file, from: 'await activatePending(', to: 'await skipped(' }
+        ]);
+        expect(violations).toEqual([`${file}: does not activate through the funnel`]);
+    });
+
+    it('activation-after-commit fails when a site activates a principal by itself', () => {
+        const file = `${BILLING}/notice/complement-authorized.ts`;
+        const violations = violationsOf('activation-after-commit', [
+            {
+                path: file,
+                from: 'export async function activateAuthorizedComplement(',
+                to: 'await activatePendingWithSignupNotice(input);\nexport async function activateAuthorizedComplement('
+            }
+        ]);
+        expect(violations).toEqual([`${file}: activates a principal outside the funnel`]);
+    });
+
+    it('activation-after-commit fails when an agreement activation drops its after-commit', () => {
+        const file = `${BILLING}/agreement/activate-agreement-payer.ts`;
+        const violations = violationsOf('activation-after-commit', [
+            {
+                path: file,
+                from: 'afterCommit: () => afterAgreementActivated(',
+                to: 'afterCommit: () => skipped('
+            }
+        ]);
+        expect(violations).toEqual([`${file}: afterCommit is not afterAgreementActivated`]);
+    });
+
+    it('activation-after-commit fails when a caller never runs the agreement after-commit', () => {
+        const file = `${BILLING}/notice/complement-authorized.ts`;
+        const violations = violationsOf('activation-after-commit', [
+            {
+                path: file,
+                from: 'export async function activateAuthorizedComplement(',
+                to: 'await activateAgreementPayer(input, ports);\nexport async function activateAuthorizedComplement('
+            }
+        ]);
+        expect(violations).toEqual([`${file}: activates an agreement without running afterCommit`]);
     });
 });

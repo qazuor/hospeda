@@ -36,9 +36,11 @@ describe('account/profile.tsx (editable profile, T-055)', () => {
             expect(profileSrc).toContain('useForm');
         });
 
-        it('imports the flashy toast helper', () => {
-            expect(profileSrc).toContain("from '@/hooks/use-flashy-toast'");
-            expect(profileSrc).toContain('useFlashyToast');
+        it('uses the common toast', () => {
+            expect(profileSrc).toContain("from '@/hooks/use-toast'");
+            expect(profileSrc).toContain("variant: 'success'");
+            expect(profileSrc).toContain("variant: 'error'");
+            expect(profileSrc).not.toMatch(/flashy/i);
         });
     });
 
@@ -74,11 +76,15 @@ describe('account/profile.tsx (editable profile, T-055)', () => {
         });
 
         it('emits a success toast on success', () => {
-            expect(profileSrc).toContain("toastSuccess(t('admin-pages.profile.saveSuccess'))");
+            expect(profileSrc).toContain(
+                "addToast({ message: t('admin-pages.profile.saveSuccess'), variant: 'success' })"
+            );
         });
 
         it('emits an error toast on failure', () => {
-            expect(profileSrc).toContain("toastError(t('admin-pages.profile.saveError'))");
+            expect(profileSrc).toContain(
+                "addToast({ message: t('admin-pages.profile.saveError'), variant: 'error' })"
+            );
         });
     });
 

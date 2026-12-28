@@ -160,4 +160,59 @@ describe('buildEntityUpdatePayload — nullWhenClearedFieldIds (HOS-3086)', () =
         // Assert
         expect(payload).toBeNull();
     });
+
+    it.each([
+        '',
+        null
+    ])('sends null for a cleared dotted field and keeps its siblings (cleared to %j)', (cleared) => {
+        // Arrange
+        const initialValues = {
+            profile: { website: 'https://ana.test', bio: 'Hola' },
+            'profile.website': 'https://ana.test',
+            'profile.bio': 'Hola'
+        };
+
+        // Act
+        const { payload } = buildEntityUpdatePayload({
+            fieldIds: ['profile.website', 'profile.bio'],
+            values: { ...initialValues, profile: { website: cleared, bio: 'Hola' } },
+            initialValues,
+            nullWhenClearedFieldIds: ['profile.website']
+        });
+
+        // Assert
+        expect(payload).toStrictEqual({ profile: { website: null, bio: 'Hola' } });
+    });
+
+    it('sends nothing for a dotted field typed and erased over an empty value', () => {
+        // Act
+        const { payload } = buildEntityUpdatePayload({
+            fieldIds: ['profile.website'],
+            values: { profile: { website: '' } },
+            initialValues: { profile: { website: null } },
+            nullWhenClearedFieldIds: ['profile.website']
+        });
+
+        // Assert
+        expect(payload).toBeNull();
+    });
+});
+
+describe('buildEntityUpdatePayload — cleared contact (HOS-3874)', () => {
+    it('sends null for an emptied phone and the rest of the group as it was', () => {
+        // Arrange
+        const contactInfo = { mobilePhone: '+54 9 3442 123456', website: 'https://casa.test' };
+
+        // Act
+        const { payload } = buildEntityUpdatePayload({
+            fieldIds: ['contactInfo.mobilePhone', 'contactInfo.website'],
+            values: { contactInfo: { ...contactInfo, mobilePhone: '' } },
+            initialValues: { contactInfo }
+        });
+
+        // Assert
+        expect(payload).toStrictEqual({
+            contactInfo: { mobilePhone: null, website: 'https://casa.test' }
+        });
+    });
 });

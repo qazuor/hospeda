@@ -10,6 +10,7 @@ import { RatingCell, type RatingDimension } from '@/components/entity-list/Ratin
 import { ReviewsCell } from '@/components/entity-list/ReviewsCell';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useDestinationQuery, useUpdateDestinationMutation } from '../hooks/useDestinationQuery';
 import type { Destination } from '../schemas/destinations.schemas';
 
@@ -121,7 +122,7 @@ export const createDestinationsColumns = (
             color: BadgeColor.GREEN
         },
         linkHandler: (row) => ({
-            to: '/destinations/$id',
+            to: ADMIN_ROUTES.destinations.detail,
             params: { id: row.id }
         })
     },

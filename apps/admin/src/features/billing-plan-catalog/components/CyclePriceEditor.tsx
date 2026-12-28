@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { usePreviewCyclePrice, useSetCyclePrice } from '../hooks/usePlanCatalog';
 
 const EDITABLE_CYCLES = ['monthly', 'annual'] as const satisfies readonly BillingCycle[];
@@ -166,7 +167,7 @@ export function CyclePriceEditor({
                 >
                     <p>{error}</p>
                     {conflict ? (
-                        <a href="/billing/plan-migration">{tr(`${root}migrationLink`)}</a>
+                        <a href={ADMIN_ROUTES.planMigration.list}>{tr(`${root}migrationLink`)}</a>
                     ) : null}
                 </div>
             ) : null}

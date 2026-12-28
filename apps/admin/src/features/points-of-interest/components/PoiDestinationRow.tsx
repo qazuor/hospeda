@@ -29,6 +29,7 @@ import {
     useUpdatePointOfInterestDestinationRelationMutation
 } from '@/features/points-of-interest/hooks/usePointOfInterestDestinations';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { cn } from '@/lib/utils';
 import { adminLogger } from '@/utils/logger';
 
@@ -122,7 +123,7 @@ export function PoiDestinationRow({ pointOfInterestId, item }: PoiDestinationRow
             >
                 <div className="flex min-w-0 items-center gap-2">
                     <Link
-                        to="/destinations/$id"
+                        to={ADMIN_ROUTES.destinations.detail}
                         params={{ id: item.destinationId }}
                         className="truncate font-medium text-sm hover:underline"
                     >

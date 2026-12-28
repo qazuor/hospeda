@@ -5,6 +5,7 @@ import type { SectionConfig } from '@/components/entity-form/types/section-confi
 import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createHostTradeConsolidatedConfig } from '../config/host-trade-consolidated.config';
 import { withCategoryIds } from '../lib/category-ids';
 import { useHostTradeQuery, useUpdateHostTradeMutation } from './useHostTradeQuery';
@@ -63,9 +64,9 @@ export const useHostTradePage = (entityId: string) => {
     const switchToView = () => setMode('view');
     const switchToEdit = () => setMode('edit');
 
-    const goToList = () => navigate({ to: '/platform/host-trades' });
-    const goToView = () => navigate({ to: `/platform/host-trades/${entityId}` });
-    const goToEdit = () => navigate({ to: `/platform/host-trades/${entityId}/edit` });
+    const goToList = () => navigate({ to: ADMIN_ROUTES.hostTrades.list });
+    const goToView = () => navigate({ to: `${ADMIN_ROUTES.hostTrades.list}/${entityId}` });
+    const goToEdit = () => navigate({ to: `${ADMIN_ROUTES.hostTrades.list}/${entityId}/edit` });
 
     const getSections = (): SectionConfig[] =>
         mode === 'view' ? entityConfig.viewSections : entityConfig.editSections;

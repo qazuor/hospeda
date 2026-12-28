@@ -12,6 +12,7 @@ import {
     alertsDigestJob,
     appLogPurgeJob,
     archiveExpiredPromotionsJob,
+    billingAgreementConsistencyCheckJob,
     billingCreationsSweepJob,
     billingDeferredCancellationRetryJob,
     billingPromoEndingNoticeJob,
@@ -63,7 +64,6 @@ import {
     refreshExternalReputationJob,
     searchIndexRefreshJob,
     sessionRecordingRetentionJob,
-    socialPublishDispatchJob,
     subscriptionGraceReminderJob,
     subscriptionPauseEndJob,
     subscriptionRenewalNoticeJob,
@@ -97,6 +97,7 @@ import type { CronJobDefinition } from './types';
 export const cronJobs: CronJobDefinition[] = [
     billingReconciliationSweepJob,
     billingReconciliationSummaryJob,
+    billingAgreementConsistencyCheckJob,
     billingCreationsSweepJob,
     billingDeferredCancellationRetryJob,
     billingPromoEndingNoticeJob,
@@ -155,7 +156,6 @@ export const cronJobs: CronJobDefinition[] = [
     // that survives it (HOS-1063 A-6, R-4).
     viewMonthlyRollupJob,
     refreshExternalReputationJob,
-    socialPublishDispatchJob,
     pollApifyReputationRunsJob,
     listingCoverageReconcilerJob,
     listingInactivityArchiveJob,

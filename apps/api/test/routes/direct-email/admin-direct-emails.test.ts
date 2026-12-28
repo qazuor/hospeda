@@ -5,6 +5,7 @@
  * Covers per route: 403 without its own permission, 400 on bad input, the happy path.
  */
 import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import { DirectEmailMessageService } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -275,6 +276,29 @@ describe('admin direct email messages', () => {
             )
         });
         expect((await app.request(`${MSG}/${ID}`)).status).toBe(404);
+    });
+
+    it('answers 404 to an ADMIN opening by id a message the history does not hold (HOS-3316)', async () => {
+        // Arrange: the real service over a history that, like the model's filter,
+        // does not hold the proposal email
+        const findMessageById = vi.fn(async () => null);
+        const real = new DirectEmailMessageService(
+            {},
+            {
+                messageModel: { findMessageById } as never,
+                recipientModel: {} as never,
+                suppressionModel: {} as never
+            }
+        );
+        mocks.message.getById.mockImplementation((actor, input) => real.getById(actor, input));
+
+        // Act
+        const res = await buildApp(actorWith(VIEW)).request(`${MSG}/${ID}`);
+
+        // Assert
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.reason).toBe('DIRECT_EMAIL_NOT_FOUND');
+        expect(findMessageById).toHaveBeenCalledWith(ID, undefined);
     });
 
     it('previews with the real HTML from the service', async () => {

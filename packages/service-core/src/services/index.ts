@@ -114,12 +114,18 @@ export {
     type AgreementAmountPurpose,
     type AgreementAmountResult,
     type AgreementAmountVersion,
+    type AgreementCheckResult,
+    type AgreementConsistencyCheckInput,
+    type AgreementConsistencyCheckPorts,
+    type AgreementConsistencyCheckResult,
     type AgreementCreateKey,
+    type AgreementListingReader,
     type AgreementPayerReuseDecision,
     type AgreementPayerRow,
     type AgreementProviderLink,
     type AgreementRefusalReason,
     type AgreementScopeLock,
+    type AgreementStaffSubject,
     type AgreementSubscriptionState,
     type AuthorizationTerms,
     agreementAddonsNotAvailable,
@@ -131,12 +137,14 @@ export {
     agreementPauseNotAvailable,
     agreementPeriodEnd,
     agreementTouristVipRedundant,
+    assertAgreementStaffAccess,
     assertNotAgreementChild,
     type ChildColumns,
     type ChildStep,
     childDisagrees,
     childStepFor,
     emitAgreementCoverageChanges,
+    findLiveAgreementVerticals,
     isAgreementChildRow,
     isCheckoutPending,
     issueAgreementLink,
@@ -158,6 +166,7 @@ export {
     resolveGraceDays,
     revokeAgreementLinks,
     revokeAgreementLinksByStaff,
+    runAgreementConsistencyCheck,
     terminalTargetFor,
     verticalInAgreement
 } from './billing/agreement/index.js';
@@ -184,6 +193,9 @@ export * from './billing/grant/permanent-grant-preview.js';
 export * from './billing/grant/permanent-grant-revoke.js';
 export * from './billing/grant/permanent-grant-s13.js';
 export * from './billing/grant/permanent-grant-s20.js';
+export * from './billing/insights/manual-installment-due-at.js';
+export * from './billing/insights/price-subscriptions.js';
+export * from './billing/insights/resolve-manual-payment-amounts.js';
 export * from './billing/notice/complement-authorized.js';
 export * from './billing/notice/live-preapproval-on-closed-row.js';
 export * from './billing/notice/mirror-cancelled-on-grace.js';
@@ -534,6 +546,9 @@ export * from './partner/partner-stats.service';
 export * from './partner-type';
 // Pending items for the mobile Menú (HOS-2756)
 export * from './pending-items/index.js';
+export * from './pending-work/pending-work.service.js';
+export * from './pending-work/queue-provider.js';
+export * from './pending-work/queue-registry.js';
 export * from './permission/permission.effects';
 export * from './permission/permission.service';
 export * from './plan-catalog/addon-version-creation.service.js';
@@ -544,6 +559,7 @@ export * from './plan-catalog/plan-publication.service.js';
 export { validatePublication } from './plan-catalog/plan-publication.validation.js';
 export * from './plan-catalog/private-plan.reader.js';
 export * from './plan-catalog/private-plan.service.js';
+export * from './plan-catalog/propagate-additions-to-private-plans.js';
 export * from './platformSettings/index.js';
 export * from './poi-category/point-of-interest-category.service';
 export * from './point-of-interest/point-of-interest.nearby-relevance';
@@ -559,7 +575,6 @@ export * from './publicStats/index.js';
 export * from './qr-code';
 export * from './recommendation';
 export * from './slug-redirect/index.js';
-export * from './social';
 export * from './sponsorship';
 export * from './stats';
 export * from './tag/post-tag.permissions';

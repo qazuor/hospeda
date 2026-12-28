@@ -31,6 +31,7 @@ const REPLY_LOCALE_LABEL: Readonly<Record<'es' | 'en' | 'pt', string>> = {
  * @param input.currentFilters - The accumulated slot bag, when continuing.
  * @param input.history - Prior messages (only the last few are embedded).
  * @param input.message - The new user message.
+ * @param input.extractionRules - The vertical's code-owned rules.
  * @returns The `prompt` for `generateObject`.
  */
 export function buildListingSearchPrompt(input: {
@@ -38,13 +39,15 @@ export function buildListingSearchPrompt(input: {
     readonly currentFilters: AiListingSearchIntent | undefined;
     readonly history: readonly AiChatMessage[];
     readonly message: string;
+    readonly extractionRules: readonly string[];
 }): string {
     const { catalog, currentFilters, history, message } = input;
     const lines: string[] = [
         'Allowed amenity slugs (entities.amenitySlugs = the slug before the colon; the words after it are what users call it):',
         ...buildListingCatalogLines({ rows: catalog.amenities, namespace: 'amenityNames' }),
-        'Allowed feature slugs (entities.featureSlugs = the slug before the colon):',
+        'Allowed feature slugs (entities.featureSlugs = the slug before the colon). Use one ONLY when the user explicitly names that feature; never infer it from a vague request, a mood or an activity:',
         ...buildListingCatalogLines({ rows: catalog.features, namespace: 'featureNames' }),
+        ...input.extractionRules,
         ''
     ];
 

@@ -56,7 +56,7 @@ vi.mock('../../../../src/utils/actor', () => ({
 vi.mock('@repo/service-core', () => ({
     DestinationReviewService: vi.fn(function () {
         return {
-            moderateReview: mockModerateReview
+            moderateReviewWithOutcome: mockModerateReview
         };
     }),
     ServiceError: class ServiceError extends Error {
@@ -160,7 +160,9 @@ describe('adminModerateDestinationReviewRoute handler — SPEC-166 T-020', () =>
                 ...MOCK_REVIEW,
                 moderationState: ModerationStatusEnum.APPROVED
             };
-            mockModerateReview.mockResolvedValue({ data: approvedReview });
+            mockModerateReview.mockResolvedValue({
+                data: { review: approvedReview, transitioned: true }
+            });
 
             const handler = getHandler();
             const ctx = buildMockContext() as unknown as Context;
@@ -173,8 +175,10 @@ describe('adminModerateDestinationReviewRoute handler — SPEC-166 T-020', () =>
             expect(result).toEqual(approvedReview);
         });
 
-        it('calls moderateReview with correct parameters', async () => {
-            mockModerateReview.mockResolvedValue({ data: MOCK_REVIEW });
+        it('calls moderateReviewWithOutcome with correct parameters', async () => {
+            mockModerateReview.mockResolvedValue({
+                data: { review: MOCK_REVIEW, transitioned: true }
+            });
 
             const handler = getHandler();
             const ctx = buildMockContext() as unknown as Context;
@@ -201,7 +205,9 @@ describe('adminModerateDestinationReviewRoute handler — SPEC-166 T-020', () =>
                 moderationState: ModerationStatusEnum.REJECTED,
                 moderationReason: 'Spam content'
             };
-            mockModerateReview.mockResolvedValue({ data: rejectedReview });
+            mockModerateReview.mockResolvedValue({
+                data: { review: rejectedReview, transitioned: true }
+            });
 
             const handler = getHandler();
             const ctx = buildMockContext() as unknown as Context;
@@ -215,7 +221,9 @@ describe('adminModerateDestinationReviewRoute handler — SPEC-166 T-020', () =>
         });
 
         it('passes reason to the service', async () => {
-            mockModerateReview.mockResolvedValue({ data: MOCK_REVIEW });
+            mockModerateReview.mockResolvedValue({
+                data: { review: MOCK_REVIEW, transitioned: true }
+            });
 
             const handler = getHandler();
             const ctx = buildMockContext() as unknown as Context;

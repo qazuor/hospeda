@@ -28,9 +28,9 @@
  * replaced by a `StarIcon` (owner decision, once the text version turned
  * out to still overflow at the grid's 150px column floor even out of the
  * photo): with no text to measure, it's a fixed 44x44 icon button exactly
- * like `↑`/`↓`, so there is no width budget to get wrong. `flex-wrap` stays
- * on `.galleryItemToolbar` as a safety net regardless (see that class's
- * comment in PhotoSection.module.css).
+ * like `↑`/`↓`, so there is no width budget to get wrong. The toolbar
+ * (`.galleryToolbar` in PhotoSection.module.css) wraps, because a phone tile
+ * is narrower than four of those buttons.
  *
  * The star's weight follows `item.isFeatured` — filled ("this already IS
  * the portada") vs outline ("promote this to portada") — reusing the field

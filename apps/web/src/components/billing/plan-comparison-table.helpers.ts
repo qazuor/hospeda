@@ -40,6 +40,23 @@ export function getComparisonGroups(audience: ComparisonAudience) {
 }
 
 /**
+ * Whether a group is rendered at all. The «as tourist» group follows the catalog's
+ * `inherits_tourist_vip`: it shows only when a rendered plan inherits Tourist VIP and the
+ * VIP plan could be read, since without it the cells would claim «not included».
+ * @param input - The group, the plan columns and the sellable Tourist VIP plan.
+ * @returns `true` when the table renders the group.
+ */
+export function isGroupRendered(input: {
+    readonly group: Pick<GroupConfig, 'resolvesAgainstTouristVip'>;
+    readonly plans: readonly PlanCellSource[];
+    readonly touristVipPlan: PlanCellSource | null;
+}): boolean {
+    const { group, plans, touristVipPlan } = input;
+    if (group.resolvesAgainstTouristVip !== true) return true;
+    return touristVipPlan !== null && plans.some((plan) => plan.inheritsTouristVip === true);
+}
+
+/**
  * Drops the rows flagged `hideUntilGranted` while no rendered plan column
  * grants them (HOS-2258). A row with the flag and at least one granting column
  * is kept, so the row appears by itself once a plan gets the entitlement.

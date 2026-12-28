@@ -29,6 +29,7 @@ vi.mock('@repo/i18n', () => ({
 
 import {
     extractZodIssueParams,
+    FORM_ERROR_KEY,
     validateFieldWithZod,
     validateFormWithZod
 } from '../../../src/lib/validation/validate-form';
@@ -287,6 +288,54 @@ describe('validateFormWithZod', () => {
             // Use Object.keys() to check the literal key string because Vitest's
             // toHaveProperty() interprets dots as path separators.
             expect(Object.keys(errors)).toContain('price.basePrice');
+        });
+    });
+
+    describe('rules that belong to no field (HOS-3892)', () => {
+        const rangeSchema = z
+            .object({ from: z.number(), to: z.number() })
+            .refine((value) => value.to >= value.from, { message: 'El rango está invertido.' })
+            .refine((value) => value.from > 0, { message: 'Falta el inicio.' });
+
+        it('should report an issue with an empty path under the _form key', () => {
+            // Act
+            const errors = validateFormWithZod({
+                schema: rangeSchema,
+                data: { from: 5, to: 1 },
+                t: createMockT()
+            });
+
+            // Assert
+            expect(FORM_ERROR_KEY).toBe('_form');
+            expect(errors).toEqual({ [FORM_ERROR_KEY]: 'El rango está invertido.' });
+        });
+
+        it('should join several form-level messages with a period', () => {
+            // Act
+            const errors = validateFormWithZod({
+                schema: rangeSchema,
+                data: { from: 0, to: -1 },
+                t: createMockT()
+            });
+
+            // Assert
+            expect(errors[FORM_ERROR_KEY]).toBe('El rango está invertido. Falta el inicio.');
+        });
+
+        it('should not turn the unknown keys of a strict schema into a form error', () => {
+            // Arrange: the edit form validates the whole loaded entity, so a strict
+            // update schema always sees `id` and the audit columns.
+            const strictSchema = z.object({ name: z.string() }).strict();
+
+            // Act
+            const errors = validateFormWithZod({
+                schema: strictSchema,
+                data: { id: 'evt-1', createdAt: '2026-12-26', name: 'Fiesta' },
+                t: createMockT()
+            });
+
+            // Assert
+            expect(errors).toEqual({});
         });
     });
 

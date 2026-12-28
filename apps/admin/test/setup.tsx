@@ -144,6 +144,8 @@ vi.mock('better-auth/react', () => {
 
 // Mock TanStack Router
 vi.mock('@tanstack/react-router', () => ({
+    // The unsaved changes guard of the entity pages asks for it.
+    useBlocker: () => ({ status: 'idle' }),
     useRouter: () => ({
         navigate: vi.fn(),
         history: {

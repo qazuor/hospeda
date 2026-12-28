@@ -1,10 +1,13 @@
 import type { TranslationKey } from '@repo/i18n';
 import { DeleteIcon, EditIcon, EyeIcon, LocationIcon } from '@repo/icons';
 import type { ReactNode } from 'react';
+import { isDeletedRow } from '@/components/entity-list/DeletedRowBadge';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import type { DataTableColumn } from '@/components/table/DataTable';
 import { renderCellByType } from '@/components/table/DataTable';
+import { Button } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
+import { cn } from '@/lib/utils';
 
 /**
  * Props for the polished generic GridCard component.
@@ -22,29 +25,45 @@ type GridCardProps<TData> = {
     readonly onDelete?: (item: TData) => void;
 };
 
-/**
- * Props passed to empty-state grid containers when zero rows are present.
- * Exported so callers can render their own empty state via `gridConfig.renderCard`
- * without duplicating the design-system treatment.
- */
+/** Props for {@link GridEmptyState}. */
 export type GridEmptyStateProps = {
-    /** Whether a filter is active that may account for the empty result set. */
+    /** Whether a filter or a search may account for the empty result set. */
     readonly hasActiveFilters?: boolean;
+    /** Clears the filters and the search. Without it, there is no clear button. */
+    readonly onClearFilters?: () => void;
 };
 
 /**
- * Renders the shared empty state for a grid view.
- * Uses the `EmptyState` component from the admin design system.
+ * Empty state of a grid view, with the same texts as the table: nothing for
+ * these filters, or nothing yet.
  */
-export const GridEmptyState = ({ hasActiveFilters = false }: GridEmptyStateProps): ReactNode => {
-    const messageKey = hasActiveFilters
-        ? ('admin-entities.list.noResultsFiltered' as TranslationKey)
-        : ('admin-entities.list.noResults' as TranslationKey);
+export const GridEmptyState = ({
+    hasActiveFilters = false,
+    onClearFilters
+}: GridEmptyStateProps): ReactNode => {
+    const { t } = useTranslations();
     return (
         <div className="col-span-full">
             <EmptyState
-                messageKey={messageKey}
+                message={
+                    hasActiveFilters
+                        ? t('admin-common.listStates.noFilterResults')
+                        : t('admin-common.listStates.empty')
+                }
                 className="py-16"
+                action={
+                    hasActiveFilters &&
+                    onClearFilters && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={onClearFilters}
+                        >
+                            {t('admin-common.listStates.clearFilters')}
+                        </Button>
+                    )
+                }
             />
         </div>
     );
@@ -126,7 +145,10 @@ export const GridCard = <TData,>({
 
     return (
         <article
-            className="group relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/40 hover:shadow-md"
+            className={cn(
+                'group relative flex flex-col overflow-hidden rounded-lg border bg-card shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/40 hover:shadow-md',
+                isDeletedRow(item) && 'bg-muted/50 text-muted-foreground'
+            )}
             data-testid="grid-card"
         >
             {/* ── Header: primary field + badges ── */}

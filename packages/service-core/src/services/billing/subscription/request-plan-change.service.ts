@@ -10,6 +10,7 @@ import { PUBLICATION_LIMIT_KEYS, type PublicationVertical } from '@repo/vertical
 import { z } from 'zod';
 import { ServiceError } from '../../../types/index.js';
 import { extractPostgresErrorCause } from '../../../utils/index.js';
+import { agreementManaged } from '../agreement/agreement-errors.js';
 import {
     type DowngradeSurplusPreview,
     previewDowngradeSurplus
@@ -98,6 +99,11 @@ export async function requestPlanChange(
         userId: value.actor.id
     });
     const target = await readPlanChangeTarget({ billingOptionId: value.billingOptionId });
+    if (
+        origin.subscription.class === 'ACUERDO' ||
+        origin.subscription.paymentMethod === 'AGREEMENT'
+    )
+        throw agreementManaged();
     if (origin.subscription.status === 'GRACE_PERIOD')
         return { path: 'REJECTED', reason: 'GRACE_PERIOD' };
     const queued = await readScheduledPlanChange({ subscriptionId: value.subscriptionId });

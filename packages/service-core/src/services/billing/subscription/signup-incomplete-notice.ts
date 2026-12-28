@@ -1,6 +1,7 @@
 import type { DrizzleClient, SelectSubscription } from '@repo/db';
 import { buildEmailDedupKey, buildEventOccurrence, emailOutboxModel, eq, users } from '@repo/db';
 import { createLogger } from '@repo/logger';
+import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject.ts';
 
 const logger = createLogger('signup-incomplete-notice');
 
@@ -22,7 +23,8 @@ export interface EnqueueSignupIncompleteInput {
  *
  * Reads the recipient from `users`, computes a dedup key scoped to the
  * subscription, and enqueues via the outbox model.  When no user row exists
- * it leaves a warning and does NOT enqueue.
+ * it leaves a warning and does NOT enqueue. An agreement payer has no vertical:
+ * its single notice names the agreement and its lines instead (HOS-3563).
  */
 export async function enqueueSignupIncompleteNotice(
     input: EnqueueSignupIncompleteInput
@@ -55,6 +57,11 @@ export async function enqueueSignupIncompleteNotice(
         ? subscription.authorizationWindowEndsAt.toISOString()
         : null;
 
+    const agreement =
+        subscription.class === 'ACUERDO'
+            ? await readAgreementNoticeSubject({ tx, payerSubscriptionId: subscription.id })
+            : null;
+
     await emailOutboxModel.enqueue(
         {
             recipientUserId: subscription.userId,
@@ -62,10 +69,11 @@ export async function enqueueSignupIncompleteNotice(
             template,
             payload: {
                 subscriptionId: subscription.id,
-                vertical: subscription.vertical,
                 paymentMethod: subscription.paymentMethod,
                 windowEndsAt,
-                closedCourtesyMonths
+                ...(agreement
+                    ? { locale: agreement.locale, ...agreement.subject }
+                    : { vertical: subscription.vertical, closedCourtesyMonths })
             },
             dedupKey
         },

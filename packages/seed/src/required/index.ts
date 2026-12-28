@@ -1,6 +1,7 @@
 import { withTransaction } from '@repo/db';
 import { grantExperienceDepartures } from '../data-migrations/0233-hos-1040-experience-departures-grant.js';
 import { ensureWhatsAppSpendAlertSetting } from '../data-migrations/0256-hos-3020-whatsapp-spend-alert-setting.js';
+import { ensureProposalDefaultsSetting } from '../data-migrations/0261-hos-3250-proposal-defaults-setting.js';
 import { describeError } from '../utils/errorSerialization.js';
 import { STATUS_ICONS } from '../utils/icons.js';
 import { logger } from '../utils/logger.js';
@@ -31,7 +32,6 @@ import { seedRevalidationConfig } from './revalidationConfig.seed.js';
 import { seedRolePermissions } from './rolePermissions.seed.js';
 import type { FailedRequiredSeedStep, RequiredSeedStep } from './runSteps.js';
 import { runRequiredSteps } from './runSteps.js';
-import { seedSocialAutomation } from './socialAutomation.seed.js';
 import { seedSponsorshipLevels } from './sponsorshipLevels.seed.js';
 import { seedSponsorshipPackages } from './sponsorshipPackages.seed.js';
 import { seedSystemTags } from './systemTags.seed.js';
@@ -89,7 +89,6 @@ import { seedWhatsNewNewsletter } from './whatsNewNewsletter.seed.js';
  * // 15. Revalidation config
  * // 16. AI prompt versions (default system prompts)
  * // 17. AI settings costCeilings defaults (SPEC-211 T-002)
- * // 18. Social automation catalog (SPEC-254 T-015)
  * ```
  *
  * @throws {Error} The first failing step's error, when continueOnError is false
@@ -121,6 +120,15 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
             run: async () => {
                 await withTransaction(async (db) => {
                     await ensureWhatsAppSpendAlertSetting({ db });
+                });
+            }
+        },
+        // HOS-3250: default validity and conditions of commercial proposals.
+        {
+            name: 'CommercialProposalDefaults',
+            run: async () => {
+                await withTransaction(async (db) => {
+                    await ensureProposalDefaultsSetting({ db });
                 });
             }
         },
@@ -224,12 +232,7 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
 
         // 14. Seed AI settings costCeilings defaults (SPEC-211 T-002)
         //     Idempotent: skips if costCeilings is already set by an operator.
-        { name: 'AiSettings', run: () => seedAiSettings() },
-
-        // 15. Seed social automation catalog (SPEC-254 T-015)
-        //     Platforms, platform-formats, settings, campaign, batch, audiences,
-        //     footer, hashtag-sets, hashtags. All idempotent, model-direct.
-        { name: 'SocialAutomation', run: () => seedSocialAutomation() }
+        { name: 'AiSettings', run: () => seedAiSettings() }
     ];
 
     let failedSteps: readonly FailedRequiredSeedStep[] = [];

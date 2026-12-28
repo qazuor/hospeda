@@ -28,7 +28,7 @@ export const publicGetVenueGuestListStatusRoute = createPublicRoute({
     path: '/{id}/events/{eventId}/guest-list-status',
     summary: 'Public status of the guest list of a venue event',
     description:
-        'Whether the list is open or full for one date and when it closes. Never returns counts. Short Cache-Control; carries no session data.',
+        'Whether the list is open or full for one date and when it closes. 404 when the event has no list. Never returns counts. Short Cache-Control; carries no session data.',
     tags: ['Venue', 'Venue Guest List'],
     requestParams: VenueGuestListEventParamsSchema.shape,
     requestQuery: VenueGuestListDateQuerySchema.shape,

@@ -15,6 +15,7 @@ import {
     eq,
     inArray,
     LIVE_SUBSCRIPTION_STATUSES,
+    ne,
     or,
     subscriptions
 } from '@repo/db';
@@ -206,6 +207,7 @@ async function livePrincipals(input: {
                 eq(subscriptions.userId, input.userId),
                 eq(subscriptions.vertical, input.vertical),
                 eq(subscriptions.class, 'PRINCIPAL'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 inArray(subscriptions.status, LIVE_SUBSCRIPTION_STATUSES)
             )
         );

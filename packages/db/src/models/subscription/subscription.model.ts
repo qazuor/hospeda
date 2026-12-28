@@ -62,7 +62,8 @@ export interface PendingAuthorizationRow {
 /** Subject of the CHARGE_DECLINED preapproval re-read in S1. */
 export interface FindDeclinedInput {
     readonly userId: string;
-    readonly vertical: string;
+    /** The verticals the new signup takes; a declined agreement counts for all of them. */
+    readonly verticals: readonly string[];
     readonly tx?: DrizzleClient;
 }
 
@@ -116,7 +117,7 @@ export interface LiveCommitment {
     readonly providerLink: SelectProviderLink | null;
 }
 
-/** One principal authorization whose stored window has expired, with its provider mandate if any. */
+/** One principal or agreement payer whose stored window has expired, with its provider mandate if any. */
 export interface ExpiredAuthorizationWindow {
     readonly subscription: SelectSubscription;
     readonly providerLink: SelectProviderLink | null;
@@ -189,12 +190,27 @@ export interface AbandonPendingAuthorizationResult {
 
 /** Minimal S1 persistence model; no BaseModelImpl CRUD surface. */
 export class SubscriptionModel {
-    /** Counts the user's subscriptions currently in a grace period. */
+    /**
+     * Counts the plans the user currently owes, in a grace period. An agreement counts once: its
+     * children never do (the payer owes, HOS-3409), and neither does a MANUAL agreement payer,
+     * whose open installment has its own pending item (D42). `payment_method` may be NULL on other
+     * rows, hence `IS DISTINCT FROM`.
+     */
     async countGracePeriodForUser({ userId }: { readonly userId: string }): Promise<number> {
         const [row] = await getDb()
             .select({ count: count() })
             .from(subscriptions)
-            .where(and(eq(subscriptions.userId, userId), eq(subscriptions.status, 'GRACE_PERIOD')));
+            .where(
+                and(
+                    eq(subscriptions.userId, userId),
+                    eq(subscriptions.status, 'GRACE_PERIOD'),
+                    sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'AGREEMENT'`,
+                    or(
+                        ne(subscriptions.class, 'ACUERDO'),
+                        sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'MANUAL'`
+                    )
+                )
+            );
         return Number(row?.count ?? 0);
     }
     /**
@@ -326,7 +342,9 @@ export class SubscriptionModel {
             .leftJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
             .where(
                 and(
-                    eq(subscriptions.class, 'PRINCIPAL'),
+                    inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
+                    // A child of an agreement carries no window: only its payer expires.
+                    ne(subscriptions.paymentMethod, 'AGREEMENT'),
                     eq(subscriptions.status, 'PENDING_AUTHORIZATION'),
                     lte(subscriptions.authorizationWindowEndsAt, input.now)
                 )
@@ -548,8 +566,13 @@ export class SubscriptionModel {
             .where(
                 and(
                     eq(subscriptions.userId, input.userId),
-                    eq(subscriptions.vertical, input.vertical),
-                    eq(subscriptions.status, 'CHARGE_DECLINED')
+                    eq(subscriptions.status, 'CHARGE_DECLINED'),
+                    // HOS-3589: a child has no authorization of its own; its payer answers for it.
+                    ne(subscriptions.paymentMethod, 'AGREEMENT'),
+                    or(
+                        inArray(subscriptions.vertical, [...input.verticals]),
+                        eq(subscriptions.class, 'ACUERDO')
+                    )
                 )
             );
     }

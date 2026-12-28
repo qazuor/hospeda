@@ -7,9 +7,17 @@ import type { StartSubscriptionPorts } from './start-subscription.service';
 
 const logger = createLogger('subscription-start');
 
-/** Closes declined authorizations before either S1 payment method claims a commitment. */
+/**
+ * Closes declined authorizations before either S1 payment method claims a commitment. A declined
+ * agreement payer has no vertical, so it is looked at whatever the signup is for (HOS-3589).
+ *
+ * @param input.userId - The customer signing up
+ * @param input.verticals - The verticals the new signup takes
+ * @param ports - Provider, clock and the before-cancel notice
+ * @throws ServiceError `PREVIOUS_ATTEMPT_CLOSING` while an authorization is not cancelled yet
+ */
 export async function closeDeclinedAttempts(
-    input: { readonly userId: string; readonly vertical: string },
+    input: { readonly userId: string; readonly verticals: readonly string[] },
     ports: StartSubscriptionPorts
 ): Promise<void> {
     const declined = await subscriptionModel.findDeclinedWithProviderLinks(input);

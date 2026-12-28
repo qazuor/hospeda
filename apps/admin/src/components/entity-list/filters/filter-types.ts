@@ -24,6 +24,8 @@ type BaseFilterConfig = {
     readonly labelKey: string;
     /** Default value applied when no user selection exists. If set, this filter is a "default filter". */
     readonly defaultValue?: string;
+    /** Do not supply the default while this other URL filter has a value. */
+    readonly suppressDefaultWhen?: string;
     /** Display order (lower = first). Defaults to 0. */
     readonly order?: number;
 };

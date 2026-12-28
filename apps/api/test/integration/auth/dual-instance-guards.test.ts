@@ -134,9 +134,9 @@ describe('AC-9: banning closes every session of both apps', () => {
         await harness.signIn({ jar: targetJar, surface: 'admin', email: target.email });
         const rowsBefore = await sessionRowsOf({ userId: target.userId });
         expect(rowsBefore.map((row) => row.surface).sort()).toEqual(['admin', 'web']);
-        // The cookie cache is live: both session_data cookies are present.
+        // The web cookie cache is live; the admin has none (HOS-4417).
         expect(targetJar.valueOf({ surface: 'web', suffix: 'session_data' })).toBeDefined();
-        expect(targetJar.valueOf({ surface: 'admin', suffix: 'session_data' })).toBeDefined();
+        expect(targetJar.valueOf({ surface: 'admin', suffix: 'session_data' })).toBeUndefined();
 
         // Act
         const response = await harness.adminApi({

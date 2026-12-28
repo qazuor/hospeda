@@ -8,7 +8,7 @@
  * Mirrors the venue create page pattern (SPEC-240 T-028).
  */
 
-import { ExperienceAdminCreateInputSchema, PermissionEnum } from '@repo/schemas';
+import { ExperienceAdminCreateInputCheckedSchema, PermissionEnum } from '@repo/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import type { EntityCreateConfig } from '@/components/entity-pages';
@@ -69,14 +69,11 @@ function ExperienceCreatePage() {
         <RoutePermissionGuard permissions={[PermissionEnum.EXPERIENCE_CREATE]}>
             <EntityCreatePageBase
                 config={createConfig}
-                zodSchema={ExperienceAdminCreateInputSchema}
+                zodSchema={ExperienceAdminCreateInputCheckedSchema}
                 createConsolidatedConfig={() => createExperienceConsolidatedConfig(t)}
                 configDeps={[t]}
-                createMutation={{
-                    isPending: createMutation.isPending,
-                    mutateAsync: (values) =>
-                        createMutation.mutateAsync(toExperienceCreatePayload({ values }).payload)
-                }}
+                toPayload={(values) => toExperienceCreatePayload({ values }).payload}
+                createMutation={createMutation}
                 onNavigate={(path) => navigate({ to: path })}
             />
         </RoutePermissionGuard>

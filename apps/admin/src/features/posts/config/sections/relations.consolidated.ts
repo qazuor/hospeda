@@ -92,25 +92,6 @@ export const createRelationsConsolidatedSection = (): ConsolidatedSectionConfig 
                 searchDebounce: 300,
                 clearable: true
             }
-        },
-        {
-            id: 'sponsorshipId',
-            type: FieldTypeEnum.POST_SPONSORSHIP_SELECT,
-            required: false,
-            modes: ['view', 'edit'],
-            label: 'Patrocinio',
-            description: 'Contrato de patrocinio asociado',
-            placeholder: 'Selecciona un patrocinio',
-            permissions: {
-                view: [PermissionEnum.POST_VIEW_ALL],
-                edit: [PermissionEnum.POST_SPONSORSHIP_MANAGE]
-            },
-            typeConfig: {
-                searchMode: 'server',
-                minCharToSearch: 2,
-                searchDebounce: 300,
-                clearable: true
-            }
         }
     ]
 });

@@ -103,6 +103,8 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Agreement selector deliberately lists PRIVATE current sellable versions for all customers.',
     'packages/db/src/models/agreement/agreement.model.ts#findVersionWithLines':
         'Reads the lines of one agreement version by ID; fk_agreement_line_version_visibility makes every line PRIVATE. Callers own authorization.',
+    'packages/db/src/models/agreement/agreement-sweep.reads.ts#findDuplicatedTouristVipPrincipals':
+        'Consistency check (e) detects a duplicated Tourist VIP by the anchored plan version of a live non-agreement PRINCIPAL; it never lists offers.',
     [`${SERVICES}billing/agreement/resolve-authorization-terms.ts#resolveAuthorizationTerms`]:
         'Resolves one subscription by ID and its anchored billing-option/version pair, not catalog offers. Agreement terms are version-bound; agreement line plans are PRIVATE by fk_agreement_line_version_visibility. Callers own authorization.',
     'apps/api/src/routes/owner-promotion/tourist-promotion-access.ts#readFloorPlanLimit':
@@ -137,7 +139,11 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
     [`${SERVICES}plan-catalog/private-plan.reader.ts#readPrivatePlanOptions`]:
         'Action 28 editor options, permission checked first; private plans can be a base.',
     [`${SERVICES}plan-catalog/private-plan.service.ts#publishPrivatePlanVersion`]:
-        'Action 28 writer reads its base version, public or private; returns only ids.'
+        'Action 28 writer reads its base version, public or private; returns only ids.',
+    [`${SERVICES}plan-catalog/propagate-additions-to-private-plans.ts#lockPlans`]:
+        'Locks the PRIVATE plans based on the public plans of a launch (HOS-3494); internal write path, returns only ids.',
+    [`${SERVICES}plan-catalog/propagate-additions-to-private-plans.ts#previewAdditionsToPrivatePlans`]:
+        'Action 18 confirmation names the PRIVATE plans a publication reaches (HOS-3492); its callers check the permission first.'
 };
 
 function nameOf(node: ts.Node): string | undefined {

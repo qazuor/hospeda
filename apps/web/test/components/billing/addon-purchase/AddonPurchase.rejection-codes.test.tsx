@@ -94,6 +94,12 @@ const CASES = [
         reason: 'ORDER_REQUEST_REUSED',
         status: 409,
         text: 'Esta compra ya se envió'
+    },
+    {
+        code: 'ALREADY_EXISTS',
+        reason: 'AGREEMENT_ADDONS_NOT_AVAILABLE',
+        status: 409,
+        text: 'no admite complementos aparte'
     }
 ] as const;
 

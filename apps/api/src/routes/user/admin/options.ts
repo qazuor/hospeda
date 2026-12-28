@@ -3,7 +3,11 @@
  * Lightweight relation-selector lookup endpoint (SPEC-169 §5.5 / decision D4).
  */
 
-import { EntityOptionsListSchema, EntityOptionsQuerySchema } from '@repo/schemas';
+import {
+    EntityOptionsListSchema,
+    type UserOptionsQuery,
+    UserOptionsQuerySchema
+} from '@repo/schemas';
 import { ServiceError, UserService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
@@ -20,7 +24,7 @@ const userService = new UserService({ logger: apiLogger });
  * authorization middleware requires `ACCESS_PANEL_ADMIN` OR `ACCESS_API_ADMIN`). It does NOT
  * require the broad `USER_READ_ALL` grant; the service `findOptions` enforces the same
  * admin-access gate. `label` is `displayName` with an `email` fallback (displayName is
- * nullable — SPEC-169 §12). Results are soft-delete-exclusive but otherwise unfiltered.
+ * nullable — SPEC-169 §12). Results exclude soft-deleted users and may be filtered by role.
  *
  * MUST be registered BEFORE the `/{id}` route so Hono does not resolve `options` as an id.
  */
@@ -31,13 +35,12 @@ export const adminUserOptionsRoute = createAdminRoute({
     description:
         'Returns lightweight {id, label, slug} options for relation selectors. Admin-panel access only.',
     tags: ['Users'],
-    requestQuery: EntityOptionsQuerySchema.shape,
+    requestQuery: UserOptionsQuerySchema.shape,
     responseSchema: EntityOptionsListSchema,
     handler: async (ctx: Context, _params, _body, query) => {
         const actor = getActorFromContext(ctx);
-        const { q, limit } = (query || {}) as { q?: string; limit?: number };
-
-        const result = await userService.findOptions(actor, { q, limit });
+        const { q, limit, roles } = query as UserOptionsQuery;
+        const result = await userService.findOptions(actor, { q, limit, roles });
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);

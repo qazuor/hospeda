@@ -52,7 +52,11 @@ describe('buildFormErrorSummaryEntries', () => {
 
         // Assert — dropped is exactly what must never happen.
         expect(entries).toEqual([
-            { field: 'authorId', label: 'authorId', message: 'Tipo de dato inválido' }
+            {
+                field: 'authorId',
+                label: 'El dato "authorId" (no está en esta pantalla)',
+                message: 'Tipo de dato inválido'
+            }
         ]);
     });
 
@@ -136,7 +140,25 @@ describe('buildFormErrorSummaryEntries', () => {
 
         // Assert
         expect(entries).toEqual([
-            { field: 'seo.title', label: 'seo.title', message: 'Demasiado largo' }
+            {
+                field: 'seo.title',
+                label: 'El dato "seo.title" (no está en esta pantalla)',
+                message: 'Demasiado largo'
+            }
+        ]);
+    });
+
+    it('puts the form-level error first and without a field label (HOS-3892)', () => {
+        // Arrange
+        const errors = { title: 'Muy corto', _form: 'El rango está invertido.' };
+
+        // Act
+        const entries = buildFormErrorSummaryEntries({ errors, sections });
+
+        // Assert
+        expect(entries).toEqual([
+            { field: '_form', message: 'El rango está invertido.' },
+            { field: 'title', label: 'Título', message: 'Muy corto' }
         ]);
     });
 });

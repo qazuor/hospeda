@@ -113,6 +113,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Recover unanswered subscription creations and cancel duplicates (HOS-1610, AC:B11:23).'
     },
     {
+        name: 'billing-agreement-consistency-check',
+        displayName: 'Control de consistencia de acuerdos',
+        category: 'billing',
+        schedule: '38 * * * *',
+        description:
+            'Compare agreement children with their payer, promote or mark stale APPLYING versions, and mark add-ons on agreement verticals (HOS-2211).'
+    },
+    {
         name: 'billing-deferred-cancellation-retry',
         displayName: 'Reintento de cancelaciones diferidas por el aviso',
         category: 'billing',
@@ -667,13 +675,5 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         schedule: '17 7 * * *',
         description:
             'Repeat the provider measurements, compare values and response shapes and mail the administrator what changed. Runs daily in both accounts (sandbox on staging, production on prod, which needs the month authorization) and moves no money; manual on either (HOS-1512, AC:B1:15).'
-    },
-    {
-        name: 'social-publish-dispatch',
-        displayName: 'Despacho de publicaciones sociales',
-        category: 'content',
-        schedule: '*/5 * * * *',
-        description:
-            'Dispatch approved social post targets to Make.com for publication (SPEC-254 US-11). Skipped when the make_api_key vault credential is absent.'
     }
 ];

@@ -4,6 +4,7 @@ import { LayoutTypeEnum } from '@/components/entity-form/enums/form-config.enums
 import { EntityViewStatChips } from '@/components/views/EntityViewStatChips';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
 import { AiPostGeneratePanel } from '@/features/posts/components/AiPostGeneratePanel';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createBasicInfoConsolidatedSection } from './sections/basic-info.consolidated';
 import { createContentConsolidatedSection } from './sections/content.consolidated';
 import { createContentStatesViewSection } from './sections/content-states.view.consolidated';
@@ -99,6 +100,6 @@ export const createPostConsolidatedConfig = (
         entityType: 'post',
         entityName: t('admin-entities.entities.post.singular'),
         entityNamePlural: t('admin-entities.entities.post.plural'),
-        baseRoute: '/posts'
+        baseRoute: ADMIN_ROUTES.posts.list
     }
 });

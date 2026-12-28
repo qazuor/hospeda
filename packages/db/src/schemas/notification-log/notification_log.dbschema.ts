@@ -48,6 +48,18 @@ export const notificationLog = pgTable(
             table.createdAt
         ),
         notificationLog_expiredAt_idx: index('notificationLog_expiredAt_idx').on(table.expiredAt),
+        /** Admin search by address, whatever its case (HOS-3774). */
+        notificationLog_recipientLower_idx: index('notificationLog_recipientLower_idx').on(
+            sql`lower(${table.recipient})`
+        ),
+        /** Joins a delivery notice to its send (HOS-3774). */
+        notificationLog_messageId_idx: index('notificationLog_messageId_idx').on(
+            sql`(${table.metadata}->>'messageId')`
+        ),
+        /** Joins the attempts of an outbox row (HOS-3774). */
+        notificationLog_outboxId_idx: index('notificationLog_outboxId_idx').on(
+            sql`(${table.metadata}->>'outboxId')`
+        ),
         /**
          * Partial UNIQUE functional index on `metadata->>'idempotencyKey'`.
          * Rows without an idempotency key are unconstrained; rows that carry

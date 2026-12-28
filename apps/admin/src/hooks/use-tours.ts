@@ -26,7 +26,7 @@
  */
 
 import { useMemo } from 'react';
-import { type Tour, type TourRole, TourRoleSchema } from '@/config/ia/tour.schema';
+import type { Tour, TourRole } from '@/config/ia/tour.schema';
 import { validatedConfig } from '@/config/ia/validate';
 import { useAdminTourState } from './use-admin-tour-state';
 import { useAuthContext } from './use-auth-context';
@@ -37,17 +37,10 @@ import { useCurrentSection } from './use-current-section';
 // ============================================================================
 
 /**
- * Declaration order of `TourRoleSchema` — the multi-hat tie-break for tour
- * role resolution (HOS-296). A user holding e.g. both `HOST` and `ADMIN`
- * resolves to `HOST` here, mirroring the same "declaration order decides"
- * pattern used by `apps/web/src/config/tours.ts` `getWelcomeTourForRoles`
- * (see that file for the reference implementation this mirrors) and by
- * `resolvePrimaryRole` in `use-current-role-config.ts`. A dedicated fixed
- * order (rather than reusing `validatedConfig.roles`' key order) is used here
- * because the tour catalog's role space (`TourRoleSchema`, 4 values) is a
- * strict subset of the full IA role catalog.
+ * Only roles with admin tours participate. Keep the precedence explicit so
+ * schema declaration order and the order of an account's roles cannot affect it.
  */
-const TOUR_ROLE_PRECEDENCE: readonly TourRole[] = TourRoleSchema.options;
+const TOUR_ROLE_PRECEDENCE: readonly TourRole[] = ['SUPER_ADMIN', 'ADMIN'];
 
 /**
  * Resolves the single tour-eligible role to use for tour selectors out of a
@@ -58,7 +51,7 @@ const TOUR_ROLE_PRECEDENCE: readonly TourRole[] = TourRoleSchema.options;
  *
  * @example
  * ```ts
- * resolvePrimaryTourRole(['USER', 'HOST']); // 'HOST'
+ * resolvePrimaryTourRole(['HOST', 'ADMIN']); // 'ADMIN'
  * resolvePrimaryTourRole(['USER']); // null — USER has no tour catalog entries
  * ```
  */
@@ -75,7 +68,7 @@ export function resolvePrimaryTourRole(
 
 /** Input for {@link useTourById}. */
 export interface UseTourByIdInput {
-    /** The catalog id of the tour to look up (e.g. `'host.welcome'`). */
+    /** The catalog id of the tour to look up (e.g. `'admin.welcome'`). */
     readonly tourId: string;
 }
 
@@ -87,7 +80,7 @@ export interface UseTourByIdInput {
  *
  * @example
  * ```ts
- * const tour = useTourById({ tourId: 'host.welcome' });
+ * const tour = useTourById({ tourId: 'admin.welcome' });
  * ```
  */
 export function useTourById({ tourId }: UseTourByIdInput): Tour | undefined {
@@ -103,7 +96,7 @@ export function useTourById({ tourId }: UseTourByIdInput): Tour | undefined {
 /** Input for {@link useToursForRole}. */
 export interface UseToursForRoleInput {
     /**
-     * The role to filter by (e.g. `'HOST'`, `'SUPER_ADMIN'`).
+     * The role to filter by (e.g. `'ADMIN'`, `'SUPER_ADMIN'`).
      * `null`/`undefined` returns an empty array.
      */
     readonly role: TourRole | null | undefined;
@@ -160,8 +153,8 @@ export interface UseWelcomeTourForRoleInput {
  *
  * @example
  * ```ts
- * const welcomeTour = useWelcomeTourForRole({ role: 'HOST' });
- * // { id: 'host.welcome', kind: 'welcome', ... }
+ * const welcomeTour = useWelcomeTourForRole({ role: 'ADMIN' });
+ * // { id: 'admin.welcome', kind: 'welcome', ... }
  * ```
  */
 export function useWelcomeTourForRole({ role }: UseWelcomeTourForRoleInput): Tour | undefined {
@@ -205,8 +198,8 @@ export interface UseContextualTourForRouteInput {
  *
  * @example
  * ```ts
- * const tour = useContextualTourForRoute({ pathname: '/me/accommodations' });
- * // { id: 'host.misAlojamientos', kind: 'contextual', route: '/me/accommodations', ... }
+ * const tour = useContextualTourForRoute({ pathname: '/accommodations' });
+ * // { id: 'admin.catalogo', kind: 'contextual', route: '/accommodations', ... }
  * ```
  */
 export function useContextualTourForRoute({
@@ -248,10 +241,10 @@ export interface UseWelcomeTourPendingReturn {
      * `suppressed` to `WhatsNewAutoTrigger`) consume this flag — keeping the logic
      * in one place prevents drift (D12).
      *
-     * Returns `true` (pessimistic) while `useAdminTourState` is still loading
-     * and the role has a welcome tour in the catalog — this closes the D12
-     * loading-order race where the What's New modal could fire before the
-     * tour seen-state resolved.
+     * Returns `true` (pessimistic) while `useAdminTourState` is still loading,
+     * or failed (HOS-4463), and the role has a welcome tour in the catalog —
+     * this closes the D12 loading-order race where the What's New modal could
+     * fire before the tour seen-state resolved.
      */
     readonly welcomeTourPending: boolean;
 }
@@ -265,8 +258,6 @@ export interface UseWelcomeTourPendingReturn {
  * while the welcome tour is still pending for a new user.
  *
  * Reads from `useAuthContext`, `useWelcomeTourForRole`, and `useAdminTourState`.
- * Returns `false` while the tour state is still loading.
- *
  * @returns {@link UseWelcomeTourPendingReturn}
  *
  * @example
@@ -283,7 +274,7 @@ export function useWelcomeTourPending(): UseWelcomeTourPendingReturn {
     const { user } = useAuthContext();
     const role = resolvePrimaryTourRole(user?.roles);
     const welcomeTour = useWelcomeTourForRole({ role });
-    const { isLoading, hasSeen } = useAdminTourState();
+    const { isLoading, readError, hasSeen } = useAdminTourState();
 
     const welcomeTourPending = useMemo(() => {
         // No welcome tour in the catalog for this role → nothing can ever be
@@ -297,9 +288,10 @@ export function useWelcomeTourPending(): UseWelcomeTourPendingReturn {
         // settles before the settings query. Once loaded, this flips to the
         // real value and WhatsNewAutoTrigger re-evaluates (its latch is only
         // set when it actually fires).
-        if (isLoading) return true;
+        // A failed read is the same unknown: no modal opens on it (HOS-4463).
+        if (isLoading || readError) return true;
         return !hasSeen({ tourId: welcomeTour.id, version: welcomeTour.version });
-    }, [isLoading, welcomeTour, hasSeen]);
+    }, [isLoading, readError, welcomeTour, hasSeen]);
 
     return { welcomeTourPending };
 }

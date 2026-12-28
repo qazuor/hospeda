@@ -6,6 +6,7 @@ import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { releaseDeclinedPendingComplement } from '../addon/declined-pending-complement';
+import { readAgreementFactLines } from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import {
@@ -253,7 +254,12 @@ export async function recordChargeFact(
             return { outcome: 'CREDITED', paymentId, credit };
         let exit: ExitGraceResult | undefined;
         let reactivation: ReactivateSuspendedResult | undefined;
-        if (linked.subscription.status === 'GRACE_PERIOD') {
+        // An agreement may have entered grace while this credit waited for its payer row, so S5
+        // reads the status itself (HOS-3561).
+        if (
+            linked.subscription.status === 'GRACE_PERIOD' ||
+            linked.subscription.class === 'ACUERDO'
+        ) {
             exit = await exitGraceOnCreditedPayment(
                 { paymentId },
                 {
@@ -355,41 +361,6 @@ export async function recordChargeFact(
         .from(payments)
         .where(eq(payments.id, paymentId))
         .limit(1);
-    const vertical = VerticalEnumSchema.safeParse(linked.subscription.vertical);
-    if (
-        recordedPayment &&
-        linked.subscription.class === 'PRINCIPAL' &&
-        linked.subscription.userId &&
-        vertical.success
-    ) {
-        const isFirstCharge = !(await creditedPaymentsFromLedger.hasCreditedPayment({
-            subscriptionId: linked.subscription.id
-        }));
-        const nextState =
-            result.outcome === 'GRACE' && result.grace.outcome === 'GRACE_STARTED'
-                ? 'GRACE_PERIOD'
-                : result.outcome === 'DECLINED' && result.decline.outcome === 'DECLINED'
-                  ? 'CHARGE_DECLINED'
-                  : 'UNCHANGED';
-        emitBillingFact({
-            sink: ports.billingFacts,
-            fact: {
-                kind: 'CHARGE_REJECTED',
-                userId: linked.subscription.userId,
-                vertical: vertical.data,
-                subscriptionId: linked.subscription.id,
-                subscriptionClass: 'PRINCIPAL',
-                actorKind: 'SYSTEM',
-                occurredAt: recordedPayment.factAt,
-                paymentId,
-                amountMinor: recordedPayment.amount,
-                currency: recordedPayment.currency as 'ARS',
-                isFirstCharge,
-                nextState,
-                hasRetryWindow: !isRejectedWithoutRetryWindow({ charge })
-            }
-        });
-    }
     // HOS-1883 P-3': every observed rejection, terminal or inside the retry window, with or
     // without a provider reason, tries to set `rejection_observed_at`; only the call whose guarded
     // write took the row reports the decline. It runs after the rejection's effects, so a failure
@@ -401,6 +372,49 @@ export async function recordChargeFact(
         .where(and(eq(payments.id, paymentId), isNull(payments.rejectionObservedAt)))
         .returning({ id: payments.id });
     const wroteRejection = observed !== undefined;
+    const vertical = VerticalEnumSchema.safeParse(linked.subscription.vertical);
+    // An agreement reports its charge once, by the payer: a redelivery that changed nothing is
+    // not another act (AC-11.1). Its terms are the ones the payer had when the charge was read.
+    const subject =
+        linked.subscription.class === 'ACUERDO'
+            ? {
+                  subscriptionClass: 'ACUERDO' as const,
+                  ...(await readAgreementFactLines({ tx: getDb(), payer: linked.subscription }))
+              }
+            : linked.subscription.class === 'PRINCIPAL' && vertical.success
+              ? { subscriptionClass: 'PRINCIPAL' as const, vertical: vertical.data }
+              : undefined;
+    if (recordedPayment && linked.subscription.userId && subject) {
+        const isFirstCharge = !(await creditedPaymentsFromLedger.hasCreditedPayment({
+            subscriptionId: linked.subscription.id
+        }));
+        const nextState =
+            result.outcome === 'GRACE' && result.grace.outcome === 'GRACE_STARTED'
+                ? 'GRACE_PERIOD'
+                : result.outcome === 'DECLINED' && result.decline.outcome === 'DECLINED'
+                  ? 'CHARGE_DECLINED'
+                  : 'UNCHANGED';
+        const repeated =
+            subject.subscriptionClass === 'ACUERDO' && !wroteRejection && nextState === 'UNCHANGED';
+        if (!repeated)
+            emitBillingFact({
+                sink: ports.billingFacts,
+                fact: {
+                    kind: 'CHARGE_REJECTED',
+                    userId: linked.subscription.userId,
+                    ...subject,
+                    subscriptionId: linked.subscription.id,
+                    actorKind: 'SYSTEM',
+                    occurredAt: recordedPayment.factAt,
+                    paymentId,
+                    amountMinor: recordedPayment.amount,
+                    currency: recordedPayment.currency as 'ARS',
+                    isFirstCharge,
+                    nextState,
+                    hasRetryWindow: !isRejectedWithoutRetryWindow({ charge })
+                }
+            });
+    }
     // A rejected COMPLEMENTO charge leaves the row as it is (§1.2) and is reported as
     // `addon_charge_declined`; it never reaches `billing_*` (P-10).
     if (recordedPayment && linked.subscription.class === 'COMPLEMENTO' && wroteRejection)

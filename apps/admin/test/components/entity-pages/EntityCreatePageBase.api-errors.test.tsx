@@ -45,6 +45,8 @@ beforeAll(() => {
     }
 });
 
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
+
 vi.mock('@/components/ui/ToastProvider', () => ({
     useToast: () => ({ addToast: () => undefined })
 }));
@@ -184,7 +186,7 @@ describe('EntityCreatePageBase — API validation errors on screen', () => {
             expect(screen.getByTestId('form-error-summary')).toBeInTheDocument();
         });
         const summary = screen.getByTestId('form-error-summary');
-        expect(summary.textContent ?? '').toContain('authorId');
+        expect(summary).toHaveTextContent('El dato "authorId" (no está en esta pantalla):');
         expect(summary.textContent ?? '').toContain('Tipo de dato inválido');
     });
 

@@ -5,6 +5,7 @@
 import { DbError } from '@repo/db/utils';
 import { ServiceErrorCode } from '@repo/schemas';
 import { extractPostgresErrorCause, ServiceError } from '@repo/service-core';
+import * as Sentry from '@sentry/node';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1346,5 +1347,136 @@ describe('createErrorHandler keeps ServiceError/HTTPException above the constrai
 
         warnSpy.mockRestore();
         errorSpy.mockRestore();
+    });
+});
+
+describe('createErrorHandler: commercial proposal refusals (HOS-3273)', () => {
+    const answer = async (code: ServiceErrorCode, reason: string, details: unknown) => {
+        const app = new Hono();
+        app.onError(createErrorHandler());
+        app.get('/', () => {
+            throw new ServiceError(code, 'refused', details, reason);
+        });
+        const response = await app.request('/');
+        const body = (await response.json()) as {
+            error: { code: string; reason?: string; details?: unknown };
+        };
+        return { status: response.status, error: body.error };
+    };
+
+    it.each([
+        ['PROPOSAL_NOT_FOUND', ServiceErrorCode.NOT_FOUND, 404, 'NOT_FOUND', false],
+        [
+            'PROPOSAL_DUPLICATE_VERTICAL',
+            ServiceErrorCode.VALIDATION_ERROR,
+            400,
+            'VALIDATION_ERROR',
+            true
+        ],
+        [
+            'PROPOSAL_COMPLEMENT_NOT_ALLOWED',
+            ServiceErrorCode.VALIDATION_ERROR,
+            422,
+            'VALIDATION_ERROR',
+            true
+        ],
+        [
+            'PROPOSAL_PDF_TOO_LARGE',
+            ServiceErrorCode.VALIDATION_ERROR,
+            422,
+            'VALIDATION_ERROR',
+            false
+        ],
+        ['PROPOSAL_ERASED', ServiceErrorCode.ALREADY_EXISTS, 409, 'ALREADY_EXISTS', false]
+    ])('%s answers like handleRouteError', async (reason, code, status, wire, publishesPath) => {
+        const result = await answer(code, reason, {
+            path: 'lines.0',
+            text: 'typed by staff'
+        });
+
+        expect(result.status).toBe(status);
+        expect(result.error.code).toBe(wire);
+        expect(result.error.reason).toBe(reason);
+        expect(result.error.details).toStrictEqual(publishesPath ? { path: 'lines.0' } : undefined);
+    });
+});
+
+describe('createErrorHandler Sentry capture (HOS-3617)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    const respond = async (error: Error): Promise<Response> => {
+        const app = new Hono();
+        app.onError(createErrorHandler());
+        app.get('/boom', () => {
+            throw error;
+        });
+        return app.request('/boom');
+    };
+
+    it.each([
+        ['an unexpected Error', new Error('boom'), 500, 'error'],
+        [
+            'an INTERNAL_ERROR ServiceError',
+            new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'boom'),
+            500,
+            'error'
+        ],
+        [
+            'a PROVIDER_ERROR ServiceError',
+            new ServiceError(ServiceErrorCode.PROVIDER_ERROR, 'boom'),
+            502,
+            'error'
+        ],
+        [
+            'an exhausted database pool',
+            new Error('timeout exceeded when trying to connect'),
+            503,
+            'warning'
+        ],
+        ['an HTTPException(504)', new HTTPException(504, { message: 'boom' }), 504, 'warning']
+    ])('captures %s once, as the original object', async (_label, error, status, level) => {
+        const response = await respond(error);
+
+        expect(response.status).toBe(status);
+        expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+        const [captured, hint] = vi.mocked(Sentry.captureException).mock.calls[0] ?? [];
+        expect(captured).toBe(error);
+        expect(hint).toMatchObject({ level, tags: { http_status: String(status) } });
+    });
+
+    it.each([
+        [new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'x'), 400],
+        [new ServiceError(ServiceErrorCode.UNAUTHORIZED, 'x'), 401],
+        [new ServiceError(ServiceErrorCode.FORBIDDEN, 'x'), 403],
+        [new ServiceError(ServiceErrorCode.NOT_FOUND, 'x'), 404],
+        [new ServiceError(ServiceErrorCode.ALREADY_EXISTS, 'x'), 409],
+        [new ServiceError(ServiceErrorCode.PROVIDER_REVOKED, 'x'), 422],
+        [new ServiceError(ServiceErrorCode.QUOTA_EXCEEDED, 'x'), 429],
+        [new ServiceError(ServiceErrorCode.NOT_IMPLEMENTED, 'x'), 501]
+    ])('never captures %s (%i)', async (error, status) => {
+        const response = await respond(error);
+
+        expect(response.status).toBe(status);
+        expect(Sentry.captureException).not.toHaveBeenCalled();
+    });
+
+    it('answers the same status and body when the capture fails (AC-F0-4.6)', async () => {
+        const readAnswer = async () => {
+            const response = await respond(new Error('boom'));
+            const body = (await response.json()) as { success: boolean; error: unknown };
+            return { status: response.status, success: body.success, error: body.error };
+        };
+        const expected = await readAnswer();
+        vi.mocked(Sentry.captureException).mockImplementationOnce(() => {
+            throw new Error('sentry is down');
+        });
+
+        const actual = await readAnswer();
+
+        expect(Sentry.captureException).toHaveBeenCalledTimes(2);
+        expect(actual).toEqual(expected);
+        expect(actual.status).toBe(500);
     });
 });

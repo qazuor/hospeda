@@ -69,6 +69,7 @@ export function ListingSearchChatPanel({
     const chat = useListingSearchChat({ apiUrl, locale, vertical, initialListingFilters });
     const preview = useListingPreview({
         href: isAuthenticated ? chat.resultsHref : null,
+        broadenedHref: chat.broadenedHref,
         vertical,
         locale
     });
@@ -242,9 +243,20 @@ export function ListingSearchChatPanel({
                 )}
 
                 <div className={styles.resultsBlock}>
+                    {preview.broadened && (
+                        <output
+                            className={styles.resultsHint}
+                            data-testid="ai-search-broadened"
+                        >
+                            {t(
+                                'aiSearch.listing.broadened',
+                                'No encontramos exactamente eso; te mostramos resultados parecidos.'
+                            )}
+                        </output>
+                    )}
                     <SearchResultsPreview
                         locale={locale}
-                        href={chat.resultsHref}
+                        href={preview.href}
                         state={preview.state}
                     />
                     {chat.resultsHref !== null && chat.unappliedTerms.length > 0 && (

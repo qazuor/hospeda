@@ -29,7 +29,8 @@ export type TemporaryCourtesyRefusalReason =
     | 'SUBSCRIPTION_PAUSED'
     | 'NOT_ELIGIBLE'
     | 'LIVE_GRANT_ANCHOR'
-    | 'NO_PROVIDER_LINK';
+    | 'NO_PROVIDER_LINK'
+    | 'AGREEMENT_COURTESY_NOT_AVAILABLE';
 
 /** The subscription facts the courtesy needs once the preflight passed. */
 export interface TemporaryCourtesyTarget {
@@ -76,6 +77,8 @@ export async function preflightTemporaryCourtesy(input: {
         .from(subscriptions)
         .where(eq(subscriptions.id, subscriptionId))
         .limit(1);
+    if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'))
+        return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };
     if (initial?.class !== 'PRINCIPAL') return { ok: false, reason: 'NOT_PRINCIPAL' };
     const [option] = initial.billingOptionId
         ? await db

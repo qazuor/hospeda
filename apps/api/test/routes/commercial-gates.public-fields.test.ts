@@ -92,12 +92,12 @@ vi.mock('@repo/db', () => ({
         createdAt: 'users.createdAt'
     },
     RRolePermissionModel: class {
-        findAll() {
+        findAllRows() {
             return Promise.resolve([]);
         }
     },
     RUserPermissionModel: class {
-        findAll() {
+        findAllRows() {
             return Promise.resolve([]);
         }
     }

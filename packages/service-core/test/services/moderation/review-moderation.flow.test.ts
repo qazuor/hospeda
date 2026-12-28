@@ -94,6 +94,26 @@ const mockAccReviewModel = {
         accReviewStore.set(id, updated);
         return updated;
     }),
+    applyModeration: vi.fn(
+        async (input: {
+            readonly id: string;
+            readonly decision: string;
+            readonly moderatedById: string;
+            readonly reason?: string | null;
+        }) => {
+            const existing = accReviewStore.get(input.id) as Record<string, unknown> | undefined;
+            if (!existing) return null;
+            const row = {
+                ...existing,
+                moderationState: input.decision,
+                moderatedById: input.moderatedById,
+                moderatedAt: new Date(),
+                moderationReason: input.reason ?? null
+            };
+            accReviewStore.set(input.id, row);
+            return { row, changed: existing.moderationState !== input.decision };
+        }
+    ),
     count: vi.fn(async (filter: Record<string, unknown>) => {
         let total = 0;
         for (const item of accReviewStore.values()) {
@@ -167,6 +187,26 @@ const mockDestReviewModel = {
         destReviewStore.set(id, updated);
         return updated;
     }),
+    applyModeration: vi.fn(
+        async (input: {
+            readonly id: string;
+            readonly decision: string;
+            readonly moderatedById: string;
+            readonly reason?: string | null;
+        }) => {
+            const existing = destReviewStore.get(input.id) as Record<string, unknown> | undefined;
+            if (!existing) return null;
+            const row = {
+                ...existing,
+                moderationState: input.decision,
+                moderatedById: input.moderatedById,
+                moderatedAt: new Date(),
+                moderationReason: input.reason ?? null
+            };
+            destReviewStore.set(input.id, row);
+            return { row, changed: existing.moderationState !== input.decision };
+        }
+    ),
     count: vi.fn(async (filter: Record<string, unknown>) => {
         let total = 0;
         for (const item of destReviewStore.values()) {
@@ -927,11 +967,9 @@ describe('Flow 6: lifecycleState independence — moderationState transitions NE
         expect(result.data?.lifecycleState).toBe(LifecycleStatusEnum.ACTIVE);
 
         // Assert — the update patch sent to the model did NOT include lifecycleState
-        const updateCall = mockAccReviewModel.update.mock.calls[0] as [
-            Record<string, unknown>,
-            Record<string, unknown>
-        ];
-        expect(Object.keys(updateCall[1])).not.toContain('lifecycleState');
+        const [payload] = mockAccReviewModel.applyModeration.mock.calls[0] ?? [];
+        expect(Object.keys(payload ?? {})).not.toContain('lifecycleState');
+        expect(mockAccReviewModel.update).not.toHaveBeenCalled();
     });
 
     it('accommodation review: lifecycleState unchanged after REJECT transition', async () => {
@@ -963,11 +1001,9 @@ describe('Flow 6: lifecycleState independence — moderationState transitions NE
         expect(result.data?.moderationState).toBe(ModerationStatusEnum.REJECTED);
         expect(result.data?.lifecycleState).toBe(LifecycleStatusEnum.ACTIVE);
 
-        const updateCall = mockAccReviewModel.update.mock.calls[0] as [
-            Record<string, unknown>,
-            Record<string, unknown>
-        ];
-        expect(Object.keys(updateCall[1])).not.toContain('lifecycleState');
+        const [payload] = mockAccReviewModel.applyModeration.mock.calls[0] ?? [];
+        expect(Object.keys(payload ?? {})).not.toContain('lifecycleState');
+        expect(mockAccReviewModel.update).not.toHaveBeenCalled();
     });
 
     it('destination review: lifecycleState unchanged after APPROVE transition', async () => {
@@ -999,11 +1035,9 @@ describe('Flow 6: lifecycleState independence — moderationState transitions NE
         expect(result.data?.moderationState).toBe(ModerationStatusEnum.APPROVED);
         expect(result.data?.lifecycleState).toBe(LifecycleStatusEnum.ACTIVE);
 
-        const updateCall = mockDestReviewModel.update.mock.calls[0] as [
-            Record<string, unknown>,
-            Record<string, unknown>
-        ];
-        expect(Object.keys(updateCall[1])).not.toContain('lifecycleState');
+        const [payload] = mockDestReviewModel.applyModeration.mock.calls[0] ?? [];
+        expect(Object.keys(payload ?? {})).not.toContain('lifecycleState');
+        expect(mockDestReviewModel.update).not.toHaveBeenCalled();
     });
 
     it('destination review: lifecycleState unchanged after REJECT transition', async () => {
@@ -1035,11 +1069,9 @@ describe('Flow 6: lifecycleState independence — moderationState transitions NE
         expect(result.data?.moderationState).toBe(ModerationStatusEnum.REJECTED);
         expect(result.data?.lifecycleState).toBe(LifecycleStatusEnum.ACTIVE);
 
-        const updateCall = mockDestReviewModel.update.mock.calls[0] as [
-            Record<string, unknown>,
-            Record<string, unknown>
-        ];
-        expect(Object.keys(updateCall[1])).not.toContain('lifecycleState');
+        const [payload] = mockDestReviewModel.applyModeration.mock.calls[0] ?? [];
+        expect(Object.keys(payload ?? {})).not.toContain('lifecycleState');
+        expect(mockDestReviewModel.update).not.toHaveBeenCalled();
     });
 });
 

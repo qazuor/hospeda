@@ -3,7 +3,10 @@ import { and, domainEventModel, eq, getDb, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss.js';
+import { lockAgreementScopeForPayer } from '../agreement/agreement-scope-lock.ts';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes.ts';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition.ts';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss.js';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports.js';
 import type { SuccessionCloser } from '../subscription/subscription-billing-ports.js';
 import { closeSuccessionIfPredecessor } from '../subscription/succession-end.js';
@@ -49,10 +52,13 @@ export type MirrorProviderCancellationOnGraceResult =
  * successor points at it — calls S18 through `closeSuccessionIfPredecessor` with
  * that same transaction. `CANCELLED` emits no source (`03-contrato-de-cobertura.md:474`),
  * so, still in that transaction, it records the coverage loss when no other source is left
- * (`recordCoverageLossIfUncovered`, the same call and order as the receiver's
+ * (`recordCoverageLossForRow`, the same call and order as the receiver's
  * `PROVIDER_CANCEL` branch; HOS-1676 Coord-376), and the `REMOVED` coverage notice is
  * emitted after the commit; a notice error is only logged. A closer error rolls the
  * cancellation back.
+ *
+ * On an agreement payer the children and the agreement end with it in the same transaction
+ * (S49, AG4: `PROVIDER_CANCELLED`).
  *
  * Registered as the `CANCELLED_ON_GRACE` delegate by `createProviderNoticeMirrorDelegates`
  * (`provider-notice-delegates.ts`, HOS-1676). In the same transaction as the cancellation it
@@ -71,6 +77,11 @@ export async function mirrorProviderCancellationOnGrace(
 ): Promise<MirrorProviderCancellationOnGraceResult> {
     const value = inputSchema.parse({ subscriptionId: input.subscriptionId, readAt: input.readAt });
     const written = await getDb().transaction(async (tx) => {
+        // The agreement goes before its payer in the global lock order; other rows lock nothing.
+        const scopeLock = await lockAgreementScopeForPayer({
+            tx,
+            payerSubscriptionId: value.subscriptionId
+        });
         const [locked] = await tx
             .select({ status: subscriptions.status })
             .from(subscriptions)
@@ -98,6 +109,7 @@ export async function mirrorProviderCancellationOnGrace(
             )
             .returning({
                 id: subscriptions.id,
+                class: subscriptions.class,
                 userId: subscriptions.userId,
                 vertical: subscriptions.vertical
             });
@@ -123,14 +135,23 @@ export async function mirrorProviderCancellationOnGrace(
         // coberturaPerdidaEn in the same transaction as the drop, after S18, in the same order as
         // the receiver's PROVIDER_CANCEL branch (contract §4.1; I-5; HOS-1676 Coord-376).
         if (row.userId)
-            await recordCoverageLossIfUncovered({
+            await recordCoverageLossForRow({
                 tx,
-                userId: row.userId,
-                vertical: row.vertical ?? '',
-                lostAt: cancelledAt,
+                row: { class: row.class, userId: row.userId, vertical: row.vertical },
+                now: cancelledAt,
                 clock: ports.clock
             });
-        return { kind: 'CANCELLED' as const, row, successionClosed: closed.called };
+        const agreement = scopeLock
+            ? await propagatePayerTransition({
+                  tx,
+                  payerSubscriptionId: value.subscriptionId,
+                  payerPreviousStatus: 'GRACE_PERIOD',
+                  transition: { kind: 'CANCELLED', cause: 'PROVIDER_CANCELLED', scopeLock },
+                  now: cancelledAt,
+                  onMismatch: 'MARK'
+              })
+            : null;
+        return { kind: 'CANCELLED' as const, row, agreement, successionClosed: closed.called };
     });
     if (written.kind === 'NOT_APPLICABLE') {
         logger.info(
@@ -140,9 +161,14 @@ export async function mirrorProviderCancellationOnGrace(
         return { outcome: 'NOT_APPLICABLE', reason: written.reason };
     }
 
-    const { row } = written;
+    const { row, agreement } = written;
     const vertical = VerticalEnumSchema.safeParse(row.vertical);
-    if (row.userId && vertical.success) {
+    if (row.userId && agreement) {
+        await emitAgreementCoverageChanges(
+            { userId: row.userId, verticals: agreement.changedVerticals },
+            ports.coverageNotices
+        );
+    } else if (row.userId && vertical.success) {
         try {
             await (ports.coverageNotices ?? unwiredCoverageNotices).emitCoverageChanged({
                 userId: row.userId,

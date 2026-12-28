@@ -56,7 +56,8 @@ export const useCreateExperienceMutation = () => experienceHooks.useCreate();
  *
  * @returns TanStack Query `UseMutationResult`
  */
-export const useUpdateExperienceMutation = () => experienceHooks.useUpdate();
+export const useUpdateExperienceMutation = () =>
+    experienceHooks.useUpdate({ errorNotice: 'silent' });
 
 /**
  * Mutation hook to reassign the owner of an experience listing.

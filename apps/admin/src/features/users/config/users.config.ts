@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { CreateHostAccountAction } from '../components/CreateHostAccountAction';
 import { type User, UserListItemWithComputedFieldsSchema } from '../schemas/users.schemas';
 import { createUsersColumns } from './users.columns';
@@ -53,7 +54,7 @@ export const usersConfig: EntityConfig<User> = {
     },
 
     // Routes
-    basePath: '/access/users',
+    basePath: ADMIN_ROUTES.users.list,
     detailPath: '/access/users/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -91,7 +92,7 @@ export const usersConfig: EntityConfig<User> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/access/users/new',
+        createButtonPath: ADMIN_ROUTES.users.create,
         // SPEC-182 T-012: staff "Create host account" modal trigger, shown before
         // the standard create button. Self-gates on the USER_CREATE permission.
         headerActionsComponent: CreateHostAccountAction

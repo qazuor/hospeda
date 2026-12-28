@@ -189,35 +189,38 @@ export const CancellationPreviewAddonSchema = z.object({
     whenOff: z.enum(['CHARGE_CUT_TODAY', 'AT_SERVICE_END', 'TODAY'])
 });
 
+/**
+ * Who a cancellation preview is about. An agreement payer covers several verticals: its
+ * `vertical` is null and it carries its `agreementId`, which every other subscription omits.
+ */
+const CancellationPreviewSubjectShape = {
+    subscriptionId: z.string().uuid(),
+    vertical: z.string().nullable(),
+    agreementId: z.string().uuid().optional(),
+    paymentMethod: z.enum(['CARD', 'MANUAL'])
+};
+
 /** A cancellation preview, discriminated by the subscription's current origin. */
 export const SubscriptionCancellationPreviewResponseSchema = z.discriminatedUnion('origin', [
     z.object({
-        subscriptionId: z.string().uuid(),
-        vertical: z.string(),
-        paymentMethod: z.enum(['CARD', 'MANUAL']),
+        ...CancellationPreviewSubjectShape,
         origin: z.literal('ACTIVE'),
         serviceEndsAt: z.string().datetime(),
         addons: z.array(CancellationPreviewAddonSchema)
     }),
     z.object({
-        subscriptionId: z.string().uuid(),
-        vertical: z.string(),
-        paymentMethod: z.enum(['CARD', 'MANUAL']),
+        ...CancellationPreviewSubjectShape,
         origin: z.literal('GRACE_PERIOD'),
         graceEndsAt: z.string().datetime(),
         addons: z.array(CancellationPreviewAddonSchema)
     }),
     z.object({
-        subscriptionId: z.string().uuid(),
-        vertical: z.string(),
-        paymentMethod: z.enum(['CARD', 'MANUAL']),
+        ...CancellationPreviewSubjectShape,
         origin: z.literal('SUSPENDED'),
         addons: z.array(CancellationPreviewAddonSchema)
     }),
     z.object({
-        subscriptionId: z.string().uuid(),
-        vertical: z.string(),
-        paymentMethod: z.enum(['CARD', 'MANUAL']),
+        ...CancellationPreviewSubjectShape,
         origin: z.literal('PAUSED'),
         serviceEndsAt: z.string().datetime(),
         basis: z.enum(['NOW', 'CREDIT']),
@@ -225,9 +228,7 @@ export const SubscriptionCancellationPreviewResponseSchema = z.discriminatedUnio
         addons: z.array(CancellationPreviewAddonSchema)
     }),
     z.object({
-        subscriptionId: z.string().uuid(),
-        vertical: z.string(),
-        paymentMethod: z.enum(['CARD', 'MANUAL']),
+        ...CancellationPreviewSubjectShape,
         origin: z.literal('CANCEL_SCHEDULED'),
         serviceEndsAt: z.string().datetime(),
         addons: z.array(CancellationPreviewAddonSchema)

@@ -1,5 +1,6 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import {
+    agreementVersions,
     and,
     billingOptions,
     courtesyGrants,
@@ -7,6 +8,7 @@ import {
     getDb,
     gt,
     isNull,
+    or,
     plans,
     planVersions,
     subscriptionPauses,
@@ -19,13 +21,20 @@ import {
     AdminSubscriptionDetailSchema,
     ServiceErrorCode
 } from '@repo/schemas';
+import { alias } from 'drizzle-orm/pg-core';
 import type { Actor } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
 import { resolvePlanDisplayName } from '../plan-display-name.js';
 import { assertAdminSubscriptionReadPermitted } from './admin-subscription-read-authorization.js';
 import { computeCourtesyBalanceMonths } from './courtesy-balance.js';
 
-/** Read one subscription and its currently open pause and courtesy for authorized staff. */
+/**
+ * Read one subscription and its currently open pause and courtesy for authorized staff.
+ *
+ * An agreement payer answers the amount and cycle of its agreement version, with neither plan nor
+ * vertical; a child answers its private plan version without a price. Both carry the `agreementId`
+ * they belong to (the child reaches it through its payer), any other row `null`.
+ */
 export async function getAdminSubscriptionDetail(
     input: { readonly actor?: Actor; readonly subscriptionId: string },
     ports: { readonly clock: Clock }
@@ -39,6 +48,7 @@ export async function getAdminSubscriptionDetail(
     }
     const { subscriptionId } = parsed.data;
     const now = ports.clock.now();
+    const payers = alias(subscriptions, 'payer');
     const { row, pause, grant } = await getDb().transaction(async (tx) => {
         const [row] = await tx
             .select({
@@ -58,6 +68,10 @@ export async function getAdminSubscriptionDetail(
                 planVersionCurrent: planVersions.current,
                 planVersionSellable: planVersions.sellable,
                 planVersionCreatedAt: planVersions.createdAt,
+                agreementId: agreementVersions.agreementId,
+                agreementCycle: agreementVersions.cycle,
+                agreementAmountMinor: agreementVersions.amountMinor,
+                agreementCurrency: agreementVersions.currency,
                 cycle: billingOptions.cycle,
                 amountMinor: billingOptions.amount,
                 currency: billingOptions.currency,
@@ -73,6 +87,14 @@ export async function getAdminSubscriptionDetail(
             .leftJoin(planVersions, eq(subscriptions.planVersionId, planVersions.id))
             .leftJoin(plans, eq(planVersions.planId, plans.id))
             .leftJoin(billingOptions, eq(subscriptions.billingOptionId, billingOptions.id))
+            .leftJoin(payers, eq(subscriptions.payerSubscriptionId, payers.id))
+            .leftJoin(
+                agreementVersions,
+                or(
+                    eq(agreementVersions.id, subscriptions.agreementVersionId),
+                    eq(agreementVersions.id, payers.agreementVersionId)
+                )
+            )
             .where(eq(subscriptions.id, subscriptionId))
             .limit(1);
         if (!row) return { row: null, pause: null, grant: null };
@@ -112,11 +134,19 @@ export async function getAdminSubscriptionDetail(
         return { row, pause: pause ?? null, grant: grant ?? null };
     });
     if (!row) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Subscription not found');
+    const terms =
+        row.class === 'ACUERDO'
+            ? {
+                  amountMinor: row.agreementAmountMinor,
+                  currency: row.agreementCurrency,
+                  cycle: row.agreementCycle
+              }
+            : { amountMinor: row.amountMinor, currency: row.currency, cycle: row.cycle };
     return AdminSubscriptionDetailSchema.parse({
-        agreementId: null,
         // Spread the row; the parser strips extras and the spread avoids the succession scanner's false positive on succeedsId.
         ...row,
         id: row.id,
+        agreementId: row.agreementId,
         status: row.status,
         class: row.class,
         vertical: row.vertical,
@@ -140,7 +170,7 @@ export async function getAdminSubscriptionDetail(
                       planVersionId: row.planVersionId
                   }
                 : null,
-        cycle: row.cycle,
+        cycle: terms.cycle,
         paymentMethod: row.paymentMethod,
         nextChargeAt: row.nextChargeAt,
         createdAt: row.createdAt,
@@ -158,11 +188,11 @@ export async function getAdminSubscriptionDetail(
                   }
                 : null,
         price:
-            row.amountMinor !== null && row.currency && row.cycle
+            terms.amountMinor !== null && terms.currency && terms.cycle
                 ? {
-                      amountMinor: row.amountMinor,
-                      currency: row.currency,
-                      cycle: row.cycle
+                      amountMinor: terms.amountMinor,
+                      currency: terms.currency,
+                      cycle: terms.cycle
                   }
                 : null,
         pause: pause

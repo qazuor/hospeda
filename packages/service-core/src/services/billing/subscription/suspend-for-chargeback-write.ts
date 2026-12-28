@@ -1,7 +1,9 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import { and, eq, getDb, isNull, subscriptionPauses, subscriptions } from '@repo/db';
+import type { VerticalValue } from '@repo/schemas';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss';
 import { closeOpenPause } from './cancel-paused-subscription-support';
 import { findSubscriptionProhibition } from './subscription-prohibited-transitions';
 import { createSuccessorCutter, type SuccessorCutResult } from './successor-cutter';
@@ -13,13 +15,19 @@ export type ChargebackSuspensionWrite =
           readonly kind: 'SUSPENDED';
           readonly row: {
               readonly id: string;
+              readonly class: string;
               readonly userId: string | null;
               readonly vertical: string | null;
           };
           readonly cut: SuccessorCutResult;
+          /** On an agreement payer, the verticals its children stopped covering. */
+          readonly agreementVerticals?: readonly VerticalValue[];
       };
 
-/** Locks the origin, closes a courtesy pause, writes S6, then cuts S31 in the same transaction. */
+/**
+ * Locks the origin, closes a courtesy pause, writes S6, then cuts S31 in the same transaction.
+ * An agreement payer suspends its children there too (S46), with one coverage loss per child.
+ */
 export async function writeChargebackSuspension(input: {
     readonly subscriptionId: string;
     readonly origin: 'ACTIVE' | 'GRACE_PERIOD' | 'PAUSED';
@@ -78,22 +86,39 @@ export async function writeChargebackSuspension(input: {
             )
             .returning({
                 id: subscriptions.id,
+                class: subscriptions.class,
                 userId: subscriptions.userId,
                 vertical: subscriptions.vertical
             });
         if (!row) return { kind: 'LOST_RACE' };
         if (row.userId)
-            await recordCoverageLossIfUncovered({
+            await recordCoverageLossForRow({
                 tx,
-                userId: row.userId,
-                vertical: row.vertical ?? '',
-                lostAt: input.now,
-                clock: { now: () => input.now }
+                row: { class: row.class, userId: row.userId, vertical: row.vertical },
+                now: input.now
             });
+        const agreementVerticals =
+            row.class === 'ACUERDO'
+                ? (
+                      await propagatePayerTransition({
+                          tx,
+                          payerSubscriptionId: row.id,
+                          payerPreviousStatus: input.origin,
+                          transition: { kind: 'SUSPENDED', cause: 'CHARGEBACK' },
+                          now: input.now,
+                          onMismatch: 'MARK'
+                      })
+                  ).changedVerticals
+                : undefined;
         const cut = await createSuccessorCutter({
             clock: input.clock,
             orphanhood: input.orphanhood
         }).cutSuccessor({ predecessorSubscriptionId: input.subscriptionId, tx });
-        return { kind: 'SUSPENDED', row, cut };
+        return {
+            kind: 'SUSPENDED',
+            row,
+            cut,
+            ...(agreementVerticals ? { agreementVerticals } : {})
+        };
     });
 }

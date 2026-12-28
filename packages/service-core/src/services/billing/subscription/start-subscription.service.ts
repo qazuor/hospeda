@@ -21,11 +21,15 @@ import {
 import { BILLING_CYCLE_MONTHS, type BillingCycle, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils';
+import { assertVerticalNotInAgreement } from '../agreement/assert-vertical-not-in-agreement';
 import { resolveAuthorizationTerms } from '../agreement/resolve-authorization-terms';
 import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service';
 import { buildProviderReason } from '../plan-display-name';
 import { readAnchoredBillingOption } from '../read-anchored-billing-option';
-import type { ArrearsSuspensionNoticeContent } from './arrears-suspension-notice';
+import type {
+    AgreementSuspensionNoticeContent,
+    ArrearsSuspensionNoticeContent
+} from './arrears-suspension-notice';
 import { assertPlanNotAlreadyGranted } from './assert-plan-not-already-granted';
 import { assertTouristVipPurchaseAllowed } from './assert-tourist-vip-purchase-allowed';
 import { resolveAuthorizationAmount } from './authorization-amount';
@@ -85,9 +89,13 @@ export interface BeforeCancelNotice {
         readonly occurrenceId?: string;
         /**
          * S6 notice facts: arrears (AC:B7:30) or chargeback (AC:B7:10),
-         * including the tourist and one-time addon losses relevant to each kind.
+         * including the tourist and one-time addon losses relevant to each kind. An
+         * agreement payer carries one entry per line instead (HOS-3562).
          */
-        readonly content?: ArrearsSuspensionNoticeContent | ChargebackSuspensionNoticeContent;
+        readonly content?:
+            | ArrearsSuspensionNoticeContent
+            | ChargebackSuspensionNoticeContent
+            | AgreementSuspensionNoticeContent;
     }): Promise<BeforeCancelNoticeStatus>;
 }
 
@@ -451,7 +459,10 @@ async function startCardSubscription(
         freeze: ports.paidSignupsFreeze ?? platformPaidSignupsFreeze
     });
 
-    await closeDeclinedAttempts({ userId: input.userId, vertical: choice.vertical }, ports);
+    // AC-7.6: before any cleanup and before the reuse decision, which would answer COMMITMENT_TAKEN.
+    await assertVerticalNotInAgreement({ userId: input.userId, vertical: choice.vertical });
+
+    await closeDeclinedAttempts({ userId: input.userId, verticals: [choice.vertical] }, ports);
     const promoCode = input.promoCode?.trim() || undefined;
     // HOS-3104: a code that can never be redeemed is refused before any attempt is touched.
     if (promoCode)

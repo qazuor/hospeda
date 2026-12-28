@@ -6,7 +6,12 @@ import {
     AdminSubscriptionPauseParamsSchema,
     PermissionEnum
 } from '@repo/schemas';
-import { grantTemporaryCourtesy, previewTemporaryCourtesyGrant } from '@repo/service-core';
+import {
+    type Actor,
+    assertAgreementStaffAccess,
+    grantTemporaryCourtesy,
+    previewTemporaryCourtesyGrant
+} from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
@@ -20,10 +25,13 @@ import {
     answerCourtesyGrantRefusal
 } from './courtesy-grant-rejections';
 
-async function subjectFor(subscriptionId: string, actorId: string) {
+/** The 404, then the agreement staff gate, then the self-act refusal: the order is the contract. */
+async function subjectFor(input: { readonly subscriptionId: string; readonly actor: Actor }) {
+    const { subscriptionId, actor } = input;
     const found = await readSubscription(subscriptionId);
     if (!found) rejectPause('SUBSCRIPTION_NOT_FOUND');
-    if (found.subjectId?.toLowerCase() === actorId.toLowerCase())
+    assertAgreementStaffAccess({ actor, subject: found.row });
+    if (found.subjectId?.toLowerCase() === actor.id.toLowerCase())
         rejectPause('ADMINISTRATIVE_ACTION_FORBIDDEN');
     return found;
 }
@@ -48,7 +56,7 @@ export const adminCourtesyGrantPreviewRoute = createAdminRoute({
         const actor = getActorFromContext(ctx);
         const subscriptionId = params.subscriptionId as string;
         try {
-            const found = await subjectFor(subscriptionId, actor.id);
+            const found = await subjectFor({ subscriptionId, actor });
             const input = AdminSubscriptionCourtesyGrantPreviewQuerySchema.parse(query);
             const preview = await previewTemporaryCourtesyGrant(
                 { subscriptionId, months: input.months },
@@ -95,7 +103,7 @@ export const adminGrantCourtesyRoute = createAdminRoute({
         const actor = getActorFromContext(ctx);
         const subscriptionId = params.subscriptionId as string;
         try {
-            const found = await subjectFor(subscriptionId, actor.id);
+            const found = await subjectFor({ subscriptionId, actor });
             if (found.row.status !== input.expectedStatus)
                 rejectPause('ADMINISTRATIVE_ACTION_STATE_CHANGED');
             const result = await grantTemporaryCourtesy(

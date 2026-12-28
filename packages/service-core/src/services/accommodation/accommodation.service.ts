@@ -211,6 +211,13 @@ import type { AccommodationHookState, HostOnboardingResult } from './accommodati
 type AccommodationEntityFilters = EntityFilters<typeof AccommodationAdminSearchSchema>;
 
 /**
+ * Upper bound for the owner-scoped full reads (HOS-3969). Owner sets grow
+ * slowly; 2000 leaves room for pathological cases while `findAllRows` still
+ * fails loud beyond it instead of cutting the list silently.
+ */
+const OWNER_ACCOMMODATIONS_MAX_ROWS = 2000;
+
+/**
  * Input schema for {@link AccommodationService.getNearbyPois} (HOS-145 T-004).
  * Not published as a shared `@repo/schemas` schema: it is purely a
  * service-level RO-RO input, mirroring the local `GetNearbyPoisInputSchema`
@@ -1081,6 +1088,7 @@ export class AccommodationService extends BaseCrudService<
                 accommodationId: entity.id,
                 media: ctx.hookState.pendingMedia as import('@repo/schemas').Media | null,
                 mediaModel: this._accommodationMediaModel,
+                uploadedById: actor.id,
                 tx: ctx.tx
             });
         }
@@ -3511,18 +3519,19 @@ export class AccommodationService extends BaseCrudService<
             execute: async (validated, actor) => {
                 await this._canList(actor);
 
-                const result = await this.model.findAll(
-                    { ownerId: validated.ownerId },
-                    undefined,
-                    undefined,
-                    ctx?.tx
-                );
+                // The owner's set is bounded (an owner cannot grow it without
+                // limit), so read it whole instead of cutting it at the default
+                // page size (HOS-3969). `findAllRows` does not hide soft-deleted
+                // rows the way `findAll` does here, so the condition is explicit.
+                const rows = await this.model.findAllRows({
+                    where: { ownerId: validated.ownerId, deletedAt: null },
+                    maxRows: OWNER_ACCOMMODATIONS_MAX_ROWS,
+                    tx: ctx?.tx
+                });
 
-                const normalized = Array.isArray(result.items)
-                    ? result.items.map(
-                          (item) => normalizeAccommodationOutput(item, actor) as Accommodation
-                      )
-                    : [];
+                const normalized = rows.map(
+                    (item) => normalizeAccommodationOutput(item, actor) as Accommodation
+                );
 
                 // SPEC-204 T-013: batch-read `media` from the relational table (no N+1).
                 const accommodations = await attachComposedMediaList({
@@ -3703,7 +3712,9 @@ export class AccommodationService extends BaseCrudService<
                             validated.media.moderationState ?? resolveDefaultMediaModerationState(),
                         state: 'visible' as const,
                         isFeatured: false,
-                        sortOrder: nextSortOrder
+                        sortOrder: nextSortOrder,
+                        // HOS-4144: always the server's actor, after the spread of the payload.
+                        uploadedById: actor.id
                     };
 
                     const createdMedia = await mediaModel.create(rowToCreate, tx);

@@ -127,7 +127,7 @@ describe('subscription S1 persistence model (TEST:B3:1; TEST:B3:3, DB subset)', 
                 .where(eq(subscriptions.id, pending.subscription.id));
             const declined = await subscriptionModel.findDeclinedWithProviderLinks({
                 userId: user.id,
-                vertical: 'accommodation',
+                verticals: ['accommodation'],
                 tx
             });
             expect(declined).toHaveLength(1);

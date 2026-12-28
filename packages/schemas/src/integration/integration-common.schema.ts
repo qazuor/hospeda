@@ -51,4 +51,4 @@ export const IntegrationBillingCycleSchema = z.string().min(1);
 export const IntegrationSubscriptionStatusSchema = AdminSubscriptionStatusSchema;
 
 /** Subscription classes that reach the wire: a `LAPIDA` never produces an event. */
-export const IntegrationSubscriptionClassSchema = z.enum(['PRINCIPAL', 'COMPLEMENTO']);
+export const IntegrationSubscriptionClassSchema = z.enum(['PRINCIPAL', 'COMPLEMENTO', 'ACUERDO']);

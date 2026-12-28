@@ -1,7 +1,10 @@
 import { and, type DrizzleClient, eq, getDb, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { VerticalEnumSchema } from '@repo/schemas';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
+import { VerticalEnumSchema, type VerticalValue } from '@repo/schemas';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss';
+import { type AgreementFactLines, readAgreementFactLines } from '../facts/agreement-facts';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { hasOpenRetention } from './succession-retained-payment';
 
@@ -24,7 +27,11 @@ const GRACE_CLOCK_BY_ORIGIN: Record<
     GRACE_PERIOD: () => ({})
 };
 
-/** S6's guarded write inside the caller's transaction. The caller owns post-commit notices. */
+/**
+ * S6's guarded write inside the caller's transaction. The caller owns post-commit notices and, for
+ * an agreement payer, the {@link propagateArrearsSuspension} that must follow in the same
+ * transaction.
+ */
 export async function writeArrearsSuspensionInTx(
     input:
         | {
@@ -47,6 +54,7 @@ export async function writeArrearsSuspensionInTx(
           readonly kind: 'SUSPENDED';
           readonly row: {
               readonly id: string;
+              readonly class: string;
               readonly userId: string | null;
               readonly vertical: string | null;
           };
@@ -76,20 +84,58 @@ export async function writeArrearsSuspensionInTx(
         )
         .returning({
             id: subscriptions.id,
+            class: subscriptions.class,
             userId: subscriptions.userId,
             vertical: subscriptions.vertical
         });
     if (!row) return { kind: 'LOST_RACE' as const };
     // Coverage loss belongs to the same transaction as the suspension.
     if (row.userId)
-        await recordCoverageLossIfUncovered({
+        await recordCoverageLossForRow({
             tx,
-            userId: row.userId,
-            vertical: row.vertical ?? '',
-            lostAt: input.now,
-            clock: { now: () => input.now }
+            row: { class: row.class, userId: row.userId, vertical: row.vertical },
+            now: input.now
         });
     return { kind: 'SUSPENDED' as const, row };
+}
+
+/** What the suspension of an agreement payer leaves for after the commit. */
+export interface AgreementArrearsSuspension {
+    readonly changedVerticals: readonly VerticalValue[];
+    readonly factLines: AgreementFactLines;
+}
+
+/**
+ * Suspends the children of a payer S6 just suspended (S46), in that same transaction, with one
+ * coverage loss per child. Every caller of {@link writeArrearsSuspensionInTx} on a payer needs it.
+ *
+ * @param input.tx - The transaction that suspended the payer
+ * @param input.payerSubscriptionId - The suspended payer
+ * @param input.origin - The status it left
+ * @param input.now - The write instant
+ * @returns The verticals to announce after the commit and the lines of the billing fact
+ */
+export async function propagateArrearsSuspension(input: {
+    readonly tx: DrizzleClient;
+    readonly payerSubscriptionId: string;
+    readonly origin: 'ACTIVE' | 'GRACE_PERIOD';
+    readonly now: Date;
+}): Promise<AgreementArrearsSuspension> {
+    const { tx, payerSubscriptionId, origin, now } = input;
+    const { changedVerticals } = await propagatePayerTransition({
+        tx,
+        payerSubscriptionId,
+        payerPreviousStatus: origin,
+        transition: { kind: 'SUSPENDED', cause: 'ARREARS' },
+        now,
+        onMismatch: 'MARK'
+    });
+    const [payer] = await tx
+        .select({ agreementVersionId: subscriptions.agreementVersionId })
+        .from(subscriptions)
+        .where(eq(subscriptions.id, payerSubscriptionId));
+    if (!payer) throw new Error('Agreement payer disappeared while being suspended');
+    return { changedVerticals, factLines: await readAgreementFactLines({ tx, payer }) };
 }
 
 /** Emits the S6 coverage removal after the subscription commit. */
@@ -133,18 +179,22 @@ export async function emitArrearsSuspensionCoverageChanged(input: {
  * authorization was already cancelled by then. S19 locks the same row, so the two
  * serialize. A notice failure is logged and undoes nothing. When no source is left,
  * the same transaction records the coverage-loss instant
- * (`recordCoverageLossIfUncovered`, contract §4.1) right after the `UPDATE`, so it
+ * (`recordCoverageLossForRow`, contract §4.1) right after the `UPDATE`, so it
  * survives a lost notice. From `GRACE_PERIOD`, the grace clock written by S4 is
  * kept. From `ACTIVE` (the second event only), S6 writes the authorization
  * provider-read instant
  * as the unpaid-period anchor so S7 can bind condition 4 to it (HOS-1690); S7
  * empties both values when the row leaves.
  *
+ * An agreement payer suspends its children in that transaction, and announces one change per
+ * vertical they stopped covering instead of its own (HOS-3562).
+ *
  * @param input.subscriptionId - The row being suspended
  * @param input.origin - The status the event leaves (the `UPDATE` guard)
  * @param input.now - The write instant
  * @param input.readAt - The provider-read instant, required from `ACTIVE`
  * @param input.coverageNotices - The coverage listener (B4.2 wires it)
+ * @param input.onAgreementSuspended - Receives the lines of a suspended payer, after the commit
  * @returns `SUSPENDED` when this call moved the row; `LOST_RACE` when it was no
  *   longer in the origin; `RETAINED_PAYMENT` when S19 retained a payment meanwhile
  */
@@ -156,15 +206,29 @@ export async function writeArrearsSuspension(
               readonly now: Date;
               readonly readAt: Date;
               readonly coverageNotices: CoverageNotices;
+              readonly onAgreementSuspended?: (factLines: AgreementFactLines) => void;
           }
         | {
               readonly subscriptionId: string;
               readonly origin: 'GRACE_PERIOD';
               readonly now: Date;
               readonly coverageNotices: CoverageNotices;
+              readonly onAgreementSuspended?: (factLines: AgreementFactLines) => void;
           }
 ): Promise<ArrearsSuspensionWrite> {
-    const written = await getDb().transaction((tx) => writeArrearsSuspensionInTx({ ...input, tx }));
+    const { written, agreement } = await getDb().transaction(async (tx) => {
+        const write = await writeArrearsSuspensionInTx({ ...input, tx });
+        if (write.kind !== 'SUSPENDED' || write.row.class !== 'ACUERDO') return { written: write };
+        return {
+            written: write,
+            agreement: await propagateArrearsSuspension({
+                tx,
+                payerSubscriptionId: write.row.id,
+                origin: input.origin,
+                now: input.now
+            })
+        };
+    });
     if (written.kind === 'RETAINED_PAYMENT') {
         logger.error(
             { subscriptionId: input.subscriptionId },
@@ -174,6 +238,15 @@ export async function writeArrearsSuspension(
     }
     if (written.kind === 'LOST_RACE') return 'LOST_RACE';
     const updated = written.row;
+    if (agreement) {
+        input.onAgreementSuspended?.(agreement.factLines);
+        if (updated.userId)
+            await emitAgreementCoverageChanges(
+                { userId: updated.userId, verticals: agreement.changedVerticals },
+                input.coverageNotices
+            );
+        return 'SUSPENDED';
+    }
 
     await emitArrearsSuspensionCoverageChanged({
         row: updated,

@@ -3,6 +3,8 @@ import { and, billingOptions, coveredPeriods, desc, eq, isNull, subscriptions } 
 import { BILLING_CYCLE_MONTHS, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types/index.js';
+import { readAgreementServiceEndFacts } from '../agreement/agreement-service-end-facts.ts';
+import { agreementPeriodEnd } from '../agreement/manual-agreement-calendar.ts';
 import {
     type BillingOptionReader,
     readAnchoredBillingOption
@@ -14,7 +16,8 @@ const inputSchema = z.strictObject({
     now: z.date(),
     paidPeriodStart: z.date().nullable(),
     everyMonths: z.number().int().min(1).max(12),
-    creditEndsAt: z.date().nullable()
+    creditEndsAt: z.date().nullable(),
+    agreementPaymentMethod: z.enum(['CARD', 'MANUAL']).optional()
 });
 
 /** Validated facts consumed by the pure S11 service-end calculation. */
@@ -27,6 +30,8 @@ export interface S11ServiceEndInput {
     readonly everyMonths: number;
     /** First charge date when the row is a paying-base successor, otherwise null. */
     readonly creditEndsAt: Date | null;
+    /** Set only for an agreement payer: its paid period ends by the agreement's calendar. */
+    readonly agreementPaymentMethod?: 'CARD' | 'MANUAL';
 }
 /** Result of calculating the end instant and its deciding basis. */
 export interface S11ServiceEndResult {
@@ -46,10 +51,16 @@ export interface S11ServiceEndResult {
 export function computeS11ServiceEnd(input: S11ServiceEndInput): S11ServiceEndResult {
     const value = inputSchema.parse(input);
     if (value.paidPeriodStart) {
-        const paidEnd = billingPeriodEnd({
-            periodStart: value.paidPeriodStart,
-            everyMonths: value.everyMonths
-        }).periodEnd;
+        const { periodEnd: paidEnd } = value.agreementPaymentMethod
+            ? agreementPeriodEnd({
+                  paymentMethod: value.agreementPaymentMethod,
+                  cycleMonths: value.everyMonths,
+                  periodStart: value.paidPeriodStart
+              })
+            : billingPeriodEnd({
+                  periodStart: value.paidPeriodStart,
+                  everyMonths: value.everyMonths
+              });
         if (!value.creditEndsAt || paidEnd.getTime() >= value.creditEndsAt.getTime())
             return { serviceEndsAt: paidEnd, basis: 'PAID_PERIOD' };
         return { serviceEndsAt: value.creditEndsAt, basis: 'CREDIT' };
@@ -85,10 +96,13 @@ export interface S11ServiceEndFacts {
     readonly everyMonths: number;
     /** Credit end for a qualifying successor; null for every other row. */
     readonly creditEndsAt: Date | null;
+    /** The version's method when the row is an agreement payer; absent for every other row. */
+    readonly agreementPaymentMethod?: 'CARD' | 'MANUAL';
 }
 
 /**
- * Read all S11 date facts from the caller's transaction and the row's anchored option.
+ * Read all S11 date facts from the caller's transaction and the row's anchored option, or from
+ * the agreed version when the row is an agreement payer, which has no option.
  *
  * @param input.tx - Transaction that owns the locked S11 read
  * @param input.subscription - Subscription row read under that transaction
@@ -99,6 +113,11 @@ export async function readS11ServiceEndFacts(input: {
     readonly tx: DrizzleClient;
     readonly subscription: S11ServiceEndSubscription;
 }): Promise<S11ServiceEndFacts> {
+    if (input.subscription.class === 'ACUERDO')
+        return readAgreementServiceEndFacts({
+            tx: input.tx,
+            payerSubscriptionId: input.subscription.id
+        });
     const [period] = await input.tx
         .select()
         .from(coveredPeriods)

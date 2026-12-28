@@ -26,6 +26,13 @@ import type { IconProps } from '@repo/icons';
 import { EntitlementKeyEnum, LimitKeyEnum } from '@repo/schemas';
 import type { ComponentType } from 'react';
 import { isUnlimitedLimit } from './plan-card-delta';
+import {
+    OWNER_AS_TOURIST_ROWS,
+    TOURIST_AI_ROWS,
+    TOURIST_EXPERIENCE_ROWS
+} from './plan-comparison-tourist-rows';
+
+export { OWNER_AS_TOURIST_ROWS, TOURIST_AI_ROWS, TOURIST_EXPERIENCE_ROWS };
 export type YesNo = 'yes' | 'no';
 
 export interface LimitCell {
@@ -111,90 +118,6 @@ export interface GroupConfig {
 }
 
 // ---------------------------------------------------------------------------
-// Tourist rows (reused by owner's asTourist group)
-// ---------------------------------------------------------------------------
-
-export const TOURIST_EXPERIENCE_ROWS: readonly RowConfig[] = [
-    {
-        id: 'favorites',
-        labelKey: 'billing.comparison.row.favorites',
-        cell: { kind: 'limit', key: LimitKeyEnum.MAX_FAVORITES },
-        status: 'available'
-    },
-    {
-        id: 'collections',
-        labelKey: 'billing.comparison.row.collections',
-        cell: { kind: 'limit', key: LimitKeyEnum.MAX_COLLECTIONS },
-        status: 'available'
-    },
-    {
-        id: 'reviews',
-        labelKey: 'billing.comparison.row.reviews',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.READ_REVIEWS },
-        status: 'available'
-    },
-    {
-        id: 'recommendations',
-        labelKey: 'billing.comparison.row.recommendations',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.CAN_VIEW_RECOMMENDATIONS },
-        status: 'available'
-    },
-    {
-        id: 'compare',
-        labelKey: 'billing.comparison.row.compare',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.CAN_COMPARE_ACCOMMODATIONS },
-        status: 'available'
-    },
-    {
-        id: 'searchHistory',
-        labelKey: 'billing.comparison.row.searchHistory',
-        cell: { kind: 'limit', key: LimitKeyEnum.MAX_SEARCH_HISTORY_ENTRIES },
-        status: 'available'
-    },
-    {
-        id: 'alertsOffers',
-        labelKey: 'billing.comparison.row.alertsOffers',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.PRICE_ALERTS },
-        status: 'available'
-    }
-];
-
-export const TOURIST_AI_ROWS: readonly RowConfig[] = [
-    {
-        id: 'aiSearch',
-        labelKey: 'billing.comparison.row.aiSearch',
-        cell: { kind: 'limit', key: LimitKeyEnum.MAX_AI_SEARCH_PER_MONTH },
-        status: 'available',
-        noteKey: 'billing.comparison.note.aiSearch'
-    },
-    {
-        id: 'aiChat',
-        labelKey: 'billing.comparison.row.aiChat',
-        cell: { kind: 'limit', key: LimitKeyEnum.MAX_AI_CHAT_CONSUMER_PER_MONTH },
-        status: 'available',
-        noteKey: 'billing.comparison.note.aiChatTourist'
-    }
-];
-
-/**
- * The tourist-facing rows as they appear in the owner table's "as tourist"
- * group. They are reused VERBATIM from the tourist table.
- *
- * An owner plan does not own these benefits: it inherits them from Tourist VIP
- * at runtime (`resolveTouristVipInheritance`). So the `asTourist` group carries
- * `resolvesAgainstTouristVip`, and an inheriting plan's cells are resolved
- * against the sellable Tourist VIP plan (HOS-2398). Resolving them against the
- * owner plan's own rows only worked while every owner plan carried a copy of
- * the tourist set, which the HOS-2398 catalog cleanup removes.
- *
- * `limit` cells pass through unchanged, so the quotas shown are the VIP plan's.
- */
-export const OWNER_AS_TOURIST_ROWS: readonly RowConfig[] = [
-    ...TOURIST_EXPERIENCE_ROWS,
-    ...TOURIST_AI_ROWS
-];
-
-// ---------------------------------------------------------------------------
 // Owner-specific rows
 // ---------------------------------------------------------------------------
 
@@ -221,7 +144,7 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         id: 'respondReviews',
         labelKey: 'billing.comparison.row.respondReviews',
         cell: { kind: 'entitlement', key: EntitlementKeyEnum.RESPOND_REVIEWS },
-        status: 'upcoming'
+        status: 'available'
     },
     {
         id: 'basicStats',
@@ -411,11 +334,9 @@ export function resolveCell({
         case 'limit': {
             const val = plan.limits[cell.key];
             if (typeof val !== 'number' || val === 0) {
-                return hasLimitAddon({ cell, plan })
-                    ? 'addon'
-                    : typeof val === 'number'
-                      ? val
-                      : 'no';
+                // A cap of 0 is «not included», the same as no cap at all: a bare 0 next to
+                // the dashes of the other rows reads like a different thing.
+                return hasLimitAddon({ cell, plan }) ? 'addon' : 'no';
             }
             return isUnlimitedLimit({ value: val }) ? 'unlimited' : val;
         }

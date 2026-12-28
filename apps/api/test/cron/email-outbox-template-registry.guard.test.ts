@@ -145,6 +145,11 @@ const ENQUEUE_SITES: Readonly<
         'verticals.listing-retention-before-archive',
         'verticals.listing-retention-before-deletion'
     ],
+    'packages/service-core/src/services/billing/agreement/activate-agreement-payer.ts': [
+        'billing.agreement-confirmed'
+    ],
+    'packages/service-core/src/services/billing/agreement/cancel-agreement-payer.ts':
+        'BEFORE_CANCEL_TEMPLATE_BY_KIND',
     'packages/service-core/src/services/billing/reconciliation/summary/run-summary-tick.service.ts':
         ['billing.reconciliation-summary'],
     'packages/service-core/src/services/billing/reconciliation/immediate-notice.ts': [
@@ -354,6 +359,7 @@ function row(template: string, payload: Record<string, unknown>): EmailOutboxRow
         providerMessageId: null,
         lastError: null,
         correlationId: null,
+        resentFromId: null,
         createdAt: new Date('2026-10-07T12:00:00.000Z'),
         updatedAt: new Date('2026-10-07T12:00:00.000Z')
     };

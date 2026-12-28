@@ -166,6 +166,8 @@ const ENDPOINT = `${TEST_PATH}/`;
 const USER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const COLON_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const SIN_TACC_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const KARAOKE_ID = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
+const RIVER_VIEW_ID = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
 
 function buildTestApp(): OpenAPIHono<AppBindings> {
     const app = new OpenAPIHono<AppBindings>({ strict: false });
@@ -184,6 +186,11 @@ function headers(input: { readonly authenticated: boolean }): Record<string, str
         'x-mock-actor-role': RoleEnum.USER,
         'x-mock-actor-permissions': '[]'
     };
+}
+
+/** A request whose only message is `content` (features must be named, HOS-3256). */
+function saying(content: string): Record<string, unknown> {
+    return { messages: [{ role: 'user', content }] };
 }
 
 function body(input: Record<string, unknown>): string {
@@ -322,7 +329,7 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             const res = await app.request(ENDPOINT, {
                 method: 'POST',
                 headers: headers({ authenticated: true }),
-                body: body({ vertical: 'venue' })
+                body: body({ vertical: 'venue', ...saying('una parrilla en Colón sin TACC') })
             });
             const frames = await readFrames(res);
 
@@ -348,6 +355,78 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             });
         });
 
+        it('drops a feature the user did not name (HOS-3256)', async () => {
+            // Arrange
+            nextGenerateObject.current = {
+                confidence: 0.8,
+                entities: { venueType: 'PARRILLA', featureSlugs: ['gluten_free_options'] }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({ vertical: 'venue' })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(filters.params).toEqual({ type: 'PARRILLA' });
+            expect(filters.intent).toEqual({ venueType: 'PARRILLA' });
+        });
+
+        it('only user messages can name a feature (HOS-3256)', async () => {
+            // Arrange
+            featureRows.current = [
+                { id: KARAOKE_ID, slug: 'karaoke' },
+                { id: RIVER_VIEW_ID, slug: 'river_view' }
+            ];
+            nextGenerateObject.current = {
+                confidence: 0.8,
+                entities: { featureSlugs: ['karaoke', 'river_view'] }
+            };
+            const messages = [
+                { role: 'user', content: 'bar con karaoke' },
+                { role: 'assistant', content: 'tiene vista al río' },
+                { role: 'user', content: 'en Colón' }
+            ];
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({ vertical: 'venue', messages })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(filters.params).toEqual({ features: [KARAOKE_ID] });
+        });
+
+        it('keeps a feature applied in the previous turn (HOS-3256)', async () => {
+            // Arrange
+            featureRows.current = [{ id: KARAOKE_ID, slug: 'karaoke' }];
+            nextGenerateObject.current = {
+                confidence: 0.8,
+                entities: { featureSlugs: ['karaoke'] }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({
+                    vertical: 'venue',
+                    listingFilters: { featureSlugs: ['karaoke'] },
+                    ...saying('en Colón')
+                })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(filters.params).toEqual({ features: [KARAOKE_ID] });
+        });
+
         it('degrades an unknown catalog slug into q instead of failing', async () => {
             // Arrange
             nextGenerateObject.current = {
@@ -359,7 +438,7 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             const res = await app.request(ENDPOINT, {
                 method: 'POST',
                 headers: headers({ authenticated: true }),
-                body: body({ vertical: 'venue' })
+                body: body({ vertical: 'venue', ...saying('un lugar con menu sin sal') })
             });
             const filters = filtersFrame(await readFrames(res));
 
@@ -382,7 +461,7 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             const res = await app.request(ENDPOINT, {
                 method: 'POST',
                 headers: headers({ authenticated: true }),
-                body: body({ vertical: 'venue' })
+                body: body({ vertical: 'venue', ...saying('pizza con pet spa') })
             });
             const filters = filtersFrame(await readFrames(res));
 
@@ -408,7 +487,10 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             const res = await app.request(ENDPOINT, {
                 method: 'POST',
                 headers: headers({ authenticated: true }),
-                body: body({ vertical: 'venue' })
+                body: body({
+                    vertical: 'venue',
+                    ...saying(Array.from({ length: 20 }, (_, i) => `nope ${i}`).join(', '))
+                })
             });
             const filters = filtersFrame(await readFrames(res));
 
@@ -440,6 +522,75 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             expect(filters.vertical).toBe('experience');
             expect(filters.params).toEqual({ type: 'BOAT_TRIP', maxPrice: 2000000 });
             expect(generateObjectCalls[0]?.systemPrompt).toContain('tourist experiences');
+        });
+
+        it('does not force a rental type on an outing and meters once (HOS-4510)', async () => {
+            // Arrange
+            nextGenerateObject.current = {
+                confidence: 0.9,
+                entities: { experienceType: 'KAYAK_RENTAL' }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({
+                    vertical: 'experience',
+                    ...saying('kayak al atardecer en el río')
+                })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(filters.params).toEqual({ q: 'kayak' });
+            expect(generateObjectCalls).toHaveLength(1);
+            expect(mockRecordAiUsage).toHaveBeenCalledTimes(1);
+        });
+
+        it('sends the broader alternative in the same filters frame (HOS-4510)', async () => {
+            // Arrange
+            nextGenerateObject.current = {
+                confidence: 0.9,
+                entities: { experienceType: 'BOAT_TRIP' }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({ vertical: 'experience', ...saying('paseo en lancha') })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(AiListingSearchFiltersEventSchema.safeParse(filters).success).toBe(true);
+            expect(filters.params).toEqual({ type: 'BOAT_TRIP' });
+            expect(filters).toHaveProperty('broadenedParams', { q: 'lancha' });
+            expect(mockRecordAiUsage).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps a rental type applied in the previous turn (HOS-4510)', async () => {
+            // Arrange
+            nextGenerateObject.current = {
+                confidence: 0.9,
+                entities: { experienceType: 'KAYAK_RENTAL' }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({
+                    vertical: 'experience',
+                    listingFilters: { experienceType: 'KAYAK_RENTAL' },
+                    ...saying('en Colón')
+                })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(filters.params).toEqual({ type: 'KAYAK_RENTAL' });
         });
 
         it('never emits a slot of another vertical', async () => {

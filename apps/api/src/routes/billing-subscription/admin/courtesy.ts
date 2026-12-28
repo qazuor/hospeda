@@ -5,7 +5,7 @@ import {
     AdminSubscriptionPauseParamsSchema,
     PermissionEnum
 } from '@repo/schemas';
-import { revokeTemporaryCourtesy } from '@repo/service-core';
+import { assertAgreementStaffAccess, revokeTemporaryCourtesy } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
@@ -37,6 +37,7 @@ export const adminRevokeCourtesyRoute = createAdminRoute({
         try {
             const found = await readSubscription(subscriptionId);
             if (!found) rejectPause('SUBSCRIPTION_NOT_FOUND');
+            assertAgreementStaffAccess({ actor, subject: found.row });
             if (found.subjectId?.toLowerCase() === actor.id.toLowerCase())
                 rejectPause('ADMINISTRATIVE_ACTION_FORBIDDEN');
             if (found.row.status !== input.expectedStatus)

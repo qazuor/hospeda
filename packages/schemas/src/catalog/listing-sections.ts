@@ -303,7 +303,10 @@ export const LISTING_SECTIONS = {
                 'meetingPoint',
                 'meetingPointLat',
                 'meetingPointLong',
-                'meetingPointDirections'
+                'meetingPointDirections',
+                // HOS-806: the optional postal address, outside the paid
+                // `directions` trait.
+                'location'
             ],
             traits: [
                 {

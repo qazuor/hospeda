@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { destinationTabs, PageTabs } from '@/components/layout/PageTabs';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 /**
  * Props for DestinationSubTabLayout.
@@ -42,7 +43,7 @@ export function DestinationSubTabLayout({
 
             <PageTabs
                 tabs={destinationTabs}
-                basePath={`/destinations/${destinationId}`}
+                basePath={`${ADMIN_ROUTES.destinations.list}/${destinationId}`}
             />
 
             {children}

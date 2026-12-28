@@ -4,6 +4,7 @@ import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
+import { isAgreementChildRow, verticalInAgreement } from '../agreement/agreement-errors.js';
 import { getProviderNoticeMirror } from '../notice/provider-notice-mirror.js';
 import type { MirrorDelegates } from '../notice/provider-notice-ports.js';
 import { unregisteredMirrorDelegates } from '../notice/provider-notice-ports.js';
@@ -61,6 +62,8 @@ export async function admitSuccessionPredecessor(
     }
 
     const predecessor = row.subscription;
+    // AC-7.6: an agreement child is replaced only through its agreement, never by a purchase.
+    if (isAgreementChildRow(predecessor)) throw verticalInAgreement();
     if (predecessor.succeedsId !== null) {
         throw new ServiceError(
             ServiceErrorCode.VALIDATION_ERROR,

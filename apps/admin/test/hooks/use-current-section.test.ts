@@ -111,28 +111,30 @@ describe('useCurrentSection', () => {
         expect(() => result.current).not.toThrow();
     });
 
-    it('resolves /me/accommodations to "misAlojamientos" section', () => {
-        setPathname('/me/accommodations');
-        const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('misAlojamientos');
-    });
-
-    it('resolves /conversations to a section with a sidebar containing that link', () => {
-        // Both comunidadSidebar (section: comunidad) and consultasSidebar (section: consultas)
-        // declare a link to /conversations. The hook picks the first best-score match in
-        // iteration order (Object.values() over validatedConfig.sections). In the real config
-        // comunidad is defined before consultas, so comunidad wins at equal score.
-        // The assertion verifies a valid section is returned (not undefined).
+    it('resolves /conversations to the "comunidad" section', () => {
         setPathname('/conversations');
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBeDefined();
-        expect(['comunidad', 'consultas']).toContain(result.current?.id);
+        expect(result.current?.id).toBe('comunidad');
     });
 
     it('resolves /posts to the "editorial" section', () => {
         setPathname('/posts');
         const { result } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('editorial');
+    });
+
+    it.each([
+        '/newsletter/campaigns',
+        '/newsletter/campaigns/123',
+        '/newsletter/schedules',
+        '/newsletter/subscribers',
+        '/direct-emails'
+    ])('resolves %s to the marketing section', (pathname) => {
+        setPathname(pathname);
+        const { result } = renderHook(() => useCurrentSection());
+        expect(result.current?.id).toBe('marketing');
+        expect(result.current?.route).toBe('/newsletter/campaigns');
+        expect(result.current?.defaultRoute).toBe('/newsletter/campaigns');
     });
 
     it('memoizes result — does not change on re-render with same pathname', () => {

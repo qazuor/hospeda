@@ -25,6 +25,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     type LocationDuplicatesVertical,
     useGrantLocationExceptionMutation,
@@ -42,12 +43,12 @@ const VERTICALS: readonly {
     {
         vertical: 'accommodations',
         permission: PermissionEnum.LISTING_LOCATION_EXCEPTION_MANAGE,
-        editPath: '/accommodations'
+        editPath: ADMIN_ROUTES.accommodations.list
     },
     {
         vertical: 'venues',
         permission: PermissionEnum.LISTING_LOCATION_EXCEPTION_MANAGE,
-        editPath: '/venues'
+        editPath: ADMIN_ROUTES.venues.list
     }
 ];
 

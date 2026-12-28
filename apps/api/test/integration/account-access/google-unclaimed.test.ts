@@ -146,6 +146,26 @@ async function unclaimed() {
     return { email, userId: account.id };
 }
 
+/**
+ * An ordinary account that never verified its email. Written straight to the database: without a
+ * mail key, signing up verifies the email in the background and can undo the state set here.
+ */
+async function unverified() {
+    const email = newEmail();
+    const [user] = await getDb()
+        .insert(users)
+        .values({ email, displayName: 'Marta', emailVerified: false, lifecycleState: 'ACTIVE' })
+        .returning({ id: users.id });
+    if (!user) throw new Error('The account was not created');
+    await getDb().insert(accounts).values({
+        id: randomUUID(),
+        accountId: user.id,
+        providerId: 'credential',
+        userId: user.id
+    });
+    return { email, userId: user.id };
+}
+
 /** Nothing of the account opened, whatever the answer was. */
 async function expectStillClosed(input: { readonly userId: string; readonly jar: Jar }) {
     expect(input.jar.valueOf({ surface: 'web', suffix: 'session_token' })).toBeUndefined();
@@ -208,8 +228,7 @@ describe('Google on an account nobody claimed', () => {
 
 describe('Google on an ordinary account', () => {
     it('an unverified one is refused as before, with no mail', async () => {
-        const { email, userId } = await harness.createVerifiedUser({ label: 'unverified' });
-        await getDb().update(users).set({ emailVerified: false }).where(eq(users.id, userId));
+        const { email, userId } = await unverified();
         const credentials = await credentialsOf(userId);
 
         const { jar, location } = await signInWithGoogle({ email });

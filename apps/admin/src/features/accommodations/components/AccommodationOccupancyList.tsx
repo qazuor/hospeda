@@ -11,6 +11,7 @@ import { type TranslationKey, useTranslations } from '@repo/i18n';
 import type { AccommodationOccupancy } from '@repo/schemas';
 import { OccupancySourceEnum } from '@repo/schemas';
 import { formatCalendarDate } from '@repo/utils';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Badge } from '@/components/ui/badge';
 import { useAccommodationOccupancyQuery } from '../hooks/useAccommodationOccupancyQuery';
 
@@ -58,7 +59,9 @@ export function AccommodationOccupancyList({ accommodationId }: AccommodationOcc
     const {
         data: occupancy = [],
         isLoading,
-        isError
+        isError,
+        error,
+        refetch
     } = useAccommodationOccupancyQuery(accommodationId);
 
     if (isLoading) {
@@ -80,14 +83,11 @@ export function AccommodationOccupancyList({ accommodationId }: AccommodationOcc
 
     if (isError) {
         return (
-            <div
-                role="alert"
-                className="rounded-lg border border-destructive/50 bg-destructive/10 p-4"
-            >
-                <p className="text-destructive text-sm">
-                    {t('admin-pages.accommodations.occupancy.loadError')}
-                </p>
-            </div>
+            <QueryErrorState
+                error={error}
+                title={t('admin-pages.accommodations.occupancy.loadError')}
+                onRetry={() => void refetch()}
+            />
         );
     }
 

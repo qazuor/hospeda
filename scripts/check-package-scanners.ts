@@ -49,6 +49,7 @@ import { DB_RULES } from './package-scanners/rules-db.js';
 import { FEEDBACK_RULES } from './package-scanners/rules-feedback.js';
 import { I18N_RULES } from './package-scanners/rules-i18n.js';
 import { VENUE_FUNNEL_RULES } from './package-scanners/rules-i18n-venue.js';
+import { PAGE_SIZE_WITHIN_CAP } from './package-scanners/rules-page-size.js';
 import { REPO_SCAN_RULES } from './package-scanners/rules-repo-scan.js';
 import { SCHEMAS_RULES } from './package-scanners/rules-schemas.js';
 import { SEED_CATALOG_RULES } from './package-scanners/rules-seed-catalog.js';
@@ -63,6 +64,7 @@ export const PACKAGE_SCANNER_RULES: readonly ScannerRule[] = [
     ...SERVICE_CORE_RULES,
     ...SERVICE_CORE_SITE_RULES,
     ...DB_RULES,
+    PAGE_SIZE_WITHIN_CAP,
     ...SCHEMAS_RULES,
     ...BOUNDARY_RULES,
     ...I18N_RULES,

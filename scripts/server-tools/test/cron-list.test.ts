@@ -14,8 +14,10 @@ import { setActiveTarget } from '../src/lib/container-lookup.ts';
 const ENV_KEYS_TOUCHED = [
     'HOSPEDA_API_URL',
     'HOPS_ADMIN_COOKIE',
+    'HOPS_OPS_TOKEN',
     'HOPS_STAGING_API_URL',
-    'HOPS_STAGING_ADMIN_COOKIE'
+    'HOPS_STAGING_ADMIN_COOKIE',
+    'HOPS_STAGING_OPS_TOKEN'
 ] as const;
 
 let originalEnv: Record<string, string | undefined>;

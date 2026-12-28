@@ -1,6 +1,9 @@
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
-import { domainEvent } from '../../schemas/domain-event/domain_event.dbschema.ts';
+import {
+    type DomainEventActorType,
+    domainEvent
+} from '../../schemas/domain-event/domain_event.dbschema.ts';
 import { addonInstances } from '../../schemas/vertical/addon-product.dbschema.ts';
 import {
     type InsertProviderLink,
@@ -63,6 +66,8 @@ export interface CancellationDecision {
     readonly transition: string;
     /** The instant of that transition (the event's `occurred_at`). */
     readonly decidedAt: Date;
+    /** Who decided it (the event's `actor_type`): S12 reads the agreement's end reason from it. */
+    readonly actorType: DomainEventActorType;
 }
 
 /** Input for one keyset page of the cancellation-retry population. */
@@ -148,7 +153,8 @@ export class ReconciliationInventoryModel {
     }
 
     /**
-     * Lists keyset-paginated linked PRINCIPAL and COMPLEMENTO rows in live states.
+     * Lists keyset-paginated linked PRINCIPAL, COMPLEMENTO and ACUERDO rows in live states. The
+     * children of an agreement and a MANUAL payer have no provider link, so they never appear.
      * Terminal rows return through the exception queries, starting with
      * {@link ReconciliationInventoryModel.listCancellationRetryPage}; a receipt
      * tombstone is LAPIDA and enters through exception 4. INNER JOIN excludes rows without a
@@ -169,7 +175,7 @@ export class ReconciliationInventoryModel {
             .innerJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
             .where(
                 and(
-                    inArray(subscriptions.class, ['PRINCIPAL', 'COMPLEMENTO']),
+                    inArray(subscriptions.class, ['PRINCIPAL', 'COMPLEMENTO', 'ACUERDO']),
                     inArray(subscriptions.status, LIVE_SUBSCRIPTION_STATUSES),
                     input.excludeSubscriptionIds && input.excludeSubscriptionIds.length > 0
                         ? notInArray(subscriptions.id, [...input.excludeSubscriptionIds])
@@ -212,7 +218,8 @@ export class ReconciliationInventoryModel {
                 entityId: domainEvent.entityId,
                 eventId: domainEvent.id,
                 transition: domainEvent.reason,
-                decidedAt: domainEvent.occurredAt
+                decidedAt: domainEvent.occurredAt,
+                actorType: domainEvent.actorType
             })
             .from(domainEvent)
             .where(
@@ -229,7 +236,8 @@ export class ReconciliationInventoryModel {
                 providerLink: providerLinks,
                 eventId: decision.eventId,
                 transition: decision.transition,
-                decidedAt: decision.decidedAt
+                decidedAt: decision.decidedAt,
+                actorType: decision.actorType
             })
             .from(subscriptions)
             .innerJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
@@ -267,7 +275,8 @@ export class ReconciliationInventoryModel {
             decision: {
                 eventId: row.eventId,
                 transition: row.transition ?? '',
-                decidedAt: row.decidedAt
+                decidedAt: row.decidedAt,
+                actorType: row.actorType
             }
         }));
     }
@@ -281,7 +290,8 @@ export class ReconciliationInventoryModel {
             .select({
                 eventId: domainEvent.id,
                 transition: domainEvent.reason,
-                decidedAt: domainEvent.occurredAt
+                decidedAt: domainEvent.occurredAt,
+                actorType: domainEvent.actorType
             })
             .from(domainEvent)
             .where(
@@ -294,7 +304,12 @@ export class ReconciliationInventoryModel {
             .orderBy(desc(domainEvent.occurredAt), desc(domainEvent.seq))
             .limit(1);
         if (!row) return null;
-        return { eventId: row.eventId, transition: row.transition ?? '', decidedAt: row.decidedAt };
+        return {
+            eventId: row.eventId,
+            transition: row.transition ?? '',
+            decidedAt: row.decidedAt,
+            actorType: row.actorType
+        };
     }
 
     /** Finds a provider link by the unique provider and provider id pair, or null. */

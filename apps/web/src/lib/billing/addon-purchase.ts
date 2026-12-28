@@ -292,7 +292,8 @@ export function addonPlansPath(input: { readonly compatibleVerticals: readonly s
 }
 
 /**
- * The message of a refused add-on purchase. An `ALREADY_GRANTED` refusal shares its error code
+ * The message of a refused add-on purchase. An agreement refusal has its own copy (HOS-3585),
+ * because its code is the generic `ALREADY_EXISTS`. An `ALREADY_GRANTED` refusal shares its error code
  * with every other ineligibility, so its `details.reason` is read first (HOS-3221); known codes
  * and reasons get their localized copy and anything else keeps the API text.
  *
@@ -307,6 +308,8 @@ export function addonPurchaseErrorMessage(input: {
     const details = error.details as { readonly reason?: unknown } | null | undefined;
     if (error.code === 'ADDON_NOT_ELIGIBLE' && details?.reason === 'ALREADY_GRANTED')
         return t('billing.addonPurchase.alreadyGranted');
+    if (error.reason === 'AGREEMENT_ADDONS_NOT_AVAILABLE')
+        return t('billing.agreements.errors.AGREEMENT_ADDONS_NOT_AVAILABLE');
     return translateApiError({
         error,
         t,

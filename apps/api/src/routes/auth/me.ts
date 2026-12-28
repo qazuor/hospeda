@@ -27,6 +27,10 @@ interface AccountRowFlags {
  * (HOS-3226). It is also the RAW value, so an account that never chose a
  * language answers `null` instead of an invented default.
  *
+ * An account must change its password when the `mustChangePassword` column says
+ * so (HOS-4431). The old `adminInfo.passwordChangeRequired` copy still counts
+ * during this release, so an account flagged before the migration is asked too.
+ *
  * Non-blocking: an unreadable row answers as "nothing required, nothing saved".
  *
  * @param input - `{ userId, checkPasswordChange }`.
@@ -41,10 +45,15 @@ async function readAccountRowFlags({
 }): Promise<AccountRowFlags> {
     try {
         const dbUser = await new UserModel().findById(userId);
+        // The column is on the row but not in the `User` type.
+        const mustChangePassword =
+            (dbUser as { readonly mustChangePassword?: unknown } | null)?.mustChangePassword ===
+            true;
         const language = LanguageEnumSchema.safeParse(dbUser?.settings?.languageWeb);
         return {
             passwordChangeRequired:
-                checkPasswordChange && Boolean(dbUser?.adminInfo?.passwordChangeRequired),
+                checkPasswordChange &&
+                (mustChangePassword || Boolean(dbUser?.adminInfo?.passwordChangeRequired)),
             languageWeb: language.success ? language.data : null
         };
     } catch {

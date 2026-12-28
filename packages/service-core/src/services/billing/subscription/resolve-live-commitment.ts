@@ -5,6 +5,7 @@ import type { AuthorizationRefusal, PaymentProviderError } from '@repo/payments'
 import { type CommitmentTakenBy, ServiceErrorCode, type SignupRejectionCause } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { isAgreementChildRow, verticalInAgreement } from '../agreement/agreement-errors';
 import type { StartSubscriptionResult } from './start-subscription.service';
 
 /**
@@ -310,8 +311,8 @@ export type PendingAttemptCancellationRefusal = 'COMMITMENT_TAKEN' | 'PREVIOUS_A
 
 /**
  * The preconditions S40 (`cancelPendingAttempt`) checks on the row itself, before it reads the
- * provider: a `PENDING_AUTHORIZATION` PRINCIPAL row (otherwise `COMMITMENT_TAKEN`) that has a
- * provider link and a COMPLETED creation key (otherwise `PREVIOUS_ATTEMPT_IN_PROGRESS`).
+ * provider: a `PENDING_AUTHORIZATION` PRINCIPAL or agreement payer (HOS-3556; otherwise
+ * `COMMITMENT_TAKEN`) that has a provider link and a COMPLETED creation key (otherwise `PREVIOUS_ATTEMPT_IN_PROGRESS`).
  *
  * HOS-2728: a row with no provider link is cancellable only when its newest creation was refused
  * with a MEASURED answer (RP21, `refusal` stored): that answer is a definitive "nothing was
@@ -336,7 +337,10 @@ export function resolvePendingAttemptCancellability(input: { readonly commitment
       }
     | { readonly cancellable: false; readonly refusal: PendingAttemptCancellationRefusal } {
     const { subscription, providerLink, idempotencyKey } = input.commitment;
-    if (subscription.status !== 'PENDING_AUTHORIZATION' || subscription.class !== 'PRINCIPAL')
+    if (
+        subscription.status !== 'PENDING_AUTHORIZATION' ||
+        (subscription.class !== 'PRINCIPAL' && subscription.class !== 'ACUERDO')
+    )
         return { cancellable: false, refusal: 'COMMITMENT_TAKEN' };
     if (!idempotencyKey || idempotencyKey.completedAt === null)
         return { cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' };
@@ -416,6 +420,8 @@ export async function resolveLiveCommitmentReuse(input: {
     | { readonly kind: 'RECREATE'; readonly rejectedKey: string }
 > {
     const { subscription } = input.commitment;
+    // AC-7.6: the loser of a race against an agreement reads its child here, whatever its status.
+    if (isAgreementChildRow(subscription)) throw verticalInAgreement();
     if (subscription.status !== 'PENDING_AUTHORIZATION') throw commitmentTaken(input.commitment);
     if (subscription.billingOptionId !== input.billingOptionId)
         throw commitmentTaken(input.commitment);

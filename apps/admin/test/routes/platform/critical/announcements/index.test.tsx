@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { AnnouncementItem } from '@repo/schemas';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Route as AnnouncementsListRoute } from '@/routes/_authed/platform/critical/announcements';
 import { renderWithProviders } from '../../../../helpers/render-with-providers';
@@ -32,11 +32,12 @@ const listSrc = readFileSync(
 // (the source-based describes above/below never render anything, so these
 // have no effect on them)
 
-const { mockMutate } = vi.hoisted(() => ({ mockMutate: vi.fn() }));
-
-vi.mock('@/hooks/use-flashy-toast', () => ({
-    useFlashyToast: () => ({ success: vi.fn(), error: vi.fn() })
+const { mockAddToast, mockMutate } = vi.hoisted(() => ({
+    mockAddToast: vi.fn(),
+    mockMutate: vi.fn()
 }));
+
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast: mockAddToast }) }));
 
 const ITEM_A: AnnouncementItem = {
     id: '11111111-1111-4111-8111-111111111111',
@@ -98,6 +99,7 @@ describe('platform/critical/announcements/index.tsx (T-038)', () => {
 
     describe('delete flow', () => {
         beforeEach(() => {
+            mockAddToast.mockClear();
             mockMutate.mockClear();
         });
 
@@ -136,6 +138,29 @@ describe('platform/critical/announcements/index.tsx (T-038)', () => {
             // just that it was called — a `toContain` on the source can't
             // tell a correct filter from an inverted one, this can.
             expect(mockMutate.mock.calls[0]?.[0]).toEqual([ITEM_A, ITEM_C]);
+        });
+
+        it('reports the result of the deletion with the common toast (HOS-3905)', () => {
+            // Arrange
+            renderPage();
+            fireEvent.click(getDeleteButtonFor(ITEM_B.id));
+            fireEvent.click(screen.getByTestId('delete-confirm-confirm'));
+            const callbacks = mockMutate.mock.calls[0]?.[1] as {
+                readonly onSuccess: () => void;
+                readonly onError: (error: Error) => void;
+            };
+
+            // Act
+            act(() => {
+                callbacks.onSuccess();
+                callbacks.onError(new Error('x'));
+            });
+
+            // Assert
+            expect(mockAddToast.mock.calls).toEqual([
+                [{ message: 'admin-pages.announcements.list.deleteSuccess', variant: 'success' }],
+                [{ message: 'admin-pages.announcements.list.deleteError', variant: 'error' }]
+            ]);
         });
 
         it('does NOT call mutate when the dialog is dismissed via cancel', () => {

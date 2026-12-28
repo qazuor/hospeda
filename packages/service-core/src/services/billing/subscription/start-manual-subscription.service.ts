@@ -9,6 +9,8 @@ import { acceptsPaymentMethod, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils';
+import { isAgreementChildRow, verticalInAgreement } from '../agreement/agreement-errors';
+import { assertVerticalNotInAgreement } from '../agreement/assert-vertical-not-in-agreement';
 import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service';
 import { enqueueManualInstallmentOpenedNotice } from './manual-installment-opened-notice';
 import { openManualInstallmentInTx } from './manual-installment-opening';
@@ -74,7 +76,13 @@ export async function startManualSubscription(
         userId: parsed.userId,
         touristVipInheritance: ports.touristVipInheritance
     });
-    await closeDeclinedAttempts({ userId: parsed.userId, vertical: choice.vertical }, ports);
+    // AC-7.6: before any cleanup and before the reuse decision, which would answer COMMITMENT_TAKEN.
+    await assertVerticalNotInAgreement({
+        userId: parsed.userId,
+        vertical: choice.vertical,
+        tx: input.tx
+    });
+    await closeDeclinedAttempts({ userId: parsed.userId, verticals: [choice.vertical] }, ports);
 
     const reuse = async (): Promise<StartManualSubscriptionResult | null> => {
         const existing = await subscriptionModel.findLiveCommitment({
@@ -84,6 +92,7 @@ export async function startManualSubscription(
         });
         if (!existing) return null;
         const row = existing.subscription;
+        if (isAgreementChildRow(row)) throw verticalInAgreement();
         if (
             row.status !== 'PENDING_AUTHORIZATION' ||
             row.paymentMethod !== 'MANUAL' ||
@@ -164,7 +173,14 @@ export async function startManualSubscription(
         const cause = extractPostgresErrorCause(error);
         if (cause?.code !== '23505' || cause.constraint !== 'uq_subscription_commitment_origin')
             throw error;
-        if (input.tx) throw error;
+        if (input.tx) {
+            // The caller's transaction is aborted, so the winner is read on another connection.
+            await assertVerticalNotInAgreement({
+                userId: parsed.userId,
+                vertical: choice.vertical
+            });
+            throw error;
+        }
         const raced = await reuse();
         if (!raced) throw error;
         return raced;

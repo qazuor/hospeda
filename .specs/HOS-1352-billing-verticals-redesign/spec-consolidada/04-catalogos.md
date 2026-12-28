@@ -4210,6 +4210,192 @@ Origen: .specs/HOS-1354-billing-cobro-y-proveedor/docs/03-maquinas-de-estado.md:
 - **condición**: la fila es el origen vivo de esa persona (`PRINCIPAL`, sin `sucede_a`) **o su sucesora `PENDING_AUTHORIZATION`, de cualquier base de sucesión, incluida `CARD_SUSPENDED_CONFIRMED_CANCELLED`** (HOS-2344); vinculada y con la clave de creación completada; la ventana no se mira; y la relectura del preapproval por id lo ve `pending` o `cancelled` con nuestro `external_reference`: si lo ve `authorized`, `S40` no ocurre
 - **efectos**: como `S39`: se cancela el preapproval con la regla de relectura de `S17` y el correo antes (`ATTEMPT_CANCELLED`, cuyo texto dice «el alta o el cambio de plan»); la fila llega a `ABANDONED` pase lo que pase con la llamada y conserva su `provider_link`, y el barrido reintenta la cancelación (salvedad 4); no sale el aviso de alta incompleta; el compromiso de esa vertical queda libre para un `S1` nuevo. **En una sucesora** (HOS-2344): la sucesora conserva su `sucede_a`; **la predecesora no se escribe**: su `sucedida_por` sigue nulo porque sólo `S18` lo escribe al cerrar la sucesión, y con la sucesora `ABANDONED` la relación queda en «sucesión muerta sin cerrarse» (HOS-2351; `G-R1-C` regla c6 prohíbe limpiar `sucedida_por` en cualquier camino); **la cortesía diferida de la predecesora se conserva**, como en `S39`; y, como en `S3`, los pagos que `S19` retuvo en la predecesora se reevalúan en el acto. Sobre una predecesora `ACTIVE` vuelve «Cambiar de plan».
 
+## Suscripción (`B/03` §3.2) — las hijas de un acuerdo comercial
+
+Reglas nuevas de HOS-2211, fuera del corpus de fuentes. Un acuerdo tiene **un pagador**
+(clase `ACUERDO`) y **una hija por vertical** (`PRINCIPAL`, medio de pago `AGREEMENT`). Una hija
+nunca cambia sola: cada fila de esta sección es la imagen propagada de una transición que ya
+existe sobre el pagador, corre en su misma transacción y **conserva su clase de disparador**.
+El único código que las escribe es `propagatePayerTransition`
+(`packages/service-core/src/services/billing/agreement/`). Una hija que no está en el estado
+origen no se toca: queda marcada con `HIJA_DE_ACUERDO_DESALINEADA`.
+
+La **fase** es la de la spec HOS-2211 que conecta cada transición del pagador con su imagen.
+`S51` y `S52` no están acá: entran con su código, en la Fase 4.
+
+Un pagador manual no suma transiciones propias. Uno sano hace la vuelta `ACTIVE` →
+`GRACE_PERIOD` → `ACTIVE` en cada ciclo, con sus hijas, sin que la cobertura cambie.
+
+<a id="trans-b-s41"></a>
+
+### `TRANS:B:S41` · `S41` — `PENDING_AUTHORIZATION` → `ACTIVE`
+
+- **Pieza dueña**: HOS-2211 (HOS-3600)
+- **Fuente de la asignación**: HOS-2211 (fuera del corpus de fuentes; regla nueva)
+- **Test mínimo**: integración con DB.
+- **desde**: `PENDING_AUTHORIZATION`
+- **evento**: el pagador del acuerdo se activa: `S2`, la relectura activa de `S3` o el pago acreditado que lo encuentra pendiente; en un pagador manual, `S29`
+- **hacia**: `ACTIVE`
+- **condición**: —
+- **efectos**: la hija empieza a emitir cobertura
+- **clase de disparador**: evento (la de `S2` y `S29`)
+- **fase que la implementa**: 2 (tarjeta), 4b (manual)
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Subscription: child transitions"
+
+<a id="trans-b-s42"></a>
+
+### `TRANS:B:S42` · `S42` — `PENDING_AUTHORIZATION` → `ABANDONED`
+
+- **Pieza dueña**: HOS-2211 (HOS-3600)
+- **Fuente de la asignación**: HOS-2211 (fuera del corpus de fuentes; regla nueva)
+- **Test mínimo**: integración con DB.
+- **desde**: `PENDING_AUTHORIZATION`
+- **evento**: el pagador del acuerdo queda abandonado: la ventana vencida de `S3`, `S39` o `S40` sobre el pagador, el retiro o el reemplazo de la oferta, o una activación sobre una versión ya cerrada
+- **hacia**: `ABANDONED`
+- **condición**: —
+- **efectos**: la hija nunca emitió cobertura y no la pierde
+- **clase de disparador**: reloj por `S3`; evento por `S39` y `S40`
+- **fase que la implementa**: 2 (activación sobre versión cerrada, `S3`), 3 (`S39`, `S40`), 4 (retiro y reemplazo)
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Subscription: child transitions"
+
+<a id="trans-b-s43"></a>
+
+### `TRANS:B:S43` · `S43` — `PENDING_AUTHORIZATION` o `ACTIVE` → `CHARGE_DECLINED`
+
+- **Pieza dueña**: HOS-2211 (HOS-3600)
+- **Fuente de la asignación**: HOS-2211 (fuera del corpus de fuentes; regla nueva)
+- **Test mínimo**: integración con DB.
+- **desde**: `PENDING_AUTHORIZATION`, `ACTIVE`
+- **evento**: `S16` sobre el pagador del acuerdo: el proveedor rechaza el primer cobro (sólo tarjeta)
+- **hacia**: `CHARGE_DECLINED`
+- **condición**: —
+- **efectos**: corre `AG4`; una hija en otro estado vivo no se propaga: queda marcada y la alinea el barrido o la persona del staff
+- **clase de disparador**: evento (la de `S16`)
+- **fase que la implementa**: 2
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Subscription: child transitions"
+
+<a id="trans-b-s44"></a>
+
+### `TRANS:B:S44` · `S44` — `ACTIVE` → `GRACE_PERIOD`
+
+- **Pieza dueña**: HOS-2211 (HOS-3600)
+- **Fuente de la asignación**: HOS-2211 (fuera del corpus de fuentes; regla nueva)
+- **Test mínimo**: integración con DB.
+- **desde**: `ACTIVE`
+- **evento**: `S4` sobre el pagador del acuerdo; en un pagador manual, cada cuota periódica que abre el cron
+- **hacia**: `GRACE_PERIOD`
+- **condición**: —
+- **efectos**: la hija copia el reloj de grace del pagador; la cobertura no cambia
+- **clase de disparador**: evento por `S4`; reloj por la apertura de la cuota manual
+- **fase que la implementa**: 2 (tarjeta), 4b (manual)
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Subscription: child transitions"
+
+<a id="trans-b-s45"></a>
+
+### `TRANS:B:S45` · `S45` — `GRACE_PERIOD` → `ACTIVE`
+
+- **Pieza dueña**: HOS-2211 (HOS-3600)
+- **Fuente de la asignación**: HOS-2211 (fuera del corpus de fuentes; regla nueva)
+- **Test mínimo**: integración con DB.
+- **desde**: `GRACE_PERIOD`
+- **evento**: `S5` sobre el pagador del acuerdo; en un pagador manual, la cuota registrada
+- **hacia**: `ACTIVE`
+- **condición**: —
+- **efectos**: la hija limpia su reloj de grace; la cobertura no cambia
+- **clase de disparador**: evento (la de `S5`)
+- **fase que la implementa**: 2 (tarjeta), 4b (manual)
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Subscription: child transitions"
+
+<a id="trans-b-s46"></a>
+
+### `TRANS:B:S46` · `S46` — `ACTIVE` o `GRACE_PERIOD` → `SUSPENDED`
+
+- **Pieza dueña**: HOS-2211 (HOS-3600)
+- **Fuente de la asignación**: HOS-2211 (fuera del corpus de fuentes; regla nueva)
+- **Test mínimo**: integración con DB.
+- **desde**: `ACTIVE`, `GRACE_PERIOD`
+- **evento**: `S6` sobre el pagador del acuerdo: mora, pausa observada en el proveedor o contracargo; en un pagador manual, la cuota declarada impaga o el fin de su reloj de grace
+- **hacia**: `SUSPENDED`
+- **condición**: —
+- **efectos**: la hija deja de emitir cobertura
+- **clase de disparador**: reloj por el fin del grace; evento por lo demás (las de `S6`)
+- **fase que la implementa**: 2 (tarjeta), 4b (manual)
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Subscription: child transitions"
+
+<a id="trans-b-s47"></a>
+
+### `TRANS:B:S47` · `S47` — `SUSPENDED` → `ACTIVE` o `CANCEL_SCHEDULED`
+
+- **Pieza dueña**: HOS-2211 (HOS-3600)
+- **Fuente de la asignación**: HOS-2211 (fuera del corpus de fuentes; regla nueva)
+- **Test mínimo**: integración con DB.
+- **desde**: `SUSPENDED`
+- **evento**: `S7` sobre el pagador del acuerdo; en un pagador manual, el registro tardío, siempre hacia activa
+- **hacia**: `ACTIVE` o `CANCEL_SCHEDULED`
+- **condición**: el destino es el mismo que eligió `S7` para el pagador
+- **efectos**: la hija vuelve a emitir cobertura y limpia su reloj de grace; copia la fecha de fin de servicio cuando el destino es la baja programada
+- **clase de disparador**: evento (la de `S7`)
+- **fase que la implementa**: 2 (tarjeta), 4b (manual)
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Subscription: child transitions"
+
+<a id="trans-b-s48"></a>
+
+### `TRANS:B:S48` · `S48` — `ACTIVE` → `CANCEL_SCHEDULED`
+
+- **Pieza dueña**: HOS-2211 (HOS-3600)
+- **Fuente de la asignación**: HOS-2211 (fuera del corpus de fuentes; regla nueva)
+- **Test mínimo**: integración con DB.
+- **desde**: `ACTIVE`
+- **evento**: `S11` sobre el pagador del acuerdo, o el espejo de una cancelación nuestra leída sobre un pagador activo
+- **hacia**: `CANCEL_SCHEDULED`
+- **condición**: —
+- **efectos**: la hija copia la fecha de fin de servicio del pagador; la cobertura sigue hasta esa fecha
+- **clase de disparador**: evento (la de `S11`)
+- **fase que la implementa**: 2 (tarjeta), 4b (manual)
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Subscription: child transitions"
+
+<a id="trans-b-s49"></a>
+
+### `TRANS:B:S49` · `S49` — toda fila viva → `CANCELLED`
+
+- **Pieza dueña**: HOS-2211 (HOS-3600)
+- **Fuente de la asignación**: HOS-2211 (fuera del corpus de fuentes; regla nueva)
+- **Test mínimo**: integración con DB.
+- **desde**: toda fila viva PRINCIPAL que es hija del acuerdo
+- **evento**: el pagador del acuerdo se cancela: `S12`, `S12` por contracargo, la baja directa de `S23` y `S24`, `S36` o el espejo de una baja del proveedor
+- **hacia**: `CANCELLED`
+- **condición**: —
+- **efectos**: corre `AG4`; la hija deja de emitir cobertura
+- **clase de disparador**: reloj por `S12`; evento por lo demás
+- **fase que la implementa**: 2 (tarjeta), 4b (manual)
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Subscription: child transitions"
+
+<a id="trans-b-s50"></a>
+
+### `TRANS:B:S50` · `S50` — `CANCEL_SCHEDULED` → `CANCEL_SCHEDULED`
+
+- **Pieza dueña**: HOS-2211 (HOS-3600)
+- **Fuente de la asignación**: HOS-2211 (fuera del corpus de fuentes; regla nueva)
+- **Test mínimo**: integración con DB.
+- **desde**: `CANCEL_SCHEDULED`
+- **evento**: un cobro que se cruzó con la baja mueve el fin de servicio del pagador del acuerdo
+- **hacia**: `CANCEL_SCHEDULED`
+- **condición**: la fecha de fin de servicio de la hija es distinta de la del pagador
+- **efectos**: la hija copia la fecha de fin de servicio nueva
+- **clase de disparador**: evento (la del cobro cruzado)
+- **fase que la implementa**: 2
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Subscription: child transitions"
+
 ## Transiciones que no existen (`B/03` §3.3)
 
 ### Transiciones que no existen (`B/03` §3.3) — «3.3 Las transiciones que NO existen, y por qué»
@@ -5682,6 +5868,37 @@ Origen: HOS-2668 (owner 2026-11-27)
 - **nota** (guardas y efectos): **sólo con la relectura en `cancelled`**: un preapproval `pending` o `active` deja las dos filas como están (§1.2), porque cancelar un checkout vivo podía destruir un reintento exitoso del pagador; ese par pendiente lo libera la próxima compra del dueño por `A8`. **Un pago acreditado la frena**, mirado antes de la relectura y otra vez dentro de la transacción. **Nunca llama al proveedor**: no cancela nada, no registra una decisión de cancelación y no tiene correo antes ni tipo en `BEFORE_CANCEL_KIND_BY_TRANSITION`. El rechazo se informa como `addon_charge_declined`, y la liberación confirmada emite además `addon_checkout_abandoned` una sola vez (`CLOSED_BY_SYSTEM`, actor `SYSTEM`; owner 2026-11-27)
 
 Origen: HOS-2668 (owner 2026-11-27)
+
+## Acuerdo comercial (HOS-2211)
+
+Reglas nuevas de HOS-2211, fuera del corpus de fuentes. **Son sólo documentación**: no están en
+`scripts/guards/transition-tables.json` y ningún guard las lee. La fase es la de la spec HOS-2211
+que implementa cada una.
+
+Origen: .specs/HOS-2211-commercial-agreements/spec.md, "Agreement" y "Agreement version"
+
+### Acuerdo comercial — el acuerdo (`agreement.status`)
+
+| Id | Desde | Hacia | Disparador | Fase |
+|---|---|---|---|---|
+| `AG1` | *(sin fila)* | `OFFERED` | el staff ofrece el acuerdo (`ACC_28`) | 3; 4b si es manual |
+| `AG2` | `OFFERED` | `ACTIVE` | se activa el pagador de su versión: la autorización de Mercado Pago o, si es manual, la primera cuota que registra el staff | 2; 4b si es manual |
+| `AG3` | `OFFERED` | `WITHDRAWN` | el staff la retira antes de cualquier activación; un pagador pendiente vivo se abandona primero y, si es manual, se cierra también la primera cuota | 4; 4b si es manual |
+| `AG4` | `ACTIVE` | `ENDED` | el pagador de la versión `ACTIVE` llega a `CANCELLED` o a `CHARGE_DECLINED`. Corre sólo dentro de la propagación: la versión `APPLYING`, si hay, pasa por `AV7`; la activa por `AV8`; los links sin revocar se revocan con `VERSION_CLOSED` | 2; el paso de los links, 3; el de `AV7`, 4 |
+
+### Acuerdo comercial — la versión (`agreement_version.status`)
+
+| Id | Desde | Hacia | Disparador | Fase |
+|---|---|---|---|---|
+| `AV1` | *(sin fila)* | `OFFERED` | el staff publica una versión `INITIAL` | 3; 4 si reemplaza a otra; 4b si es manual |
+| `AV2` | *(sin fila)* | `APPLYING` | el staff publica una baja de precio (`DECREASE`) de un acuerdo con tarjeta | 4 |
+| `AV3` | `OFFERED` | `ACTIVE` | se activa su pagador (`AG2`) | 2; 4b si es manual |
+| `AV4` | `APPLYING` | `ACTIVE` | una lectura nueva confirma el cambio de monto (sólo tarjeta) | 4 |
+| `AV5` | `ACTIVE` | `SUPERSEDED` | una baja de precio del acuerdo pasa a `ACTIVE` (`AV4` o `AV9`) | 4; 4b si es manual |
+| `AV6` | `OFFERED` | `WITHDRAWN` | el staff la retira o una `INITIAL` más nueva la reemplaza; nunca por `AG4`, porque un acuerdo `ACTIVE` no tiene versión `OFFERED` | 4; 4b si es manual |
+| `AV7` | `APPLYING` | `FAILED` | el proveedor rechazó el cambio de monto, el staff lo abandonó tras leer otro monto, o `AG4` (sólo tarjeta) | 4 |
+| `AV8` | `ACTIVE` | `ENDED` | `AG4` | 2 |
+| `AV9` | *(sin fila)* | `ACTIVE` | el staff publica una baja de precio de un acuerdo manual: no hay preapproval que cambiar y se aplica en una transacción local | 4b |
 
 ## Motivos de la marca de conciliación (`B/02` §2.5)
 

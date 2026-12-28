@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CommercialProposalDefaultsSchema } from '../commercial-proposal/commercial-proposal.defaults.js';
 import { PublicStatsConfigValueSchema } from '../publicStats/public-stats-config.schema.js';
 import { WhatsAppSpendAlertSettingsSchema } from '../whatsapp/whatsapp-spend.schema.js';
 import {
@@ -42,6 +43,7 @@ export const PlatformSettingsKeySchema = z.enum([
     'analytics.trackingMode',
     'analytics.publicStats',
     'whatsapp.spendAlert',
+    'commercial.proposalDefaults',
     'billing.agreementDefaults',
     'billing.manualPaymentInstructions'
 ]);
@@ -455,6 +457,12 @@ export const PlatformSettingsResponseSchema = z.discriminatedUnion('key', [
     z.object({
         key: z.literal('whatsapp.spendAlert'),
         value: WhatsAppSpendAlertSettingsSchema,
+        updatedAt: z.string().datetime({ offset: true }),
+        updatedBy: z.string().uuid()
+    }),
+    z.object({
+        key: z.literal('commercial.proposalDefaults'),
+        value: CommercialProposalDefaultsSchema,
         updatedAt: z.string().datetime({ offset: true }),
         updatedBy: z.string().uuid()
     }),

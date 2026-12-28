@@ -287,6 +287,8 @@ export const CommercialProposalListItemSchema = CommercialProposalRecipientReadS
     versionNumber: z.number().int().positive(),
     validUntil: z.string().date().nullable(),
     lastSentAt: z.coerce.date().nullable(),
+    /** Status of the last email sent, `null` when nothing was sent. */
+    lastSendStatus: sendHistoryStatusSchema.nullable(),
     erasedAt: z.coerce.date().nullable(),
     updatedAt: z.coerce.date()
 });
@@ -334,8 +336,14 @@ export type CommercialProposalVersion = z.infer<typeof CommercialProposalVersion
 
 /** A catalog change that affects the open draft (AC-4.8). Nothing changes by itself. */
 export const CommercialProposalWarningSchema = z.object({
-    code: z.enum(['PLAN_CHANGED', 'PLAN_UNAVAILABLE', 'COMPLEMENT_UNAVAILABLE']),
-    /** For example `lines.0.complements.1`. */
+    code: z.enum([
+        'PLAN_REPUBLISHED',
+        'PLAN_RENAMED',
+        'PLAN_RETIRED',
+        'COMPLEMENT_RETIRED',
+        'CONDITIONS_CHANGED'
+    ]),
+    /** For example `lines.0.complements.1`, or `conditions`. */
     path: z.string()
 });
 
@@ -374,3 +382,28 @@ export const CommercialProposalSendResultSchema = z.object({
 
 /** TypeScript type inferred from {@link CommercialProposalSendResultSchema}. */
 export type CommercialProposalSendResult = z.infer<typeof CommercialProposalSendResultSchema>;
+
+/**
+ * Response of `POST /` and `PUT /{id}/draft`. `updatedAt` is the draft's date,
+ * which the next save sends back as `expectedUpdatedAt`.
+ */
+export const CommercialProposalDraftSavedSchema = z.object({
+    id: z.string().uuid(),
+    number: z.number().int().positive(),
+    versionNumber: z.number().int().positive(),
+    updatedAt: z.coerce.date()
+});
+
+/** TypeScript type inferred from {@link CommercialProposalDraftSavedSchema}. */
+export type CommercialProposalDraftSaved = z.infer<typeof CommercialProposalDraftSavedSchema>;
+
+/** Response of `DELETE /{id}/draft`. */
+export const CommercialProposalDraftDiscardedSchema = z.object({
+    /** `true` when nothing was ever issued, so the proposal went with the draft. */
+    proposalDeleted: z.boolean()
+});
+
+/** TypeScript type inferred from {@link CommercialProposalDraftDiscardedSchema}. */
+export type CommercialProposalDraftDiscarded = z.infer<
+    typeof CommercialProposalDraftDiscardedSchema
+>;

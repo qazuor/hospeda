@@ -4,6 +4,10 @@
  * an abandoned successor must not close the succession as a normal service end would.
  * This event writes `service_ends_at = now` because retention reads that column to decide
  * whether service remains live; the scheduled date no longer describes this row.
+ *
+ * On a CARD agreement payer it ends the payer, its children and the agreement in one transaction
+ * (S49, AG4: `CHARGEBACK`). A payer has no successor and no add-on, so S31, orphanhood and S32
+ * have nothing to do. Like the principal, it emits no analytics fact of the subscription.
  */
 import type { Clock } from '@repo/billing-verticals-contract';
 import {
@@ -15,6 +19,7 @@ import {
     eq,
     getDb,
     payments,
+    providerLinks,
     subscriptions,
     users
 } from '@repo/db';
@@ -30,9 +35,14 @@ import {
     runOrphanhood
 } from '../addon/addon-instance-a5';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
+import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject.ts';
+import { lockAgreementScopeForPayer } from '../agreement/agreement-scope-lock.ts';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes.ts';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition.ts';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
+import { cancelOurAuthorization } from '../reconciliation/cancel-our-authorization';
 import { BEFORE_CANCEL_TEMPLATE_BY_KIND } from './before-cancel-notice-kinds';
 import { pauseComplementsS32 } from './complement-pause-s32';
 import type { ComplementPolicyPorts } from './complement-ports';
@@ -93,7 +103,8 @@ async function enqueueChargebackMail(input: {
     readonly subscriptionId: string;
     readonly paymentId: string;
     readonly userId: string;
-    readonly vertical: string;
+    /** Who lost the service: one vertical, or the lines of an agreement. */
+    readonly subject: Readonly<Record<string, unknown>>;
 }): Promise<boolean> {
     const [recipient] = await input.tx
         .select({ email: users.email })
@@ -126,10 +137,8 @@ async function enqueueChargebackMail(input: {
             template,
             payload: {
                 subscriptionId: input.subscriptionId,
-                vertical: input.vertical,
+                ...input.subject,
                 paymentMethod: 'CARD',
-                touristVipLost: false,
-                oneTimeAddons: [],
                 chargedBackPayment: {
                     amountMinor: payment.amount,
                     currency: payment.currency,
@@ -152,12 +161,160 @@ async function enqueueChargebackMail(input: {
     return true;
 }
 
-/** Ends a scheduled principal immediately after its credited payment was reread as charged back. */
+/** The payer's half of the mail: what each line lost, without a vertical of its own. */
+async function agreementMailSubject(input: {
+    readonly tx: DrizzleClient;
+    readonly payerSubscriptionId: string;
+}): Promise<Readonly<Record<string, unknown>> | null> {
+    const notice = await readAgreementNoticeSubject(input);
+    if (!notice) return null;
+    const { agreement, accountUnclaimed } = notice.subject;
+    return {
+        locale: notice.locale,
+        accountUnclaimed,
+        agreement: {
+            tradeName: agreement.tradeName,
+            lines: agreement.lines.map(({ vertical, planName }) => ({
+                vertical,
+                planName,
+                touristVipLost: false,
+                oneTimeAddons: []
+            }))
+        }
+    };
+}
+
+/**
+ * The agreement branch of S12 by a chargeback. The agreement is locked before its payer, so a
+ * concurrent end waits and then finds the payer `CANCELLED`.
+ *
+ * @returns The result, or `null` when the row is not an agreement payer (nothing was read further)
+ */
+async function applyS12ByChargebackOnPayer(
+    input: S12ChargebackInput,
+    ports: S12ChargebackPorts
+): Promise<S12ChargebackResult | null> {
+    const { subscriptionId, paymentId, now } = input;
+    const committed = await (ports.db ?? getDb()).transaction(async (tx) => {
+        const scopeLock = await lockAgreementScopeForPayer({
+            tx,
+            payerSubscriptionId: subscriptionId
+        });
+        if (!scopeLock) return null;
+        const [payer] = await tx
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, subscriptionId))
+            .limit(1)
+            .for('update');
+        if (payer?.status === 'CANCELLED')
+            return { outcome: 'ALREADY_CANCELLED' as const, subscriptionId };
+        // Only a card charge can be disputed: a MANUAL payer never reaches this end.
+        if (payer?.status !== 'CANCEL_SCHEDULED' || payer.paymentMethod !== 'CARD')
+            return { outcome: 'NOT_APPLICABLE' as const, subscriptionId };
+        if (!payer.userId)
+            throw new ServiceError(
+                ServiceErrorCode.INTERNAL_ERROR,
+                'Agreement payer has no subject',
+                undefined,
+                'S12_CHARGEBACK_WITHOUT_SUBJECT'
+            );
+        const [written] = await tx
+            .update(subscriptions)
+            .set({
+                status: 'CANCELLED',
+                serviceEndsAt: now,
+                graceStartedAt: null,
+                graceEndsAt: null,
+                updatedAt: now
+            })
+            .where(
+                and(
+                    eq(subscriptions.id, subscriptionId),
+                    eq(subscriptions.status, 'CANCEL_SCHEDULED')
+                )
+            )
+            .returning({ id: subscriptions.id });
+        if (!written)
+            throw new ServiceError(
+                ServiceErrorCode.INTERNAL_ERROR,
+                'Agreement payer left CANCEL_SCHEDULED under lock',
+                undefined,
+                'S12_STATE_CHANGED'
+            );
+        const { changedVerticals } = await propagatePayerTransition({
+            tx,
+            payerSubscriptionId: subscriptionId,
+            payerPreviousStatus: 'CANCEL_SCHEDULED',
+            transition: { kind: 'CANCELLED', cause: 'CHARGEBACK', scopeLock },
+            now,
+            onMismatch: 'MARK'
+        });
+        const subject = await agreementMailSubject({ tx, payerSubscriptionId: subscriptionId });
+        const mailEnqueued = subject
+            ? await enqueueChargebackMail({
+                  tx,
+                  subscriptionId,
+                  paymentId,
+                  userId: payer.userId,
+                  subject
+              })
+            : false;
+        const [link] = await tx
+            .select({ authorizationId: providerLinks.providerId })
+            .from(providerLinks)
+            .where(eq(providerLinks.subscriptionId, subscriptionId))
+            .limit(1);
+        return {
+            outcome: 'CANCELLED' as const,
+            userId: payer.userId,
+            changedVerticals,
+            mailEnqueued,
+            authorizationId: link?.authorizationId ?? null
+        };
+    });
+    if (committed?.outcome !== 'CANCELLED') return committed;
+    await emitAgreementCoverageChanges(
+        { userId: committed.userId, verticals: committed.changedVerticals },
+        ports.coverageNotices
+    );
+    // S11 already decided this cancellation and the sweep retries it. It is only sent again here
+    // when its first attempt did not land; an authorization already cancelled is just re-read.
+    if (committed.authorizationId)
+        try {
+            await cancelOurAuthorization(
+                {
+                    subscriptionId,
+                    userId: committed.userId,
+                    authorizationId: committed.authorizationId,
+                    kind: 'SCHEDULED_CANCELLATION'
+                },
+                ports
+            );
+        } catch (error) {
+            logger.error(
+                { subscriptionId, error },
+                'Agreement authorization could not be cancelled after chargeback S12'
+            );
+        }
+    return {
+        outcome: 'CANCELLED',
+        subscriptionId,
+        successorCut: 'NO_LIVE_SUCCESSOR',
+        cancelledAddons: 0,
+        mailEnqueued: committed.mailEnqueued
+    };
+}
+
+/** Ends a scheduled principal or agreement payer immediately after its credited payment was reread as charged back. */
 export async function applyS12ByChargeback(
     input: S12ChargebackInput,
     ports: S12ChargebackPorts
 ): Promise<S12ChargebackResult> {
-    const { subscriptionId, paymentId, now } = inputSchema.parse(input);
+    const parsed = inputSchema.parse(input);
+    const { subscriptionId, paymentId, now } = parsed;
+    const payer = await applyS12ByChargebackOnPayer(parsed, ports);
+    if (payer) return payer;
     const committed = await (ports.db ?? getDb()).transaction(async (tx) => {
         const [row] = await tx
             .select({
@@ -217,11 +374,10 @@ export async function applyS12ByChargeback(
             predecessorSubscriptionId: subscriptionId,
             tx
         });
-        await recordCoverageLossIfUncovered({
+        await recordCoverageLossForRow({
             tx,
-            userId: row.userId,
-            vertical: row.vertical,
-            lostAt: now,
+            row: { class: row.class, userId: row.userId, vertical: row.vertical },
+            now,
             clock: ports.clock
         });
         const { cancelled } = await runOrphanhood({ tx, subscriptionId, now }, ports.orphanhood);
@@ -230,7 +386,7 @@ export async function applyS12ByChargeback(
             subscriptionId,
             paymentId,
             userId: row.userId,
-            vertical: row.vertical
+            subject: { vertical: row.vertical, touristVipLost: false, oneTimeAddons: [] }
         });
         return {
             outcome: 'CANCELLED' as const,

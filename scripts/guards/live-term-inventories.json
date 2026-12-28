@@ -8,6 +8,41 @@
             "why": "S49 permits every live subscription status as a child origin for payer cancellation."
         },
         {
+            "file": "packages/service-core/src/services/billing/agreement/live-agreement-child-reads.ts",
+            "symbol": "findLiveAgreementChild",
+            "row": null,
+            "subject": "subscription",
+            "why": "AC-7.3: the 'this vertical has a live AGREEMENT child' predicate reads LIVE_SUBSCRIPTION_STATUSES once; reused by A2.48-A2.52."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-cohort.ts",
+            "symbol": "readPlanMigrationCohort",
+            "row": null,
+            "subject": "subscription",
+            "why": "AC-7.10 (D26 for S37): the cohort EXISTS that flags a live AGREEMENT tourist child reads LIVE_SUBSCRIPTION_STATUSES once; only reads, never writes status."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
+            "symbol": "findLiveAgreementPayersWithChildren",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3596 check (a): compares every live agreement payer with its children; it only marks."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
+            "symbol": "findLiveChildrenOfTerminalAgreementPayers",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3596 check (d): a child still live under a terminal payer is closed, since no payer transition will move it again."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
+            "symbol": "findLiveAgreementAddonTargets",
+            "row": null,
+            "subject": "addon_instance",
+            "why": "HOS-3602 check (b): finds live VERTICAL_SUBSCRIPTION/LISTING add-on instances that may target an agreement child; it only marks."
+        },
+        {
             "file": "packages/db/src/models/reconciliation-inventory/reconciliation-zero-call.model.ts",
             "symbol": "listLiveRowsUnderLiveGrantAnchorsPage",
             "row": 17,
@@ -106,8 +141,8 @@
             "subject": "subscription"
         },
         {
-            "file": "packages/service-core/src/services/billing/notice/process-provider-notice.service.ts",
-            "symbol": "processProviderNotice",
+            "file": "packages/service-core/src/services/billing/notice/mirror-cancelled-on-active.ts",
+            "symbol": "mirrorProviderCancellationOnActive",
             "row": null,
             "why": "AC:B3:19 (HOS-1524): al espejar la baja del proveedor busca una sucesora viva para cerrar la sucesión dentro de la transacción; no tiene fila en el inventario del glosario.",
             "subject": "subscription"
@@ -295,6 +330,13 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/payment/charge-credited-effects.ts",
+            "symbol": "readChargeCreditedEffects",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3560 (AC-5.4, AC-5.9): only the first credited charge of a LIVE agreement payer announces coverage; it only reads."
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon-catalog/addon-version-publication.service.ts",
             "symbol": "countLiveInstances",
             "row": 20,
@@ -330,6 +372,20 @@
             "why": "AC:B12:10 (HOS-1615): the retired-version list counts the subscriptions still anchored to each version over LIVE_SUBSCRIPTION_STATUSES; it only reads, never writes status."
         },
         {
+            "file": "packages/service-core/src/services/billing/coverage/addon-sources.ts",
+            "symbol": "hasLiveAgreementChild",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3557 (AC-7.8, D20 P7b): a USER add-on is not a coverage source in a vertical that a live agreement child governs; it only reads."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/declined-signup-notices.ts",
+            "symbol": "readOwnPrincipalCandidates",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3409 (AC-3.21): an agreement child is a declined-signup candidate only while live, so it silences an older decline of its vertical and never raises a notice itself."
+        },
+        {
             "file": "packages/service-core/src/services/billing/subscription/declined-signup-notices.ts",
             "symbol": "selectDeclinedSignupNotices",
             "row": null,
@@ -342,6 +398,20 @@
             "row": null,
             "subject": "subscription",
             "why": "HOS-2589 §7.7: the weekly VIP digest pre-selects users holding a live subscription title; each candidate is then confirmed VIP through the effective set (vip_promotions_access), so the live set only narrows the scan."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-blockers.reads.ts",
+            "symbol": "findLiveSubscriptions",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3397: findAgreementBlockers reads the customer live PRINCIPAL rows (ordinary commitments and agreement children) in the requested verticals."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-blockers.reads.ts",
+            "symbol": "findLiveComplementAddons",
+            "row": null,
+            "subject": "addon_instance",
+            "why": "HOS-3397: findAgreementBlockers reads the customer live complement addon instances to block by their addon scope, never by subscription.vertical."
         }
     ],
     "grant_vivo_ancla_viva": [

@@ -1,6 +1,7 @@
 import {
     addonInstances,
     addonProducts,
+    agreementVersions,
     and,
     billingOptions,
     type DrizzleClient,
@@ -23,7 +24,7 @@ const LIVE_DEBIT_STATUSES = ['PENDING_AUTHORIZATION', 'ACTIVE', 'GRACE_PERIOD'] 
 
 type AdvanceSubscription = Pick<
     SelectSubscription,
-    'id' | 'class' | 'paymentMethod' | 'billingOptionId'
+    'id' | 'class' | 'paymentMethod' | 'billingOptionId' | 'agreementVersionId'
 >;
 
 /** Outcome of {@link advanceCardNextChargeAt}. */
@@ -45,6 +46,14 @@ async function cycleMonths(input: {
             .where(eq(billingOptions.id, subscription.billingOptionId))
             .limit(1);
         cycle = option?.cycle;
+    } else if (subscription.class === 'ACUERDO') {
+        if (!subscription.agreementVersionId) return null;
+        const [version] = await tx
+            .select({ cycle: agreementVersions.cycle })
+            .from(agreementVersions)
+            .where(eq(agreementVersions.id, subscription.agreementVersionId))
+            .limit(1);
+        cycle = version?.cycle;
     } else {
         const [product] = await tx
             .select({ cycle: addonProducts.cycle })
@@ -60,7 +69,8 @@ async function cycleMonths(input: {
 
 /**
  * HOS-2223, P1's write: when a card charge is credited, the next charge is one cycle
- * after the charge (`billingPeriodEnd(chargeCreatedAt, cycle months)`).
+ * after the charge (`billingPeriodEnd(chargeCreatedAt, cycle months)`). An agreement payer takes
+ * its cycle from its version (HOS-3560).
  *
  * The write only moves the date forward. Right after authorizing, the provider still
  * reports the first-charge instant (PA-3), which S2 copied; this replaces it the moment
@@ -82,7 +92,11 @@ export async function advanceCardNextChargeAt(input: {
 }): Promise<AdvanceCardNextChargeAtResult> {
     const { tx, subscription } = input;
     if (subscription.paymentMethod !== 'CARD') return { outcome: 'NOT_APPLICABLE' };
-    if (subscription.class !== 'PRINCIPAL' && subscription.class !== 'COMPLEMENTO')
+    if (
+        subscription.class !== 'PRINCIPAL' &&
+        subscription.class !== 'COMPLEMENTO' &&
+        subscription.class !== 'ACUERDO'
+    )
         return { outcome: 'NOT_APPLICABLE' };
     const everyMonths = await cycleMonths({ tx, subscription });
     if (everyMonths === null) {

@@ -658,8 +658,9 @@ export class VenueReviewService extends BaseCrudService<
      * Permission: `VENUE_MODERATE_REVIEW`.
      *
      * @param actor - The admin actor performing the listing.
-     * @param params - Optional moderation-state filter, venue listing filter
-     *   and pagination.
+     * @param params - Optional moderation-state filter, venue listing filter,
+     *   pagination and order by age (`sort`, ties broken by `id`; no order
+     *   is promised without it).
      * @param ctx - Optional service context for transaction propagation.
      * @returns `ServiceOutput` with the paginated review list.
      */
@@ -670,6 +671,7 @@ export class VenueReviewService extends BaseCrudService<
             venueId?: string;
             page?: number;
             pageSize?: number;
+            sort?: 'createdAt:asc' | 'createdAt:desc';
         } = {},
         ctx?: ServiceContext
     ): Promise<ServiceOutput<PaginatedListOutput<VenueReview>>> {
@@ -695,7 +697,19 @@ export class VenueReviewService extends BaseCrudService<
                 where.venueId = params.venueId;
             }
 
-            const result = await this.model.findAll(where, { page, pageSize }, undefined, ctx?.tx);
+            const order = params.sort
+                ? ({
+                      sortBy: 'createdAt',
+                      sortOrder: params.sort === 'createdAt:asc' ? 'asc' : 'desc',
+                      thenSortBy: 'id'
+                  } as const)
+                : {};
+            const result = await this.model.findAll(
+                where,
+                { page, pageSize, ...order },
+                undefined,
+                ctx?.tx
+            );
             return { data: result as unknown as PaginatedListOutput<VenueReview> }; // TYPE-WORKAROUND: base list result narrowed to the venue review entity type (Drizzle row vs Zod entity, same bridge as accommodation services)
         } catch (err) {
             if (err instanceof ServiceError) {

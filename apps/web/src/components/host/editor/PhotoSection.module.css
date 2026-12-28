@@ -51,14 +51,14 @@
     cursor: grabbing;
 }
 
-/* One unbroken action row; scroll rather than strand the promotion action. */
+/* The row wraps: a phone tile (two columns) is narrower than four 44px
+ * buttons, and a scrolling row left the promotion action out of sight. */
 .galleryToolbar {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: var(--space-1);
     min-inline-size: 0;
     max-inline-size: 100%;
-    overflow-x: auto;
 }
 
 .galleryToolbar > button {

@@ -8,12 +8,11 @@
  * soft-deleted ones (production had 107), `PRIVATE`/`RESTRICTED` ones, and
  * `DRAFT`/`INACTIVE`/`ARCHIVED` ones.
  *
- * The fix is split across two layers on purpose:
- *   - `deletedAt` is now a DEFAULT of `AccommodationModel` (see
- *     `AccommodationModel#softDeleteCondition`), so this service does not — and
- *     must not — pass it. The second suite below proves that default really
- *     reaches SQL from this call site, using a REAL `AccommodationModel` with a
- *     mocked Drizzle client injected via `setDb()`.
+ * HOS-288 fixed it with two layers; HOS-3969 moved the read to a bounded
+ * `findAllRows`, which has no soft-delete default, so the layer split changed:
+ *   - `deletedAt: null` is now passed EXPLICITLY by the service (the second
+ *     suite below proves it really reaches SQL, using a REAL
+ *     `AccommodationModel` with a mocked Drizzle client injected via `setDb()`).
  *   - `publicationStatus = PUBLISHED` (which replaced the accommodation's
  *     `visibility`/`lifecycleState` in V6.9b, HOS-1641) stays EXPLICIT here,
  *     because it must not become a model default (admin has to see every
@@ -71,6 +70,11 @@ function isAndJoined(innerChunks: QueryChunk[]): boolean {
 function flattenAndConditions(clause: unknown): unknown[] {
     if (clause === undefined) return [];
     const chunks = chunksOf(clause);
+    if (!chunks) return [clause];
+    // HOS-3969: `findAllRows` composes the filter through `and(x)` with a single
+    // argument, which wraps the group one level deeper than the multi-arg `and`
+    // the old `findAll` path captured. Descend through that wrapper.
+    if (chunks.length === 1 && chunksOf(chunks[0])) return flattenAndConditions(chunks[0]);
     const isGroupWrapper =
         chunks?.length === 3 && chunks[0]?.value?.[0] === '(' && chunks[2]?.value?.[0] === ')';
     if (!isGroupWrapper) return [clause];
@@ -90,7 +94,7 @@ function hasSoftDeleteCondition(clause: unknown): boolean {
     });
 }
 
-/** Mock for `db.select().from().where().$dynamic().limit().offset()` + count query. */
+/** Mock for the `db.select().from().where().limit()` chain that `findAllRows` drives. */
 function makeFindAllDbMock(opts: {
     items?: unknown[];
     total?: number;
@@ -101,12 +105,10 @@ function makeFindAllDbMock(opts: {
     const countWhereFn = vi.fn().mockResolvedValue([{ count: total }]);
     const countFromFn = vi.fn().mockReturnValue({ where: countWhereFn });
 
-    const offsetFn = vi.fn().mockResolvedValue(items);
-    const limitFn = vi.fn().mockReturnValue({ offset: offsetFn });
-    const dynamicFn = vi.fn().mockReturnValue({ limit: limitFn });
+    const limitFn = vi.fn().mockResolvedValue(items);
     const itemsWhereFn = vi.fn((clause: SQL | undefined) => {
         captureWhere?.(clause);
-        return { $dynamic: dynamicFn };
+        return { limit: limitFn };
     });
     const itemsFromFn = vi.fn().mockReturnValue({ where: itemsWhereFn });
 
@@ -144,12 +146,12 @@ describe('DestinationService.getAccommodations — HOS-288 public read predicate
                 accommodationModelMock;
         });
 
-        it('restricts the query to PUBLIC/ACTIVE and the two entitlement gates', async () => {
+        it('restricts the query to PUBLISHED rows of the destination', async () => {
             const destination = new DestinationFactoryBuilder()
                 .with({ visibility: VisibilityEnum.PUBLIC })
                 .build();
             asMock(destinationModelMock.findById).mockResolvedValue(destination);
-            asMock(accommodationModelMock.findAll).mockResolvedValue({ items: [], total: 0 });
+            asMock(accommodationModelMock.findAllRows).mockResolvedValue([]);
 
             const params: GetDestinationAccommodationsInput = {
                 destinationId: destination.id,
@@ -159,36 +161,20 @@ describe('DestinationService.getAccommodations — HOS-288 public read predicate
             const result = await service.getAccommodations(ADMIN_ACTOR, params);
 
             expectSuccess(result);
-            const [where] = asMock(accommodationModelMock.findAll).mock.calls[0] ?? [];
+            const [input] = asMock(accommodationModelMock.findAllRows).mock.calls[0] ?? [];
             // PUBLISHED is the only state an anonymous caller may see (AC:V5:5,
             // HOS-1641); `updateAccommodationsCount` counts with the same predicate.
-            expect(where).toEqual({
+            // HOS-3969: the read is a bounded `findAllRows`, so `deletedAt` is
+            // passed explicitly — the model default no longer applies here.
+            expect(input?.where).toEqual({
                 destinationId: destination.id,
-                publicationStatus: PublicationStatusEnum.PUBLISHED
+                publicationStatus: PublicationStatusEnum.PUBLISHED,
+                deletedAt: null
             });
-        });
-
-        it('does not hand `deletedAt` to the model (the model default owns that)', async () => {
-            const destination = new DestinationFactoryBuilder()
-                .with({ visibility: VisibilityEnum.PUBLIC })
-                .build();
-            asMock(destinationModelMock.findById).mockResolvedValue(destination);
-            asMock(accommodationModelMock.findAll).mockResolvedValue({ items: [], total: 0 });
-
-            await service.getAccommodations(ADMIN_ACTOR, {
-                destinationId: destination.id,
-                page: 1,
-                pageSize: 20
-            });
-
-            const [where] = asMock(accommodationModelMock.findAll).mock.calls[0] ?? [];
-            // Passing `deletedAt` here would trip the model's explicit-intent
-            // escape hatch, which is exactly what the default is meant to replace.
-            expect(where).not.toHaveProperty('deletedAt');
         });
     });
 
-    describe('soft delete (model default, REAL AccommodationModel)', () => {
+    describe('soft delete (explicit in the findAllRows where, REAL AccommodationModel)', () => {
         let service: DestinationService;
         let destinationModelMock: DestinationModel;
         let loggerMock: ServiceLogger;
@@ -210,7 +196,7 @@ describe('DestinationService.getAccommodations — HOS-288 public read predicate
             vi.restoreAllMocks();
         });
 
-        it('excludes soft-deleted accommodations without the service filtering deletedAt itself', async () => {
+        it('excludes soft-deleted accommodations through the service-passed condition', async () => {
             const destination = new DestinationFactoryBuilder()
                 .with({ visibility: VisibilityEnum.PUBLIC })
                 .build();

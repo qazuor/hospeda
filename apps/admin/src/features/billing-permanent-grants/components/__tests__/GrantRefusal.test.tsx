@@ -41,6 +41,7 @@ describe('AC:B13a:6 — grant refusal copy (support)', () => {
         [422, 'PERMANENT_GRANT_FLOOR_NOT_CURRENT'],
         [422, 'PRIVATE_PLAN_VERSION_NOT_ALLOWED'],
         [409, 'PERMANENT_GRANT_LISTING_SOFT_DELETED'],
+        [409, 'PERMANENT_GRANT_VERTICAL_IN_AGREEMENT'],
         [422, 'INVALID_PERMANENT_GRANT_INPUT']
     ];
     it.each(cases)('shows the specific copy for HTTP %i / %s', (status, reason) => {

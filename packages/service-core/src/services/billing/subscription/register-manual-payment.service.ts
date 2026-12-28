@@ -16,6 +16,7 @@ import { createLogger } from '@repo/logger';
 import {
     BILLING_CYCLE_MONTHS,
     PermissionEnum,
+    type RegisterManualPaymentRejection,
     RoleEnum,
     ServiceErrorCode,
     VerticalEnumSchema
@@ -25,6 +26,8 @@ import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
+import { isAgreementChild } from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { issueReceipt, readReceiptPayer } from '../payment/issue-receipt';
@@ -49,21 +52,10 @@ const inputSchema = z.strictObject({
 });
 const COVERAGE_INDEX = 'uq_covered_period_open_subscription_period';
 
-/** Stable reasons returned by MP1. */
-export const REGISTER_MANUAL_PAYMENT_REJECTIONS = [
-    'SUBSCRIPTION_NOT_FOUND',
-    'MANUAL_PAYMENT_NOT_FOUND',
-    'ADMINISTRATIVE_ACTION_FORBIDDEN',
-    'MANUAL_PAYMENT_NOT_MANUAL',
-    'MANUAL_PAYMENT_NOT_AWAITING',
-    'MANUAL_PAYMENT_STATE_NOT_ALLOWED',
-    'MANUAL_PAYMENT_CONDITION_FAILED',
-    'MANUAL_PAYMENT_COVERAGE_CONFLICT',
-    'LOST_RACE'
-] as const;
-
 /** One rejected MP1 condition. */
-export type RegisterManualPaymentRejection = (typeof REGISTER_MANUAL_PAYMENT_REJECTIONS)[number];
+export type { RegisterManualPaymentRejection } from '@repo/schemas';
+/** Stable reasons returned by MP1. */
+export { REGISTER_MANUAL_PAYMENT_REJECTIONS } from '@repo/schemas';
 /** The transition caused by a successful MP1. */
 export type ManualPaymentRegistrationEffect = 'S29' | 'S5' | 'S19' | 'NONE';
 /** Dependencies of MP1's post-commit work. */
@@ -107,6 +99,7 @@ async function check(input: Input, tx: DrizzleClient, lock: boolean): Promise<Ch
         .limit(1);
     const [subscription] = lock ? await query.for('update') : await query;
     if (!subscription) reject(ServiceErrorCode.NOT_FOUND, 'SUBSCRIPTION_NOT_FOUND');
+    assertAgreementStaffAccess({ actor: input.actor, subject: subscription });
     const [installment] = lock
         ? [await manualPaymentModel.lockInstallment({ manualPaymentId: input.manualPaymentId, tx })]
         : await tx
@@ -314,7 +307,7 @@ export async function registerManualPayment(
         committed.subscription.userId
     ) {
         const vertical = VerticalEnumSchema.safeParse(committed.subscription.vertical);
-        if (vertical.success)
+        if (vertical.success && !isAgreementChild(committed.subscription))
             emitBillingFact({
                 sink: ports.billingFacts,
                 fact: {

@@ -9,14 +9,14 @@ import type { ReconciliationRowCheck } from './reconciliation-sweep.service.js';
 
 const logger = createLogger('billing-pending-first-charge-check');
 
-/** Closes a pending card signup when reconciliation reads its authorization as cancelled. */
+/** Closes a pending card signup, or a pending CARD agreement (HOS-3555), when reconciliation reads its authorization as cancelled. */
 export function createPendingFirstChargeDeclineCheck(
     ports: DeclineFirstChargePorts
 ): ReconciliationRowCheck {
     return async (input) => {
         if (
             input.subscription.status !== 'PENDING_AUTHORIZATION' ||
-            input.subscription.class !== 'PRINCIPAL' ||
+            (input.subscription.class !== 'PRINCIPAL' && input.subscription.class !== 'ACUERDO') ||
             input.subscription.paymentMethod !== 'CARD'
         ) {
             return;

@@ -10,14 +10,11 @@ import {
     agreementModel,
     and,
     asc,
-    type DrizzleClient,
     eq,
     getDb,
     inArray,
     isNull,
     plans,
-    planVersionEntitlements,
-    planVersionLimits,
     planVersions,
     privatePlanComplements
 } from '@repo/db';
@@ -31,42 +28,9 @@ import {
     readComplementCandidates,
     requireComplementCandidate
 } from './private-plan-complements.js';
+import { readVersionValues } from './private-plan-version-values.reads.js';
 
 const byKey = (a: { key: string }, b: { key: string }) => (a.key < b.key ? -1 : 1);
-
-/** The entitlements and limits of each given version, sorted by key. */
-async function readVersionValues({
-    db,
-    versionIds
-}: {
-    readonly db: DrizzleClient;
-    readonly versionIds: string[];
-}) {
-    const entitlements =
-        versionIds.length === 0
-            ? []
-            : await db
-                  .select()
-                  .from(planVersionEntitlements)
-                  .where(inArray(planVersionEntitlements.planVersionId, versionIds));
-    const limits =
-        versionIds.length === 0
-            ? []
-            : await db
-                  .select()
-                  .from(planVersionLimits)
-                  .where(inArray(planVersionLimits.planVersionId, versionIds));
-    return (versionId: string) => ({
-        entitlements: entitlements
-            .filter((row) => row.planVersionId === versionId)
-            .map(({ key, planQuota }) => ({ key, planQuota }))
-            .sort(byKey),
-        limits: limits
-            .filter((row) => row.planVersionId === versionId)
-            .map(({ key, value }) => ({ key, value }))
-            .sort(byKey)
-    });
-}
 
 /**
  * Private plans with their current version: the stored values, the values

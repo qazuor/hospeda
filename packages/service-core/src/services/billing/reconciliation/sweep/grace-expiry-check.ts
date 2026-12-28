@@ -108,6 +108,17 @@ export function providerPauseOnActiveOccurrenceId(input: {
     return `${input.subscriptionId}:provider-pause-observed:active:${input.nextChargeAt?.toISOString() ?? 'none'}`;
 }
 
+/**
+ * Whether a row pays its own card preapproval: a principal, or an agreement payer (HOS-3562). A
+ * child of an agreement never does; its payer answers for it.
+ *
+ * @param row - The class and payment method of the row
+ * @returns True when a provider pause of the row is arrears
+ */
+export function isCardPayer(row: Pick<SelectSubscription, 'class' | 'paymentMethod'>): boolean {
+    return (row.class === 'PRINCIPAL' || row.class === 'ACUERDO') && row.paymentMethod === 'CARD';
+}
+
 /** Chooses the S6 event and stable occurrence for a paused card principal.
  *
  * @param input.subscription - The row read for this decision
@@ -119,7 +130,7 @@ export function arrearsPauseDecision(input: {
     readonly at: Date;
 }): { readonly event: SuspendForArrearsEvent; readonly occurrenceId: string } | null {
     const { subscription, at } = input;
-    if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD') return null;
+    if (!isCardPayer(subscription)) return null;
     if (subscription.status === 'GRACE_PERIOD') {
         if (subscription.graceEndsAt !== null && subscription.graceEndsAt <= at)
             return {
@@ -291,7 +302,7 @@ async function hasOpenUnresolvedPeriodChargeMark(input: {
 }
 
 /**
- * Sweep check for AC:B7:7 and AC:B7:8 (I-1): a `GRACE_PERIOD` card principal
+ * Sweep check for AC:B7:7 and AC:B7:8 (I-1): a `GRACE_PERIOD` card payer (HOS-3581)
  * whose clock (`grace_ends_at`) ran out by the act start is read with the
  * `B/09` §4 read and nothing else.
  *
@@ -311,7 +322,7 @@ export function createGraceExpiryCheck(ports: GraceExpiryCheckPorts): Reconcilia
     return async (input) => {
         const { subscription } = input;
         if (subscription.status !== 'GRACE_PERIOD') return;
-        if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD') return;
+        if (!isCardPayer(subscription)) return;
         const { graceEndsAt } = subscription;
         if (graceEndsAt === null) return;
         const actStartedAt = actStartInstant({ act: input.act }).at.getTime();

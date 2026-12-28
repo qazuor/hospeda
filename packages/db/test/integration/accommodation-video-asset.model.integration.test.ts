@@ -53,6 +53,44 @@ async function seedAccommodation(tx: DrizzleClient) {
 }
 
 describe('AccommodationVideoAssetModel (HOS-2033)', () => {
+    it('paginates oldest first and breaks timestamp ties by asset ID', async () => {
+        await withTestTransaction(async (tx) => {
+            const model = accommodationVideoAssetModel;
+            const assetId = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+            for (const n of [5, 1, 4, 3, 2, 7, 6]) {
+                const { accommodation } = await seedAccommodation(tx);
+                const asset = await model.reserveSlot({
+                    accommodationId: accommodation.id,
+                    providerPublicId: `test/${accommodation.id}`,
+                    tx
+                });
+                if (!asset) throw new Error('Failed to reserve video');
+                await model.markReady({
+                    id: asset.id,
+                    bytes: 10,
+                    durationMs: 100,
+                    width: 1280,
+                    height: 720,
+                    tx
+                });
+                await tx
+                    .update(accommodationVideoAssets)
+                    .set({
+                        id: assetId(n),
+                        createdAt: new Date(n === 7 ? '2024-01-01' : '2024-01-02')
+                    })
+                    .where(eq(accommodationVideoAssets.id, asset.id));
+            }
+            const ids: string[] = [];
+            for (const offset of [0, 2, 4, 6]) {
+                const { rows, total } = await model.listPendingReview({ limit: 2, offset, tx });
+                expect(total).toBe(7);
+                ids.push(...rows.map(({ asset }) => asset.id));
+            }
+            expect(ids).toEqual([7, 1, 2, 3, 4, 5, 6].map(assetId));
+        });
+    });
+
     it('lets exactly one of two CONCURRENT reservations take the live slot', async () => {
         // Committed fixtures: the two reservations need two real connections, which a
         // single rolled-back transaction cannot give.
@@ -114,6 +152,24 @@ describe('AccommodationVideoAssetModel (HOS-2033)', () => {
             });
             // READY but still PENDING review: not public.
             expect(await candidate()).toBeNull();
+            const page = await accommodationVideoAssetModel.listPendingReview({
+                limit: 1,
+                offset: 0,
+                tx
+            });
+            expect(page).toMatchObject({
+                total: 1,
+                rows: [
+                    {
+                        asset: { id: reserved.id },
+                        listing: { id: accommodation.id, name: accommodation.name },
+                        owner: { id: owner.id }
+                    }
+                ]
+            });
+            expect(
+                await accommodationVideoAssetModel.listPendingReview({ limit: 1, offset: 1, tx })
+            ).toEqual({ total: 1, rows: [] });
 
             await accommodationVideoAssetModel.recordModeration({
                 id: reserved.id,
@@ -125,13 +181,24 @@ describe('AccommodationVideoAssetModel (HOS-2033)', () => {
             });
             expect(await candidate()).toBeNull();
 
-            await accommodationVideoAssetModel.recordModeration({
-                id: reserved.id,
-                accommodationId: accommodation.id,
-                decision: 'APPROVED',
-                reviewerId: owner.id,
-                rejectionReason: null,
-                tx
+            const approve = (expectedState: 'PENDING' | 'REJECTED') =>
+                accommodationVideoAssetModel.recordModeration({
+                    id: reserved.id,
+                    accommodationId: accommodation.id,
+                    decision: 'APPROVED',
+                    reviewerId: owner.id,
+                    rejectionReason: null,
+                    expectedState,
+                    tx
+                });
+            expect(await approve('PENDING')).toEqual({
+                kind: 'conflict',
+                currentState: 'REJECTED'
+            });
+            expect(await candidate()).toBeNull();
+            expect(await approve('REJECTED')).toMatchObject({
+                kind: 'updated',
+                row: { moderationState: 'APPROVED', rejectionReason: null }
             });
             expect((await candidate())?.id).toBe(reserved.id);
 
@@ -149,9 +216,10 @@ describe('AccommodationVideoAssetModel (HOS-2033)', () => {
                     decision: 'APPROVED',
                     reviewerId: owner.id,
                     rejectionReason: null,
+                    expectedState: 'APPROVED',
                     tx
                 })
-            ).toBeNull();
+            ).toEqual({ kind: 'missing' });
             const next = await accommodationVideoAssetModel.reserveSlot({
                 accommodationId: accommodation.id,
                 providerPublicId: `hospeda/test/${accommodation.id}/video/two`,

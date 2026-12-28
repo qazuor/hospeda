@@ -4,6 +4,8 @@
  * for a venue) over the pure listing hub model.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
@@ -136,16 +138,21 @@ describe('buildListingHubModel: Para atender (AC-30)', () => {
         expect(ids([P.ACCOMMODATION_CREATE])).toEqual(['reviewsToAnswer']);
     });
 
-    it('gives venue and experience the no-inbox note instead of rows (board C-hv-3)', () => {
-        for (const model of [venue(), experience()]) {
-            expect(model.toAttend.noteKey).toBe('account.hub.noInboxNote');
-        }
-        expect(accommodation().toAttend.noteKey).toBeUndefined();
+    it.each([
+        ['venue', venue],
+        ['experience', experience]
+    ] as const)('shows the inbox and this listing reviews for a %s owner (P-003)', (vertical, build) => {
+        const { rows } = build().toAttend;
+        expect(rows.map((row) => row.id)).toEqual(['ownerMessages', 'reviewsToAnswer']);
+        expect(rows[0]?.href).toContain(LISTING_HUB_INBOX_PATH);
+        expect(rows[1]?.href).toBe(
+            `/es/mi-cuenta/comercio/${vertical}/abc/resenas/?filtro=sin-responder`
+        );
     });
 
-    it('shows no inbox row for a venue or an experience (NG-3)', () => {
-        expect(venue().toAttend.rows).toEqual([]);
-        expect(experience().toAttend.rows).toEqual([]);
+    it('gates a venue reviews row by the venue area and hides both rows from staff', () => {
+        expect(venue({ permissions: [P.EXPERIENCE_EDIT_OWN] }).toAttend.rows).toEqual([]);
+        expect(venue({ viewerOwnsListing: false }).toAttend.rows).toEqual([]);
     });
 
     it('hides the inbox row from someone who cannot open the inbox', () => {
@@ -161,8 +168,8 @@ describe('buildListingHubModel: Para atender (AC-30)', () => {
     });
 
     it('is empty only when there is neither a row nor a notice', () => {
-        expect(venue().toAttend.isEmpty).toBe(true);
-        expect(venue({ hasNotices: true }).toAttend.isEmpty).toBe(false);
+        expect(venue({ permissions: [] }).toAttend.isEmpty).toBe(true);
+        expect(venue({ permissions: [], hasNotices: true }).toAttend.isEmpty).toBe(false);
         expect(accommodation().toAttend.isEmpty).toBe(false);
     });
 });
@@ -212,9 +219,9 @@ describe('buildListingHubModel: Herramientas', () => {
     it.each([
         ['venue', venue],
         ['experience', experience]
-    ] as const)('links a %s to its own per-listing reviews page (HOS-2707)', (vertical, build) => {
+    ] as const)('links a %s to its own per-listing reviews page, unfiltered (HOS-2707)', (vertical, build) => {
         const reviews = build().tools.find((tool) => tool.id === 'reviews');
-        expect(reviews?.href).toContain(`/mi-cuenta/comercio/${vertical}/abc/resenas`);
+        expect(reviews?.href).toBe(`/es/mi-cuenta/comercio/${vertical}/abc/resenas/`);
         expect(reviews?.labelKey).toBe('account.hub.tool.reviews');
     });
 
@@ -239,5 +246,19 @@ describe('buildListingHubModel: Herramientas', () => {
 
     it('drops the tools the person has no permission for, keeping the QR and the badge', () => {
         expect(ids(accommodation({ permissions: [] }))).toEqual(['qr', 'badge']);
+    });
+});
+
+describe('per-listing reviews page honours the hub link (P-007)', () => {
+    it('reads ?filtro=sin-responder and hands it to the panel', () => {
+        const page = readFileSync(
+            resolve(
+                __dirname,
+                '../../../src/pages/[lang]/mi-cuenta/comercio/[vertical]/[id]/resenas.astro'
+            ),
+            'utf8'
+        );
+        expect(page).toContain('readReviewsInitialFilter({ url: Astro.url })');
+        expect(page).toContain('initialFilter={initialFilter}');
     });
 });

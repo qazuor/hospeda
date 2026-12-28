@@ -8,6 +8,7 @@ import {
     SubscriptionCancellationResponseSchema
 } from '@repo/schemas';
 import {
+    assertNotAgreementChild,
     CANCEL_ACTIVE_REJECTIONS,
     type CancelActiveSubscriptionResult,
     type CancelDirectSubscriptionResult,
@@ -118,6 +119,7 @@ export const protectedCancelSubscriptionRoute = createProtectedRoute({
         const current = await owned(id, actor.id);
         const ports = buildSelfCancellationPorts();
         try {
+            assertNotAgreementChild(current);
             const rejectState = () => {
                 throw new ServiceError(
                     ServiceErrorCode.ALREADY_EXISTS,

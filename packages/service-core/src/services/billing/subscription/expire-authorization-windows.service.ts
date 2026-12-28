@@ -10,15 +10,14 @@ import {
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition.ts';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { readUnresolvedCreations } from '../reconciliation/creations/creation-lookup.js';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision';
-import { activatePendingWithSignupNotice } from './activate-pending-with-signup-notice.js';
-import {
-    type AfterSubscriptionActivatedPorts,
-    afterSubscriptionActivated
-} from './after-activation-commit.js';
+import { activatePending } from './activate-pending-funnel.js';
+import type { AfterSubscriptionActivatedPorts } from './after-activation-commit.js';
 import type { TouristVipInheritancePort } from './cancel-inherited-tourist-vip.service';
 import type { ComplementPolicyPorts } from './complement-ports.js';
 import { exitGraceOnCreditedPayment } from './exit-grace.service';
@@ -82,18 +81,18 @@ async function activatePendingRow(
     readonly skipped: boolean;
     readonly touristVipCancelled: number;
 }> {
-    const wrote = await activatePendingWithSignupNotice(
+    // Both sweeps read principals and agreement payers only, so no add-on policy travels here.
+    const { complements: _complements, ...activationPorts } = ports;
+    const { activated, touristVipCancelled } = await activatePending(
         {
             subscriptionId: subscription.id,
             now: ports.clock.now(),
             nextChargeAt: providerNextChargeDate({ nextChargeAt: providerNextChargeAt })
                 .nextChargeAt
         },
-        { successionCloser: ports.successionCloser }
+        activationPorts
     );
-    if (!wrote) return { activated: false, skipped: true, touristVipCancelled: 0 };
-    const { touristVipCancelled } = await afterSubscriptionActivated({ subscription }, ports);
-    return { activated: true, skipped: false, touristVipCancelled };
+    return { activated, skipped: !activated, touristVipCancelled };
 }
 
 /**
@@ -331,6 +330,17 @@ export async function expireAuthorizationWindows(
                     tx
                 });
                 if (wrote.wrote) {
+                    // S42. The verticals it returns are not published: a pending child never
+                    // covered anything, so an abandoned attempt changes no coverage.
+                    if (subscription.class === 'ACUERDO')
+                        await propagatePayerTransition({
+                            tx,
+                            payerSubscriptionId: subscription.id,
+                            payerPreviousStatus: 'PENDING_AUTHORIZATION',
+                            transition: { kind: 'ABANDONED' },
+                            now: abandonedAt,
+                            onMismatch: 'MARK'
+                        });
                     await enqueueSignupIncompleteNotice({
                         tx,
                         subscription,
@@ -381,7 +391,7 @@ export async function expireAuthorizationWindows(
                 subscription.vertical
             ) {
                 const vertical = VerticalEnumSchema.safeParse(subscription.vertical);
-                if (vertical.success)
+                if (vertical.success && !isAgreementChild(subscription))
                     emitBillingFact({
                         sink: ports.billingFacts,
                         fact: {

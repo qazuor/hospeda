@@ -8,7 +8,7 @@ import {
     PublicPlanCatalogVerticalSchema,
     ServiceErrorCode
 } from '@repo/schemas';
-import { requestPlanChange } from '@repo/service-core';
+import { assertAgreementStaffAccess, requestPlanChange } from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
 import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
@@ -33,6 +33,23 @@ function partnerPlanChangeUnsupported(ctx: Parameters<typeof createErrorResponse
         ctx,
         422
     );
+}
+
+/** Plans of an agreement are managed by immutable versions: a child of any vertical and the payer. */
+function agreementManaged(ctx: Parameters<typeof createErrorResponse>[1]) {
+    const reason = 'AGREEMENT_MANAGED';
+    return createErrorResponse(
+        { code: ServiceErrorCode.ALREADY_EXISTS, message: reason, reason, details: { reason } },
+        ctx,
+        409
+    );
+}
+
+function isAgreementManaged(row: {
+    readonly class: string;
+    readonly paymentMethod: string | null;
+}): boolean {
+    return row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT';
 }
 
 /** Read sellable choices under the same permission and subject guard as ACC_10. */
@@ -60,6 +77,7 @@ export const adminPlanChangeOptionsRoute = createAdminRoute({
                 ctx,
                 404
             );
+        assertAgreementStaffAccess({ actor, subject: found.row });
         if (found.subjectId?.toLowerCase() === actor.id.toLowerCase())
             return createErrorResponse(
                 {
@@ -71,6 +89,7 @@ export const adminPlanChangeOptionsRoute = createAdminRoute({
                 ctx,
                 403
             );
+        if (isAgreementManaged(found.row)) return agreementManaged(ctx);
         if (found.row.vertical === 'partner') return partnerPlanChangeUnsupported(ctx);
         const vertical = PublicPlanCatalogVerticalSchema.parse(found.row.vertical);
         const catalog = await readSellablePlanCatalog({ vertical });
@@ -151,8 +170,10 @@ export const adminPlanChangeRoute = createAdminRoute({
                 status
             );
         if (!found) return reject(404, ServiceErrorCode.NOT_FOUND, 'SUBSCRIPTION_NOT_FOUND');
+        assertAgreementStaffAccess({ actor, subject: found.row });
         if (found.subjectId?.toLowerCase() === actor.id.toLowerCase())
             return reject(403, ServiceErrorCode.FORBIDDEN, 'ADMINISTRATIVE_ACTION_FORBIDDEN');
+        if (isAgreementManaged(found.row)) return agreementManaged(ctx);
         if (found.row.vertical === 'partner') return partnerPlanChangeUnsupported(ctx);
         if (found.row.status !== input.expectedStatus)
             return reject(409, 'CONFLICT', 'ADMINISTRATIVE_ACTION_STATE_CHANGED');

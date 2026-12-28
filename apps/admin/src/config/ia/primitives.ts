@@ -13,7 +13,7 @@
  * work without any changes to consumers.
  *
  * Primitives defined here:
- *   - {@link I18nLabelSchema} / {@link I18nLabel}
+ *   - {@link I18nLabelSchema} / {@link I18nLabel} / {@link resolveLabel}
  *   - {@link PermissionExpressionSchema} / {@link PermissionExpression}
  *   - {@link PermissionGateSchema} / {@link PermissionGate}
  *   - {@link OnMissingSchema} / {@link OnMissing}
@@ -29,32 +29,48 @@ import { z } from 'zod';
 // ============================================================================
 
 /**
- * Tri-locale label required on every user-facing navigation string.
+ * Label of a navigation, dashboard or tour entry.
  *
- * All three locales (es, en, pt) must be supplied and non-empty. This prevents
- * the "we forgot to translate to pt" regression that the Phase-1 i18n audit
- * surfaced (SPEC-154 §11.3 — documented SSOT exception for admin IA labels).
+ * The panel is Spanish only, so a label is a single non-empty string. The old
+ * `{ es, en, pt }` object is still accepted while the config files are converted;
+ * read either form with {@link resolveLabel}.
  *
  * @example
  * ```ts
- * const label: I18nLabel = { es: 'Inicio', en: 'Home', pt: 'Início' };
+ * const label: I18nLabel = 'Inicio';
+ * const old: I18nLabel = { es: 'Inicio', en: 'Home', pt: 'Início' };
  * ```
  */
-export const I18nLabelSchema = z.object({
-    es: z.string().min(1),
-    en: z.string().min(1),
-    pt: z.string().min(1)
-});
+export const I18nLabelSchema = z.union([
+    z.string().min(1),
+    z.object({
+        es: z.string().min(1),
+        en: z.string().min(1),
+        pt: z.string().min(1)
+    })
+]);
+
+/** Inferred TypeScript type for {@link I18nLabelSchema}. */
+export type I18nLabel = z.infer<typeof I18nLabelSchema>;
+
+/** Input of {@link resolveLabel}. */
+export interface ResolveLabelInput {
+    /** The label, in either accepted form. */
+    readonly label: I18nLabel;
+}
 
 /**
- * Inferred TypeScript type for {@link I18nLabelSchema}.
+ * Returns the Spanish text of a label, whichever form it is written in.
  *
  * @example
  * ```ts
- * const label: I18nLabel = { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' };
+ * resolveLabel({ label: 'Catálogo' }); // 'Catálogo'
+ * resolveLabel({ label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' } }); // 'Catálogo'
  * ```
  */
-export type I18nLabel = z.infer<typeof I18nLabelSchema>;
+export function resolveLabel({ label }: ResolveLabelInput): string {
+    return typeof label === 'string' ? label : label.es;
+}
 
 // ============================================================================
 // PermissionExpression

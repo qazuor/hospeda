@@ -1,8 +1,7 @@
 /**
  * Shared container styles for empty-state surfaces.
  *
- * `EmptyState` (no-data placeholder) and `ComingSoon` (unimplemented feature
- * placeholder) stay as separate components but share this base so the brand
+ * `EmptyState` and deferred dashboard widgets share this base so the brand
  * treatment — river-tinted dashed surface, centered layout — is defined once.
  * Padding is intentionally left out so each component sets its own.
  */

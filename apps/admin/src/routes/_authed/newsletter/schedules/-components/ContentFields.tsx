@@ -43,7 +43,10 @@ export function ContentFields({
     const flush = () => {
         for (const editor of editors.current) editor.flush();
     };
-    useImperativeHandle(ref, () => ({ flush }));
+    useImperativeHandle(ref, () => ({
+        flush,
+        hasPendingChanges: () => [...editors.current].some((editor) => editor.hasPendingChanges())
+    }));
     const report = inspectContent({ value });
     const active =
         value.enabledLocales.find((locale) => locale === selected) ?? value.enabledLocales[0];
