@@ -2,7 +2,7 @@
  * HOS-3789 / AC-F7b-4.7 over real rows: the retention of the admin change register deletes the
  * `admin.mutation` rows older than 12 months and not one row of any other family.
  */
-import { auditLogEntries, getDb } from '@repo/db';
+import { auditLogEntries, auditLogEntryModel, getDb } from '@repo/db';
 import { AuditEventType } from '@repo/logger';
 import { ADMIN_MUTATION_PURGE_BATCH_SIZE } from '@repo/service-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -108,6 +108,72 @@ describe('admin-mutation-audit-retention, real rows', () => {
 
         expect(result.processed).toBe(ADMIN_MUTATION_PURGE_BATCH_SIZE + 5);
         expect(await remaining()).toHaveLength(0);
+    });
+
+    /** A finished change: its intent and its result. */
+    const seedPair = async ({ intentAt, resultAt }: { intentAt: Date; resultAt: Date }) => {
+        const row = {
+            logType: 'audit',
+            eventType: ADMIN_MUTATION,
+            severity: 'info',
+            message: 'pair'
+        };
+        const [intent] = await getDb()
+            .insert(auditLogEntries)
+            .values({ ...row, loggedAt: intentAt })
+            .returning();
+        await getDb()
+            .insert(auditLogEntries)
+            .values({ ...row, loggedAt: resultAt, intentId: intent?.id });
+    };
+    const at = (ms: number) => new Date(CUTOFF.getTime() + ms);
+
+    it('keeps both rows of a change until both are past the limit', async () => {
+        await seedPair({ intentAt: at(-20), resultAt: at(20) });
+        await seedPair({ intentAt: at(20), resultAt: at(-20) });
+
+        expect((await run({ dryRun: true })).details).toMatchObject({ wouldDelete: 0 });
+        expect((await run()).processed).toBe(0);
+        expect(await remaining()).toHaveLength(4);
+
+        const nextDay = new Date(NOW.getTime() + 86_400_000);
+        expect((await run({ startedAt: nextDay })).processed).toBe(4);
+        expect(await remaining()).toEqual([]);
+    });
+
+    it('a batch takes the oldest changes, each with its two rows', async () => {
+        // Every result is later than every intent: the order alone would not keep them together.
+        for (const minute of [3, 1, 4, 2]) {
+            await seedPair({
+                intentAt: new Date(LONG_AGO.getTime() + minute * 60_000),
+                resultAt: new Date(LONG_AGO.getTime() + minute * 60_000 + 600_000)
+            });
+        }
+
+        const deleted = await auditLogEntryModel.purgeOlderThan({
+            before: CUTOFF,
+            eventType: ADMIN_MUTATION,
+            limit: 2
+        });
+
+        expect(deleted).toBe(4);
+        const rows = await remaining();
+        const minutes = rows.map((row) => (row.loggedAt.getTime() - LONG_AGO.getTime()) / 60_000);
+        expect(minutes.sort((a, b) => a - b)).toEqual([3, 4, 13, 14]);
+    });
+
+    it('deletes a result whose intent is already gone', async () => {
+        await getDb().insert(auditLogEntries).values({
+            logType: 'audit',
+            eventType: ADMIN_MUTATION,
+            severity: 'info',
+            message: 'alone',
+            loggedAt: LONG_AGO,
+            intentId: '7f1c1b8e-4c4f-4b55-9a3a-1d2b3c4d5e6f'
+        });
+
+        expect((await run()).processed).toBe(1);
+        expect(await remaining()).toEqual([]);
     });
 
     it('deletes nothing once the run is aborted or past its deadline', async () => {

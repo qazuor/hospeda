@@ -271,7 +271,8 @@ export class AuditLogEntryService extends BaseService {
     /**
      * Deletes the `admin.mutation` rows older than {@link ADMIN_MUTATION_RETENTION_MONTHS}
      * months, in batches, and nothing of any other event type: money, permissions, accounts
-     * and security are never purged here (HOS-3789). System operation, with no actor.
+     * and security are never purged here (HOS-3789). Each batch takes the oldest changes, with
+     * the two rows of each one. System operation, with no actor.
      *
      * @param input.now - Reference instant (the run's start).
      * @param input.dryRun - Count only.

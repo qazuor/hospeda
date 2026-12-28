@@ -190,6 +190,7 @@ describe('AuditLogEntryModel', () => {
     describe('purgeOlderThan', () => {
         it('hard-deletes entries older than the threshold and returns the count', async () => {
             getDb.mockReturnValue({
+                select: () => drizzle.mock().select(),
                 delete: () => ({
                     where: () => ({
                         returning: () => Promise.resolve([{ id: 'a' }, { id: 'b' }])
