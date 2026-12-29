@@ -135,11 +135,13 @@ export type ReferralRewardTarget =
  * 1. the first PRINCIPAL the courtesy preflight accepts (a monthly `ACTIVE`
  *    one, or one already paused by a courtesy, S34);
  * 2. the running trial;
- * 3. nothing: the month stays banked. When the referrer has PRINCIPALs but the
- *    preflight refused them all, the reason is the first one's refusal
- *    (`COURTESY_REFUSED:<reason>`); else `AGREEMENT_ONLY` when a commercial
- *    agreement is their only title (HOS-2211), else `NO_SUBSCRIPTION`. The two
- *    behave the same (durable, retried on every run): only the mail text differs.
+ * 3. nothing: the month stays banked. The reason is `AGREEMENT_ONLY` when a
+ *    commercial agreement is their only title (HOS-2211), so the mail and the
+ *    "Referidos" screen say the same; it wins over the refusal of a PRINCIPAL
+ *    the customer paused, which is no title. Else, when the preflight refused
+ *    every PRINCIPAL, the first one's refusal (`COURTESY_REFUSED:<reason>`);
+ *    else `NO_SUBSCRIPTION`. All are durable and retried on every run: only the
+ *    mail text differs.
  *
  * So an annual PRINCIPAL never hides a monthly one in another vertical, and a
  * PRINCIPAL in grace never hides a running trial.
@@ -161,9 +163,10 @@ export function pickReferralRewardTarget(input: {
     if (!input.active) return { kind: 'NONE', reason: 'REFERRER_INACTIVE' };
     if (input.courtesy) return { kind: 'COURTESY', ...input.courtesy };
     if (input.trialVertical) return { kind: 'TRIAL', vertical: input.trialVertical };
+    if (input.agreementOnly) return { kind: 'NONE', reason: 'AGREEMENT_ONLY' };
     if (input.courtesyRefusal)
         return { kind: 'NONE', reason: `COURTESY_REFUSED:${input.courtesyRefusal}` };
-    return { kind: 'NONE', reason: input.agreementOnly ? 'AGREEMENT_ONLY' : 'NO_SUBSCRIPTION' };
+    return { kind: 'NONE', reason: 'NO_SUBSCRIPTION' };
 }
 
 /** Bank reasons that a later run may well clear on its own; the banked mail waits for them. */

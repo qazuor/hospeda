@@ -5,6 +5,7 @@ import {
     isNotNull,
     permanentGrantVerticals,
     providerLinks,
+    referralEligibilityReader,
     referralRewards,
     subscriptionPauses,
     subscriptions,
@@ -12,6 +13,7 @@ import {
 } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { isAgreementOnlyReferrer } from '../../../src/services/billing/referral/agreement-only-referrer.js';
 import { voidReferralReward } from '../../../src/services/billing/referral/referral-admin.service.js';
 import {
     applyPendingReferralReward,
@@ -462,6 +464,42 @@ describe('HOS-3434 agreement-only referrer keeps the month banked (AC-13.11)', (
         expect(result).toEqual({ outcome: 'BANKED', reason: 'COURTESY_REFUSED:NOT_MONTHLY' });
         expect((await progressMails(agreement.userId)).map((mail) => mail.payload)).toMatchObject([
             { kind: 'MONTH_BANKED', bankReason: 'ANNUAL_PLAN' }
+        ]);
+    });
+
+    it('says the same as the page when the other subscription is paused by the customer', async () => {
+        const agreement = await seedAgreement({
+            tx: db,
+            lines: [{ vertical: 'venue' }],
+            state: 'ACTIVE',
+            paymentMethod: 'CARD'
+        });
+        const referrer = await seedCourtesyPrincipal({ userId: agreement.userId });
+        await db
+            .update(subscriptions)
+            .set({ status: 'PAUSED' })
+            .where(eq(subscriptions.id, referrer.subscriptionId));
+        await db.insert(subscriptionPauses).values({
+            subscriptionId: referrer.subscriptionId,
+            reason: 'CUSTOMER_REQUEST',
+            requestedMonths: 1,
+            startsAt: courtesyNow,
+            expectedEndAt: new Date('2026-11-14T12:00:00.000Z')
+        });
+
+        const { result } = await bankedBy(referrer);
+
+        const facts = await referralEligibilityReader.readFacts({
+            userId: agreement.userId,
+            now: courtesyNow
+        });
+        const pause = await referralEligibilityReader.readCourtesyPauseFact({
+            userId: agreement.userId
+        });
+        expect(isAgreementOnlyReferrer({ ...facts, ...pause })).toBe(true);
+        expect(result).toEqual({ outcome: 'BANKED', reason: 'AGREEMENT_ONLY' });
+        expect((await progressMails(agreement.userId)).map((mail) => mail.payload)).toMatchObject([
+            { kind: 'MONTH_BANKED', bankReason: 'AGREEMENT_ONLY' }
         ]);
     });
 

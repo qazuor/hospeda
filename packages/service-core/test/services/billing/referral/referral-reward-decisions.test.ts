@@ -214,11 +214,23 @@ describe('pickReferralRewardTarget (spec §7.4 step 3, review M3)', () => {
         ).toEqual({ kind: 'NONE', reason: 'AGREEMENT_ONLY' });
     });
 
+    it('says agreement-only, like the page, next to a subscription the customer paused', () => {
+        expect(
+            pickReferralRewardTarget({
+                active: true,
+                courtesy: null,
+                courtesyRefusal: 'SUBSCRIPTION_PAUSED',
+                trialVertical: null,
+                agreementOnly: true
+            })
+        ).toEqual({ kind: 'NONE', reason: 'AGREEMENT_ONLY' });
+    });
+
     it.each([
-        { label: 'a refused PRINCIPAL', courtesyRefusal: 'NOT_MONTHLY', trialVertical: null },
-        { label: 'a running trial', courtesyRefusal: null, trialVertical: 'venue' }
-    ])('never lets the agreement hide $label', ({ courtesyRefusal, trialVertical }) => {
-        const facts = { active: true, courtesy: null, courtesyRefusal, trialVertical };
+        { label: 'an accepted PRINCIPAL', courtesy, trialVertical: null },
+        { label: 'a running trial', courtesy: null, trialVertical: 'venue' }
+    ])('never lets the agreement hide $label', ({ courtesy, trialVertical }) => {
+        const facts = { active: true, courtesy, courtesyRefusal: null, trialVertical };
         expect(pickReferralRewardTarget({ ...facts, agreementOnly: true })).toEqual(
             pickReferralRewardTarget({ ...facts, agreementOnly: false })
         );

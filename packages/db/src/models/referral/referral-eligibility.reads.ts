@@ -1,7 +1,7 @@
 /**
  * @file referral-eligibility.reads.ts
  *
- * The two facts that decide who may refer (HOS-3058, HOS-3054 owner decision
+ * The facts that decide who may refer (HOS-3058, HOS-3054 owner decision
  * D2: paying customers and users in trial, in any vertical).
  *
  * - A PAYING title is a `PRINCIPAL` subscription in a state that emits a title
@@ -17,13 +17,15 @@
  *   `LIVE_SUBSCRIPTION_STATUSES`. It never counts as paying, so it alone makes
  *   no one eligible (AC-13.10).
  *
- * A third fact, read ONLY by the referrer's own view (`getMyReferrals`), covers
- * the reward month itself: a courtesy PAUSES the referrer's `PRINCIPAL`, so
+ * A fourth fact covers the reward month itself: a courtesy PAUSES the referrer's `PRINCIPAL`, so
  * {@link ReferralEligibilityReader.readFacts} stops seeing a paying title for the
  * whole free month. {@link ReferralEligibilityReader.readCourtesyPauseFact} sees
- * that state (`PAUSED` plus an open `COURTESY` row in `subscription_pause`). The
- * reward engine keeps using `readFacts` alone: spec §7.4 lets a referral that
- * qualifies while the referrer is paused wait.
+ * that state (`PAUSED` plus an open `COURTESY` row in `subscription_pause`). Three
+ * places read it, always for the agreement-only predicate or the referrer's own
+ * view: `getMyReferrals`, the attribution of a new signup, and the reward engine,
+ * to name why a month stays banked. It never makes a referrer eligible for the
+ * engine: that decision keeps using `readFacts` alone, because spec §7.4 lets a
+ * referral that qualifies while the referrer is paused wait.
  */
 import { TrialStatusEnum } from '@repo/schemas';
 import { and, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
@@ -47,7 +49,7 @@ export interface ReferralEligibilityFacts {
     readonly hasAgreement: boolean;
 }
 
-/** The courtesy-pause fact of one user, read only by the referrer's own view. */
+/** The courtesy-pause fact of one user; see the file header for who reads it. */
 export interface ReferralCourtesyPauseFact {
     /** Has a `PAUSED` `PRINCIPAL` subscription whose open pause is a `COURTESY`, any vertical. */
     readonly hasCourtesyPausedSubscription: boolean;
@@ -56,7 +58,7 @@ export interface ReferralCourtesyPauseFact {
 /** Reads the referral eligibility facts (D2). */
 export class ReferralEligibilityReader {
     /**
-     * Reads both facts of one user.
+     * Reads the three facts of one user, one query after another.
      *
      * @param input.userId - The would-be referrer
      * @param input.now - The instant a trial must still be running at
@@ -69,42 +71,41 @@ export class ReferralEligibilityReader {
         readonly tx?: DrizzleClient;
     }): Promise<ReferralEligibilityFacts> {
         const db = input.tx ?? getDb();
-        const [paying, trial, agreement] = await Promise.all([
-            db
-                .select({ id: subscriptions.id })
-                .from(subscriptions)
-                .where(
-                    and(
-                        eq(subscriptions.userId, input.userId),
-                        eq(subscriptions.class, 'PRINCIPAL'),
-                        inArray(subscriptions.status, [...TITLE_EMITTING_STATUSES]),
-                        ne(subscriptions.paymentMethod, 'AGREEMENT')
-                    )
+        // One after another: `tx` is a single pg client, which takes one query at a time.
+        const paying = await db
+            .select({ id: subscriptions.id })
+            .from(subscriptions)
+            .where(
+                and(
+                    eq(subscriptions.userId, input.userId),
+                    eq(subscriptions.class, 'PRINCIPAL'),
+                    inArray(subscriptions.status, [...TITLE_EMITTING_STATUSES]),
+                    ne(subscriptions.paymentMethod, 'AGREEMENT')
                 )
-                .limit(1),
-            db
-                .select({ id: trials.id })
-                .from(trials)
-                .where(
-                    and(
-                        eq(trials.userId, input.userId),
-                        eq(trials.status, TrialStatusEnum.TRIAL_ACTIVE),
-                        gt(trials.endsAt, input.now)
-                    )
+            )
+            .limit(1);
+        const trial = await db
+            .select({ id: trials.id })
+            .from(trials)
+            .where(
+                and(
+                    eq(trials.userId, input.userId),
+                    eq(trials.status, TrialStatusEnum.TRIAL_ACTIVE),
+                    gt(trials.endsAt, input.now)
                 )
-                .limit(1),
-            db
-                .select({ id: subscriptions.id })
-                .from(subscriptions)
-                .where(
-                    and(
-                        eq(subscriptions.userId, input.userId),
-                        eq(subscriptions.paymentMethod, 'AGREEMENT'),
-                        inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
-                    )
+            )
+            .limit(1);
+        const agreement = await db
+            .select({ id: subscriptions.id })
+            .from(subscriptions)
+            .where(
+                and(
+                    eq(subscriptions.userId, input.userId),
+                    eq(subscriptions.paymentMethod, 'AGREEMENT'),
+                    inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
                 )
-                .limit(1)
-        ]);
+            )
+            .limit(1);
         return {
             hasPayingSubscription: paying.length > 0,
             hasRunningTrial: trial.length > 0,
@@ -115,8 +116,8 @@ export class ReferralEligibilityReader {
     /**
      * Reads whether the user's `PRINCIPAL` is paused by an open courtesy (the
      * referral reward month, or any other temporary courtesy). A pause the
-     * customer asked for (`CUSTOMER_REQUEST`) does not count. Never used by the
-     * reward engine; see the file header.
+     * customer asked for (`CUSTOMER_REQUEST`) does not count. The reward
+     * engine reads it only to name a banked month; see the file header.
      *
      * @param input.userId - The referrer
      * @param input.tx - Optional transaction client
