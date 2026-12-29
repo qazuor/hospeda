@@ -196,16 +196,16 @@ export const tours = {
     // =========================================================================
 
     /**
-     * Contextual tour for ADMIN only — Plataforma (/platform/configuration/seo).
+     * Contextual tour for ADMIN only — Plataforma (/platform/qr-codes).
      *
-     * Teaches about settings, SEO, cache, crons, webhooks and logs.
+     * Teaches about QR codes, emails, cache, crons, webhooks and logs.
      * SUPER_ADMIN gets the superAdmin.plataforma variant instead.
      */
     'admin.plataforma': {
         id: 'admin.plataforma',
         roles: ['ADMIN'],
         kind: 'contextual',
-        route: ADMIN_ROUTES.seoConfiguration.list,
+        route: ADMIN_ROUTES.qrCodes.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,
@@ -219,9 +219,9 @@ export const tours = {
                     pt: 'Configuração da plataforma'
                 },
                 body: {
-                    es: 'Esta sección te da acceso a la configuración operativa de la plataforma: ajustes de SEO, gestión de caché, programación de tareas automáticas, webhooks y registros del sistema.',
-                    en: "This section gives you access to the platform's operational configuration: SEO settings, cache management, automatic task scheduling, webhooks and system logs.",
-                    pt: 'Esta seção dá acesso à configuração operacional da plataforma: ajustes de SEO, gestão de cache, programação de tarefas automáticas, webhooks e registros do sistema.'
+                    es: 'Esta sección te da acceso a la configuración operativa de la plataforma: códigos QR, vista previa de emails, gestión de caché, programación de tareas automáticas, webhooks y registros del sistema.',
+                    en: "This section gives you access to the platform's operational configuration: QR codes, email previews, cache management, automatic task scheduling, webhooks and system logs.",
+                    pt: 'Esta seção dá acesso à configuração operacional da plataforma: códigos QR, prévia de e-mails, gestão de cache, programação de tarefas automáticas, webhooks e registros do sistema.'
                 }
             },
             {
@@ -233,9 +233,9 @@ export const tours = {
                     pt: 'Subseções de Plataforma'
                 },
                 body: {
-                    es: 'El sidebar agrupa las configuraciones: SEO global, caché/ISR, cron jobs, webhooks y logs. Algunas subsecciones son exclusivas del super administrador.',
-                    en: 'The sidebar groups the configurations: global SEO, cache/ISR, cron jobs, webhooks and logs. Some subsections are exclusive to the super administrator.',
-                    pt: 'A barra lateral agrupa as configurações: SEO global, cache/ISR, cron jobs, webhooks e logs. Algumas subseções são exclusivas do super administrador.'
+                    es: 'El sidebar agrupa las configuraciones: códigos QR, emails, caché/ISR, cron jobs, webhooks y logs. Algunas subsecciones son exclusivas del super administrador.',
+                    en: 'The sidebar groups the configurations: QR codes, emails, cache/ISR, cron jobs, webhooks and logs. Some subsections are exclusive to the super administrator.',
+                    pt: 'A barra lateral agrupa as configurações: códigos QR, e-mails, cache/ISR, cron jobs, webhooks e logs. Algumas subseções são exclusivas do super administrador.'
                 },
                 side: 'right'
             },
@@ -248,9 +248,9 @@ export const tours = {
                     pt: 'Alterações com impacto em produção'
                 },
                 body: {
-                    es: 'Los cambios de configuración de SEO y caché afectan directamente al sitio público. Confirmá siempre antes de guardar y revisá los logs si algo no se comporta como esperás.',
-                    en: 'SEO and cache configuration changes directly affect the public site. Always confirm before saving and check the logs if something does not behave as expected.',
-                    pt: 'As alterações de configuração de SEO e cache afetam diretamente o site público. Confirme sempre antes de salvar e verifique os logs se algo não se comportar como esperado.'
+                    es: 'Los cambios de configuración de caché afectan directamente al sitio público. Confirmá siempre antes de guardar y revisá los logs si algo no se comporta como esperás.',
+                    en: 'Cache configuration changes directly affect the public site. Always confirm before saving and check the logs if something does not behave as expected.',
+                    pt: 'As alterações de configuração de cache afetam diretamente o site público. Confirme sempre antes de salvar e verifique os logs se algo não se comportar como esperado.'
                 }
             }
         ]
@@ -322,7 +322,7 @@ export const tours = {
     // =========================================================================
 
     /**
-     * Contextual tour for SUPER_ADMIN only — Plataforma (/platform/configuration/seo).
+     * Contextual tour for SUPER_ADMIN only — Plataforma (/platform/qr-codes).
      *
      * Same route as admin.plataforma but with super-specific content including
      * super-only subsections (critical configuration, audit).
@@ -331,7 +331,7 @@ export const tours = {
         id: 'superAdmin.plataforma',
         roles: ['SUPER_ADMIN'],
         kind: 'contextual',
-        route: ADMIN_ROUTES.seoConfiguration.list,
+        route: ADMIN_ROUTES.qrCodes.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,

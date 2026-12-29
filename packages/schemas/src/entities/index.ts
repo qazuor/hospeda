@@ -44,6 +44,7 @@ export * from './listing-review-reply/index.js';
 export * from './listing-translation/index.js';
 export * from './mcp-activity/index.js';
 export * from './newsletter/index.js';
+export * from './outgoingMail/index.js';
 export * from './ownerPromotion/index.js';
 export * from './partner/index.js';
 export * from './partner-type/index.js';

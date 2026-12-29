@@ -42,6 +42,7 @@ export function useAdminPlanCatalog({ vertical }: { readonly vertical: string })
 /** Requests the server's key-by-key publication preview. */
 export function usePreviewPlanVersion() {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             planId,
             content
@@ -64,6 +65,7 @@ export function usePreviewPlanVersion() {
 export function usePublishPlanVersion() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             planId,
             content
@@ -88,6 +90,7 @@ export function usePublishPlanVersion() {
 export function useCreatePlan() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (body: CreatePlanRequest) => {
             const parsed = CreatePlanRequestSchema.parse(body);
             const response = await fetchApi<{ data: unknown }>({
@@ -106,6 +109,7 @@ export function useCreatePlan() {
 /** Previews the action 19 cycle price change. */
 export function usePreviewCyclePrice() {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (body: CyclePricePreviewRequest): Promise<CyclePriceConfirmation> => {
             const parsed = CyclePricePreviewRequestSchema.parse(body);
             const response = await fetchApi<{ data: unknown }>({
@@ -123,6 +127,7 @@ export function usePreviewCyclePrice() {
 export function useSetCyclePrice() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (body: {
             readonly planVersionId: string;
             readonly cycle: CyclePricePreviewRequest['cycle'];

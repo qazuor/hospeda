@@ -1,6 +1,6 @@
 /**
  * The answer of the admin user routes to a refusal that depends on WHO the target
- * is (HOS-2766 D-10, HOS-4437, HOS-4501): one place, so the routes cannot drift.
+ * is (HOS-2766 D-10, HOS-4437, HOS-4498, HOS-4501): one place, so the routes cannot drift.
  *
  * @module routes/user/admin/target-rule-response
  */
@@ -12,6 +12,7 @@ import {
     CANNOT_BAN_SELF,
     CANNOT_DELETE_LAST_SUPER_ADMIN,
     CANNOT_DELETE_SELF,
+    SUBJECT_OUTRANKS_ACTOR,
     TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
 } from '@repo/service-core';
 import type { Context } from 'hono';
@@ -31,7 +32,7 @@ const BUSINESS_RULE_REASONS: ReadonlySet<string> = new Set([
  *
  * @param input - `{ ctx, error }`, the service error of the outcome.
  * @returns 422 `VALIDATION_ERROR` for the business rules, 403 `FORBIDDEN` for the
- *   privileged-target rule, 409 `ALREADY_EXISTS` for a closed account; all with
+ *   two halves of the privileged-target rule, 409 `ALREADY_EXISTS` for a closed account; all with
  *   `error.reason` and `error.details.reason`.
  */
 export const createTargetRuleResponse = ({
@@ -42,7 +43,7 @@ export const createTargetRuleResponse = ({
     readonly error: { readonly message: string; readonly reason?: string };
 }) => {
     const { message, reason } = error;
-    if (reason === TARGET_REQUIRES_USER_BLOCK_PRIVILEGED) {
+    if (reason === TARGET_REQUIRES_USER_BLOCK_PRIVILEGED || reason === SUBJECT_OUTRANKS_ACTOR) {
         return createErrorResponse(
             { code: ServiceErrorCode.FORBIDDEN, message, details: { reason }, reason },
             ctx,

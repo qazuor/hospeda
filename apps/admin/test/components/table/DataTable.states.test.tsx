@@ -53,14 +53,15 @@ describe('DataTable states', () => {
         expectOnly(LOADING);
     });
 
-    it('a failed load says so, gives the reason and retries', () => {
+    it('a failed load says so without the technical message, and retries', () => {
         // Arrange
         const onRetry = vi.fn();
-        renderTable({ error: new Error('Motivo de la falla'), onRetry, hasActiveFilters: true });
+        renderTable({ error: new Error('Failed to parse body'), onRetry, hasActiveFilters: true });
 
         // Assert
         expectOnly(LOAD_ERROR);
-        expect(screen.getByText('Motivo de la falla')).toBeInTheDocument();
+        expect(screen.getByText('Ocurrió un error inesperado.')).toBeInTheDocument();
+        expect(screen.queryByText(/Failed to parse body/)).toBeNull();
 
         // Act
         fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));

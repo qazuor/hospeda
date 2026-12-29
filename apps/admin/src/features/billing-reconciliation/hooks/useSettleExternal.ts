@@ -17,6 +17,7 @@ import { fetchApi } from '@/lib/api/client';
 export function useSettleExternalRefund() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (body: ExternalRefundSettlementRequest) => {
             const parsed = ExternalRefundSettlementRequestSchema.safeParse(body);
             if (!parsed.success) throw parsed.error;
@@ -41,6 +42,7 @@ export interface SettleExternalChargeInput {
 export function useSettleExternalCharge() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (body: SettleExternalChargeInput) => {
             const parsed = ExternalChargeSettlementRequestSchema.safeParse(body);
             if (!parsed.success) throw parsed.error;

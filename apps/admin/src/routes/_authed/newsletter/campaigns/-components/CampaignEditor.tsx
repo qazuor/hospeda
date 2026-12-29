@@ -96,6 +96,8 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
     // ── Hooks ────────────────────────────────────────────────────────────────
     const createMutation = useCreateCampaign();
     const updateMutation = useUpdateCampaign(campaign?.id ?? '');
+    // The autosave indicator shows its failure; a failed manual save raises the global notice.
+    const autosaveMutation = useUpdateCampaign(campaign?.id ?? '', { errorNotice: 'silent' });
     const testSendMutation = useTestSendCampaign(campaign?.id ?? '');
     const cancelMutation = useCancelCampaign(campaign?.id ?? '');
 
@@ -171,7 +173,7 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
 
                 setAutosaveStatus('saving');
                 try {
-                    await updateMutation.mutateAsync({
+                    await autosaveMutation.mutateAsync({
                         title,
                         subject,
                         localeFilter: v.localeFilter as NewsletterCampaignLocaleFilterEnum,
@@ -186,7 +188,7 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                 }
             }, 3000);
         },
-        [isEdit, campaign?.id, updateMutation]
+        [isEdit, campaign?.id, autosaveMutation]
     );
 
     // Cleanup timers on unmount
@@ -299,6 +301,7 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
     const isSending =
         createMutation.isPending ||
         updateMutation.isPending ||
+        autosaveMutation.isPending ||
         testSendMutation.isPending ||
         cancelMutation.isPending;
 
@@ -400,7 +403,9 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                             disabled={isSending}
                             data-testid="save-draft-btn"
                         >
-                            {(createMutation.isPending || updateMutation.isPending) && (
+                            {(createMutation.isPending ||
+                                updateMutation.isPending ||
+                                autosaveMutation.isPending) && (
                                 <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />
                             )}
                             {t('admin-newsletter.campaigns.saveDraft')}

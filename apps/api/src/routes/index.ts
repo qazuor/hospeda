@@ -875,7 +875,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         // AI admin (SPEC-173: credential vault, settings, prompt versions, usage reporting — AI_SETTINGS_MANAGE)
         app.route('/api/v1/admin/ai/credentials', adminAiCredentialsRoutes);
-        // HOS-2075: staff read of listing chat conversations (AI_CONVERSATION_VIEW_ANY, SUPER_ADMIN-only)
+        // HOS-2075: staff read of listing chat conversations (AI_CONVERSATION_VIEW_ANY)
         app.route('/api/v1/admin/ai/conversations', adminAiConversationsRoutes);
         app.route('/api/v1/admin/ai/settings', adminAiSettingsRoutes);
         app.route('/api/v1/admin/ai/prompts', adminAiPromptsRoutes);

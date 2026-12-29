@@ -438,6 +438,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Hard-delete account.write audit rows older than 12 months; every other family is untouched (HOS-354).'
     },
     {
+        name: 'mail-delivery-event-retention',
+        displayName: 'Purga de avisos de entrega de correos',
+        category: 'notifications',
+        schedule: '40 4 * * *',
+        description:
+            'Hard-delete the delivery notices (mail_delivery_event) received more than 180 days ago; email_outbox and every bounce of notification_log are untouched (HOS-3783).'
+    },
+    {
         name: 'public-stats-snapshot',
         displayName: 'Snapshot de estadísticas públicas',
         category: 'system',

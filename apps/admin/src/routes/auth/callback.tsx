@@ -11,6 +11,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useTranslations } from '@/hooks/use-translations';
 import { useSession } from '@/lib/auth-client';
+import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
 
 export const Route = createFileRoute('/auth/callback')({
     component: AuthCallbackPage
@@ -28,9 +29,10 @@ function AuthCallbackPage(): React.JSX.Element {
         if (isPending) return;
 
         if (session?.user) {
-            // Authenticated, redirect to dashboard
+            // Authenticated, redirect to the panel home (HOS-4206: one place
+            // defines it — ADMIN_HOME_PATH, never a dashboard literal).
             if (typeof window !== 'undefined') {
-                window.location.href = '/dashboard';
+                window.location.href = ADMIN_HOME_PATH;
             }
         } else {
             // Not authenticated. SPEC-182: the admin no longer hosts its own

@@ -1071,6 +1071,7 @@ permission (403), shape (400) and existence (404, also for an account already de
 |---|---|---|---|
 | Target = actor | **422** | `VALIDATION_ERROR` | `CANNOT_DELETE_SELF` / `CANNOT_BAN_SELF` |
 | Target holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED` and the actor lacks `USER_BLOCK_PRIVILEGED` | **403** | `FORBIDDEN` | `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` |
+| Target holds a permission reserved to SUPER_ADMIN (`SUPER_ADMIN_ONLY_PERMISSIONS`, `@repo/schemas`) that the actor lacks (HOS-4498) | **403** | `FORBIDDEN` | `SUBJECT_OUTRANKS_ACTOR` |
 | Target is the last active SUPER_ADMIN | **422** | `VALIDATION_ERROR` | `CANNOT_DELETE_LAST_SUPER_ADMIN` / `CANNOT_BAN_LAST_SUPER_ADMIN` |
 
 `DELETE /api/v1/admin/users/{id}/roles/SUPER_ADMIN` on that same account answers **400**
@@ -1081,9 +1082,17 @@ same endpoint. Active means not deleted and not under an active ban. The four op
 requests cannot leave the panel without a SUPER_ADMIN. `users.lifecycle_state` is not part
 of the rule: it does not decide who can sign in.
 
-`POST /api/v1/admin/users/{id}/restore` applies the second row of the table, right after
+`POST /api/v1/admin/users/{id}/restore` applies the two 403 rows of the table, right after
 existence (404): a deleted account keeps its roles, so restoring a privileged one gives
-that power back.
+that power back. `PUT` and `PATCH` on `/api/v1/admin/users/{id}` and
+`/api/v1/protected/users/{id}`, `POST .../{id}/unban` and `PUT .../{id}/internal-account`
+apply them too; editing or marking your own account does not. One function decides for all
+of them (`assertCanActOnPrivilegedTarget`,
+`packages/service-core/src/services/user/user.privileged-target.ts`).
+
+The third row compares only the reserved permissions, unlike action 24 (below), which
+compares all of them: an ADMIN edits a HOST or a CLIENT_MANAGER, and is refused when that
+person was also granted, say, `ACCOUNT_ACT_AS`.
 
 ## A closed account does not come back (HOS-4501)
 

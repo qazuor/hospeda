@@ -159,6 +159,12 @@ export const ADMIN_ROUTES = {
     publicStats: {
         list: '/platform/public-stats'
     },
+    qrCodes: {
+        list: '/platform/qr-codes',
+        detail: '/platform/qr-codes/$id',
+        edit: '/platform/qr-codes/$id/edit',
+        create: '/platform/qr-codes/new'
+    },
     reconciliation: {
         list: '/billing/reconciliation'
     },

@@ -14,10 +14,19 @@ import { PermissionEnum } from '@repo/schemas';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/errors';
+import es from '../../../../../../../packages/i18n/src/locales/es/common.json';
 import { InternalAccountCard } from '../InternalAccountCard';
 
 vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({ t: (key: string) => key, locale: 'es' })
+    useTranslations: () => ({
+        // The refusal reasons are the real Spanish ones; the rest of the copy stays as its key.
+        t: (key: string) => {
+            const reasons: Readonly<Record<string, string>> = es.apiError;
+            return reasons[key.replace('common.apiError.', '')] ?? key;
+        },
+        locale: 'es'
+    })
 }));
 
 const permissions = vi.fn<() => PermissionEnum[]>(() => []);
@@ -158,6 +167,34 @@ describe('InternalAccountCard', () => {
             })
         );
         expect(addToast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
+    });
+
+    it.each([
+        ['TARGET_REQUIRES_USER_BLOCK_PRIVILEGED', /puede bloquear usuarios/],
+        ['SUBJECT_OUTRANKS_ACTOR', /permiso reservado que vos no tenés/]
+    ])('says in Spanish why a privileged account is refused: %s (HOS-4498)', async (reason, message) => {
+        // Arrange
+        const refusal = new ApiError('raw English text', {
+            status: 403,
+            body: { success: false, error: { code: 'FORBIDDEN', message: 'raw', reason } }
+        });
+        mutate.mockImplementation((_body, options) => options?.onError?.(refusal));
+        render(
+            <InternalAccountCard
+                userId={USER_ID}
+                isInternalAccount={false}
+            />
+        );
+
+        // Act
+        await userEvent.click(screen.getByRole('switch'));
+        await userEvent.click(screen.getByTestId('internal-account-confirm'));
+
+        // Assert
+        expect(addToast).toHaveBeenCalledWith({
+            variant: 'error',
+            message: expect.stringMatching(message)
+        });
     });
 
     it.each([

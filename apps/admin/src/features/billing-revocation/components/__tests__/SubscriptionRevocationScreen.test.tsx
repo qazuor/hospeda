@@ -301,6 +301,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
     it('(h) another known refusal of the act reads the preview again, without a notice or retry', async () => {
         // Arrange
         mutateAsync.mockRejectedValue(refusal(422, 'REFUND_EXCEEDS_BALANCE'));
+        refetch.mockResolvedValue({ error: refusal(422, 'REFUND_EXCEEDS_BALANCE') });
         const user = userEvent.setup({ delay: null });
         renderScreen();
 
@@ -311,6 +312,27 @@ describe('HOS-1678 revocation confirmation screen', () => {
         await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
         expect(mutateAsync).toHaveBeenCalledTimes(1);
         expect(addToast).not.toHaveBeenCalled();
+    });
+
+    it('(h) a refusal of the act that the fresh preview does not show raises an error toast', async () => {
+        // Arrange
+        mutateAsync.mockRejectedValue(refusal(422, 'REFUND_EXCEEDS_BALANCE'));
+        refetch.mockResolvedValue({ data: READY, error: null });
+        const user = userEvent.setup({ delay: null });
+        renderScreen();
+
+        // Act
+        await user.click(screen.getByTestId('subscription-revocation-confirm'));
+
+        // Assert
+        await waitFor(() =>
+            expect(addToast).toHaveBeenCalledExactlyOnceWith({
+                title: esAdminBilling.subscriptionRevocation.errorTitle,
+                message: esAdminBilling.subscriptionRevocation.blocked.REFUND_EXCEEDS_BALANCE,
+                variant: 'error'
+            })
+        );
+        expect(mutateAsync).toHaveBeenCalledTimes(1);
     });
 
     it('(i) success shows the result with its cancelCall and no confirm button afterwards', async () => {
@@ -362,7 +384,11 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
         // Assert
         await waitFor(() =>
-            expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error' }))
+            expect(addToast).toHaveBeenCalledExactlyOnceWith({
+                title: esAdminBilling.subscriptionRevocation.errorTitle,
+                message: 'common.apiError.GENERIC',
+                variant: 'error'
+            })
         );
         expect(mutateAsync).toHaveBeenCalledTimes(1);
     });

@@ -133,9 +133,19 @@ export * from './billing/grant/permanent-grant-preview.js';
 export * from './billing/grant/permanent-grant-revoke.js';
 export * from './billing/grant/permanent-grant-s13.js';
 export * from './billing/grant/permanent-grant-s20.js';
+export * from './billing/insights/business-mrr.service.js';
+export * from './billing/insights/insights-month.js';
+export * from './billing/insights/list-trials.service.js';
 export * from './billing/insights/manual-installment-due-at.js';
+export * from './billing/insights/money-events.js';
+export type { MovementGap } from './billing/insights/movement-coverage.js';
+export * from './billing/insights/mrr.js';
 export * from './billing/insights/price-subscriptions.js';
+export * from './billing/insights/read-money-subscriptions.js';
 export * from './billing/insights/resolve-manual-payment-amounts.js';
+export * from './billing/insights/subscriber-population.js';
+export * from './billing/insights/subscription-movement.service.js';
+export * from './billing/insights/trial-conversion.service.js';
 export * from './billing/notice/complement-authorized.js';
 export * from './billing/notice/live-preapproval-on-closed-row.js';
 export * from './billing/notice/mirror-cancelled-on-grace.js';
@@ -530,9 +540,11 @@ export {
     CANNOT_DELETE_LAST_SUPER_ADMIN,
     lockActiveSuperAdminIds
 } from './user/user.last-super-admin';
-export type { ReadTargetPermissions } from './user/user.privileged-target';
+export type { ReadTargetPermissions, UserServiceConfig } from './user/user.privileged-target';
 export {
     CANNOT_DELETE_SELF,
+    permissionsActorLacks,
+    SUBJECT_OUTRANKS_ACTOR,
     TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
 } from './user/user.privileged-target';
 export * from './user/user.service';

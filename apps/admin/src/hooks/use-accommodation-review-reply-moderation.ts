@@ -123,6 +123,7 @@ export function useModerateAccommodationReviewReply() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: moderateReplyRequest,
         onSuccess: () => {
             queryClient.invalidateQueries({

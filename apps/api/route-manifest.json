@@ -86,6 +86,10 @@
             "path": "/api/v1/admin/accommodation-calendars"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodation-calendars/:accommodationId/sync"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/accommodations"
         },

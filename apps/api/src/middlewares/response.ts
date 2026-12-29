@@ -74,7 +74,9 @@ const ERROR_CODE_TO_HTTP: Record<ServiceErrorCode, number> = {
     // WhatsApp link review already resolved or superseded (HOS-2939)
     [ServiceErrorCode.LINK_REVIEW_NOT_PENDING]: 409,
     // Sandbox (demo) account refused a write (HOS-2184)
-    [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
+    [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403,
+    // Admin calendar retry over a soft-disconnected connection (HOS-3819)
+    [ServiceErrorCode.CALENDAR_CONNECTION_INACTIVE]: 409
 };
 
 /**
