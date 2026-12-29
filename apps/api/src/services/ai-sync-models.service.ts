@@ -74,7 +74,7 @@ import { ServiceError, type ServiceOutput } from '@repo/service-core';
 import { env } from '../utils/env.js';
 import { apiLogger } from '../utils/logger.js';
 import { getDecryptedAiProviderCredential } from './ai-credential-vault.service.js';
-import { fetchAiProviderModels } from './ai-provider-fetch.js';
+import { localListModelsTransport } from './ai-provider-fetch.js';
 import { assertAiProviderUrl, isLocalAiProvider, readAiProviderUrl } from './ai-provider-url.js';
 import { filterChatCapableModels } from './ai-sync-models.filter.js';
 import { mergeDetectedAndCuratedModels } from './ai-sync-models.merge.js';
@@ -208,7 +208,9 @@ async function syncModelsFromKey(
 
     try {
         const local =
-            baseURL !== undefined && isLocalAiProvider({ url: baseURL, nodeEnv: env.NODE_ENV });
+            providerId === 'ollama' &&
+            baseURL !== undefined &&
+            isLocalAiProvider({ url: baseURL, nodeEnv: env.NODE_ENV });
         if (baseURL !== undefined) {
             await assertAiProviderUrl({ url: baseURL, nodeEnv: env.NODE_ENV });
         }
@@ -220,7 +222,7 @@ async function syncModelsFromKey(
                 providerId,
                 apiKey,
                 ...(baseURL === undefined ? {} : { baseURL }),
-                ...(baseURL === undefined || local ? {} : { fetch: fetchAiProviderModels })
+                ...(local ? { transport: localListModelsTransport } : {})
             };
             fetchResult = await listProviderModels(fetchInput);
         } catch (fetchError) {

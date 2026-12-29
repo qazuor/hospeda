@@ -7,16 +7,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { safeExternalFetch } = vi.hoisted(() => ({ safeExternalFetch: vi.fn() }));
 vi.mock('@repo/utils/safe-fetch', () => ({ safeExternalFetch }));
 
-import { ListModelsUpstreamError, listProviderModels } from '@repo/ai-core';
-import { fetchAiProviderModels } from '../../src/services/ai-provider-fetch';
+import {
+    ListModelsUpstreamError,
+    listProviderModels,
+    safeListModelsTransport
+} from '@repo/ai-core';
 
 const INVENTED_KEY = 'sk-invented-not-a-real-key';
 const list = () =>
     listProviderModels({
         providerId: 'custom',
         apiKey: INVENTED_KEY,
-        baseURL: 'https://ai.example.com/v1',
-        fetch: fetchAiProviderModels
+        baseURL: 'https://ai.example.com/v1'
     });
 
 describe('fetchAiProviderModels', () => {
@@ -33,7 +35,7 @@ describe('fetchAiProviderModels', () => {
         expect(safeExternalFetch).toHaveBeenCalledExactlyOnceWith(
             expect.objectContaining({
                 url: 'https://ai.example.com/v1/models',
-                headers: { authorization: `Bearer ${INVENTED_KEY}` },
+                headers: { Authorization: `Bearer ${INVENTED_KEY}` },
                 maxRedirects: 0
             })
         );
@@ -42,7 +44,9 @@ describe('fetchAiProviderModels', () => {
     it('keeps the status of the provider', async () => {
         safeExternalFetch.mockResolvedValue({ ok: true, status: 204, body: '' });
 
-        expect((await fetchAiProviderModels('https://ai.example.com')).status).toBe(204);
+        expect(
+            (await safeListModelsTransport({ url: 'https://ai.example.com', headers: {} })).status
+        ).toBe(204);
     });
 
     it('does not say what the name resolves to', async () => {
