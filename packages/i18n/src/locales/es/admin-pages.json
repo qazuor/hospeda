@@ -63,8 +63,19 @@
         "queues": {
             "destinationModeration": "Destinos para moderar",
             "postModeration": "Notas para moderar",
-            "eventModeration": "Eventos para moderar"
-        }
+            "eventModeration": "Eventos para moderar",
+            "reconciliationMarks": "Marcas de conciliación abiertas",
+            "proposedRefunds": "Devoluciones propuestas",
+            "stuckRefunds": "Devoluciones trabadas",
+            "allianceLeads": "Contactos de aliados sin resolver",
+            "whatsappLinkReviews": "Vínculos de WhatsApp para revisar",
+            "failedIntegrations": "Entregas de integraciones sin reintentos",
+            "postComments": "Comentarios de notas para moderar",
+            "eventComments": "Comentarios de eventos para moderar",
+            "partnerApplications": "Postulaciones de aliados",
+            "partnerContent": "Contenido de aliados para revisar"
+        },
+        "approximateAge": "aprox."
     },
     "auth": {
         "signin": {

@@ -12,6 +12,60 @@ afterEach(() => {
 });
 
 describe('PendingWorkTable', () => {
+    it.each([
+        ['reconciliationMarks', 'Marcas de conciliación abiertas', '/billing/reconciliation'],
+        ['proposedRefunds', 'Devoluciones propuestas', '/billing/reconciliation/refunds'],
+        ['stuckRefunds', 'Devoluciones trabadas', '/billing/reconciliation/refunds#trabadas'],
+        [
+            'allianceLeads',
+            'Contactos de aliados sin resolver',
+            '/platform/alliance-leads?unresolved=true'
+        ],
+        ['whatsappLinkReviews', 'Vínculos de WhatsApp para revisar', '/ai/whatsapp-link-reviews'],
+        [
+            'failedIntegrations',
+            'Entregas de integraciones sin reintentos',
+            '/platform/integrations?solapa=entregas&estado=dead'
+        ],
+        [
+            'postComments',
+            'Comentarios de notas para moderar',
+            '/contenido/comentarios?entityType=POST&moderationState=PENDING'
+        ],
+        [
+            'eventComments',
+            'Comentarios de eventos para moderar',
+            '/contenido/comentarios?entityType=EVENT&moderationState=PENDING'
+        ],
+        ['partnerApplications', 'Postulaciones de aliados', '/platform/partner-applications'],
+        [
+            'partnerContent',
+            'Contenido de aliados para revisar',
+            '/partners?contentReviewState=pending'
+        ]
+    ])('renders the %s row and only the queues returned by the API', async (key, name, href) => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue(
+                pendingResponse({
+                    queues: [{ key, count: 3, status: 'ok', oldestAt: '2026-01-02T02:45:00Z' }]
+                })
+            )
+        );
+        renderPendingWork();
+        const heading = await screen.findByRole('rowheader', { name });
+        const row = heading.closest('tr');
+        if (!row) throw new Error('Queue row not found');
+        expect(screen.getAllByRole('rowheader')).toEqual([heading]);
+        expect(within(row).getByRole('cell', { name: '3' })).toBeVisible();
+        const age = key === 'partnerContent' ? 'hace 30 minutos aprox.' : 'hace 30 minutos';
+        expect(within(row).getByText(age)).toBeVisible();
+        expect(within(row).getByRole('link', { name: `Ver: ${name}` })).toHaveAttribute(
+            'href',
+            href
+        );
+    });
+
     it('shows name, count, age and a filtered link for each actionable queue', async () => {
         vi.stubGlobal(
             'fetch',
