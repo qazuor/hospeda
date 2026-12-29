@@ -3,7 +3,7 @@
  *
  * Mirrors the useAccommodationMedia test pattern, plus vertical-specific
  * assertions to guard the singular→plural route-segment mapping
- * (`'venue'` → `/venues/...`, `'experience'` → `/experiences/...`):
+ * (`'venue'` → `/catalogo/comer-y-salir/...`, `'experience'` → `/catalogo/experiencias/...`):
  *   - Mock fetchApi at module level
  *   - Wrap hooks in a fresh QueryClientProvider with retries disabled
  *   - Assert: correct path/method/body sent to fetchApi, per vertical

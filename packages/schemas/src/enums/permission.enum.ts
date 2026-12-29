@@ -310,8 +310,8 @@ export enum PermissionEnum {
     METRICS_RESET = 'metrics.reset', // Allows resetting metrics counters.
 
     // SYSTEM: System-level permissions
-    AUDIT_LOG_VIEW = 'auditLog.view', // Allows viewing the admin audit log (SUPER_ADMIN only).
-    SECURITY_LOG_VIEW = 'securityLog.view', // Allows viewing the security log (SUPER_ADMIN only).
+    AUDIT_LOG_VIEW = 'auditLog.view', // Allows viewing the admin audit log.
+    SECURITY_LOG_VIEW = 'securityLog.view', // Allows viewing the security log.
     SYSTEM_MAINTENANCE_MODE = 'system.maintenanceMode', // Allows toggling system maintenance mode.
     TRANSLATIONS_MANAGE = 'translations.manage', // Allows managing translations.
     MULTILANGUAGE_CONTENT_EDIT = 'content.multilanguage.edit', // Allows editing multilingual content.
@@ -901,9 +901,10 @@ export enum PermissionEnum {
     COMMERCIAL_PROPOSAL_MANAGE = 'commercialProposal.manage', // Allows building, issuing, sending and answering commercial proposals (HOS-3250). One permission for the whole module; seeded to SUPER_ADMIN only and assignable to others.
     USER_UPDATE_SELF = 'user.update.self', // Umbrella gate for the Mi cuenta area (Perfil, Preferencias, Notificaciones, Seguridad, Etiquetas). Distinct from USER_UPDATE_ANY (admin-on-other) and USER_UPDATE_PROFILE (legacy alias kept for back-compat).
     AI_SETTINGS_MANAGE = 'ai.settings.manage', // Allows managing AI provider credentials, settings, prompts, and usage reports (Plataforma → IA). SUPER_ADMIN-only (SPEC-173).
-    AI_CONVERSATION_VIEW_ANY = 'aiConversation.viewAny', // Allows reading the listing AI chat conversations of any listing, anonymised and with personal data redacted (HOS-2075). SUPER_ADMIN-only.
-    MCP_ACTIVITY_VIEW = 'mcpActivity.view', // Allows reading every user's assistant (MCP) tool calls in the admin log: user, tool, outcome, client and raw error code (HOS-2349, decision D-15). SUPER_ADMIN-only; ADMIN does not hold it.
-    WHATSAPP_LINK_REVIEW_MANAGE = 'whatsapp.linkReview.manage', // Allows reviewing the WhatsApp link review requests (a number linked to another account asks to be freed) and revoking the old link or rejecting the request, with a mandatory reason (HOS-2939 D-4). SUPER_ADMIN-only at first.
+    AI_TRANSLATION_MANAGE = 'ai.translation.manage', // Allows translating records with AI and correcting those translations from the admin panel (HOS-4519). Separate from AI_SETTINGS_MANAGE, which covers the AI configuration.
+    AI_CONVERSATION_VIEW_ANY = 'aiConversation.viewAny', // Allows reading the listing AI chat conversations of any listing, anonymised and with personal data redacted (HOS-2075).
+    MCP_ACTIVITY_VIEW = 'mcpActivity.view', // Allows reading every user's assistant (MCP) tool calls in the admin log: user, tool, outcome, client and raw error code (HOS-2349, decision D-15).
+    WHATSAPP_LINK_REVIEW_MANAGE = 'whatsapp.linkReview.manage', // Allows reviewing the WhatsApp link review requests (a number linked to another account asks to be freed) and revoking the old link or rejecting the request, with a mandatory reason (HOS-2939 D-4).
     FEATURE_FLAG_MANAGE = 'platform.featureFlag.manage', // Allows managing feature flags (create, edit, toggle kill-switch, view audit). SUPER_ADMIN-only (SPEC-276).
 
     // REDIRECTABLE QR CODES (HOS-981): the Plataforma → Códigos QR manager.

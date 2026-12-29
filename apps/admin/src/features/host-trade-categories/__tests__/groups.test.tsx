@@ -222,7 +222,7 @@ describe('HostTradeCategoryGroupsSection', () => {
 });
 
 describe('host trade category menu entry', () => {
-    const items = (sidebars.plataformaSidebar?.items ?? []).flatMap((item) =>
+    const items = (sidebars.clientesSidebar?.items ?? []).flatMap((item) =>
         item.type === 'group' ? item.items : [item]
     );
 

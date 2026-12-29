@@ -132,14 +132,14 @@ describe('CommentDetailPanel', () => {
             render(<CommentDetailPanel comment={baseComment} />);
             const link = screen.getByTestId('entity-link');
             expect(link).toBeInTheDocument();
-            expect(link).toHaveAttribute('href', expect.stringContaining('posts'));
+            expect(link).toHaveAttribute('href', '/contenido/blog/$id');
         });
 
         it('renders a link to the event page for EVENT entityType', () => {
             const comment = { ...baseComment, entityType: EntityTypeEnum.EVENT };
             render(<CommentDetailPanel comment={comment} />);
             const link = screen.getByTestId('entity-link');
-            expect(link).toHaveAttribute('href', expect.stringContaining('events'));
+            expect(link).toHaveAttribute('href', '/contenido/eventos/$id');
         });
     });
 

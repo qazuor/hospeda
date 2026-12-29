@@ -14,7 +14,7 @@ import { EntityTypeEnum, ModerationStatusEnum } from '@repo/schemas';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { CommentsTable } from '@/routes/_authed/comments/-components/CommentsTable';
+import { CommentsTable } from '@/routes/_authed/contenido/comentarios/-components/CommentsTable';
 
 // ---------------------------------------------------------------------------
 // Mocks

@@ -238,7 +238,7 @@ it('saves dirty edits before issuing with the new timestamp and leaves without a
     );
     expect(mocks.save).toHaveBeenCalledOnce();
     expect(mocks.navigate).toHaveBeenCalledWith({
-        to: '/billing/proposals/$id',
+        to: '/clientes/propuestas/$id',
         params: { id: ID }
     });
     expect(mocks.dirty()).toBe(false);
@@ -294,7 +294,7 @@ it.each([
     else expect(mocks.create.mock.calls[0]?.[0].body).not.toHaveProperty('linkedUserId');
     expect(mocks.link).not.toHaveBeenCalled();
     expect(mocks.navigate).toHaveBeenCalledWith({
-        to: '/billing/proposals/$id/edit',
+        to: '/clientes/propuestas/$id/edit',
         params: { id: ID }
     });
     expect(mocks.dirty()).toBe(false);
@@ -341,7 +341,7 @@ it('requires confirmation before discarding a saved draft', async () => {
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Se va a borrar la propuesta entera');
     await user.click(screen.getByRole('button', { name: 'Borrar propuesta' }));
     expect(mocks.discard).toHaveBeenCalledWith({ id: ID });
-    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/billing/proposals' });
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/clientes/propuestas' });
 });
 it.each([
     'loading',

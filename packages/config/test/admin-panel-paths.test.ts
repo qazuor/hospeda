@@ -24,7 +24,7 @@ const PATHS: Readonly<Record<AdminPanelScreenName, string>> = {
     whatsappSpend: ADMIN_PANEL_PATHS.whatsappSpend.path()
 };
 
-/** One pattern per page file of the panel: `ai/settings.tsx` matches `/ai/settings`. */
+/** One pattern per page file of the panel: `ai/settings.tsx` matches `/ia/ajustes`. */
 const PANEL_PAGES: readonly RegExp[] = readdirSync(
     resolve(import.meta.dirname, '../../../apps/admin/src/routes/_authed'),
     { recursive: true, encoding: 'utf8' }
@@ -42,16 +42,16 @@ const PANEL_PAGES: readonly RegExp[] = readdirSync(
 describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
     it('should keep the current address of each screen', () => {
         expect(PATHS).toEqual({
-            aiSettings: '/ai/settings',
+            aiSettings: '/ia/ajustes',
             allianceLeads: '/platform/alliance-leads',
-            billingSettings: '/billing/settings',
-            cloudinaryUsage: '/platform/ops/cloudinary',
+            billingSettings: '/clientes/ajustes-de-cobro',
+            cloudinaryUsage: '/plataforma/cloudinary',
             partner: `/partners/${ID}`,
-            proposedRefunds: '/billing/reconciliation/refunds',
-            reconciliation: '/billing/reconciliation',
-            reconciliationMark: `/billing/reconciliation/${ID}/events`,
+            proposedRefunds: '/clientes/devoluciones',
+            reconciliation: '/clientes/conciliacion',
+            reconciliationMark: `/clientes/conciliacion/${ID}/events`,
             subscription: `/billing/subscriptions/${ID}`,
-            whatsappSpend: '/ai/whatsapp-spend'
+            whatsappSpend: '/ia/gasto-whatsapp'
         });
     });
 
@@ -61,16 +61,16 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             menuPath
         ]);
         expect(Object.fromEntries(names)).toEqual({
-            aiSettings: 'Plataforma → Configuración IA',
-            allianceLeads: 'Catálogo → Leads de aliados',
-            billingSettings: 'Comercial → Configuración',
-            cloudinaryUsage: 'Plataforma → Uso de Cloudinary',
-            partner: 'Comercial → Partners',
-            proposedRefunds: 'Comercial → Devoluciones propuestas',
-            reconciliation: 'Comercial → Conciliación',
-            reconciliationMark: 'Comercial → Conciliación',
-            subscription: 'Comercial → Suscripciones',
-            whatsappSpend: 'Plataforma → Gasto de WhatsApp'
+            aiSettings: 'IA → Ajustes',
+            allianceLeads: 'Clientes y cobros → Contactos de aliados',
+            billingSettings: 'Clientes y cobros → Ajustes de cobro',
+            cloudinaryUsage: 'Plataforma → Cloudinary',
+            partner: 'Clientes y cobros → Aliados',
+            proposedRefunds: 'Clientes y cobros → Devoluciones',
+            reconciliation: 'Clientes y cobros → Conciliación',
+            reconciliationMark: 'Clientes y cobros → Conciliación',
+            subscription: 'Clientes y cobros → Suscripciones',
+            whatsappSpend: 'IA → Gasto de WhatsApp'
         });
     });
 
@@ -85,7 +85,7 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
 describe('buildAdminPanelUrl', () => {
     it('should join the panel URL and the address', () => {
         expect(buildAdminPanelUrl({ adminUrl: ADMIN_URL, target: { screen: 'aiSettings' } })).toBe(
-            `${ADMIN_URL}/ai/settings`
+            `${ADMIN_URL}/ia/ajustes`
         );
     });
 

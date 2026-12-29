@@ -13,8 +13,8 @@ export interface OwnerUnreadPort {
 
 /**
  * Conversations on any listing the actor owns (accommodation, venue or
- * experience, soft-deleted listings included) holding a guest message newer
- * than the owner's last read. Same scope and count as
+ * experience, deleted and purged listings excluded) holding a guest message
+ * newer than the owner's last read. Same scope and count as
  * `GET /protected/conversations/owner/unread-count` (HOS-2186), including its
  * `CONVERSATION_VIEW_OWN` gate. An actor who owns nothing answers 0.
  *

@@ -98,7 +98,7 @@ describe('HOS-1971 reconciliation summary enrichment', () => {
         expect(html).toContain('Qué hacer:');
         expect(html).toContain('2f04c1ad');
         expect(html).toContain(
-            `https://admin.hospeda.test/billing/reconciliation/${MARK_ID}/events`
+            `https://admin.hospeda.test/clientes/conciliacion/${MARK_ID}/events`
         );
         expect(html).not.toContain(bareLine);
         expect(html).not.toContain(' · ');

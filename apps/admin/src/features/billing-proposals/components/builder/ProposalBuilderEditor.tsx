@@ -156,7 +156,7 @@ export function ProposalBuilderEditor({
                     if (!actionSave.current) {
                         leaving.current = true;
                         await navigate({
-                            to: '/billing/proposals/$id/edit',
+                            to: '/clientes/propuestas/$id/edit',
                             params: { id: saved.id }
                         });
                     }
@@ -279,7 +279,7 @@ export function ProposalBuilderEditor({
                 const id = detail?.id ?? savedTarget.current?.id;
                 if (id) await discard.mutateAsync({ id });
                 leaving.current = true;
-                await navigate({ to: '/billing/proposals' });
+                await navigate({ to: '/clientes/propuestas' });
             }
             setConfirm(null);
         } catch (failure) {
@@ -397,7 +397,7 @@ export function ProposalBuilderEditor({
                     leaving.current = true;
                     setIssued(true);
                     if (sending) return;
-                    await navigate({ to: '/billing/proposals/$id', params: { id } });
+                    await navigate({ to: '/clientes/propuestas/$id', params: { id } });
                 }}
                 onBusyChange={setWorking}
                 onConflict={async (failure) => {

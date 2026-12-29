@@ -105,7 +105,7 @@ export class CommercialProposalErasureModel {
                 if (lockedRows.length === 0) {
                     return false;
                 }
-                // Blank every version, drafts included. The 074 trigger allows only
+                // Blank every version, drafts included. The 076 trigger allows only
                 // this exact set of changes under the transaction-local flag.
                 await client.execute(
                     sql`

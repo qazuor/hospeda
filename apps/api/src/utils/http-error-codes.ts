@@ -115,6 +115,10 @@ const BUSINESS_REFUSAL_CODE_REASONS: ReadonlySet<string> = new Set([
     VenueGuestListErrorReasonEnum.LIST_CLOSED,
     VenueGuestListErrorReasonEnum.EVENT_HAS_ACTIVE_ENTRIES,
     'CANCEL_WINDOW_CLOSED',
+    // HOS-1040: departure reservations share the venue reasons above and add three.
+    'CAPACITY_BELOW_CONFIRMED',
+    'HAS_ACTIVE_RESERVATIONS',
+    'DEPARTURE_STARTED',
     VENUE_EVENT_REMINDER_TOO_LATE_REASON
 ]);
 

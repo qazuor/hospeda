@@ -3,6 +3,20 @@
         "navigation": "Navegación",
         "closeMenu": "Cerrar menú"
     },
+    "mobile": {
+        "clients": "Clientes",
+        "search": "Buscar",
+        "menu": "Menú"
+    },
+    "search": {
+        "open": "Buscar",
+        "placeholder": "Buscá una pantalla, una persona o una ficha",
+        "screens": "Pantallas",
+        "actions": "Acciones",
+        "noResults": "No encontramos nada con «{{text}}»",
+        "shortcutMac": "⌘K",
+        "shortcutOther": "Ctrl K"
+    },
     "topbar": {
         "toggleMenu": "Alternar menú",
         "admin": "Admin",

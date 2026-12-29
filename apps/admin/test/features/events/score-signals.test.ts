@@ -96,15 +96,26 @@ describe('createEventSignals', () => {
     });
 
     describe('contact', () => {
-        it('done with at least one contact channel set', () => {
+        it.each([
+            ['personalEmail', 'host@example.com'],
+            ['mobilePhone', '+54 9 3442 123456'],
+            ['website', 'https://evento.example.com']
+        ])('done when contactInfo.%s is set (HOS-3880)', (channel, value) => {
             const signal = signalsUnlocked.find((s) => s.id === 'contact');
-            const result = signal?.check({ contact: { email: 'host@example.com' } });
+            const result = signal?.check({ contactInfo: { [channel]: value } });
             expect(result).toEqual({ status: 'done' });
         });
 
         it('pending when all contact channels are empty', () => {
             const signal = signalsUnlocked.find((s) => s.id === 'contact');
-            expect(signal?.check({ contact: {} })).toEqual({ status: 'pending' });
+            expect(signal?.check({ contactInfo: {} })).toEqual({ status: 'pending' });
+        });
+
+        it('does not read the retired contact.* keys the API never returns', () => {
+            const signal = signalsUnlocked.find((s) => s.id === 'contact');
+            expect(signal?.check({ contact: { email: 'host@example.com' } })).toEqual({
+                status: 'pending'
+            });
         });
     });
 
@@ -139,7 +150,7 @@ describe('createEventSignals', () => {
                 pricing: { isFree: true },
                 locationId: 'loc-1',
                 organizerId: 'org-1',
-                contact: { email: 'host@example.com' },
+                contactInfo: { personalEmail: 'host@example.com' },
                 media: {
                     featuredImage: { url: 'https://example.com/x.jpg', alt: 'Hero' },
                     gallery: [

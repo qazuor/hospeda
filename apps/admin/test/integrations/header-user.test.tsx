@@ -235,7 +235,7 @@ describe('HeaderUser', () => {
         await user.click(screen.getByRole('button', { name: 'admin-nav.topbar.userMenu' }));
         await user.click(screen.getByText('admin-nav.topbar.profile'));
 
-        expect(mockNavigate).toHaveBeenCalledWith({ to: '/account/profile' });
+        expect(mockNavigate).toHaveBeenCalledWith({ to: '/cuenta/perfil' });
     });
 
     it('should navigate to settings on Settings click', async () => {
@@ -245,6 +245,6 @@ describe('HeaderUser', () => {
         await user.click(screen.getByRole('button', { name: 'admin-nav.topbar.userMenu' }));
         await user.click(screen.getByText('admin-nav.topbar.settings'));
 
-        expect(mockNavigate).toHaveBeenCalledWith({ to: '/account/preferences' });
+        expect(mockNavigate).toHaveBeenCalledWith({ to: '/cuenta/preferencias' });
     });
 });

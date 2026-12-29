@@ -10,7 +10,7 @@
  * @module routes/alliance/admin/list-leads
  */
 
-import { AllianceLeadSchema, PermissionEnum } from '@repo/schemas';
+import { AllianceLeadSchema, createBooleanQueryParam, PermissionEnum } from '@repo/schemas';
 import { AllianceLeadService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -28,13 +28,15 @@ const ListLeadsQuerySchema = {
     /** Filter by alliance kind (partner | sponsor | editor | service_provider). */
     kind: z.string().optional(),
     /** Filter by workflow status (pending | reviewing | approved | rejected). */
-    status: z.string().optional()
+    status: z.string().optional(),
+    unresolved: createBooleanQueryParam('Include only leads awaiting a decision')
 } as const;
 
 /** Typed query after Zod coercion. */
 type ListLeadsQuery = {
     kind?: string;
     status?: string;
+    unresolved?: boolean;
     page?: number | string;
     pageSize?: number | string;
 };
@@ -74,6 +76,7 @@ export const adminListAllianceLeadsRoute = createAdminListRoute({
             query: {
                 kind: typedQuery.kind,
                 status: typedQuery.status,
+                unresolved: typedQuery.unresolved,
                 page,
                 pageSize
             }

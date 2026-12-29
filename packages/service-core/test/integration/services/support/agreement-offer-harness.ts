@@ -9,7 +9,10 @@ import {
 } from '@repo/db';
 import type { AgreementCreateRequest, VerticalEnum as V } from '@repo/schemas';
 import { vi } from 'vitest';
-import { createAgreementOffer } from '../../../../src/services/billing/agreement/agreement-offer.service.js';
+import {
+    type AgreementOfferPorts,
+    createAgreementOffer
+} from '../../../../src/services/billing/agreement/agreement-offer.service.js';
 import { agreementFixtureNow } from '../agreement-fixtures.js';
 import { getServiceTestDb } from '../helpers.js';
 import { agreementStaff, seedPrivatePlanVersion } from './agreement-offer-fixtures.js';
@@ -17,7 +20,18 @@ import { seedCoverageUser } from './coverage-fixtures.js';
 
 const customers: string[] = [];
 export const createCustomerAccount = vi.fn();
-const ports = { clock: { now: () => agreementFixtureNow }, createCustomerAccount };
+/** A CARD offer touches neither: any call is a failure of the case. */
+export const untouchedProvider = new Proxy({} as AgreementOfferPorts['provider'], {
+    get: (_target, property) => () => {
+        throw new Error(`The offer called the provider: ${String(property)}`);
+    }
+});
+const ports: AgreementOfferPorts = {
+    clock: { now: () => agreementFixtureNow },
+    createCustomerAccount,
+    provider: untouchedProvider,
+    beforeCancelNotice: { beforeCancel: async () => 'SENT' }
+};
 
 /** Closes what each case committed, so no other file of this worker reads a live agreement. */
 export async function cleanOffers(): Promise<void> {
@@ -35,6 +49,11 @@ export async function cleanOffers(): Promise<void> {
         .update(agreements)
         .set({ status: 'WITHDRAWN', endReason: 'WITHDRAWN', endedAt: agreementFixtureNow })
         .where(inArray(agreements.customerUserId, ids));
+}
+
+/** Has {@link cleanOffers} close what a case committed for that account. */
+export function trackCustomer(userId: string): void {
+    customers.push(userId);
 }
 
 /** A customer and the staff member who offers. */
@@ -75,5 +94,6 @@ export async function written(userId: string) {
 export const offer = (
     actor: ReturnType<typeof agreementStaff>,
     request: AgreementCreateRequest,
-    clock = ports.clock
-) => createAgreementOffer({ actor, request }, { ...ports, clock });
+    clock = ports.clock,
+    overrides: Partial<AgreementOfferPorts> = {}
+) => createAgreementOffer({ actor, request }, { ...ports, clock, ...overrides });

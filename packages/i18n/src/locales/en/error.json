@@ -30,6 +30,7 @@
     "form": {
         "validation-failed": "Form validation failed. Please fix the errors and try again.",
         "error-summary-title": "Review the following fields",
+        "go-to-field": "Go to {{field}}",
         "save-failed": "Save failed",
         "save-success": "Saved successfully",
         "save-success-message": "Your changes were saved correctly",
@@ -39,7 +40,7 @@
         "save-changes": "Save changes",
         "saving": "Saving...",
         "no-changes": "There are no changes to save.",
-        "save-forbidden": "Not saved: you don't have permission to change one of these fields. On a listing that belongs to someone else, support can only edit its content (texts, photos, FAQs, opening hours, prices and contact details). Undo the other changes and save again."
+        "save-forbidden": "Not saved: you don't have permission to change one of these fields. On a listing that belongs to someone else, support can only edit its content (texts, photos, FAQs, opening hours, prices, contact details and destinations). Undo the other changes and save again."
     },
     "field": {
         "required": "{{field}} is required",

@@ -53,6 +53,14 @@ export interface GeocodeForwardParams {
     readonly country?: string;
     /** Free-text fallback when none of the structured fields are available. */
     readonly query?: string;
+    /**
+     * Town the result must be in. Nominatim's `city=` also matches the
+     * department of the same name, so it can answer with another town
+     * (HOS-4515). Results in another town are discarded.
+     */
+    readonly locality?: string;
+    /** Centre the search is bounded to (roughly 10 km around it). */
+    readonly near?: { readonly lat: number; readonly lng: number };
     /** Two-letter country codes (lowercase) to scope the search. */
     readonly countryCodes?: readonly string[];
     readonly signal?: AbortSignal;
@@ -73,12 +81,61 @@ interface RawNominatimAddress {
     village?: string;
     suburb?: string;
     neighbourhood?: string;
+    municipality?: string;
+}
+
+interface RawNominatimPlace {
+    lat?: string;
+    lon?: string;
+    display_name?: string;
+    address?: RawNominatimAddress;
+}
+
+/** Half side, in degrees, of the box drawn around {@link GeocodeForwardParams.near}. */
+const NEAR_BOX_DEGREES = 0.1;
+
+const normalizePlaceName = (name: string): string =>
+    name
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .trim()
+        .toLowerCase();
+
+/** Words OSM puts before a town's short name, as in "Puerto Ibicuy". */
+const LOCALITY_PREFIXES = ['puerto', 'pueblo', 'villa', 'colonia'] as const;
+
+/**
+ * Whether a result lies in `locality`: its town is the name itself, the name
+ * behind one of {@link LOCALITY_PREFIXES}, or the town's outskirts, which OSM
+ * names "Límite de Ejido de Municipio de <town>". Any other name that merely
+ * contains it is another town.
+ *
+ * A result naming no town at all passes only in a bounded search, where the
+ * box is then the filter.
+ */
+function isInLocality({
+    address,
+    locality,
+    isBounded
+}: {
+    readonly address: RawNominatimAddress | undefined;
+    readonly locality: string;
+    readonly isBounded: boolean;
+}): boolean {
+    const wanted = normalizePlaceName(locality);
+    const accepted = new Set([wanted, ...LOCALITY_PREFIXES.map((prefix) => `${prefix} ${wanted}`)]);
+    const names = [address?.city, address?.town, address?.village, address?.municipality]
+        .filter((name): name is string => Boolean(name))
+        .map(normalizePlaceName);
+    if (names.length === 0) return isBounded;
+    return names.some((name) => accepted.has(name) || name.endsWith(`municipio de ${wanted}`));
 }
 
 /**
- * Forward geocode → `{ lat, lng, displayName }` (first match).
+ * Forward geocode → `{ lat, lng, displayName }` (first match). With a
+ * `locality`, the first match in that town, preferring the requested number.
  *
- * @returns `null` when Nominatim returns no results.
+ * @returns `null` when Nominatim returns no results (or none in `locality`).
  * @throws when the HTTP call fails or the body is not the expected shape.
  */
 export async function geocodeForward(
@@ -86,8 +143,19 @@ export async function geocodeForward(
 ): Promise<NominatimForwardResult | null> {
     const url = new URL(SEARCH_URL);
     url.searchParams.set('format', 'json');
-    url.searchParams.set('limit', '1');
+    url.searchParams.set('limit', params.locality ? '10' : '1');
     url.searchParams.set('addressdetails', '1');
+    if (params.near) {
+        const { lat, lng } = params.near;
+        const box = [
+            lng - NEAR_BOX_DEGREES,
+            lat + NEAR_BOX_DEGREES,
+            lng + NEAR_BOX_DEGREES,
+            lat - NEAR_BOX_DEGREES
+        ];
+        url.searchParams.set('viewbox', box.map((edge) => edge.toFixed(4)).join(','));
+        url.searchParams.set('bounded', '1');
+    }
     if (params.countryCodes?.length) {
         url.searchParams.set('countrycodes', params.countryCodes.join(','));
     }
@@ -120,12 +188,19 @@ export async function geocodeForward(
     const data: unknown = await res.json();
     if (!Array.isArray(data) || data.length === 0) return null;
 
-    const first = data[0] as {
-        lat?: string;
-        lon?: string;
-        display_name?: string;
-        address?: RawNominatimAddress;
-    };
+    const places = data as RawNominatimPlace[];
+    const { locality, number } = params;
+    const candidates = locality
+        ? places.filter((place) =>
+              isInLocality({ address: place.address, locality, isBounded: Boolean(params.near) })
+          )
+        : places;
+    const first =
+        (locality && number
+            ? candidates.find((place) => place.address?.house_number === number.trim())
+            : undefined) ?? candidates[0];
+    if (!first) return null;
+
     const lat = Number(first.lat);
     const lng = Number(first.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;

@@ -7,7 +7,8 @@ import {
     protectedCreateDepartureRoute,
     protectedDeleteDepartureRoute,
     protectedListDeparturesRoute,
-    protectedPatchDepartureRoute
+    protectedPatchDepartureRoute,
+    protectedRepeatDepartureRoute
 } from '../../../src/routes/experience/protected/departures';
 import { publicListDeparturesRoute } from '../../../src/routes/experience/public/departures';
 import type { AppBindings } from '../../../src/types';
@@ -32,7 +33,14 @@ const row = {
     id: departureId,
     startsAt: '2099-01-01T12:00:00.000Z',
     status: 'FULL' as const,
-    capacity: null
+    capacity: null,
+    guideId: null
+};
+const publicRow = {
+    id: row.id,
+    startsAt: row.startsAt,
+    status: row.status,
+    capacity: row.capacity
 };
 
 it('purges the parent experience tag on every successful write, but not on reads or errors', async () => {
@@ -91,9 +99,9 @@ it('purges the parent experience tag on every successful write, but not on reads
 });
 
 it('serves a full departure on the guest route and rejects an invalid listing UUID', async () => {
-    const upcoming = vi
-        .spyOn(departureService, 'listUpcoming')
-        .mockResolvedValue({ data: { items: [row] } });
+    const upcoming = vi.spyOn(departureService, 'listUpcoming').mockResolvedValue({
+        data: { items: [{ ...publicRow, guide: null, bookable: false, remaining: null }] }
+    });
     const app = new Hono<AppBindings>();
     app.use(async (ctx, next) => {
         ctx.set('actor', createGuestActor());
@@ -104,5 +112,64 @@ it('serves a full departure on the guest route and rejects an invalid listing UU
     expect(upcoming).not.toHaveBeenCalled();
     const response = await app.request(base);
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ data: { items: [row] } });
+    expect(await response.json()).toMatchObject({
+        data: { items: [{ ...publicRow, guide: null, bookable: false, remaining: null }] }
+    });
+});
+
+it('answers 404 when repeating a departure of somebody else and purges nothing', async () => {
+    // Arrange
+    scheduleRevalidation.mockClear();
+    vi.spyOn(departureService, 'repeatOwn').mockResolvedValue({
+        error: { code: ServiceErrorCode.NOT_FOUND, message: 'Departure not found' }
+    });
+    const app = new Hono<AppBindings>();
+    app.use(async (ctx, next) => {
+        ctx.set('actor', actor);
+        await next();
+    });
+    app.route('/', protectedRepeatDepartureRoute);
+
+    // Act
+    const response = await app.request(`${base}/${departureId}/repeat`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ until: '2099-12-01' })
+    });
+
+    // Assert
+    expect(response.status).toBe(404);
+    expect(scheduleRevalidation).not.toHaveBeenCalled();
+});
+
+it.each([
+    [{ unclaimed: false }, undefined, 'ACT_AS_CONFIRMATION_REQUIRED'],
+    [{ unclaimed: false }, 'true', undefined],
+    [{ unclaimed: true }, 'true', 'ACCOUNT_UNCLAIMED'],
+    [undefined, undefined, undefined]
+])('hands the service the act-as refusal for %j with header %s', async (access, header, refusal) => {
+    // Arrange
+    const patch = vi
+        .spyOn(departureService, 'patchOwn')
+        .mockResolvedValue({ data: { ...row, notes: null } });
+    const app = new Hono<AppBindings>();
+    app.use(async (ctx, next) => {
+        ctx.set('actor', actor);
+        if (access) ctx.set('actAs', access as AppBindings['Variables']['actAs']);
+        await next();
+    });
+    app.route('/', protectedPatchDepartureRoute);
+
+    // Act
+    await app.request(`${base}/${departureId}`, {
+        method: 'PATCH',
+        headers: {
+            'content-type': 'application/json',
+            ...(header ? { 'X-Act-As-Confirm': header } : {})
+        },
+        body: JSON.stringify({ status: 'CANCELLED' })
+    });
+
+    // Assert
+    expect(patch.mock.lastCall?.[0].notifyingRefusal).toBe(refusal);
 });

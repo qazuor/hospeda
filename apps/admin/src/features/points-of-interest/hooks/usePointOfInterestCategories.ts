@@ -77,6 +77,7 @@ export function useSetPointOfInterestCategoriesMutation(pointOfInterestId: strin
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: SetPointOfInterestCategoriesInput) => {
             const response = await fetchApi<{
                 success: boolean;

@@ -26,6 +26,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import { translateRefusalReason } from '@/lib/errors';
 import { useUpdateStatusMutation } from '../hooks/useUpdateStatusMutation';
 
 /** Props for BlockDialog */
@@ -46,16 +47,21 @@ const blockReasonValidator = z.string().max(1000, 'conversations.errors.blockRea
 export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
     const { t } = useTranslations();
     const [open, setOpen] = useState(false);
-    const mutation = useUpdateStatusMutation();
+    const mutation = useUpdateStatusMutation({ errorNotice: 'silent' });
 
     const form = useForm({
         defaultValues: { blockReason: '' },
         onSubmit: async ({ value }) => {
-            await mutation.mutateAsync({
-                conversationId,
-                status: 'BLOCKED',
-                blockReason: value.blockReason.trim() || undefined
-            });
+            try {
+                await mutation.mutateAsync({
+                    conversationId,
+                    status: 'BLOCKED',
+                    blockReason: value.blockReason.trim() || undefined
+                });
+            } catch {
+                // The dialog stays open and shows `mutation.error`.
+                return;
+            }
             form.reset();
             setOpen(false);
             onSuccess?.();
@@ -65,7 +71,10 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
     return (
         <AlertDialog
             open={open}
-            onOpenChange={setOpen}
+            onOpenChange={(next) => {
+                // Closed mid-request, a later failure would have nowhere to show.
+                if (!mutation.isPending) setOpen(next);
+            }}
         >
             <AlertDialogTrigger asChild>
                 <Button
@@ -85,7 +94,6 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
                 </AlertDialogHeader>
 
                 <form
-                    id="block-form"
                     onSubmit={(e) => {
                         e.preventDefault();
                         form.handleSubmit();
@@ -133,19 +141,28 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
 
                     {mutation.isError && (
                         <p className="text-destructive text-xs">
-                            {(mutation.error as Error)?.message ??
-                                t('conversations.errors.blockFailed')}
+                            {translateRefusalReason({
+                                error: mutation.error,
+                                t,
+                                fallback: t('conversations.errors.blockFailed')
+                            })}
                         </p>
                     )}
                 </form>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel onClick={() => form.reset()}>
+                    <AlertDialogCancel
+                        disabled={mutation.isPending}
+                        onClick={() => form.reset()}
+                    >
                         {t('admin-entities.actions.cancel')}
                     </AlertDialogCancel>
                     <AlertDialogAction
-                        type="submit"
-                        form="block-form"
+                        onClick={(event) => {
+                            // The action closes the dialog by default, and would hide the error.
+                            event.preventDefault();
+                            void form.handleSubmit();
+                        }}
                         disabled={mutation.isPending}
                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >

@@ -27,11 +27,11 @@ import {
     DEFAULT_SETTINGS,
     getMaxTokensHint,
     toFormValues
-} from '../../../../src/routes/_authed/ai/-components/ai-settings-features.utils';
+} from '../../../../src/routes/_authed/ia/-components/ai-settings-features.utils';
 import {
     isPlaygroundSupportedFeature,
     PLAYGROUND_UNSUPPORTED_REASON
-} from '../../../../src/routes/_authed/ai/-components/playground-features.utils';
+} from '../../../../src/routes/_authed/ia/-components/playground-features.utils';
 
 /** The authoritative feature list: the Zod enum every schema is keyed by. */
 const ENUM_FEATURES = [...AiFeatureSchema.options].sort();
@@ -213,7 +213,7 @@ describe('getMaxTokensHint (HOS-2095)', () => {
 describe('stripClearedParams (HOS-3033)', () => {
     it('drops cleared params and keeps the rest', async () => {
         const { stripClearedParams, CLEARED_PARAM, DEFAULT_SETTINGS, ALL_FEATURES } = await import(
-            '@/routes/_authed/ai/-components/ai-settings-features.utils'
+            '@/routes/_authed/ia/-components/ai-settings-features.utils'
         );
         const [first] = ALL_FEATURES;
         const base = DEFAULT_SETTINGS.features[first as keyof typeof DEFAULT_SETTINGS.features];

@@ -185,7 +185,7 @@ export const pointOfInterestTabs: TabConfig[] = [
         id: 'destinations',
         label: 'Destinos',
         labelKey: 'admin-tabs.destinations',
-        href: '/destinations'
+        href: '/catalogo/destinos'
     },
     { id: 'edit', label: 'Editar', labelKey: 'admin-tabs.edit', href: '/edit' }
 ];
@@ -201,5 +201,6 @@ export const experienceTabs: TabConfig[] = [
     { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' },
     { id: 'gallery', label: 'Galería', labelKey: 'admin-tabs.gallery', href: '/gallery' },
     { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' },
-    { id: 'reviews', label: 'Reseñas', labelKey: 'admin-tabs.reviews', href: '/reviews' }
+    { id: 'reviews', label: 'Reseñas', labelKey: 'admin-tabs.reviews', href: '/reviews' },
+    { id: 'departures', label: 'Salidas', labelKey: 'admin-tabs.departures', href: '/departures' }
 ];

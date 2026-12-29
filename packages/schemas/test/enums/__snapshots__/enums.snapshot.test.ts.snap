@@ -772,6 +772,7 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "AD_SLOT_VIEW": "adSlot.view",
     "AI_CONVERSATION_VIEW_ANY": "aiConversation.viewAny",
     "AI_SETTINGS_MANAGE": "ai.settings.manage",
+    "AI_TRANSLATION_MANAGE": "ai.translation.manage",
     "ALLIANCE_LEAD_MANAGE": "allianceLead.manage",
     "ALLIANCE_LEAD_VIEW_ALL": "allianceLead.viewAll",
     "AMENITY_CREATE": "amenity.create",
@@ -1511,6 +1512,7 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
   "ServiceErrorCode": {
     "ADDON_PURCHASES_FROZEN": "ADDON_PURCHASES_FROZEN",
     "ALREADY_EXISTS": "ALREADY_EXISTS",
+    "CALENDAR_CONNECTION_INACTIVE": "CALENDAR_CONNECTION_INACTIVE",
     "CATEGORY_IN_USE": "CATEGORY_IN_USE",
     "CONFIGURATION_ERROR": "CONFIGURATION_ERROR",
     "DECLARATION_BLOCKED": "DECLARATION_BLOCKED",

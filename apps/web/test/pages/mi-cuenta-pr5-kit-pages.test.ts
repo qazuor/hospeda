@@ -95,11 +95,18 @@ describe('«Complementos» (HOS-2485, AC-8)', () => {
         expect(addons?.i18nKey).toBe('account.nav.addons');
     });
 
-    it('the add-ons page highlights «Suscripción»: both tabs are one page (HOS-2610 F-19)', () => {
+    it('the add-ons page highlights its own entry, or «Suscripción» while that entry is hidden', () => {
         expect(getActiveSectionKey({ href: 'mi-cuenta/complementos' })).toBe('complementos');
         const page = read('pages/[lang]/mi-cuenta/complementos/index.astro');
-        expect(page).toContain('activeSection="suscripcion"');
+        expect(page).toContain('const { needsPlan, activeSection } = resolveAddonsPageAccess({');
+        expect(page).toContain('activeSection={activeSection}');
         expect(page).toContain("t('account.pages.subscription.title'");
+    });
+
+    it('stays disabled inside a customer account, like the subscription page (HOS-354)', () => {
+        expect(read('layouts/AccountLayout.astro')).toMatch(
+            /ACT_AS_BLOCKED_SECTIONS[^;]*'suscripcion',\s*'complementos'/
+        );
     });
 
     it('both pages carry the «Plan / Complementos» NavTabs, each marking itself', () => {
@@ -107,7 +114,7 @@ describe('«Complementos» (HOS-2485, AC-8)', () => {
             '<SubscriptionTabs slot="tabs" locale={locale} current="plan" showAddons={tabs.showAddons} showReceipts={tabs.showReceipts} />'
         );
         expect(read('pages/[lang]/mi-cuenta/complementos/index.astro')).toContain(
-            '<SubscriptionTabs slot="tabs" locale={locale} current="addons" />'
+            '<SubscriptionTabs slot="tabs" locale={locale} current="addons" showReceipts={showReceipts} />'
         );
         const tabs = read('components/account/SubscriptionTabs.astro');
         expect(tabs).toContain('<NavTabs');

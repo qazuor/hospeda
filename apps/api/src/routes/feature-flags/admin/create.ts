@@ -14,7 +14,7 @@ export const adminCreateFeatureFlagRoute = createAdminRoute({
     method: 'post',
     path: '/',
     summary: 'Create a new feature flag (admin)',
-    description: 'Creates a new feature flag. Key must be unique.',
+    description: 'Creates a new feature flag. Answers 409 ALREADY_EXISTS when the key is taken.',
     tags: ['Feature Flags'],
     requiredPermissions: [PermissionEnum.FEATURE_FLAG_MANAGE],
     requestBody: FeatureFlagCreateHttpSchema,

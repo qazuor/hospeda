@@ -2,7 +2,7 @@
  * Tests for apps/admin/src/config/ia/sidebars.ts (T-008, T-009, T-010, extended T-039)
  *
  * Verifies that all sidebars parse correctly against
- * SidebarSchema, that the inicioSidebar has exactly 2 items with the correct routes,
+ * SidebarSchema, that the pendientesSidebar items have the correct routes,
  * that there are no nested groups, that SUPER_ADMIN-only items carry onMissing:'hide',
  * and that miCuentaSidebar uses real PermissionEnum keys.
  */
@@ -19,16 +19,15 @@ const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
 /** Input type for sidebar items (fields with .default() are optional). */
 type SidebarItemInput = z.input<typeof SidebarItemSchema>;
 
-// All canonical sidebar IDs (7 original + miCuenta + marketing)
+// All canonical sidebar IDs
 const CANONICAL_SIDEBAR_IDS = [
-    'inicioSidebar',
+    'pendientesSidebar',
     'catalogoSidebar',
-    'editorialSidebar',
-    'marketingSidebar',
-    'comunidadSidebar',
-    'comercialSidebar',
+    'contenidoSidebar',
+    'comunicacionSidebar',
+    'iaSidebar',
+    'clientesSidebar',
     'plataformaSidebar',
-    'analisisSidebar',
     'miCuentaSidebar'
 ] as const;
 
@@ -99,8 +98,8 @@ function collectHiddenItems(items: SidebarItemInput[]): SidebarItemInput[] {
 
 describe('sidebars', () => {
     describe('registry shape', () => {
-        it('should export exactly 9 sidebars (7 original + miCuenta + marketing)', () => {
-            expect(Object.keys(sidebars)).toHaveLength(9);
+        it('should export exactly 8 sidebars', () => {
+            expect(Object.keys(sidebars)).toHaveLength(8);
         });
 
         it('should contain all canonical sidebar IDs', () => {
@@ -123,66 +122,26 @@ describe('sidebars', () => {
         });
     });
 
-    describe('marketingSidebar', () => {
+    describe('comunicacionSidebar', () => {
         it('keeps newsletter and direct email navigation without social publishing', () => {
-            const { items } = sidebars.marketingSidebar;
+            const { items } = sidebars.comunicacionSidebar;
             expect(items.map(({ id }) => id)).toEqual([
                 'newsletter',
-                'sep-direct-emails-mk',
-                'direct-emails'
+                'direct-emails',
+                'announcements',
+                'email-previews'
             ]);
 
             const links = collectAllLinks(items);
             expect(links.map(({ route }) => route)).toEqual(
-                expect.arrayContaining(['/newsletter/campaigns', '/direct-emails'])
+                expect.arrayContaining([
+                    '/comunicacion/newsletter/campanas',
+                    '/comunicacion/correos'
+                ])
             );
             for (const { id, route } of links) {
                 expect(id).not.toMatch(/^social(?:-|$)/);
                 expect(route).not.toMatch(/^\/social(?:\/|$)/);
-            }
-        });
-    });
-
-    describe('inicioSidebar', () => {
-        it('should have exactly 2 items', () => {
-            // Arrange + Act
-            const items = sidebars.inicioSidebar.items;
-
-            // Assert
-            expect(items).toHaveLength(2);
-        });
-
-        it('should have first item as link to /dashboard', () => {
-            // Arrange
-            const first = sidebars.inicioSidebar.items[0];
-
-            // Assert
-            expect(first?.type).toBe('link');
-            if (first?.type === 'link') {
-                expect(first.route).toBe('/dashboard');
-                expect(first.id).toBe('dashboard');
-            }
-        });
-
-        it('should have second item as inbox link to /notifications', () => {
-            // Arrange
-            const second = sidebars.inicioSidebar.items[1];
-
-            // Assert
-            expect(second?.type).toBe('link');
-            if (second?.type === 'link') {
-                expect(second.route).toBe('/notifications');
-                expect(second.id).toBe('inbox');
-            }
-        });
-
-        it('should have inbox item containing "(beta)"', () => {
-            // Arrange
-            const second = sidebars.inicioSidebar.items[1];
-
-            // Assert
-            if (second?.type === 'link') {
-                expect(second.label).toContain('beta');
             }
         });
     });
@@ -233,7 +192,7 @@ describe('sidebars', () => {
 
         it('should have onMissing: "hide" on analisis debug item', () => {
             // Arrange
-            const hiddenItems = collectHiddenItems(sidebars.analisisSidebar.items);
+            const hiddenItems = collectHiddenItems(sidebars.plataformaSidebar.items);
             const ids = hiddenItems.map((i) => i.id);
 
             // Assert
@@ -265,24 +224,24 @@ describe('sidebars', () => {
             expect(allLinks.map((l) => l.route)).toContain('/accommodations');
         });
 
-        it('should contain /destinations somewhere', () => {
+        it('should contain /catalogo/destinos somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/destinations');
+            expect(allLinks.map((l) => l.route)).toContain('/catalogo/destinos');
         });
 
-        it('should contain /posts somewhere', () => {
+        it('should contain /contenido/blog somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/posts');
+            expect(allLinks.map((l) => l.route)).toContain('/contenido/blog');
         });
 
-        it('should contain /events somewhere', () => {
+        it('should contain /contenido/eventos somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/events');
+            expect(allLinks.map((l) => l.route)).toContain('/contenido/eventos');
         });
 
-        it('should contain /conversations somewhere', () => {
+        it('should contain /pendientes/consultas somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/conversations');
+            expect(allLinks.map((l) => l.route)).toContain('/pendientes/consultas');
         });
 
         it('should contain /access/users somewhere', () => {
@@ -290,14 +249,14 @@ describe('sidebars', () => {
             expect(allLinks.map((l) => l.route)).toContain('/access/users');
         });
 
-        it('should contain /analytics/usage somewhere', () => {
+        it('should contain /plataforma/metricas/uso somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/analytics/usage');
+            expect(allLinks.map((l) => l.route)).toContain('/plataforma/metricas/uso');
         });
 
-        it('should contain /notifications (inbox route) in inicioSidebar', () => {
-            const links = collectAllLinks(sidebars.inicioSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/notifications');
+        it('should contain /pendientes (inbox route) in pendientesSidebar', () => {
+            const links = collectAllLinks(sidebars.pendientesSidebar.items);
+            expect(links.map((l) => l.route)).toContain('/pendientes');
         });
     });
 
@@ -318,29 +277,29 @@ describe('sidebars', () => {
             ).toBe(true);
         });
 
-        it('should contain /account/profile link', () => {
+        it('should contain /cuenta/perfil link', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/profile');
+            expect(links.map((l) => l.route)).toContain('/cuenta/perfil');
         });
 
-        it('should contain /account/preferences link', () => {
+        it('should contain /cuenta/preferencias link', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/preferences');
+            expect(links.map((l) => l.route)).toContain('/cuenta/preferencias');
         });
 
-        it('should contain /account/notifications link (SPEC-156 T-014)', () => {
+        it('should contain /cuenta/notificaciones link (SPEC-156 T-014)', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/notifications');
+            expect(links.map((l) => l.route)).toContain('/cuenta/notificaciones');
         });
 
         it('should link the security entry to the area landing (SPEC-156 T-016)', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/security');
+            expect(links.map((l) => l.route)).toContain('/cuenta/seguridad');
         });
 
-        it('should contain /account/tags link', () => {
+        it('should contain /cuenta/etiquetas link', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/tags');
+            expect(links.map((l) => l.route)).toContain('/cuenta/etiquetas');
         });
 
         it('should have all permission gates using real PermissionEnum keys', () => {

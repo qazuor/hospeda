@@ -100,6 +100,7 @@ export const createContentStateMutationHooks = ({
     const useModerateMutation = (id: string) => {
         const queryClient = useQueryClient();
         return useMutation({
+            meta: { errorNotice: 'silent' },
             mutationFn: (body: ModerationStatePatch) =>
                 postStateTransition({ entity, id, action: 'moderate', body }),
             onSuccess: () => invalidate({ queryClient, queryKeys, id }),
@@ -111,6 +112,7 @@ export const createContentStateMutationHooks = ({
     const useSetPublishStateMutation = (id: string) => {
         const queryClient = useQueryClient();
         return useMutation({
+            meta: { errorNotice: 'silent' },
             mutationFn: (body: PublishStatePatch) =>
                 postStateTransition({ entity, id, action: 'publish-state', body }),
             onSuccess: () => invalidate({ queryClient, queryKeys, id }),
@@ -126,6 +128,7 @@ export const createContentStateMutationHooks = ({
     const useSetLifecycleStateMutation = (id: string) => {
         const queryClient = useQueryClient();
         return useMutation({
+            meta: { errorNotice: 'silent' },
             mutationFn: (body: LifecycleStatePatch) =>
                 postStateTransition({ entity, id, action: 'lifecycle-state', body }),
             onSuccess: () => invalidate({ queryClient, queryKeys, id }),

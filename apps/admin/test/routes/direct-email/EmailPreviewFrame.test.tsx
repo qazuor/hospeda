@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     EmailPreviewFrame,
     PREVIEW_DEBOUNCE_MS
-} from '@/routes/_authed/direct-emails/-components/EmailPreviewFrame';
+} from '@/routes/_authed/comunicacion/correos/-components/EmailPreviewFrame';
 
 const preview = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 

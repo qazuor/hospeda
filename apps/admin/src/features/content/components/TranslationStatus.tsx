@@ -42,6 +42,8 @@ export interface TranslationStatusProps {
      *   collapsible section card whose own header already names the section.
      */
     variant?: 'inline' | 'section';
+    /** Shows the state of each translation without the buttons that change it. */
+    readOnly?: boolean;
 }
 
 /**
@@ -68,7 +70,8 @@ export function TranslationStatus({
     fields,
     onTranslateNow,
     onOverrideSaved,
-    variant = 'inline'
+    variant = 'inline',
+    readOnly = false
 }: TranslationStatusProps) {
     const { t } = useTranslations();
     const [editingField, setEditingField] = useState<string | null>(null);
@@ -155,13 +158,15 @@ export function TranslationStatus({
                                     >
                                         {t('admin-common.aiTranslate.failed')}
                                     </Badge>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => onTranslateNow(field.fieldType)}
-                                    >
-                                        {t('admin-common.aiTranslate.retryButton')}
-                                    </Button>
+                                    {readOnly ? null : (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => onTranslateNow(field.fieldType)}
+                                        >
+                                            {t('admin-common.aiTranslate.retryButton')}
+                                        </Button>
+                                    )}
                                 </>
                             ) : state.value ? (
                                 <>
@@ -173,13 +178,15 @@ export function TranslationStatus({
                                             ? t('admin-common.aiTranslate.autoTranslated')
                                             : t('admin-common.aiTranslate.manualTranslated')}
                                     </Badge>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => handleEdit(field.fieldType, locale)}
-                                    >
-                                        {t('admin-common.aiTranslate.editButton')}
-                                    </Button>
+                                    {readOnly ? null : (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => handleEdit(field.fieldType, locale)}
+                                        >
+                                            {t('admin-common.aiTranslate.editButton')}
+                                        </Button>
+                                    )}
                                 </>
                             ) : (
                                 <>
@@ -189,13 +196,15 @@ export function TranslationStatus({
                                     >
                                         {t('admin-common.aiTranslate.pending')}
                                     </Badge>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => onTranslateNow(field.fieldType)}
-                                    >
-                                        {t('admin-common.aiTranslate.translateNow')}
-                                    </Button>
+                                    {readOnly ? null : (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => onTranslateNow(field.fieldType)}
+                                        >
+                                            {t('admin-common.aiTranslate.translateNow')}
+                                        </Button>
+                                    )}
                                 </>
                             )}
                         </div>

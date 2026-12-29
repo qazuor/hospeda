@@ -48,7 +48,7 @@ export function AgreementBlockingList({
                         </Link>
                     ) : (
                         <Link
-                            to="/billing/permanent-grants"
+                            to="/clientes/accesos-permanentes"
                             search={userId ? { userId } : {}}
                             className="text-primary underline underline-offset-4"
                         >

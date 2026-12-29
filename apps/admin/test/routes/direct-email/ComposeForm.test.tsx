@@ -5,7 +5,7 @@
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ComposeForm } from '@/routes/_authed/direct-emails/-components/ComposeForm';
+import { ComposeForm } from '@/routes/_authed/comunicacion/correos/-components/ComposeForm';
 
 const BODY = {
     type: 'doc',
@@ -192,7 +192,7 @@ describe('ComposeForm', () => {
 
         fireEvent.click(screen.getByText('admin-direct-email.results.viewMessage'));
         expect(mocks.navigate).toHaveBeenCalledWith({
-            to: '/direct-emails/$messageId',
+            to: '/comunicacion/correos/$messageId',
             params: { messageId: 'msg-1' }
         });
     });

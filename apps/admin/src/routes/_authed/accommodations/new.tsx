@@ -1,5 +1,5 @@
 import {
-    AccommodationCreateDraftHttpSchema,
+    AccommodationCreateInputSchema,
     AccommodationTypeEnum,
     PermissionEnum
 } from '@repo/schemas';
@@ -51,7 +51,11 @@ function AccommodationCreatePage() {
         <RoutePermissionGuard permissions={[PermissionEnum.ACCOMMODATION_CREATE]}>
             <EntityCreatePageBase
                 config={createConfig}
-                zodSchema={AccommodationCreateDraftHttpSchema}
+                // Same schema the admin create route validates
+                // (`requestBody` in apps/api/src/routes/accommodation/admin/create.ts):
+                // what the client accepts is what the API accepts, so a
+                // missing or short description fails here and never travels.
+                zodSchema={AccommodationCreateInputSchema}
                 createConsolidatedConfig={() =>
                     createAccommodationMinimalCreateConfig(t, accommodationTypeOptions, {
                         includeOwner: true

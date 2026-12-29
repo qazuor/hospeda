@@ -34,6 +34,7 @@
  */
 
 import type { Tour, TourRole, ToursRecord } from '@/config/ia/tour.schema';
+import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
 
 // ============================================================================
 // Input / output types
@@ -47,14 +48,15 @@ export type HasSeenFn = (input: { tourId: string; version: number }) => boolean;
  */
 export interface DecideAutoTriggerInput {
     /**
-     * Current router pathname (e.g. `'/dashboard'`, `'/accommodations'`).
+     * Current router pathname (e.g. `'/accommodations'`).
      */
     readonly pathname: string;
     /**
-     * The canonical dashboard route for the admin panel (e.g. `'/dashboard'`).
-     * Used to determine whether a redirect is needed before the welcome tour.
+     * The panel route the welcome tour redirects to. Defaults to
+     * `ADMIN_HOME_PATH` (`lib/nav/admin-home-path.ts`), the one place that
+     * defines where the panel opens (HOS-4206).
      */
-    readonly dashboardRoute: string;
+    readonly dashboardRoute?: string;
     /**
      * The current user's role. Only tours whose `roles` includes this role (or
      * `'all'`) will be considered. `null`/`undefined` → `{ kind: 'none' }`.
@@ -150,9 +152,9 @@ function isAutoEligible(tour: Tour, hasSeen: HasSeenFn): boolean {
  *
  * @example
  * ```ts
- * // New admin, first login, on dashboard:
+ * // New admin, first login, on the panel home:
  * decideAutoTrigger({
- *   pathname: '/dashboard', dashboardRoute: '/dashboard',
+ *   pathname: ADMIN_HOME_PATH, dashboardRoute: ADMIN_HOME_PATH,
  *   role: 'ADMIN', tours: validatedConfig.tours,
  *   hasSeen: () => false,
  * });
@@ -160,7 +162,7 @@ function isAutoEligible(tour: Tour, hasSeen: HasSeenFn): boolean {
  *
  * // New admin, first login, on a different route:
  * decideAutoTrigger({
- *   pathname: '/accommodations', dashboardRoute: '/dashboard',
+ *   pathname: '/accommodations', dashboardRoute: ADMIN_HOME_PATH,
  *   role: 'ADMIN', tours: validatedConfig.tours,
  *   hasSeen: () => false,
  * });
@@ -168,7 +170,7 @@ function isAutoEligible(tour: Tour, hasSeen: HasSeenFn): boolean {
  *
  * // Admin has seen welcome, first visit to /accommodations:
  * decideAutoTrigger({
- *   pathname: '/accommodations', dashboardRoute: '/dashboard',
+ *   pathname: '/accommodations', dashboardRoute: ADMIN_HOME_PATH,
  *   role: 'ADMIN', tours: validatedConfig.tours,
  *   hasSeen: ({ tourId }) => tourId === 'admin.welcome',
  * });
@@ -177,7 +179,7 @@ function isAutoEligible(tour: Tour, hasSeen: HasSeenFn): boolean {
  */
 export function decideAutoTrigger({
     pathname,
-    dashboardRoute,
+    dashboardRoute = ADMIN_HOME_PATH,
     role,
     tours,
     hasSeen

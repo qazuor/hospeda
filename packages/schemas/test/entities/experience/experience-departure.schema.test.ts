@@ -73,7 +73,8 @@ describe('ExperienceDepartureCreateSchema startsAt', () => {
                 startsAt: '2026-12-01T18:00:00.000Z',
                 capacity: null,
                 status: 'SCHEDULED',
-                notes: null
+                notes: null,
+                guideId: null
             }).success
         ).toBe(true);
     });

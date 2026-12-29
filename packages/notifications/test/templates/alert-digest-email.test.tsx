@@ -9,6 +9,7 @@
  * @module test/templates/alert-digest-email.test
  */
 
+import { EMAIL_BUTTON_CLASS, EMAIL_BUTTON_SECONDARY_CLASS } from '@repo/email';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -194,6 +195,31 @@ describe('AlertDigestEmail', () => {
         // Assert
         expect(html).toContain('Administrar mis alertas');
         expect(html).toContain('/mi-cuenta/alertas');
+    });
+
+    it('should make each listing CTA the primary button and keep manage-alerts secondary', () => {
+        // Arrange: a mail with no green button looked off next to the other mails.
+        const props = makePayload({
+            priceDrop: [makePriceDropMatch()],
+            promoOffers: [makePromoOfferMatch()]
+        });
+
+        // Act
+        const html = renderToStaticMarkup(AlertDigestEmail(props));
+        const anchors = html.match(/<a [^>]*>/g) ?? [];
+        const anchorFor = (fragment: string) =>
+            anchors.filter((anchor) => anchor.includes(fragment));
+
+        // Assert
+        const listingCtas = [...anchorFor('cabana-del-rio'), ...anchorFor('posada-del-litoral')];
+        expect(listingCtas).toHaveLength(2);
+        for (const anchor of listingCtas) {
+            expect(anchor).toContain(EMAIL_BUTTON_CLASS);
+            expect(anchor).not.toContain(EMAIL_BUTTON_SECONDARY_CLASS);
+        }
+        const manage = anchorFor('/mi-cuenta/alertas');
+        expect(manage).toHaveLength(1);
+        expect(manage[0]).toContain(EMAIL_BUTTON_SECONDARY_CLASS);
     });
 
     describe.each([

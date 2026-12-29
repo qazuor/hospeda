@@ -54,7 +54,7 @@ const outcome = await openOwnReceiptPdf({
 if (outcome.kind === 'pdf') return outcome.response;
 if (outcome.kind === 'signIn') return loginRedirect();
 if (outcome.kind === 'notFound' || !receiptId) {
-	return Astro.rewrite(buildAccountNotFoundTarget({ locale }));
+	return Astro.rewrite(buildAccountNotFoundTarget({ locale, back: 'receipts' }));
 }
 
 const title = t('account.subscription.receipts.page.title');

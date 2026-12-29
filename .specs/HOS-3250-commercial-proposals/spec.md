@@ -110,7 +110,7 @@ Left for V2:
 | P13 | Replaced 2026-12-26 by P16. |
 | P14 | Independent of billing: buildable before HOS-2211 and without waiting for the billing epic. |
 | P15 | A proposal that never became an agreement loses its personal data 24 months after its last activity (last version, send or status change), even if it was accepted. A record without personal data stays. Converted proposals are excluded and follow the customer's retention. |
-| P16 | (replaces P13) Access is decided by the permission `COMMERCIAL_PROPOSAL_MANAGE`, never by role. It is seeded to SUPER_ADMIN only and can be granted later to any role or user without code. |
+| P16 | (replaces P13) Access is decided by the permission `COMMERCIAL_PROPOSAL_MANAGE`, never by role. It is seeded to SUPER_ADMIN only and can be granted later to any role or user without code. Only a superadministrator grants it (HOS-4498), and whoever does not hold it cannot edit, block or delete the account of a person who does. |
 | P17 | (completes P2 and P12) A proposal never creates an account. At conversion the customer is the linked account or, without one, the account of the recipient's email. If none exists, the agreement's offer creates it as HOS-2211 D47 defines. |
 | P18 | A new proposal starts with a Partner line that staff can remove. |
 
@@ -314,7 +314,7 @@ data about people who never became customers.
 
 Sidebar: a "Proposals" entry in `comercialSidebar`, among the links after the `sep-ops-billing`
 separator (`apps/admin/src/config/ia/sidebars.ts:606`), with `onMissing: 'hide'`. Routes (new) live
-under `apps/admin/src/routes/_authed/billing/proposals/` and use `requireAdminPermission`, as
+under `apps/admin/src/routes/_authed/clientes/propuestas/` and use `requireAdminPermission`, as
 `billing/promo-codes.tsx:7-11` does. Components go in `apps/admin/src/features/billing-proposals/`
 (new).
 
@@ -442,8 +442,8 @@ Rules:
 Migration numbers are taken at implementation: structural, permission enum value and seed
 data-migration alike. `0334` is already taken (`0334_hos3253_whatsapp_assistant_addons.sql`), and
 whichever of this spec and HOS-2211 lands first takes the next free ones. As landed: the permission value in
-`0341`, the tables in `0342`, the grant in seed `0261`, the default terms in seed `0262`, the
-immutability triggers in extras `074` and the conversion columns in `0346`. Objects Drizzle cannot
+`0345`, the tables in `0346`, the grant in seed `0263`, the default terms in seed `0264`, the
+immutability triggers in extras `076` and the conversion columns in `0350`. Objects Drizzle cannot
 express go to `migrations/extras/`.
 
 ### 10.1 `commercial_proposal` (new)
@@ -1023,3 +1023,4 @@ emails, reused). Only the PR that completes the issue carries `Closes HOS-3250`.
 | 2026-12-26 | AC-5.4 split by target: a user grant works from the next request; a role grant works after the role-permissions cache is refreshed, and any future role-grant screen or endpoint must invalidate it. |
 | 2026-12-27 | The conversion columns land in migration `0346`, after the permission and agreement migrations. Section 14 names the register of panel changes. |
 | 2026-12-27 | The account of a converted proposal cannot be linked or unlinked (section 11, section 12): it is refused like every other change to a converted proposal. The subject and the message of an email reject text the database cannot store. |
+| 2026-12-29 | P16: only a superadministrator grants the permission, and the account of its holder is protected (HOS-4498). After the merge of staging the migrations are 0345, 0346 and 0350, extras 076 and seed 0263 and 0264. The admin screens live under `/clientes/propuestas`; API routes are unchanged. |

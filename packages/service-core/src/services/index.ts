@@ -122,6 +122,7 @@ export {
     type AgreementCreateKey,
     type AgreementLinkTarget,
     type AgreementListingReader,
+    type AgreementOfferPorts,
     type AgreementPayerReuseDecision,
     type AgreementPayerRow,
     type AgreementProviderLink,
@@ -150,10 +151,12 @@ export {
     authorizeAgreement,
     type ChildColumns,
     type ChildStep,
+    type CreateAgreementCustomerAccount,
     childDisagrees,
     childStepFor,
     closeOfferedCardPayerInTx,
     consumeAgreementLink,
+    createAgreementOffer,
     emitAgreementCoverageChanges,
     findLiveAgreementChildTerms,
     findLiveAgreementVerticals,
@@ -166,6 +169,7 @@ export {
     lockAgreementScopeForPayer,
     mapPayerStatus,
     maskPayerEmail,
+    type NewAgreementCustomer,
     type OfferedCardPayerClosure,
     type OfferedCardPayerClosurePlan,
     type OfferedCardPayerClosurePorts,
@@ -216,9 +220,24 @@ export * from './billing/grant/permanent-grant-preview.js';
 export * from './billing/grant/permanent-grant-revoke.js';
 export * from './billing/grant/permanent-grant-s13.js';
 export * from './billing/grant/permanent-grant-s20.js';
+export * from './billing/insights/business-mrr.service.js';
+export * from './billing/insights/charge-timing.js';
+export * from './billing/insights/collected-month.service.js';
+export * from './billing/insights/expected-month.service.js';
+export * from './billing/insights/insights-month.js';
+export * from './billing/insights/list-charges.service.js';
+export * from './billing/insights/list-trials.service.js';
 export * from './billing/insights/manual-installment-due-at.js';
+export * from './billing/insights/money-events.js';
+export type { MovementGap } from './billing/insights/movement-coverage.js';
+export * from './billing/insights/mrr.js';
 export * from './billing/insights/price-subscriptions.js';
+export * from './billing/insights/projection.service.js';
+export * from './billing/insights/read-money-subscriptions.js';
 export * from './billing/insights/resolve-manual-payment-amounts.js';
+export * from './billing/insights/subscriber-population.js';
+export * from './billing/insights/subscription-movement.service.js';
+export * from './billing/insights/trial-conversion.service.js';
 export * from './billing/notice/complement-authorized.js';
 export * from './billing/notice/live-preapproval-on-closed-row.js';
 export * from './billing/notice/mirror-cancelled-on-grace.js';
@@ -530,6 +549,7 @@ export * from './eventOrganizer/eventOrganizer.service';
 export * from './exchange-rate';
 export * from './experience';
 export type { ExperienceHookState } from './experience/experience.types';
+export * from './experience-reservation';
 export * from './feature/feature.normalizers';
 export * from './feature/feature.service';
 export * from './feature-flags';
@@ -610,6 +630,7 @@ export * from './tag/post-tag.service';
 export * from './tag/tag.service';
 export * from './trial';
 export { CANNOT_BAN_SELF } from './user/user.ban';
+export { USER_BAN_FIELDS, type UserBanOutcome } from './user/user.ban-changes';
 export { ACCOUNT_CLOSED } from './user/user.closed-account';
 export {
     assertNotLastSuperAdmin,
@@ -617,9 +638,11 @@ export {
     CANNOT_DELETE_LAST_SUPER_ADMIN,
     lockActiveSuperAdminIds
 } from './user/user.last-super-admin';
-export type { ReadTargetPermissions } from './user/user.privileged-target';
+export type { ReadTargetPermissions, UserServiceConfig } from './user/user.privileged-target';
 export {
     CANNOT_DELETE_SELF,
+    permissionsActorLacks,
+    SUBJECT_OUTRANKS_ACTOR,
     TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
 } from './user/user.privileged-target';
 export * from './user/user.service';

@@ -31,6 +31,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { useProposalPdf } from '../../hooks/use-proposal-pdf';
 import { useProposalSendHistory } from '../../hooks/use-proposal-send-history';
@@ -71,6 +72,8 @@ export function SendProposalDialog({
     const historyConfirmed = useRef(false);
     const confirmedAttempts = useRef(new Set<string>());
     const preparing = useRef(false);
+    const abandoned = useRef(false);
+    const sentValues = useRef<object | null>(null);
     const [checking, setChecking] = useState(false);
     const isOpen = useRef(open);
     isOpen.current = open;
@@ -115,10 +118,11 @@ export function SendProposalDialog({
             setError(undefined);
             setPreview(null);
             preparing.current = true;
+            abandoned.current = false;
             setChecking(true);
             try {
                 const latest = await history.refresh();
-                if (!isOpen.current) return;
+                if (!isOpen.current || abandoned.current) return;
                 if (latest.status === 'ready') {
                     const latestVersion = latest.detail.versions.find(
                         (item) => item.versionNumber === initialVersion.versionNumber
@@ -190,15 +194,39 @@ export function SendProposalDialog({
     useEffect(() => {
         if (erased) onGone();
     }, [erased, onGone]);
+    const hasDraft = () =>
+        JSON.stringify(form.state.values) !==
+        JSON.stringify(sentValues.current ?? form.options.defaultValues);
     const close = () => {
-        editor.current?.flush();
         if (send.session.status === 'sending' || send.mayHaveLeft) setConfirm('close');
         else {
+            // What was sent is no draft; anything else still differing was just discarded.
+            if (send.session.status === 'sent') sentValues.current = form.state.values;
+            else if (hasDraft()) {
+                form.reset();
+                sentValues.current = null;
+            }
             send.close();
             setPreview(null);
             onOpenChange(false);
         }
     };
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => {
+            editor.current?.flush();
+            // An uncertain or in-flight send has its own warning, and a sent one has no draft.
+            const { status } = send.session;
+            if (status === 'sending' || status === 'sent' || send.mayHaveLeft) return false;
+            const dirty = hasDraft();
+            // Asking to leave stops a send still being prepared, as closing does.
+            if (dirty) abandoned.current = true;
+            return dirty;
+        },
+        onOpenChange: (next) => {
+            if (!next) close();
+        }
+    });
     const download = async () => {
         try {
             openPdfBlob({
@@ -218,9 +246,7 @@ export function SendProposalDialog({
         <>
             <Dialog
                 open={open}
-                onOpenChange={(next) => {
-                    if (!next) close();
-                }}
+                onOpenChange={handleOpenChange}
             >
                 <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
                     <DialogHeader>
@@ -359,7 +385,7 @@ export function SendProposalDialog({
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={close}
+                                onClick={() => handleOpenChange(false)}
                             >
                                 {t('admin-commercial-proposals.send.close')}
                             </Button>
@@ -389,6 +415,7 @@ export function SendProposalDialog({
                         )}
                     </form>
                 </DialogContent>
+                {confirmDialog}
             </Dialog>
             <AlertDialog
                 open={confirm !== null}

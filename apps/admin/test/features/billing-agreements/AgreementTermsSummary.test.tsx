@@ -199,7 +199,7 @@ describe('AgreementBlockingList', () => {
         expect(subscription).toHaveTextContent('Tarjeta');
         expect(within(grant as HTMLElement).getByRole('link')).toHaveAttribute(
             'href',
-            '/billing/permanent-grants?userId=u1'
+            '/clientes/accesos-permanentes?userId=u1'
         );
         expect(grant).toHaveTextContent('Grant permanente');
         expect(grant).toHaveTextContent('Estado no reconocido');

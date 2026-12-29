@@ -83,6 +83,12 @@ keep the order and document it, rather than move the gate after auth.
 | Venue event guest list (HOS-2274): sign-up refused. Top-level `error.reason` is `LIST_FULL` (capacity counts people, per date), `LIST_CLOSED` (closed by hand, by the closing hour or the event is switched off), `ALREADY_REGISTERED` (one live entry per user and date), `CANCEL_WINDOW_CLOSED` (the guest cancels up to 2 h before the start) `INVALID_TRANSITION` (mark or cancel from a state that does not allow it) or `TOO_EARLY_TO_MARK` (`check_in` before the event day in Argentina time, HOS-3194) | **409** | the reason itself, except `ALREADY_REGISTERED`, which keeps `ALREADY_EXISTS` (HOS-3195) |
 | Venue event guest list (HOS-2274): an agenda save that would delete an event with a live entry on a date still to come (`PUT /protected/venues/:id/events`); the venue closes the list first (`DELETE .../events/:eventId/guest-list`), which cancels and emails the guests. `error.reason = EVENT_HAS_ACTIVE_ENTRIES` | **409** | `EVENT_HAS_ACTIVE_ENTRIES` (HOS-3195) |
 | Venue event guest list (HOS-2274): a venue, event or entry that is not the caller's (owner routes and `POST /protected/me/guest-list-entries/:id/cancel`) | **404** | `NOT_FOUND` |
+| Experience guide team (HOS-1040): technical cap of 50 guides per owner (not a catalog limit), `POST /protected/experience-guides`; `error.details` is `{ limit }`. A guide of somebody else, on any `experience-guides` route or as `guideId` of a departure, answers 404 | **403** | `LIMIT_REACHED` |
+| Repeating a cancelled experience departure (HOS-1040, `POST /protected/experiences/:experienceId/departures/:departureId/repeat`); `error.reason` is `DEPARTURE_CANCELLED` | **400** | `VALIDATION_ERROR` |
+| Departure reservation refused (HOS-1040, `/protected/experience-departure-reservations`, `/me/…/cancel` and `/protected/experiences/{experienceId}/reservations/…`); `error.reason` is `NO_AVAILABILITY`, `RESERVATIONS_DISABLED`, `DUPLICATE_REQUEST`, `PENDING_LIMIT_REACHED`, `INVALID_TRANSITION` or `TOO_LATE_TO_CANCEL`. A reservation, departure or experience of somebody else is **404** | **409** | `ALREADY_EXISTS` |
+| Requesting seats less than 2 hours before the departure (HOS-1040); `error.reason` is `OUTSIDE_BOOKING_WINDOW` | **400** | `VALIDATION_ERROR` |
+| Cancelling, rescheduling or changing the capacity of a departure that already started (owner, act-as and admin paths), or the owner cancelling one of its reservations (`DEPARTURE_STARTED`; deleting it stays allowed) (HOS-1040) | **409** | `DEPARTURE_STARTED` (the service throws `ALREADY_EXISTS`) |
+| Editing a departure's capacity below its confirmed seats (`CAPACITY_BELOW_CONFIRMED`, `details.confirmed`), deleting a departure with live reservations (`HAS_ACTIVE_RESERVATIONS`), or purging an experience with confirmed future ones (`HAS_CONFIRMED_RESERVATIONS`) (HOS-1040) | **409** | `ALREADY_EXISTS` |
 | Venue notifications (HOS-2266): `PUT /protected/venues/:id/follow` or `PUT .../events/:eventId/subscription` on a venue whose owner plan lacks `venue_event_notifications` (the gate is read on follow and subscribe only, never on unfollow, unsubscribe or reads, and fails closed). `error.reason` and `error.details.reason` are both `NOTIFICATIONS_NOT_AVAILABLE`; the owner following their own venue answers the same status with `details.reason = OWNER_CANNOT_FOLLOW` | **422** | `VALIDATION_ERROR` |
 | Venue notifications (HOS-3207): `PUT /protected/venues/:id/events/:eventId/subscription` ("Avisame") on a ONE-OFF event whose reminder could not be sent any more (a weekly event never answers it: the reminder rolls to the following occurrence): the send instant already passed, or less than 2 h remain to the start (the rule is `canReminderStillBeSent` in `@repo/utils`, the same the reminder job applies). `error.code`, `error.reason` and `error.details.reason` are all `REMINDER_TOO_LATE` (HOS-3195 rename at the transport). Read after the 404s, the owner check and the plan gate (a venue without notifications still answers 422 `NOTIFICATIONS_NOT_AVAILABLE`) | **409** | `REMINDER_TOO_LATE` |
 | Venue event suspension (HOS-2269, `POST /protected/venues/:id/events/:eventId/suspend` and `/resume`): the event is not one of that venue's (the venue is the caller's, the event id is another venue's or unknown). Step 4, before any business rule | **404** | `NOT_FOUND` |
@@ -1131,6 +1137,7 @@ permission (403), shape (400) and existence (404, also for an account already de
 |---|---|---|---|
 | Target = actor | **422** | `VALIDATION_ERROR` | `CANNOT_DELETE_SELF` / `CANNOT_BAN_SELF` |
 | Target holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED` and the actor lacks `USER_BLOCK_PRIVILEGED` | **403** | `FORBIDDEN` | `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` |
+| Target holds a permission reserved to SUPER_ADMIN (`SUPER_ADMIN_ONLY_PERMISSIONS`, `@repo/schemas`) that the actor lacks (HOS-4498) | **403** | `FORBIDDEN` | `SUBJECT_OUTRANKS_ACTOR` |
 | Target is the last active SUPER_ADMIN | **422** | `VALIDATION_ERROR` | `CANNOT_DELETE_LAST_SUPER_ADMIN` / `CANNOT_BAN_LAST_SUPER_ADMIN` |
 
 `DELETE /api/v1/admin/users/{id}/roles/SUPER_ADMIN` on that same account answers **400**
@@ -1141,9 +1148,17 @@ same endpoint. Active means not deleted and not under an active ban. The four op
 requests cannot leave the panel without a SUPER_ADMIN. `users.lifecycle_state` is not part
 of the rule: it does not decide who can sign in.
 
-`POST /api/v1/admin/users/{id}/restore` applies the second row of the table, right after
+`POST /api/v1/admin/users/{id}/restore` applies the two 403 rows of the table, right after
 existence (404): a deleted account keeps its roles, so restoring a privileged one gives
-that power back.
+that power back. `PUT` and `PATCH` on `/api/v1/admin/users/{id}` and
+`/api/v1/protected/users/{id}`, `POST .../{id}/unban` and `PUT .../{id}/internal-account`
+apply them too; editing or marking your own account does not. One function decides for all
+of them (`assertCanActOnPrivilegedTarget`,
+`packages/service-core/src/services/user/user.privileged-target.ts`).
+
+The third row compares only the reserved permissions, unlike action 24 (below), which
+compares all of them: an ADMIN edits a HOST or a CLIENT_MANAGER, and is refused when that
+person was also granted, say, `ACCOUNT_ACT_AS`.
 
 ## A closed account does not come back (HOS-4501)
 

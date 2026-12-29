@@ -148,7 +148,12 @@ export async function loadPlanChangeChoices({
 /** Localized response after a protected plan-change request. */
 export type PlanChangeResult =
     | { readonly kind: 'redirect'; readonly checkoutUrl: string }
-    | { readonly kind: 'message'; readonly message: string };
+    | {
+          readonly kind: 'message';
+          readonly message: string;
+          /** The change (or taking it back) was saved, so what the page shows is out of date. */
+          readonly applied: boolean;
+      };
 
 /** Submit a selected option and resolve the server's outcome without inferring direction. */
 export async function submitPlanChange({
@@ -173,24 +178,38 @@ export async function submitPlanChange({
         if (!response.ok)
             return {
                 kind: 'message',
-                message: planChangeErrorMessage({ result: response, locale })
+                message: planChangeErrorMessage({ result: response, locale }),
+                applied: false
             };
         const parsed = SubscriptionPlanChangeResponseSchema.safeParse(response.data);
         if (!parsed.success)
-            return { kind: 'message', message: t('account.subscription.mine.planChange.error') };
+            return {
+                kind: 'message',
+                message: t('account.subscription.mine.planChange.error'),
+                applied: false
+            };
         if (parsed.data.outcome === 'SUCCESSION')
             return { kind: 'redirect', checkoutUrl: parsed.data.checkoutUrl };
         if (parsed.data.outcome === 'REGRET')
-            return { kind: 'message', message: t('account.subscription.mine.planChange.regret') };
+            return {
+                kind: 'message',
+                message: t('account.subscription.mine.planChange.regret'),
+                applied: true
+            };
         const date = formatNoticeInstant({ iso: parsed.data.effectiveAt, locale });
         return {
             kind: 'message',
             message: date
                 ? t('account.subscription.mine.planChange.downgrade', undefined, { date })
-                : t('account.subscription.mine.planChange.error')
+                : t('account.subscription.mine.planChange.error'),
+            applied: true
         };
     } catch {
-        return { kind: 'message', message: t('account.subscription.mine.planChange.error') };
+        return {
+            kind: 'message',
+            message: t('account.subscription.mine.planChange.error'),
+            applied: false
+        };
     }
 }
 

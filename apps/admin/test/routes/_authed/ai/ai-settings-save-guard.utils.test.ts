@@ -7,7 +7,7 @@ import type { AiSettingsValue } from '@/features/ai-settings';
 import {
     buildTouchedKey,
     validateSettingsForSave
-} from '@/routes/_authed/ai/-components/ai-settings-save-guard.utils';
+} from '@/routes/_authed/ia/-components/ai-settings-save-guard.utils';
 
 const cfg = (o: Record<string, unknown> = {}) => ({
     enabled: true,

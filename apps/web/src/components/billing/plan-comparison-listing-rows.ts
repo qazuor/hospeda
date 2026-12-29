@@ -61,8 +61,7 @@ function listingCapabilityRows({
             labelKey: 'billing.comparison.row.advancedStats',
             cell: {
                 kind: 'entitlement',
-                key: EntitlementKeyEnum.VIEW_ADVANCED_STATS,
-                addonOffered: true
+                key: EntitlementKeyEnum.VIEW_ADVANCED_STATS
             },
             status: 'available',
             hideUntilGranted: true
@@ -72,8 +71,7 @@ function listingCapabilityRows({
             labelKey: 'billing.comparison.row.featured',
             cell: {
                 kind: 'entitlement',
-                key: EntitlementKeyEnum.FEATURED_LISTING,
-                addonOffered: true
+                key: EntitlementKeyEnum.FEATURED_LISTING
             },
             status: 'available',
             hideUntilGranted: true
@@ -160,8 +158,7 @@ export const VENUE_EVENT_ROWS: readonly RowConfig[] = [
         // «con complemento» instead of «no incluido».
         cell: {
             kind: 'entitlement',
-            key: EntitlementKeyEnum.VENUE_EVENT_STATS,
-            addonOffered: true
+            key: EntitlementKeyEnum.VENUE_EVENT_STATS
         },
         status: 'available'
     },
@@ -262,15 +259,14 @@ function listingExtrasRows({
             // HOS-2706: included in Premium, sold as the `solo-vip` add-on for the other tiers.
             cell: {
                 kind: 'entitlement',
-                key: EntitlementKeyEnum.VIP_ONLY_PROMOTIONS,
-                addonOffered: true
+                key: EntitlementKeyEnum.VIP_ONLY_PROMOTIONS
             },
             status: 'available'
         },
         {
             id: 'ownVideo',
             labelKey: 'billing.comparison.row.ownVideo',
-            cell: { kind: 'entitlement', key: ownVideoKey, addonOffered: true },
+            cell: { kind: 'entitlement', key: ownVideoKey },
             status: 'available'
         },
         {

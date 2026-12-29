@@ -30,6 +30,7 @@
     "form": {
         "validation-failed": "A validação do formulário falhou. Por favor, corrija os erros e tente novamente.",
         "error-summary-title": "Revise os seguintes campos",
+        "go-to-field": "Ir para {{field}}",
         "save-failed": "Erro ao salvar",
         "save-success": "Salvo com sucesso",
         "save-success-message": "As alterações foram salvas corretamente",
@@ -39,7 +40,7 @@
         "save-changes": "Salvar alterações",
         "saving": "Salvando...",
         "no-changes": "Não há alterações para salvar.",
-        "save-forbidden": "Não foi salvo: você não tem permissão para alterar algum destes campos. Em um anúncio de outra pessoa, o suporte só pode editar o conteúdo (textos, fotos, perguntas frequentes, horários, preços e contato). Desfaça as outras alterações e salve novamente."
+        "save-forbidden": "Não foi salvo: você não tem permissão para alterar algum destes campos. Em um anúncio de outra pessoa, o suporte só pode editar o conteúdo (textos, fotos, perguntas frequentes, horários, preços, contato e destinos). Desfaça as outras alterações e salve novamente."
     },
     "field": {
         "required": "{{field}} é obrigatório",

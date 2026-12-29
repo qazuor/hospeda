@@ -5,8 +5,9 @@
  * and the 409 messages.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LocationExceptionVertical } from '../hooks';
 import { LocationExceptionRequestsPage } from '../LocationExceptionRequestsPage';
 
 const mocks = vi.hoisted(() => ({
@@ -86,6 +87,17 @@ vi.mock('../hooks', async () => {
 
 const KEY = 'admin-pages.locationExceptionRequests';
 
+/** Holds the vertical the way the route does. */
+function PageWithVertical() {
+    const [vertical, setVertical] = useState<LocationExceptionVertical>('accommodations');
+    return (
+        <LocationExceptionRequestsPage
+            vertical={vertical}
+            onVerticalChange={setVertical}
+        />
+    );
+}
+
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.error.status = undefined;
@@ -96,7 +108,7 @@ beforeEach(() => {
 
 describe('LocationExceptionRequestsPage', () => {
     it('lists the row with listing link, owner, address and colliding listing, PENDING by default', () => {
-        render(<LocationExceptionRequestsPage />);
+        render(<PageWithVertical />);
 
         expect(screen.getByText('Cabana Sol').closest('a')).toHaveAttribute(
             'href',
@@ -116,7 +128,7 @@ describe('LocationExceptionRequestsPage', () => {
 
     it('marks a move request with the badge and says so in the approve dialog', () => {
         mocks.targets.value = true;
-        render(<LocationExceptionRequestsPage />);
+        render(<PageWithVertical />);
         expect(screen.getByTestId('targets-new-address')).toHaveTextContent(
             `${KEY}.targetsNewAddress`
         );
@@ -127,23 +139,23 @@ describe('LocationExceptionRequestsPage', () => {
     });
 
     it('shows no badge and no move notice for a request about the saved address', () => {
-        render(<LocationExceptionRequestsPage />);
+        render(<PageWithVertical />);
         expect(screen.queryByTestId('targets-new-address')).not.toBeInTheDocument();
         fireEvent.click(screen.getByText(`${KEY}.approve`));
         expect(screen.queryByText(/movesNotice/)).not.toBeInTheDocument();
     });
 
     it('switches the vertical and links to venues', () => {
-        render(<LocationExceptionRequestsPage />);
+        render(<PageWithVertical />);
         fireEvent.click(screen.getByText(`${KEY}.verticals.venues`));
         expect(screen.getByText('Cabana Sol').closest('a')).toHaveAttribute(
             'href',
-            '/venues/aaaaaaaa-0000-4000-8000-000000000001'
+            '/catalogo/comer-y-salir/aaaaaaaa-0000-4000-8000-000000000001'
         );
     });
 
     it('preloads the owner reason on approve and sends the EDITED reason', async () => {
-        render(<LocationExceptionRequestsPage />);
+        render(<PageWithVertical />);
         fireEvent.click(screen.getByText(`${KEY}.approve`));
         const field = screen.getByLabelText(`${KEY}.approveDialog.reasonLabel`);
         expect(field).toHaveValue('Somos un complejo de cabanas');
@@ -161,7 +173,7 @@ describe('LocationExceptionRequestsPage', () => {
     });
 
     it('refuses an edited approve reason shorter than 10 characters', async () => {
-        render(<LocationExceptionRequestsPage />);
+        render(<PageWithVertical />);
         fireEvent.click(screen.getByText(`${KEY}.approve`));
         fireEvent.change(screen.getByLabelText(`${KEY}.approveDialog.reasonLabel`), {
             target: { value: 'corto' }
@@ -172,7 +184,7 @@ describe('LocationExceptionRequestsPage', () => {
     });
 
     it('requires a reason of 10 characters to reject, then sends it', async () => {
-        render(<LocationExceptionRequestsPage />);
+        render(<PageWithVertical />);
         fireEvent.click(screen.getByText(`${KEY}.reject`));
         const field = screen.getByLabelText(`${KEY}.rejectDialog.reasonLabel`);
         expect(field).toHaveValue('');
@@ -206,7 +218,7 @@ describe('LocationExceptionRequestsPage', () => {
         mocks.error.status = 409;
         mocks.error.reason = reason;
         mocks.mutateAsync.mockRejectedValue(new Error('409'));
-        render(<LocationExceptionRequestsPage />);
+        render(<PageWithVertical />);
         fireEvent.click(screen.getByText(`${KEY}.approve`));
         fireEvent.click(screen.getByText(`${KEY}.approveDialog.confirm`));
 

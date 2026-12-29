@@ -311,13 +311,13 @@ describe('useContextualTourForRoute', () => {
             id: 'analytics',
             label: { es: 'Analytics', en: 'Analytics', pt: 'Analytics' },
             icon: 'ChartIcon',
-            route: '/analytics/usage',
+            route: '/plataforma/metricas/uso',
             sidebar: null
         };
         mockActiveSection = unknownSection;
 
         const { result } = renderHook(() =>
-            useContextualTourForRoute({ pathname: '/analytics/usage' })
+            useContextualTourForRoute({ pathname: '/plataforma/metricas/uso' })
         );
 
         expect(result.current).toBeUndefined();

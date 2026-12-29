@@ -41,7 +41,8 @@ vi.mock('@/components/entity-form/fields/entity-selects/utils/destination-api.ut
         searchDestinations: vi.fn(async () => [colon]),
         loadDestinationsByIds: vi.fn(async (ids: string[]) =>
             ids.includes(colon.value) ? [colon] : []
-        )
+        ),
+        loadDestinationGeocodeContext: vi.fn(async () => ({ name: colon.label }))
     };
 });
 
@@ -72,7 +73,7 @@ const pageConfig: EntityCreateConfig = {
     description: '',
     entityName: 'experience',
     entityNamePlural: 'experiences',
-    basePath: '/experiences',
+    basePath: '/catalogo/experiencias',
     submitLabel: 'Create',
     savingLabel: 'Creating',
     successToastTitle: 'OK',

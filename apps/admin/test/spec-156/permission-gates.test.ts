@@ -45,26 +45,26 @@ const ACCOUNT_PAGES: ReadonlyArray<GatedPage> = [];
 
 const ANNOUNCEMENTS_PAGES: ReadonlyArray<GatedPage> = [
     {
-        label: '/platform/critical/announcements — list (T-038)',
-        file: `${ADMIN_SRC_ROOT}/platform/critical/announcements/index.tsx`,
+        label: '/comunicacion/avisos — list (T-038)',
+        file: `${ADMIN_SRC_ROOT}/comunicacion/avisos/index.tsx`,
         mustReferencePermissions: ['MAINTENANCE_MODE_WRITE']
     },
     {
-        label: '/platform/critical/announcements/new — create (T-039)',
-        file: `${ADMIN_SRC_ROOT}/platform/critical/announcements/new.tsx`,
+        label: '/comunicacion/avisos/new — create (T-039)',
+        file: `${ADMIN_SRC_ROOT}/comunicacion/avisos/new.tsx`,
         mustReferencePermissions: ['MAINTENANCE_MODE_WRITE']
     },
     {
-        label: '/platform/critical/announcements/$id/edit — edit (T-040)',
-        file: `${ADMIN_SRC_ROOT}/platform/critical/announcements/$id_.edit.tsx`,
+        label: '/comunicacion/avisos/$id/edit — edit (T-040)',
+        file: `${ADMIN_SRC_ROOT}/comunicacion/avisos/$id_.edit.tsx`,
         mustReferencePermissions: ['MAINTENANCE_MODE_WRITE']
     }
 ];
 
 const CRITICAL_PAGES: ReadonlyArray<GatedPage> = [
     {
-        label: '/platform/critical — landing (post-PR-4 follow-up)',
-        file: `${ADMIN_SRC_ROOT}/platform/critical/index.tsx`,
+        label: '/plataforma/ajustes-criticos — landing (post-PR-4 follow-up)',
+        file: `${ADMIN_SRC_ROOT}/plataforma/ajustes-criticos/index.tsx`,
         mustReferencePermissions: ['SYSTEM_MAINTENANCE_MODE'],
         notes: 'Sidebar onMissing:hide only hides the link; the route itself must beforeLoad-gate so direct URL access is blocked too.'
     }
@@ -87,39 +87,29 @@ const ADMIN_API_HELPER = {
 } as const;
 
 const ADMIN_API_PAGES: ReadonlyArray<GatedPage> = [
-    {
-        label: '/platform/ops/cron — cron jobs list',
-        file: `${ADMIN_SRC_ROOT}/platform/ops/cron.tsx`,
-        mustReferencePermissions: ['ACCESS_API_ADMIN'],
-        notes: 'Used to gate on BILLING_READ_ALL by mistake; swapped to the admin-api helper so ADMIN can reach it per checklist.',
-        viaHelper: ADMIN_API_HELPER
-    },
+    // (HOS-4497: /plataforma/tareas asks for SYSTEM_MAINTENANCE_MODE, like its API; exercised in
+    // test/config/ia/admin-only-sees-allowed.test.tsx.)
     // (HOS-1416: the /platform/ops/webhooks roster entry was removed with the
     // deleted billing webhook-events page.)
+    // (HOS-4498: /plataforma/seo moved to `requireAdminPermission`; its gate is
+    // exercised in test/config/ia/admin-seo-defaults.test.ts.)
     {
-        label: '/platform/configuration/seo — SEO defaults editor',
-        file: `${ADMIN_SRC_ROOT}/platform/configuration/seo.tsx`,
-        mustReferencePermissions: ['ACCESS_API_ADMIN'],
-        notes: 'Page had no beforeLoad guard at all; HOST could open it via direct URL. Added requireAdminApiAccess so the gate is consistent with the other platform routes.',
-        viaHelper: ADMIN_API_HELPER
-    },
-    {
-        label: '/platform/cache/revalidation — ISR revalidation panel',
-        file: `${ADMIN_SRC_ROOT}/platform/cache/revalidation/index.tsx`,
+        label: '/plataforma/cache — ISR revalidation panel',
+        file: `${ADMIN_SRC_ROOT}/plataforma/cache/index.tsx`,
         mustReferencePermissions: ['ACCESS_API_ADMIN'],
         notes: 'Page only had a client-side RoutePermissionGuard (which redirected HOST to /dashboard, not /auth/forbidden). Added server-side beforeLoad as defense-in-depth and to normalize the forbidden UX.',
         viaHelper: ADMIN_API_HELPER
     },
     {
-        label: '/platform/tags/internal — internal tag list',
-        file: `${ADMIN_SRC_ROOT}/platform/tags/internal/index.tsx`,
+        label: '/contenido/etiquetas/internas — internal tag list',
+        file: `${ADMIN_SRC_ROOT}/contenido/etiquetas/internas/index.tsx`,
         mustReferencePermissions: ['ACCESS_API_ADMIN'],
         notes: 'Same as cache/revalidation: only the client-side guard existed; added server-side beforeLoad for parity.',
         viaHelper: ADMIN_API_HELPER
     },
     {
-        label: '/platform/tags/system — system tag list',
-        file: `${ADMIN_SRC_ROOT}/platform/tags/system/index.tsx`,
+        label: '/contenido/etiquetas/sistema — system tag list',
+        file: `${ADMIN_SRC_ROOT}/contenido/etiquetas/sistema/index.tsx`,
         mustReferencePermissions: ['ACCESS_API_ADMIN'],
         notes: 'Client-side guard checked TAG_SYSTEM_VIEW which is granted to HOST in the seed (likely intentional for tag pickers elsewhere), so HOST was reaching the admin CRUD page anyway. Added server-side beforeLoad on ACCESS_API_ADMIN to block HOST regardless of the granular grant.',
         viaHelper: ADMIN_API_HELPER
@@ -184,7 +174,7 @@ describe('SPEC-156 permission gate audit (T-043)', () => {
         it('audits all SPEC-156 PR-4 routes that introduce new beforeLoad gates', () => {
             // Defensive checksum so any future task adds itself to the
             // ALL_GATED_PAGES roster instead of silently being skipped.
-            expect(ALL_GATED_PAGES.length).toBe(9);
+            expect(ALL_GATED_PAGES.length).toBe(7);
         });
     });
 });

@@ -39,6 +39,40 @@ export async function readConversationListing(
     return models[ref.vertical]().findById(ref.id, tx);
 }
 
+/** Resolves names for one page with one query per represented vertical, including deleted listings. */
+export async function readConversationListingNames({
+    items,
+    tx
+}: {
+    readonly items: readonly Parameters<typeof conversationListingRef>[0][];
+    readonly tx?: DrizzleClient;
+}): Promise<Map<string, { id: string; name: string; vertical: ConversationVertical }>> {
+    const idsByVertical = new Map<ConversationVertical, Set<string>>();
+    for (const item of items) {
+        const ref = conversationListingRef(item);
+        if (!ref) continue;
+        const ids = idsByVertical.get(ref.vertical) ?? new Set<string>();
+        ids.add(ref.id);
+        idsByVertical.set(ref.vertical, ids);
+    }
+
+    const names = new Map<string, { id: string; name: string; vertical: ConversationVertical }>();
+    if (idsByVertical.size === 0) return names;
+
+    const db = tx ?? getDb();
+    await Promise.all(
+        [...idsByVertical].map(async ([vertical, ids]) => {
+            const table = tables[vertical];
+            const rows = await db
+                .select({ id: table.id, name: table.name })
+                .from(table)
+                .where(inArray(table.id, [...ids]));
+            for (const { id, name } of rows) names.set(`${vertical}:${id}`, { id, name, vertical });
+        })
+    );
+    return names;
+}
+
 /** Build an SQL scope without materializing all listing IDs. */
 export function conversationOwnerScope(input: {
     readonly db?: DrizzleClient;

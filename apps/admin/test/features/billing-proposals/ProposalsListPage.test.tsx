@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProposalStatusBadge } from '@/features/billing-proposals/components/ProposalStatusBadge';
 import { ApiError } from '@/lib/errors';
-import { Route } from '@/routes/_authed/billing/proposals/index';
+import { Route } from '@/routes/_authed/clientes/propuestas/index';
 import { createTestQueryClient } from '../../helpers/create-test-query-client';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 import { mountListRoute } from '../mount-list-route';
@@ -72,12 +72,12 @@ const validate = (search: Record<string, unknown>) => {
     return validator({ ...search, __TSearchSchemaInput__: 'TSearchSchemaInput' });
 };
 
-function mount(url = '/billing/proposals') {
+function mount(url = '/clientes/propuestas') {
     const Page = Route.options.component;
     if (!Page) throw new Error('Missing page');
     const client = createTestQueryClient();
     return mountListRoute({
-        path: '/billing/proposals/',
+        path: '/clientes/propuestas/',
         url,
         component: () => (
             <QueryClientProvider client={client}>
@@ -151,18 +151,18 @@ describe('columns', () => {
         mount();
         expect(await screen.findByRole('link', { name: 'Ajustes de propuestas' })).toHaveAttribute(
             'href',
-            '/billing/proposals/settings'
+            '/clientes/propuestas/ajustes'
         );
         expect(screen.getByRole('link', { name: 'Nueva propuesta' })).toHaveAttribute(
             'href',
-            '/billing/proposals/new'
+            '/clientes/propuestas/new'
         );
     });
 });
 
 describe('filters in the address', () => {
     it('should ask for what the address says', async () => {
-        mount('/billing/proposals?q=ana&status=ISSUED&page=3&pageSize=50');
+        mount('/clientes/propuestas?q=ana&status=ISSUED&page=3&pageSize=50');
         await screen.findByText('P-0042');
         expect(lastQuery()).toEqual({ page: '3', pageSize: '50', status: 'ISSUED', q: 'ana' });
         expect(screen.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('ana');
@@ -179,7 +179,7 @@ describe('filters in the address', () => {
     });
 
     it('should write the status and go back to the first page', async () => {
-        const history = mount('/billing/proposals?page=3');
+        const history = mount('/clientes/propuestas?page=3');
         await screen.findByText('P-0042');
         fireEvent.change(screen.getByRole('combobox', { name: 'Estado' }), {
             target: { value: 'DRAFT' }
@@ -189,7 +189,7 @@ describe('filters in the address', () => {
     });
 
     it('should search once, after the person stops typing', async () => {
-        const history = mount('/billing/proposals?page=3');
+        const history = mount('/clientes/propuestas?page=3');
         await screen.findByText('P-0042');
         const before = fetchApi.mock.calls.length;
         await user.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'río');
@@ -233,7 +233,7 @@ describe('states', () => {
 
     it('should offer to clear the filters when they match nothing', async () => {
         answer([]);
-        const history = mount('/billing/proposals?q=nadie&status=DRAFT&page=2');
+        const history = mount('/clientes/propuestas?q=nadie&status=DRAFT&page=2');
         const clear = await screen.findByRole('button', { name: /filtros/i });
         expect(screen.queryByText(/Una propuesta es un PDF/)).not.toBeInTheDocument();
         await user.click(clear);
@@ -260,7 +260,7 @@ describe('states', () => {
 
     it('should not say there are no results while they are loading', async () => {
         answer([]);
-        mount('/billing/proposals?status=DRAFT');
+        mount('/clientes/propuestas?status=DRAFT');
         const noResults = () => screen.queryByRole('button', { name: /filtros/i });
         await waitFor(() => expect(noResults()).toBeInTheDocument());
         fetchApi.mockReturnValue(new Promise(() => undefined));

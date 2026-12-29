@@ -26,6 +26,7 @@ import {
     DialogTitle
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { validateFormWithZod } from '@/lib/validation/validate-form';
 import { resolveI18nText } from '@/utils/i18n-text';
@@ -103,10 +104,22 @@ export function HostTradeCategoryDialog({
         }
     });
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: true,
+        isDirty: () => form.state.isDirty,
+        onOpenChange: (next) => {
+            if (!next) {
+                form.reset();
+                setErrors({});
+            }
+            onOpenChange(next);
+        }
+    });
+
     return (
         <Dialog
             open
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent
                 className="max-h-[90vh] overflow-y-auto"
@@ -211,7 +224,7 @@ export function HostTradeCategoryDialog({
                             type="button"
                             variant="outline"
                             disabled={isPending}
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t(catalogKey({ path: 'actions.cancel' }))}
                         </Button>
@@ -225,6 +238,7 @@ export function HostTradeCategoryDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

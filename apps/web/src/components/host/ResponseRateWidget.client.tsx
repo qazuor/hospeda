@@ -9,6 +9,7 @@
  * ```
  */
 
+import { formatNumber, toBcp47Locale } from '@repo/i18n/web';
 import type { JSX } from 'react';
 import type { ResponseRateData } from '@/lib/api/types';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -121,6 +122,11 @@ export function ResponseRateWidget({
 
     // ── Circular progress ───────────────────────────────────────────────
     const pct = Math.min(100, Math.max(0, data.responseRatePct));
+    const formattedPct = formatNumber({
+        value: pct / 100,
+        locale: toBcp47Locale(locale),
+        options: { style: 'percent', maximumFractionDigits: 1 }
+    });
     const offset = CIRCUMFERENCE - (pct / 100) * CIRCUMFERENCE;
     const avgTime =
         data.avgResponseTimeMinutes == null
@@ -156,7 +162,7 @@ export function ResponseRateWidget({
                             strokeDashoffset={offset}
                         />
                     </svg>
-                    <span className={styles.circleText}>{pct}%</span>
+                    <span className={styles.circleText}>{formattedPct}</span>
                 </div>
                 <div className={styles.meta}>
                     <span className={styles.avgLabel}>

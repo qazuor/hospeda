@@ -3,6 +3,7 @@ import {
     accommodationTargetCondition,
     ExperienceModel,
     OwnerPromotionModel,
+    UserModel,
     VenueModel
 } from '@repo/db';
 import { ownerPromotions } from '@repo/db/schemas';
@@ -29,6 +30,7 @@ import { z } from 'zod';
 import { BaseCrudService } from '../../base/base.crud.service';
 import {
     type Actor,
+    type PaginatedListOutput,
     type ServiceConfig,
     type ServiceContext,
     ServiceError,
@@ -52,6 +54,7 @@ import {
     emitOwnerPromotionLifecycleEvent,
     OwnerPromotionLifecycleEventType
 } from './ownerPromotion.lifecycle-events';
+import { resolvePromotionNames } from './ownerPromotion.names';
 import {
     checkCanAdminList,
     checkCanCount,
@@ -131,6 +134,29 @@ export class OwnerPromotionService extends BaseCrudService<
     protected getDefaultListRelations() {
         return { owner: true };
     }
+
+    protected override async _afterAdminList(
+        result: PaginatedListOutput<OwnerPromotion>,
+        actor: Actor,
+        ctx: ServiceContext
+    ) {
+        const list = await super._afterAdminList(result, actor, ctx);
+        return {
+            ...list,
+            items: await resolvePromotionNames({
+                items: list.items,
+                models: {
+                    user: this.userModel,
+                    accommodation: this.accommodationModel,
+                    venue: this.venueModel,
+                    experience: this.experienceModel
+                },
+                ctx
+            })
+        };
+    }
+
+    private readonly userModel = new UserModel();
 
     /**
      * Returns the columns to search against when the `search` query param is provided.

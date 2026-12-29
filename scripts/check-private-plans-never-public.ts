@@ -53,6 +53,10 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Coverage reads the beneficiary grant anchors, including private plan identities.',
     [`${SERVICES}billing/grant/permanent-grant-live-plan.ts#readLivePermanentGrantPlan`]:
         'Reads the beneficiary and vertical grant anchor, not offers.',
+    [`${SERVICES}billing/insights/list-charges.service.ts#joined`]:
+        'Staff charge list: the anchored plan name of each charged subscription, never an offer catalog.',
+    [`${SERVICES}billing/insights/read-money-subscriptions.ts#readMoneySubscriptions`]:
+        'Staff business numbers: the anchored plan of each existing subscription, never an offer catalog.',
     [`${SERVICES}billing/payment/receipt-snapshot.ts#readPlanAt`]:
         'Reads an anchored billing-option/version pair for a receipt snapshot.',
     [`${SERVICES}billing/promo/promo-ending-notice.ts#applyPromoEndingNotice`]:
@@ -78,11 +82,11 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
     [`${SERVICES}billing/subscription/renewal-notice.ts#applyRenewalNotice`]:
         'Reads one subscription by ID for its renewal notice.',
     [`${SERVICES}billing/subscription/request-plan-change-support.ts#readPlanChangeTarget`]:
-        'Reads a billing option by ID; extras 070 enforces PUBLIC on insert and repoint.',
+        'Reads a billing option by ID; extras 072 enforces PUBLIC on insert and repoint.',
     [`${SERVICES}billing/subscription/signup-confirmed-notice.ts#enqueueSignupConfirmedNotice`]:
         'Reads one subscription by ID for its signup notice.',
     [`${SERVICES}billing/subscription/start-subscription.service.ts#readBillingChoice`]:
-        'Reads a billing option by ID; extras 070 enforces PUBLIC on insert and repoint.',
+        'Reads a billing option by ID; extras 072 enforces PUBLIC on insert and repoint.',
     [`${SERVICES}integration/translators/integration-billing-read-port.ts#readPlanOption`]:
         'Reads one captured billing-option/version pair, not public catalog membership.',
     'apps/api/src/routes/billing-subscription/before-cancel-notice.ts#readScheduledCancellationFacts':
@@ -96,7 +100,7 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
     'apps/api/src/services/listing-notices/listing-notices.service.ts#readOwnTrialPlan':
         'Reads the user and vertical trial anchor for a notice.',
     'apps/api/src/services/partner-billing-setup/partner-billing-setup.service.ts#lockPartnerAndChoice':
-        'Locks a chosen billing option by ID; extras 070 prevents private options.',
+        'Locks a chosen billing option by ID; extras 072 prevents private options.',
     'apps/api/src/services/payment-receipt/receipt-details-read.ts#readSubscriptionFacts':
         'Reads an existing receipt subscription by ID.',
     'apps/api/src/services/payment-receipt/receipt-read.ts#readRows':
@@ -118,7 +122,7 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
     [`${SERVICES}billing/agreement/resolve-authorization-terms.ts#resolveAuthorizationTerms`]:
         'Resolves one subscription by ID and its anchored billing-option/version pair, not catalog offers. Agreement terms are version-bound; agreement line plans are PRIVATE by fk_agreement_line_version_visibility. Callers own authorization.',
     [`${SERVICES}billing/agreement/validate-agreement-terms.ts#findOutsideVipPrincipal`]:
-        'Reads the customer live PRINCIPAL titles to decide AGREEMENT_TOURIST_VIP_REDUNDANT, not a catalog listing. Extras 070 and 073 forbid a non-agreement PRINCIPAL from anchoring a PRIVATE plan version.',
+        'Reads the customer live PRINCIPAL titles to decide AGREEMENT_TOURIST_VIP_REDUNDANT, not a catalog listing. Extras 072 and 075 forbid a non-agreement PRINCIPAL from anchoring a PRIVATE plan version.',
     'apps/api/src/routes/owner-promotion/tourist-promotion-access.ts#readFloorPlanLimit':
         'Reads role=floor. ck_plan_private_has_no_role excludes private plans.',
     'apps/api/src/routes/plan-catalog/public/read-sellable-catalog.ts#readSellablePlanCatalog':
@@ -126,7 +130,7 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
     'apps/api/src/routes/plan-catalog/public/read-sellable-catalog.ts#readCurrentTrialPlanDays':
         'Trial role is unavailable to PRIVATE plans by ck_plan_private_has_no_role.',
     'apps/api/src/services/partner-billing-setup/partner-billing-setup.service.ts#previewPartnerBillingSetup':
-        'Starts from billing_option and model-filtered IDs; private options are rejected by extras 070.',
+        'Starts from billing_option and model-filtered IDs; private options are rejected by extras 072.',
     'apps/api/src/utils/listing-access/bootstrap-coverage-reader.ts#findCurrentVersionByRole':
         'Role lookup for bootstrap coverage; private plans cannot carry a role.',
     'apps/api/src/utils/trial/trial-machine-ports.ts#findTrialPlan':

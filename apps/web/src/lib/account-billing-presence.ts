@@ -7,6 +7,31 @@ const TTL_MS = 60_000;
 const cache = new Map<string, { readonly value: boolean; readonly expiresAt: number }>();
 const inflight = new Map<string, Promise<boolean>>();
 
+/**
+ * Whether the account holds an active add-on or boost, or `null` when the read failed. Unlike
+ * {@link hasBillingPresence}, it tells «none» from «unknown».
+ *
+ * @param input.cookieHeader - The request's cookies.
+ * @returns The answer, or `null` when it could not be read.
+ */
+export async function readHasActiveAddons({
+    cookieHeader
+}: {
+    readonly cookieHeader?: string;
+}): Promise<boolean | null> {
+    try {
+        const result = await billingAddonApi.listRecurringAddons({ cookieHeader });
+        const addons = result.ok ? OwnerRecurringAddonsResponseSchema.safeParse(result.data) : null;
+        if (addons?.success !== true) return null;
+        return (
+            addons.data.items.some((item) => item.status === 'ACTIVE') ||
+            (addons.data.boosts?.length ?? 0) > 0
+        );
+    } catch {
+        return null;
+    }
+}
+
 /** Cached subscription or active add-on presence, scoped by user; failed reads hide the entry. */
 export async function hasBillingPresence({
     userId,
@@ -30,14 +55,7 @@ export async function hasBillingPresence({
             value = parsed !== null && parsed.subscriptions.length > 0;
             // Only query add-ons when a valid subscription read is empty.
             if (parsed !== null && !value) {
-                const result = await billingAddonApi.listRecurringAddons({ cookieHeader });
-                const addons = result.ok
-                    ? OwnerRecurringAddonsResponseSchema.safeParse(result.data)
-                    : null;
-                value =
-                    addons?.success === true &&
-                    (addons.data.items.some((item) => item.status === 'ACTIVE') ||
-                        (addons.data.boosts?.length ?? 0) > 0);
+                value = (await readHasActiveAddons({ cookieHeader })) === true;
             }
         } catch {
             value = false;

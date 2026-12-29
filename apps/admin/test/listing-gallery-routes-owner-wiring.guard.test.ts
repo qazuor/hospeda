@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const routes = [
-    { vertical: 'venue', file: 'venues/$id_.gallery.tsx' },
-    { vertical: 'experience', file: 'experiences/$id_.gallery.tsx' }
+    { vertical: 'venue', file: 'catalogo/comer-y-salir/$id_.gallery.tsx' },
+    { vertical: 'experience', file: 'catalogo/experiencias/$id_.gallery.tsx' }
 ] as const;
 
 describe('HOS-2785 gallery routes pass the listing owner to the manager', () => {

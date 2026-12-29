@@ -143,7 +143,13 @@ const ItemBaseFields = {
      */
     onMissing: OnMissingSchema.default('disable'),
     /** Badge source ID (e.g. `'unread-conversations'`). Optional. */
-    badge: z.string().optional()
+    badge: z.string().optional(),
+    /**
+     * Old or alternative names the search palette also finds this entry by
+     * (HOS-4208): the menu renders the label, the search matches the aliases
+     * too. The rename leaves (F6.2x) add here the names they retire.
+     */
+    aliases: z.array(z.string().min(1)).readonly().optional()
 } as const;
 
 /**
@@ -574,14 +580,15 @@ export type TopbarConfig = z.infer<typeof TopbarConfigSchema>;
  * Mobile navigation configuration for a role.
  *
  * `bottomNav` contains section IDs to surface in the bottom navigation bar.
- * Min 2 (less doesn't justify a bottom nav); max 7. With 6–7 entries the bar
+ * Min 2 (less doesn't justify a bottom nav); max 8 (7 once F6.2d retires Inicio and
+ * Análisis). With 6–8 entries the bar
  * renders icon-only (compact mode) so it still fits a phone width.
  * Set to `null` to use hamburger menu only.
  *
  * @example
  * ```ts
  * const mobile: MobileConfig = {
- *   bottomNav: ['inicio', 'catalogo', 'comunidad'],
+ *   bottomNav: ['inicio', 'catalogo', 'clientes'],
  *   fab: null,
  * };
  * ```
@@ -589,9 +596,9 @@ export type TopbarConfig = z.infer<typeof TopbarConfigSchema>;
 export const MobileConfigSchema = z.object({
     /**
      * Section IDs to surface in the bottom navigation bar.
-     * Must be between 2 and 7 entries (6–7 render icon-only). Set to `null` for hamburger-only.
+     * Must be between 2 and 8 entries (6–8 render icon-only). Set to `null` for hamburger-only.
      */
-    bottomNav: z.array(z.string()).min(2).max(7).nullable(),
+    bottomNav: z.array(z.string()).min(2).max(8).nullable(),
     /** ID of a single create-action to render as a Floating Action Button. `null` = no FAB. */
     fab: z.string().nullable()
 });
@@ -736,6 +743,8 @@ export const CreateActionSchema = z.object({
     /** Unique identifier — referenced by topbar and mobile configs. */
     id: z.string().min(1),
     label: I18nLabelSchema,
+    /** Old or alternative names the search still answers to (never drawn). */
+    aliases: z.array(z.string().min(1)).readonly().optional(),
     /** Target route — must begin with "/". */
     route: z.string().startsWith('/'),
     /** Optional icon ID from @repo/icons. */

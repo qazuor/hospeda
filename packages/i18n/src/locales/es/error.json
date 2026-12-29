@@ -30,6 +30,7 @@
     "form": {
         "validation-failed": "La validación del formulario falló. Por favor, corrige los errores e intenta nuevamente.",
         "error-summary-title": "Revisá los siguientes campos",
+        "go-to-field": "Ir a {{field}}",
         "save-failed": "Error al guardar",
         "save-success": "Guardado exitoso",
         "save-success-message": "Los cambios se guardaron correctamente",
@@ -39,7 +40,7 @@
         "save-changes": "Guardar cambios",
         "saving": "Guardando...",
         "no-changes": "No hay cambios para guardar.",
-        "save-forbidden": "No se guardó: no tenés permiso para cambiar alguno de estos campos. En una ficha de otra persona, soporte sólo puede editar su contenido (textos, fotos, preguntas frecuentes, horarios, precios y contacto). Deshacé los demás cambios y volvé a guardar."
+        "save-forbidden": "No se guardó: no tenés permiso para cambiar alguno de estos campos. En una ficha de otra persona, soporte sólo puede editar su contenido (textos, fotos, preguntas frecuentes, horarios, precios, contacto y destinos). Deshacé los demás cambios y volvé a guardar."
     },
     "field": {
         "required": "{{field}} es requerido",

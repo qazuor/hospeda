@@ -14,10 +14,15 @@
  * 9. Renders AuthHeader (user menu)
  */
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePendingWork } from '@/features/pending-work/hooks/usePendingWork';
+
+const { fetchPending } = vi.hoisted(() => ({ fetchPending: vi.fn() }));
+vi.mock('@/lib/api/client', () => ({ fetchApi: fetchPending }));
 
 // ── TanStack Router mock ──────────────────────────────────────────────────────
 vi.mock('@tanstack/react-router', () => ({
@@ -49,7 +54,7 @@ vi.mock('@tanstack/react-router', () => ({
 // ── Translations mock ─────────────────────────────────────────────────────────
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
-        t: (key: string) => key,
+        t: (key: string, params?: { count: number }) => (params ? `${key}:${params.count}` : key),
         locale: 'es'
     })
 }));
@@ -143,6 +148,17 @@ vi.mock('@/components/whats-new/WhatsNewBadge', () => ({
 // Import after mocks
 import { Header } from '@/components/layout/header/Header';
 
+function renderHeader() {
+    const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, enabled: false } }
+    });
+    return render(
+        <QueryClientProvider client={client}>
+            <Header />
+        </QueryClientProvider>
+    );
+}
+
 describe('Header', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -154,31 +170,31 @@ describe('Header', () => {
 
     describe('rendering', () => {
         it('should render the header element', () => {
-            render(<Header />);
+            renderHeader();
 
             expect(screen.getByRole('banner')).toBeInTheDocument();
         });
 
         it('should render MainMenu component', () => {
-            render(<Header />);
+            renderHeader();
 
             expect(screen.getByTestId('main-menu')).toBeInTheDocument();
         });
 
         it('should render QuickCreate component', () => {
-            render(<Header />);
+            renderHeader();
 
             expect(screen.getByTestId('quick-create')).toBeInTheDocument();
         });
 
         it('should render AuthHeader user menu', () => {
-            render(<Header />);
+            renderHeader();
 
             expect(screen.getByTestId('auth-header')).toBeInTheDocument();
         });
 
         it('should render logo/brand link to /dashboard', () => {
-            render(<Header />);
+            renderHeader();
 
             const logoLink = screen.getByRole('link', {
                 name: /hospeda admin/i
@@ -192,7 +208,7 @@ describe('Header', () => {
         });
 
         it('should render notification icon', () => {
-            render(<Header />);
+            renderHeader();
 
             expect(screen.getByTestId('notification-icon')).toBeInTheDocument();
         });
@@ -204,7 +220,7 @@ describe('Header', () => {
         it('should render CommandPalette when topbar.showSearch is true', () => {
             mockRoleConfig = { topbar: { showSearch: true } };
 
-            render(<Header />);
+            renderHeader();
 
             expect(screen.getByTestId('command-palette')).toBeInTheDocument();
         });
@@ -212,7 +228,7 @@ describe('Header', () => {
         it('should NOT render CommandPalette when topbar.showSearch is false', () => {
             mockRoleConfig = { topbar: { showSearch: false } };
 
-            render(<Header />);
+            renderHeader();
 
             expect(screen.queryByTestId('command-palette')).not.toBeInTheDocument();
         });
@@ -220,7 +236,7 @@ describe('Header', () => {
         it('should render CommandPalette when roleConfig is undefined (defaults to true)', () => {
             mockRoleConfig = undefined;
 
-            render(<Header />);
+            renderHeader();
 
             // Default showSearch is true when roleConfig is missing
             expect(screen.getByTestId('command-palette')).toBeInTheDocument();
@@ -229,7 +245,7 @@ describe('Header', () => {
         it('should render CommandPalette when topbar is missing (defaults to true)', () => {
             mockRoleConfig = {};
 
-            render(<Header />);
+            renderHeader();
 
             expect(screen.getByTestId('command-palette')).toBeInTheDocument();
         });
@@ -239,7 +255,7 @@ describe('Header', () => {
 
     describe('mobile menu toggle', () => {
         it('should render mobile menu button with toggleMenu aria-label', () => {
-            render(<Header />);
+            renderHeader();
 
             const menuButton = screen.getByRole('button', {
                 name: 'admin-common.aria.toggleMenu'
@@ -251,7 +267,7 @@ describe('Header', () => {
             const user = userEvent.setup({ delay: null });
             mockIsMobileOpen = false;
 
-            render(<Header />);
+            renderHeader();
 
             const menuButton = screen.getByRole('button', {
                 name: 'admin-common.aria.toggleMenu'
@@ -266,7 +282,7 @@ describe('Header', () => {
             const user = userEvent.setup({ delay: null });
             mockIsMobileOpen = true;
 
-            render(<Header />);
+            renderHeader();
 
             const menuButton = screen.getByRole('button', {
                 name: 'admin-common.aria.toggleMenu'
@@ -280,34 +296,48 @@ describe('Header', () => {
 
     // ── notifications ─────────────────────────────────────────────────────────
 
-    describe('notifications', () => {
-        it('should render notifications button with correct aria-label', () => {
-            render(<Header />);
-
-            const notifButton = screen.getByRole('button', {
-                name: 'admin-common.aria.notifications'
+    describe('pending work bell', () => {
+        it.each([
+            0, 1
+        ])('shares the inbox request with %i unreadable queues', async (unreadable) => {
+            fetchPending.mockResolvedValueOnce({
+                data: {
+                    generatedAt: '2026-01-01T00:00:00Z',
+                    queues: [
+                        { key: 'eventModeration', status: 'ok', count: 12, oldestAt: null },
+                        ...(unreadable
+                            ? [
+                                  {
+                                      key: 'postModeration',
+                                      status: 'unavailable',
+                                      count: null,
+                                      oldestAt: null
+                                  }
+                              ]
+                            : [])
+                    ]
+                }
             });
-            expect(notifButton).toBeInTheDocument();
-        });
-
-        it('should toggle notifications dropdown on click', async () => {
-            const user = userEvent.setup({ delay: null });
-            render(<Header />);
-
-            // Dropdown not visible initially
-            expect(screen.queryByText('admin-nav.topbar.notifications')).not.toBeInTheDocument();
-
-            const notifButton = screen.getByRole('button', {
-                name: 'admin-common.aria.notifications'
+            const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+            function InboxObserver() {
+                const { data } = usePendingWork();
+                return <output>{data?.knownTotal}</output>;
+            }
+            render(
+                <QueryClientProvider client={client}>
+                    <Header />
+                    <InboxObserver />
+                </QueryClientProvider>
+            );
+            const label = unreadable ? 'bellIncomplete' : 'bellTotal';
+            const link = await screen.findByRole('link', {
+                name: `admin-pages.pendingWork.${label}:12`
             });
-            await user.click(notifButton);
-
-            await waitFor(() => {
-                // The dropdown heading text should appear (it's both a title and dropdown header)
-                const headings = screen.getAllByText('admin-nav.topbar.notifications');
-                // At least one visible element with that text
-                expect(headings.length).toBeGreaterThanOrEqual(1);
-            });
+            expect(link).toHaveAttribute('href', '/pendientes');
+            expect(link).toHaveAttribute('data-tour', 'notifications');
+            expect(link).toHaveTextContent(unreadable ? '12+' : '12');
+            expect(screen.getByRole('status')).toHaveTextContent('12');
+            expect(fetchPending).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -315,21 +345,21 @@ describe('Header', () => {
 
     describe('profile and settings links', () => {
         it('should render profile link to /me/profile', () => {
-            render(<Header />);
+            renderHeader();
 
             const profileLink = screen.getByRole('link', {
                 name: 'admin-common.aria.profile'
             });
-            expect(profileLink).toHaveAttribute('href', '/account/profile');
+            expect(profileLink).toHaveAttribute('href', '/cuenta/perfil');
         });
 
         it('should render settings link to /me/settings', () => {
-            render(<Header />);
+            renderHeader();
 
             const settingsLink = screen.getByRole('link', {
                 name: 'admin-common.aria.settings'
             });
-            expect(settingsLink).toHaveAttribute('href', '/account/preferences');
+            expect(settingsLink).toHaveAttribute('href', '/cuenta/preferencias');
         });
     });
 
@@ -337,7 +367,7 @@ describe('Header', () => {
 
     describe('no old system', () => {
         it('should NOT render individual nav items from old getHeaderNavItems', () => {
-            render(<Header />);
+            renderHeader();
 
             // Old system injected items like 'admin-menu.dashboard' directly.
             // The NEW system delegates to MainMenu which is mocked as a single

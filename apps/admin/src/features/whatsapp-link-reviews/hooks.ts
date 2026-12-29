@@ -130,6 +130,7 @@ export function useResolveWhatsAppLinkReviewMutation() {
             queryClient.invalidateQueries({ queryKey: WHATSAPP_LINK_REVIEW_DETAIL_QUERY_KEY })
         ]);
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: {
             readonly id: string;
             readonly resolution: WhatsAppLinkReviewResolution;

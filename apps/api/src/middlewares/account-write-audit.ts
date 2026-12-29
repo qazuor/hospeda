@@ -9,7 +9,7 @@
  *   fails the write does not happen (503), because an operation nobody can account for
  *   is worse than one the operator has to retry. The result is stamped afterwards.
  *
- * Only field NAMES leave the body. `auditMiddleware` is not reused because it stores it.
+ * Only field NAMES leave the body.
  *
  * Mount it right after `actAsGuard`, so a refused operation leaves no row.
  *

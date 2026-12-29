@@ -78,6 +78,7 @@ vi.mock('@repo/service-core', () => ({
     ACCOUNT_CLOSED: 'ACCOUNT_CLOSED',
     CANNOT_DELETE_SELF: 'CANNOT_DELETE_SELF',
     CANNOT_DELETE_LAST_SUPER_ADMIN: 'CANNOT_DELETE_LAST_SUPER_ADMIN',
+    SUBJECT_OUTRANKS_ACTOR: 'SUBJECT_OUTRANKS_ACTOR',
     TARGET_REQUIRES_USER_BLOCK_PRIVILEGED: 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED',
     UserService: vi.fn(function () {
         return {
@@ -264,6 +265,7 @@ describe('Admin user delete routes - audit log [SPEC-026 GAP-009]', () => {
 
         it.each([
             ['TARGET_REQUIRES_USER_BLOCK_PRIVILEGED', 'FORBIDDEN', 403],
+            ['SUBJECT_OUTRANKS_ACTOR', 'FORBIDDEN', 403],
             ['CANNOT_DELETE_SELF', 'VALIDATION_ERROR', 422],
             ['CANNOT_DELETE_LAST_SUPER_ADMIN', 'VALIDATION_ERROR', 422]
         ])('answers %s as %s %i, without an audit entry', async (reason, code, status) => {

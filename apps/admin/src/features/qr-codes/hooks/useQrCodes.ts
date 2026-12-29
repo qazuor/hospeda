@@ -76,6 +76,7 @@ export function useUpdateQrCode() {
     const invalidateAll = useInvalidateQrCodes();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             id,
             data
@@ -111,6 +112,7 @@ export function useDeleteQrCode() {
     const invalidateAll = useInvalidateQrCodes();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (id: string): Promise<string> => {
             const response = await fetchApi<{ data?: { success?: boolean } }>({
                 path: `${QR_CODES_ENDPOINT}/${id}`,
@@ -137,6 +139,7 @@ export function useDeleteQrCode() {
  */
 export function useDownloadQrCode() {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             id,
             format

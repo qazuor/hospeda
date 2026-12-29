@@ -102,9 +102,15 @@ describe('UmamiPageviews', () => {
     });
 
     it.each([
-        ['/billing/proposals?page=1&q=ana%40example.test', '/billing/proposals?page=1&q=[oculto]'],
+        [
+            '/clientes/propuestas?page=1&q=ana%40example.test',
+            '/clientes/propuestas?page=1&q=[oculto]'
+        ],
         ['/access/users?search=Ana&status=x', '/access/users?search=[oculto]&status=x'],
-        ['/conversations?guestEmail=ana%40example.test', '/conversations?guestEmail=[oculto]']
+        [
+            '/pendientes/consultas?guestEmail=ana%40example.test',
+            '/pendientes/consultas?guestEmail=[oculto]'
+        ]
     ])('hides what was searched in %s, as page and as referrer', (path, clean) => {
         // Arrange
         resolve({ path, title: 'Lista' });

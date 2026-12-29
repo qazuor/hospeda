@@ -145,6 +145,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Expire PENDING benefit usages whose 30-day confirmation window has run out. Notifies nobody: silence is not an accusation (HOS-376 §6.6).'
     },
     {
+        name: 'experience-reservation-expiry',
+        displayName: 'Vencimiento de solicitudes de salidas',
+        category: 'content',
+        schedule: '*/15 * * * *',
+        description:
+            'Expire unanswered departure reservation requests (min of 24h and 1h before start) and email the traveller once; idempotent (HOS-1040).'
+    },
+    {
+        name: 'experience-reservation-retention',
+        displayName: 'Anonimización de reservas de salidas',
+        category: 'system',
+        schedule: '40 4 * * *',
+        description:
+            'Anonymize name, phone and note of departure reservations 90 days after the departure date (HOS-1040).'
+    },
+    {
         name: 'venue-reservation-expiry',
         displayName: 'Vencimiento de solicitudes de reserva',
         category: 'content',
@@ -436,6 +452,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         schedule: '50 4 * * *',
         description:
             'Hard-delete account.write audit rows older than 12 months; every other family is untouched (HOS-354).'
+    },
+    {
+        name: 'mail-delivery-event-retention',
+        displayName: 'Purga de avisos de entrega de correos',
+        category: 'notifications',
+        schedule: '40 4 * * *',
+        description:
+            'Hard-delete the delivery notices (mail_delivery_event) received more than 180 days ago; email_outbox and every bounce of notification_log are untouched (HOS-3783).'
+    },
+    {
+        name: 'admin-mutation-audit-retention',
+        displayName: 'Purga del registro de cambios del panel',
+        category: 'system',
+        schedule: '40 4 * * *',
+        description:
+            'Hard-delete admin.mutation audit rows older than 12 months; every other family is untouched (HOS-3789).'
     },
     {
         name: 'public-stats-snapshot',

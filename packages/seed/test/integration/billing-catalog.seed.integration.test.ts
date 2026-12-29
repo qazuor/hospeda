@@ -104,13 +104,13 @@ beforeAll(async () => {
     };
     for (const entry of journal.entries
         // The example seed writes `plan_version.payment_methods` (added by 0255, HOS-2196) and the
-        // plan visibility columns (added by 0343, HOS-2211); the rest of the schema stays at 0143,
+        // plan visibility columns (added by 0347, HOS-2211); the rest of the schema stays at 0143,
         // before the production catalog loads.
         .filter(
             (item) =>
                 item.idx < 144 ||
                 item.tag === '0255_hos2196_plan_version_payment_methods' ||
-                item.tag === '0343_hos2211_private_plans'
+                item.tag === '0347_hos2211_private_plans'
         )
         .sort((a, b) => a.idx - b.idx)) {
         const sql = readFileSync(join(migrationDir, `${entry.tag}.sql`), 'utf8');

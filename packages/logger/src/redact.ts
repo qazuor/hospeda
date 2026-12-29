@@ -9,10 +9,13 @@
  */
 
 /**
- * Patterns and keys for sensitive data that should be redacted from logs
+ * Keys for sensitive data that should be redacted from logs. The source list
+ * keeps the historical mixed spellings; matching is done against the
+ * {@link normalizeSensitiveKey} form of each entry (see
+ * {@link SENSITIVE_KEY_LOOKUP}).
  * @internal
  */
-const SENSITIVE_KEYS = new Set([
+const SENSITIVE_KEYS: readonly string[] = [
     // Authentication & Credentials
     'password',
     'passwd',
@@ -95,7 +98,32 @@ const SENSITIVE_KEYS = new Set([
     'lng',
     'latitude',
     'longitude'
-]);
+];
+
+/**
+ * Key normalization shared by the sensitive-key list and every incoming key
+ * (HOS-4507): lowercase and without `_`/`-` separators, so `accessToken`,
+ * `ACCESS_TOKEN` and `access-token` all reduce to the same form. The old
+ * comparison lowercased the incoming key but matched it against camelCase
+ * list entries, so every multi-word camelCase key (`accessToken`,
+ * `refreshToken`, `cardNumber`, …) leaked unmasked.
+ */
+function normalizeSensitiveKey(key: string): string {
+    const lowered = key.toLowerCase();
+    // Fast path for the common case (no separators): skip the regex and its
+    // allocations — this function runs on every key of every logged payload.
+    return lowered.includes('_') || lowered.includes('-') ? lowered.replace(/[_-]/g, '') : lowered;
+}
+
+/**
+ * Normalized lookup for {@link SENSITIVE_KEYS}, built once at module load
+ * (HOS-4507). Matching is always against the WHOLE normalized key via a set
+ * lookup — never a fragment — so `session` does not mask `sessionCount`.
+ * @internal
+ */
+const SENSITIVE_KEY_LOOKUP: ReadonlySet<string> = new Set(
+    SENSITIVE_KEYS.map(normalizeSensitiveKey)
+);
 
 /**
  * Email addresses. The domain is matched as label(.label)+ where a label never contains a dot, so
@@ -199,6 +227,29 @@ function redactPatterns(text: string): string {
 const MAX_REDACT_DEPTH = 20;
 
 /**
+ * Total number of values one redaction walk may visit, mirroring
+ * `DEFAULT_CAP_OPTIONS.maxNodes` in `cap-data.ts` (HOS-4507). The `seen` guard
+ * only stops a cycle along the CURRENT descent, so a densely cyclic graph —
+ * every object linked to every other — makes the walk enumerate exponentially
+ * many distinct paths (measured before the cap: a 10-object clique took
+ * 3.4 s, an 11-object one 39 s). The budget bounds the whole walk to the
+ * explicit marker below. Chosen generously: the typical API payload measured
+ * for this issue is ~130 nodes, so ordinary records pass through untouched;
+ * a dropped subtree is never emitted unmasked, matching the depth-cap
+ * semantics.
+ */
+const MAX_REDACT_NODES = 1000;
+
+/**
+ * Longest array the walk copies (HOS-4507). Without it one long list spends the
+ * whole {@link MAX_REDACT_NODES} budget and every field logged after it — the
+ * `error` and the `requestId` included — comes out as the marker. A longer array
+ * keeps one item less plus a `[+N more]` entry, so the result still fits the same
+ * limit in `cap-data.ts` and is not cut a second time with a wrong count.
+ */
+const MAX_REDACT_ARRAY_ITEMS = 100;
+
+/**
  * Marker for a value visited twice on one descent (a circular reference).
  * Same wording the size capper (`cap-data.ts`) and the pretty formatter use,
  * so all serialization layers speak the same shape.
@@ -211,98 +262,9 @@ const CIRCULAR_MARKER = '[Circular]';
 const DEPTH_LIMIT_MARKER = '[Truncated: max depth reached]';
 
 /**
- * Walks `value` applying key- and pattern-based redaction with cycle and
- * depth guards. Shared `seen` set marks the objects on the current descent;
- * `depth` counts container levels from the root call.
+ * Marker for a walk that ran out of the {@link MAX_REDACT_NODES} budget.
  */
-function redactWalk(
-    value: unknown,
-    key: string | undefined,
-    depth: number,
-    seen: WeakSet<object>
-): unknown {
-    // Check if the key itself indicates sensitive data
-    if (key && SENSITIVE_KEYS.has(key.toLowerCase())) {
-        return '[REDACTED]';
-    }
-
-    // Handle strings - check for sensitive patterns
-    if (typeof value === 'string') {
-        UUID_SPAN.lastIndex = 0;
-        let output = '';
-        let last = 0;
-        for (const match of value.matchAll(UUID_SPAN)) {
-            const index = match.index;
-            output += redactPatterns(value.slice(last, index)) + match[0];
-            last = index + match[0].length;
-        }
-        return output + redactPatterns(value.slice(last));
-    }
-
-    // Scalars (null, undefined, numbers, booleans, functions, ...) carry
-    // nothing to walk: return as-is.
-    if (value === null || typeof value !== 'object') {
-        return value;
-    }
-
-    // Dates have no own enumerable keys, so the generic object branch below
-    // would collapse them to `{}` (HOS-2895). Emit ISO strings; an invalid
-    // Date has no ISO form (toISOString throws), so it becomes null. Dates
-    // carry no children, so they never join the `seen` path: the same Date
-    // referenced twice is data, not a cycle.
-    if (value instanceof Date) {
-        return Number.isNaN(value.getTime()) ? null : value.toISOString();
-    }
-
-    // Containers from here on: stop at a repeat visit (cycle) or past the
-    // depth cap, and only then start walking children. Both guards MUST run
-    // before any recursion, including the Error projection below — an
-    // `Error` whose `cause` chain loops back would otherwise spin forever.
-    // `seen` tracks the CURRENT descent only (added here, removed in the
-    // finally), so the same object referenced from two places is serialized
-    // twice while a true cycle still gets the marker.
-    if (seen.has(value)) {
-        return CIRCULAR_MARKER;
-    }
-    if (depth >= MAX_REDACT_DEPTH) {
-        return DEPTH_LIMIT_MARKER;
-    }
-    seen.add(value);
-    try {
-        // Handle Error instances explicitly — their fields (name, message,
-        // stack, cause) are non-enumerable, so they would survive the generic
-        // object branch below as `{}` after JSON.stringify, hiding the actual
-        // failure. Extract them by hand so downstream serialization shows the
-        // useful info.
-        if (value instanceof Error) {
-            const errorObj: Record<string, unknown> = {
-                name: value.name,
-                message: redactWalk(value.message, undefined, depth + 1, seen) as string
-            };
-            if (value.stack) {
-                errorObj.stack = redactWalk(value.stack, undefined, depth + 1, seen) as string;
-            }
-            if ('cause' in value && value.cause !== undefined) {
-                errorObj.cause = redactWalk(value.cause, undefined, depth + 1, seen);
-            }
-            return errorObj;
-        }
-
-        // Handle arrays
-        if (Array.isArray(value)) {
-            return value.map((item) => redactWalk(item, undefined, depth + 1, seen));
-        }
-
-        // Handle objects (recursively)
-        const redacted: Record<string, unknown> = {};
-        for (const [k, v] of Object.entries(value)) {
-            redacted[k] = redactWalk(v, k, depth + 1, seen);
-        }
-        return redacted;
-    } finally {
-        seen.delete(value);
-    }
-}
+const NODE_LIMIT_MARKER = '[Truncated: max nodes reached]';
 
 /**
  * Redacts sensitive data from a value. HOS-1670 measured that 1.5% of random
@@ -316,10 +278,155 @@ function redactWalk(
  * masked at every reachable depth; the dropped subtree beyond the cap is
  * never emitted.
  *
+ * HOS-4507: the walk is also node-capped (see {@link MAX_REDACT_NODES}) so a
+ * densely cyclic payload cannot enumerate exponentially many paths, and an
+ * object's own `toJSON` function is followed instead of copied: JSON.stringify
+ * would invoke a surviving `toJSON` on the redacted output, and its result
+ * must go through the same redaction as anything else.
+ *
  * @param value - The value to redact
  * @param key - Optional key name for context
  * @returns The redacted value
  */
 export function redactSensitiveData(value: unknown, key?: string): unknown {
-    return redactWalk(value, key, 0, new WeakSet());
+    // Shared node budget for the whole descent (mirrors cap-data's maxNodes):
+    // every visited value costs one node, whatever it is.
+    let remainingNodes = MAX_REDACT_NODES;
+
+    /**
+     * Walks `node` applying key- and pattern-based redaction with cycle,
+     * depth and node guards. Shared `seen` set marks the objects on the
+     * current descent; `depth` counts container levels from the root call.
+     */
+    const walk = (
+        node: unknown,
+        nodeKey: string | undefined,
+        depth: number,
+        seen: WeakSet<object>
+    ): unknown => {
+        if (remainingNodes <= 0) {
+            return NODE_LIMIT_MARKER;
+        }
+        remainingNodes -= 1;
+
+        // Check if the key itself indicates sensitive data. The WHOLE
+        // normalized key is matched — never a fragment (HOS-4507) — so
+        // `session` does not mask `sessionCount`.
+        if (nodeKey && SENSITIVE_KEY_LOOKUP.has(normalizeSensitiveKey(nodeKey))) {
+            return '[REDACTED]';
+        }
+
+        // Handle strings - check for sensitive patterns
+        if (typeof node === 'string') {
+            UUID_SPAN.lastIndex = 0;
+            let output = '';
+            let last = 0;
+            for (const match of node.matchAll(UUID_SPAN)) {
+                const index = match.index;
+                output += redactPatterns(node.slice(last, index)) + match[0];
+                last = index + match[0].length;
+            }
+            return output + redactPatterns(node.slice(last));
+        }
+
+        // Scalars (null, undefined, numbers, booleans, functions, ...) carry
+        // nothing to walk: return as-is.
+        if (node === null || typeof node !== 'object') {
+            return node;
+        }
+
+        // Dates have no own enumerable keys, so the generic object branch below
+        // would collapse them to `{}` (HOS-2895). Emit ISO strings; an invalid
+        // Date has no ISO form (toISOString throws), so it becomes null. Dates
+        // carry no children, so they never join the `seen` path: the same Date
+        // referenced twice is data, not a cycle.
+        if (node instanceof Date) {
+            return Number.isNaN(node.getTime()) ? null : node.toISOString();
+        }
+
+        // Containers from here on: stop at a repeat visit (cycle) or past the
+        // depth cap, and only then start walking children. Both guards MUST run
+        // before any recursion, including the Error projection below — an
+        // `Error` whose `cause` chain loops back would otherwise spin forever.
+        // `seen` tracks the CURRENT descent only (added here, removed in the
+        // finally), so the same object referenced from two places is serialized
+        // twice while a true cycle still gets the marker.
+        if (seen.has(node)) {
+            return CIRCULAR_MARKER;
+        }
+        if (depth >= MAX_REDACT_DEPTH) {
+            return DEPTH_LIMIT_MARKER;
+        }
+        seen.add(node);
+        try {
+            // HOS-4507: JSON.stringify replaces a value that has an own
+            // `toJSON` function with that function's result, and would invoke
+            // the function again on whatever the redactor returns. Follow the
+            // same contract here: walk the result (so nothing it returns
+            // escapes redaction) and never keep the function itself. The node
+            // is already in `seen`, so a `toJSON` returning its own object
+            // collapses into the circular marker instead of looping.
+            if (
+                Object.hasOwn(node, 'toJSON') &&
+                typeof (node as { toJSON?: unknown }).toJSON === 'function'
+            ) {
+                try {
+                    return walk((node as { toJSON: () => unknown }).toJSON(), nodeKey, depth, seen);
+                } catch {
+                    // A throwing `toJSON` falls through to the own entries
+                    // below, walked without the function itself.
+                }
+            }
+
+            // Handle Error instances explicitly — their fields (name, message,
+            // stack, cause) are non-enumerable, so they would survive the generic
+            // object branch below as `{}` after JSON.stringify, hiding the actual
+            // failure. Extract them by hand so downstream serialization shows the
+            // useful info.
+            if (node instanceof Error) {
+                const errorObj: Record<string, unknown> = {
+                    name: node.name,
+                    message: walk(node.message, undefined, depth + 1, seen) as string
+                };
+                if (node.stack) {
+                    errorObj.stack = walk(node.stack, undefined, depth + 1, seen) as string;
+                }
+                if ('cause' in node && node.cause !== undefined) {
+                    errorObj.cause = walk(node.cause, undefined, depth + 1, seen);
+                }
+                return errorObj;
+            }
+
+            // Handle arrays
+            if (Array.isArray(node)) {
+                const isLong = node.length > MAX_REDACT_ARRAY_ITEMS;
+                const items: readonly unknown[] = isLong
+                    ? node.slice(0, MAX_REDACT_ARRAY_ITEMS - 1)
+                    : node;
+                const redactedItems = items.map((item) => walk(item, undefined, depth + 1, seen));
+                if (isLong) {
+                    redactedItems.push(`[+${node.length - items.length} more]`);
+                }
+                return redactedItems;
+            }
+
+            // Handle objects (recursively)
+            const redacted: Record<string, unknown> = {};
+            for (const [entryKey, entryValue] of Object.entries(node)) {
+                // HOS-4507: an own `toJSON` function is never copied — its
+                // result was already walked above (or it threw, and the
+                // entries replace it), and a surviving function could hand
+                // unredacted data to a later JSON.stringify.
+                if (entryKey === 'toJSON' && typeof entryValue === 'function') {
+                    continue;
+                }
+                redacted[entryKey] = walk(entryValue, entryKey, depth + 1, seen);
+            }
+            return redacted;
+        } finally {
+            seen.delete(node);
+        }
+    };
+
+    return walk(value, key, 0, new WeakSet());
 }

@@ -29,7 +29,6 @@ import {
 } from '@repo/schemas';
 import { useId, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
-import { LocaleSettledGate } from '@/components/layout/LocaleSettledGate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -37,7 +36,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-import { isApiError } from '@/lib/errors';
+import { isApiError, translateRefusalReason } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import {
     useRevokeSubscriptionMutation,
@@ -48,6 +47,7 @@ import {
     isKnownRevocationReason,
     isRevocationNoticeReason,
     REVOCATION_NOTICE_KEYS,
+    REVOCATION_REASON_KEYS,
     type RevocationNoticeReason,
     readRevocationReason
 } from '../revocation-reasons';
@@ -81,8 +81,7 @@ export interface SubscriptionRevocationScreenProps {
 
 /**
  * Renders the revocation confirmation for one subscription, behind the
- * `BILLING_CANCEL_SUBSCRIPTION` permission and held back until the panel's language is final
- * (HOS-2788).
+ * `BILLING_CANCEL_SUBSCRIPTION` permission.
  *
  * @param props - The subscription id.
  */
@@ -90,15 +89,13 @@ export function SubscriptionRevocationScreen({
     subscriptionId
 }: SubscriptionRevocationScreenProps) {
     return (
-        <LocaleSettledGate>
-            <PermissionGate permissions={[PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]}>
-                <Card data-testid="subscription-revocation-screen">
-                    <CardContent className="space-y-4 pt-6">
-                        <RevocationBody subscriptionId={subscriptionId} />
-                    </CardContent>
-                </Card>
-            </PermissionGate>
-        </LocaleSettledGate>
+        <PermissionGate permissions={[PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]}>
+            <Card data-testid="subscription-revocation-screen">
+                <CardContent className="space-y-4 pt-6">
+                    <RevocationBody subscriptionId={subscriptionId} />
+                </CardContent>
+            </Card>
+        </PermissionGate>
     );
 }
 
@@ -183,15 +180,20 @@ function RevocationBody({ subscriptionId }: SubscriptionRevocationScreenProps) {
             if (reason !== null && isKnownRevocationReason(reason)) {
                 // A refusal of the act the preview did not see yet (a refund
                 // opened meanwhile, the window closed): the fresh preview shows it.
-                await preview.refetch();
-                return;
+                // When the fresh preview has no refusal, the toast below is the only notice.
+                const fresh = await preview.refetch();
+                if (fresh.error) return;
             }
             addToast({
                 title: t('admin-billing.subscriptionRevocation.errorTitle'),
                 message:
-                    error instanceof Error
-                        ? error.message
-                        : t('admin-billing.subscriptionRevocation.errorTitle'),
+                    reason !== null && isKnownRevocationReason(reason)
+                        ? t(REVOCATION_REASON_KEYS[reason])
+                        : translateRefusalReason({
+                              error,
+                              t,
+                              fallback: t('common.apiError.GENERIC')
+                          }),
                 variant: 'error'
             });
         }

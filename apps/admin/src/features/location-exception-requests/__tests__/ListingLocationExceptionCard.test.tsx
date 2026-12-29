@@ -181,7 +181,7 @@ describe('ListingLocationExceptionCard', () => {
         const link = await screen.findByText(`${KEY}.revokeConflictLink`);
         expect(link.closest('a')).toHaveAttribute(
             'href',
-            '/venues/dddddddd-0000-4000-8000-000000000004'
+            '/catalogo/comer-y-salir/dddddddd-0000-4000-8000-000000000004'
         );
     });
 

@@ -103,7 +103,7 @@ test.describe('TEST:B13a:10 admin action 14 on marks 18 and 19 @p0 @admin', () =
         ownedUserIds.push(superAdmin.id);
         await markAdminToursSeen({ userId: superAdmin.id });
         await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/clientes/conciliacion`, { waitUntil: 'domcontentloaded' });
         const mark18 = await findMarkOnAnyPage(page, mark18Id);
         await expect(mark18).toBeVisible();
         const action18 = mark18.getByTestId('reconciliation-mark-action14');
@@ -129,14 +129,14 @@ test.describe('TEST:B13a:10 admin action 14 on marks 18 and 19 @p0 @admin', () =
         await markAdminToursSeen({ userId: ordinaryAdmin.id });
         await page.context().clearCookies();
         await useAdminSession({ page, user: ordinaryAdmin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/clientes/conciliacion`, { waitUntil: 'domcontentloaded' });
         const stillVisibleMark18 = await findMarkOnAnyPage(page, mark18Id);
         await expect(stillVisibleMark18).toBeVisible();
         await expect(stillVisibleMark18.getByTestId('reconciliation-mark-action14')).toHaveCount(0);
 
         await page.context().clearCookies();
         await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/clientes/conciliacion`, { waitUntil: 'domcontentloaded' });
         await action18.getByLabel('Monto en pesos').fill('50,00');
         await action18.getByLabel('Canal de devolución').selectOption('BANK_TRANSFER');
         await action18.getByLabel('Comprobante o referencia').fill(`adm13-receipt-${mark18Id}`);

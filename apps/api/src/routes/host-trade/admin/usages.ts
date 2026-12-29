@@ -39,8 +39,8 @@ import { createAdminListRoute, createAdminRoute } from '../../../utils/route-fac
 /**
  * `resourceType` of the audit entries this route writes (HOS-884).
  *
- * `auditMiddleware` is mounted nowhere, so these explicit calls are the ONLY
- * durable record of who suspended or lifted. The row's own `updated_by_id` is
+ * The admin change register (`admin-mutation-audit`) keeps who did it for 12 months;
+ * these explicit calls keep the business detail. The row's own `updated_by_id` is
  * overwritten by the next edit, and lifting clears the suspension columns.
  */
 const SUSPENSION_AUDIT_RESOURCE_TYPE = 'host-trade-declaration-suspension';

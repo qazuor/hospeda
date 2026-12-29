@@ -92,6 +92,7 @@ export function useCloseAccountOnRequestMutation() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             userId,
             reason

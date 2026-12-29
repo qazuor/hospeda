@@ -336,10 +336,18 @@ export const PostProtectedSchema = PostSchema.pick({
     author: UserProtectedSchema.nullish(),
     /** Full related accommodation when JOIN is performed — protected-tier fields only. */
     relatedAccommodation: AccommodationProtectedCardSchema.nullish(),
-    /** Full related destination when JOIN is performed — protected-tier fields only. */
+    /**
+     * Full related destination when JOIN is performed — protected-tier fields only.
+     */
     relatedDestination: DestinationProtectedSchema.nullish(),
-    /** Full related event when JOIN is performed — protected-tier fields only. */
-    relatedEvent: EventProtectedSchema.nullish(),
+    /**
+     * Related event when JOIN is performed, WITHOUT the owner's contact data
+     * (HOS-3904 H8): the post author is not necessarily the event owner, so a
+     * `contactInfo` (personal email + phone) on a linked event would leak that
+     * owner's personal contact to the post author. Same fail-closed pattern as
+     * `AccommodationProtectedCardSchema` for the related accommodation.
+     */
+    relatedEvent: EventProtectedSchema.omit({ contactInfo: true }).nullish(),
     /**
      * Sponsorship data with nested sponsor user — protected-tier fields only.
      * Inlined to avoid circular import with postSponsorship.access.schema.ts.

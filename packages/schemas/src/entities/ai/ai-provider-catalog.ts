@@ -4,7 +4,7 @@
  * This is the hardcoded, hand-maintained catalog of well-known AI providers
  * and their suggested chat models, base URLs, and API-key acquisition links.
  * It was originally inlined in the admin credentials page
- * (`apps/admin/src/routes/_authed/ai/credentials.tsx`) and is now shared so
+ * (`apps/admin/src/routes/_authed/ia/credenciales.tsx`) and is now shared so
  * that both the admin UI and the API's model-sync merge (HOS-94 §6.3) can
  * consume the exact same curated metadata.
  *

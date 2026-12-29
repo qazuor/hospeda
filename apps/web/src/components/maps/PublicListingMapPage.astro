@@ -104,7 +104,7 @@ const cta = t({ venue: 'common.card.viewVenue', experience: 'common.card.viewExp
     {result.ok && <ListingViewToggle slot="dock-start" locale={locale} active="map" listHref={listHref} variant="dock" />}
     {result.ok && <ListingViewToggle locale={locale} active="map" listHref={listHref} variant="inline" />}
     {!result.ok && <ErrorBanner locale={locale} error={result.error} entityName={title} />}
-    {unlocatedCount > 0 && <p>{tPlural(PUBLIC_MAP_CONFIG[vertical].unlocatedKey, unlocatedCount)} · <a href={listHref}>{t('ui.listing.viewList')}</a></p>}
+    {unlocatedCount > 0 && <p class="map-unlocated">{tPlural(PUBLIC_MAP_CONFIG[vertical].unlocatedKey, unlocatedCount)} · <a href={listHref}>{t('ui.listing.viewList')}</a></p>}
     {result.ok && locatedCount === 0 && <EmptyState locale={locale} variant="no-results" actionUrl={baseUrl} />}
     {locatedCount > 0 && (
         <ListingMapFrame>
@@ -124,3 +124,15 @@ const cta = t({ venue: 'common.card.viewVenue', experience: 'common.card.viewExp
         </ListingMapFrame>
     )}
 </ListingLayout>
+
+<style>
+    .map-unlocated {
+        color: var(--core-muted-foreground);
+        font-size: var(--text-body-sm);
+    }
+    .map-unlocated a {
+        color: var(--brand-primary-text);
+        font-weight: 600;
+        text-decoration: underline;
+    }
+</style>

@@ -24,14 +24,7 @@ import {
     offerRequest,
     seedPrivatePlanVersion
 } from './support/agreement-offer-fixtures.js';
-import {
-    cleanOffers,
-    createCustomerAccount,
-    lineOf,
-    offer,
-    people,
-    written
-} from './support/agreement-offer-harness.js';
+import { cleanOffers, lineOf, offer, people, written } from './support/agreement-offer-harness.js';
 import { waitForBlockedBackends } from './support/lock-waiters.js';
 
 afterEach(cleanOffers);
@@ -173,32 +166,6 @@ describe('AC-1.1 the offer of a CARD agreement', () => {
         await expect(offer(actor, request as never)).rejects.toMatchObject({
             code: 'VALIDATION_ERROR'
         });
-        expect((await written(userId)).agreements).toEqual([]);
-    });
-
-    it('answers an internal error for the offers that other steps add', async () => {
-        const { userId, actor } = await people();
-        const lines = [await lineOf(V.VENUE)];
-
-        await expect(
-            offer(actor, offerRequest({ userId, lines, paymentMethod: 'MANUAL', graceDays: null }))
-        ).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
-        await expect(
-            offer(
-                actor,
-                offerRequest({
-                    userId,
-                    lines,
-                    customer: {
-                        kind: 'NEW',
-                        email: 'new@example.test',
-                        name: 'New Customer',
-                        customerAsked: true
-                    }
-                })
-            )
-        ).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
-        expect(createCustomerAccount).not.toHaveBeenCalled();
         expect((await written(userId)).agreements).toEqual([]);
     });
 });

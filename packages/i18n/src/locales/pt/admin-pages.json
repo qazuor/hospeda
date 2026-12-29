@@ -35,7 +35,6 @@
         "settingsCritical": "Configurações - Portal (Crítico)",
         "analyticsUsage": "Análises - Uso",
         "analyticsDebug": "Análises - Debug",
-        "analyticsBusiness": "Análises - Negócio",
         "analyticsViews": "Análises - Visualizações"
     },
     "auth": {
@@ -1320,7 +1319,6 @@
         }
     },
     "exchangeRates": {
-        "title": "Taxas de Câmbio",
         "subtitle": "Gerencie as taxas de câmbio entre moedas com atualizações automáticas e substituições manuais",
         "confirmDelete": "Tem certeza de que deseja excluir esta substituição manual?",
         "ratesAvailable_one": "{{count}} taxa de câmbio disponível",
@@ -1501,7 +1499,6 @@
         }
     },
     "announcements": {
-        "title": "Comunicados globais",
         "subtitle": "Mensagens exibidas no site para todos os visitantes",
         "list": {
             "loading": "Carregando comunicados…",
@@ -1559,7 +1556,6 @@
         }
     },
     "planMigration": {
-        "title": "Migrar um plano retirado",
         "intro": "Escolha a versão retirada e a de destino. Revise cada cliente antes de confirmar.",
         "loading": "Carregando opções…",
         "source": "Versão retirada",
@@ -2034,7 +2030,6 @@
         }
     },
     "hostTradeCategories": {
-        "title": "Categorias de fornecedores",
         "subtitle": "Catálogo de ofícios que os fornecedores podem oferecer, agrupados por título.",
         "tabs": {
             "groups": "Grupos de ofícios",
@@ -2363,7 +2358,6 @@
         }
     },
     "partnerTypes": {
-        "title": "Tipos de parceiro",
         "subtitle": "Catálogo dos tipos que podem ser atribuídos a um parceiro.",
         "loading": "Carregando…",
         "error": "Não foi possível carregar o catálogo.",
@@ -2643,6 +2637,40 @@
             "revokeBody": "O link de «{{label}}» deixa de funcionar imediatamente. Não é possível desfazer.",
             "revokeConfirm": "Revogar",
             "revokeError": "Não foi possível revogar o link."
+        }
+    },
+    "experienceDepartures": {
+        "title": "Saídas",
+        "empty": "Esta experiência não tem saídas.",
+        "loadError": "Não foi possível carregar as saídas.",
+        "statusScheduled": "Programada",
+        "statusFull": "Completa",
+        "statusCancelled": "Cancelada",
+        "capacity": "Vagas",
+        "confirmed": "Confirmados",
+        "pending": "Pendentes",
+        "guide": "Guia",
+        "reservations": "Reservas",
+        "cancel": "Cancelar saída",
+        "reasonLabel": "Motivo do cancelamento",
+        "reasonHelp": "É enviado aos viajantes e ao prestador.",
+        "cancelError": "Não foi possível cancelar a saída.",
+        "confirmCancel": "Confirmar cancelamento",
+        "keep": "Voltar",
+        "reservationsError": "Não foi possível carregar as reservas.",
+        "noReservations": "Esta saída não tem reservas.",
+        "name": "Nome",
+        "seats": "Vagas",
+        "status": "Status",
+        "previous": "Anterior",
+        "next": "Próxima",
+        "reservationStatus": {
+            "REQUESTED": "Pendente",
+            "CONFIRMED": "Confirmada",
+            "REJECTED": "Recusada",
+            "EXPIRED": "Vencida",
+            "CANCELLED_BY_GUEST": "Cancelada pelo viajante",
+            "CANCELLED_BY_OWNER": "Cancelada pelo prestador"
         }
     }
 }

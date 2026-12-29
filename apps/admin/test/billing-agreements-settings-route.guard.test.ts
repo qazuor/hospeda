@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
-import { Route } from '@/routes/_authed/billing/agreements/settings';
+import { Route } from '@/routes/_authed/clientes/acuerdos/ajustes';
 
 vi.unmock('@tanstack/react-router');
 
@@ -34,7 +34,7 @@ describe('agreement settings route (AC-9.3, AC-10.5)', () => {
 
     it('never looks at the role', () => {
         const source = readFileSync(
-            resolve('src/routes/_authed/billing/agreements/settings.tsx'),
+            resolve('src/routes/_authed/clientes/acuerdos/ajustes.tsx'),
             'utf8'
         );
         expect(source).not.toMatch(/\brole|RoleEnum/i);

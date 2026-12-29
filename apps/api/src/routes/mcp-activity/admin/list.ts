@@ -2,7 +2,7 @@
  * Admin log of every assistant use (HOS-2349, spec HOS-2335 §6.10).
  *
  * GET /api/v1/admin/mcp-activity — every user's MCP tool calls, newest first,
- * gated by `MCP_ACTIVITY_VIEW` (SUPER_ADMIN only, decision D-15; never a role
+ * gated by `MCP_ACTIVITY_VIEW` (SUPER_ADMIN and ADMIN, HOS-4498; never a role
  * check, G6). It calls the ONE assistant activity reader shared with the
  * owner's history (D-14) with the scope injected here, `{ kind: 'all' }`,
  * never read from the request.
@@ -67,7 +67,7 @@ export const listAdminMcpActivityRoute = createAdminListRoute({
     description:
         'Every user assistant tool call, newest first by default, from the audit log. ' +
         'Filter by user, tool, outcome, access (read/write), client and date range. ' +
-        'Paginated via page + pageSize. Requires MCP_ACTIVITY_VIEW (SUPER_ADMIN only).',
+        'Paginated via page + pageSize. Requires MCP_ACTIVITY_VIEW.',
     tags: ['MCP Activity'],
     requiredPermissions: [PermissionEnum.MCP_ACTIVITY_VIEW],
     requestQuery: AdminMcpActivityQuerySchema.shape,

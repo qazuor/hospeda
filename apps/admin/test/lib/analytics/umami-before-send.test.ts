@@ -8,14 +8,14 @@ describe('umamiBeforeSend', () => {
         const payload = {
             website: 'w',
             name: 'admin_tour_completed',
-            url: '/billing/proposals?page=1&q=ana%40example.test',
-            referrer: 'https://admin.test/conversations?guestEmail=ana%40example.test',
+            url: '/clientes/propuestas?page=1&q=ana%40example.test',
+            referrer: 'https://admin.test/pendientes/consultas?guestEmail=ana%40example.test',
             data: { role: null }
         };
         expect(umamiBeforeSend('event', payload)).toEqual({
             ...payload,
-            url: '/billing/proposals?page=1&q=[oculto]',
-            referrer: 'https://admin.test/conversations?guestEmail=[oculto]'
+            url: '/clientes/propuestas?page=1&q=[oculto]',
+            referrer: 'https://admin.test/pendientes/consultas?guestEmail=[oculto]'
         });
         expect(payload.url).toContain('ana');
     });

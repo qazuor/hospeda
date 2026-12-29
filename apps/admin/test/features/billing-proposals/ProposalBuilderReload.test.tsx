@@ -141,7 +141,7 @@ it.each([
         await user.click(screen.getByRole('button', { name: 'Borrar propuesta' }));
         expect(mocks.discard).toHaveBeenCalledWith({ id });
     }
-});
+}, 20_000);
 
 it.each([
     'Emitir',

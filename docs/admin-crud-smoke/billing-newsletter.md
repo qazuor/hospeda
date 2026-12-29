@@ -4,7 +4,7 @@
 - **Operator:** <superadmin@hospeda.com> (SUPER_ADMIN)
 - **Branch:** `fix/admin-pages-audit`
 
-These three entities share dialog/page-based create UI (vs the consolidated EntityFormSection family used by /destinations, /events, etc.). All three loaded list views cleanly post-A-* + M-2 fixes (B-5 + N-1 + N-2 retry-storm closed via M-2). Findings below cover what BROKE in the create path.
+These three entities share dialog/page-based create UI (vs the consolidated EntityFormSection family used by /catalogo/destinos, /events, etc.). All three loaded list views cleanly post-A-* + M-2 fixes (B-5 + N-1 + N-2 retry-storm closed via M-2). Findings below cover what BROKE in the create path.
 
 ## Sponsorships (D-15)
 
@@ -31,11 +31,11 @@ These three entities share dialog/page-based create UI (vs the consolidated Enti
 
 ## Owner-promotions (D-16)
 
-- `/billing/owner-promotions` → 200, table renders 1 row, no `[MISSING:]`, no console errors.
+- `/clientes/promociones` → 200, table renders 1 row, no `[MISSING:]`, no console errors.
 - `GET /api/v1/admin/owner-promotions?page=1&pageSize=20` → 200.
 - **No visible "Crear" affordance** — neither in heading nor in row actions. The list is **view-only via the admin UI** even for SUPER_ADMIN.
 
-### D-OWNERPROMO.1 🟡 MED — No Create button on `/billing/owner-promotions` list
+### D-OWNERPROMO.1 🟡 MED — No Create button on `/clientes/promociones` list
 
 - **Symptom:** the page reads as a passive list (1 seeded row). No way to create a new owner promotion via the admin UI. SUPER_ADMIN should be able to do everything.
 - **Suspected root cause:** the feature is mostly read-only by design (owner-promotions might originate from the public side / user-facing flow). But the admin needs the ability to create/edit/delete for moderation. OR the button was deferred.
@@ -44,11 +44,11 @@ These three entities share dialog/page-based create UI (vs the consolidated Enti
 
 ## Newsletter campaigns (D-17)
 
-- `/newsletter/campaigns` → 200, table renders 0 rows ("zero seeded"). No `[MISSING:]`, no console errors.
+- `/comunicacion/newsletter/campanas` → 200, table renders 0 rows ("zero seeded"). No `[MISSING:]`, no console errors.
 - `GET /api/v1/admin/newsletter/campaigns?page=1&pageSize=25&sort=createdAt%3Adesc` → 200 (confirms N-1 sort param fix from Phase 5 is live).
 - **No visible "Crear" affordance** — same shape as owner-promotions.
 
-### D-NEWSLETTER.1 🟡 MED — No Create button on `/newsletter/campaigns` list (paired with D-OWNERPROMO.1)
+### D-NEWSLETTER.1 🟡 MED — No Create button on `/comunicacion/newsletter/campanas` list (paired with D-OWNERPROMO.1)
 
 - **Symptom:** same as D-OWNERPROMO.1 — list is admin-passive.
 - **Fix direction:** same product decision as D-OWNERPROMO.1. The newsletter campaign feature presumably has a triggering flow (admin-initiated mass send), so a Create button is expected.

@@ -9,15 +9,23 @@
  * The redactor must therefore be:
  *   1. cycle-tolerant (repeat visits become a `[Circular]` marker),
  *   2. depth-capped (a very deep but acyclic payload cannot overflow either),
- *   3. still masking sensitive fields — including a sensitive key that sits
+ *   3. node-capped (HOS-4507: a DENSELY cyclic graph — every object linked to
+ *      every other — enumerates exponentially many distinct paths, so a node
+ *      budget with an explicit marker bounds the whole walk),
+ *   4. still masking sensitive fields — including a sensitive key that sits
  *      inside a cycle.
  *
  * The logging entry points (`logger.debug`/`logger.error`, pretty and JSON
  * paths) must also never throw on a poisoned payload: a logging failure may
- * not change the response of the route that merely wanted to log.
+ * not change the response of the route that merely wanted to log. HOS-4507
+ * additionally pins that the stderr failure report itself is REDACTED, and
+ * that a `{ capture: true }` error still reaches the capture hook even when
+ * the formatting stage failed.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { registerCaptureHook, unregisterCaptureHook } from '../src/capture.js';
+import { logger } from '../src/logger.js';
 import { redactSensitiveData } from '../src/redact.js';
 
 describe('redactSensitiveData survives circular and deep payloads (HOS-4500)', () => {
@@ -138,5 +146,148 @@ describe('redactSensitiveData survives circular and deep payloads (HOS-4500)', (
 
         // Assert
         expect(JSON.stringify(redacted)).toContain('[REDACTED]');
+    });
+});
+
+describe('the node cap bounds a densely cyclic walk (HOS-4507)', () => {
+    /**
+     * A cyclic graph where every object is linked to every other one (plus
+     * itself). The `seen` guard only prunes cycles along the CURRENT descent,
+     * so without a node budget the walk enumerates exponentially many
+     * distinct paths — measured before the cap: 3.4 s for a 10-object
+     * clique, 39 s for 11.
+     */
+    function denseClique(size: number): Record<string, unknown> {
+        const nodes: Array<Record<string, unknown>> = [];
+        for (let index = 0; index < size; index++) {
+            nodes.push({ id: `n${index}`, email: `n${index}@example.test` });
+        }
+        for (const node of nodes) {
+            for (const other of nodes) {
+                node[`link_${other.id}`] = other;
+            }
+        }
+        return { root: nodes[0] };
+    }
+
+    it('finishes a dense cycle in under 100 ms, with an explicit marker', () => {
+        // Arrange — 40 objects, 40 links each: astronomically many paths.
+        const payload = denseClique(40);
+
+        // Act
+        const startedAt = performance.now();
+        const redacted = redactSensitiveData(payload);
+        const elapsedMs = performance.now() - startedAt;
+
+        // Assert — bounded, explicit about the truncation, and nothing leaks:
+        // emails inside the budget are masked by key, the rest is dropped.
+        expect(elapsedMs).toBeLessThan(100);
+        const serialized = JSON.stringify(redacted);
+        expect(serialized).toContain('[Truncated: max nodes reached]');
+        expect(serialized).toContain('[REDACTED]');
+        expect(serialized).not.toContain('@example.test');
+    });
+
+    it('leaves a normal record intact under the node cap', () => {
+        // Arrange — a plausible batch log well under the budget (~120 nodes):
+        // every non-sensitive value must survive, no truncation marker.
+        const payload = {
+            batch: Array.from({ length: 15 }, (_, index) => ({
+                id: `row-${index}`,
+                name: `Row ${index}`,
+                status: index % 2 === 0 ? 'OPEN' : 'CLOSED',
+                location: { street: `Street ${index}`, city: 'Luque' },
+                totals: { count: index, amount: index * 10 }
+            }))
+        };
+        const expected = JSON.stringify(redactSensitiveData(structuredClone(payload)));
+
+        // Act + Assert — deterministic payload: the walk is complete.
+        expect(JSON.stringify(redactSensitiveData(payload))).toBe(expected);
+        expect(expected).not.toContain('[Truncated: max nodes reached]');
+        expect(expected).toContain('Street 14');
+        expect(expected).not.toContain('[REDACTED]');
+    });
+});
+
+describe('the same object referenced twice is data, not a cycle (HOS-4507)', () => {
+    it('renders a shared object completely at every reference', () => {
+        // Arrange — one object referenced from two properties and twice
+        // inside an array. This is NOT a cycle: the `seen` guard tracks the
+        // current descent only, so each reference is serialized in full.
+        const shared = { id: 'shared-1', guestEmail: 'juana-inbox-search@example.test' };
+        const payload = {
+            first: shared,
+            second: shared,
+            references: [shared, shared]
+        };
+
+        // Act
+        const redacted = redactSensitiveData(payload) as Record<string, unknown>;
+
+        // Assert — all four positions are complete (emails masked by key).
+        expect(redacted.first).toEqual({ id: 'shared-1', guestEmail: '[REDACTED]' });
+        expect(redacted.second).toEqual({ id: 'shared-1', guestEmail: '[REDACTED]' });
+        expect(redacted.references).toEqual([
+            { id: 'shared-1', guestEmail: '[REDACTED]' },
+            { id: 'shared-1', guestEmail: '[REDACTED]' }
+        ]);
+    });
+});
+
+describe('a dispatch failure reports redacted stderr and still captures (HOS-4507)', () => {
+    /**
+     * A plain object whose own enumerable getter throws, with the failure
+     * message carrying a real-looking credential: the swallowed-failure
+     * report on stderr must go through the same redaction as any log line.
+     */
+    function poisonedPayloadWithSecret(): Record<string, unknown> {
+        const payload: Record<string, unknown> = { ok: 'fine' };
+        Object.defineProperty(payload, 'boom', {
+            enumerable: true,
+            get() {
+                throw new Error(
+                    'getter exploded eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dQw4w9WgXcQ'
+                );
+            }
+        });
+        return payload;
+    }
+
+    afterEach(() => {
+        unregisterCaptureHook();
+        vi.restoreAllMocks();
+    });
+
+    it('redacts the credential inside the stderr failure report', () => {
+        // Arrange — silence the console; capture what would reach stderr.
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        // Act
+        logger.debug(poisonedPayloadWithSecret(), 'poisoned with a token');
+
+        // Assert — the detail is redacted; the raw JWT never reaches stderr.
+        expect(consoleError).toHaveBeenCalledTimes(1);
+        const message = String(consoleError.mock.calls[0]?.[0]);
+        expect(message).toContain('[logger] log dispatch failed: getter exploded [REDACTED]');
+        expect(message).not.toContain('eyJ');
+    });
+
+    it('still delivers the error to the capture hook when formatting fails', () => {
+        // Arrange — the same poisoned payload defeats the formatting stage;
+        // the capture hook must not be skipped because of it.
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const capture = vi.fn();
+        registerCaptureHook(capture);
+        const payload = poisonedPayloadWithSecret();
+
+        // Act
+        logger.error(payload, 'poisoned error', { capture: true });
+
+        // Assert — formatting failed (stderr report) AND the capture ran
+        // with the raw error value.
+        expect(consoleError).toHaveBeenCalled();
+        expect(capture).toHaveBeenCalledTimes(1);
+        expect(capture.mock.calls[0]?.[0]).toBe(payload);
     });
 });

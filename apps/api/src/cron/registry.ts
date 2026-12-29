@@ -7,6 +7,7 @@
 import {
     accommodationVideoCleanupJob,
     accountWriteAuditRetentionJob,
+    adminMutationAuditRetentionJob,
     aiListingQuestionsRetentionJob,
     aiQuestionsWeeklyDigestJob,
     alertsDigestJob,
@@ -33,6 +34,8 @@ import {
     emailOutboxSenderJob,
     entityViewsPurgeJob,
     exchangeRateFetchJob,
+    experienceReservationExpiryJob,
+    experienceReservationRetentionJob,
     hostTradeStatsReconcileJob,
     hostTradeUsageExpiryJob,
     hostTradeUsageReminderJob,
@@ -44,6 +47,7 @@ import {
     listingRemoteDeletionRetryJob,
     listingRetentionPassJob,
     listingVideoCleanupJob,
+    mailDeliveryEventRetentionJob,
     manualGraceExpiryJob,
     manualInstallmentOpenJob,
     mcpAuditRetentionJob,
@@ -115,6 +119,7 @@ export const cronJobs: CronJobDefinition[] = [
     archiveExpiredPromotionsJob,
     leadIntakeBackstopJob,
     mediaOrphanCleanupJob,
+    mailDeliveryEventRetentionJob,
     manualInstallmentOpenJob,
     manualGraceExpiryJob,
     cloudinaryE2eCleanupJob,
@@ -174,6 +179,8 @@ export const cronJobs: CronJobDefinition[] = [
     mcpAuditRetentionJob,
     // HOS-354: 12-month retention of the account write register.
     accountWriteAuditRetentionJob,
+    // HOS-3789: the changes made from the admin panel are kept 12 months.
+    adminMutationAuditRetentionJob,
     // HOS-354: accounts created for a customer who never claimed them.
     unclaimedAccountSweepJob,
     // HOS-2347: Umami replays and heatmaps are purged after the configured retention.
@@ -193,6 +200,9 @@ export const cronJobs: CronJobDefinition[] = [
     // HOS-2275: unanswered reservation requests expire; guest PII is anonymized at 90 days.
     venueReservationExpiryJob,
     venueReservationRetentionJob,
+    // HOS-1040: departure reservations expire unanswered; PII is anonymized at 90 days.
+    experienceReservationExpiryJob,
+    experienceReservationRetentionJob,
     // HOS-2589: the weekly VIP promotions digest and the «Solo VIP» pause sweep (D-8).
     vipPromotionsWeeklyDigestJob,
     vipOnlyPromotionsPauseJob,

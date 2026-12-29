@@ -1,8 +1,14 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors/api-error';
+import {
+    expectDraftIsGuarded,
+    UNSAVED_CHANGES_KEYS
+} from '../../../../../test/helpers/expect-draft-is-guarded';
 import {
     ReferralStuckRewardDialog,
     type ReferralStuckRewardTarget
@@ -18,7 +24,7 @@ vi.mock('@/hooks/use-translations', () => ({
             key
                 .split('.')
                 .slice(1)
-                .reduce((value: any, part) => value?.[part], es)
+                .reduce((value: any, part) => value?.[part], es) ?? key
     })
 }));
 vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast }) }));
@@ -36,6 +42,34 @@ function renderDialog(target: ReferralStuckRewardTarget, onOpenChange = vi.fn())
         </QueryClientProvider>
     );
     return onOpenChange;
+}
+
+function OpenDialog() {
+    const [open, setOpen] = useState(true);
+    return (
+        <>
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+            >
+                Abrir
+            </button>
+            <ReferralStuckRewardDialog
+                target={open ? TARGET : null}
+                onOpenChange={setOpen}
+            />
+        </>
+    );
+}
+
+const TARGET: ReferralStuckRewardTarget = { rewardId: REWARD_ID, operation: 'retry' };
+
+function renderOpenDialog() {
+    render(
+        <QueryClientProvider client={new QueryClient()}>
+            <OpenDialog />
+        </QueryClientProvider>
+    );
 }
 
 describe('HOS-3105 ReferralStuckRewardDialog', () => {
@@ -112,5 +146,33 @@ describe('HOS-3105 ReferralStuckRewardDialog', () => {
         fireEvent.click(screen.getByTestId('referral-stuck-confirm'));
         expect(await screen.findByRole('alert')).toHaveTextContent('Marcar aplicado');
         expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    });
+
+    it('asks before discarding a reason and sends nothing', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderOpenDialog();
+        const field = () => screen.getByTestId('referral-stuck-reason');
+        await user.type(field(), 'Motivo a medias');
+        await expectDraftIsGuarded({
+            user,
+            field,
+            value: 'Motivo a medias',
+            cancelName: 'Cancelar',
+            names: UNSAVED_CHANGES_KEYS
+        });
+        expect(fetchApi).not.toHaveBeenCalled();
+    });
+
+    it('closes untouched, or after saving, without asking', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderOpenDialog();
+        await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        await user.click(screen.getByRole('button', { name: 'Abrir' }));
+        await user.type(screen.getByTestId('referral-stuck-reason'), 'Motivo');
+        fireEvent.click(screen.getByTestId('referral-stuck-confirm'));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(fetchApi).toHaveBeenCalledTimes(1);
     });
 });

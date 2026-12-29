@@ -24,7 +24,7 @@ vi.mock('@/components/layout/SidebarPageLayout', () => ({
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 vi.mock('@/lib/api/client', () => ({
     fetchApi: ({ path }: { path: string }) => {
-        if (path.endsWith('/ai/settings')) {
+        if (path.endsWith('/api/v1/admin/ai/settings')) {
             return new Promise((resolve) => {
                 api.resolveSettings = (data) => resolve({ data: { data } });
             });
@@ -35,8 +35,8 @@ vi.mock('@/lib/api/client', () => ({
     }
 }));
 
-import { ALL_FEATURES } from '@/routes/_authed/ai/-components/ai-settings-features.utils';
-import { Route } from '@/routes/_authed/ai/settings';
+import { ALL_FEATURES } from '@/routes/_authed/ia/-components/ai-settings-features.utils';
+import { Route } from '@/routes/_authed/ia/ajustes';
 
 const Page = (Route as unknown as { options: { component: React.ComponentType } }).options
     .component;

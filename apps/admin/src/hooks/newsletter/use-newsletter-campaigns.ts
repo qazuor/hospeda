@@ -284,9 +284,19 @@ export function useCreateCampaign() {
     });
 }
 
-export function useUpdateCampaign(id: string) {
+/**
+ * Updates a campaign draft.
+ *
+ * @param id - Campaign ID
+ * @param options.errorNotice - Pass `'silent'` only from a screen that shows the error
+ */
+export function useUpdateCampaign(
+    id: string,
+    { errorNotice }: { readonly errorNotice?: 'silent' } = {}
+) {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice },
         mutationFn: (input: UpdateNewsletterCampaign) => updateCampaignRequest(id, input),
         onSuccess: (updated) => {
             queryClient.setQueryData(newsletterCampaignQueryKeys.detail(id), updated);
@@ -308,6 +318,7 @@ export function useDeleteCampaign() {
 
 export function useTestSendCampaign(id: string) {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (toEmail?: string) => testSendCampaignRequest(id, toEmail)
     });
 }
@@ -324,6 +335,7 @@ export function useTestSendCampaign(id: string) {
 export function useSendCampaign(id: string) {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (input?: SendCampaignInput) => sendCampaignRequest(id, input),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: newsletterCampaignQueryKeys.detail(id) });
@@ -335,6 +347,7 @@ export function useSendCampaign(id: string) {
 export function useCancelCampaign(id: string) {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: () => cancelCampaignRequest(id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: newsletterCampaignQueryKeys.detail(id) });

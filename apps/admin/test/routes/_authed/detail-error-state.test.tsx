@@ -81,12 +81,12 @@ describe.each([
     ['partner edit', () => import('@/routes/_authed/partners/$id_.edit'), 'Editar partner'],
     [
         'destination faqs',
-        () => import('@/routes/_authed/destinations/$id_.faqs'),
+        () => import('@/routes/_authed/catalogo/destinos/$id_.faqs'),
         'admin-pages.faqs.empty'
     ],
     [
         'organizer contact',
-        () => import('@/routes/_authed/events/organizers/$id_.contact'),
+        () => import('@/routes/_authed/contenido/organizadores/$id_.contact'),
         'admin-pages.eventOrganizers.contact.noContactInfo'
     ]
 ] as const)('%s', (_name, load, content) => {

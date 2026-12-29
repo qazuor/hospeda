@@ -77,7 +77,7 @@
             "name": "Destinations",
             "short_name": "Destinations",
             "description": "Manage destinations",
-            "url": "/destinations",
+            "url": "/catalogo/destinos",
             "icons": [
                 {
                     "src": "/icons/shortcut-destinations.png",

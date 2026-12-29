@@ -922,7 +922,7 @@
             "experienceDirections": "Indicá cómo llegar al punto de encuentro, para que nadie se pierda.",
             "experienceVideos": "Sumá videos de YouTube, Vimeo o Dailymotion a la página de tu experiencia.",
             "experienceCertificate": "Emití un certificado para quienes participaron de tu experiencia.",
-            "experienceDepartures": "Anunciá en tu ficha las próximas fechas en que sale tu experiencia.",
+            "experienceDepartures": "Anunciá en tu ficha las próximas fechas en que sale tu experiencia, con cupo y guía, y recibí pedidos de lugar sin cobro.",
             "experienceDepartureLimit": "Cuántas salidas futuras podés tener cargadas entre todas tus experiencias.",
             "listingPdf": "Descargá la ficha de tu publicación en PDF para compartirla o imprimirla.",
             "aiChatListing": "Cantidad de consultas a la IA disponibles para tu publicación por mes calendario.",
@@ -1173,7 +1173,7 @@
         "title": "Comprar complementos",
         "noSubscription": {
             "title": "Antes tenés que suscribirte a un plan",
-            "description": "Los complementos se suman a un plan. Elegí tu plan y después volvé a comprar los complementos.",
+            "description": "Los complementos se suman a un plan. Elegí tu plan y después volvé acá para sumarlos.",
             "viewPlans": "Ver planes"
         },
         "chooseOffer": "Elegí un complemento",

@@ -1,7 +1,7 @@
 /**
  * @file ListingActionBarMore.tsx
  * @description «Más» of the listing mobile action bar: holds the actions that
- * do not fit in one row (share and compare). The panel stays mounted while
+ * do not fit in one row (share, compare and, on a narrow phone, favorite). The panel stays mounted while
  * closed, so the islands inside keep their state.
  */
 import { MoreHorizontalIcon } from '@repo/icons';

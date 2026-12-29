@@ -1,4 +1,4 @@
-/** HOS-3307 (AC-5.3): "Propuestas" is in the Comercial menu only for who manages proposals. */
+/** HOS-3307 (AC-5.3): "Propuestas" is in the billing menu only for who manages proposals. */
 
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
@@ -6,7 +6,10 @@ import { validatedConfig } from '@/config/ia/validate';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 
-const { items } = validatedConfig.sidebars.comercialSidebar;
+const billingGroup = validatedConfig.sidebars.clientesSidebar.items.find(
+    (item) => item.id === 'cobros'
+);
+const items = billingGroup?.type === 'group' ? billingGroup.items : [];
 
 function findEntry() {
     const entry = items.find((item) => item.id === 'commercial-proposals');
@@ -21,7 +24,7 @@ describe('commercial proposals sidebar entry', () => {
             route: ADMIN_ROUTES.proposals.list
         });
         const ids = items.map((item) => item.id);
-        expect(ids.indexOf('commercial-proposals')).toBeGreaterThan(ids.indexOf('sep-ops-billing'));
+        expect(ids.indexOf('commercial-proposals')).toBe(ids.indexOf('subscriptions') + 1);
     });
 
     it('should show with the permission and hide without it', () => {

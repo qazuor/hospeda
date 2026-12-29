@@ -939,6 +939,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `email-outbox-sender` | notifications | `* * * * *` | `apps/api/src/cron/jobs/email-outbox-sender.job.ts` |
 | `host-trade-usage-reminder` | notifications | `30 4 * * *` | `apps/api/src/cron/jobs/host-trade-usage-reminder.job.ts` |
 | `lead-intake-backstop` | notifications | `20 */4 * * *` | `apps/api/src/cron/jobs/lead-intake-backstop.job.ts` |
+| `mail-delivery-event-retention` | notifications | `40 4 * * *` | `apps/api/src/cron/jobs/mail-delivery-event-retention.job.ts` (HOS-3783: hard-deletes `mail_delivery_event` rows received more than 180 days ago, in batches of 1000; `email_outbox` and its unique `dedup_key` are never touched, and neither are the webhook-born bounces of `notification_log`) |
 | `newsletter-close-campaigns` | notifications | `*/5 * * * *` | `apps/api/src/cron/jobs/newsletter-close-campaigns.job.ts` |
 | `newsletter-schedule-tick` | notifications | `*/5 * * * *` | `apps/api/src/cron/jobs/newsletter-schedule-tick.job.ts` |
 | `notification-log-purge` | notifications | `0 3 * * *` | `apps/api/src/cron/jobs/notification-log-purge.job.ts` |
@@ -965,6 +966,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `mcp-audit-retention` | system | `20 4 * * *` | `apps/api/src/cron/jobs/mcp-audit-retention.job.ts` (HOS-2335 D-13: `mcp.tool.call` rows older than 12 months only) |
 | `unclaimed-account-sweep` | system | `20 10 * * *` | `apps/api/src/cron/jobs/unclaimed-account-sweep.job.ts` (HOS-354: reminds at 30 days and removes at 60 the accounts nobody claimed) |
 | `account-write-audit-retention` | system | `50 4 * * *` | `apps/api/src/cron/jobs/account-write-audit-retention.job.ts` (HOS-354: `account.write` rows older than 12 months only) |
+| `admin-mutation-audit-retention` | system | `40 4 * * *` | `apps/api/src/cron/jobs/admin-mutation-audit-retention.job.ts` (HOS-3789: `admin.mutation` rows older than 12 months only, in batches of 1000) |
 | `view-monthly-rollup` | system | `10 4 * * *` | `apps/api/src/cron/jobs/view-monthly-rollup.job.ts` |
 | `public-stats-snapshot` | system | `50 2 * * *` | `apps/api/src/cron/jobs/public-stats-snapshot.job.ts` (HOS-3217: daily snapshot of the public sales stats page, 4 scopes x 7 ranges = 28 rows for the last full market day, written in ONE transaction; Umami failure after 2 retries writes nothing, keeps the previous snapshot and fails the run; needs `HOSPEDA_UMAMI_URL`, `HOSPEDA_UMAMI_WEBSITE_ID_WEB` and `HOSPEDA_UMAMI_API_KEY`: skips with a warning when unset, fails the run in production; purges rows older than 35 days after a successful write; runs before `entity-views-purge` at 03:30 because that purge deletes the live rows it reads) |
 | `session-recording-retention` | system | `25 4 * * *` | `apps/api/src/cron/jobs/session-recording-retention.job.ts` (HOS-2347: Umami replays (saved ones included), heatmaps and saved pointers older than the configured 14/30/60 days; needs `HOSPEDA_UMAMI_DATABASE_URL`: skips with a warning when unset, fails the run in production; skips when another purge holds the advisory lock) |

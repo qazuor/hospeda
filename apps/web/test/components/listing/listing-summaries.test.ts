@@ -17,6 +17,8 @@ const read = (relative: string): string => readFileSync(resolve(SRC, relative), 
 
 const VENUE_SUMMARY = read('components/venue/VenueSummary.astro');
 const EXPERIENCE_SUMMARY = read('components/experience/ExperienceSummary.astro');
+/** The experience CTA is one island (HOS-1040 P-183): it swaps on the client. */
+const EXPERIENCE_CTA = read('components/experience/ExperienceSummaryCta.client.tsx');
 const VENUE_PAGE = read('pages/[lang]/comer-y-salir/[slug].astro');
 const EXPERIENCE_PAGE = read('pages/[lang]/experiencias/[slug].astro');
 const SUMMARY_ACTIONS = read('components/listing/contact/ListingSummaryActions.client.tsx');
@@ -28,7 +30,7 @@ const HEADER_FILES = [
 
 describe('ListingSummaryActions', () => {
     it('is a .client.tsx island, so the client-graph guards sweep it', () => {
-        for (const summary of [VENUE_SUMMARY, EXPERIENCE_SUMMARY]) {
+        for (const summary of [VENUE_SUMMARY, EXPERIENCE_CTA]) {
             expect(summary).toContain(
                 "from '@/components/listing/contact/ListingSummaryActions.client'"
             );
@@ -110,10 +112,10 @@ describe('ExperienceSummary', () => {
     });
 
     it('offers the inquiry panel only when it is the selected action (HOS-363)', () => {
-        expect(EXPERIENCE_SUMMARY).toMatch(
-            /\{primary\.kind === 'inquire' && \(\s*<ListingSummaryActions/
-        );
-        const actions = EXPERIENCE_SUMMARY.match(/<ListingSummaryActions[\s\S]*?\/>/)?.[0] ?? '';
+        expect(EXPERIENCE_SUMMARY).toMatch(/<ExperienceSummaryCta\s+client:load/);
+        expect(EXPERIENCE_CTA).toContain("usual.kind === 'inquire' ? usual.labelKey : null");
+        expect(EXPERIENCE_CTA).toContain('if (!labelKey) return null;');
+        const actions = EXPERIENCE_CTA.match(/<ListingSummaryActions[\s\S]*?\/>/)?.[0] ?? '';
         expect(actions).toContain('vertical="experience"');
         expect(actions).toContain('hasWhatsapp={false}');
     });
@@ -134,6 +136,7 @@ describe('ExperienceSummary', () => {
         const mount = EXPERIENCE_PAGE.match(/<ExperienceSummary[\s\S]*?\/>/)?.[0] ?? '';
         expect(mount).toContain('email={experience.contactInfo?.workEmail}');
         expect(EXPERIENCE_SUMMARY).toContain('resolvePriceCardAction({');
-        expect(EXPERIENCE_SUMMARY).toContain('action={primary}');
+        expect(EXPERIENCE_SUMMARY).toContain('action={usual} hideAction');
+        expect(EXPERIENCE_SUMMARY).toContain('usual={usual}');
     });
 });

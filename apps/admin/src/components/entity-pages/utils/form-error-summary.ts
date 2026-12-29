@@ -29,6 +29,13 @@ export interface FormErrorSummaryEntry {
      * Absent on the form-level error, which belongs to no field.
      */
     readonly label?: string;
+    /**
+     * The on-screen field id this entry can scroll to, when the field — or a
+     * group field holding it (`location` for `location.city`) — is rendered.
+     * Absent on the form-level error and on fields no section declares, which
+     * render as plain text with nowhere to navigate.
+     */
+    readonly declaredField?: string;
     /** Already-translated message to display. */
     readonly message: string;
 }
@@ -92,6 +99,24 @@ function resolveFieldLabel(field: string, labels: ReadonlyMap<string, string>): 
 }
 
 /**
+ * Resolves the on-screen field id an error path can navigate to: the exact
+ * field when a section declares it, else the closest declared group field
+ * (`location` for `location.city`). `undefined` when nothing on screen holds
+ * the path — the entry then has no field to scroll to.
+ */
+function resolveDeclaredField(field: string, declared: readonly string[]): string | undefined {
+    if (declared.includes(field)) return field;
+
+    const parts = field.split('.');
+    for (let i = parts.length - 1; i > 0; i--) {
+        const parent = parts.slice(0, i).join('.');
+        if (declared.includes(parent)) return parent;
+    }
+
+    return undefined;
+}
+
+/**
  * Build the summary rows for a form error map.
  *
  * The form-level error (`FORM_ERROR_KEY`) goes first and carries no label.
@@ -131,9 +156,14 @@ export function buildFormErrorSummaryEntries({
     return present
         .map(([field, message], position) => ({ field, message, position }))
         .sort((a, b) => rank(a.field) - rank(b.field) || a.position - b.position)
-        .map(({ field, message }) => ({
-            field,
-            ...(field === FORM_ERROR_KEY ? {} : { label: resolveFieldLabel(field, labels) }),
-            message
-        }));
+        .map(({ field, message }) => {
+            const declaredField =
+                field === FORM_ERROR_KEY ? undefined : resolveDeclaredField(field, declared);
+            return {
+                field,
+                ...(field === FORM_ERROR_KEY ? {} : { label: resolveFieldLabel(field, labels) }),
+                ...(declaredField ? { declaredField } : {}),
+                message
+            };
+        });
 }

@@ -6,7 +6,7 @@
 - **Test row id:** `4be38bf0-5a6c-47dd-9cb2-24766513ee51` (deleted at end of smoke)
 - **Branch:** `fix/admin-pages-audit`
 
-> **Architecture note:** the three tag entities (`/tags/internal`, `/tags/post-tags`, `/tags/system`) use a **custom UI**, NOT `EntityCreateContent` / `EntityFormSection`. They have their own form components and their own list page. As a result they avoid the D-USERS.4 family of bugs (which are EntityFormProvider/Zod-schema specific), but they have their own bugs documented below. D-TAGS.1 and D-TAGS.2 apply to all three entities — verified by inspecting `/tags/post-tags` (34 rows) and `/tags/system` (67 rows) which share the same component family.
+> **Architecture note:** the three tag entities (`/tags/internal`, `/contenido/etiquetas/blog`, `/tags/system`) use a **custom UI**, NOT `EntityCreateContent` / `EntityFormSection`. They have their own form components and their own list page. As a result they avoid the D-USERS.4 family of bugs (which are EntityFormProvider/Zod-schema specific), but they have their own bugs documented below. D-TAGS.1 and D-TAGS.2 apply to all three entities — verified by inspecting `/contenido/etiquetas/blog` (34 rows) and `/tags/system` (67 rows) which share the same component family.
 
 | Step | Result | Notes |
 |------|--------|-------|
@@ -28,7 +28,7 @@
 - **Symptom:** typing anything in `Filtrar por nombre` triggers
   `GET /api/v1/admin/tags/internal?page=1&pageSize=25&name=X` which returns
   `400 { error: { code: "INVALID_PAGINATION_PARAMS", message: "Invalid pagination parameters provided" } }`. The list area shows `Error al cargar las etiquetas. Intentá de nuevo.`
-- **Surface:** `/tags/internal`, `/tags/post-tags`, `/tags/system` — all three share the filter component.
+- **Surface:** `/tags/internal`, `/contenido/etiquetas/blog`, `/tags/system` — all three share the filter component.
 - **Suspected root cause:** the admin route is built with `createAdminListRoute` (or similar) which rejects unknown query params (documented in CLAUDE.md). The filter component sends `name=X`, but the route's search schema only accepts a subset (likely `q`, `search`, or `nameSearch`). This is the same family as D-NEWSLETTER.* (T-013 / N-1 already fixed) where the client sent the wrong sort/filter param key.
 - **Fix direction:** either (a) add `name` to the admin list search schema for tags, or (b) change the filter to send `q` / `search` (whichever the schema already accepts) and update the API to filter by name when that param is present. Verify in `apps/api/src/routes/admin/tags/internal/list.ts` and the corresponding admin search schema in `@repo/schemas`.
 - **Acceptance:** typing in the filter narrows the list without error.
@@ -50,7 +50,7 @@
 
 Spot-checked separately:
 
-- `/tags/post-tags` → 34 tags, list loads clean, filter input present (will reproduce D-TAGS.1 if used), create link present.
+- `/contenido/etiquetas/blog` → 34 tags, list loads clean, filter input present (will reproduce D-TAGS.1 if used), create link present.
 - `/tags/system` → 67 tags, list loads clean, filter input present, create link present.
 
 Both use the same custom component family as `/tags/internal`. Findings transfer wholesale. Full per-entity smokes (Create + Edit + Delete) are not run since (a) the code path is identical to the one validated above, (b) Create/Edit/Delete via the same UI in tags-internal already passed (with the two issues filed).

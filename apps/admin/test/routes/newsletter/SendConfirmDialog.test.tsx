@@ -6,7 +6,7 @@ import type { NewsletterCampaign } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
-import { SendConfirmDialog } from '@/routes/_authed/newsletter/campaigns/-components/SendConfirmDialog';
+import { SendConfirmDialog } from '@/routes/_authed/comunicacion/newsletter/campanas/-components/SendConfirmDialog';
 
 const mockUseAudience = vi.fn();
 const mockSend = vi.fn();

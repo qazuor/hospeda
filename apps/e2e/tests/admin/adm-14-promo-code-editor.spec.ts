@@ -88,7 +88,7 @@ test.describe('TEST:B9b:9 AC:B9b:9 promo code editor creates and closes a code @
         await activateCardSubscription({ fakeServer: world.fakeServer, subscriptionId });
         const code = `E2E${randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()}`;
         await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/billing/promo-codes`);
+        await page.goto(`${ADMIN_URL}/clientes/codigos-promocionales`);
         // The button is in the SSR HTML; a click before hydration is lost (HOS-1889).
         await expect(page.getByTestId('promo-codes-hydration')).toHaveAttribute(
             'data-hydrated',
@@ -159,7 +159,7 @@ test.describe('TEST:B9b:9 AC:B9b:9 promo code editor creates and closes a code @
         expect((await rejected.json()).error.reason).toBe('PROMO_CODE_NOT_AVAILABLE');
 
         await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/billing/promo-codes`);
+        await page.goto(`${ADMIN_URL}/clientes/codigos-promocionales`);
         await expect(page).toHaveURL(/\/auth\/forbidden/);
         const forbidden = await fetch(`${API_URL}/api/v1/admin/billing-promo-codes`, {
             method: 'POST',

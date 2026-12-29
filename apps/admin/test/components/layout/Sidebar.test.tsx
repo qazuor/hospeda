@@ -143,18 +143,18 @@ describe('Sidebar', () => {
     });
 
     it.each([
-        ['/platform/host-trades/abc/edit', 'host-trades'],
-        ['/platform/host-trades/usages', 'host-trade-usages'],
-        ['/platform/host-trades/usages/abc', 'host-trade-usages']
-    ])('marks only the owning entry on %s', (pathname, activeId) => {
+        ['/platform/host-trades/abc/edit', 'host-trades', 'clientesSidebar'],
+        ['/platform/host-trades/usages', 'host-trade-usages', 'clientesSidebar'],
+        ['/platform/host-trades/usages/abc', 'host-trade-usages', 'clientesSidebar'],
+        ['/pendientes/consultas/abc', 'conversations-inbox', 'pendientesSidebar']
+    ])('marks only the owning entry on %s', (pathname, activeId, sidebarId) => {
         mockPathname = pathname;
-        mockCurrentSidebar = validatedConfig.sidebars.plataformaSidebar;
-        mockVisibleItems = (validatedConfig.sidebars.plataformaSidebar?.items ?? []).flatMap(
-            (item) =>
-                item.type === 'link' && ['host-trades', 'host-trade-usages'].includes(item.id)
-                    ? [{ ...item, disabled: false }]
-                    : []
-        );
+        mockCurrentSidebar = validatedConfig.sidebars[sidebarId];
+        mockVisibleItems = (validatedConfig.sidebars[sidebarId]?.items ?? [])
+            .flatMap((item) => (item.type === 'group' ? item.items : [item]))
+            .flatMap((item) =>
+                item.type === 'link' ? [{ ...item, disabled: false as const }] : []
+            );
 
         render(<Sidebar />);
         expect(
@@ -215,6 +215,34 @@ describe('Sidebar', () => {
             expect(screen.getByText('Acerca')).toBeInTheDocument();
         });
 
+        it('draws a divider only between two visible entries (HOS-4497)', () => {
+            const link = (id: string): MockVisibleItem => ({
+                type: 'link',
+                id,
+                label: id,
+                route: `/${id}`,
+                exact: false,
+                onMissing: 'hide',
+                disabled: false
+            });
+            const divider = (id: string): MockVisibleItem => ({
+                type: 'separator',
+                id,
+                disabled: false
+            });
+            mockCurrentSidebar = { items: [] };
+            mockVisibleItems = [
+                divider('first'),
+                link('one'),
+                divider('second'),
+                divider('third'),
+                link('two'),
+                divider('last')
+            ];
+            render(<Sidebar />);
+            expect(document.querySelectorAll('hr')).toHaveLength(1);
+        });
+
         it('should render separator items', () => {
             mockCurrentSidebar = { items: [] };
             mockVisibleItems = [
@@ -259,7 +287,7 @@ describe('Sidebar', () => {
                             type: 'link',
                             id: 'posts',
                             label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
-                            route: '/posts',
+                            route: '/contenido/blog',
                             exact: false,
                             onMissing: 'disable',
                             disabled: false
@@ -306,7 +334,7 @@ describe('Sidebar', () => {
                     type: 'link',
                     id: 'conversations-inbox',
                     label: { es: 'Inbox', en: 'Inbox', pt: 'Inbox' },
-                    route: '/conversations',
+                    route: '/pendientes/consultas',
                     exact: false,
                     onMissing: 'disable',
                     disabled: false

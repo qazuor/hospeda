@@ -6,7 +6,7 @@ The cron jobs admin panel allows managing and monitoring scheduled tasks from th
 
 ## Location
 
-- **Route**: `/billing/cron`
+- **Route**: `/plataforma/tareas`
 - **Menu**: Billing - Scheduled Tasks
 
 ## Features
@@ -217,7 +217,7 @@ Access to this page is protected by admin authentication. Only authenticated use
 
 ### Run a job in test mode
 
-1. Go to `/billing/cron`
+1. Go to `/plataforma/tareas`
 2. Find the desired job
 3. Verify that "Test mode (Dry Run)" is enabled
 4. Click "Run now"
@@ -225,7 +225,7 @@ Access to this page is protected by admin authentication. Only authenticated use
 
 ### Run a job in real mode
 
-1. Go to `/billing/cron`
+1. Go to `/plataforma/tareas`
 2. Find the desired job
 3. Disable the "Test mode (Dry Run)" toggle
 4. Click "Run now"
@@ -234,7 +234,7 @@ Access to this page is protected by admin authentication. Only authenticated use
 
 ### Monitor system status
 
-1. Go to `/billing/cron`
+1. Go to `/plataforma/tareas`
 2. Review the statistics cards at the top
 3. See which jobs are active/disabled
 4. The page refreshes automatically every minute

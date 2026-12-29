@@ -73,14 +73,16 @@ export function RateHistoryView() {
         from: undefined,
         to: undefined,
         page: 1,
-        limit: 50
+        pageSize: 50
     });
 
-    const { data: history, isLoading, error } = useExchangeRateHistoryQuery(filters);
+    const { data, isLoading, error, refetch } = useExchangeRateHistoryQuery(filters);
+    const history = data?.items;
 
     const handleFilterChange = (key: keyof ExchangeRateHistoryFilters, value: string) => {
         setFilters((prev) => ({
             ...prev,
+            page: 1,
             [key]: value === 'all' || value === '' ? undefined : value
         }));
     };
@@ -94,7 +96,7 @@ export function RateHistoryView() {
             from: undefined,
             to: undefined,
             page: 1,
-            limit: 50
+            pageSize: 50
         });
     };
 
@@ -301,6 +303,12 @@ export function RateHistoryView() {
                                                 'admin-billing.exchangeRates.historyView.unknownError'
                                             )
                                         })}
+                                        <Button
+                                            variant="outline"
+                                            onClick={() => void refetch()}
+                                        >
+                                            {t('admin-common.listStates.retry')}
+                                        </Button>
                                     </td>
                                 </tr>
                             )}
@@ -350,12 +358,42 @@ export function RateHistoryView() {
                 </div>
 
                 {/* Pagination Info */}
-                {!isLoading && !error && history && history.length > 0 && (
-                    <div className="border-t px-4 py-3 text-muted-foreground text-sm">
+                {!error && data && (
+                    <div className="flex items-center justify-between border-t px-4 py-3 text-muted-foreground text-sm">
                         {tPlural(
                             'admin-billing.exchangeRates.historyView.showingCount',
-                            history.length
+                            data.items.length
                         )}
+                        <div className="flex items-center gap-2">
+                            <Button
+                                variant="outline"
+                                disabled={!data.pagination.hasPreviousPage}
+                                onClick={() =>
+                                    setFilters((prev) => ({
+                                        ...prev,
+                                        page: data.pagination.page - 1
+                                    }))
+                                }
+                            >
+                                {t('ui.table.prev')}
+                            </Button>
+                            {t('ui.table.pageInfo', {
+                                page: data.pagination.page,
+                                pageCount: data.pagination.totalPages
+                            })}
+                            <Button
+                                variant="outline"
+                                disabled={!data.pagination.hasNextPage}
+                                onClick={() =>
+                                    setFilters((prev) => ({
+                                        ...prev,
+                                        page: data.pagination.page + 1
+                                    }))
+                                }
+                            >
+                                {t('ui.table.next')}
+                            </Button>
+                        </div>
                     </div>
                 )}
             </div>

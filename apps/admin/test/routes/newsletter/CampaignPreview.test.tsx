@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchApi } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
-import { CampaignPreview } from '@/routes/_authed/newsletter/campaigns/-components/CampaignPreview';
+import { CampaignPreview } from '@/routes/_authed/comunicacion/newsletter/campanas/-components/CampaignPreview';
 
 vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
 vi.mock('@/hooks/use-translations', () => ({

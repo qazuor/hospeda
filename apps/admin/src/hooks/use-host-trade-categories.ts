@@ -169,6 +169,7 @@ export const useHostTradeCategoryGroups = (filters: HostTradeCategoryGroupFilter
 export const useCreateHostTradeCategoryGroup = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: HostTradeCategoryGroupCreateInput) =>
             writeRow<HostTradeCategoryGroupAdmin>({
                 path: HOST_TRADE_CATEGORY_GROUPS_ENDPOINT,
@@ -183,6 +184,7 @@ export const useCreateHostTradeCategoryGroup = () => {
 export const useUpdateHostTradeCategoryGroup = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (input: {
             readonly id: string;
             readonly data: HostTradeCategoryGroupUpdateInput;
@@ -200,6 +202,7 @@ export const useUpdateHostTradeCategoryGroup = () => {
 export const useDeleteHostTradeCategoryGroup = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (id: string) => {
             await fetchApi<{ success: boolean }>({
                 path: `${HOST_TRADE_CATEGORY_GROUPS_ENDPOINT}/${id}`,
@@ -215,6 +218,7 @@ export const useDeleteHostTradeCategoryGroup = () => {
 export const useRestoreHostTradeCategoryGroup = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (id: string) => {
             await fetchApi<{ success: boolean }>({
                 path: `${HOST_TRADE_CATEGORY_GROUPS_ENDPOINT}/${id}/restore`,
@@ -246,6 +250,7 @@ export const useHostTradeCategories = (filters: HostTradeCategoryFilters = {}) =
 export const useCreateHostTradeCategory = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: HostTradeCategoryCreateInput) =>
             writeRow<HostTradeCategoryAdmin>({
                 path: HOST_TRADE_CATEGORIES_ENDPOINT,
@@ -260,6 +265,7 @@ export const useCreateHostTradeCategory = () => {
 export const useUpdateHostTradeCategory = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (input: { readonly id: string; readonly data: HostTradeCategoryUpdateInput }) =>
             writeRow<HostTradeCategoryAdmin>({
                 path: `${HOST_TRADE_CATEGORIES_ENDPOINT}/${input.id}`,
@@ -277,6 +283,7 @@ export const useUpdateHostTradeCategory = () => {
 export const useRestoreHostTradeCategory = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (id: string) => {
             await fetchApi<{ success: boolean }>({
                 path: `${HOST_TRADE_CATEGORIES_ENDPOINT}/${id}/restore`,
@@ -292,6 +299,7 @@ export const useRestoreHostTradeCategory = () => {
 export const useDeleteHostTradeCategory = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (id: string) => {
             await fetchApi<{ success: boolean }>({
                 path: `${HOST_TRADE_CATEGORIES_ENDPOINT}/${id}`,

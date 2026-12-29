@@ -73,3 +73,28 @@ export const AuditLogEntrySchema = z.object({
 
 /** A single persisted audit/security log entry */
 export type AuditLogEntry = z.infer<typeof AuditLogEntrySchema>;
+
+/** One row of the admin audit list: the entry, plus who did it and whether it finished. */
+export const AuditLogListItemSchema = AuditLogEntrySchema.extend({
+    /** Display name of the actor. Null when the account is gone or never set one. */
+    actorName: z.string().nullable(),
+    /** Email of the actor. Null when the account is gone. */
+    actorEmail: z.string().nullable(),
+    /** `false` on an admin change whose result was never recorded. */
+    confirmed: z.boolean()
+});
+
+/** One row of the admin audit list */
+export type AuditLogListItem = z.infer<typeof AuditLogListItemSchema>;
+
+/** Days of history behind the values offered by the audit filters. */
+export const AUDIT_LOG_FACETS_DAYS = 90;
+
+/** Values in use of the closed filters of the audit list. */
+export const AuditLogFacetsSchema = z.object({
+    entities: z.array(z.string()),
+    actions: z.array(z.string())
+});
+
+/** Values in use of the closed filters of the audit list */
+export type AuditLogFacets = z.infer<typeof AuditLogFacetsSchema>;

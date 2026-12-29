@@ -8,8 +8,14 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
+import {
+    buildNavigationIndex,
+    matchesQuery,
+    normalizeSearchText
+} from '@/components/search/build-navigation-index';
 import { createActions } from '@/config/ia/create-actions';
 import { CreateActionSchema } from '@/config/ia/schema';
+import { validatedConfig } from '@/config/ia/validate';
 
 /** A label written once: a plain string with some text in it. */
 const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
@@ -17,7 +23,58 @@ const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
 // The 4 canonical IDs explicitly referenced by role configs (doc §17, §12, §13)
 const REQUIRED_CANONICAL_IDS = ['newAccommodation', 'newPost', 'newEvent', 'newCampaign'] as const;
 
+/** Name and permission of every action, as the menu names its entity (HOS-4183, HOS-4180). */
+const FINAL_ACTIONS = [
+    ['newAccommodation', 'Nuevo alojamiento', 'ACCOMMODATION_CREATE'],
+    ['newVenue', 'Nueva ficha de Comer y salir', 'VENUE_CREATE'],
+    ['newExperience', 'Nueva experiencia', 'EXPERIENCE_CREATE'],
+    ['newDestination', 'Nuevo destino', 'DESTINATION_CREATE'],
+    ['newAttraction', 'Nueva atracción', 'ATTRACTION_CREATE'],
+    ['newPointOfInterest', 'Nuevo punto de interés', 'POINT_OF_INTEREST_CREATE'],
+    ['newAmenity', 'Nueva amenidad', 'AMENITY_CREATE'],
+    ['newFeature', 'Nueva característica', 'FEATURE_CREATE'],
+    ['newPost', 'Nuevo post', 'POST_CREATE'],
+    ['newEvent', 'Nuevo evento', 'EVENT_CREATE'],
+    ['newEventLocation', 'Nuevo lugar', 'EVENT_LOCATION_CREATE'],
+    ['newEventOrganizer', 'Nuevo organizador', 'EVENT_ORGANIZER_CREATE'],
+    ['newCampaign', 'Nueva campaña', 'NEWSLETTER_CAMPAIGN_WRITE'],
+    ['newNewsletterSchedule', 'Nueva plantilla recurrente', 'NEWSLETTER_SCHEDULE_WRITE'],
+    ['newDirectEmail', 'Nuevo correo directo', 'DIRECT_EMAIL_SEND'],
+    ['newPostTag', 'Nueva etiqueta del blog', 'POST_TAG_CREATE'],
+    ['newUser', 'Nuevo usuario', 'USER_CREATE'],
+    ['newSponsor', 'Nuevo patrocinador', 'POST_SPONSOR_CREATE'],
+    ['newPartner', 'Nuevo aliado', 'PARTNER_MANAGE'],
+    ['newPromoCode', 'Códigos promocionales', 'BILLING_MANAGE_PROMO_CODES'],
+    ['newSystemTag', 'Nueva etiqueta del sistema', 'TAG_SYSTEM_CREATE'],
+    ['newInternalTag', 'Nueva etiqueta interna', 'TAG_INTERNAL_CREATE']
+] as const;
+
 describe('createActions', () => {
+    it('has exactly the actions listed here', () => {
+        expect(Object.keys(createActions).sort()).toEqual(FINAL_ACTIONS.map(([id]) => id).sort());
+    });
+
+    it.each(FINAL_ACTIONS)('%s is «%s» and asks for %s', (id, label, permission) => {
+        expect(createActions[id]).toMatchObject({ label, permissions: [permission] });
+    });
+
+    it.each([
+        ['Invitar usuario', '/access/users/new'],
+        ['Nueva locación', '/contenido/lugares/new'],
+        ['Nuevo post tag', '/contenido/etiquetas/blog/new'],
+        ['Nuevo sponsor', '/sponsors/new'],
+        ['Nuevo partner', '/partners/new'],
+        ['Nuevo tag de sistema', '/contenido/etiquetas/sistema/new'],
+        ['Nuevo tag interno', '/contenido/etiquetas/internas/new']
+    ])('the search finds «%s» by its old name', (name, route) => {
+        const { actions } = buildNavigationIndex({
+            config: validatedConfig,
+            userPermissions: Object.values(PermissionEnum)
+        });
+        const found = actions.filter((entry) => matchesQuery(entry, normalizeSearchText(name)));
+        expect(found.map((entry) => entry.route)).toEqual([route]);
+    });
+
     describe('registry shape', () => {
         it('should contain all 4 canonical IDs explicitly referenced by role configs', () => {
             const keys = Object.keys(createActions);
@@ -94,24 +151,24 @@ describe('createActions', () => {
             expect(createActions.newAccommodation.route).toBe('/accommodations/new');
         });
 
-        it('newPost should point to /posts/new', () => {
-            expect(createActions.newPost.route).toBe('/posts/new');
+        it('newPost should point to /contenido/blog/new', () => {
+            expect(createActions.newPost.route).toBe('/contenido/blog/new');
         });
 
-        it('newEvent should point to /events/new', () => {
-            expect(createActions.newEvent.route).toBe('/events/new');
+        it('newEvent should point to /contenido/eventos/new', () => {
+            expect(createActions.newEvent.route).toBe('/contenido/eventos/new');
         });
 
-        it('newCampaign should point to /newsletter/campaigns/new', () => {
-            expect(createActions.newCampaign.route).toBe('/newsletter/campaigns/new');
+        it('newCampaign should point to /comunicacion/newsletter/campanas/new', () => {
+            expect(createActions.newCampaign.route).toBe('/comunicacion/newsletter/campanas/new');
         });
 
         it('newUser should point to /access/users/new', () => {
             expect(createActions.newUser.route).toBe('/access/users/new');
         });
 
-        it('newDestination should point to /destinations/new', () => {
-            expect(createActions.newDestination.route).toBe('/destinations/new');
+        it('newDestination should point to /catalogo/destinos/new', () => {
+            expect(createActions.newDestination.route).toBe('/catalogo/destinos/new');
         });
     });
 });

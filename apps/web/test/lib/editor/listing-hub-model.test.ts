@@ -202,18 +202,29 @@ describe('buildListingHubModel: Herramientas', () => {
         expect(ids(venue({ viewerOwnsListing: false }))).not.toContain('reservations');
     });
 
-    it('offers no reservations panel to an experience or an accommodation (HOS-2275)', () => {
-        expect(ids(experience())).not.toContain('reservations');
+    it('offers no reservations panel to an accommodation (HOS-2275)', () => {
         expect(ids(accommodation())).not.toContain('reservations');
+    });
+
+    it('offers the departure reservations only to the owner of an experience (HOS-1040)', () => {
+        expect(ids(experience({ viewerOwnsListing: false }))).not.toContain('reservations');
     });
 
     it('points an experience to its own promotions section and its board (HOS-2705)', () => {
         const model = experience();
-        expect(ids(model)).toEqual(['qr', 'badge', 'reviews', 'promotions', 'dashboard']);
-        expect(model.tools[3]?.href).toContain(
+        expect(ids(model)).toEqual([
+            'qr',
+            'badge',
+            'reviews',
+            'reservations',
+            'promotions',
+            'dashboard'
+        ]);
+        expect(model.tools[3]?.href).toContain('/mi-cuenta/comercio/experience/abc/reservas');
+        expect(model.tools[4]?.href).toContain(
             '/mi-cuenta/comercio/experience/abc/editar/promociones'
         );
-        expect(model.tools[4]?.href).toContain('tablero-experiencias');
+        expect(model.tools[5]?.href).toContain('tablero-experiencias');
     });
 
     it.each([

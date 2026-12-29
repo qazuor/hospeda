@@ -139,11 +139,22 @@ interface UserAdminMutationEntry extends BaseAuditEntry {
         | 'unmark_internal';
 }
 
+/** Which rows a change of the integrations touched: identifiers only (HOS-3803). */
+export interface IntegrationAuditTarget {
+    readonly clientId?: string;
+    /** The backfill script names its client by slug. */
+    readonly clientSlug?: string;
+    readonly deliveryIds?: readonly string[];
+    /** With `clientId`, the range of a requeue: every delivery of the client in this state. */
+    readonly deliveryStatus?: string;
+}
+
 /**
- * Audit entry for generic HTTP mutation requests.
+ * Audit entry for generic HTTP mutation requests. It never holds the request body: only
+ * what was touched and the names of the fields sent (HOS-3803).
  *
- * Emitted by the audit middleware for any state-changing HTTP method
- * (POST, PUT, PATCH, DELETE) that is not covered by a more specific event type.
+ * Emitted by the integrations for a state-changing request that no more specific event
+ * type covers. A change made from the panel is an `admin.mutation` instead.
  */
 interface RouteMutationEntry extends BaseAuditEntry {
     readonly auditEvent: typeof AuditEventType.ROUTE_MUTATION;
@@ -160,8 +171,10 @@ interface RouteMutationEntry extends BaseAuditEntry {
     readonly path: string;
     /** HTTP status code of the response. */
     readonly statusCode: number;
-    /** Scrubbed request body, or undefined if the body was empty or not JSON. */
-    readonly requestBody?: unknown;
+    /** What the change touched. */
+    readonly target?: IntegrationAuditTarget;
+    /** Names of the fields of the request, never their values. */
+    readonly fieldNames?: readonly string[];
     /**
      * The outcome of the mutation, when the route records one (for example the counts
      * of an integrations backfill, written when its background run ends).
@@ -292,6 +305,7 @@ const SECURITY_AUDIT_EVENTS = new Set<AuditEventTypeValue>([
     AuditEventType.AUTH_LOGIN_SUCCESS,
     AuditEventType.AUTH_LOCKOUT,
     AuditEventType.AUTH_PASSWORD_CHANGED,
+    AuditEventType.AUTH_OTHER_SESSIONS_REVOKED,
     AuditEventType.ACCESS_DENIED,
     AuditEventType.SESSION_SIGNOUT
 ]);

@@ -29,6 +29,7 @@ import {
     type GrantTrialDaysMode,
     useGrantTrialDaysMutation
 } from '@/features/users/hooks/useGrantTrialDays';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError, translateAdminApiError } from '@/lib/errors';
 
@@ -114,10 +115,22 @@ export function GrantTrialDaysDialog({
         }
     });
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => form.state.isDirty,
+        onOpenChange: (next) => {
+            if (!next) {
+                setValidation(null);
+                form.reset();
+            }
+            onOpenChange(next);
+        }
+    });
+
     return (
         <Dialog
             open={open}
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent data-testid="grant-trial-days-dialog">
                 <DialogHeader>
@@ -224,7 +237,7 @@ export function GrantTrialDaysDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                             disabled={mutation.isPending}
                         >
                             {t(`${KEY}.cancel`)}
@@ -241,6 +254,7 @@ export function GrantTrialDaysDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

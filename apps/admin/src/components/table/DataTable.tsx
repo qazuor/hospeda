@@ -174,8 +174,12 @@ export type DataTableProps<TData> = {
     /** Sizes the rows-per-page selector offers; defaults to `[10, 20, 30, 50]`. */
     readonly pageSizeOptions?: readonly number[];
 
-    readonly sort: DataTableSort;
-    readonly onSortChange: (sort: DataTableSort) => void;
+    readonly sort?: DataTableSort;
+    /**
+     * Asks the server for another order. Leave it out when the endpoint does not
+     * sort: every header is then plain text.
+     */
+    readonly onSortChange?: (sort: DataTableSort) => void;
 
     readonly columnVisibility: Record<string, boolean>;
     readonly onColumnVisibilityChange: (visibility: Record<string, boolean>) => void;
@@ -350,7 +354,7 @@ export const DataTable = <TData,>({
 
     const sortingState: SortingState = useMemo(
         () =>
-            sort.map((s) => ({
+            (sort ?? []).map((s) => ({
                 id: s.id,
                 desc: s.desc
             })),
@@ -360,7 +364,7 @@ export const DataTable = <TData,>({
     const handleSortingChange = useCallback(
         (updater: SortingState | ((old: SortingState) => SortingState)) => {
             const next = typeof updater === 'function' ? updater(sortingState) : updater;
-            onSortChange(next.map((s) => ({ id: s.id, desc: s.desc })));
+            onSortChange?.(next.map((s) => ({ id: s.id, desc: s.desc })));
         },
         [sortingState, onSortChange]
     );
@@ -393,6 +397,7 @@ export const DataTable = <TData,>({
         columns: internalColumns,
         getCoreRowModel: getCoreRowModel(),
         manualSorting: true,
+        enableSorting: Boolean(onSortChange),
         onSortingChange: handleSortingChange,
         state: {
             sorting: sortingState,
@@ -478,6 +483,8 @@ export const DataTable = <TData,>({
             </div>
 
             <DataTablePagination
+                total={total}
+                visibleRows={data.length}
                 page={page}
                 pageSize={pageSize}
                 pageCount={pageCount}

@@ -253,6 +253,7 @@ export const useCreateSponsorshipMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: Record<string, unknown>) => createSponsorship(data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: sponsorshipQueryKeys.sponsorships.lists() });
@@ -300,6 +301,7 @@ export const useCreateSponsorshipPackageMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: Record<string, unknown>) => createSponsorshipPackage(data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: sponsorshipQueryKeys.packages.lists() });

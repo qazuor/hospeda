@@ -1,26 +1,27 @@
 /**
- * Tests for the breadcrumb label maps and their subscription i18n keys
- * (HOS-1754).
+ * Tests for the breadcrumb label sources and their subscription i18n keys
+ * (HOS-1754, HOS-4241).
  *
  * Covers:
- * - TEST:1754:3 — label map entries for the subscription segments.
+ * - TEST:1754:3 — the route patterns and segment maps for the subscription pages.
  * - TEST:1754:4 — the three new keys exist and are translated in es/en/pt.
+ * - HOS-4241 — the menu label index names the routes the menu declares; the
+ *   full-path map is gone, so a menu rename changes breadcrumbs by itself.
  *
  * The i18n JSON files are read from disk so the test fails if a locale is
  * missing a key, even though the runtime translation falls back to English.
  *
  * @see apps/admin/src/lib/breadcrumb-labels.ts
+ * @see apps/admin/src/lib/nav/menu-label-index.ts
  * @see packages/i18n/src/locales/{es,en,pt}/admin-menu.json
  */
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-    breadcrumbLabels,
-    breadcrumbRoutePatternLabels,
-    breadcrumbSegmentLabels
-} from '@/lib/breadcrumb-labels';
+import { validatedConfig } from '@/config/ia/validate';
+import { breadcrumbRoutePatternLabels, breadcrumbSegmentLabels } from '@/lib/breadcrumb-labels';
+import { menuLabelIndex } from '@/lib/nav/menu-label-index';
 
 type Locale = 'es' | 'en' | 'pt';
 
@@ -39,17 +40,17 @@ const readBilling = (locale: Locale): Record<string, unknown> => {
 
 const NEW_KEYS = ['subscription', 'subscriptionCancellation', 'subscriptionRevocation'] as const;
 
+const MENU_LABELS = menuLabelIndex({ config: validatedConfig });
+
 describe('subscription breadcrumb label maps', () => {
-    it('maps permanent grants to its translated billing key (AC:B13a:6)', () => {
-        expect(breadcrumbLabels['/billing/permanent-grants']).toBe(
-            'admin-menu.billing.permanentGrants'
-        );
+    it('names permanent grants from the menu, not from a path map (HOS-4241)', () => {
+        expect(MENU_LABELS.get('/clientes/accesos-permanentes')).toBe('Accesos permanentes');
         for (const locale of LOCALES) {
             expect(readBilling(locale).permanentGrants).toEqual(expect.any(String));
         }
     });
-    it('maps /billing/subscriptions to the existing subscriptions key', () => {
-        expect(breadcrumbLabels['/billing/subscriptions']).toBe('admin-menu.billing.subscriptions');
+    it('names /billing/subscriptions from the menu index', () => {
+        expect(MENU_LABELS.get('/billing/subscriptions')).toBe('Suscripciones');
     });
 
     it('maps the subscription id route pattern to the short subscription label', () => {
@@ -123,8 +124,8 @@ describe('HOS-2081 CA-3 subscription action segment labels', () => {
 });
 
 describe('integrations breadcrumb label (HOS-3029)', () => {
-    it('maps /platform/integrations to a translated platform key in every locale', () => {
-        expect(breadcrumbLabels['/platform/integrations']).toBe('admin-menu.platform.integrations');
+    it('names /plataforma/integraciones from the menu index', () => {
+        expect(MENU_LABELS.get('/plataforma/integraciones')).toBe('Integraciones');
         for (const locale of LOCALES) {
             const file = resolve(
                 __dirname,

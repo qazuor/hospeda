@@ -11,7 +11,7 @@
  */
 
 import type { IntegrationBackfillReport } from '@repo/schemas';
-import { AuditEventType, auditLog } from '../../utils/audit-logger';
+import { AuditEventType, auditLog, type IntegrationAuditTarget } from '../../utils/audit-logger';
 
 /** The result of a backfill as the audit log keeps it: counts only, never row ids. */
 export interface IntegrationBackfillAuditResult {
@@ -86,7 +86,7 @@ export function summarizeIntegrationBackfillError(input: {
  * Writes the audit entry of a backfill run with its result.
  *
  * @param input - Who ran it, the request (or script) it came from, the status it
- *   ended with, the request body and the result.
+ *   ended with, the client, the names of the fields sent and the result.
  */
 export function auditIntegrationBackfill(input: {
     readonly actorId: string;
@@ -94,7 +94,8 @@ export function auditIntegrationBackfill(input: {
     readonly method: string;
     readonly path: string;
     readonly statusCode: number;
-    readonly requestBody?: unknown;
+    readonly target: IntegrationAuditTarget;
+    readonly fieldNames: readonly string[];
     readonly result: IntegrationBackfillAuditResult;
 }): void {
     auditLog({
@@ -104,7 +105,8 @@ export function auditIntegrationBackfill(input: {
         method: input.method,
         path: input.path,
         statusCode: input.statusCode,
-        ...(input.requestBody === undefined ? {} : { requestBody: input.requestBody }),
+        target: input.target,
+        fieldNames: input.fieldNames,
         result: input.result
     });
 }

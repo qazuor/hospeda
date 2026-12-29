@@ -1,4 +1,4 @@
-import type { PublicationStatusEnum } from '@repo/schemas';
+import { type PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -24,16 +24,20 @@ type RawOpenFixRequestRow = Omit<OpenFixRequestRow, 'openedAt' | 'ownerReportedF
     ownerReportedFixedAt: Date | string | null;
 };
 
-/** Lists open fix requests across the requested listing verticals. */
-export async function listOpenFixRequests(input: {
-    readonly client?: DrizzleClient;
+type FixRequestFilters = {
     readonly verticals: readonly ListingVertical[];
     readonly ownerReported?: boolean;
     readonly suggestedBefore?: string;
-    readonly page: number;
-    readonly pageSize: number;
-}): Promise<{ readonly items: readonly OpenFixRequestRow[]; readonly total: number }> {
-    const client = input.client ?? getDb();
+};
+
+/** Listing verticals supported by the open fix-request list. */
+export const FIX_REQUEST_LIST_VERTICALS = [
+    VerticalEnum.ACCOMMODATION,
+    VerticalEnum.VENUE,
+    VerticalEnum.EXPERIENCE
+] as const;
+
+function openFixRequestRows(input: FixRequestFilters) {
     const branches = input.verticals.map((vertical) => {
         const table = TABLES[vertical];
         return sql`SELECT fr.id::text AS id, fr.entity_type AS vertical, l.id::text AS "listingId",
@@ -47,9 +51,29 @@ export async function listOpenFixRequests(input: {
                 OR (fr.owner_reported_fixed_at IS NOT NULL) = ${input.ownerReported ?? false})
               AND (${input.suggestedBefore ?? null}::date IS NULL OR fr.suggested_date < ${input.suggestedBefore ?? null}::date)`;
     });
-    const union = branches.length
-        ? sql.join(branches, sql` UNION ALL `)
-        : sql`SELECT NULL WHERE false`;
+    return branches.length ? sql.join(branches, sql` UNION ALL `) : sql`SELECT NULL WHERE false`;
+}
+
+/** Counts open requests reported fixed and finds the earliest owner report. */
+export async function summarizeReportedFixRequests(verticals: readonly ListingVertical[]) {
+    if (!verticals.length) return { count: 0, oldestAt: null };
+    const result = await getDb().execute<{ total: number; oldest_at: string | Date | null }>(sql`
+        SELECT count(*)::int AS total, min("ownerReportedFixedAt") AS oldest_at
+        FROM (${openFixRequestRows({ verticals, ownerReported: true })}) requests`);
+    const row = result.rows[0];
+    return { count: row?.total ?? 0, oldestAt: row?.oldest_at ? new Date(row.oldest_at) : null };
+}
+
+/** Lists open fix requests across the requested listing verticals. */
+export async function listOpenFixRequests(
+    input: FixRequestFilters & {
+        readonly client?: DrizzleClient;
+        readonly page: number;
+        readonly pageSize: number;
+    }
+): Promise<{ readonly items: readonly OpenFixRequestRow[]; readonly total: number }> {
+    const client = input.client ?? getDb();
+    const union = openFixRequestRows(input);
     const countResult = await client.execute(
         sql`SELECT COUNT(*)::int AS total FROM (${union}) requests`
     );

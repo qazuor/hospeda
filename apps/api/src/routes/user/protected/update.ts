@@ -10,13 +10,18 @@ import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { withDomainBirthDate } from '../../../utils/user-birth-date';
 import { userCache } from '../../../utils/user-cache';
+import { readBanTargetPermissions } from '../admin/ban-target-permissions';
+import { createTargetRuleResponse } from '../admin/target-rule-response';
 import {
     assertNoConsentChange,
     UserSelfUpdateInputSchema,
     validateProtectedSettings
 } from './self-update';
 
-const userService = new UserService({ logger: apiLogger });
+const userService = new UserService({
+    logger: apiLogger,
+    readTargetPermissions: readBanTargetPermissions
+});
 
 /**
  * PUT /api/v1/protected/users/:id
@@ -62,6 +67,8 @@ export const protectedUpdateUserRoute = createProtectedRoute({
         const result = await userService.update(actor, id as string, userData);
 
         if (result.error) {
+            const refused = createTargetRuleResponse({ ctx, error: result.error });
+            if (refused) return refused;
             throw new ServiceError(result.error.code, result.error.message);
         }
 

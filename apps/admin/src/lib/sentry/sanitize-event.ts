@@ -26,6 +26,7 @@ const ERROR_CODES: Readonly<Record<ApiErrorCode | `${ServiceErrorCode}`, true>> 
     ADDON_PURCHASES_FROZEN: true,
     ALREADY_EXISTS: true,
     BAD_REQUEST: true,
+    CALENDAR_CONNECTION_INACTIVE: true,
     CATEGORY_IN_USE: true,
     CONFIGURATION_ERROR: true,
     CONFLICT: true,

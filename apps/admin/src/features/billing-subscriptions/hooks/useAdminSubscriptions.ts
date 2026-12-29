@@ -33,6 +33,8 @@ export interface AdminSubscriptionsFilters {
     readonly pageSize: number;
     /** Owner email/name or subscription/user UUID search term. */
     readonly q?: string;
+    /** Only the subscriptions of this owner. */
+    readonly userId?: string;
     /** Vertical filter. */
     readonly vertical?: VerticalEnum;
     /** Subscription status filter. */
@@ -52,6 +54,7 @@ export function buildAdminSubscriptionsPath(filters: AdminSubscriptionsFilters):
     params.set('pageSize', String(filters.pageSize));
     const trimmed = filters.q?.trim();
     if (trimmed) params.set('q', trimmed);
+    if (filters.userId) params.set('userId', filters.userId);
     if (filters.vertical) params.set('vertical', filters.vertical);
     if (filters.status) params.set('status', filters.status);
     return `/api/v1/admin/billing-subscription?${params.toString()}`;
@@ -71,6 +74,7 @@ export function adminSubscriptionsQueryKey(filters: AdminSubscriptionsFilters): 
         filters.page,
         filters.pageSize,
         filters.q ?? null,
+        filters.userId ?? null,
         filters.vertical ?? null,
         filters.status ?? null
     ] as const;

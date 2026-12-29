@@ -74,7 +74,7 @@ export function ProposalSendControl({
                                 )
                                     await renew.mutateAsync({ id: proposal.id });
                                 await navigate({
-                                    to: '/billing/proposals/$id/edit',
+                                    to: '/clientes/propuestas/$id/edit',
                                     params: { id: proposal.id }
                                 });
                             } catch (failure) {

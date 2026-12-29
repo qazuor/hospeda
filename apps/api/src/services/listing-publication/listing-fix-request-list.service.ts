@@ -1,18 +1,11 @@
 import type { ListingVertical } from '@repo/db';
-import { listOpenFixRequests } from '@repo/db';
+import { FIX_REQUEST_LIST_VERTICALS, listOpenFixRequests } from '@repo/db';
 import type {
     AdminListingFixRequestListQuery,
     AdminListingFixRequestListResponse
 } from '@repo/schemas';
-import { VerticalEnum } from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
 import { getPaginationResponse } from '../../utils/pagination.js';
-
-const VERTICALS: readonly ListingVertical[] = [
-    VerticalEnum.ACCOMMODATION,
-    VerticalEnum.VENUE,
-    VerticalEnum.EXPERIENCE
-];
 
 function daysBetween(from: string, to: string): number {
     const [fromYear, fromMonth, fromDay] = from.split('-').map(Number) as [number, number, number];
@@ -31,7 +24,9 @@ export async function listAdminFixRequests(input: {
     const { query, now } = input;
     const today = getLocalDateString({ instant: now });
     const result = await listOpenFixRequests({
-        verticals: query.vertical ? [query.vertical as ListingVertical] : VERTICALS,
+        verticals: query.vertical
+            ? [query.vertical as ListingVertical]
+            : FIX_REQUEST_LIST_VERTICALS,
         ...(query.ownerReported ? { ownerReported: query.ownerReported === 'yes' } : {}),
         ...(query.overdue === 'true' ? { suggestedBefore: today } : {}),
         page: query.page,

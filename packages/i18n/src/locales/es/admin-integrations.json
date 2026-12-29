@@ -121,6 +121,7 @@
         },
         "columns": {
             "event": "Evento",
+            "client": "Cliente",
             "status": "Estado",
             "attempts": "Intentos",
             "lastHttpStatus": "Último HTTP",

@@ -1,10 +1,10 @@
 /**
- * HOS-2780 (spec 8.5): `integrationClient.view` and `integrationClient.manage` reach
- * SUPER_ADMIN and ADMIN and no other role, both on a fresh DB (the baseline) and on a
- * live one (the data-migration). The two halves are asserted against each other so
+ * HOS-2780 (spec 8.5): `integrationClient.view` and `integrationClient.manage` reached
+ * SUPER_ADMIN and ADMIN and no other role; HOS-4498 then left managing to SUPER_ADMIN
+ * (0261 revokes it). A fresh DB (the baseline) and a live one end the same. The two halves are asserted against each other so
  * the dual-write cannot drift.
  */
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { PermissionEnum, RoleEnum, SUPER_ADMIN_ONLY_PERMISSIONS } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { describe, expect, it } from 'vitest';
 import * as migration from '../../src/data-migrations/0203-hos2780-integration-client-permissions.js';
@@ -53,10 +53,13 @@ describe('HOS-2780 integration client permissions seed', () => {
         }
     });
 
-    it('keeps the baseline in step: SUPER_ADMIN and ADMIN hold them, no other role does', () => {
+    it('keeps the baseline in step: SUPER_ADMIN holds both, ADMIN only the view, no other role any', () => {
         for (const [role, permissions] of Object.entries(ROLE_PERMISSIONS)) {
-            const expected = role === RoleEnum.SUPER_ADMIN || role === RoleEnum.ADMIN;
             for (const permission of INTEGRATION_CLIENT) {
+                const expected =
+                    role === RoleEnum.SUPER_ADMIN ||
+                    (role === RoleEnum.ADMIN &&
+                        permission === PermissionEnum.INTEGRATION_CLIENT_VIEW);
                 expect(permissions.includes(permission), `${role} ${permission}`).toBe(expected);
             }
         }
@@ -70,8 +73,13 @@ describe('HOS-2780 integration client permissions seed', () => {
             )
         );
 
+        const reserved: readonly PermissionEnum[] = SUPER_ADMIN_ONLY_PERMISSIONS;
+        const live = migration.GRANTS.filter(
+            ({ role, permission }) => role !== RoleEnum.ADMIN || !reserved.includes(permission)
+        );
+
         // Assert
-        expect([...migration.GRANTS].sort(byKey)).toEqual([...baseline].sort(byKey));
+        expect([...live].sort(byKey)).toEqual([...baseline].sort(byKey));
     });
 
     it('writes only the declared grants and is idempotent', async () => {

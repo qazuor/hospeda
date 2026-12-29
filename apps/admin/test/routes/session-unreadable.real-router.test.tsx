@@ -28,9 +28,6 @@ vi.mock('@/components/layout/AppLayout', () => ({
 vi.mock('@/contexts/auth-context', () => ({
     AuthProvider: ({ children }: { readonly children: ReactNode }) => children
 }));
-vi.mock('@/contexts/admin-locale-context', () => ({
-    AdminLocaleProvider: ({ children }: { readonly children: ReactNode }) => children
-}));
 
 const { fetchSession } = vi.hoisted(() => ({ fetchSession: vi.fn() }));
 vi.mock('@/lib/auth-session', () => ({

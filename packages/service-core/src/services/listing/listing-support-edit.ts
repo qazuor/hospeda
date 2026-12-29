@@ -134,6 +134,12 @@ export function isForeignContentEdit(input: {
  * exported field list (deriving it would mean changing that model, which is
  * V6.5's).
  *
+ * `[OWNER 26/12]` = the project owner's decision of 2026-12-26 (HOS-3244): the
+ * primary and the additional destinations are content support may edit. The purge
+ * keeps the primary, so the purged listing stays locatable, and deletes the
+ * additional ones with their relation rows. The guard
+ * `check-purge-content-columns` carries both as counted exceptions.
+ *
  * NOT here, on purpose: `slug` and `refreshSlugFromName` (the public URL is
  * not content — moving it breaks links and could hijack a slug), state,
  * owner, visibility, moderation, featuring, verification, and any bookkeeping
@@ -183,7 +189,11 @@ export const LISTING_SUPPORT_EDIT_CONTENT_FIELDS = [
     'durationMinutes', // [BLANK] experience
     'whatToBring', // [BLANK] experience
     'requirements', // [BLANK] experience
-    'policies' // [BLANK] all three verticals (HOS-2060)
+    'seasonStart', // [BLANK] experience
+    'seasonEnd', // [BLANK] experience
+    'policies', // [BLANK] all three verticals (HOS-2060)
+    'destinationId', // [OWNER 26/12] all three verticals (HOS-3244); kept by the purge
+    'additionalDestinationIds' // [OWNER 26/12] + [TABLE] r_experience_destination, experience (HOS-3244)
 ] as const;
 
 const CONTENT_FIELDS = new Set<string>(LISTING_SUPPORT_EDIT_CONTENT_FIELDS);

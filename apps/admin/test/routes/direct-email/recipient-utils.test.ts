@@ -7,7 +7,7 @@ import {
     addRecipients,
     pickSuppressed,
     splitRecipientTokens
-} from '@/routes/_authed/direct-emails/-components/recipient-utils';
+} from '@/routes/_authed/comunicacion/correos/-components/recipient-utils';
 
 describe('splitRecipientTokens', () => {
     it('splits on commas, semicolons and whitespace and drops empties', () => {

@@ -6,6 +6,12 @@ import {
     buildAccountEmailPseudonym,
     buildApplicationEmailPseudonym
 } from '../../../src/models/account-closure/account-closure.pure.ts';
+import {
+    destinations,
+    experienceDepartureReservations,
+    experienceDepartures,
+    experiences
+} from '../../../src/schemas/index.ts';
 import { users } from '../../../src/schemas/user/user.dbschema.ts';
 import { subscriptions } from '../../../src/schemas/vertical/subscription.dbschema.ts';
 import type { DrizzleClient } from '../../../src/types.ts';
@@ -166,6 +172,9 @@ describe('TEST:V8a:13 the account closure writes (model)', () => {
         await withTestTransaction(async (tx) => {
             // Arrange
             const seed = await seedJuan(tx);
+            await tx.execute(sql`INSERT INTO experience_guide (owner_id, name, photo_url,
+                photo_public_id, languages) VALUES (${seed.juan.id}, 'Ana', 'https://x.test/a.jpg',
+                'guide/a', '{es}')`);
             const before = await snapshot(tx, seed.juan.id, seed.receiptId);
             const at = new Date('2026-10-12T12:00:00.000Z');
 
@@ -197,7 +206,20 @@ describe('TEST:V8a:13 the account closure writes (model)', () => {
                 replacedApplicationIds: [seed.pendingId, seed.rejectedId].sort(),
                 deletedAccounts: 2,
                 deletedSessions: 2,
-                deletedVerifications: 1
+                deletedVerifications: 1,
+                guidePhotoPublicIds: ['guide/a'],
+                releasedExperienceIds: []
+            });
+            const [guide] = await rows(
+                tx,
+                sql`SELECT name, photo_url, photo_public_id, deleted_at IS NOT NULL AS deleted
+                    FROM experience_guide WHERE owner_id = ${seed.juan.id}`
+            );
+            expect(guide).toEqual({
+                name: '-',
+                photo_url: null,
+                photo_public_id: null,
+                deleted: true
             });
 
             const [user] = await rows(
@@ -277,6 +299,94 @@ describe('TEST:V8a:13 the account closure writes (model)', () => {
             expect(after.receipt[0]?.payer_name).toBe('Juan Pérez');
             expect(after.receipt[0]?.payer_email).toBe(seed.juan.email);
             expect(after.trial).toHaveLength(1);
+        });
+    });
+
+    it('HOS-1040: frees the seats of upcoming reservations and blanks every contact', async () => {
+        await withTestTransaction(async (tx) => {
+            // Arrange
+            const seed = await seedJuan(tx);
+            const [destination] = await tx
+                .insert(destinations)
+                .values(testData.destination())
+                .returning();
+            const [listing] = await tx
+                .insert(experiences)
+                .values({
+                    name: 'Outing',
+                    slug: crypto.randomUUID(),
+                    summary: 'Summary',
+                    description: 'Description',
+                    type: 'EXCURSION',
+                    ownerId: seed.other.id,
+                    destinationId: destination!.id,
+                    publicationStatus: 'PUBLISHED',
+                    inactiveSince: new Date('2029-01-01T00:00:00Z'),
+                    deadlinesVersion: 1
+                })
+                .returning();
+            const experienceId = listing!.id;
+            const [upcoming, past] = await tx
+                .insert(experienceDepartures)
+                .values([
+                    {
+                        experienceId,
+                        capacity: 2,
+                        status: 'FULL',
+                        startsAt: new Date('2030-01-05T12:00:00Z')
+                    },
+                    { experienceId, startsAt: new Date('2020-01-05T12:00:00Z') }
+                ])
+                .returning();
+            await tx.insert(experienceDepartureReservations).values(
+                [upcoming!, past!].map((departure, index) => ({
+                    departureId: departure.id,
+                    experienceId,
+                    userId: seed.juan.id,
+                    partySize: 2,
+                    status: 'CONFIRMED' as const,
+                    contactName: 'Juan',
+                    contactPhone: '+5493442111111',
+                    note: 'note',
+                    shortCode: `C${index}${crypto.randomUUID().slice(0, 6)}`,
+                    expiresAt: new Date('2031-01-01T00:00:00Z')
+                }))
+            );
+
+            // Act
+            const result = await accountClosureModel.closeAccount({
+                tx,
+                userId: seed.juan.id,
+                actorId: seed.admin.id,
+                at: new Date('2026-06-01T00:00:00Z'),
+                fingerprintAddress: ({ address }) =>
+                    createHash('sha256').update(address).digest('hex')
+            });
+
+            // Assert
+            expect(result.releasedExperienceIds).toEqual([experienceId]);
+            expect(
+                await rows(
+                    tx,
+                    sql`SELECT r.status, r.contact_name, r.contact_phone, r.note,
+                            r.anonymized_at IS NOT NULL AS anonymized, d.status AS departure
+                        FROM experience_departure_reservation r
+                        JOIN experience_departures d ON d.id = r.departure_id
+                        WHERE r.user_id = ${seed.juan.id} ORDER BY d.starts_at DESC`
+                )
+            ).toEqual(
+                [
+                    ['CANCELLED_BY_GUEST', 'SCHEDULED'],
+                    ['CONFIRMED', 'SCHEDULED']
+                ].map(([status, departure]) => ({
+                    status,
+                    contact_name: null,
+                    contact_phone: null,
+                    note: null,
+                    anonymized: true,
+                    departure
+                }))
+            );
         });
     });
 

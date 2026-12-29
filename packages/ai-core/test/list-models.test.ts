@@ -22,7 +22,41 @@
  * AAA pattern: Arrange / Act / Assert.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { safeFetch } = vi.hoisted(() => ({ safeFetch: vi.fn() }));
+vi.mock('@repo/utils/safe-fetch', () => ({ safeExternalFetch: safeFetch }));
+
+beforeEach(() => {
+    safeFetch.mockReset().mockImplementation(async ({ url, headers }) => {
+        const response = await fetch(url, { method: 'GET', headers, redirect: 'error' });
+        return {
+            ok: true,
+            status: response.status ?? 200,
+            body: response.ok ? JSON.stringify(await response.json()) : ''
+        };
+    });
+});
+
+it.each([
+    'private destination',
+    'redirect refused'
+])('does not bypass safe transport: %s', async (error) => {
+    const fallback = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) });
+    vi.stubGlobal('fetch', fallback);
+    safeFetch.mockResolvedValueOnce({ ok: false, error, blocked: true, status: 0 });
+
+    await expect(
+        listProviderModels({
+            providerId: 'custom',
+            apiKey: 'fixture',
+            baseURL: 'https://provider.example/v1'
+        })
+    ).rejects.toThrow('provider request blocked or unavailable');
+    expect(safeFetch).toHaveBeenCalledWith(expect.objectContaining({ maxRedirects: 0 }));
+    expect(fallback).not.toHaveBeenCalled();
+});
+
 import {
     ListModelsAuthError,
     ListModelsRateLimitError,

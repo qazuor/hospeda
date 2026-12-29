@@ -38,6 +38,8 @@ describe('TEST:B8b:25 ResumeOffer', () => {
             />
         );
         fireEvent.click(screen.getByRole('button', { name: 'Reanudar suscripción' }));
+        // It keeps its spot, so «Dar de baja» does not slide under the pointer.
+        expect(screen.getByRole('button', { name: 'Reanudar suscripción' })).toBeDisabled();
         expect(screen.getByTestId('resume-confirmation').textContent).toBe(
             'Tu suscripción se reanuda hoy y te mostramos el día del próximo cobro.Confirmar reanudación'
         );

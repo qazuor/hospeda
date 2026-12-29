@@ -1,4 +1,18 @@
-import { and, count, eq, gte, inArray, isNull, lt, lte, type SQL } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    count,
+    eq,
+    gte,
+    inArray,
+    isNotNull,
+    isNull,
+    lt,
+    lte,
+    notExists,
+    type SQL
+} from 'drizzle-orm';
+import { alias, unionAll } from 'drizzle-orm/pg-core';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { auditLogEntries } from '../../schemas/audit-log/audit_log_entry.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -96,6 +110,9 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
      * `targetId`/`subjectId`) and the `loggedAt` date range are applied at the DB layer. Pagination + total count
      * come from the base `findAll`.
      *
+     * An admin change writes two rows, its intent and its result (HOS-3785). An intent that
+     * already has its result is left out of the page and of the total (HOS-3791).
+     *
      * The sort field is whitelisted to `loggedAt` and `severity` only — the caller
      * MUST validate the field name before passing it here. The default sort is
      * `loggedAt desc` when no sort input is provided.
@@ -141,7 +158,15 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
         if (filter.targetId) where.targetId = filter.targetId;
         if (filter.subjectId) where.subjectId = filter.subjectId;
 
-        const conditions: SQL[] = [];
+        const result = alias(auditLogEntries, 'audit_result');
+        const conditions: SQL[] = [
+            notExists(
+                this.getClient(tx)
+                    .select({ id: result.id })
+                    .from(result)
+                    .where(eq(result.intentId, auditLogEntries.id))
+            )
+        ];
         if (filter.fromDate) conditions.push(gte(auditLogEntries.loggedAt, filter.fromDate));
         if (filter.toDate) conditions.push(lte(auditLogEntries.loggedAt, filter.toDate));
 
@@ -154,21 +179,76 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
                 page: filter.page,
                 pageSize: filter.pageSize,
                 sortBy,
-                sortOrder
+                sortOrder,
+                // Changes of the same instant would repeat or vanish between pages without it.
+                thenSortBy: 'id'
             },
-            conditions.length > 0 ? conditions : undefined,
+            conditions,
             tx
         );
     }
 
     /**
-     * The rows a purge selects: `loggedAt` strictly before `before`, and, when
-     * `eventType` is given, that event type only.
+     * The distinct entities and actions recorded since a date, in alphabetical order.
+     *
+     * @param input.logType - The family to look at.
+     * @param input.since - Entries with `loggedAt` on or after this date.
+     * @param tx - Optional transaction client.
+     * @returns The values in use.
      */
-    private purgeCondition(input: { before: Date; eventType?: string }): SQL {
-        const olderThan = lt(auditLogEntries.loggedAt, input.before);
-        if (input.eventType === undefined) return olderThan;
-        return and(eq(auditLogEntries.eventType, input.eventType), olderThan) ?? olderThan;
+    async listFacets(
+        input: { readonly logType: string; readonly since: Date },
+        tx?: DrizzleClient
+    ): Promise<{ entities: string[]; actions: string[] }> {
+        const db = this.getClient(tx);
+        const valuesOf = async (
+            column: typeof auditLogEntries.entity | typeof auditLogEntries.action
+        ): Promise<string[]> => {
+            const rows = await db
+                .selectDistinct({ value: column })
+                .from(auditLogEntries)
+                .where(
+                    and(
+                        eq(auditLogEntries.logType, input.logType),
+                        gte(auditLogEntries.loggedAt, input.since),
+                        isNotNull(column)
+                    )
+                )
+                .orderBy(column);
+            return rows.flatMap(({ value }) => (value === null ? [] : [value]));
+        };
+        const [entities, actions] = await Promise.all([
+            valuesOf(auditLogEntries.entity),
+            valuesOf(auditLogEntries.action)
+        ]);
+        return { entities, actions };
+    }
+
+    /**
+     * The rows a purge selects: `loggedAt` strictly before `before`, and, when
+     * `eventType` is given, that event type only. The intent and the result of one admin
+     * change (HOS-3785) wait for each other: neither is selected until both are old enough.
+     */
+    private purgeCondition(
+        input: { before: Date; eventType?: string },
+        tx?: DrizzleClient
+    ): SQL | undefined {
+        const other = alias(auditLogEntries, 'audit_other_half');
+        const noRecentHalf = (isOtherHalf: SQL): SQL =>
+            notExists(
+                this.getClient(tx)
+                    .select({ id: other.id })
+                    .from(other)
+                    .where(and(isOtherHalf, gte(other.loggedAt, input.before)))
+            );
+        return and(
+            input.eventType === undefined
+                ? undefined
+                : eq(auditLogEntries.eventType, input.eventType),
+            lt(auditLogEntries.loggedAt, input.before),
+            noRecentHalf(eq(other.intentId, auditLogEntries.id)),
+            noRecentHalf(eq(other.id, auditLogEntries.intentId))
+        );
     }
 
     /**
@@ -179,38 +259,70 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
      * security row alone. Without it the delete spans every family, which is
      * why no cron calls it unscoped.
      *
-     * With `limit`, at most that many rows go per call (a bounded batch: the
-     * caller repeats until a batch comes back short). The batch is selected by
-     * key inside the statement; no id is loaded into memory.
+     * With `limit`, at most that many entries go per call, oldest first (a bounded
+     * batch: the caller repeats until a batch comes back short). An admin change counts
+     * as one entry and takes its two rows with it, so a purge cut between batches never
+     * leaves half a change (HOS-3789). The batch is selected by key inside the statement;
+     * no id is loaded into memory.
      *
      * @param input.before - Delete entries with `loggedAt` strictly before this date.
      * @param input.eventType - Only this event type, when given.
-     * @param input.limit - Most rows deleted by this call, when given.
+     * @param input.limit - Most entries deleted by this call, when given.
      * @param tx - Optional transaction client.
-     * @returns The number of deleted rows.
+     * @returns The number of deleted rows: up to twice `limit` for admin changes, and
+     *   below `limit` only when nothing else is left.
      */
     async purgeOlderThan(
         input: { before: Date; eventType?: string; limit?: number },
         tx?: DrizzleClient
     ): Promise<number> {
         const db = this.getClient(tx);
-        const condition = this.purgeCondition(input);
-        const where =
-            input.limit === undefined
-                ? condition
-                : inArray(
-                      auditLogEntries.id,
-                      db
-                          .select({ id: auditLogEntries.id })
-                          .from(auditLogEntries)
-                          .where(condition)
-                          .limit(input.limit)
-                  );
-        const result = await db
+        const condition = this.purgeCondition(input, tx);
+        if (input.limit === undefined) {
+            const rows = await db
+                .delete(auditLogEntries)
+                .where(condition)
+                .returning({ id: auditLogEntries.id });
+            return rows.length;
+        }
+        const intent = alias(auditLogEntries, 'audit_intent');
+        const result = alias(auditLogEntries, 'audit_result');
+        // A result goes with its intent; on its own, only when the intent is already gone.
+        const batch = db.$with('purge_batch').as(
+            db
+                .select({ id: auditLogEntries.id })
+                .from(auditLogEntries)
+                .where(
+                    and(
+                        condition,
+                        notExists(
+                            db
+                                .select({ id: intent.id })
+                                .from(intent)
+                                .where(eq(intent.id, auditLogEntries.intentId))
+                        )
+                    )
+                )
+                .orderBy(asc(auditLogEntries.loggedAt), asc(auditLogEntries.id))
+                .limit(input.limit)
+        );
+        const rows = await db
+            .with(batch)
             .delete(auditLogEntries)
-            .where(where)
+            .where(
+                inArray(
+                    auditLogEntries.id,
+                    unionAll(
+                        db.select({ id: batch.id }).from(batch),
+                        db
+                            .select({ id: result.id })
+                            .from(result)
+                            .innerJoin(batch, eq(result.intentId, batch.id))
+                    )
+                )
+            )
             .returning({ id: auditLogEntries.id });
-        return result.length;
+        return rows.length;
     }
 
     /**
@@ -230,7 +342,7 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
         const [row] = await db
             .select({ total: count() })
             .from(auditLogEntries)
-            .where(this.purgeCondition(input));
+            .where(this.purgeCondition(input, tx));
         return row?.total ?? 0;
     }
 

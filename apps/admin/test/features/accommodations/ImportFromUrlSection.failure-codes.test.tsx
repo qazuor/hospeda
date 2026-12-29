@@ -86,7 +86,8 @@ const mockSetFieldValue = vi.fn();
 
 vi.mock('@/components/entity-form/context/EntityFormContext', () => ({
     useEntityFormContext: () => ({
-        setFieldValue: mockSetFieldValue
+        setFieldValue: mockSetFieldValue,
+        values: {}
     })
 }));
 

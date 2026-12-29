@@ -269,7 +269,7 @@ describe('PageTabs', () => {
     });
 
     describe('pre-defined tab configurations', () => {
-        /** One pattern per page file of the panel: `billing/settings.tsx` matches `/billing/settings`. */
+        /** One pattern per page file of the panel: `clientes/ajustes-de-cobro.tsx` matches `/clientes/ajustes-de-cobro`. */
         const PANEL_PAGES: readonly RegExp[] = readdirSync(
             resolve(import.meta.dirname, '../../../src/routes/_authed'),
             { recursive: true, encoding: 'utf8' }
@@ -312,9 +312,9 @@ describe('PageTabs', () => {
         });
 
         it.each([
-            [eventTabs, '/events/123', ['', '/gallery', '/seo']],
-            [eventLocationTabs, '/events/locations/123', ['']],
-            [eventOrganizerTabs, '/events/organizers/123', ['', '/contact']]
+            [eventTabs, '/contenido/eventos/123', ['', '/gallery', '/seo']],
+            [eventLocationTabs, '/contenido/lugares/123', ['']],
+            [eventOrganizerTabs, '/contenido/organizadores/123', ['', '/contact']]
         ] as const)('renders only live tabs for %j at %s', (tabs, basePath, suffixes) => {
             render(
                 <PageTabs
@@ -341,17 +341,18 @@ describe('PageTabs', () => {
 
         it('should export experienceTabs', () => {
             expect(experienceTabs).toBeDefined();
-            expect(experienceTabs).toHaveLength(4);
+            expect(experienceTabs).toHaveLength(5);
             expect(experienceTabs.map((t) => t.id)).toEqual([
                 'overview',
                 'gallery',
                 'seo',
-                'reviews'
+                'reviews',
+                'departures'
             ]);
         });
 
         it('links every remaining destination tab to a route that exists (HOS-4181)', () => {
-            const basePath = '/destinations/test-id';
+            const basePath = '/catalogo/destinos/test-id';
             for (const tab of destinationTabs) {
                 const href = `${basePath}${tab.href}`;
                 expect(

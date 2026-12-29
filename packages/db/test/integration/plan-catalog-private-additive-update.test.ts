@@ -287,7 +287,7 @@ describe('additive UPDATE of a published plan version (AC-17.8)', () => {
             });
         });
 
-        it('cannot be turned PRIVATE to open the exception (extras 041 and 070)', async () => {
+        it('cannot be turned PRIVATE to open the exception (extras 041 and 072)', async () => {
             await withPublished(async ({ client, publicVersion, privateVersion }) => {
                 await setSignal(client, 'private-plans:test');
                 for (const [version, visibility] of [
@@ -341,7 +341,7 @@ describe('additive UPDATE of a published plan version (AC-17.8)', () => {
         });
     });
 
-    it('opens nothing for add-on versions nor private plan complements (extras 071)', async () => {
+    it('opens nothing for add-on versions nor private plan complements (extras 073)', async () => {
         await withPublished(async ({ client, privateVersion, addonVersion }) => {
             await setSignal(client, 'private-plans:test');
             expect(

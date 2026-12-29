@@ -97,7 +97,7 @@ describe('createExperienceColumns — column details', () => {
             createdAt: new Date()
         });
         expect(link).toMatchObject({
-            to: '/experiences/$id',
+            to: '/catalogo/experiencias/$id',
             params: { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' }
         });
     });

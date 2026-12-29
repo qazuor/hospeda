@@ -2,7 +2,7 @@
  * Regression + guard: the permission catalog screen must show EVERY permission
  * category (HOS-1124).
  *
- * `/access/permissions` grouped its categories with a chain of `if/else if`
+ * `/plataforma/permisos` grouped its categories with a chain of `if/else if`
  * branches that named each group's members by hand and ended without a final
  * `else`. A category no branch claimed was not collected anywhere — it simply
  * never rendered. Thirty-four of the enum's eighty-one categories were in that
@@ -49,7 +49,7 @@ describe('every permission category reaches the screen (HOS-1124)', () => {
 
         expect(
             missing,
-            `${missing.length} permission categories never render on /access/permissions: ${missing.join(', ')}. That page is the read-only reference an operator consults to learn what the platform can express, so a missing family is invisible there while the screen still looks complete. (Assignment itself lives in PermissionPicker, which groups separately.)`
+            `${missing.length} permission categories never render on /plataforma/permisos: ${missing.join(', ')}. That page is the read-only reference an operator consults to learn what the platform can express, so a missing family is invisible there while the screen still looks complete. (Assignment itself lives in PermissionPicker, which groups separately.)`
         ).toEqual([]);
     });
 
@@ -134,7 +134,7 @@ describe('grouping output shape (HOS-1124)', () => {
 });
 
 describe('the permissions route uses the shared grouping (HOS-1124)', () => {
-    const ROUTE = join(__dirname, '../../src/routes/_authed/access/permissions.tsx');
+    const ROUTE = join(__dirname, '../../src/routes/_authed/plataforma/permisos.tsx');
 
     /**
      * The map and its totality are worth nothing if the page grows its own

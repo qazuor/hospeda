@@ -1,7 +1,15 @@
 ---
+import { spokenLanguageLabel } from '@/lib/listing/listing-policies';
 import { DEPARTURE_TIME_ZONE, type transformExperienceDepartures } from '@/lib/api/experience-departures';
+import {
+    areAllDeparturesFull,
+    argentinaMonthDay,
+    formatSeasonDay,
+    isInSeason
+} from '@/lib/experience/departure-view';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { EXPERIENCE_CONTACT_ANCHOR_ID } from '@/lib/experience-contact';
+import { ExperienceReservationDialog } from './ExperienceReservationDialog.client';
 import styles from './ExperienceDepartures.module.css';
 
 interface Props {
@@ -9,22 +17,56 @@ interface Props {
     readonly locale: SupportedLocale;
     /** Contact panel a departure's «Consultar» opens; `null` when the listing has no channel. */
     readonly panelId: string | null;
+    /** Yearly season (`MM-DD`), `null` when the experience declares none. */
+    readonly season?: { readonly start: string; readonly end: string } | null;
+    /** Sign-in URL that returns to this page, for «Pedir lugar». */
+    readonly signInHref: string;
 }
 
-const { items, locale, panelId } = Astro.props;
-const { t } = createTranslations(locale);
+const { items, locale, panelId, season = null, signInHref } = Astro.props;
+const { t, tPlural } = createTranslations(locale);
 const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: DEPARTURE_TIME_ZONE });
+const now = new Date();
+const soldOut = areAllDeparturesFull({ departures: items, now: now.getTime() });
+const outOfSeason = season !== null && !isInSeason({ ...season, monthDay: argentinaMonthDay({ now }) });
+const reservable = items
+    .filter((item) => item.bookable)
+    .map(({ id, startsAt, remaining }) => ({ id, remaining, label: dateTime.format(new Date(startsAt)) }));
+const languages = (values: readonly Parameters<typeof spokenLanguageLabel>[0]['language'][]) => {
+    const names = values.map((language) => spokenLanguageLabel({ t, language }));
+    // Spanish and Portuguese write language names in lower case.
+    return (locale === 'en' ? names : names.map((name) => name.toLocaleLowerCase(locale))).join(', ');
+};
 ---
 
-{items.length > 0 && <section class={styles.stack} data-experience-departures aria-labelledby="experience-departures-heading">
+{(items.length > 0 || season) && <section class={styles.stack} data-experience-departures data-has-season={season ? '' : undefined} aria-labelledby="experience-departures-heading">
     <h2 id="experience-departures-heading">{t('listing.departures.upcoming')}</h2>
-    <ul class={styles.list}>
-        {items.map(({ id, startsAt, full }) => {
+    {season && <p class={styles.season}>{t('listing.departures.season.operates', undefined, {
+        start: formatSeasonDay({ value: season.start, locale }),
+        end: formatSeasonDay({ value: season.end, locale })
+    })}</p>}
+    {season && <p class={styles.outOfSeason} data-season-start={season.start} data-season-end={season.end} hidden={!outOfSeason}>
+        {t('listing.departures.season.outOfSeason', undefined, { start: formatSeasonDay({ value: season.start, locale }) })}
+    </p>}
+    <p class={styles.soldOut} data-departures-soldout hidden={!soldOut}>{t('listing.departures.soldOut')}</p>
+    {items.length > 0 && <ul class={styles.list}>
+        {items.map(({ id, startsAt, full, remaining, guide, bookable }) => {
             const date = dateTime.format(new Date(startsAt));
-            return <li class={styles.row} data-departure={id} data-starts-at={startsAt}>
+            return <li class:list={[styles.row, full && styles.fullRow]} data-departure={id} data-starts-at={startsAt} data-full={full ? '' : undefined}>
                 <time datetime={startsAt}>{date}</time>
                 {full && <span class={styles.badge}>{t('listing.departures.full')}</span>}
-                {!full && panelId && <a
+                {!full && typeof remaining === 'number' && <span class={styles.remaining}>{tPlural('listing.departures.remaining', remaining)}</span>}
+                {guide && <span class={styles.guide}>
+                    {guide.photoUrl && <img class={styles.avatar} src={guide.photoUrl} alt="" width="48" height="48" loading="lazy" />}
+                    <span>{t('listing.departures.guide.publicLine', undefined, { name: guide.name, languages: languages(guide.languages) })}</span>
+                </span>}
+                {bookable && !full && <a
+                    class={styles.consult}
+                    href={signInHref}
+                    data-departure-reserve={id}
+                    aria-label={t('listing.departures.request.buttonAria', undefined, { date })}
+                >{t('listing.departures.request.button')}</a>}
+                {!bookable && !full && panelId && <a
                     class={styles.consult}
                     href={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
                     data-departure-consult
@@ -34,29 +76,20 @@ const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyl
                 >{t('listing.departures.consult')}</a>}
             </li>;
         })}
-    </ul>
+    </ul>}
+    {reservable.length > 0 && <ExperienceReservationDialog client:idle locale={locale} departures={reservable} signInHref={signInHref} />}
 </section>}
 
 <script>
     import { initDepartureConsult } from './departure-consult';
-    import { getDepartureVisibility } from './departure-visibility';
+    import { refreshDepartureSection } from './departure-visibility';
 
     initDepartureConsult({ document });
 
-    function hidePastDepartures() {
-        const section = document.querySelector<HTMLElement>('[data-experience-departures]');
-        if (!section) return;
+    // The page is cached: what depends on «now» is decided here.
+    const refresh = () => refreshDepartureSection({ document, now: new Date() });
 
-        const rows = Array.from(section.querySelectorAll<HTMLElement>('[data-starts-at]'));
-        const { visibleRows, showSection } = getDepartureVisibility({
-            startsAt: rows.map((row) => row.dataset.startsAt ?? ''),
-            now: Date.now()
-        });
-        rows.forEach((row, index) => { row.hidden = !visibleRows[index]; });
-        section.hidden = !showSection;
-    }
-
-    hidePastDepartures();
-    document.addEventListener('astro:page-load', hidePastDepartures);
-    window.addEventListener('pageshow', hidePastDepartures);
+    refresh();
+    document.addEventListener('astro:page-load', refresh);
+    window.addEventListener('pageshow', refresh);
 </script>
