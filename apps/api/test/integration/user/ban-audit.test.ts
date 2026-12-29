@@ -118,6 +118,26 @@ describe('ban and unban in the panel register (HOS-4166)', () => {
         ).toEqual([[], BAN_FIELDS, [], BAN_FIELDS, []]);
     });
 
+    it('concurrent identical bans and unbans record the change exactly once', async () => {
+        const { id: userId } = await createOwner();
+        for (let iteration = 0; iteration < 20; iteration += 1) {
+            for (const action of ['ban', 'unban'] as const) {
+                await getDb().delete(auditLogEntries);
+                const responses = await Promise.all(
+                    [0, 1].map(() =>
+                        post({ userId, action, ...(action === 'ban' ? { body: BAN } : {}) })
+                    )
+                );
+                expect(responses.map((response) => response.status)).toEqual([200, 200]);
+                const rows = await resultOf(userId);
+                expect(rows).toHaveLength(2);
+                expect(rows.map((row) => row.changedFields)).toEqual(
+                    expect.arrayContaining([BAN_FIELDS, []])
+                );
+            }
+        }
+    }, 120000);
+
     it('repeating a ban with another datum keeps that datum only', async () => {
         const other = { reason: 'another reason', expiresAt: EXPIRES };
         expect(
