@@ -2,10 +2,9 @@
  * Verifies the responsive table wrapper that fixes SPEC-135 F-021.
  *
  * The full DataTable component has a deep dependency tree that's awkward
- * to render in jsdom (see the comment at the top of
- * test/integration/accommodations.table.test.tsx). So this test does a
- * focused source-level assertion instead — it reads the source file and
- * asserts the responsive classes are present on the table and wrapper.
+ * to render in jsdom. So this test does a focused source-level assertion
+ * instead — it reads the source file and asserts the responsive classes
+ * are present on the table and wrapper.
  *
  * Rationale: the fix IS a CSS class change; what we care about is that
  * the class never silently regresses. A snapshot/source assertion gives
