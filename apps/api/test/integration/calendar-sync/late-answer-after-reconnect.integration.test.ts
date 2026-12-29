@@ -193,6 +193,69 @@ beforeEach(async () => {
 afterEach(() => {
     release.resolve();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
+
+describe('state changes after the provider responds (HOS-4082)', () => {
+    const mark = 'HOS-663 REVOCATION_FAILED: still open';
+    const disconnectAndMark = async () => {
+        const { id } = await readRow();
+        await accommodationCalendarSyncModel.deactivate({ connectionId: id });
+        await accommodationCalendarSyncModel.markRevocationFailed({
+            connectionId: id,
+            errorMessage: mark
+        });
+    };
+    const afterOccupancy = (work: () => Promise<unknown>) => {
+        const original = accommodationOccupancyModel.replaceFutureSyncOccupancy.bind(
+            accommodationOccupancyModel
+        );
+        vi.spyOn(accommodationOccupancyModel, 'replaceFutureSyncOccupancy').mockImplementationOnce(
+            async (...args) => {
+                const result = await original(...args);
+                await work();
+                return result;
+            }
+        );
+    };
+
+    it('preserves a revocation failure when a token failure arrives after disconnect', async () => {
+        await connect('old', -HOUR);
+        oldAnswer.token = unavailable;
+        heldAt = 'token';
+        const late = sync();
+        await reached.promise;
+        await disconnectAndMark();
+        release.resolve();
+        expect(await late).toMatchObject({ status: 'skipped' });
+        expect(await readRow()).toMatchObject({ isActive: false, lastErrorMessage: mark });
+    });
+
+    it('preserves a revocation failure after occupancy and before success', async () => {
+        await connect('old', HOUR);
+        afterOccupancy(disconnectAndMark);
+        expect(await sync()).toMatchObject({ status: 'skipped' });
+        expect(await readRow()).toMatchObject({ isActive: false, lastErrorMessage: mark });
+    });
+
+    it('does not mark a reconnected credential successful after occupancy', async () => {
+        await connect('old', HOUR);
+        afterOccupancy(() => connect('new', HOUR));
+        expect(await sync()).toMatchObject({ status: 'skipped' });
+        expect(await readRow()).toMatchObject({ lastSyncStatus: 'PENDING', lastSyncAt: null });
+    });
+
+    it('does not use a refreshed token that could not be saved', async () => {
+        await connect('old', -HOUR);
+        heldAt = 'token';
+        const requests = vi.spyOn(globalThis, 'fetch');
+        const late = sync();
+        await reached.promise;
+        await connect('new', HOUR);
+        release.resolve();
+        expect(await late).toMatchObject({ status: 'skipped' });
+        expect(requests).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe('a failure of the old credential that arrives after a reconnect (HOS-4082)', () => {
