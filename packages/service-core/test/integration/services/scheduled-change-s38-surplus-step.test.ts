@@ -1,5 +1,5 @@
 import { eq, subscriptions } from '@repo/db';
-import { PUBLICATION_LIMIT_KEYS } from '@repo/verticals';
+import { PUBLICATION_LIMIT_KEYS, UNIT_LIMIT_KEY_BY_FAMILY } from '@repo/verticals';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import type { CoverageNotices } from '../../../src/services/billing/payment/payment-ports.js';
 import { applyDueScheduledChanges } from '../../../src/services/billing/subscription/apply-due-scheduled-changes.service.js';
@@ -36,6 +36,7 @@ describe('TEST:B8b:15 S38 surplus selection post-commit', () => {
                 userId: string;
                 vertical: string;
                 keepListingIds: readonly string[];
+                keepUnitIds: readonly string[];
             }) {
                 if (input.userId === seeded.user.id) calls.push({ kind: 'step', ...input });
             }
@@ -62,7 +63,8 @@ describe('TEST:B8b:15 S38 surplus selection post-commit', () => {
                 kind: 'step',
                 userId: seeded.user.id,
                 vertical: 'accommodation',
-                keepListingIds
+                keepListingIds,
+                keepUnitIds: []
             },
             {
                 kind: 'notice',
@@ -73,6 +75,49 @@ describe('TEST:B8b:15 S38 surplus selection post-commit', () => {
                     change: 'CHANGED'
                 }
             }
+        ]);
+    });
+
+    it.each([
+        {
+            title: 'only units, of both families',
+            keepSelection: {
+                [UNIT_LIMIT_KEY_BY_FAMILY.COMPLEX]: ['cabin-a'],
+                [UNIT_LIMIT_KEY_BY_FAMILY.HOTEL]: ['room-a', 'room-b']
+            },
+            expected: { keepListingIds: [], keepUnitIds: ['cabin-a', 'room-a', 'room-b'] }
+        },
+        {
+            title: 'listings and units',
+            keepSelection: {
+                [PUBLICATION_LIMIT_KEYS.accommodation]: ['keep-a'],
+                [UNIT_LIMIT_KEY_BY_FAMILY.HOTEL]: ['room-a']
+            },
+            expected: { keepListingIds: ['keep-a'], keepUnitIds: ['room-a'] }
+        }
+    ])('hands the step a stored choice of $title (HOS-4109)', async ({
+        keepSelection,
+        expected
+    }) => {
+        const seeded = await seedPlanChange({});
+        await seedScheduledChange({
+            subscriptionId: seeded.predecessor.id,
+            effectiveAt: new Date('1900-01-01T00:00:00Z'),
+            targetPlanVersionId: seeded.targetPlanVersionId,
+            targetBillingOptionId: seeded.targetBillingOptionId,
+            keepSelection
+        });
+        const reconcile = vi.fn(async () => undefined);
+        await applyDueScheduledChanges(
+            { limit: 10 },
+            {
+                clock: { now: () => successionClock.now() },
+                coverageNotices: noticeSpy([], seeded.user.id),
+                surplusStep: { reconcile }
+            }
+        );
+        expect(reconcile.mock.calls).toEqual([
+            [{ userId: seeded.user.id, vertical: 'accommodation', ...expected }]
         ]);
     });
 

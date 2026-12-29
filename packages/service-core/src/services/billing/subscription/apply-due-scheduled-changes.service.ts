@@ -13,8 +13,8 @@ import {
     subscriptions
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { VerticalEnumSchema } from '@repo/schemas';
-import { PUBLICATION_LIMIT_KEYS } from '@repo/verticals';
+import { type VerticalEnum, VerticalEnumSchema } from '@repo/schemas';
+import { PUBLICATION_LIMIT_KEYS, UNIT_LIMIT_KEY_BY_FAMILY } from '@repo/verticals';
 import { z } from 'zod';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import {
@@ -39,7 +39,30 @@ interface DuePageRow {
     readonly cursorAt: string;
 }
 
-/** Emits the S38 coverage notice after commit; delivery failure is a warning. */
+/**
+ * Splits the stored choice into common listings and units (HOS-55). A key that is missing, as in the
+ * rows written before units had their own caps, reads as nothing chosen.
+ */
+function readKeepIds(input: {
+    readonly vertical: VerticalEnum;
+    readonly keepSelection: Readonly<Record<string, readonly string[]>> | null;
+}): { readonly keepListingIds: readonly string[]; readonly keepUnitIds: readonly string[] } {
+    const { vertical, keepSelection } = input;
+    const listingKey = Object.hasOwn(PUBLICATION_LIMIT_KEYS, vertical)
+        ? PUBLICATION_LIMIT_KEYS[vertical as keyof typeof PUBLICATION_LIMIT_KEYS]
+        : undefined;
+    return {
+        keepListingIds: listingKey ? (keepSelection?.[listingKey] ?? []) : [],
+        keepUnitIds: Object.values(UNIT_LIMIT_KEY_BY_FAMILY).flatMap(
+            (key) => keepSelection?.[key] ?? []
+        )
+    };
+}
+
+/**
+ * Applies what the owner chose to keep and emits the S38 coverage notice, after commit. A failure
+ * of either one is a warning.
+ */
 export async function finishAppliedScheduledChange(input: {
     readonly applied: Extract<ApplyScheduledChangeResult, { outcome: 'APPLIED' }>;
     readonly ports: {
@@ -57,19 +80,18 @@ export async function finishAppliedScheduledChange(input: {
         );
         return { warnings: ['COVERAGE_NOTICE_FAILED'] };
     }
-    const publicationVertical = Object.hasOwn(PUBLICATION_LIMIT_KEYS, vertical.data)
-        ? (vertical.data as keyof typeof PUBLICATION_LIMIT_KEYS)
-        : undefined;
-    const keepListingIds = publicationVertical
-        ? applied.keepSelection?.[PUBLICATION_LIMIT_KEYS[publicationVertical]]
-        : undefined;
-    if (keepListingIds && keepListingIds.length > 0) {
+    const { keepListingIds, keepUnitIds } = readKeepIds({
+        vertical: vertical.data,
+        keepSelection: applied.keepSelection
+    });
+    if (keepListingIds.length + keepUnitIds.length > 0) {
         if (input.ports.surplusStep) {
             try {
                 await input.ports.surplusStep.reconcile({
                     userId: applied.userId,
                     vertical: vertical.data,
-                    keepListingIds
+                    keepListingIds,
+                    keepUnitIds
                 });
             } catch (error) {
                 logger.error(
