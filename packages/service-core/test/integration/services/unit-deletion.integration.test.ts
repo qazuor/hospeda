@@ -244,6 +244,12 @@ describe('the last unit in service (AC-5.2)', () => {
         expect((await deleteUnit(complex.aromo)).error).toBeUndefined();
     });
 
+    it('nor does it when nothing is in service any more', async () => {
+        await setUnit(complex.coral, { outOfService: true });
+
+        expect((await deleteUnit(complex.coral)).error).toBeUndefined();
+    });
+
     it.each([
         'DRAFT',
         'UNPUBLISHED_BY_BILLING',
