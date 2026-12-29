@@ -11,18 +11,19 @@ import {
     rAccommodationFeature,
     users
 } from '@repo/db';
-import { type Accommodation, AccommodationPublicSchema } from '@repo/schemas';
+import { type Accommodation, AccommodationPublicDetailSchema } from '@repo/schemas';
 import { AccommodationService, ServiceError } from '@repo/service-core';
 import type { RehydratedEffectiveSet } from '@repo/verticals';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
+import { buildPublicUnitFields } from '../../../services/accommodation-units/public-unit-projection';
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
 import { resolvePublicHostedVideo } from '../../../utils/accommodation-video/public-hosted-video';
 import { createGuestActor } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
-import { projectPublicAccommodations } from '../../../utils/public-accommodation-projection';
+import { projectPublicAccommodationPage } from '../../../utils/public-accommodation-projection';
 import { createPublicRoute } from '../../../utils/route-factory';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
@@ -178,9 +179,9 @@ async function fetchFaqs(accommodationId: string) {
 
 /**
  * Builds the public detail payload of one accommodation: relations, owner-effective
- * gating and derived fields. The caller has already decided the listing may be
- * read. Shared by this public route and the preview link read (HOS-354), so both
- * show the same thing.
+ * gating, derived fields, and the units of a complex or hotel. The caller has already
+ * decided the listing may be read. Shared by this public route and the preview link
+ * read (HOS-354), so both show the same thing.
  *
  * @param args.accommodation - The listing row as the service returned it.
  * @param args.onEffectiveSetFailure - Called when the owner's grants cannot be read.
@@ -198,27 +199,33 @@ export async function buildPublicAccommodationDetail(args: {
         ...args.accommodation,
         isFeatured: resolvePublicIsFeatured(args.accommodation)
     };
-    const [gated] = await projectPublicAccommodations({
+    const { items, unitPhotoCapByOwner } = await projectPublicAccommodationPage({
         listings: [accommodation],
         onEffectiveSetFailure: args.onEffectiveSetFailure,
         previewSet: args.previewSet
     });
-    const filteredAccommodation = gated as typeof accommodation;
+    const filteredAccommodation = items[0] as typeof accommodation;
 
     // Fetch related data in parallel
-    const [owner, amenitiesData, featuresData, faqsData, hostedVideo] = await Promise.all([
-        filteredAccommodation.ownerId
-            ? fetchOwner(filteredAccommodation.ownerId)
-            : Promise.resolve(null),
-        fetchAmenities(filteredAccommodation.id),
-        fetchFeatures(filteredAccommodation.id),
-        fetchFaqs(filteredAccommodation.id),
-        // HOS-2033: owner-gated and approval-gated own MP4.
-        resolvePublicHostedVideo({
-            accommodationId: filteredAccommodation.id,
-            ownerId: filteredAccommodation.ownerId
-        })
-    ]);
+    const [owner, amenitiesData, featuresData, faqsData, hostedVideo, unitFields] =
+        await Promise.all([
+            filteredAccommodation.ownerId
+                ? fetchOwner(filteredAccommodation.ownerId)
+                : Promise.resolve(null),
+            fetchAmenities(filteredAccommodation.id),
+            fetchFeatures(filteredAccommodation.id),
+            fetchFaqs(filteredAccommodation.id),
+            // HOS-2033: owner-gated and approval-gated own MP4.
+            resolvePublicHostedVideo({
+                accommodationId: filteredAccommodation.id,
+                ownerId: filteredAccommodation.ownerId
+            }),
+            // HOS-55: the units and common areas; a common listing asks nothing.
+            buildPublicUnitFields({
+                listing: filteredAccommodation,
+                unitPhotoCap: unitPhotoCapByOwner.get(filteredAccommodation.ownerId) ?? 0
+            })
+        ]);
 
     return {
         ...filteredAccommodation,
@@ -230,7 +237,8 @@ export async function buildPublicAccommodationDetail(args: {
         amenities: amenitiesData.length > 0 ? amenitiesData : undefined,
         features: featuresData.length > 0 ? featuresData : undefined,
         faqs: faqsData.length > 0 ? faqsData : undefined,
-        hostedVideo
+        hostedVideo,
+        ...unitFields
     };
 }
 
@@ -243,12 +251,12 @@ export const publicGetAccommodationBySlugRoute = createPublicRoute({
     path: '/slug/{slug}',
     summary: 'Get accommodation by slug',
     description:
-        'Retrieves an accommodation by its URL-friendly slug, enriched with owner, amenities, features, and FAQs',
+        'Retrieves an accommodation by its URL-friendly slug, enriched with owner, amenities, features, FAQs, unit groups and common areas',
     tags: ['Accommodations'],
     requestParams: {
         slug: z.string().min(1).max(255)
     },
-    responseSchema: AccommodationPublicSchema.nullable(),
+    responseSchema: AccommodationPublicDetailSchema.nullable(),
     handler: async (ctx: Context, params: Record<string, unknown>) => {
         // HOS-353: resolve visibility against a GUEST actor, never the caller.
         // Same reasoning as the sibling `getById` route — `checkCanView` is

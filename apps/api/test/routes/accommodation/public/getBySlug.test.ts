@@ -35,7 +35,11 @@ vi.mock('@repo/db', async () => ({
 }));
 
 vi.mock('../../../../src/utils/public-accommodation-projection', () => ({
-    projectPublicAccommodations: async ({ listings }: { listings: readonly unknown[] }) => listings
+    projectPublicAccommodationPage: async ({ listings }: { listings: readonly unknown[] }) => ({
+        items: listings,
+        aiChatByOwner: new Map(),
+        unitPhotoCapByOwner: new Map()
+    })
 }));
 vi.mock('../../../../src/utils/accommodation-video/public-hosted-video', () => ({
     resolvePublicHostedVideo: async () => undefined

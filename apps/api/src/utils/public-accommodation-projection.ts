@@ -23,7 +23,7 @@
  * @module utils/public-accommodation-projection
  */
 
-import { EntitlementKeyEnum, VerticalEnum } from '@repo/schemas';
+import { EntitlementKeyEnum, LimitKeyEnum, VerticalEnum } from '@repo/schemas';
 import { type RehydratedEffectiveSet, resolveListingSections } from '@repo/verticals';
 import { stripRichDescriptionSyntax, stripVideoEmbeds } from '../lib/content-detection.js';
 import {
@@ -120,15 +120,20 @@ function applyNonRemovalSteps(args: {
  * @param args.listings - Accommodation rows of one response page.
  * @param args.onEffectiveSetFailure - Called once per failed owner lookup, so the
  *   route can answer `Cache-Control: no-store` instead of caching the fail-closed page.
- * @returns The rows (same order, gated fields applied) and the owner-level AI chat
- *   flag (`hasAiChat` on public cards; a capability of the owner, not a section).
+ * @returns The rows (same order, gated fields applied), the owner-level AI chat
+ *   flag (`hasAiChat` on public cards; a capability of the owner, not a section), and the
+ *   photos each owner's plan shows per unit group (HOS-55), 0 without the key.
  */
 export async function projectPublicAccommodationPage<T extends PublicAccommodationRecord>(args: {
     readonly listings: readonly T[];
     readonly onEffectiveSetFailure?: () => void;
     /** Only the preview of a DRAFT passes it; see `readOwnerEffectiveSets`. */
     readonly previewSet?: RehydratedEffectiveSet;
-}): Promise<{ readonly items: T[]; readonly aiChatByOwner: ReadonlyMap<string, boolean> }> {
+}): Promise<{
+    readonly items: T[];
+    readonly aiChatByOwner: ReadonlyMap<string, boolean>;
+    readonly unitPhotoCapByOwner: ReadonlyMap<string, number>;
+}> {
     const ownerIds = args.listings
         .map(ownerIdOf)
         .filter((ownerId): ownerId is string => ownerId !== undefined);
@@ -150,6 +155,16 @@ export async function projectPublicAccommodationPage<T extends PublicAccommodati
                 userId: ownerId,
                 vertical: VerticalEnum.ACCOMMODATION
             }) ?? 0) > 0
+        ])
+    );
+    const unitPhotoCapByOwner = new Map<string, number>(
+        [...effectiveByOwner].map(([ownerId, effective]) => [
+            ownerId,
+            effective.limits.get({
+                key: LimitKeyEnum.MAX_PHOTOS_PER_UNIT,
+                userId: ownerId,
+                vertical: VerticalEnum.ACCOMMODATION
+            }) ?? 0
         ])
     );
     const items = args.listings.map((listing) => {
@@ -179,7 +194,7 @@ export async function projectPublicAccommodationPage<T extends PublicAccommodati
             listingGrants: listingGrants.get(String(original.id))
         }) as T;
     });
-    return { items, aiChatByOwner };
+    return { items, aiChatByOwner, unitPhotoCapByOwner };
 }
 
 /**
