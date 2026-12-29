@@ -18,9 +18,10 @@ const logger = createLogger('subscription-start');
  */
 export async function closeDeclinedAttempts(
     input: { readonly userId: string; readonly verticals: readonly string[] },
-    ports: StartSubscriptionPorts
-): Promise<void> {
+    ports: Pick<StartSubscriptionPorts, 'provider' | 'clock' | 'beforeCancelNotice'>
+): Promise<readonly string[]> {
     const declined = await subscriptionModel.findDeclinedWithProviderLinks(input);
+    const confirmedDeclinedIds: string[] = [];
     let closing = false;
     for (const row of declined) {
         if (!row.providerLink) {
@@ -33,7 +34,10 @@ export async function closeDeclinedAttempts(
             authorizationId: row.providerLink.providerId
         });
         const { snapshot } = assertFreshForAct({ read, act });
-        if (snapshot.status === 'cancelled') continue;
+        if (snapshot.status === 'cancelled') {
+            confirmedDeclinedIds.push(row.subscription.id);
+            continue;
+        }
         closing = true;
         const notice = await ports.beforeCancelNotice.beforeCancel({
             subscriptionId: row.subscription.id,
@@ -62,4 +66,5 @@ export async function closeDeclinedAttempts(
             undefined,
             'PREVIOUS_ATTEMPT_CLOSING'
         );
+    return confirmedDeclinedIds;
 }

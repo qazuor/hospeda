@@ -29,6 +29,7 @@ export async function offered(
         readonly verticals?: readonly VerticalValue[];
         readonly paymentMethod?: 'CARD' | 'MANUAL';
         readonly current?: boolean;
+        readonly cycle?: 'monthly' | 'annual';
     } = {}
 ) {
     const { verticals = ['venue'], paymentMethod = 'CARD', current } = input;
@@ -48,7 +49,7 @@ export async function offered(
         now: agreementFixtureNow,
         terms: {
             paymentMethod,
-            cycle: 'monthly',
+            cycle: input.cycle ?? 'monthly',
             amountMinor: 50_000,
             graceDays: paymentMethod === 'CARD' ? 5 : null,
             lines,
