@@ -33,15 +33,17 @@
  * ## Status codes
  *
  * - 404 for every link that does not resolve (unknown, unconfirmed, past, closed by the
- *   organizer): the API answers one identical body and this page does not try to tell the
- *   reasons apart, so a closed link never reveals that it ever existed (HOS-2277).
+ *   organizer): the API answers one identical body and this page shows one identical message
+ *   for all of them, so a closed link never reveals that it ever existed (HOS-2277).
  */
 
 import { CACHE_TAG_ALL } from '@repo/cache-tags';
 import { GroupJoin } from '@/components/venue/group/GroupJoin.client';
+import styles from '@/components/venue/group/GroupJoin.module.css';
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
 import { fetchGroupInvite } from '@/lib/venue-reservations/group-api';
 
 export const prerender = false;
@@ -62,10 +64,10 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 
 const result = await fetchGroupInvite({ token });
 
-// The middleware rewrites a bare 404 to the real site 404 page.
-if (!result.ok && result.error.status === 404) {
-    return new Response(null, { status: 404 });
-}
+// Every invite link expires, so an unavailable one gets its own message and a way out. The body
+// is not null, so the middleware keeps this page instead of rewriting it to the site 404.
+const unavailable = !result.ok && result.error.status === 404;
+if (unavailable) Astro.response.status = 404;
 
 const { t } = createTranslations(lang);
 const invite = result.ok ? result.data : null;
@@ -73,13 +75,23 @@ const invite = result.ok ? result.data : null;
 
 <DefaultLayout
     locale={lang}
-    title={invite ? invite.groupName : t('venue.group.page.metaTitle')}
+    title={invite ? invite.groupName : t(unavailable ? 'venue.group.page.unavailableTitle' : 'venue.group.page.metaTitle')}
     description={t('venue.group.page.metaDescription')}
     noindex={true}
 >
-    {invite ? (
-        <GroupJoin client:load locale={lang} token={token} invite={invite} />
-    ) : (
-        <p role="alert">{t('venue.group.page.error')}</p>
+    {invite && <GroupJoin client:load locale={lang} token={token} invite={invite} />}
+    {unavailable && (
+        <section class={styles.card} aria-labelledby="group-unavailable-title" data-testid="group-unavailable">
+            <h1 id="group-unavailable-title" class={styles.title}>{t('venue.group.page.unavailableTitle')}</h1>
+            <p class={styles.meta}>{t('venue.group.page.unavailableBody')}</p>
+            <a class={styles.link} href={buildUrl({ locale: lang, path: 'comer-y-salir' })}>{t('venue.group.page.unavailableCta')}</a>
+        </section>
+    )}
+    {!invite && !unavailable && (
+        <section class={styles.card} data-testid="group-load-error">
+            <h1 class={styles.title}>{t('venue.group.page.metaTitle')}</h1>
+            <p class={styles.meta} role="alert">{t('venue.group.page.loadError')}</p>
+            <a class={styles.link} href={buildUrl({ locale: lang, path: `grupo/${encodeURIComponent(token)}` })}>{t('ui.actions.retry')}</a>
+        </section>
     )}
 </DefaultLayout>

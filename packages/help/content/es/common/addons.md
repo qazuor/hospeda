@@ -39,7 +39,7 @@ covers:
   - "page:mi-cuenta/suscripcion"
 entryFor:
   - "page:mi-cuenta/complementos"
-reviewedAt: "2026-12-27"
+reviewedAt: "2026-12-29"
 ---
 
 ## Qué podés hacer
@@ -48,7 +48,7 @@ Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{l
 
 ## Cómo se hace
 
-1. Entrá a «Suscripción» y abrí la pestaña «Complementos» (también podés llegar con el enlace «Agregar complementos» que está en «Plan»). Arriba ves tus complementos activos y debajo «Agregar complementos», con una sección por cada categoría que tiene una suscripción activa. Si todavía no tenés ninguna suscripción ni ningún complemento activo, elegí un plan primero: la pestaña «Complementos» no aparece y su dirección te devuelve a «Mi cuenta».
+1. Entrá a «Suscripción» y abrí la pestaña «Complementos» (también podés llegar con el enlace «Agregar complementos» que está en «Plan»). Arriba ves tus complementos activos y debajo «Agregar complementos», con una sección por cada categoría que tiene una suscripción activa. Si todavía no tenés ninguna suscripción ni ningún complemento activo, elegí un plan primero: la pestaña «Complementos» no aparece en «Suscripción» y, si llegás desde un aviso, ves «Antes tenés que suscribirte a un plan» con el botón «Ver planes».
 2. En «Agregar complementos», elegí un complemento de la lista de esa categoría. Podés filtrar por categoría de complemento; cada tarjeta muestra su precio y los que ya tenés llevan «Activo».
 3. Elegí la ficha (o la suscripción) a la que se aplica.
 4. Revisá el resumen: muestra el importe y la frecuencia. Si tu beneficio lo incluye, aparece «Gratis por tu beneficio» y podés elegirlo sin pagar.
