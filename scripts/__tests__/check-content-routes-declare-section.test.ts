@@ -119,11 +119,11 @@ describe('TEST:3.4:3 — GUARD:G-FAC-06 content routes declare their section', (
     describe('accommodation calendar writes (HOS-1809)', () => {
         const OCCUPANCY = 'apps/api/src/routes/accommodation/protected/addOccupancy.ts';
         const SYNC = 'apps/api/src/routes/accommodation/protected/calendarSync.ts';
-        it('inventories the seven calendar write routes under the calendar section', () => {
+        it('inventories the eight calendar write routes under the calendar section', () => {
             const calendar = Object.entries(INVENTORY).filter(([file]) =>
                 file.startsWith('apps/api/src/routes/accommodation/protected/')
             );
-            expect(calendar).toHaveLength(7);
+            expect(calendar).toHaveLength(8);
             for (const [file, entry] of calendar)
                 expect(entry).toMatchObject({
                     section: 'calendar',
