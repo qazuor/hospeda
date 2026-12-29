@@ -1,6 +1,5 @@
 import type { TranslationKey } from '@repo/i18n';
 import { type AdminPromoCodeCreateRequest, AdminPromoCodeCreateRequestSchema } from '@repo/schemas';
-import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,11 +24,8 @@ import {
 } from '../promo-code-draft';
 import { PromoCodeEffectFields } from './PromoCodeEffectFields';
 import { PromoCodeScopeFields } from './PromoCodeScopeFields';
-import {
-    initialPromoCodeFormValues,
-    makePromoCodeCreateRequest,
-    type PromoCodeFormValues
-} from './promo-code-form-values';
+import { makePromoCodeCreateRequest } from './promo-code-form-values';
+import { usePromoCodeForm } from './use-promo-code-form';
 
 /** Two-step create dialog: review the consequences, then send the validated request. */
 export function PromoCodeCreateDialog({
@@ -48,8 +44,7 @@ export function PromoCodeCreateDialog({
     const [apiError, setApiError] = useState<string | null>(null);
     const key = (value: string) => t(value as TranslationKey);
 
-    const form = useForm<PromoCodeFormValues>({
-        defaultValues: initialPromoCodeFormValues,
+    const form = usePromoCodeForm({
         onSubmit: ({ value }) => {
             setValidationError(null);
             setApiError(null);
