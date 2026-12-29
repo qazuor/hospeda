@@ -208,9 +208,7 @@ async function syncModelsFromKey(
 
     try {
         const local =
-            providerId === 'ollama' &&
-            baseURL !== undefined &&
-            isLocalAiProvider({ url: baseURL, nodeEnv: env.NODE_ENV });
+            baseURL !== undefined && isLocalAiProvider({ url: baseURL, nodeEnv: env.NODE_ENV });
         if (baseURL !== undefined) {
             await assertAiProviderUrl({ url: baseURL, nodeEnv: env.NODE_ENV });
         }

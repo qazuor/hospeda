@@ -517,15 +517,18 @@ describe('the address is checked again before the key is sent (HOS-4435)', () =>
     });
 
     it.each([
-        'production',
-        'test',
-        'development'
-    ] as const)('gates loopback Ollama in %s', async (nodeEnv) => {
+        ['production', 'ollama'],
+        ['test', 'ollama'],
+        ['development', 'ollama'],
+        ['production', 'custom'],
+        ['test', 'custom'],
+        ['development', 'custom']
+    ] as const)('gates loopback in %s for %s', async (nodeEnv, providerId) => {
         const previous = env.NODE_ENV;
         Object.assign(env, { NODE_ENV: nodeEnv });
         try {
             const result = await syncAiProviderModelsPreflight({
-                providerId: 'ollama',
+                providerId,
                 plaintextKey: PLAINTEXT_KEY,
                 baseURL: 'http://localhost:11434'
             });
