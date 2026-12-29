@@ -1,7 +1,5 @@
 /**
- * HOS-2328 — the shared own plan-state reader. The queries moved unchanged from
- * the route folder (the route's frozen-body test covers what it answers); this
- * suite pins the pure predicate it carries and the export the assistant reuses.
+ * HOS-2328 — predicates, shared exports and explicit agreement exclusions.
  */
 
 import { type LiveCommitment, subscriptions } from '@repo/db';
@@ -17,7 +15,7 @@ import { resolvePendingAttemptCancellability } from '../../../../src/services/bi
 
 const agreementMock = vi.hoisted(() => {
     const wheres: unknown[] = [];
-    return { wheres, candidateRows: [] as unknown[] };
+    return { wheres, selects: 0, candidateRows: [] as unknown[] };
 });
 
 vi.mock('@repo/db', async (importOriginal) => {
@@ -39,13 +37,12 @@ vi.mock('@repo/db', async (importOriginal) => {
         query.orderBy = () => query;
         return query;
     };
-    let selects = 0;
     return {
         ...actual,
         getDb: () => ({
             select: () => {
-                selects += 1;
-                return chain(selects === 1 ? agreementMock.candidateRows : []);
+                agreementMock.selects += 1;
+                return chain(agreementMock.selects === 1 ? agreementMock.candidateRows : []);
             }
         })
     };
@@ -486,17 +483,14 @@ describe('readOwnSubscriptions agreement exclusion (HOS-3365)', () => {
         optionCycle: 'monthly'
     });
 
-    it('carries an explicit AGREEMENT exclusion in both PRINCIPAL filters', async () => {
-        // Arrange: one settled principal so both the candidate query and the
-        // successor query (which only runs for a non-empty id set) are built.
+    it.each([
+        false,
+        true
+    ])('explicitly excludes AGREEMENT in both queries, unsettled=%s', async (includeUnsettled) => {
         agreementMock.candidateRows = [candidate()];
         agreementMock.wheres.length = 0;
-
-        // Act
-        await readOwnSubscriptions({ userId: 'owner', now: new Date('2026-12-01T00:00:00.000Z') });
-
-        // Assert: exactly the candidate query and the successor query read
-        // `payment_method`, and both exclude AGREEMENT next to class PRINCIPAL.
+        agreementMock.selects = 0;
+        await readOwnSubscriptions({ userId: 'owner', now: NOW, includeUnsettled });
         const principalWheres = agreementMock.wheres
             .map((where) => flattenSql(where))
             .filter(({ params }) => params.includes(subscriptions.paymentMethod));

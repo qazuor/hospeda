@@ -5,6 +5,7 @@
  * non-agreement principal and keeps parsing against the UNCHANGED response schema.
  */
 
+import { eq, subscriptions } from '@repo/db';
 import { OwnSubscriptionsResponseSchema } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { readOwnSubscriptions } from '../../../src/services/billing/subscription/read-own-plan-state.js';
@@ -30,7 +31,15 @@ function serializeForResponse(rows: Awaited<ReturnType<typeof readOwnSubscriptio
 }
 
 describe('readOwnSubscriptions agreement exclusion (HOS-3365, AC-3.14)', () => {
-    it('returns only the non-agreement PRINCIPAL: the payer and its three children never appear', async () => {
+    it.each([
+        { state: 'ACTIVE', includeUnsettled: false },
+        { state: 'ACTIVE', includeUnsettled: true },
+        { state: 'PENDING', includeUnsettled: false },
+        { state: 'PENDING', includeUnsettled: true }
+    ] as const)('returns only the non-agreement PRINCIPAL with $state and unsettled=$includeUnsettled', async ({
+        state,
+        includeUnsettled
+    }) => {
         // Arrange: one customer with a live payer, its three children and a
         // paying CARD principal in a fourth vertical (so the commitment-origin
         // unique index does not collide with a child's vertical).
@@ -38,7 +47,7 @@ describe('readOwnSubscriptions agreement exclusion (HOS-3365, AC-3.14)', () => {
         const agreement = await getServiceTestDb().transaction(async (tx) =>
             seedAgreement({
                 tx,
-                state: 'ACTIVE',
+                state,
                 lines: [
                     { vertical: 'venue' },
                     { vertical: 'experience' },
@@ -54,7 +63,11 @@ describe('readOwnSubscriptions agreement exclusion (HOS-3365, AC-3.14)', () => {
         const now = new Date();
 
         // Act
-        const rows = await readOwnSubscriptions({ userId: agreement.userId, now });
+        const rows = await readOwnSubscriptions({
+            userId: agreement.userId,
+            now,
+            includeUnsettled
+        });
 
         // Assert: only the non-agreement principal comes out, and the response
         // still parses against the unchanged schema (paymentMethod is CARD|MANUAL).
@@ -70,5 +83,22 @@ describe('readOwnSubscriptions agreement exclusion (HOS-3365, AC-3.14)', () => {
             serializeForResponse(rows)
         );
         expect(parsed.success).toBe(true);
+    });
+
+    it('the database forbids NULL payment methods on a legitimate PRINCIPAL', async () => {
+        const principal = await seedPausePrincipal({
+            harness: providerHarness(),
+            vertical: 'tourist'
+        });
+        await expect(
+            getServiceTestDb().transaction(async (tx) => {
+                await tx
+                    .update(subscriptions)
+                    .set({ paymentMethod: null })
+                    .where(eq(subscriptions.id, principal.subscriptionId));
+            })
+        ).rejects.toMatchObject({
+            cause: { code: '23514', constraint: 'ck_subscription_identity_not_null' }
+        });
     });
 });
