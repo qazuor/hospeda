@@ -940,6 +940,16 @@
             }
         },
         "users": {
+            "relatedLinks": {
+                "title": "Ver también",
+                "accommodations": "Alojamientos",
+                "venues": "Locales",
+                "experiences": "Experiencias",
+                "subscriptions": "Suscripciones",
+                "permanentGrants": "Accesos permanentes",
+                "conversations": "Conversaciones",
+                "auditLogs": "Lo que hizo en el panel"
+            },
             "internalAccount": {
                 "title": "Cuenta interna de prueba",
                 "description": "Marcá las cuentas que el equipo usa para probar la plataforma. Nada de lo que hagan llega a las integraciones (CRM) y no cuentan en las métricas del panel. Sus pagos y devoluciones siguen registrados. Desmarcar reactiva el envío al CRM, pero no envía lo que se omitió mientras estuvo marcada.",
@@ -1250,6 +1260,12 @@
         "translatedLocaleNote": "Este título y esta descripción se muestran solo en la página de este idioma. Si los dejás vacíos, la página usa el texto generado en este idioma, nunca el del español."
     },
     "accommodations": {
+        "importFromUrl": {
+            "additionalData": "También encontramos: {{fields}}. Cargalos después de crear el alojamiento.",
+            "foundContact": "datos de contacto",
+            "foundPrice": "precio",
+            "foundCapacity": "capacidad"
+        },
         "contactInfo": {
             "primaryContact": "Contacto Principal",
             "website": "Sitio Web",
