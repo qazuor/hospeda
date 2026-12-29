@@ -8,7 +8,11 @@
  * @module lib/analytics/umami-address
  */
 
-import { REDACTED_SEARCH_VALUE } from '@repo/utils';
+/**
+ * Same text as `REDACTED_SEARCH_VALUE` of `@repo/utils`; a test compares them. It is not imported
+ * because the tracker client loads this module, and that would load the whole package with it.
+ */
+const HIDDEN_VALUE = '[oculto]';
 
 /**
  * Parameters written by a control of the page, with the shape of what it writes. A value of any
@@ -45,10 +49,8 @@ export function cleanUmamiAddress({ value }: { readonly value: string }): string
         .map((pair) => {
             const [name = '', ...rest] = pair.split('=');
             // Without `=` the whole pair is a value nobody named.
-            if (!pair.includes('=')) return pair === '' ? '' : REDACTED_SEARCH_VALUE;
-            return OPEN_PARAMS.get(name)?.test(rest.join('='))
-                ? pair
-                : `${name}=${REDACTED_SEARCH_VALUE}`;
+            if (!pair.includes('=')) return pair === '' ? '' : HIDDEN_VALUE;
+            return OPEN_PARAMS.get(name)?.test(rest.join('=')) ? pair : `${name}=${HIDDEN_VALUE}`;
         })
         .join('&');
     return `${address.slice(0, start)}?${query}`;
