@@ -354,6 +354,18 @@ describe('the photos of an area', () => {
         expect(await rows()).toEqual(before);
     });
 
+    it('never keep an area that is being deleted at the same time', async () => {
+        await add('pool');
+
+        await atTheSameTime<unknown>(ids.accommodationId, [
+            () => areas.remove({ ...area(), areaId: poolId }),
+            () => edit('pool', { commonAreaId: poolId }),
+            () => add('new', poolId)
+        ]);
+
+        expect((await rows()).filter(({ commonAreaId }) => commonAreaId)).toEqual([]);
+    });
+
     it('the photo of a group cannot have an area', async () => {
         const [group] = await getServiceTestDb()
             .insert(accommodationUnitGroups)

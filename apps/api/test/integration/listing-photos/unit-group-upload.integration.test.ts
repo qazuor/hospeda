@@ -159,10 +159,29 @@ describe('the upload of an image', () => {
     });
 
     it('for a group that is not of the listing uploads nothing', async () => {
+        // The same owner has both listings.
+        const otherListingId = await createListing({
+            ownerId,
+            destinationId: await createVerticalDestination(),
+            status: PublicationStatusEnum.DRAFT,
+            complete: false
+        });
+        const [foreign] = await getDb()
+            .insert(accommodationUnitGroups)
+            .values({ accommodationId: otherListingId, name: 'De la otra' })
+            .returning();
         const unknown = await uploadFor(randomUUID());
         const other = await uploadFor(groupId, 'venue');
+        const ofOther = await uploadFor(foreign?.id);
+        await getDb()
+            .update(accommodationUnitGroups)
+            .set({ deletedAt: new Date() })
+            .where(eq(accommodationUnitGroups.id, groupId));
+        const deleted = await uploadFor(groupId);
 
-        expect([unknown.status, other.status]).toEqual([404, 400]);
+        expect([unknown.status, other.status, ofOther.status, deleted.status]).toEqual([
+            404, 400, 404, 404
+        ]);
         expect(provider.upload).not.toHaveBeenCalled();
     });
 });

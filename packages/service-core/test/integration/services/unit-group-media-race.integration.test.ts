@@ -253,6 +253,25 @@ describe('add', () => {
         await db.delete(users).where(eq(users.id, support.id));
     });
 
+    it('refuses the moderation state support chooses', async () => {
+        const { error } = await runWithAdministrativeAuthorization({
+            authorization: { action: 'ACC_15', subjectId: owner.id },
+            run: () =>
+                photos.add({
+                    actor: createActor({
+                        permissions: [PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT]
+                    }),
+                    accommodationId: ids.accommodationId,
+                    groupId,
+                    media: { url: url('g0'), moderationState: 'APPROVED' as never },
+                    maxPhotos: 5
+                })
+        });
+
+        expect(error).toBeDefined();
+        expect(await gallery(groupId)).toEqual([]);
+    });
+
     it('records one edit of the listing, and none when it refuses', async () => {
         const events = () =>
             getServiceTestDb()
@@ -288,6 +307,23 @@ describe('reorder', () => {
             ['o1', 1]
         ]);
         expect(await gallery(null)).toEqual(GENERAL);
+    });
+
+    it('records one edit when something moved, and none when nothing did', async () => {
+        await fill(groupId, 2);
+        const events = async () =>
+            (
+                await getServiceTestDb()
+                    .select({ id: domainEvent.id })
+                    .from(domainEvent)
+                    .where(eq(domainEvent.entityId, ids.accommodationId))
+            ).length;
+        const before = await events();
+
+        await reorder([await photoId('g0'), await photoId('g1')]);
+        expect(await events()).toBe(before);
+        await reorder([await photoId('g1'), await photoId('g0')]);
+        expect(await events()).toBe(before + 1);
     });
 
     it('refuses a list that does not name every photo of the group once', async () => {
@@ -327,6 +363,18 @@ describe('the photo endpoints of the listing, on a photo of a group', () => {
             ['o1', 1]
         ]);
         expect(await gallery(null)).toEqual(GENERAL);
+    });
+
+    it('removing one while another arrives leaves no hole and no repeated place', async () => {
+        await fill(groupId, 3);
+        const removed = await target('g0');
+
+        await atTheSameTime<unknown>(ids.accommodationId, [
+            () => listings.removeMedia(owner, removed),
+            () => add('g3')
+        ]);
+
+        expect((await gallery(groupId)).map(([, sortOrder]) => sortOrder)).toEqual([0, 1, 2]);
     });
 
     it('removing a general photo renumbers the gallery and no group', async () => {
