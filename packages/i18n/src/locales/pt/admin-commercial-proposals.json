@@ -11,6 +11,9 @@
         "expiredUndo": "A validade terminou. Depois de desfazer a aceitação, será necessário renovar a proposta antes de aceitá-la novamente."
     },
     "editor": {
+        "retryOptions": "Tentar novamente",
+        "optionsLoading": "Carregando as opções deste idioma. Aguarde para salvar.",
+        "optionsError": "Não foi possível carregar as opções deste idioma. Tente novamente para salvar.",
         "newProposal": "Nova proposta",
         "editDraft": "Editar rascunho",
         "save": "Salvar rascunho",

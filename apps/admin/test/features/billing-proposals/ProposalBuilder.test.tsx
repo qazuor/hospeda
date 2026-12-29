@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
     navigate: vi.fn(),
     reload: vi.fn(),
     optionsRead: vi.fn(),
+    optionsRetry: vi.fn(),
+    catalogState: 'ready' as 'ready' | 'loading' | 'error',
     detail: undefined as unknown,
     dirty: (): boolean => false,
     saving: (): boolean => false
@@ -83,8 +85,15 @@ vi.mock('@/features/billing-proposals/hooks', () => ({
     useSaveProposalDraft: () => ({ mutateAsync: mocks.save }),
     useLinkProposalAccount: () => ({ mutateAsync: mocks.link }),
     useDiscardProposalDraft: () => ({ mutateAsync: mocks.discard }),
-    useProposalOptions: (input: unknown) => {
+    useProposalOptions: (input: { locale: string }) => {
         mocks.optionsRead(input);
+        if (input.locale === 'en' && mocks.catalogState !== 'ready')
+            return {
+                data: undefined,
+                isPending: mocks.catalogState === 'loading',
+                isError: mocks.catalogState === 'error',
+                refetch: mocks.optionsRetry
+            };
         return { data: options };
     },
     useProposalDetail: () => ({ data: mocks.detail, refetch: mocks.reload })
@@ -158,6 +167,7 @@ const submit = async () => {
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.detail = undefined;
+    mocks.catalogState = 'ready';
     mocks.create.mockResolvedValue({
         id: ID,
         number: 42,
@@ -248,6 +258,25 @@ it('requires confirmation before discarding a saved draft', async () => {
     await user.click(screen.getByRole('button', { name: 'Borrar propuesta' }));
     expect(mocks.discard).toHaveBeenCalledWith({ id: ID });
     expect(mocks.navigate).toHaveBeenCalledWith({ to: '/billing/proposals' });
+});
+it.each([
+    'loading',
+    'error'
+] as const)('explains unavailable language options (%s) without blaming the plan', async (state) => {
+    mocks.detail = detail;
+    mocks.catalogState = state;
+    renderWithProviders(<ProposalBuilder id={ID} />);
+    await user.click(screen.getByRole('combobox', { name: 'Idioma' }));
+    await user.click(screen.getByRole('option', { name: 'EN' }));
+    expect(screen.getByRole('button', { name: 'Guardar borrador' })).toBeDisabled();
+    expect(screen.queryByText(/Elegí un plan para cada línea/)).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+        state === 'loading' ? 'Cargando las opciones' : 'No pudimos cargar las opciones'
+    );
+    if (state === 'error') {
+        await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+        expect(mocks.optionsRetry).toHaveBeenCalledTimes(1);
+    }
 });
 it('explains that discarding a later draft preserves issued versions', async () => {
     mocks.detail = {

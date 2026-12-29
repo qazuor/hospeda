@@ -11,6 +11,9 @@
         "expiredUndo": "La validez terminó. Si deshacés la aceptación, vas a tener que renovar la propuesta antes de aceptarla otra vez."
     },
     "editor": {
+        "retryOptions": "Reintentar",
+        "optionsLoading": "Cargando las opciones de este idioma. Esperá para guardar.",
+        "optionsError": "No pudimos cargar las opciones de este idioma. Reintentá para guardar.",
         "newProposal": "Nueva propuesta",
         "editDraft": "Editar borrador",
         "save": "Guardar borrador",

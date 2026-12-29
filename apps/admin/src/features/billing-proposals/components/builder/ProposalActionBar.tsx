@@ -5,10 +5,12 @@ import { useTranslations } from '@/hooks/use-translations';
 export function ProposalActionBar({
     busy,
     blocked,
+    onRetryOptions,
     onDiscard
 }: {
     readonly busy: boolean;
-    readonly blocked: boolean;
+    readonly blocked: 'optionsLoading' | 'optionsError' | 'incomplete' | null;
+    readonly onRetryOptions: () => void;
     readonly onDiscard: () => void;
 }) {
     const { t } = useTranslations();
@@ -16,7 +18,7 @@ export function ProposalActionBar({
         <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t bg-background p-4">
             <Button
                 type="submit"
-                disabled={busy || blocked}
+                disabled={busy || Boolean(blocked)}
                 aria-describedby={blocked ? 'proposal-save-blocked' : undefined}
             >
                 {t('admin-commercial-proposals.editor.save')}
@@ -34,8 +36,18 @@ export function ProposalActionBar({
                     id="proposal-save-blocked"
                     role="status"
                 >
-                    {t('admin-commercial-proposals.editor.incomplete')}
+                    {t(`admin-commercial-proposals.editor.${blocked}`)}
                 </p>
+            )}
+            {blocked === 'optionsError' && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={onRetryOptions}
+                >
+                    {t('admin-commercial-proposals.editor.retryOptions')}
+                </Button>
             )}
         </footer>
     );

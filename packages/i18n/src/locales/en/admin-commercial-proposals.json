@@ -11,6 +11,9 @@
         "expiredUndo": "Validity has ended. After undoing acceptance, you must renew the proposal before accepting it again."
     },
     "editor": {
+        "retryOptions": "Retry",
+        "optionsLoading": "Loading options for this language. Please wait before saving.",
+        "optionsError": "We could not load options for this language. Retry before saving.",
         "newProposal": "New proposal",
         "editDraft": "Edit draft",
         "save": "Save draft",

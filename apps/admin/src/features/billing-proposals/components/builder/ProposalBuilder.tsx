@@ -384,10 +384,15 @@ function BuilderEditor({
             <ProposalActionBar
                 busy={busy}
                 blocked={
-                    catalog.isPending ||
-                    catalog.isError ||
-                    getProposalFormBlockers({ form: values }).length > 0
+                    catalog.isPending
+                        ? 'optionsLoading'
+                        : catalog.isError
+                          ? 'optionsError'
+                          : getProposalFormBlockers({ form: values }).length > 0
+                            ? 'incomplete'
+                            : null
                 }
+                onRetryOptions={() => void catalog.refetch()}
                 onDiscard={() => open('discard')}
             />
             <AlertDialog
