@@ -22,11 +22,11 @@ import {
     subscriptions,
     users
 } from '@repo/db';
-import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
+import { InsightsChargeStateSchema, ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types/index.js';
 import { assertAdminSubscriptionReadPermitted } from '../subscription/admin-subscription-read-authorization.js';
-import { CHARGE_STATES, chargeState, chargeStateSql } from './charge-status.js';
+import { chargeState, chargeStateSql } from './charge-status.js';
 import {
     isOpenManualInstallment,
     manualInstallmentDueAtSql,
@@ -40,7 +40,7 @@ import {
 
 const filtersSchema = z
     .strictObject({
-        state: z.enum(CHARGE_STATES).optional(),
+        state: InsightsChargeStateSchema.optional(),
         source: z.enum(['PROVIDER', 'MANUAL']).optional(),
         vertical: VerticalEnumSchema.optional(),
         inReview: z.boolean().optional(),
