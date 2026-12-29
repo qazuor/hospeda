@@ -24,6 +24,7 @@ import {
 } from '../subscription/cancel-inherited-tourist-vip.service';
 import type { BeforeCancelNotice } from '../subscription/start-subscription.service';
 import { revokeAgreementLinks } from './agreement-link.service.ts';
+import { enqueueAgreementLinkUsed } from './agreement-link-used-notice.ts';
 import { readAgreementNoticeSubject } from './agreement-notice-subject.ts';
 import { lockAgreementScopeForPayer } from './agreement-scope-lock.ts';
 import { emitAgreementCoverageChanges } from './emit-agreement-coverage-changes.ts';
@@ -89,7 +90,7 @@ const NOT_ACTIVATED = { activated: false, terminal: true } as const;
 
 /**
  * The consumed link did its job (`ACTIVATED`, answers `USED`); an open one has nothing left to
- * authorize (`VERSION_CLOSED`), AC-4.15. The `billing.agreement-link-used` mail joins here (A3.16).
+ * authorize (`VERSION_CLOSED`), AC-4.15.
  */
 async function settleAgreementLinksOnActivation(input: {
     readonly tx: DrizzleClient;
@@ -221,6 +222,12 @@ async function activateInTransaction(input: {
         now
     });
     await enqueueAgreementConfirmed({ tx, payerSubscriptionId: subscriptionId, version });
+    await enqueueAgreementLinkUsed({
+        tx,
+        versionId: version.id,
+        payerSubscriptionId: subscriptionId,
+        now
+    });
     return {
         agreement: {
             payerSubscriptionId: subscriptionId,
