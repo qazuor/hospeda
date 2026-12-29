@@ -85,6 +85,34 @@ export async function planFirstAgreementRegistration(input: {
 }
 
 /**
+ * The period of a later installment of an agreement: it keeps its 1st as start whatever day it is
+ * registered, and the next one opens on the 1st of the following cycle (AC-12.24, AC-12.50).
+ *
+ * @param input.tx - MP1's transaction
+ * @param input.payer - The `ACUERDO` payer
+ * @param input.installment - The installment being registered
+ * @returns The period start and the next installment instant
+ */
+export async function planRecurringAgreementRegistration(input: {
+    readonly tx: DrizzleClient;
+    readonly payer: Pick<SelectSubscription, 'agreementVersionId'>;
+    readonly installment: Pick<SelectManualPayment, 'periodStart'>;
+}): Promise<AgreementRegistrationPeriod> {
+    const { tx, payer, installment } = input;
+    if (!payer.agreementVersionId) throw new Error('Agreement payer has no version');
+    const { cycleMonths } = await readAgreementPeriodTerms({
+        tx,
+        agreementVersionId: payer.agreementVersionId
+    });
+    const { periodEnd } = agreementPeriodEnd({
+        paymentMethod: 'MANUAL',
+        cycleMonths,
+        periodStart: installment.periodStart
+    });
+    return { periodStart: installment.periodStart, nextChargeAt: periodEnd };
+}
+
+/**
  * Records that the first installment moved from the offer instant to the registration instant.
  *
  * @param input.tx - MP1's transaction

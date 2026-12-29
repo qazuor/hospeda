@@ -33,10 +33,15 @@ import {
     activateAgreementRegistration,
     type ManualAgreementActivationPorts,
     planFirstAgreementRegistration,
+    planRecurringAgreementRegistration,
     recordFirstInstallmentRedating,
     requireAgreementActivationPorts
 } from '../agreement/register-agreement-installment';
-import { isAgreementChild } from '../facts/agreement-facts';
+import {
+    type AgreementFactLines,
+    isAgreementChild,
+    readAgreementFactLines
+} from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { issueReceipt, readReceiptPayer } from '../payment/issue-receipt';
@@ -197,14 +202,18 @@ async function check(
     if (subscription.status === 'ACTIVE') effect = 'NONE';
     let period: { readonly periodStart: Date; readonly nextChargeAt: Date };
     if (isAgreement && registeringAt) {
-        // Only the first installment of an agreement is registered here (HOS-3405).
-        if (effect !== 'S29')
-            reject(ServiceErrorCode.VALIDATION_ERROR, 'MANUAL_PAYMENT_NOT_MANUAL');
-        period = await planFirstAgreementRegistration({
-            tx,
-            payer: subscription,
-            now: registeringAt
-        });
+        period =
+            effect === 'S29'
+                ? await planFirstAgreementRegistration({
+                      tx,
+                      payer: subscription,
+                      now: registeringAt
+                  })
+                : await planRecurringAgreementRegistration({
+                      tx,
+                      payer: subscription,
+                      installment
+                  });
     } else {
         period = {
             periodStart: installment.periodStart,
@@ -364,9 +373,15 @@ export async function registerManualPayment(
             });
             if (!reactivated) reject(ServiceErrorCode.ALREADY_EXISTS, 'LOST_RACE');
         }
+        // An agreement payer has no vertical: its recovery reports the lines, read here.
+        const agreementLines: AgreementFactLines | undefined =
+            subscription.class === 'ACUERDO' && subscription.status === 'GRACE_PERIOD'
+                ? await readAgreementFactLines({ tx, payer: subscription })
+                : undefined;
         return {
             result: { outcome: 'REGISTERED' as const, effect, ...receipt, nextChargeAt },
             subscription,
+            agreementLines,
             agreementAfterCommit
         };
     });
@@ -386,15 +401,19 @@ export async function registerManualPayment(
         committed.subscription.userId
     ) {
         const vertical = VerticalEnumSchema.safeParse(committed.subscription.vertical);
-        if (vertical.success && !isAgreementChild(committed.subscription))
+        const subject = committed.agreementLines
+            ? { subscriptionClass: 'ACUERDO' as const, ...committed.agreementLines }
+            : vertical.success
+              ? { subscriptionClass: 'PRINCIPAL' as const, vertical: vertical.data }
+              : undefined;
+        if (subject && !isAgreementChild(committed.subscription))
             emitBillingFact({
                 sink: ports.billingFacts,
                 fact: {
                     kind: 'RECOVERED',
                     userId: committed.subscription.userId,
-                    vertical: vertical.data,
+                    ...subject,
                     subscriptionId: committed.subscription.id,
-                    subscriptionClass: 'PRINCIPAL',
                     actorKind: 'SYSTEM',
                     occurredAt: now,
                     recoveredFrom: 'GRACE_PERIOD',
