@@ -10,7 +10,7 @@
  * Mirrors the structure of `apps/admin/test/accommodation-consolidated.test.ts`.
  */
 
-import { EventCategoryEnum, PermissionEnum } from '@repo/schemas';
+import { EventCategoryEnum, EventPatchInputSchema, PermissionEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     FieldTypeEnum,
@@ -116,6 +116,37 @@ describe('EventConsolidatedConfig', () => {
         expect(fields.find(({ id }) => id === 'locationId')?.description).toContain(
             'El destino del evento es el de la ubicación'
         );
+    });
+
+    describe('contact fields (HOS-3880)', () => {
+        const SAMPLE_VALUES: Readonly<Record<string, string>> = {
+            'contactInfo.personalEmail': 'contacto@evento.com',
+            'contactInfo.mobilePhone': '+54 9 11 1234-5678',
+            'contactInfo.website': 'https://www.evento.com'
+        };
+        const contactIds = () =>
+            createEventConsolidatedConfig(mockT)
+                .sections.find((section) => section.id === 'contact-media')
+                ?.fields.map(({ id }) => id);
+
+        it('uses the contactInfo keys the API stores', () => {
+            expect(contactIds()).toEqual(Object.keys(SAMPLE_VALUES));
+        });
+
+        it('every contact id is accepted and kept by EventPatchInputSchema', () => {
+            for (const id of contactIds() ?? []) {
+                // Arrange
+                const [block, key] = id.split('.') as [string, string];
+                const payload = { [block]: { [key]: SAMPLE_VALUES[id] ?? 'x' } };
+
+                // Act
+                const result = EventPatchInputSchema.safeParse(payload);
+
+                // Assert: a stripped nested key would be a silent loss
+                expect(result.success, id).toBe(true);
+                expect(result.data, id).toEqual(payload);
+            }
+        });
     });
 
     describe('edition succession field (HOS-3086)', () => {
