@@ -11,15 +11,28 @@ it('excludes soft-deleted flags from lookup and evaluation', async () => {
     await withTestTransaction(async (tx) => {
         const key = `test-${crypto.randomUUID()}`;
         const flag = await featureFlagModel.create({ key, description: 'Test', enabled: true }, tx);
-        expect(await featureFlagModel.findActiveFlags(tx)).toContainEqual(
+        expect(await featureFlagModel.findAllForEvaluation(tx)).toContainEqual(
             expect.objectContaining({ id: flag.id })
         );
         await featureFlagModel.softDelete(flag.id, tx);
         expect(await featureFlagModel.findById(flag.id, tx)).toBeNull();
         expect(await featureFlagModel.findByKey(key, tx)).toBeNull();
-        expect(await featureFlagModel.findActiveFlags(tx)).not.toContainEqual(
+        expect(await featureFlagModel.findAllForEvaluation(tx)).not.toContainEqual(
             expect.objectContaining({ id: flag.id })
         );
+    });
+});
+
+it('returns cut and disabled flags for evaluation, not only the ones on for everybody', async () => {
+    await withTestTransaction(async (tx) => {
+        const keys = [`test-${crypto.randomUUID()}`, `test-${crypto.randomUUID()}`] as const;
+        await featureFlagModel.create({ key: keys[0], description: 'Off', enabled: false }, tx);
+        await featureFlagModel.create(
+            { key: keys[1], description: 'Cut', enabled: true, isActive: false },
+            tx
+        );
+        const found = (await featureFlagModel.findAllForEvaluation(tx)).map(({ key }) => key);
+        expect(found).toEqual(expect.arrayContaining([...keys]));
     });
 });
 

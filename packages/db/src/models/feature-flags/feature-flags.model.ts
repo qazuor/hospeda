@@ -216,19 +216,19 @@ export class FeatureFlagModel {
         await db.delete(featureFlags).where(eq(featureFlags.id, id));
     }
 
-    async findActiveFlags(tx?: DrizzleClient): Promise<SelectFeatureFlag[]> {
+    /**
+     * Every flag that is not deleted, cut and disabled ones included: a flag
+     * that is off for everybody may still be forced on for one user or role.
+     *
+     * @param tx - Optional transaction client.
+     * @returns The rows, in no particular order.
+     */
+    async findAllForEvaluation(tx?: DrizzleClient): Promise<SelectFeatureFlag[]> {
         const db = this.getClient(tx);
         return db
             .select(getTableColumns(featureFlags))
             .from(featureFlags)
-            .where(
-                and(
-                    eq(featureFlags.isActive, true),
-                    eq(featureFlags.enabled, true),
-                    isNull(featureFlags.deletedAt)
-                )
-            )
-            .orderBy(desc(featureFlags.createdAt));
+            .where(isNull(featureFlags.deletedAt));
     }
 
     async createAuditLog(

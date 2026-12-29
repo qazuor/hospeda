@@ -397,11 +397,11 @@
         ]
     },
     "supportEditExceptions": {
-        "count": 6,
+        "count": 8,
         "fields": [
             {
                 "field": "name",
-                "reason": "Named by action 15 as the listing title, but the purge keeps it (V6.5); it is not blanked (listing-support-edit.ts:142-144)."
+                "reason": "Named by action 15 as the listing title, but the purge keeps it (V6.5); it is not blanked (LISTING_SUPPORT_EDIT_CONTENT_FIELDS in listing-support-edit.ts)."
             },
             {
                 "field": "media",
@@ -422,6 +422,14 @@
             {
                 "field": "faqs",
                 "reason": "FAQ rows live in <vertical>_faqs, deleted by the purge; not a column of the listing table."
+            },
+            {
+                "field": "destinationId",
+                "reason": "Support may move a listing (owner decision of 2026-12-26, HOS-3244), but the purge keeps destination_id so the purged listing stays locatable; the column stays in systemColumns."
+            },
+            {
+                "field": "additionalDestinationIds",
+                "reason": "Support may edit them (owner decision of 2026-12-26, HOS-3244); the purge deletes their r_experience_destination rows (CONTENT_TABLES); not a column of the listing table."
             }
         ]
     },
