@@ -1,7 +1,10 @@
-import { FeatureFlagModel } from '@repo/db';
+import { FeatureFlagModel, type SelectFeatureFlag } from '@repo/db';
+import { createLogger } from '@repo/logger';
 import {
+    FEATURE_FLAG_REGISTRY,
     type FeatureFlag,
     type FeatureFlagAdminSearchSchema,
+    type FeatureFlagAuditLogResponse,
     type FeatureFlagCreateHttp,
     FeatureFlagCreateHttpSchema,
     type FeatureFlagPublicResponse,
@@ -10,12 +13,16 @@ import {
     FeatureFlagUpdateHttpSchema,
     type FlagContext,
     FlagContextSchema,
+    getFeatureFlagDefinition,
     ServiceErrorCode
 } from '@repo/schemas';
 import type { z } from 'zod';
 import type { Actor } from '../../types';
 import { ServiceError } from '../../types';
+import { extractPostgresErrorCause } from '../../utils/postgres-error-cause';
 import { checkCanManageFlags } from './feature-flags.permissions';
+
+const logger = createLogger('feature-flags');
 
 type FeatureFlagAdminSearch = z.infer<typeof FeatureFlagAdminSearchSchema>;
 
@@ -23,54 +30,75 @@ function mapFeatureFlag(flag: unknown): FeatureFlag {
     return FeatureFlagSchema.parse(flag);
 }
 
-interface CachedFlag {
-    flag: FeatureFlag;
-    timestamp: number;
-}
+/** What evaluating a flag needs from its row. */
+type EvaluableFlag = Pick<
+    SelectFeatureFlag,
+    'key' | 'enabled' | 'isActive' | 'forceOnUserIds' | 'forceOffUserIds' | 'enabledForRoles'
+>;
 
 const FLAG_CACHE_TTL_MS = 60 * 1000;
-const featureFlagCache = new Map<string, CachedFlag>();
+
+/**
+ * Last rows read, per process. They answer for {@link FLAG_CACHE_TTL_MS}; after
+ * that they are only used when the database cannot be read, so an outage never
+ * turns a cut flag back on.
+ */
+let lastKnownFlags: ReadonlyMap<string, EvaluableFlag> | null = null;
+let freshUntil = 0;
 let cacheGeneration = 0;
 
-export function clearFeatureFlagCache(key?: string): void {
+/** Makes the next evaluation read the database, keeping the last known rows. */
+function expireFlagCache(): void {
     cacheGeneration += 1;
-    if (key) {
-        featureFlagCache.delete(key);
-    } else {
-        featureFlagCache.clear();
-    }
+    freshUntil = 0;
 }
 
-function getFromCache(key: string): FeatureFlag | null {
-    const cached = featureFlagCache.get(key);
-    if (!cached) return null;
-    if (Date.now() - cached.timestamp > FLAG_CACHE_TTL_MS) {
-        featureFlagCache.delete(key);
-        return null;
-    }
-    return cached.flag;
+/** Records a saved row as the last known one. */
+function rememberFlag(flag: EvaluableFlag): void {
+    expireFlagCache();
+    lastKnownFlags = new Map(lastKnownFlags ?? []).set(flag.key, flag);
 }
 
-function setInCache(flag: FeatureFlag): void {
-    featureFlagCache.set(flag.key, {
-        flag,
-        timestamp: Date.now()
-    });
+/** Drops a deleted row from the last known ones. */
+function forgetFlag(key: string): void {
+    expireFlagCache();
+    const flags = new Map(lastKnownFlags ?? []);
+    flags.delete(key);
+    lastKnownFlags = flags;
 }
 
-function evaluateFlagWithCache(flag: FeatureFlag, context: FlagContext): boolean {
+/** Forgets every flag this process read, the last known rows included. */
+export function clearFeatureFlagCache(): void {
+    expireFlagCache();
+    lastKnownFlags = null;
+}
+
+/**
+ * The one set of rules every consumer goes through: cut, forced on, forced off,
+ * role, general value. A `global` flag skips the per-user and per-role steps.
+ */
+function evaluateRow(flag: EvaluableFlag, context: FlagContext): boolean {
     if (!flag.isActive) return false;
 
-    if (context.userId) {
-        if (flag.forceOnUserIds.includes(context.userId)) return true;
-        if (flag.forceOffUserIds.includes(context.userId)) return false;
-    }
+    if (getFeatureFlagDefinition({ key: flag.key })?.scope !== 'global') {
+        if (context.userId) {
+            if (flag.forceOnUserIds.includes(context.userId)) return true;
+            if (flag.forceOffUserIds.includes(context.userId)) return false;
+        }
 
-    if (context.roles?.some((role) => flag.enabledForRoles.includes(role))) return true;
+        if (context.roles?.some((role) => flag.enabledForRoles.includes(role))) return true;
+    }
 
     return flag.enabled;
 }
 
+const keyTaken = (key: string): ServiceError =>
+    new ServiceError(
+        ServiceErrorCode.ALREADY_EXISTS,
+        `Feature flag with key '${key}' already exists`
+    );
+
+/** Feature flags: their evaluation for any consumer and their administration. */
 export class FeatureFlagService {
     private readonly model: FeatureFlagModel;
 
@@ -78,32 +106,65 @@ export class FeatureFlagService {
         this.model = model ?? new FeatureFlagModel();
     }
 
-    async getAllFlags(): Promise<FeatureFlagPublicResponse> {
-        const flags = await this.model.findActiveFlags();
+    /** Rows to evaluate: cached, read, or the last known ones when the read fails. */
+    private async readFlags(): Promise<ReadonlyMap<string, EvaluableFlag>> {
+        if (lastKnownFlags && Date.now() < freshUntil) return lastKnownFlags;
+
+        const generation = cacheGeneration;
+        try {
+            const rows = await this.model.findAllForEvaluation();
+            const flags = new Map<string, EvaluableFlag>(rows.map((row) => [row.key, row]));
+            // A read started before a write must not repopulate the cache.
+            if (generation === cacheGeneration) {
+                lastKnownFlags = flags;
+                freshUntil = Date.now() + FLAG_CACHE_TTL_MS;
+            }
+            return flags;
+        } catch (error) {
+            logger.error(
+                { error: error instanceof Error ? error.message : String(error) },
+                'Feature flags could not be read; answering with the last known values'
+            );
+            return lastKnownFlags ?? new Map();
+        }
+    }
+
+    /**
+     * Evaluates every flag: the declared ones and those with a row.
+     *
+     * @param input.context - Who is asking; empty for an anonymous visitor.
+     * @returns Flag key to value, the ones that are off included. Never throws
+     *   because the database is down.
+     */
+    async evaluateAll(input: {
+        readonly context: FlagContext;
+    }): Promise<FeatureFlagPublicResponse> {
+        const context = FlagContextSchema.parse(input.context);
+        const flags = await this.readFlags();
+
         const result: FeatureFlagPublicResponse = {};
-        for (const flag of flags) {
-            result[flag.key] = true;
+        for (const [key, { defaultValue }] of Object.entries(FEATURE_FLAG_REGISTRY)) {
+            result[key] = defaultValue;
+        }
+        for (const flag of flags.values()) {
+            result[flag.key] = evaluateRow(flag, context);
         }
         return result;
     }
 
+    /**
+     * Evaluates one flag, with the same rules as {@link evaluateAll}.
+     *
+     * @param key - The flag key.
+     * @param context - Who is asking; omitted for an anonymous visitor.
+     * @returns The value; without a row, the registry default, or `false` when
+     *   the key is not declared. Never throws because the database is down.
+     */
     async evaluateFlag(key: string, context?: FlagContext): Promise<boolean> {
         const parsed = FlagContextSchema.parse(context ?? {});
-
-        const cached = getFromCache(key);
-        if (cached) {
-            return evaluateFlagWithCache(cached, parsed);
-        }
-
-        const generation = cacheGeneration;
-        const flagFromDb = await this.model.findByKey(key);
-        if (!flagFromDb) return false;
-
-        const flag = mapFeatureFlag(flagFromDb);
-        // A read started before invalidation must not repopulate the cache.
-        if (generation === cacheGeneration) setInCache(flag);
-
-        return evaluateFlagWithCache(flag, parsed);
+        const flag = (await this.readFlags()).get(key);
+        if (flag) return evaluateRow(flag, parsed);
+        return getFeatureFlagDefinition({ key })?.defaultValue ?? false;
     }
 
     async adminList(
@@ -153,20 +214,19 @@ export class FeatureFlagService {
         const parsed = FeatureFlagCreateHttpSchema.parse(input);
 
         const existing = await this.model.findByKey(parsed.key);
-        if (existing) {
-            throw new ServiceError(
-                ServiceErrorCode.VALIDATION_ERROR,
-                `Feature flag with key '${parsed.key}' already exists`
-            );
+        if (existing) throw keyTaken(parsed.key);
+
+        let flag: SelectFeatureFlag;
+        try {
+            flag = await this.model.create({ ...parsed, createdById: actor.id });
+        } catch (error) {
+            // A concurrent create of the same key loses the race on the unique index.
+            if (extractPostgresErrorCause(error)?.code === '23505') throw keyTaken(parsed.key);
+            throw error;
         }
 
-        const flag = await this.model.create({
-            ...parsed,
-            createdById: actor.id
-        });
-
         const mappedFlag = mapFeatureFlag(flag);
-        setInCache(mappedFlag);
+        rememberFlag(flag);
 
         await this.model.createAuditLog({
             flagId: flag.id,
@@ -200,9 +260,8 @@ export class FeatureFlagService {
             );
         }
 
-        clearFeatureFlagCache(existing.key);
         const mappedFlag = mapFeatureFlag(flag);
-        setInCache(mappedFlag);
+        rememberFlag(flag);
 
         await this.model.createAuditLog({
             flagId: id,
@@ -245,9 +304,8 @@ export class FeatureFlagService {
             );
         }
 
-        clearFeatureFlagCache(existing.key);
         const mappedFlag = mapFeatureFlag(flag);
-        setInCache(mappedFlag);
+        rememberFlag(flag);
 
         await this.model.createAuditLog({
             flagId: id,
@@ -282,15 +340,35 @@ export class FeatureFlagService {
 
         try {
             await this.model.softDelete(id);
-        } finally {
-            // The delete may have been saved even when its reply was lost.
-            clearFeatureFlagCache(existing.key);
+        } catch (error) {
+            // The delete may have been saved even when its reply was lost: read again.
+            expireFlagCache();
+            throw error;
         }
+        forgetFlag(existing.key);
     }
 
-    async getAuditLog(actor: Actor, flagId: string): Promise<Array<Record<string, unknown>>> {
+    /**
+     * Reads the history of a flag, newest first. The values stored by older
+     * entries never leave the service, and those entries did not record which
+     * fields changed, so `changedFields` comes back empty (HOS-3687).
+     *
+     * @param actor - Needs `FEATURE_FLAG_MANAGE`.
+     * @param flagId - The flag id.
+     * @returns The entries, without stored values.
+     * @throws ServiceError `FORBIDDEN` without the permission.
+     */
+    async getAuditLog(actor: Actor, flagId: string): Promise<FeatureFlagAuditLogResponse> {
         checkCanManageFlags(actor);
 
-        return this.model.findAuditLogByFlagId(flagId);
+        const entries = await this.model.findAuditLogByFlagId(flagId);
+        return entries.map(({ id, action, reason, performedById, createdAt }) => ({
+            id,
+            action,
+            changedFields: [],
+            reason,
+            performedById,
+            createdAt
+        }));
     }
 }

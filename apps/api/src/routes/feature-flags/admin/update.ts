@@ -15,7 +15,8 @@ export const adminUpdateFeatureFlagRoute = createAdminRoute({
     method: 'patch',
     path: '/{id}',
     summary: 'Update a feature flag (admin)',
-    description: 'Updates a feature flag. Only provided fields are changed.',
+    description:
+        'Updates a feature flag. Only provided fields are changed; the key cannot be changed (400).',
     tags: ['Feature Flags'],
     requiredPermissions: [PermissionEnum.FEATURE_FLAG_MANAGE],
     requestParams: { id: FeatureFlagIdSchema },

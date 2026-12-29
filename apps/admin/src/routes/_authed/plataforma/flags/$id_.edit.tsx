@@ -89,7 +89,6 @@ function EditFeatureFlag() {
         );
 
         const data = {
-            key: formData.get('key') as string,
             description: formData.get('description') as string,
             enabled: formData.get('enabled') === 'on',
             isActive: formData.get('isActive') === 'on',
@@ -125,10 +124,8 @@ function EditFeatureFlag() {
                             <Label htmlFor="key">Key</Label>
                             <Input
                                 id="key"
-                                name="key"
                                 defaultValue={flag.key}
-                                required
-                                pattern="[a-z0-9_-]+"
+                                disabled
                             />
                             <p className="text-muted-foreground text-sm">
                                 Unique identifier for this flag.
