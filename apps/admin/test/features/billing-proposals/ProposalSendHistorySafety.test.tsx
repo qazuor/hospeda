@@ -70,7 +70,8 @@ it.each([
     await submit();
     const warning = await screen.findByRole('alertdialog');
     expect(warning).toHaveTextContent('previous@example.test');
-    expect(warning).toHaveTextContent('2026');
+    expect(warning).toHaveTextContent('09/12/2026');
+    expect(warning).toHaveTextContent('09:00');
     expect(warning).toHaveTextContent('Puede haber salido');
     expect(mocks.read).toHaveBeenCalledOnce();
     expect(mocks.send).not.toHaveBeenCalled();

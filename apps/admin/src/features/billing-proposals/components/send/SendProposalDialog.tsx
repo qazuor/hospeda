@@ -37,6 +37,7 @@ import { useProposalSendHistory } from '../../hooks/use-proposal-send-history';
 import { useSendProposal } from '../../hooks/use-send-proposal';
 import { openPdfBlob } from '../../lib/open-pdf-blob';
 import { getProposalErrorKey, isProposalGone } from '../../lib/proposal-errors';
+import { formatProposalInstant } from '../../lib/proposal-format';
 import { ProposalEmailPreview } from './ProposalEmailPreview';
 import { SendProposalResult } from './SendProposalResult';
 
@@ -56,7 +57,7 @@ export function SendProposalDialog({
     readonly onGone: () => void;
     readonly onRenew: () => void;
 }) {
-    const { t } = useTranslations();
+    const { t, locale } = useTranslations();
     const { user } = useAuthContext();
     const history = useProposalSendHistory({ id: proposal.id, open });
     const freshVersion = history.detail?.versions.find(
@@ -342,7 +343,11 @@ export function SendProposalDialog({
                                         >
                                             {t('admin-commercial-proposals.send.historyAttempt', {
                                                 email: attempt.to,
-                                                date: new Date(attempt.createdAt).toLocaleString()
+                                                date: formatProposalInstant({
+                                                    date: new Date(attempt.createdAt),
+                                                    locale,
+                                                    withTime: true
+                                                })
                                             })}
                                         </span>
                                     ))}
