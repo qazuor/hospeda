@@ -7,6 +7,7 @@ import {
     asc,
     billingOptions,
     emailOutbox,
+    emailOutboxModel,
     eq,
     idempotencyKeys,
     inArray,
@@ -19,7 +20,7 @@ import {
     userRole,
     users
 } from '@repo/db';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { issueManualAgreementPayer } from '../../../src/services/billing/agreement/issue-manual-agreement-payer.js';
 import { getCurrentBillingDeadlines } from '../../../src/services/billing/deadlines/billing-deadlines.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
@@ -34,6 +35,7 @@ const VERTICALS = ['venue', 'accommodation', 'partner'] as const;
 const customers: string[] = [];
 
 afterEach(async () => {
+    vi.restoreAllMocks();
     const ids = customers.splice(0);
     if (ids.length === 0) return;
     await getServiceTestDb()
@@ -255,6 +257,25 @@ describe('AC-12.5 a failed insert leaves nothing', () => {
             await db.execute(sql.raw(`drop trigger hos3394_fail on ${table}`));
         }
         await expectNothingStored(d);
+    });
+
+    // A failure the database did not raise leaves the caller's transaction usable.
+    it('a caller that swallows a failed mail keeps no payer, installment or staff mail', async () => {
+        const d = await draft();
+        const enqueue = emailOutboxModel.enqueue.bind(emailOutboxModel);
+        vi.spyOn(emailOutboxModel, 'enqueue').mockImplementation(async (mail, tx) => {
+            if (mail.template === 'billing.manual-installment-opened')
+                throw new Error('mail failed');
+            return enqueue(mail, tx);
+        });
+        await getServiceTestDb().transaction(async (tx) => {
+            const created = await d.offer(tx);
+            await expect(
+                issueManualAgreementPayer({ tx, ...issueArgs(d, created) })
+            ).rejects.toThrow('mail failed');
+        });
+        expect(await rowsOf(d)).toEqual([]);
+        expect(await mailsTo([d.customer.id, d.staff.id])).toEqual([]);
     });
 
     it('a caller that swallows the refusal still keeps no payer row or mail', async () => {
