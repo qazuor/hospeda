@@ -28,6 +28,7 @@ import { type Actor, ServiceError } from '../../../types/index.js';
 import { assertAdminSubscriptionReadPermitted } from '../subscription/admin-subscription-read-authorization.js';
 import { CHARGE_STATES, chargeState, chargeStateSql } from './charge-status.js';
 import {
+    isOpenManualInstallment,
     manualInstallmentDueAtSql,
     resolveManualInstallmentDueAt
 } from './manual-installment-due-at.js';
@@ -107,9 +108,12 @@ export async function listCharges({
     const eventDate = sql`coalesce(${event.creditedAt}, ${event.createdAt})`;
     const due = manualInstallmentDueAtSql({
         status: subscriptions.status,
+        paymentStatus: manualPayments.status,
+        paymentEntry: manualPayments.entry,
         authorizationWindowEndsAt: subscriptions.authorizationWindowEndsAt,
         graceEndsAt: subscriptions.graceEndsAt
     });
+    const filterDate = sort === 'dueAt' ? due : eventDate;
     const bucketReview = sql<boolean>`(${event.bucket} = 'IN_REVIEW')`;
     const manualRefund = sql<string>`coalesce((SELECT sum(${refunds.amount}) FROM ${refunds} WHERE ${refunds.manualPaymentId} = ${eventId} AND ${refunds.status} = 'EXECUTED'), 0)`;
     const partiallyRefunded = sql`${manualRefund} > 0`;
@@ -155,8 +159,8 @@ export async function listCharges({
             ? sql`(${eventVertical} = ${vertical} OR (${isNull(subscriptions.vertical)} AND ${vertical} = ANY(${addonVerticals})))`
             : undefined,
         inReview === undefined ? undefined : eq(bucketReview, inReview),
-        from ? sql`${eventDate} >= ${from.toISOString()}` : undefined,
-        to ? sql`${eventDate} < ${to.toISOString()}` : undefined,
+        from ? sql`${filterDate} >= ${from.toISOString()}` : undefined,
+        to ? sql`${filterDate} < ${to.toISOString()}` : undefined,
         q ? or(safeIlike(users.email, q), safeIlike(users.displayName, q)) : undefined
     );
 
@@ -214,15 +218,14 @@ export async function listCharges({
         manualRefund,
         reasonCode: payments.providerStatusDetail,
         periodStart: manualPayments.periodStart,
+        manualEntry: manualPayments.entry,
         subscriptionStatus: subscriptions.status,
         graceEndsAt: subscriptions.graceEndsAt,
         authorizationWindowEndsAt: subscriptions.authorizationWindowEndsAt
     })
         .where(where)
         .orderBy(
-            ...(sort === 'dueAt'
-                ? [sql`CASE WHEN ${event.source} = 'MANUAL' THEN ${due} END ASC NULLS LAST`]
-                : []),
+            ...(sort === 'dueAt' ? [sql`${due} ASC NULLS LAST`] : []),
             desc(eventDate),
             desc(eventId),
             desc(event.source)
@@ -278,7 +281,9 @@ export async function listCharges({
             undated: row.bucket === 'UNDATED',
             periodStart: row.periodStart,
             dueAt:
-                manual && row.subscriptionStatus
+                manual &&
+                isOpenManualInstallment({ status: row.status, entry: row.manualEntry }) &&
+                row.subscriptionStatus
                     ? resolveManualInstallmentDueAt({ ...row, status: row.subscriptionStatus })
                     : null
         };

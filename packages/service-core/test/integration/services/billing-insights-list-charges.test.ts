@@ -215,3 +215,105 @@ it('paginates deterministic mixed charges and filters the same states and dates 
         );
     });
 });
+
+it('exposes and queries due dates only for open installments of the same subscription', async () => {
+    await withServiceTestTransaction(async (executor) => {
+        const manual = await seedInsightsPrincipal(executor, {
+            paymentMethod: 'MANUAL',
+            status: 'GRACE_PERIOD'
+        });
+        const q = `charge-${crypto.randomUUID()}`;
+        await executor.update(users).set({ displayName: q }).where(eq(users.id, manual.userId));
+        await executor
+            .update(subscriptions)
+            .set({ graceStartedAt: may, graceEndsAt: june })
+            .where(eq(subscriptions.id, manual.id));
+        const base = { subscriptionId: manual.id, registeredBy: manual.userId };
+        const inDueWindow = new Date('2026-06-11T15:00:00Z');
+        const paid = await seedMoneyManualPayment(executor, {
+            ...base,
+            covers: true,
+            registeredAt: inDueWindow,
+            createdAt: apr
+        });
+        const loose = await seedMoneyManualPayment(executor, {
+            ...base,
+            covers: false,
+            entry: 'UNALLOCATED',
+            registeredAt: may,
+            createdAt: may
+        });
+        const open = await seedMoneyManualPayment(executor, {
+            ...base,
+            covers: false,
+            status: 'AWAITING',
+            registeredAt: may,
+            createdAt: apr,
+            periodStart: new Date('2026-06-01T12:00:00Z')
+        });
+        const actor = {
+            id: manual.userId,
+            roles: [],
+            permissions: [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT]
+        };
+        const read = (filters: Omit<Parameters<typeof listCharges>[0], 'actor' | 'executor'>) =>
+            listCharges({ actor, executor, q, source: 'MANUAL', ...filters });
+
+        const sorted = await read({ sort: 'dueAt' });
+        expect(Object.fromEntries(sorted.items.map(({ id, dueAt }) => [id, dueAt]))).toEqual({
+            [open]: june,
+            [paid]: null,
+            [loose]: null
+        });
+        expect(sorted.items.map(({ id }) => id)).toEqual([open, paid, loose]);
+        expect((await read({ sort: 'dueAt', pageSize: 1 })).items.map(({ id }) => id)).toEqual([
+            open
+        ]);
+        const range = { from: june, to: new Date('2026-06-12T15:00:00Z') };
+        const byDueAt = await read({ sort: 'dueAt', ...range });
+        expect(byDueAt.total).toBe(1);
+        expect(byDueAt.items.map(({ id }) => id)).toEqual([open]);
+        expect((await read(range)).items.map(({ id }) => id)).toEqual([paid]);
+
+        const filtered = await read({ state: 'MANUAL_AWAITING' });
+        expect(filtered.total).toBe(1);
+        expect(filtered.items.map(({ id }) => id)).toEqual([open]);
+    });
+});
+
+it('lists upheld chargebacks as CHARGED_BACK for subscriptions and one-time add-ons', async () => {
+    await withServiceTestTransaction(async (executor) => {
+        const sub = await seedInsightsPrincipal(executor);
+        const { instanceId, userId: ownerId } = await seedOneTimeInstance(executor);
+        const q = `charge-${crypto.randomUUID()}`;
+        for (const id of [sub.userId, ownerId]) {
+            await executor.update(users).set({ displayName: q }).where(eq(users.id, id));
+        }
+        const ids = [];
+        for (const subject of [{ subscriptionId: sub.id }, { addonInstanceId: instanceId }]) {
+            const paymentId = await seedMoneyPayment(executor, { ...subject, receiptAt: may });
+            await seedMoneyMark(executor, {
+                ...subject,
+                paymentId,
+                reason: 'CONTRACARGO',
+                hungAt: may,
+                lifted: { at: june, by: sub.userId, outcome: 'UPHELD' }
+            });
+            ids.push(paymentId);
+        }
+        const paid = await seedMoneyPayment(executor, { subscriptionId: sub.id, receiptAt: apr });
+        const actor = {
+            id: sub.userId,
+            roles: [],
+            permissions: [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT]
+        };
+        const list = await listCharges({ actor, executor, q });
+        expect(list.items.find(({ id }) => id === paid)?.state).toBe('PAID');
+        for (const id of ids) {
+            expect(list.items.find((item) => item.id === id)?.state).toBe('CHARGED_BACK');
+        }
+        const filtered = await listCharges({ actor, executor, q, state: 'CHARGED_BACK' });
+        expect(filtered.total).toBe(2);
+        expect(filtered.items.map(({ id }) => id).sort()).toEqual(ids.sort());
+    });
+});

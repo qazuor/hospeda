@@ -23,6 +23,9 @@ it.each([
 it('only labels pending rejections as retrying and prioritizes held loss and full refunds', () => {
     expect(chargeState({ source: 'PROVIDER', status: 'PENDING', rejected: true })).toBe('RETRYING');
     expect(chargeState({ source: 'PROVIDER', status: 'SUCCEEDED', rejected: true })).toBe('PAID');
+    expect(chargeState({ source: 'PROVIDER', status: 'SUCCEEDED', lost: true })).toBe(
+        'CHARGED_BACK'
+    );
     expect(chargeState({ source: 'PROVIDER', status: 'PARTIALLY_REFUNDED', lost: true })).toBe(
         'CHARGED_BACK'
     );

@@ -171,11 +171,13 @@ export async function seedMoneyManualPayment(
         readonly status?: 'AWAITING' | 'REGISTERED' | 'DECLARED_UNPAID';
         readonly entry?: 'INSTALLMENT' | 'UNALLOCATED';
         readonly registeredAt: Date;
+        readonly periodStart?: Date;
+        readonly createdAt?: Date;
         readonly covers: boolean;
     }
 ): Promise<string> {
     const registered = (input.status ?? 'REGISTERED') === 'REGISTERED';
-    const periodStart = new Date('2026-04-01T12:00:00.000Z');
+    const periodStart = input.periodStart ?? new Date('2026-04-01T12:00:00.000Z');
     const [row] = await tx
         .insert(manualPayments)
         .values({
@@ -183,6 +185,7 @@ export async function seedMoneyManualPayment(
             periodStart,
             status: input.status ?? 'REGISTERED',
             entry: input.entry ?? 'INSTALLMENT',
+            createdAt: input.createdAt,
             registeredBy: registered ? input.registeredBy : null,
             registeredAt: registered ? input.registeredAt : null
         })
