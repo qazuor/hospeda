@@ -103,9 +103,9 @@ export function ExperienceDeparturesEditor({
                     setError(errorText(response.error));
                     // The list moved under the owner: show it as it is now.
                     if (response.error.status === 409) {
-                        setResult(await experienceDeparturesApi.list({ id }));
-                        // The open edit holds the old row: drop it.
+                        // The open edit holds the old row: drop it before reloading.
                         setEditing((current) => (current === 'new' ? current : undefined));
+                        setResult(await experienceDeparturesApi.list({ id }));
                     }
                 }
                 return;

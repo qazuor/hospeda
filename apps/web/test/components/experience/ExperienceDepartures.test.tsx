@@ -303,7 +303,8 @@ it('links to the guide team even without the departures entitlement', async () =
 });
 
 it('closes the edit form after a 409, so it never keeps the old row', async () => {
-    vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
+    vi.mocked(experienceDeparturesApi.list).mockReturnValue(new Promise(() => {}));
+    vi.mocked(experienceDeparturesApi.list).mockResolvedValueOnce({
         ok: true,
         data: {
             enabled: true,
@@ -339,6 +340,8 @@ it('closes the edit form after a 409, so it never keeps the old row', async () =
 
     fireEvent.submit(notes.closest('form') as HTMLFormElement);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Esa salida ya pasó');
-    await waitFor(() => expect(document.getElementById('departure-notes')).toBeNull());
+    // The form closes at once, while the reload is still in flight.
+    await waitFor(() => expect(experienceDeparturesApi.list).toHaveBeenCalledTimes(2));
+    expect(document.getElementById('departure-notes')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('Esa salida ya pasó');
 });
