@@ -6,8 +6,11 @@
  * gallery scrolls out of view. The CTA follows one pattern in the three verticals
  * (HOS-2761): the amount when there is a real one, then the button.
  */
+
 import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
+import { useLiveSoldOut } from '@/hooks/use-live-sold-out';
+import { ASK_NEW_DATES_KEY } from '@/lib/experience/sold-out-store';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import {
@@ -40,6 +43,8 @@ const propsSchema = z
         price: listingContactPriceSchema,
         panelId: z.string().min(1),
         primaryLabelKey: z.string().min(1),
+        /** Experience only (HOS-1040, P-183): re-decided on the client. */
+        soldOut: z.boolean().optional(),
         /** Id of the gallery element: once it scrolls out, the desktop band shows price and CTA. */
         galleryId: z.string().min(1).optional(),
         /** In-page anchor the CTA falls back to before the panel is ready (venue, experience). */
@@ -239,6 +244,8 @@ export function ListingSectionTabs(props: ListingSectionTabsProps) {
         list.scrollTo({ left, behavior: 'auto' });
     }, [activeId]);
 
+    const soldOut = useLiveSoldOut(parsed.success ? parsed.data.soldOut : undefined);
+
     if (!parsed.success || tabs.length === 0) return null;
     const {
         locale,
@@ -335,7 +342,7 @@ export function ListingSectionTabs(props: ListingSectionTabsProps) {
                         locale={locale}
                         hasWhatsapp={false}
                         panelId={panelId}
-                        primaryLabelKey={primaryLabelKey}
+                        primaryLabelKey={soldOut ? ASK_NEW_DATES_KEY : primaryLabelKey}
                         origin="tabs"
                         fallbackHref={fallbackHref}
                         primaryLink={primaryLink}

@@ -14,6 +14,8 @@ interface Props {
     readonly rangeLabel?: string | null;
     readonly hostReply?: boolean;
     readonly action: PriceCardAction;
+    /** The caller renders the CTA in the slot; `action` only words the price. */
+    readonly hideAction?: boolean;
     readonly stacked?: boolean;
     /** Lay the card's button and the slotted actions out as one row (venue). */
     readonly grouped?: boolean;
@@ -21,10 +23,10 @@ interface Props {
     readonly secondary?: boolean;
 }
 
-const { listingId, vertical, locale, price, rangeLabel, hostReply, action, stacked, grouped, secondary } = Astro.props;
+const { listingId, vertical, locale, price, rangeLabel, hostReply, action, hideAction, stacked, grouped, secondary } = Astro.props;
 const { t } = createTranslations(locale);
 const view = resolvePriceCardView({ price, locale, rangeLabel, actionKind: action.kind, hostReply });
-const direct = 'href' in action ? action : undefined;
+const direct = !hideAction && 'href' in action ? action : undefined;
 /** The venue's own carta is a section of this page. */
 const inPage = direct?.href.startsWith('#') ?? false;
 ---

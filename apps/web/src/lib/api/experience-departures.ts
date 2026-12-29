@@ -1,9 +1,11 @@
 import type {
     ExperienceDepartureCreate,
     ExperienceDeparturePatch,
+    ExperienceDepartureRepeatResult,
     OwnerExperienceDepartures,
     PublicExperienceDepartures
 } from '@repo/schemas';
+import { isDepartureFull } from '@/lib/experience/departure-view';
 import { apiClient } from './client';
 
 const ownerPath = (id: string) =>
@@ -24,6 +26,11 @@ export const experienceDeparturesApi = {
         departureId: string;
         body: ExperienceDeparturePatch;
     }) => apiClient.patch({ path: `${ownerPath(id)}/${encodeURIComponent(departureId)}`, body }),
+    repeat: ({ id, departureId, until }: { id: string; departureId: string; until: string }) =>
+        apiClient.postProtected<ExperienceDepartureRepeatResult>({
+            path: `${ownerPath(id)}/${encodeURIComponent(departureId)}/repeat`,
+            body: { until }
+        }),
     remove: ({ id, departureId }: { id: string; departureId: string }) =>
         apiClient.delete({ path: `${ownerPath(id)}/${encodeURIComponent(departureId)}` }),
     upcoming: ({ id }: { id: string }) =>
@@ -37,10 +44,12 @@ export const DEPARTURE_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
 /** Component-facing projection; the public API guarantees the order. */
 export function transformExperienceDepartures({ items }: PublicExperienceDepartures) {
-    return items.map(({ id, startsAt, status, remaining }) => ({
+    return items.map(({ id, startsAt, status, remaining, guide, bookable }) => ({
         id,
         startsAt,
-        full: status === 'FULL',
-        remaining
+        full: isDepartureFull({ status, remaining }),
+        remaining,
+        guide,
+        bookable
     }));
 }
