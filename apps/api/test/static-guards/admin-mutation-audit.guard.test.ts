@@ -193,12 +193,15 @@ const auditCallsOf = (text: string): readonly string[] => {
 };
 
 /**
- * A request body handed over whole. `Object.keys(body)` and one named field (`body.id`) pass.
- * It goes by the name of the variable: a body renamed before the call is not seen.
+ * Request values in an audit call. Object.keys extracts names, not values.
+ * Aliases with arbitrary names are not followed across statements.
  */
 const passesWholeBody = (call: string): boolean =>
-    /\b(?:requestBody|rawBody|parsedBody|reqBody|body)\b(?!\s*\??\.\s*\w)/.test(
-        call.replaceAll(/Object\.keys\((?:[^()]|\([^()]*\))*\)/g, '')
+    /\b(?:requestBody|rawBody|parsedBody|reqBody|body)\b(?!\s*\.\s*\w*[Ii]d\b)|\binput\b(?!\s*(?:\??\.|:))|\b\w+\.req\.(?:json|valid)\s*\(/.test(
+        call
+            .replaceAll(/Object\.keys\((?:[^()]|\([^()]*\))*\)/g, '')
+            .replaceAll(/\bin\s+input\b/g, '')
+            .replaceAll(/(['"`])(?:\\.|(?!\1)[^\\])*?\1/g, '')
     );
 
 describe('HOS-3803 static guard: no audit record stores a request body', () => {
@@ -227,14 +230,21 @@ describe('HOS-3803 static guard: no audit record stores a request body', () => {
         'auditLog({ requestBody: input.data })',
         'auditLog({ metadata: body })',
         'auditLog({ ...body, actorId: actor.id })',
-        'auditIntegrationAdminMutation({ ctx, fieldNames: names(body) })'
+        'auditIntegrationAdminMutation({ ctx, fieldNames: names(body) })',
+        'auditLog({ data: input })',
+        'auditLog({ data: await ctx.req.json() })',
+        'auditLog({ data: ctx.req.valid("json") })',
+        'auditLog({ data: body.contactEmail })'
     ])('sees it in %s', (source) => {
         expect(auditCallsOf(source).some(passesWholeBody)).toBe(true);
     });
 
     it.each([
         'auditLog({ fieldNames: Object.keys((body as Input) ?? {}) })',
-        'auditLog({ metadata: { planId: body.planId } })'
+        'auditLog({ fieldNames: ["contactEmail"] })',
+        'auditLog({ fieldNames: ["body", "input"] })',
+        'auditLog({ metadata: { planId: body.planId } })',
+        'auditLog({ metadata: { planId: target.id } })'
     ])('accepts %s', (source) => {
         expect(auditCallsOf(source).some(passesWholeBody)).toBe(false);
     });
