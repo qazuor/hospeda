@@ -1,5 +1,5 @@
 /**
- * @file _authed/comments/$commentId.tsx
+ * @file _authed/contenido/comentarios/$commentId.tsx
  * @description Admin comment detail page (SPEC-165 T-018).
  *
  * Displays full comment details with all moderation actions. Protected by
@@ -18,7 +18,7 @@ import { useComment } from '@/hooks/use-comment-moderation';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/comments/$commentId')({
+export const Route = createFileRoute('/_authed/contenido/comentarios/$commentId')({
     component: CommentDetailPage,
     errorComponent: createErrorComponent('CommentDetail'),
     pendingComponent: createPendingComponent()
@@ -37,7 +37,7 @@ function CommentDetailPage() {
             <div className="space-y-6 p-6">
                 {/* Header with back link */}
                 <div className="flex items-center gap-3">
-                    <Link to="/comments">
+                    <Link to="/contenido/comentarios">
                         <Button
                             variant="outline"
                             size="sm"
@@ -71,7 +71,7 @@ function CommentDetailPage() {
                 {!isLoading && !error && !comment && (
                     <div className="py-16 text-center text-muted-foreground">
                         <p>{t('comments.detail.notFound' as TranslationKey)}</p>
-                        <Link to="/comments">
+                        <Link to="/contenido/comentarios">
                             <Button
                                 variant="outline"
                                 className="mt-4"

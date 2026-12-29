@@ -12,7 +12,7 @@ import { useCreateQrCode } from '@/features/qr-codes/hooks/useQrCodes';
 import { useSetQrCodeTags } from '@/features/qr-codes/hooks/useQrCodeTags';
 import { useTranslations } from '@/hooks/use-translations';
 
-export const Route = createFileRoute('/_authed/platform/qr-codes/new')({
+export const Route = createFileRoute('/_authed/contenido/codigos-qr/new')({
     component: QrCodeCreatePage
 });
 
@@ -38,7 +38,7 @@ function QrCodeCreatePage() {
                     addToast({ message: t('admin-qr-codes.tags.saveError'), variant: 'error' });
                 }
             }
-            navigate({ to: '/platform/qr-codes/$id', params: { id: created.id } });
+            navigate({ to: '/contenido/codigos-qr/$id', params: { id: created.id } });
         } catch (_error) {
             addToast({ message: t('admin-qr-codes.messages.createError'), variant: 'error' });
             // Rethrown so the form knows the save did not happen: a submit that
@@ -54,7 +54,7 @@ function QrCodeCreatePage() {
                 <QrCodeForm
                     mode="create"
                     onSubmit={handleSubmit}
-                    onCancel={() => navigate({ to: '/platform/qr-codes' })}
+                    onCancel={() => navigate({ to: '/contenido/codigos-qr' })}
                     isSaving={createMutation.isPending || setTagsMutation.isPending}
                     tagIds={tagIds}
                     hasTagChanges={() => tagIds.length > 0}

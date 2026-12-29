@@ -96,7 +96,7 @@ export function CommentsTable({ items }: CommentsTableProps) {
                                         {item.entityType}
                                     </span>
                                     <Link
-                                        to="/comments/$commentId"
+                                        to="/contenido/comentarios/$commentId"
                                         params={{ commentId: item.id }}
                                         className="text-primary text-xs hover:underline"
                                     >

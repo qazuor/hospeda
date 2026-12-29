@@ -10,8 +10,8 @@ import { validatedConfig } from '@/config/ia/validate';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 
 const SCREENS = [
-    { route: '/comments', permissions: [PermissionEnum.EVENT_COMMENT_VIEW] },
-    { route: '/comments', permissions: [PermissionEnum.POST_COMMENT_VIEW] },
+    { route: '/contenido/comentarios', permissions: [PermissionEnum.EVENT_COMMENT_VIEW] },
+    { route: '/contenido/comentarios', permissions: [PermissionEnum.POST_COMMENT_VIEW] },
     {
         route: '/platform/host-trades/moderation',
         permissions: [PermissionEnum.HOST_TRADE_REVIEW_VIEW_ALL]

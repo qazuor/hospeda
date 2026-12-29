@@ -50,7 +50,7 @@ vi.mock('@/features/qr-codes/hooks/useQrCodeTags', () => ({
     useCommitQrCodeTagEdit: () => ({ mutateAsync: commitMutateAsync, isPending: false })
 }));
 
-import * as mod from '../../../../../src/routes/_authed/platform/qr-codes/$id_.edit';
+import * as mod from '@/routes/_authed/contenido/codigos-qr/$id_.edit';
 
 const Page = (mod.Route as unknown as { options: { component: () => ReactNode } }).options
     .component;

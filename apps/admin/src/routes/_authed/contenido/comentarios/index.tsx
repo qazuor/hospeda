@@ -1,5 +1,5 @@
 /**
- * @file _authed/comments/index.tsx
+ * @file _authed/contenido/comentarios/index.tsx
  * @description Admin comment moderation queue page (SPEC-165 T-017, AC-33/34).
  *
  * Shows a filterable, paginated list of all comments with inline
@@ -27,7 +27,7 @@ import { CommentsTable } from './-components/CommentsTable';
 
 const searchText = z.preprocess(decodeSearchText, z.string().catch(''));
 
-export const Route = createFileRoute('/_authed/comments/')({
+export const Route = createFileRoute('/_authed/contenido/comentarios/')({
     validateSearch: (
         search: Partial<CommentsFiltersValue & { page: number }> & SearchSchemaInput
     ) =>

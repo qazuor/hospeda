@@ -24,7 +24,7 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { formatShortDate } from '@/lib/format-helpers';
 
-export const Route = createFileRoute('/_authed/platform/qr-codes/$id')({
+export const Route = createFileRoute('/_authed/contenido/codigos-qr/$id')({
     component: QrCodeDetailPage
 });
 
@@ -70,7 +70,7 @@ function QrCodeDetailPage() {
         try {
             await deleteMutation.mutateAsync(id);
             addToast({ message: t('admin-qr-codes.messages.deleted'), variant: 'success' });
-            navigate({ to: '/platform/qr-codes' });
+            navigate({ to: '/contenido/codigos-qr' });
         } catch {
             addToast({ message: t('admin-qr-codes.messages.deleteError'), variant: 'error' });
         }
@@ -97,7 +97,7 @@ function QrCodeDetailPage() {
                     <div className="flex gap-2">
                         <Button asChild>
                             <Link
-                                to="/platform/qr-codes/$id/edit"
+                                to="/contenido/codigos-qr/$id/edit"
                                 params={{ id: qrCode.id }}
                             >
                                 {t('admin-qr-codes.actions.edit')}
@@ -107,7 +107,7 @@ function QrCodeDetailPage() {
                             variant="outline"
                             asChild
                         >
-                            <Link to="/platform/qr-codes">
+                            <Link to="/contenido/codigos-qr">
                                 {t('admin-qr-codes.actions.backToList')}
                             </Link>
                         </Button>

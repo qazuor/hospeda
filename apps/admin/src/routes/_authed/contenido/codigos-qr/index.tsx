@@ -38,7 +38,7 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 
-export const Route = createFileRoute('/_authed/platform/qr-codes/')({
+export const Route = createFileRoute('/_authed/contenido/codigos-qr/')({
     component: QrCodesListPage
 });
 
@@ -138,7 +138,7 @@ function QrCodesListPage() {
                         asChild
                     >
                         <Link
-                            to="/platform/qr-codes/$id"
+                            to="/contenido/codigos-qr/$id"
                             params={{ id: row.id }}
                         >
                             {t('admin-qr-codes.actions.view')}
@@ -150,7 +150,7 @@ function QrCodesListPage() {
                         asChild
                     >
                         <Link
-                            to="/platform/qr-codes/$id/edit"
+                            to="/contenido/codigos-qr/$id/edit"
                             params={{ id: row.id }}
                         >
                             {t('admin-qr-codes.actions.edit')}
@@ -177,7 +177,7 @@ function QrCodesListPage() {
                             canDelete={canDelete}
                         />
                         <Button asChild>
-                            <Link to="/platform/qr-codes/new">
+                            <Link to="/contenido/codigos-qr/new">
                                 <AddIcon className="mr-2 h-4 w-4" />
                                 {t('admin-qr-codes.create')}
                             </Link>

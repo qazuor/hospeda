@@ -21,7 +21,7 @@ import { useQrCodeDetail, useUpdateQrCode } from '@/features/qr-codes/hooks/useQ
 import { useCommitQrCodeTagEdit, useQrCodeTagsOf } from '@/features/qr-codes/hooks/useQrCodeTags';
 import { useTranslations } from '@/hooks/use-translations';
 
-export const Route = createFileRoute('/_authed/platform/qr-codes/$id_/edit')({
+export const Route = createFileRoute('/_authed/contenido/codigos-qr/$id_/edit')({
     component: QrCodeEditPage
 });
 
@@ -88,7 +88,7 @@ function QrCodeEditForm({
             await updateMutation.mutateAsync({ id, data: payload as QrCodeUpdateHttp });
             await setTagsMutation.mutateAsync({ id, before: initialTagIds, after: tagIds });
             addToast({ message: t('admin-qr-codes.messages.updated'), variant: 'success' });
-            navigate({ to: '/platform/qr-codes/$id', params: { id } });
+            navigate({ to: '/contenido/codigos-qr/$id', params: { id } });
         } catch (error) {
             addToast({ message: t('admin-qr-codes.messages.updateError'), variant: 'error' });
             throw error;
@@ -102,7 +102,7 @@ function QrCodeEditForm({
                 mode="edit"
                 initialData={qrCode}
                 onSubmit={handleSubmit}
-                onCancel={() => navigate({ to: '/platform/qr-codes/$id', params: { id } })}
+                onCancel={() => navigate({ to: '/contenido/codigos-qr/$id', params: { id } })}
                 isSaving={updateMutation.isPending || setTagsMutation.isPending}
                 tagIds={tagIds}
                 hasTagChanges={() =>
