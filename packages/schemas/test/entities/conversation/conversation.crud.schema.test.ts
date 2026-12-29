@@ -331,4 +331,64 @@ describe.each([
         expect(messagesOf({ ...base, guests: 101 })).toContain('zodError.conversation.guests.max');
         expect(schema.safeParse({ ...base, guests: '2' }).success).toBe(false);
     });
+
+    describe('requested units (HOS-55)', () => {
+        const GROUP_A = 'a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d5';
+        const GROUP_B = 'c3d4e5f6-a7b8-4c9d-ae1f-a2b3c4d5e6f7';
+        const withUnits = (requestedUnits: unknown) => ({ ...base, requestedUnits });
+
+        it('accepts one or several groups, and an empty list', () => {
+            const units = [
+                { unitGroupId: GROUP_A, count: 2 },
+                { unitGroupId: GROUP_B, count: 1 }
+            ];
+            expect(schema.parse(withUnits(units)).requestedUnits).toEqual(units);
+            expect(schema.safeParse(withUnits([])).success).toBe(true);
+        });
+
+        it('refuses a name sent by the client', () => {
+            const units = [{ unitGroupId: GROUP_A, count: 1, name: 'Gratis' }];
+            expect(schema.safeParse(withUnits(units)).success).toBe(false);
+        });
+
+        it.each([
+            [0, 'count.min'],
+            [1.5, 'count.invalid'],
+            [101, 'count.max']
+        ])('refuses a count of %s', (count, key) => {
+            expect(messagesOf(withUnits([{ unitGroupId: GROUP_A, count }]))).toContain(
+                `zodError.conversation.requestedUnits.${key}`
+            );
+        });
+
+        it('refuses an id that is not a UUID', () => {
+            expect(messagesOf(withUnits([{ unitGroupId: 'coral', count: 1 }]))).toContain(
+                'zodError.conversation.requestedUnits.unitGroupId.invalid'
+            );
+        });
+
+        it('takes 50 lines and refuses 51', () => {
+            const lines = (length: number) =>
+                Array.from({ length }, () => ({ unitGroupId: GROUP_A, count: 1 }));
+            expect(schema.safeParse(withUnits(lines(50))).success).toBe(true);
+            expect(messagesOf(withUnits(lines(51)))).toContain(
+                'zodError.conversation.requestedUnits.max'
+            );
+        });
+
+        it('applies the maximum to the sum of the lines of one group, not across groups', () => {
+            const repeated = [
+                { unitGroupId: GROUP_A, count: 60 },
+                { unitGroupId: GROUP_A.toUpperCase(), count: 41 }
+            ];
+            expect(messagesOf(withUnits(repeated))).toContain(
+                'zodError.conversation.requestedUnits.count.max'
+            );
+            const apart = [
+                { unitGroupId: GROUP_A, count: 60 },
+                { unitGroupId: GROUP_B, count: 41 }
+            ];
+            expect(schema.safeParse(withUnits(apart)).success).toBe(true);
+        });
+    });
 });

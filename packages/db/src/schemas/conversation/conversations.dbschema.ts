@@ -1,3 +1,4 @@
+import type { ConversationRequestedUnit } from '@repo/schemas';
 import { relations, sql } from 'drizzle-orm';
 import {
     boolean,
@@ -20,15 +21,6 @@ import { venues } from '../venue/venue.dbschema.ts';
 import { conversationAccessTokens } from './conversation_access_tokens.dbschema.ts';
 import { conversationNotificationSchedules } from './conversation_notification_schedules.dbschema.ts';
 import { messages } from './messages.dbschema.ts';
-
-/** One line of the units a guest asked about (HOS-55). */
-export interface ConversationRequestedUnit {
-    /** The group at the time of the inquiry. It may no longer exist. */
-    readonly unitGroupId: string;
-    /** Copied, so the inquiry still reads well after the group is deleted. */
-    readonly name: string;
-    readonly count: number;
-}
 
 /**
  * Conversations table.
@@ -95,7 +87,7 @@ export const conversations = pgTable(
 
         /**
          * The units the guest asked about (HOS-55). NULL for a common listing or an inquiry
-         * that names none. Deliberately absent from the read schemas until the inquiry ships.
+         * that names none. The names are copied from the groups when the inquiry is sent.
          */
         requestedUnits: jsonb('requested_units').$type<ConversationRequestedUnit[]>(),
 

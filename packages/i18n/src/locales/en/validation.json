@@ -2221,6 +2221,17 @@
         "message": {
             "max": "El mensaje no puede superar los {{max}} caracteres",
             "min": "El mensaje es obligatorio"
+        },
+        "requestedUnits": {
+            "count": {
+                "invalid": "The number of units must be a whole number",
+                "max": "You cannot ask for more than {{max}} identical units",
+                "min": "There must be at least one unit"
+            },
+            "max": "An inquiry cannot name more than {{max}} units",
+            "unitGroupId": {
+                "invalid": "The chosen unit is not valid"
+            }
         }
     },
     "dateRange": {
