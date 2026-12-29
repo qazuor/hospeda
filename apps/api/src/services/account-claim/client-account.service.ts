@@ -312,8 +312,8 @@ export async function changeClientEmail(input: {
  * replacing it, and at most once every {@link RESEND_QUIET_MS}.
  *
  * @param input.onlyFirst - The activation link of an agreement (HOS-3371): send it only when
- *   the account is not blocked, has an active agreement and never had a link at its current
- *   email. Decided under the account lock, so concurrent callers send it once.
+ *   the account is not blocked, has an active agreement and no link at its current email that
+ *   still works or was created since the first activation. Decided under the account lock, so concurrent callers send it once.
  * @returns Whether the account waits for its customer. When it does not, nothing is sent. With
  *   `onlyFirst`, whether this call sent the link.
  */
@@ -327,7 +327,7 @@ export async function resendClaimLink(input: {
     return withTransaction(async (tx) => {
         const account = await lockUnclaimed(tx, userId);
         if (!account) return false;
-        if (onlyFirst && !(await accountClaimModel.needsActivationLink({ userId }, tx)))
+        if (onlyFirst && !(await accountClaimModel.needsActivationLink({ userId, now }, tx)))
             return false;
         const live = await accountClaimModel.findLiveInviteOf({ userId, now }, tx);
         const wasJustSent = live && now.getTime() - live.createdAt.getTime() < RESEND_QUIET_MS;

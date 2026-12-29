@@ -6,6 +6,7 @@ import {
     accountClaimInvites,
     accountClaimModel,
     agreements,
+    agreementVersions,
     emailOutbox,
     eq,
     getDb,
@@ -187,7 +188,7 @@ describe('the daily run', () => {
         expect(await invitesOf(customer.userId)).toEqual([]);
     });
 
-    it('an expired link already left; a link to an old email did not', async () => {
+    it('the link of the activation is not repeated once expired; a corrected email gets one', async () => {
         const customer = await pendingCustomer();
         await (await activate(customer))();
         await getDb()
@@ -207,7 +208,7 @@ describe('the daily run', () => {
         await activate(first);
         await activate(second);
         expect(
-            await accountClaimModel.listUnclaimedWithActiveAgreementAndNoInvite({ limit: 1 })
+            await accountClaimModel.listUnclaimedWithActiveAgreementAndNoInvite({ limit: 1, now })
         ).toHaveLength(1);
     });
 
@@ -272,5 +273,88 @@ describe('AC-18.5 once, with real connections', () => {
             .where(eq(agreements.id, customer.agreementId));
         const run = await sweepUnclaimedAccounts({ now: nextDay, dryRun: false });
         expect(run.activationLinksSent).toBe(0);
+    });
+});
+
+describe('AC-18.5 a link that existed before the activation', () => {
+    /** A customer whose link left `daysAgo`, before they paid. */
+    async function invitedBefore(daysAgo: number) {
+        const customer = await pendingCustomer();
+        await resendClaimLink({
+            userId: customer.userId,
+            now: new Date(now.getTime() - daysAgo * DAY)
+        });
+        expect(await mailsOf(customer.userId)).toHaveLength(1);
+        return customer;
+    }
+    const later = new Date(now.getTime() + 20 * DAY);
+    const expire = (userId: string) =>
+        getDb()
+            .update(accountClaimInvites)
+            .set({ expiresAt: now })
+            .where(eq(accountClaimInvites.userId, userId));
+
+    it('expired: one leaves at activation and no run ever sends another', async () => {
+        const customer = await invitedBefore(20);
+        await (await activate(customer))();
+        expect(await mailsOf(customer.userId)).toHaveLength(2);
+        await sweepUnclaimedAccounts({ now: nextDay, dryRun: false });
+        // Past the life of the link the activation sent.
+        await sweepUnclaimedAccounts({ now: later, dryRun: false });
+        expect(await mailsOf(customer.userId)).toHaveLength(2);
+    });
+
+    it('still working: nothing more leaves', async () => {
+        const customer = await invitedBefore(1);
+        await (await activate(customer))();
+        expect(await mailsOf(customer.userId)).toHaveLength(1);
+    });
+
+    it('cancelled: one leaves', async () => {
+        const customer = await invitedBefore(1);
+        await getDb()
+            .update(accountClaimInvites)
+            .set({ cancelledAt: now })
+            .where(eq(accountClaimInvites.userId, customer.userId));
+        await (await activate(customer))();
+        expect(await mailsOf(customer.userId)).toHaveLength(2);
+    });
+
+    it('expired and two senders at once: one leaves', async () => {
+        const customer = await invitedBefore(20);
+        await activate(customer);
+        await Promise.all([
+            sendClaimLinkAfterActivation({ userId: customer.userId }),
+            sendClaimLinkAfterActivation({ userId: customer.userId })
+        ]);
+        expect(await mailsOf(customer.userId)).toHaveLength(2);
+    });
+
+    it('a second version activated later does not bring the link back', async () => {
+        const customer = await pendingCustomer();
+        await (await activate(customer))();
+        await expire(customer.userId);
+        const [first] = await getDb()
+            .select()
+            .from(agreementVersions)
+            .where(eq(agreementVersions.id, customer.versionId));
+        if (!first) throw new Error('Fixture version missing');
+        const secondAt = new Date(now.getTime() + 10 * DAY);
+        await getDb()
+            .update(agreementVersions)
+            .set({ status: 'SUPERSEDED', closedAt: secondAt })
+            .where(eq(agreementVersions.id, first.id));
+        await getDb()
+            .insert(agreementVersions)
+            .values({
+                ...first,
+                id: crypto.randomUUID(),
+                versionNumber: first.versionNumber + 1,
+                changeKind: 'DECREASE',
+                status: 'ACTIVE',
+                activatedAt: secondAt
+            });
+        await sweepUnclaimedAccounts({ now: later, dryRun: false });
+        expect(await mailsOf(customer.userId)).toHaveLength(1);
     });
 });

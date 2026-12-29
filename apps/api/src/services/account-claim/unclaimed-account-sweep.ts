@@ -35,7 +35,8 @@ async function sendOwedActivationLinks(input: {
 }): Promise<{ readonly sent: number; readonly failed: number }> {
     const { now, dryRun, signal } = input;
     const owed = await accountClaimModel.listUnclaimedWithActiveAgreementAndNoInvite({
-        limit: BATCH
+        limit: BATCH,
+        now
     });
     let sent = 0;
     let failed = 0;

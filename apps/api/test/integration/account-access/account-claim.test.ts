@@ -170,13 +170,16 @@ async function seedAgreement(input: {
     readonly userId: string;
     readonly createdBy: string;
     readonly status: 'OFFERED' | 'ACTIVE' | 'ENDED' | 'WITHDRAWN';
+    /** When an `ACTIVE` one was activated; now unless said otherwise. */
+    readonly activatedAt?: Date;
 }): Promise<void> {
     const now = new Date();
     const closed = input.status === 'ENDED' || input.status === 'WITHDRAWN';
+    const agreementId = crypto.randomUUID();
     await getDb()
         .insert(agreements)
         .values({
-            id: crypto.randomUUID(),
+            id: agreementId,
             customerUserId: input.userId,
             tradeName: 'Test agreement',
             status: input.status,
@@ -188,6 +191,22 @@ async function seedAgreement(input: {
                     : input.status === 'ENDED'
                       ? 'STAFF_CANCELLED'
                       : null
+        });
+    if (input.status !== 'ACTIVE') return;
+    await getDb()
+        .insert(agreementVersions)
+        .values({
+            id: crypto.randomUUID(),
+            agreementId,
+            versionNumber: 1,
+            paymentMethod: 'CARD',
+            amountMinor: 1500,
+            cycle: 'monthly',
+            graceDays: 7,
+            changeKind: 'INITIAL',
+            status: 'ACTIVE',
+            activatedAt: input.activatedAt ?? now,
+            createdBy: input.createdBy
         });
 }
 
@@ -1001,8 +1020,14 @@ describe('an account with an agreement is a paying customer (HOS-3347, AC-18.6)'
 
     it('gets the 30-day reminder once, and the operator is not told it expires', async () => {
         const { op, accountId } = await invited();
-        await seedAgreement({ userId: accountId, createdBy: op.userId, status: 'ACTIVE' });
         const now = new Date();
+        // The customer paid before the link below left, so that link is the activation's.
+        await seedAgreement({
+            userId: accountId,
+            createdBy: op.userId,
+            status: 'ACTIVE',
+            activatedAt: new Date(now.getTime() - 25 * DAY)
+        });
         await getDb()
             .update(users)
             .set({ provisionedAt: new Date(now.getTime() - 31 * DAY) })
