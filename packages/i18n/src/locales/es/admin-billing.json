@@ -113,6 +113,89 @@
             "VERSION_CLOSED": "La oferta ya no está disponible",
             "STAFF_REVOKED": "Revocado por el equipo",
             "ACTIVATED": "El acuerdo se activó"
+        },
+        "payerStatus": "Pago: {{status}}",
+        "terms": {
+            "title": "Condiciones de la versión {{version}}",
+            "complements": "Complementos",
+            "items": "Ítems incluidos",
+            "paymentMethod": "Medio de pago",
+            "amount": "Importe",
+            "cycle": "Ciclo",
+            "grace": "Gracia",
+            "graceDays_one": "{{count}} día",
+            "graceDays_other": "{{count}} días",
+            "calendar": "Calendario de pago",
+            "calendarRule": "Se paga del 1 al 10. Sin pago registrado, se suspende el 11.",
+            "unnamedPlan": "Plan sin nombre",
+            "unnamedComplement": "Complemento sin nombre"
+        },
+        "blocking": {
+            "title": "Qué impide el acuerdo",
+            "kind": {
+                "SUBSCRIPTION": "Suscripción",
+                "PERMANENT_GRANT": "Grant permanente"
+            },
+            "openSubscription": "Ver la suscripción",
+            "openGrants": "Ver los grants permanentes",
+            "unknownStatus": "Estado no reconocido"
+        },
+        "versions": {
+            "title": "Versiones del acuerdo",
+            "columns": {
+                "version": "Versión",
+                "changeKind": "Cambio",
+                "status": "Estado",
+                "paymentMethod": "Medio de pago",
+                "amount": "Importe",
+                "cycle": "Ciclo",
+                "createdAt": "Creada",
+                "activatedAt": "Vigente desde",
+                "closedAt": "Cerrada"
+            },
+            "changeKind": {
+                "INITIAL": "Inicial",
+                "DECREASE": "Rebaja"
+            }
+        },
+        "settings": {
+            "title": "Configuración de acuerdos",
+            "loading": "Cargando la configuración…",
+            "retry": "Reintentar",
+            "saving": "Guardando…",
+            "saved": "Configuración guardada.",
+            "errors": {
+                "forbidden": "No tenés permiso para ver ni cambiar esta configuración.",
+                "invalid": "La API rechazó los valores. Revisalos y volvé a guardar.",
+                "generic": "No pudimos completar la operación. Probá de nuevo."
+            },
+            "defaults": {
+                "title": "Valores por defecto de los acuerdos",
+                "description": "Lo que precarga el asistente y los límites que usan los acuerdos.",
+                "save": "Guardar valores",
+                "fields": {
+                    "defaultGraceDays": "Días de gracia precargados (tarjeta)",
+                    "maxCharge": "Cobro máximo con tarjeta (ARS)",
+                    "linkExpiryDays": "Vigencia del enlace de activación (días)",
+                    "applyingStaleHours": "Horas para dar por trabado un cambio en curso"
+                },
+                "errors": {
+                    "defaultGraceDays": "Ingresá un número entero, de 0 en adelante.",
+                    "maxCharge": "Ingresá un importe entre {{min}} y {{max}}.",
+                    "linkExpiryDays": "Ingresá un número entero entre 1 y 60.",
+                    "applyingStaleHours": "Ingresá un número entero entre 1 y 168."
+                }
+            },
+            "instructions": {
+                "title": "Cómo pagar un acuerdo",
+                "description": "El texto que ven los clientes que pagan a mano.",
+                "label": "Texto de cómo pagar",
+                "help": "El cliente ve el texto tal cual, con sus saltos de línea y en el idioma en que lo escribas.",
+                "emptyHelp": "Si lo dejás vacío, el cliente lee que el equipo le envía los datos.",
+                "counter": "{{count}} de {{max}} caracteres",
+                "tooLong": "El texto no puede superar los {{max}} caracteres.",
+                "save": "Guardar texto"
+            }
         }
     },
     "planCatalogEditor": {

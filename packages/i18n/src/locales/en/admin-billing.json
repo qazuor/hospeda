@@ -113,6 +113,89 @@
             "VERSION_CLOSED": "The offer is no longer available",
             "STAFF_REVOKED": "Revoked by staff",
             "ACTIVATED": "The agreement was activated"
+        },
+        "payerStatus": "Payment: {{status}}",
+        "terms": {
+            "title": "Terms of version {{version}}",
+            "complements": "Add-ons",
+            "items": "Included items",
+            "paymentMethod": "Payment method",
+            "amount": "Amount",
+            "cycle": "Cycle",
+            "grace": "Grace period",
+            "graceDays_one": "{{count}} day",
+            "graceDays_other": "{{count}} days",
+            "calendar": "Payment calendar",
+            "calendarRule": "Payable from the 1st to the 10th. Without a registered payment, it is suspended on the 11th.",
+            "unnamedPlan": "Unnamed plan",
+            "unnamedComplement": "Unnamed add-on"
+        },
+        "blocking": {
+            "title": "What blocks the agreement",
+            "kind": {
+                "SUBSCRIPTION": "Subscription",
+                "PERMANENT_GRANT": "Permanent grant"
+            },
+            "openSubscription": "View the subscription",
+            "openGrants": "View permanent grants",
+            "unknownStatus": "Unrecognized status"
+        },
+        "versions": {
+            "title": "Agreement versions",
+            "columns": {
+                "version": "Version",
+                "changeKind": "Change",
+                "status": "Status",
+                "paymentMethod": "Payment method",
+                "amount": "Amount",
+                "cycle": "Cycle",
+                "createdAt": "Created",
+                "activatedAt": "In force since",
+                "closedAt": "Closed"
+            },
+            "changeKind": {
+                "INITIAL": "Initial",
+                "DECREASE": "Price decrease"
+            }
+        },
+        "settings": {
+            "title": "Agreement settings",
+            "loading": "Loading the settings…",
+            "retry": "Retry",
+            "saving": "Saving…",
+            "saved": "Settings saved.",
+            "errors": {
+                "forbidden": "You do not have permission to view or change these settings.",
+                "invalid": "The API rejected the values. Check them and save again.",
+                "generic": "We could not complete the request. Try again."
+            },
+            "defaults": {
+                "title": "Agreement defaults",
+                "description": "What the wizard prefills and the limits agreements use.",
+                "save": "Save defaults",
+                "fields": {
+                    "defaultGraceDays": "Prefilled grace days (card)",
+                    "maxCharge": "Highest card charge (ARS)",
+                    "linkExpiryDays": "Activation link lifetime (days)",
+                    "applyingStaleHours": "Hours before a change in progress counts as stuck"
+                },
+                "errors": {
+                    "defaultGraceDays": "Enter a whole number, 0 or more.",
+                    "maxCharge": "Enter an amount between {{min}} and {{max}}.",
+                    "linkExpiryDays": "Enter a whole number between 1 and 60.",
+                    "applyingStaleHours": "Enter a whole number between 1 and 168."
+                }
+            },
+            "instructions": {
+                "title": "How to pay an agreement",
+                "description": "The text customers who pay manually see.",
+                "label": "How to pay text",
+                "help": "The customer sees the text as written, with its line breaks and in the language you write it in.",
+                "emptyHelp": "If you leave it empty, the customer reads that the team sends the details.",
+                "counter": "{{count}} of {{max}} characters",
+                "tooLong": "The text cannot be longer than {{max}} characters.",
+                "save": "Save text"
+            }
         }
     },
     "planCatalogEditor": {
