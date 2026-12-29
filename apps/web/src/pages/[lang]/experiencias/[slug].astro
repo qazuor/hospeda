@@ -456,7 +456,7 @@ const headerProps = {
         <!-- Sticky section tabs (HOS-2579 §6.2). Outside every slot on purpose:
              a sticky element sticks inside its parent. -->
         <ListingSectionTabs
-            client:idle
+            client:load
             tabs={sectionTabs}
             locale={locale}
             vertical="experience"
@@ -703,7 +703,7 @@ const headerProps = {
          it renders nothing until a selection exists, and is fixed-position. */}
     {!preview && (<CompareBar locale={locale} vertical="experience" client:idle />)}
     <ListingContactBar
-        client:idle
+        client:load
         inert={preview !== undefined}
         vertical="experience"
         listingId={experience.id}

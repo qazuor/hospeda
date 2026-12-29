@@ -60,3 +60,40 @@ export function refreshDepartureSection({
         });
     }
 }
+
+/** Longest single wait; also far below the `setTimeout` limit (2^31-1 ms). */
+const MAX_CLOCK_DELAY_MS = 24 * 60 * 60 * 1000;
+let clockUsers = 0;
+let clockTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Waits for the next listed departure to start, refreshes and waits again. */
+function scheduleNextStart(document: Document): void {
+    clearTimeout(clockTimer);
+    const now = Date.now();
+    const upcoming = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-experience-departures] [data-starts-at]'),
+        (row) => Date.parse(row.dataset.startsAt ?? '')
+    ).filter((value) => value > now);
+    if (upcoming.length === 0) return;
+    clockTimer = setTimeout(
+        () => {
+            refreshDepartureSection({ document, now: new Date() });
+            scheduleNextStart(document);
+        },
+        Math.min(Math.min(...upcoming) - now, MAX_CLOCK_DELAY_MS)
+    );
+}
+
+/**
+ * Keeps an open tab honest: re-runs the refresh each time the clock crosses a
+ * departure's start. One shared timer; the returned function releases it.
+ */
+export function watchDepartureClock({ document }: { readonly document: Document }): () => void {
+    clockUsers += 1;
+    // Every new watcher re-reads the rows: a view transition swaps them.
+    scheduleNextStart(document);
+    return () => {
+        clockUsers -= 1;
+        if (clockUsers === 0) clearTimeout(clockTimer);
+    };
+}

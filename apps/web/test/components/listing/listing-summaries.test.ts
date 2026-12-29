@@ -112,7 +112,7 @@ describe('ExperienceSummary', () => {
     });
 
     it('offers the inquiry panel only when it is the selected action (HOS-363)', () => {
-        expect(EXPERIENCE_SUMMARY).toMatch(/<ExperienceSummaryCta\s+client:idle/);
+        expect(EXPERIENCE_SUMMARY).toMatch(/<ExperienceSummaryCta\s+client:load/);
         expect(EXPERIENCE_CTA).toContain("usual.kind === 'inquire' ? usual.labelKey : null");
         expect(EXPERIENCE_CTA).toContain('if (!labelKey) return null;');
         const actions = EXPERIENCE_CTA.match(/<ListingSummaryActions[\s\S]*?\/>/)?.[0] ?? '';

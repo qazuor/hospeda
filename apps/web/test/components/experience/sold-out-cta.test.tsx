@@ -109,6 +109,7 @@ function expectUsual() {
 
 afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     document.body.innerHTML = '';
     delete document.documentElement.dataset.experienceSoldOut;
 });
@@ -136,5 +137,36 @@ describe('sold-out contact CTAs', () => {
         refresh('2026-12-21T12:00:00Z');
 
         expectUsual();
+    });
+
+    it('flips on its own when the clock crosses a start, with the tab left open', () => {
+        vi.useFakeTimers({ now: new Date('2026-12-18T12:00:00Z') });
+        mountSection([
+            { startsAt: '2026-12-20T12:00:00Z' },
+            { startsAt: '2026-12-25T12:00:00Z', full: true }
+        ]);
+        renderCtas(false);
+        expectUsual();
+
+        // Past the 24 h clamp, still before the boundary.
+        act(() => vi.advanceTimersByTime(36 * 3_600_000));
+        expectUsual();
+        act(() => vi.advanceTimersByTime(13 * 3_600_000));
+        expectSoldOut();
+
+        // And back, when the full one starts too.
+        act(() => vi.advanceTimersByTime(6 * 24 * 3_600_000));
+        expectUsual();
+    });
+
+    it('releases the clock on unmount', () => {
+        vi.useFakeTimers({ now: new Date('2026-12-18T12:00:00Z') });
+        mountSection([{ startsAt: '2026-12-20T12:00:00Z' }]);
+        renderCtas(false);
+        expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+        cleanup();
+
+        expect(vi.getTimerCount()).toBe(0);
     });
 });

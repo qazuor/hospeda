@@ -4,7 +4,7 @@
  * «sold out» changes over cached HTML (HOS-1040, P-183): the usual call, mail or
  * inquiry gives way to «Consultar nuevas fechas», and back.
  *
- * Hydration: `client:idle`.
+ * Hydration: `client:load`, to keep the window with a stale cached CTA short.
  *
  * @module components/experience/ExperienceSummaryCta
  */
