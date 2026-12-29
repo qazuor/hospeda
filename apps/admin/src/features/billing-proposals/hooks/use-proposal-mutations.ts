@@ -60,6 +60,7 @@ async function refreshProposal({
 export function useCreateProposal() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ body }: { readonly body: CommercialProposalCreateInput }) => {
             const { data } = await fetchApi({
                 path: PROPOSALS_PATH,
@@ -79,6 +80,7 @@ export function useCreateProposal() {
 export function useSaveProposalDraft() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ id, body }: ProposalWrite<CommercialProposalDraftUpdateInput>) => {
             const { data } = await fetchApi({
                 path: `${PROPOSALS_PATH}/${encodeURIComponent(id)}/draft`,
@@ -98,6 +100,7 @@ export function useSaveProposalDraft() {
 export function useDiscardProposalDraft() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ id }: ProposalTarget) => {
             const { data } = await fetchApi({
                 path: `${PROPOSALS_PATH}/${encodeURIComponent(id)}/draft`,
@@ -145,6 +148,7 @@ export function useIssueProposal() {
 export function useCreateProposalVersion() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ id }: ProposalTarget) => {
             const { data } = await fetchApi({
                 path: `${PROPOSALS_PATH}/${encodeURIComponent(id)}/versions`,
@@ -163,6 +167,7 @@ export function useCreateProposalVersion() {
 export function useAnswerProposal() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ id, body }: ProposalWrite<CommercialProposalOutcomeInput>) => {
             const { data } = await fetchApi({
                 path: `${PROPOSALS_PATH}/${encodeURIComponent(id)}/outcome`,
@@ -182,6 +187,7 @@ export function useAnswerProposal() {
 export function useUndoProposalAnswer() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ id }: ProposalTarget) => {
             const { data } = await fetchApi({
                 path: `${PROPOSALS_PATH}/${encodeURIComponent(id)}/outcome`,
@@ -200,6 +206,7 @@ export function useUndoProposalAnswer() {
 export function useLinkProposalAccount() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ id, body }: ProposalWrite<CommercialProposalLinkedUserInput>) => {
             const { data } = await fetchApi({
                 path: `${PROPOSALS_PATH}/${encodeURIComponent(id)}/linked-user`,

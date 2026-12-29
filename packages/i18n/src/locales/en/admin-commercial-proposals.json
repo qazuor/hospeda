@@ -1,4 +1,25 @@
 {
+    "answer": {
+        "accept": "Mark accepted",
+        "reject": "Mark rejected",
+        "undo": "Undo answer",
+        "renew": "Renew",
+        "newVersion": "New version",
+        "note": "Note (optional)",
+        "noteLimit": "The note can contain up to 500 characters.",
+        "confirmHelp": "Record the answer for this version. No email will be sent.",
+        "expiredUndo": "Validity has ended. After undoing acceptance, you must renew the proposal before accepting it again."
+    },
+    "editor": {
+        "newProposal": "New proposal",
+        "editDraft": "Edit draft",
+        "save": "Save draft",
+        "discard": "Discard draft",
+        "reload": "Reload draft",
+        "confirmLoss": "Your unsaved changes will be lost. Continue?",
+        "incomplete": "Choose a plan for every line and complete the numeric fields before saving.",
+        "invalid": "Check the highlighted fields before saving."
+    },
     "common": {
         "title": "Commercial proposals",
         "cancel": "Cancel",
@@ -188,7 +209,7 @@
             "author": "Author",
             "total": "Total",
             "validUntil": "Valid until",
-            "pdf": "PDF"
+            "pdf": "PDF file"
         },
         "sends": "Emails",
         "noSends": "No emails sent.",

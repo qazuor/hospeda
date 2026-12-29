@@ -3,6 +3,7 @@ import {
     type CommercialProposalVersion,
     PermissionEnum
 } from '@repo/schemas';
+import { useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { StaleDataNotice } from '@/components/table/DataTableBody';
@@ -12,6 +13,7 @@ import { useProposalDetail } from '../../hooks';
 import { isProposalGone } from '../../lib/proposal-errors';
 import { formatProposalInstant, formatProposalNumber } from '../../lib/proposal-format';
 import { ProposalStatusBadge } from '../ProposalStatusBadge';
+import { ProposalAnswerPanel } from './ProposalAnswerPanel';
 import { ProposalPdfButton } from './ProposalPdfButton';
 import { ProposalSummary } from './ProposalSummary';
 import { ProposalVersionHistory } from './ProposalVersionHistory';
@@ -32,11 +34,12 @@ export function ProposalDetailPage({ id }: { readonly id: string }) {
 function ProposalLoader({ id }: { readonly id: string }) {
     const { t } = useTranslations();
     const query = useProposalDetail({ id });
+    const [gone, setGone] = useState(false);
     if (query.isPending)
         return <p role="status">{t('admin-commercial-proposals.detail.loading')}</p>;
     const retry = () => void query.refetch();
     // What was loaded before must not stay in sight once the proposal is gone.
-    if (!query.data || isProposalGone({ error: query.error }))
+    if (gone || !query.data || isProposalGone({ error: query.error }))
         return (
             <DetailErrorState
                 error={query.error}
@@ -46,12 +49,21 @@ function ProposalLoader({ id }: { readonly id: string }) {
     return (
         <div className="space-y-6">
             {query.isError && <StaleDataNotice onRetry={retry} />}
-            <ProposalContent proposal={query.data} />
+            <ProposalContent
+                proposal={query.data}
+                onGone={() => setGone(true)}
+            />
         </div>
     );
 }
 
-function ProposalContent({ proposal }: { readonly proposal: CommercialProposalDetail }) {
+function ProposalContent({
+    proposal,
+    onGone
+}: {
+    readonly proposal: CommercialProposalDetail;
+    readonly onGone: () => void;
+}) {
     const versions = [...proposal.versions].sort((a, b) => b.versionNumber - a.versionNumber);
     const current = versions[0];
     const lastIssued = versions.find(({ status }) => status === 'ISSUED');
@@ -62,6 +74,10 @@ function ProposalContent({ proposal }: { readonly proposal: CommercialProposalDe
                 proposal={proposal}
                 current={current}
                 lastIssued={lastIssued}
+            />
+            <ProposalAnswerPanel
+                proposal={proposal}
+                onGone={onGone}
             />
             {current && (
                 <ProposalSummary

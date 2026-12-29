@@ -1,4 +1,25 @@
 {
+    "answer": {
+        "accept": "Marcar aceptada",
+        "reject": "Marcar rechazada",
+        "undo": "Deshacer respuesta",
+        "renew": "Renovar",
+        "newVersion": "Nueva versión",
+        "note": "Nota (opcional)",
+        "noteLimit": "La nota puede tener hasta 500 caracteres.",
+        "confirmHelp": "Vas a registrar la respuesta para esta versión. No se envía ningún email.",
+        "expiredUndo": "La validez terminó. Si deshacés la aceptación, vas a tener que renovar la propuesta antes de aceptarla otra vez."
+    },
+    "editor": {
+        "newProposal": "Nueva propuesta",
+        "editDraft": "Editar borrador",
+        "save": "Guardar borrador",
+        "discard": "Descartar borrador",
+        "reload": "Recargar borrador",
+        "confirmLoss": "Vas a perder los cambios sin guardar. ¿Querés continuar?",
+        "incomplete": "Elegí un plan para cada línea y completá los campos numéricos antes de guardar.",
+        "invalid": "Revisá los campos marcados antes de guardar."
+    },
     "common": {
         "title": "Propuestas comerciales",
         "cancel": "Cancelar",

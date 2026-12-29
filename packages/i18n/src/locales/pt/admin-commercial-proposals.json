@@ -1,4 +1,25 @@
 {
+    "answer": {
+        "accept": "Marcar como aceita",
+        "reject": "Marcar como rejeitada",
+        "undo": "Desfazer resposta",
+        "renew": "Renovar proposta",
+        "newVersion": "Nova versão",
+        "note": "Observação (opcional)",
+        "noteLimit": "A nota pode conter até 500 caracteres.",
+        "confirmHelp": "Registrar a resposta para esta versão. Nenhum email será enviado.",
+        "expiredUndo": "A validade terminou. Depois de desfazer a aceitação, será necessário renovar a proposta antes de aceitá-la novamente."
+    },
+    "editor": {
+        "newProposal": "Nova proposta",
+        "editDraft": "Editar rascunho",
+        "save": "Salvar rascunho",
+        "discard": "Descartar rascunho",
+        "reload": "Recarregar rascunho",
+        "confirmLoss": "As alterações não salvas serão perdidas. Continuar?",
+        "incomplete": "Escolha um plano para cada linha e preencha os campos numéricos antes de salvar.",
+        "invalid": "Revise os campos destacados antes de salvar."
+    },
     "common": {
         "title": "Propostas comerciais",
         "cancel": "Cancelar",
@@ -62,7 +83,7 @@
         "generic": "Não foi possível concluir a ação. Atualize a página e tente novamente."
     },
     "list": {
-        "search": "Buscar",
+        "search": "Pesquisar",
         "searchPlaceholder": "Nome, empresa, email ou número",
         "statusFilter": "Status",
         "allStatuses": "Todos os status",
@@ -171,12 +192,12 @@
             "ACCEPTED": "Versão {{version}} aceita em {{date}}. Registrado por {{author}}.",
             "REJECTED": "Versão {{version}} recusada em {{date}}. Registrado por {{author}}."
         },
-        "outcomeNote": "Nota",
+        "outcomeNote": "Observação",
         "currentVersion": "Versão atual: {{version}}",
         "draftVersion": "Versão atual: {{version}} (rascunho)",
         "internalHelp": "O que está marcado como interno não aparece no PDF nem é visto pelo cliente.",
         "internalPlan": "Interno · Plano base: {{plan}}",
-        "internalAdjusted": "Interno · Ajustado",
+        "internalAdjusted": "Interno · Personalizado",
         "total": "Total",
         "download": "Baixar PDF",
         "downloading": "Baixando...",
@@ -185,10 +206,10 @@
         "columns": {
             "version": "Versão",
             "issuedAt": "Emitida",
-            "author": "Autor",
+            "author": "Criado por",
             "total": "Total",
             "validUntil": "Válida até",
-            "pdf": "PDF"
+            "pdf": "Arquivo PDF"
         },
         "sends": "Envios",
         "noSends": "Sem envios.",
