@@ -52,6 +52,7 @@ describe('TEST:B8b:25 PausedCancel', () => {
             />
         );
         fireEvent.click(screen.getByRole('button', { name: 'Dar de baja' }));
+        expect(screen.getByRole('button', { name: 'Dar de baja' })).toBeDisabled();
         expect(await screen.findByTestId('paused-cancel-end')).toHaveTextContent(
             basis === 'NOW'
                 ? 'Si confirmás, el servicio termina hoy, no al final de un período.'

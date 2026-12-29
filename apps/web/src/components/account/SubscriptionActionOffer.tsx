@@ -16,7 +16,7 @@ export interface SubscriptionActionOfferProps {
     readonly testId: string;
     /** Text of the trigger. */
     readonly label: string;
-    readonly variant?: 'secondary' | 'ghost';
+    readonly variant?: 'secondary' | 'ghost' | 'danger-ghost';
     /** Whether the panel is showing. */
     readonly open: boolean;
     /** Whether the trigger can start the action now: closed, or open on a failure to retry. */
