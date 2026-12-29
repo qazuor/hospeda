@@ -69,13 +69,21 @@ export function mergeRequestedUnits({
 export const RequestedUnitsInputSchema = z
     .array(RequestedUnitInputSchema)
     .max(INQUIRY_MAX_REQUESTED_UNITS, { message: 'zodError.conversation.requestedUnits.max' })
-    .refine(
-        (requestedUnits) =>
-            mergeRequestedUnits({ requestedUnits }).every(
-                ({ count }) => count <= INQUIRY_MAX_UNIT_COUNT
-            ),
-        { message: 'zodError.conversation.requestedUnits.count.max' }
-    );
+    .superRefine((requestedUnits, ctx) => {
+        const isOver = mergeRequestedUnits({ requestedUnits }).some(
+            ({ count }) => count > INQUIRY_MAX_UNIT_COUNT
+        );
+        if (!isOver) return;
+        // A size issue and not a custom one: its maximum fills the text of the message.
+        ctx.addIssue({
+            code: 'too_big',
+            origin: 'number',
+            maximum: INQUIRY_MAX_UNIT_COUNT,
+            inclusive: true,
+            input: requestedUnits,
+            message: 'zodError.conversation.requestedUnits.count.max'
+        });
+    });
 
 /** One line as stored in `conversations.requested_units` and as the thread shows it. */
 export const ConversationRequestedUnitSchema = z.object({

@@ -384,6 +384,10 @@ describe.each([
             expect(messagesOf(withUnits(repeated))).toContain(
                 'zodError.conversation.requestedUnits.count.max'
             );
+            // The maximum travels with the issue: the text of the message names it.
+            expect(schema.safeParse(withUnits(repeated)).error?.issues).toMatchObject([
+                { code: 'too_big', maximum: 100 }
+            ]);
             const apart = [
                 { unitGroupId: GROUP_A, count: 60 },
                 { unitGroupId: GROUP_B, count: 41 }
