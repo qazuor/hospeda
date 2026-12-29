@@ -622,6 +622,14 @@
     ],
     "selectors": [
         {
+            "file": "packages/service-core/src/services/billing/reconciliation/creations/read-recovered-creation.ts",
+            "symbol": "readRecoveredCreation",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Confirms both standalone and agreement creations; only a standalone PRINCIPAL may send its stored first charge date.",
+            "evidence": [{ "code": "subscription.class === 'PRINCIPAL'" }]
+        },
+        {
             "file": "apps/api/src/routes/billing-subscription/read-own-manual-installments.ts",
             "symbol": "readOwnManualInstallments",
             "sites": 1,
