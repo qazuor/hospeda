@@ -183,6 +183,21 @@ describe('HOS-4519 AI translation permission', () => {
         expect(await readRecord()).toMatchObject({ en: 'Colon city' });
     });
 
+    it('the batch asks for the AI configuration permission: 403 for an ADMIN', async () => {
+        const batch = {
+            method: 'POST',
+            path: `${TRANSLATE}/batch`,
+            body: { entityType: 'destination', batchSize: 1 }
+        } as const;
+        expect((await send({ ...batch, role: RoleEnum.ADMIN })).status).toBe(403);
+        expect(generateText).not.toHaveBeenCalled();
+        expect(await readRecord()).toEqual({ es: 'Colón', en: '', pt: '' });
+
+        const permissions = Object.values(PermissionEnum);
+        const allowed = await send({ ...batch, role: RoleEnum.SUPER_ADMIN, permissions });
+        expect(allowed.status).toBe(200);
+    });
+
     it.each(CONFIGURATION)('an ADMIN gets 403 from %s %s', async (method, path) => {
         const res = await send({ method, path: `/api/v1/admin/ai${path}`, role: RoleEnum.ADMIN });
         expect(res.status).toBe(403);

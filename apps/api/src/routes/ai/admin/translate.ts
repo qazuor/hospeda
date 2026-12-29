@@ -3,7 +3,8 @@
  *
  * Mounted at `/api/v1/admin/ai/translate/*` by the main router.
  * Translates records and corrects their translations. Gated by `AI_TRANSLATION_MANAGE`
- * (ADMIN and SUPER_ADMIN, HOS-4519); the AI configuration keeps `AI_SETTINGS_MANAGE`.
+ * (ADMIN and SUPER_ADMIN, HOS-4519); the batch also asks for `AI_SETTINGS_MANAGE`, as the AI
+ * configuration does (SUPER_ADMIN).
  *
  * Routes:
  * - POST /         — translate a single entity's fields ("Translate now")
@@ -83,6 +84,8 @@ export const adminAiTranslateRoute = createRouter();
 
 // Auth middleware for all routes
 adminAiTranslateRoute.use('*', adminAuthMiddleware([PermissionEnum.AI_TRANSLATION_MANAGE]));
+// The batch can spend a lot of AI in one go and no screen calls it: SUPER_ADMIN only (HOS-4519).
+adminAiTranslateRoute.use('/batch', adminAuthMiddleware([PermissionEnum.AI_SETTINGS_MANAGE]));
 
 // Per-user cost guard (HOS-325).
 //

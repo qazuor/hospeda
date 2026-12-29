@@ -722,9 +722,9 @@ each vertical names its `VerticalEnum` member literally (one-vertical guard, G2)
 - The legacy `POST /api/v1/protected/ai/translate` now answers the gate's 403
   (`ENTITLEMENT_REQUIRED` / `LIMIT_REACHED`) instead of a 500 (AC-32), and the admin
   `POST /api/v1/admin/ai/translate` and `/override` accept `venue` and `experience`.
-- Every `/api/v1/admin/ai/translate` route (`/`, `/batch`, `/override`) is gated by
-  `AI_TRANSLATION_MANAGE`, held by SUPER_ADMIN and ADMIN (HOS-4519). `AI_SETTINGS_MANAGE`
-  covers the AI configuration and stays with SUPER_ADMIN.
+- `/api/v1/admin/ai/translate` and `/override` are gated by `AI_TRANSLATION_MANAGE`, held by
+  SUPER_ADMIN and ADMIN (HOS-4519). `/batch` also asks for `AI_SETTINGS_MANAGE`, which covers
+  the AI configuration and stays with SUPER_ADMIN.
 
 ## AI Quota Balance Route and Period (HOS-2674)
 
