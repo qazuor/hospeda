@@ -8,7 +8,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import type { FieldConfig } from '@/components/entity-form/types/field-config.types';
 import { AccommodationSelectField } from '../../../src/components/entity-form/fields/entity-selects/AccommodationSelectField';
+import { DestinationSelectField } from '../../../src/components/entity-form/fields/entity-selects/DestinationSelectField';
 import { EventLocationSelectField } from '../../../src/components/entity-form/fields/entity-selects/EventLocationSelectField';
+import { EventOrganizerSelectField } from '../../../src/components/entity-form/fields/entity-selects/EventOrganizerSelectField';
 import { EventSelectField } from '../../../src/components/entity-form/fields/entity-selects/EventSelectField';
 
 const { fetchApi, addToast } = vi.hoisted(() => ({ fetchApi: vi.fn(), addToast: vi.fn() }));
@@ -39,6 +41,16 @@ const config = (typeConfig?: Record<string, unknown>): FieldConfig =>
     }) as unknown as FieldConfig;
 
 const PICKERS = [
+    {
+        name: 'DestinationSelectField',
+        Field: DestinationSelectField,
+        base: '/api/v1/admin/destinations'
+    },
+    {
+        name: 'EventOrganizerSelectField',
+        Field: EventOrganizerSelectField,
+        base: '/api/v1/admin/event-organizers'
+    },
     { name: 'EventSelectField', Field: EventSelectField, base: '/api/v1/admin/events' },
     {
         name: 'AccommodationSelectField',
