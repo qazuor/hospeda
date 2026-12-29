@@ -18,6 +18,7 @@ import { ServiceErrorCode } from '@repo/schemas';
 import {
     acquireIntegrationRelayLock,
     entityNotFoundError,
+    findLiveAgreementVerticals,
     pseudonymiseIntegrationDataOfUser,
     ServiceError
 } from '@repo/service-core';
@@ -63,9 +64,10 @@ export async function viewClaim(input: {
     });
     if (!invite) throw linkNotFound();
     const { id: inviteId, userId } = invite;
-    const [chosen, owned] = await Promise.all([
+    const [chosen, owned, coveredByAgreement] = await Promise.all([
         accountClaimModel.listListings({ userId }),
-        ownedListingsById({ userId })
+        ownedListingsById({ userId }),
+        findLiveAgreementVerticals({ userId })
     ]);
     const listings = chosen.flatMap(({ vertical, listingId }) => {
         const listing = owned.get(listingId);
@@ -77,6 +79,8 @@ export async function viewClaim(input: {
     });
     const trials: AccountClaimView['trials'] = [];
     for (const vertical of new Set(listings.map((listing) => listing.vertical))) {
+        // AC-18.8: no trial starts in a vertical the agreement covers, or is about to cover.
+        if (coveredByAgreement.includes(vertical)) continue;
         const days = await readCurrentTrialPlanDays({ vertical });
         if (days) trials.push({ vertical, days });
     }

@@ -10,16 +10,21 @@ import {
     accountClaimModel,
     accounts,
     agreements,
+    agreementVersions,
     emailOutbox,
     eq,
     getDb,
+    plans,
+    planVersions,
     rolePermission,
+    subscriptions,
+    trials,
     userPermission,
     userRole,
     users,
     withTransaction
 } from '@repo/db';
-import { PermissionEnum, PublicationStatusEnum, RoleEnum } from '@repo/schemas';
+import { PermissionEnum, PublicationStatusEnum, RoleEnum, VerticalEnum } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
 import { getAuth } from '../../../src/lib/auth';
@@ -48,7 +53,9 @@ import { seededPermissionsFor } from '../helpers/seeded-role-permissions';
 import {
     createListing,
     createVerticalDestination,
+    createVerticalListing,
     ensureAccommodationCatalog,
+    ensurePublicationCatalog,
     publicationControls,
     resetPublicationControls
 } from '../listing-publication/publication-routes.helpers';
@@ -989,5 +996,163 @@ describe('an account with an agreement is a paying customer (HOS-3347, AC-18.6)'
         expect(await list(10_000)).not.toContain(agreed.accountId);
         await provisionedAt(agreed.accountId, removalDeadline.getTime() + 1);
         expect(await list(10_000)).toContain(agreed.accountId);
+    });
+});
+
+describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () => {
+    beforeAll(async () => {
+        await ensurePublicationCatalog(VerticalEnum.VENUE);
+    });
+
+    /** An agreement whose one line is accommodation, with its payer and its child. */
+    async function agreementOverAccommodation(input: {
+        readonly userId: string;
+        readonly staffId: string;
+        readonly state: 'ACTIVE' | 'PENDING' | 'ENDED';
+    }): Promise<void> {
+        const { userId, staffId, state } = input;
+        const db = getDb();
+        const now = new Date();
+        const ids = {
+            agreement: crypto.randomUUID(),
+            version: crypto.randomUUID(),
+            payer: crypto.randomUUID(),
+            origin: crypto.randomUUID(),
+            plan: crypto.randomUUID(),
+            planVersion: crypto.randomUUID()
+        };
+        const offered = { ACTIVE: 'ACTIVE', PENDING: 'OFFERED', ENDED: 'ENDED' }[state];
+        const status = {
+            ACTIVE: 'ACTIVE',
+            PENDING: 'PENDING_AUTHORIZATION',
+            ENDED: 'CANCELLED'
+        }[state];
+        const vertical = 'accommodation';
+        await db.insert(agreements).values({
+            id: ids.agreement,
+            customerUserId: userId,
+            tradeName: 'Test agreement',
+            status: offered,
+            createdBy: staffId,
+            endedAt: state === 'ENDED' ? now : null,
+            endReason: state === 'ENDED' ? 'STAFF_CANCELLED' : null
+        });
+        await db.insert(agreementVersions).values({
+            id: ids.version,
+            agreementId: ids.agreement,
+            versionNumber: 1,
+            paymentMethod: 'CARD',
+            amountMinor: 1500,
+            cycle: 'monthly',
+            graceDays: 7,
+            changeKind: 'INITIAL',
+            status: offered,
+            activatedAt: state === 'PENDING' ? null : now,
+            closedAt: state === 'ENDED' ? now : null,
+            createdBy: staffId
+        });
+        await db.insert(plans).values([
+            { id: ids.origin, vertical, slug: ids.origin, name: 'Public origin' },
+            {
+                id: ids.plan,
+                vertical,
+                slug: ids.plan,
+                name: 'Private plan',
+                visibility: 'PRIVATE',
+                originPlanId: ids.origin
+            }
+        ]);
+        await db.insert(planVersions).values({
+            id: ids.planVersion,
+            planId: ids.plan,
+            vertical,
+            visibility: 'PRIVATE',
+            rank: 0,
+            current: false,
+            sellable: false,
+            trialDays: 0,
+            allowsPause: false
+        });
+        await db.insert(subscriptions).values({
+            id: ids.payer,
+            userId,
+            class: 'ACUERDO',
+            agreementVersionId: ids.version,
+            paymentMethod: 'CARD',
+            status
+        });
+        await db.insert(subscriptions).values({
+            userId,
+            class: 'PRINCIPAL',
+            vertical,
+            planVersionId: ids.planVersion,
+            payerSubscriptionId: ids.payer,
+            paymentMethod: 'AGREEMENT',
+            status
+        });
+    }
+
+    /** An invited account with an accommodation and a venue, and maybe an agreement. */
+    async function invitedWithBoth(state?: 'ACTIVE' | 'PENDING' | 'ENDED') {
+        const account = await prepared();
+        const { accountId, destinationId, op, jar, listingId } = account;
+        const venueId = await createVerticalListing({
+            vertical: VerticalEnum.VENUE,
+            ownerId: accountId,
+            destinationId,
+            status: PublicationStatusEnum.DRAFT
+        });
+        if (state)
+            await agreementOverAccommodation({ userId: accountId, staffId: op.userId, state });
+        const sent = await call({
+            jar,
+            path: `${ACCESS}/accounts/${accountId}/invite`,
+            body: {
+                listings: [
+                    { vertical: 'accommodation', id: listingId },
+                    { vertical: 'venue', id: venueId }
+                ]
+            }
+        });
+        expect(sent.status).toBe(200);
+        return { ...account, venueId, token: await liveTokenOf(accountId) };
+    }
+
+    const announced = async (token: string): Promise<string[]> => {
+        const seen = await call({ path: `${CLAIM}/view`, body: { token } });
+        expect(seen.status).toBe(200);
+        expect(seen.body.data.listings).toHaveLength(2);
+        return seen.body.data.trials.map((trial: { vertical: string }) => trial.vertical).sort();
+    };
+
+    it.each([
+        ['ACTIVE', ['venue']],
+        ['PENDING', ['venue']],
+        ['ENDED', ['accommodation', 'venue']],
+        [undefined, ['accommodation', 'venue']]
+    ] as const)('with the agreement %s it announces %j', async (state, expected) => {
+        const { token } = await invitedWithBoth(state);
+        expect(await announced(token)).toEqual(expected);
+    });
+
+    it('publishes the covered listing on the claim and starts no trial for it', async () => {
+        publicationControls.realCoverage = true;
+        const { accountId, listingId, token } = await invitedWithBoth('ACTIVE');
+        expect((await listingOf(listingId))?.publicationStatus).toBe('DRAFT');
+
+        const claimed = await claim(token);
+
+        expect(claimed.status).toBe(200);
+        expect((await listingOf(listingId))?.publicationStatus).toBe('PUBLISHED');
+        const started = await getDb().select().from(trials).where(eq(trials.userId, accountId));
+        expect(started.map(({ vertical }) => vertical)).not.toContain('accommodation');
+    });
+
+    it('without an agreement the same claim does start that trial', async () => {
+        publicationControls.realCoverage = true;
+        const { accountId, token } = await invited();
+        expect((await claim(token)).status).toBe(200);
+        const started = await getDb().select().from(trials).where(eq(trials.userId, accountId));
+        expect(started.map(({ vertical }) => vertical)).toEqual(['accommodation']);
     });
 });
