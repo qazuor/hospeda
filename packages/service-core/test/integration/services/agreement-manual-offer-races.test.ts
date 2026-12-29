@@ -113,6 +113,22 @@ describe('a declined card attempt of the customer', () => {
         expect(spy).toHaveBeenCalledOnce();
     });
 
+    it('is neither asked about nor cancelled by a CARD offer', async () => {
+        const { userId, actor } = await people();
+        const provider = fake();
+        await declined(userId, provider, false);
+        const calls = (['readAuthorization', 'cancel'] as const).map((method) =>
+            vi.spyOn(provider, method)
+        );
+
+        await expect(
+            offer(actor, offerRequest({ userId, lines: [await lineOf(V.VENUE)] }), undefined, {
+                provider
+            })
+        ).resolves.toHaveProperty('agreementId');
+        for (const call of calls) expect(call).not.toHaveBeenCalled();
+    });
+
     it('waits while it is not cancelled, writing nothing', async () => {
         const { userId, actor } = await people();
         const provider = fake();

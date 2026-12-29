@@ -324,17 +324,82 @@ describe('AC-12.6 and AC-1.4 what refuses, the same in the preview', () => {
         });
     });
 
+    it('a live subscription ahead of a permanent grant', async () => {
+        const { userId, actor } = await people();
+        const db = getServiceTestDb();
+        await seedPermanentGrant(db, {
+            beneficiaryUserId: userId,
+            grantedBy: actor.id,
+            anchors: [{ vertical: V.EXPERIENCE }]
+        });
+        const plan = await seedCoveragePlanVersion(db, V.VENUE);
+        await seedCoverageSubscription(db, {
+            userId,
+            vertical: V.VENUE,
+            planVersionId: plan.planVersionId,
+            billingOptionId: plan.billingOptionId,
+            status: 'ACTIVE'
+        });
+
+        const { refusal, preview } = await both(
+            actor,
+            manual({ userId, lines: [await lineOf(V.EXPERIENCE), await lineOf(V.VENUE)] })
+        );
+
+        expect(refusal.reason).toBe('AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION');
+        expect(preview.problems.map(({ code }) => code)).toEqual([
+            refusal.reason,
+            'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT'
+        ]);
+    });
+
+    it('a new customer whose email has an account in another case, ahead of a bad term', async () => {
+        const { userId, actor } = await people();
+        const email = `taken-${crypto.randomUUID()}@example.test`;
+        await getServiceTestDb()
+            .update(users)
+            .set({ email: email.replace('taken', 'Taken') })
+            .where(eq(users.id, userId));
+        // What the real adapter answers for a taken email.
+        createCustomerAccount.mockResolvedValue({ conflict: 'ACCOUNT_EXISTS', userId });
+
+        const { refusal, preview } = await both(
+            actor,
+            manual({
+                userId: actor.id,
+                customer: { kind: 'NEW', email, name: 'New Customer', customerAsked: true },
+                amountMinor: 0,
+                lines: [await lineOf(V.VENUE)]
+            })
+        );
+
+        expect(refusal).toMatchObject({
+            reason: 'AGREEMENT_CUSTOMER_EXISTS',
+            details: { userId }
+        });
+        expect(preview.problems.map(({ code }) => code)).toEqual([
+            refusal.reason,
+            'AGREEMENT_AMOUNT_OUT_OF_RANGE'
+        ]);
+        expect(preview.problems[0]?.params).toEqual({ userId });
+    });
+
     it('a banned customer, ahead of anything else wrong', async () => {
         const { userId, actor } = await people();
+        await previousAgreement(userId, 'ACTIVE');
         await getServiceTestDb().update(users).set({ banned: true }).where(eq(users.id, userId));
 
         const { refusal, preview } = await both(
             actor,
-            manual({ userId, amountMinor: 0, lines: [await lineOf(V.VENUE)] })
+            manual({ userId, amountMinor: 0, lines: [await lineOf(V.EXPERIENCE)] })
         );
 
         expect(refusal.reason).toBe('AGREEMENT_CUSTOMER_UNAVAILABLE');
-        expect(preview.problems[0]?.code).toBe(refusal.reason);
+        expect(preview.problems.map(({ code }) => code)).toEqual([
+            refusal.reason,
+            'AGREEMENT_ALREADY_LIVE',
+            'AGREEMENT_AMOUNT_OUT_OF_RANGE'
+        ]);
     });
 });
 
