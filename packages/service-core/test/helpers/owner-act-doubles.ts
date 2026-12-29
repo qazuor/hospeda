@@ -18,7 +18,11 @@ import type { InsertDomainEventInput } from '@repo/db';
 import type { ServiceContext } from '../../src/types';
 
 /** The fake transaction handle the stand-in injects. */
-export const FAKE_SERVICE_TX = { __fakeServiceTx: true } as const;
+export const FAKE_SERVICE_TX = {
+    __fakeServiceTx: true,
+    // An accommodation update locks its row before it reads it (HOS-55).
+    execute: async () => ({ rows: [] })
+} as const;
 
 /** The fake transaction handle the DB-level stand-in injects. */
 export const FAKE_DB_TX = { __fakeDbTx: true } as const;

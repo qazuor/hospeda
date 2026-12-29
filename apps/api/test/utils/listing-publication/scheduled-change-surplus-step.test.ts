@@ -24,10 +24,12 @@ describe('TEST:B8b:15 scheduled change surplus step', () => {
 
     it('invalidates the old effective set and recalculates with the keep selection', async () => {
         const keepListingIds = ['listing-a', 'listing-b'];
+        const keepUnitIds = ['unit-a'];
         await createScheduledChangeSurplusStep().reconcile({
             userId: 'owner-1',
             vertical: VerticalEnum.ACCOMMODATION,
-            keepListingIds
+            keepListingIds,
+            keepUnitIds
         });
         expect(mocks.invalidate).toHaveBeenCalledWith('owner-1');
         expect(mocks.recalculate).toHaveBeenCalledWith(
@@ -35,6 +37,7 @@ describe('TEST:B8b:15 scheduled change surplus step', () => {
                 userId: 'owner-1',
                 vertical: VerticalEnum.ACCOMMODATION,
                 keepListingIds: new Set(keepListingIds),
+                keepUnitIds: new Set(keepUnitIds),
                 correlationId: expect.any(String)
             })
         );
@@ -47,7 +50,8 @@ describe('TEST:B8b:15 scheduled change surplus step', () => {
             createScheduledChangeSurplusStep().reconcile({
                 userId: 'owner-1',
                 vertical: VerticalEnum.ACCOMMODATION,
-                keepListingIds: ['listing-a']
+                keepListingIds: ['listing-a'],
+                keepUnitIds: []
             })
         ).rejects.toBe(failure);
     });

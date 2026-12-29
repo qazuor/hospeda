@@ -10,7 +10,7 @@ import {
     planFor,
     raceAgainstOpenTransaction,
     reachStatus,
-    seedListings,
+    seedDraftListings,
     seedStaff,
     staffActor,
     storedHash
@@ -26,7 +26,7 @@ describe('accommodation conversion transitions under real concurrency', () => {
         const db = getServiceTestDb();
         const service = newService();
 
-        const { ownerId, listingIds } = await seedListings(db, 2);
+        const { ownerId, listingIds } = await seedDraftListings(db, 2);
         const [targetId, sourceId] = listingIds as [string, string];
         const adminId = await seedStaff(db);
 
@@ -61,7 +61,7 @@ describe('accommodation conversion transitions under real concurrency', () => {
         const db = getServiceTestDb();
         const service = newService();
 
-        const { ownerId, listingIds } = await seedListings(db, 2);
+        const { ownerId, listingIds } = await seedDraftListings(db, 2);
         const [targetId, sourceId] = listingIds as [string, string];
         const adminId = await seedStaff(db);
 
@@ -101,7 +101,7 @@ describe('accommodation conversion transitions under real concurrency', () => {
     it('refuses a save that collides with another one, without storing its plan', async () => {
         const db = getServiceTestDb();
         const service = newService();
-        const { ownerId, listingIds } = await seedListings(db, 2);
+        const { ownerId, listingIds } = await seedDraftListings(db, 2);
         const [targetId, sourceId] = listingIds as [string, string];
         const adminId = await seedStaff(db);
         const { id } = await reachStatus(

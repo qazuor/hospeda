@@ -1,5 +1,6 @@
 import type { AddonEligibilityReason } from '@repo/billing-verticals-contract';
 import {
+    accommodations,
     addonProducts,
     and,
     type DrizzleClient,
@@ -57,6 +58,26 @@ async function hasTitle(
     });
 }
 
+/**
+ * Shares the listing until the purchase commits, before anything is read of it. A conversion takes
+ * it `FOR UPDATE` and refuses an origin with an add-on (HOS-55): whoever goes second sees what the
+ * first one left. The target has no foreign key, so nothing else makes them wait. An id of another
+ * vertical matches no row.
+ */
+async function shareTargetListing({
+    tx,
+    targetId
+}: {
+    readonly tx: DrizzleClient;
+    readonly targetId: string;
+}): Promise<void> {
+    await tx
+        .select({ id: accommodations.id })
+        .from(accommodations)
+        .where(eq(accommodations.id, targetId))
+        .for('key share');
+}
+
 /** Validates the target through the same listing and principal guards used by A1. */
 export async function resolvePurchaseTarget(
     input: {
@@ -72,6 +93,7 @@ export async function resolvePurchaseTarget(
     let vertical: string | undefined;
     if (scopeType === 'LISTING') {
         if (!targetId) return { reason: 'TARGET_NOT_FOUND' };
+        await shareTargetListing({ tx, targetId });
         try {
             const listing = await ports.listing({ listingId: targetId });
             if (

@@ -125,7 +125,8 @@ describe('TEST:B8b:3 S10 principal return', () => {
                         expect(input).toEqual({
                             userId: principal.userId,
                             vertical: 'accommodation',
-                            keepListingIds
+                            keepListingIds,
+                            keepUnitIds: []
                         });
                         calls.push('step');
                     }

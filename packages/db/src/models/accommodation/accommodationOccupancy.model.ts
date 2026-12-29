@@ -1,15 +1,14 @@
 import type { AccommodationOccupancy } from '@repo/schemas';
 import { OccupancySourceEnum } from '@repo/schemas';
-import { and, asc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { withTransaction } from '../../client.ts';
-import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
-import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import { accommodationOccupancy } from '../../schemas/accommodation/accommodationOccupancy.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { type CredentialMark, holdsCredential } from './calendar-sync-unit-queries.ts';
-import { matchesUnit } from './unit-scope.ts';
+import { deleteFutureSyncOccupancy } from './occupancy-unit-queries.ts';
+import { lockCalendarScope, matchesUnit, shareListingForCalendarWrite } from './unit-scope.ts';
 
 /**
  * Conflict clause of the occupancy inserts: a day the same source already holds is skipped.
@@ -191,7 +190,6 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
         const { accommodationId, unitId, dates, createdById, note } = params;
         if (dates.length === 0) return [];
 
-        const db = this.getClient(tx);
         const now = new Date();
         const values = dates.map((date) => ({
             accommodationId,
@@ -206,11 +204,14 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
             updatedAt: now
         }));
 
-        const inserted = await db
-            .insert(accommodationOccupancy)
-            .values(values)
-            .onConflictDoNothing(skipOccupiedDays({ unitId }))
-            .returning();
+        const inserted = await withTransaction(async (txClient) => {
+            await shareListingForCalendarWrite({ tx: txClient, accommodationId });
+            return txClient
+                .insert(accommodationOccupancy)
+                .values(values)
+                .onConflictDoNothing(skipOccupiedDays({ unitId }))
+                .returning();
+        }, tx);
 
         return inserted as AccommodationOccupancy[];
     }
@@ -354,31 +355,13 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
         return withTransaction(async (txClient) => {
             // Lock order: listing, unit, connection. The insert below shares the listing anyway
             // (foreign key); taking it late deadlocks with whoever holds it and waits for the unit.
-            if (unitId !== null) {
-                await txClient
-                    .select({ id: accommodations.id })
-                    .from(accommodations)
-                    .where(eq(accommodations.id, accommodationId))
-                    .for('key share');
-                const [unit] = await txClient
-                    .select({ id: accommodationUnits.id })
-                    .from(accommodationUnits)
-                    .where(
-                        and(
-                            eq(accommodationUnits.id, unitId),
-                            eq(accommodationUnits.accommodationId, accommodationId),
-                            isNull(accommodationUnits.deletedAt)
-                        )
-                    )
-                    .for('update');
-                if (unit === undefined) {
-                    return {
-                        removed: 0,
-                        inserted: 0,
-                        aborted: true as const,
-                        unitDeleted: true as const
-                    };
-                }
+            if (!(await lockCalendarScope({ tx: txClient, accommodationId, unitId }))) {
+                return {
+                    removed: 0,
+                    inserted: 0,
+                    aborted: true as const,
+                    unitDeleted: true as const
+                };
             }
             if (onlyIfCalendarId !== undefined || credentialMark !== undefined) {
                 const [connection] = await txClient
@@ -402,18 +385,13 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                     return { removed: 0, inserted: 0, aborted: true as const };
                 }
             }
-            const deleted = await txClient
-                .delete(accommodationOccupancy)
-                .where(
-                    and(
-                        eq(accommodationOccupancy.accommodationId, accommodationId),
-                        matchesUnit({ column: accommodationOccupancy.unitId, unitId }),
-                        eq(accommodationOccupancy.source, source),
-                        gte(accommodationOccupancy.date, fromDate)
-                    )
-                )
-                .returning();
-            const removed = deleted.length;
+            const removed = await deleteFutureSyncOccupancy({
+                tx: txClient,
+                accommodationId,
+                unitId,
+                source,
+                fromDate
+            });
 
             if (rows.length === 0) {
                 return { removed, inserted: 0 };

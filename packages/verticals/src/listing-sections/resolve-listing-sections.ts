@@ -1,4 +1,5 @@
 import {
+    type AccommodationFamily,
     BUSINESS_LINE_RULES,
     BUSINESS_LINES,
     getCatalogKey,
@@ -14,6 +15,7 @@ type SectionDefinition = {
     readonly id: string;
     readonly vertical: ListingVertical;
     readonly common: boolean;
+    readonly families?: readonly AccommodationFamily[];
     readonly entitlementKey?: string;
     readonly traits?: readonly { readonly id: string; readonly entitlementKey?: string }[];
 };
@@ -23,6 +25,17 @@ const VERTICAL_ENUM: Readonly<Record<ListingVertical, VerticalEnum>> = {
     experience: VerticalEnum.EXPERIENCE,
     accommodation: VerticalEnum.ACCOMMODATION
 };
+
+/** Whether the section does not exist for the family of the listing (HOS-55). */
+function isOutsideFamily({
+    section,
+    family
+}: {
+    readonly section: SectionDefinition;
+    readonly family: AccommodationFamily;
+}): boolean {
+    return section.families !== undefined && !section.families.includes(family);
+}
 
 /** Recover a missing/empty persisted selection from the listing type's defaults. */
 export function resolvePublicBusinessLines(args: {
@@ -79,14 +92,15 @@ export interface ResolveListingSectionsResult {
 }
 
 /**
- * Resolves only whether each requested section is present (not `absent`) for a
- * listing's business lines. Step 4b uses it: presence depends on the business lines
- * alone, so it needs no effective set and reads no entitlement. Pure: no I/O.
+ * Resolves only whether each requested section is `absent` for a listing's business
+ * lines and family. Step 4b uses it: presence depends on nothing else, so it needs no
+ * effective set and reads no entitlement. Pure: no I/O.
  *
  * @param args.vertical - The listing's vertical.
  * @param args.businessLines - The listing's business lines after the request, unvalidated.
  * @param args.requested - The section ids the route declares.
- * @returns Section id → `true` when the section is common or listed by a business line.
+ * @param args.family - The family of an accommodation; a common listing when left out.
+ * @returns Section id → `true` when the section is absent.
  * @throws {UnknownBusinessLineError} A business line not declared for the vertical.
  * @throws {UnknownListingSectionIdError} A requested section id missing from the catalog.
  */
@@ -94,6 +108,7 @@ export function resolveListingSectionPresence(args: {
     readonly vertical: ListingVertical;
     readonly businessLines: readonly string[];
     readonly requested: readonly string[];
+    readonly family?: AccommodationFamily;
 }): ReadonlyMap<string, boolean> {
     const linesCatalog = BUSINESS_LINES[args.vertical];
     const selected = args.businessLines.map((value) => {
@@ -101,14 +116,16 @@ export function resolveListingSectionPresence(args: {
         if (!line) throw new UnknownBusinessLineError(args.vertical, value);
         return line;
     });
-    const catalog = LISTING_SECTIONS[args.vertical];
+    const catalog: readonly SectionDefinition[] = LISTING_SECTIONS[args.vertical];
     return new Map(
         args.requested.map((id) => {
             const section = catalog.find((entry) => entry.id === id);
             if (!section) throw new UnknownListingSectionIdError(id);
             return [
                 id,
-                !section.common && !selected.some((line) => line.sections.includes(id as never))
+                isOutsideFamily({ section, family: args.family ?? 'SINGLE' }) ||
+                    (!section.common &&
+                        !selected.some((line) => line.sections.includes(id as never)))
             ];
         })
     );
@@ -125,6 +142,8 @@ export function resolveListingSectionPresence(args: {
  * @param args.businessLines - The listing's stored business lines.
  * @param args.effective - The owner's effective set, read once for the listing.
  * @param args.userId - The owner whose entitlements are evaluated.
+ * @param args.family - The family of an accommodation; a common listing when left out. A section
+ *   that does not exist for it is `absent`.
  * @param args.catalog - Test-only catalog override; production reads `@repo/schemas`.
  * @returns The state of every section and trait, plus `multiLine`.
  * @throws {UnknownBusinessLineError} A business line not declared for the vertical.
@@ -136,6 +155,7 @@ export function resolveListingSections(args: {
     readonly businessLines: readonly string[];
     readonly effective: RehydratedEffectiveSet;
     readonly userId: string;
+    readonly family?: AccommodationFamily;
     /** Catalog seam for validating alternate catalogs in focused tests. */
     readonly catalog?: {
         readonly sections: readonly SectionDefinition[];
@@ -176,7 +196,9 @@ export function resolveListingSections(args: {
             section.entitlementKey
         )
             throw new UnknownListingSectionKeyError(section.entitlementKey);
-        const absent = !section.common && !listedSections.has(section.id);
+        const absent =
+            isOutsideFamily({ section, family: args.family ?? 'SINGLE' }) ||
+            (!section.common && !listedSections.has(section.id));
         const sectionState: ListingSectionState = absent
             ? 'absent'
             : section.entitlementKey && !granted(section.entitlementKey)

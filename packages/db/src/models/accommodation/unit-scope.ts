@@ -1,5 +1,8 @@
 import type { AnyColumn, SQL } from 'drizzle-orm';
-import { eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
+import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
+import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
+import type { DrizzleClient } from '../../types.ts';
 
 /**
  * Builds the condition that matches the rows of ONE unit, or of a common listing (HOS-55).
@@ -19,4 +22,65 @@ export function matchesUnit({
     readonly unitId: string | null;
 }): SQL {
     return unitId === null ? isNull(column) : eq(column, unitId);
+}
+
+/**
+ * Shares the listing of a calendar write until the transaction ends (HOS-55).
+ *
+ * The insert of an occupied day shares it anyway, through its foreign key, but too late: the unit
+ * scope trigger read the family before, so a change of family committed in between leaves a day
+ * without its unit. Taken first, it also keeps the lock order: listing, unit, connection, days.
+ *
+ * @param input.tx - The transaction that writes.
+ * @param input.accommodationId - The listing.
+ */
+export async function shareListingForCalendarWrite({
+    tx,
+    accommodationId
+}: {
+    readonly tx: DrizzleClient;
+    readonly accommodationId: string;
+}): Promise<void> {
+    await tx
+        .select({ id: accommodations.id })
+        .from(accommodations)
+        .where(eq(accommodations.id, accommodationId))
+        .for('key share');
+}
+
+/**
+ * Takes what a calendar write needs before it touches a connection or a day: the listing, shared,
+ * and the unit, locked until the transaction ends (HOS-4088).
+ *
+ * Every writer goes through here, so they all wait in the same order and a sync, a connect and a
+ * disconnect of one unit run one at a time.
+ *
+ * @param input.tx - The transaction that writes.
+ * @param input.accommodationId - The listing.
+ * @param input.unitId - The unit, or `null` for a common listing.
+ * @returns Whether the write may go on: `false` when the unit is deleted or of another listing.
+ */
+export async function lockCalendarScope({
+    tx,
+    accommodationId,
+    unitId
+}: {
+    readonly tx: DrizzleClient;
+    readonly accommodationId: string;
+    readonly unitId: string | null;
+}): Promise<boolean> {
+    await shareListingForCalendarWrite({ tx, accommodationId });
+    if (unitId === null) return true;
+    const units = await tx
+        .select({ id: accommodationUnits.id })
+        .from(accommodationUnits)
+        .where(
+            and(
+                eq(accommodationUnits.id, unitId),
+                eq(accommodationUnits.accommodationId, accommodationId),
+                isNull(accommodationUnits.deletedAt)
+            )
+        )
+        .for('update');
+    return units.length > 0;
 }

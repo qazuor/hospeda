@@ -1,10 +1,12 @@
 import { z } from 'zod';
+import { LimitKeyEnum } from '../../catalog/key-enums.js';
 
 /** Parameters for the owner plan change route. */
 export const SubscriptionPlanChangeParamsSchema = z.strictObject({ subscriptionId: z.uuid() });
 
 /**
- * Destination and optional listing selection; the server chooses direction.
+ * Destination and optional selection of what stays published, as ids by limit key; the server
+ * chooses direction.
  * `payerEmail` is required, like the signup's (HOS-2218): the payer declares the
  * provider account email that will authorize a succession. It is not a confirmed
  * email and is never stored as one; the form prefills the one already declared.
@@ -14,6 +16,24 @@ export const SubscriptionPlanChangeRequestSchema = z.strictObject({
     payerEmail: z.string().trim().email().max(255),
     keepSelection: z.record(z.string(), z.array(z.string())).optional()
 });
+
+/**
+ * What a downgrade leaves over under one limit of the target plan (HOS-55): how many are published,
+ * how many exceed it, which ones go down and by which order.
+ */
+export const DowngradeSurplusEntrySchema = z.strictObject({
+    limitKey: z.enum([
+        LimitKeyEnum.MAX_ACCOMMODATIONS,
+        LimitKeyEnum.MAX_COMPLEX_UNITS,
+        LimitKeyEnum.MAX_HOTEL_ROOMS
+    ]),
+    targetLimit: z.number().int().nonnegative(),
+    publishedCount: z.number().int().positive(),
+    surplusCount: z.number().int().positive(),
+    willLower: z.array(z.strictObject({ id: z.uuid() })),
+    criterion: z.enum(['MOST_RECENTLY_PUBLISHED_FIRST', 'OLDEST_PUBLISHED_STAY'])
+});
+export type DowngradeSurplusEntry = z.infer<typeof DowngradeSurplusEntrySchema>;
 
 /** Every successful plan change outcome. */
 export const SubscriptionPlanChangeResponseSchema = z.discriminatedUnion('outcome', [
@@ -41,7 +61,13 @@ export const SubscriptionPlanChangeResponseSchema = z.discriminatedUnion('outcom
                 criterion: z.literal('MOST_RECENTLY_PUBLISHED_FIRST'),
                 criterionI18nKey: z.literal('listing.notices.surplus.criterion')
             })
-        ])
+        ]),
+        /**
+         * One entry per limit with something left over. Sent only when units of a complex or a hotel
+         * are left over; without it, `surplus` says it all. A strict client that does not know this
+         * field would refuse the whole answer, and this way a common owner never gets it.
+         */
+        surpluses: z.array(DowngradeSurplusEntrySchema).optional()
     }),
     z.strictObject({ outcome: z.literal('REGRET'), amountMinor: z.number().int().nonnegative() })
 ]);

@@ -16,6 +16,8 @@ import {
     accommodationUnitGroups,
     accommodationUnitModel,
     accommodationUnits,
+    addonInstances,
+    addonVersions,
     and,
     conversations,
     count,
@@ -100,11 +102,15 @@ export interface ConversionListing extends ListingColumns {
     readonly units: readonly ConversionRow[];
     readonly areas: readonly ConversionRow[];
     readonly counts: ConversionCounts;
+    /** Whether an add-on of the listing itself is active or waiting for its authorization. */
+    readonly hasPaidAddon: boolean;
 }
 
 /** Everything read for one conversion. */
 export interface ConversionSource {
     readonly targetId: string;
+    /** The owner the conversion was opened for. */
+    readonly ownerId: string;
     /** The target and the origins, in no particular order. */
     readonly listings: readonly ConversionListing[];
     /** Reviews that repeat an author among the listings: only the latest of each stays. */
@@ -152,6 +158,22 @@ async function readFirstPublications(
             at instanceof Date ? at : new Date(String(at))
         ])
     );
+}
+
+/** Reads which listings have a live add-on of their own. `target_id` has no foreign key. */
+async function readPaidAddons(tx: DrizzleClient, ids: string[]): Promise<ReadonlySet<string>> {
+    const rows = await tx
+        .select({ id: addonInstances.targetId })
+        .from(addonInstances)
+        .innerJoin(addonVersions, eq(addonVersions.id, addonInstances.addonVersionId))
+        .where(
+            and(
+                inArray(addonInstances.targetId, ids),
+                inArray(addonInstances.status, ['ACTIVE', 'PENDING_AUTHORIZATION']),
+                eq(addonVersions.scopeType, 'LISTING')
+            )
+        );
+    return new Set(rows.flatMap(({ id }) => id ?? []));
 }
 
 /** Counts, per listing, the live rows that hang from it. */
@@ -247,7 +269,10 @@ export async function readConversionSource({
     conversion,
     tx
 }: {
-    readonly conversion: Pick<SelectAccommodationConversion, 'id' | 'targetAccommodationId'>;
+    readonly conversion: Pick<
+        SelectAccommodationConversion,
+        'id' | 'ownerId' | 'targetAccommodationId'
+    >;
     readonly tx: DrizzleClient;
 }): Promise<ConversionSource> {
     const participants = await accommodationConversionModel.listSources(conversion.id, tx);
@@ -324,6 +349,7 @@ export async function readConversionSource({
         );
     const firstPublications = await readFirstPublications(tx, ids);
     const countsOf = await readCounts(tx, ids);
+    const paidAddons = await readPaidAddons(tx, ids);
 
     const faqsOf = byListing(faqs);
     const amenitiesOf = byListing(amenities);
@@ -333,6 +359,7 @@ export async function readConversionSource({
     const areasOf = byListing(areas);
     return {
         targetId: conversion.targetAccommodationId,
+        ownerId: conversion.ownerId,
         repeatedReviews: (authors?.total ?? 0) - (authors?.different ?? 0),
         listings: listings.map((listing) => ({
             ...listing,
@@ -354,7 +381,8 @@ export async function readConversionSource({
             groups: groupsOf(listing.id),
             units: unitsOf(listing.id),
             areas: areasOf(listing.id),
-            counts: countsOf(listing.id)
+            counts: countsOf(listing.id),
+            hasPaidAddon: paidAddons.has(listing.id)
         }))
     };
 }

@@ -21,6 +21,16 @@ import { buildPlanChangePorts } from './plan-change-ports';
 import { readSubscription } from './read-subscription';
 
 type Rejection = Extract<RequestPlanChangeResult, { path: 'REJECTED' }>['reason'];
+/** The public `details` of a rejection. A refused selection says which limit and why (HOS-55). */
+export function rejectionDetails(
+    result: Extract<RequestPlanChangeResult, { path: 'REJECTED' }>
+): Readonly<Record<string, unknown>> {
+    if (result.reason === 'KEEP_SELECTION_INVALID') return { ...result.details };
+    if (result.reason === 'CHANGE_WINDOW_TOO_SHORT')
+        return { reason: result.reason, availableFrom: result.availableFrom.toISOString() };
+    return { reason: result.reason };
+}
+
 /** Shared mapping of typed plan-change rejections to HTTP responses. */
 export const rejectionAnswer: Readonly<Record<Rejection, { status: 409 | 422; code: string }>> = {
     GRACE_PERIOD: { status: 409, code: 'CONFLICT' },
@@ -31,7 +41,7 @@ export const rejectionAnswer: Readonly<Record<Rejection, { status: 409 | 422; co
     CHANGE_WINDOW_TOO_SHORT: { status: 409, code: 'CONFLICT' },
     CYCLE_END_PENDING: { status: 409, code: 'CONFLICT' },
     NO_CHANGE: { status: 422, code: ServiceErrorCode.VALIDATION_ERROR },
-    KEEP_SELECTION_INVALID: { status: 422, code: ServiceErrorCode.VALIDATION_ERROR }
+    KEEP_SELECTION_INVALID: { status: 422, code: ServiceErrorCode.KEEP_SELECTION_INVALID }
 };
 
 const serviceAnswer: Readonly<Record<string, { status: 404 | 409 | 422; code: string }>> = {
@@ -172,12 +182,7 @@ export const protectedPlanChangeRoute = createProtectedRoute({
                         code: mapped.code,
                         message: 'Plan change rejected',
                         reason: result.reason,
-                        details: {
-                            reason: result.reason,
-                            ...(result.reason === 'CHANGE_WINDOW_TOO_SHORT'
-                                ? { availableFrom: result.availableFrom.toISOString() }
-                                : {})
-                        }
+                        details: rejectionDetails(result)
                     },
                     ctx,
                     mapped.status
@@ -205,7 +210,8 @@ export const protectedPlanChangeRoute = createProtectedRoute({
                     effectiveAt: result.effectiveAt.toISOString(),
                     amountMinor: result.amountMinor,
                     replaced: result.replaced,
-                    surplus: result.surplus
+                    surplus: result.surplus,
+                    surpluses: result.surpluses
                 };
             return { outcome: result.path, amountMinor: result.amountMinor };
         } catch (error) {

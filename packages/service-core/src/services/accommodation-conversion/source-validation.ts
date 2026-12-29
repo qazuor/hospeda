@@ -4,7 +4,7 @@
  * @module services/accommodation-conversion/source-validation
  */
 
-import { accommodations, type DrizzleClient, inArray } from '@repo/db';
+import { accommodations, asc, type DrizzleClient, inArray } from '@repo/db';
 import { type AccommodationFamily, PublicationStatusEnum, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../types';
 
@@ -18,12 +18,16 @@ export interface ListingSource {
 }
 
 /**
- * Reads the columns of the requested listings in one query.
+ * Reads the requested listings and shares them until the transaction ends.
+ *
+ * Whoever changes the family of a listing holds it `FOR UPDATE`: this read waits for that change
+ * and returns the committed family, and a change that starts later waits for the conversion. The
+ * order by id is the same for every request, so two of them never wait for each other.
  *
  * @param db - The transaction client.
  * @param ids - The listing ids (deduplicated by the caller).
  */
-export async function readListings(
+export async function shareListings(
     db: DrizzleClient,
     ids: readonly string[]
 ): Promise<ListingSource[]> {
@@ -37,7 +41,9 @@ export async function readListings(
             deletedAt: accommodations.deletedAt
         })
         .from(accommodations)
-        .where(inArray(accommodations.id, [...ids]));
+        .where(inArray(accommodations.id, [...ids]))
+        .orderBy(asc(accommodations.id))
+        .for('key share');
 }
 
 /**
@@ -55,18 +61,30 @@ export function invalidSources(reason: string): ServiceError {
 }
 
 /**
+ * Why the state of a listing forbids the conversion, or `null` if it does not.
+ *
+ * @param listing - The listing to check.
+ */
+export function findStateProblem({
+    deletedAt,
+    publicationStatus
+}: Pick<ListingSource, 'deletedAt' | 'publicationStatus'>):
+    | 'DELETED'
+    | 'MODERATED'
+    | 'ARCHIVED'
+    | null {
+    if (deletedAt !== null) return 'DELETED';
+    if (publicationStatus === PublicationStatusEnum.MODERATED) return 'MODERATED';
+    if (publicationStatus === PublicationStatusEnum.ARCHIVED) return 'ARCHIVED';
+    return null;
+}
+
+/**
  * Refuses a listing whose state forbids the conversion.
  *
  * @param listing - The listing to check.
  */
 export function assertConvertibleState(listing: ListingSource): void {
-    if (listing.deletedAt !== null) {
-        throw invalidSources('DELETED');
-    }
-    if (listing.publicationStatus === PublicationStatusEnum.MODERATED) {
-        throw invalidSources('MODERATED');
-    }
-    if (listing.publicationStatus === PublicationStatusEnum.ARCHIVED) {
-        throw invalidSources('ARCHIVED');
-    }
+    const problem = findStateProblem(listing);
+    if (problem !== null) throw invalidSources(problem);
 }

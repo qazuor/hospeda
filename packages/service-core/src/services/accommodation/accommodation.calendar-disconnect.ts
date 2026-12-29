@@ -47,17 +47,31 @@
  * an explicit allow-list: any provider NOT in it (Google, or a future OAuth
  * provider) that fails to revoke is stamped — this fails closed.
  *
- * ## Known limitation (shared with HOS-663)
+ * ## Several connections of one Google account
  *
- * Credentials are stored per accommodation, but if a host connects the SAME
- * Google account to two accommodations, both connections belong to one Google
- * grant, and revoking it may also cut the other accommodation's sync (it would
- * then surface the existing "reconnect" prompt). No Google account identity is
- * stored today, so this cannot be detected; accepted for now.
+ * Google keeps ONE grant per account, so revoking it cuts every connection of that account. The
+ * adapter therefore asks Google only for the owner's last active connection of the account
+ * (HOS-4082). While another one is active, or one whose account is not known cannot be ruled
+ * out, it deletes our credential with its row and the outcome is `closed-locally`: the other
+ * units keep syncing and the grant closes with the last of them.
+ *
+ * ## The days that came from the calendar
+ *
+ * They stay unless the caller passes `purgeFutureFrom` (HOS-4088). Then the days of that unit and
+ * provider from that date on are deleted in the transaction that deactivates the connection,
+ * behind the lock of the unit that every sync also takes: one that was running either wrote its
+ * days before, and they are deleted, or finds the connection off and writes none.
  */
 
-import { accommodationCalendarSyncModel } from '@repo/db';
-import { OccupancySourceEnum } from '@repo/schemas';
+import {
+    accommodationCalendarSyncModel,
+    type DrizzleClient,
+    deleteFutureSyncOccupancy,
+    lockCalendarScope,
+    withTransaction
+} from '@repo/db';
+import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
+import { entityNotFoundError } from '../../utils/not-found';
 import type { ServiceLogger } from '../../utils/service-logger';
 import {
     getCalendarConnectionRevocationPort,
@@ -99,6 +113,11 @@ export interface DisconnectCalendarConnectionInput {
     readonly unitId: string | null;
     /** The provider of the connection. */
     readonly provider: OccupancySourceEnum;
+    /**
+     * Deletes the days imported from this calendar from this date on (`YYYY-MM-DD`, today in the
+     * market's time zone). Omitted, every day stays.
+     */
+    readonly purgeFutureFrom?: string;
     /** Logger for the revocation outcome. */
     readonly logger: ServiceLogger;
 }
@@ -111,6 +130,55 @@ export interface DisconnectCalendarConnectionResult {
     readonly revocation: CalendarDisconnectRevocationOutcome;
 }
 
+/** Turns the connection off, if there is one, and keeps its credential to revoke it. */
+async function deactivateConnection({
+    accommodationId,
+    unitId,
+    provider,
+    tx
+}: Pick<DisconnectCalendarConnectionInput, 'accommodationId' | 'unitId' | 'provider'> & {
+    readonly tx?: DrizzleClient;
+}): Promise<AccommodationCalendarSync | null> {
+    // The client is passed only when there is one, so a common listing reads as it always did.
+    const client: [] | [DrizzleClient] = tx === undefined ? [] : [tx];
+    const connection = await accommodationCalendarSyncModel.findByAccommodationAndProvider(
+        { accommodationId, unitId, provider },
+        ...client
+    );
+    return connection === null
+        ? null
+        : accommodationCalendarSyncModel.deactivate({ connectionId: connection.id }, ...client);
+}
+
+/**
+ * Turns the connection off and deletes its future days, both or none.
+ *
+ * @throws {ServiceError} `NOT_FOUND` when the unit is deleted or of another listing.
+ */
+function deactivateAndPurge({
+    accommodationId,
+    unitId,
+    provider,
+    purgeFutureFrom
+}: DisconnectCalendarConnectionInput): Promise<AccommodationCalendarSync | null> {
+    return withTransaction(async (tx) => {
+        if (!(await lockCalendarScope({ tx, accommodationId, unitId }))) {
+            throw entityNotFoundError({ entityName: 'accommodationUnit' });
+        }
+        const row = await deactivateConnection({ accommodationId, unitId, provider, tx });
+        if (purgeFutureFrom !== undefined) {
+            await deleteFutureSyncOccupancy({
+                tx,
+                accommodationId,
+                unitId,
+                source: provider,
+                fromDate: purgeFutureFrom
+            });
+        }
+        return row;
+    });
+}
+
 /**
  * Deactivates one calendar connection and asks the provider to revoke its
  * credential.
@@ -120,8 +188,9 @@ export interface DisconnectCalendarConnectionResult {
  * A failure of the deactivation write itself DOES propagate (as before
  * HOS-1377), because then nothing was disconnected.
  *
- * @param input - Accommodation id, unit, provider and logger — see {@link DisconnectCalendarConnectionInput}.
+ * @param input - Accommodation id, unit, provider, what to purge and logger — see {@link DisconnectCalendarConnectionInput}.
  * @returns Whether it disconnected and what happened at the provider.
+ * @throws {ServiceError} `NOT_FOUND` when the unit is deleted or of another listing.
  *
  * @example
  * ```ts
@@ -136,21 +205,16 @@ export interface DisconnectCalendarConnectionResult {
 export async function disconnectCalendarConnection(
     input: DisconnectCalendarConnectionInput
 ): Promise<DisconnectCalendarConnectionResult> {
-    const { accommodationId, unitId, provider, logger } = input;
+    const { accommodationId, unitId, provider, purgeFutureFrom, logger } = input;
 
-    const connection = await accommodationCalendarSyncModel.findByAccommodationAndProvider({
-        accommodationId,
-        unitId,
-        provider
-    });
     const row =
-        connection === null
-            ? null
-            : await accommodationCalendarSyncModel.deactivate({ connectionId: connection.id });
+        unitId === null && purgeFutureFrom === undefined
+            ? await deactivateConnection({ accommodationId, unitId, provider })
+            : await deactivateAndPurge(input);
     if (row === null) {
         return { disconnected: false, revocation: 'skipped' };
     }
-    const logContext = { connectionId: row.id, accommodationId, provider };
+    const logContext = { connectionId: row.id, accommodationId, unitId, provider };
 
     const outcome = await askPortToRevoke({
         port: getCalendarConnectionRevocationPort(),

@@ -1,6 +1,6 @@
 /**
- * Accommodation conversion (HOS-55, U13.5 and U13.6): requesting, preparing,
- * previewing, sending, accepting, declining and cancelling the conversion of
+ * Accommodation conversion (HOS-55, U13.5 to U13.8): requesting, preparing,
+ * previewing, sending, accepting, declining, cancelling and applying the conversion of
  * listings into a complex or hotel.
  */
 
@@ -10,14 +10,38 @@ export {
     accommodationConversionService,
     type RequestConversionResult
 } from './accommodation-conversion.service';
+export {
+    APPLY_CONVERSION_STEPS,
+    applyConversion
+} from './apply-conversion.service';
+export type {
+    ApplyConversionContext,
+    ApplyConversionPorts,
+    ApplyConversionStep,
+    ApplyConversionStepName,
+    LockedConversionTransaction
+} from './apply-conversion-types';
 export { computeConversionFingerprint, computeConversionPlanHash } from './conversion-fingerprint';
+export {
+    assertNoImpediments,
+    CONVERSION_IMPEDIMENT_CODES,
+    type ConversionImpediment,
+    type ConversionImpedimentCode,
+    type ConversionImpedimentsInput,
+    effectivePlanGroups,
+    findConversionImpediments,
+    findIncompletePlanGroups
+} from './conversion-impediments';
 export { type ConversionPlanProblem, findConversionPlanProblems } from './conversion-plan-check';
-export type { ConversionPreviewResult, ReadUnitLimit } from './conversion-planning';
+export {
+    assertStoredPlanCanAdvance,
+    type ConversionPreviewResult,
+    type ReadUnitLimit
+} from './conversion-planning';
 export {
     type BuildConversionPreviewInput,
     buildConversionPreview,
     CONVERSION_LOST_ITEMS,
-    type ConversionImpediment,
     type ConversionLostItem,
     type ConversionNotice,
     type ConversionPreview,
@@ -25,6 +49,7 @@ export {
     type ConversionPreviewUnit
 } from './conversion-preview';
 export { type BuildConversionProposalInput, buildConversionProposal } from './conversion-proposal';
+export type { ConversionSnapshot } from './conversion-snapshot';
 export {
     type ConversionListing,
     type ConversionSource,

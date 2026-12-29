@@ -31,6 +31,12 @@ export const MAX_UNITS_PER_LISTING = 300;
 /** The name of a group in the "not found" answers. */
 export const UNIT_GROUP_ENTITY_NAME = 'accommodationUnitGroup';
 
+/** A listing of any family whose row is locked by the transaction. */
+export type LockedListing = Pick<
+    typeof accommodations.$inferSelect,
+    'id' | 'ownerId' | 'name' | 'family' | 'unitNoun' | 'publicationStatus'
+>;
+
 /** A complex or hotel whose row is locked by the transaction. */
 export interface LockedUnitListing {
     readonly id: string;
@@ -86,7 +92,7 @@ export function assertUnitCount({
 }
 
 /**
- * Locks a complex or hotel the actor may edit, until the transaction ends.
+ * Locks a listing of any family the actor may edit, until the transaction ends.
  *
  * Whoever may edit the listing may edit its units: the owner, staff with the permission, and
  * support inside an authorized action 15. The answer to anybody else is the one of a listing that
@@ -96,10 +102,9 @@ export function assertUnitCount({
  * @param input.actor - Who asks
  * @param input.tx - The transaction of the change
  * @returns The locked listing
- * @throws {ServiceError} `NOT_FOUND` when it is missing, deleted or of somebody else;
- *   `FAMILY_HAS_NO_UNITS` when it is a common listing
+ * @throws {ServiceError} `NOT_FOUND` when it is missing, deleted or of somebody else
  */
-export async function lockUnitListing({
+export async function lockEditableListing({
     accommodationId,
     actor,
     tx
@@ -107,7 +112,7 @@ export async function lockUnitListing({
     readonly accommodationId: string;
     readonly actor: Actor;
     readonly tx: DrizzleClient;
-}): Promise<LockedUnitListing> {
+}): Promise<LockedListing> {
     const [listing] = await tx
         .select({
             id: accommodations.id,
@@ -131,6 +136,25 @@ export async function lockUnitListing({
             entityName: ACCOMMODATION_ENTITY_NAME
         });
     }
+    return listing;
+}
+
+/**
+ * Locks a complex or hotel the actor may edit, until the transaction ends.
+ *
+ * @param input.accommodationId - The listing
+ * @param input.actor - Who asks
+ * @param input.tx - The transaction of the change
+ * @returns The locked listing
+ * @throws {ServiceError} `NOT_FOUND` when it is missing, deleted or of somebody else;
+ *   `FAMILY_HAS_NO_UNITS` when it is a common listing
+ */
+export async function lockUnitListing(input: {
+    readonly accommodationId: string;
+    readonly actor: Actor;
+    readonly tx: DrizzleClient;
+}): Promise<LockedUnitListing> {
+    const listing = await lockEditableListing(input);
     const { id, ownerId, name, family, unitNoun, publicationStatus } = listing;
     // A CHECK of the table ties both: only a common listing has no word for its units.
     if (family === 'SINGLE' || unitNoun === null) {

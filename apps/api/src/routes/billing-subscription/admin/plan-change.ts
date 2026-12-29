@@ -16,7 +16,7 @@ import { env } from '../../../utils/env';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { readSellablePlanCatalog } from '../../plan-catalog/public/read-sellable-catalog';
-import { answer, rejectionAnswer } from '../plan-change';
+import { answer, rejectionAnswer, rejectionDetails } from '../plan-change';
 import { buildPlanChangePorts } from '../plan-change-ports';
 import { readSubscription } from '../read-subscription';
 
@@ -175,12 +175,7 @@ export const adminPlanChangeRoute = createAdminRoute({
                         code: mapped.code,
                         message: 'Plan change rejected',
                         reason: result.reason,
-                        details: {
-                            reason: result.reason,
-                            ...(result.reason === 'CHANGE_WINDOW_TOO_SHORT'
-                                ? { availableFrom: result.availableFrom.toISOString() }
-                                : {})
-                        }
+                        details: rejectionDetails(result)
                     },
                     ctx,
                     mapped.status
@@ -214,7 +209,8 @@ export const adminPlanChangeRoute = createAdminRoute({
                     effectiveAt: result.effectiveAt.toISOString(),
                     amountMinor: result.amountMinor,
                     replaced: result.replaced,
-                    surplus: result.surplus
+                    surplus: result.surplus,
+                    surpluses: result.surpluses
                 };
             return { outcome: result.path, amountMinor: result.amountMinor };
         } catch (error) {

@@ -90,8 +90,7 @@ vi.mock('../../../src/services/calendar-sync/calendar-duplicate-check.js', () =>
 }));
 vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
     assertNotOwnExport: vi.fn(),
-    buildIcalFeedDigest: ({ provider, feedUrl }: { provider: string; feedUrl: string }) =>
-        `digest:${provider}:${feedUrl}`,
+    buildIcalFeedDigest: ({ feedUrl }: { feedUrl: string }) => `digest:${feedUrl}`,
     buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
 }));
 

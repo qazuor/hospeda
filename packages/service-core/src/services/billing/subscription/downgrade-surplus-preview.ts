@@ -57,7 +57,9 @@ export async function previewDowngradeSurplus(
         ownerId: input.userId
     });
     const published = listings.filter(
-        (row) => row.publicationStatus === PublicationStatusEnum.PUBLISHED
+        (row) =>
+            // The listing cap counts common listings only (HOS-55), and so does the recalculation.
+            row.family === 'SINGLE' && row.publicationStatus === PublicationStatusEnum.PUBLISHED
     );
     const instants = await listingPublicationModel.readPublicationInstants({
         tx: db,
@@ -88,7 +90,8 @@ export async function previewDowngradeSurplus(
     };
 }
 
-function isPublicationVertical(vertical: VerticalEnum): vertical is PublicationVertical {
+/** Whether the vertical has listings, and so a cap of published ones. */
+export function isPublicationVertical(vertical: VerticalEnum): vertical is PublicationVertical {
     return (
         vertical === VerticalEnum.ACCOMMODATION ||
         vertical === VerticalEnum.VENUE ||

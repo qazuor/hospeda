@@ -4,7 +4,7 @@ import { getDb } from '../../client.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { listingModerationModel } from './listing-moderation.model.ts';
 import type { ListingVertical } from './listing-publication.model.ts';
-import { releaseUnitContent } from './listing-purge-units.ts';
+import { markCalendarConnections, releaseUnitContent } from './listing-purge-units.ts';
 
 /** Rows whose remote asset must be removed after the purge transaction commits. */
 export interface MarkedPurgeMedia {
@@ -180,14 +180,7 @@ const MARK_CALENDAR: Record<
         readonly at: Date;
     }) => Promise<readonly { readonly id: string; readonly provider: string }[]>
 > = {
-    accommodation: async ({ tx, listingId, at }) => {
-        const result = await tx.execute(sql<{ id: string; provider: string }>`
-            UPDATE accommodation_calendar_sync
-            SET remote_deletion_pending_at = ${at}, is_active = false
-            WHERE accommodation_id = ${listingId} AND remote_deletion_pending_at IS NULL
-            RETURNING id, provider`);
-        return result.rows.map((row) => ({ id: String(row.id), provider: String(row.provider) }));
-    },
+    accommodation: markCalendarConnections,
     venue: async () => [],
     experience: async () => []
 };

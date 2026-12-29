@@ -28,31 +28,17 @@
 
 import {
     AccommodationIdSchema,
-    type CalendarProviderToken,
     type CalendarSyncResult,
     CalendarSyncResultSchema,
-    OccupancySourceEnum,
+    type SyncCalendarBody,
     SyncCalendarBodySchema,
     VerticalEnum
 } from '@repo/schemas';
 import { assertOccupancyManageAccess } from '@repo/service-core';
 import type { Context } from 'hono';
-
-import { syncAccommodationCalendar } from '../../../services/google-calendar/google-calendar-sync.service';
-import { syncAccommodationIcalCalendar } from '../../../services/ical-calendar/ical-calendar-sync.service';
-import type { IcalProvider } from '../../../services/ical-calendar/ical-credential.repository';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
-
-/** Default provider when the request body omits `provider` — preserves the pre-Phase-3 contract. */
-const DEFAULT_PROVIDER: CalendarProviderToken = 'google';
-
-/** Maps every public provider token to the internal iCal occupancy source (google excluded — handled separately). */
-const ICAL_PROVIDER_BY_TOKEN: Record<'airbnb' | 'booking' | 'other', IcalProvider> = {
-    airbnb: OccupancySourceEnum.AIRBNB,
-    booking: OccupancySourceEnum.BOOKING,
-    other: OccupancySourceEnum.OTHER
-};
+import { syncCalendar } from './calendarSync.shared';
 
 /**
  * POST /api/v1/protected/accommodations/:id/calendar-sync/sync
@@ -97,16 +83,11 @@ export const protectedCalendarSyncRoute = createProtectedRoute({
     ): Promise<CalendarSyncResult> => {
         const actor = getActorFromContext(ctx);
         const accommodationId = params.id as string;
-        const providerToken =
-            (body as { provider?: CalendarProviderToken }).provider ?? DEFAULT_PROVIDER;
 
-        await assertOccupancyManageAccess({ actor, accommodationId });
+        // A multi-unit listing answers UNIT_REQUIRED: each unit syncs on its own (HOS-4088).
+        await assertOccupancyManageAccess({ actor, accommodationId, withoutUnit: true });
 
-        if (providerToken === 'google') {
-            return await syncAccommodationCalendar({ accommodationId, unitId: null });
-        }
-
-        const provider = ICAL_PROVIDER_BY_TOKEN[providerToken];
-        return await syncAccommodationIcalCalendar({ accommodationId, unitId: null, provider });
+        const { provider } = body as SyncCalendarBody;
+        return syncCalendar({ scope: { accommodationId, unitId: null }, provider });
     }
 });

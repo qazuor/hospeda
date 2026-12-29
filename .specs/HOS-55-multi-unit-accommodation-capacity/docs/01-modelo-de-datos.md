@@ -119,7 +119,7 @@ Máximo técnico: 30 por ficha.
 |---|---|---|
 | `accommodation_occupancy` | `unit_id uuid NULL` | FK compuesta `(unit_id, accommodation_id)` a `accommodation_unit`, `ON DELETE CASCADE` |
 | `accommodation_calendar_sync` | `unit_id uuid NULL` | **Sin FK**: la conexión tiene que sobrevivir a la unidad hasta que se revoque la credencial. Que la unidad exista y sea de esa ficha lo valida el trigger |
-| | `feed_digest varchar(64) NULL` | HMAC-SHA256 del proveedor y la URL normalizada; en Google, del proveedor y el id real del calendario, **sin** la cuenta |
+| | `feed_digest varchar(64) NULL` | HMAC-SHA256 de la URL normalizada, sin la plataforma que eligió el dueño: la misma URL es el mismo calendario. En Google, del id real del calendario, **sin** la cuenta |
 | | `provider_account_digest varchar(64) NULL` | HMAC de la cuenta de Google. Solo sirve para saber si es la última conexión de esa cuenta al revocar, nunca para buscar duplicados |
 | `accommodation_calendar_export` | `unit_id uuid NULL` | FK compuesta |
 | | `uid_scope uuid NULL` | Id que entra en el UID exportado. NULL: el de la unidad, o el de la ficha si no hay unidad |

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { VerticalEnum } from '../../enums/vertical.enum.js';
-import { AccommodationPublicSchema } from '../accommodation/accommodation.access.schema.js';
+import { AccommodationPublicDetailSchema } from '../accommodation/accommodation.access.schema.js';
 import { ExperiencePublicSchema } from '../experience/experience.access.schema.js';
 import { PublicExperienceDepartureSchema } from '../experience/experience-departure.schema.js';
 import { NearbyPoiSchema } from '../point-of-interest/point-of-interest.nearby.schema.js';
@@ -62,7 +62,7 @@ export const ListingPreviewViewSchema = z.union([
         status: z.literal('preview'),
         vertical: z.literal(VerticalEnum.ACCOMMODATION),
         slug: z.string(),
-        listing: AccommodationPublicSchema,
+        listing: AccommodationPublicDetailSchema,
         nearbyPois: z.array(NearbyPoiSchema)
     }),
     z.object({

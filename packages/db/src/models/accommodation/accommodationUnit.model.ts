@@ -152,6 +152,81 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
         readonly tx?: DrizzleClient;
     }): Promise<number> {
         const db = this.getClient(tx);
+        try {
+            const [row] = await db
+                .select({ total: count() })
+                .from(accommodationUnits)
+                .innerJoin(
+                    accommodations,
+                    eq(accommodations.id, accommodationUnits.accommodationId)
+                )
+                .where(this.usesCap({ db, ownerId, family, exceptAccommodationId }));
+            return row?.total ?? 0;
+        } catch (error) {
+            throw new DbError(
+                this.entityName,
+                'countUsingCap',
+                { ownerId, family },
+                error instanceof Error ? error.message : String(error)
+            );
+        }
+    }
+
+    /**
+     * Lists the units that use the owner's caps, of both families, by the same rule as
+     * {@link countUsingCap}. Ordered by id: who keeps a place is decided elsewhere.
+     *
+     * @param input.ownerId - The owner of the listings.
+     * @param input.tx - Optional transaction client.
+     */
+    async findUsingCap({
+        ownerId,
+        tx
+    }: {
+        readonly ownerId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<
+        (Pick<SelectAccommodationUnit, 'id' | 'firstPublishedAt'> & {
+            readonly family: AccommodationFamily;
+        })[]
+    > {
+        const db = this.getClient(tx);
+        try {
+            return await db
+                .select({
+                    id: accommodationUnits.id,
+                    firstPublishedAt: accommodationUnits.firstPublishedAt,
+                    family: accommodations.family
+                })
+                .from(accommodationUnits)
+                .innerJoin(
+                    accommodations,
+                    eq(accommodations.id, accommodationUnits.accommodationId)
+                )
+                .where(this.usesCap({ db, ownerId }))
+                .orderBy(asc(accommodationUnits.id));
+        } catch (error) {
+            throw new DbError(
+                this.entityName,
+                'findUsingCap',
+                { ownerId },
+                error instanceof Error ? error.message : String(error)
+            );
+        }
+    }
+
+    /** Which units use the owner's cap: the only place that says it. */
+    private usesCap({
+        db,
+        ownerId,
+        family,
+        exceptAccommodationId
+    }: {
+        readonly db: DrizzleClient;
+        readonly ownerId: string;
+        readonly family?: AccommodationFamily;
+        readonly exceptAccommodationId?: string;
+    }) {
         const operative = alias(accommodationUnits, 'operative_unit');
         const hasOperative = exists(
             db
@@ -166,42 +241,23 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
                     )
                 )
         );
-        try {
-            const [row] = await db
-                .select({ total: count() })
-                .from(accommodationUnits)
-                .innerJoin(
-                    accommodations,
-                    eq(accommodations.id, accommodationUnits.accommodationId)
+        return and(
+            eq(accommodations.ownerId, ownerId),
+            family === undefined ? undefined : eq(accommodations.family, family),
+            exceptAccommodationId === undefined
+                ? undefined
+                : ne(accommodations.id, exceptAccommodationId),
+            isNull(accommodations.deletedAt),
+            isNull(accommodationUnits.deletedAt),
+            eq(accommodationUnits.status, 'PUBLISHED'),
+            or(
+                eq(accommodations.publicationStatus, 'PUBLISHED'),
+                and(
+                    eq(accommodations.publicationStatus, 'UNPUBLISHED_BY_BILLING'),
+                    not(hasOperative)
                 )
-                .where(
-                    and(
-                        eq(accommodations.ownerId, ownerId),
-                        eq(accommodations.family, family),
-                        exceptAccommodationId === undefined
-                            ? undefined
-                            : ne(accommodations.id, exceptAccommodationId),
-                        isNull(accommodations.deletedAt),
-                        isNull(accommodationUnits.deletedAt),
-                        eq(accommodationUnits.status, 'PUBLISHED'),
-                        or(
-                            eq(accommodations.publicationStatus, 'PUBLISHED'),
-                            and(
-                                eq(accommodations.publicationStatus, 'UNPUBLISHED_BY_BILLING'),
-                                not(hasOperative)
-                            )
-                        )
-                    )
-                );
-            return row?.total ?? 0;
-        } catch (error) {
-            throw new DbError(
-                this.entityName,
-                'countUsingCap',
-                { ownerId, family },
-                error instanceof Error ? error.message : String(error)
-            );
-        }
+            )
+        );
     }
 
     /**

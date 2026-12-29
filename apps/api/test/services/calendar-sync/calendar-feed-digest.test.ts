@@ -1,7 +1,7 @@
 /**
  * Digest of an external calendar (HOS-4085). Every URL here is synthetic.
  */
-import { OccupancySourceEnum, ServiceErrorCode } from '@repo/schemas';
+import { ServiceErrorCode } from '@repo/schemas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     assertNotOwnExport,
@@ -23,8 +23,7 @@ vi.mock('../../../src/utils/env.js', () => ({
 }));
 vault.key = VAULT_KEY;
 
-const { AIRBNB, OTHER } = OccupancySourceEnum;
-const airbnb = (feedUrl: string): string => buildIcalFeedDigest({ provider: AIRBNB, feedUrl });
+const digestOf = (feedUrl: string): string => buildIcalFeedDigest({ feedUrl });
 const FEED = 'https://calendars.example.test/calendar/ical/123.ics?s=AbC&locale=es';
 
 afterEach(() => {
@@ -42,7 +41,7 @@ describe('normalizeFeedUrl', () => {
         ['the spaces around a pasted URL', `  ${FEED}\n`]
     ])('ignores %s', (_what, feedUrl) => {
         expect(normalizeFeedUrl({ feedUrl })).toBe(FEED);
-        expect(airbnb(feedUrl)).toBe(airbnb(FEED));
+        expect(digestOf(feedUrl)).toBe(digestOf(FEED));
     });
 
     it.each([
@@ -52,7 +51,7 @@ describe('normalizeFeedUrl', () => {
         ['the order of the parameters', FEED.replace('s=AbC&locale=es', 'locale=es&s=AbC')]
     ])('keeps %s', (_what, feedUrl) => {
         expect(normalizeFeedUrl({ feedUrl })).toBe(feedUrl);
-        expect(airbnb(feedUrl)).not.toBe(airbnb(FEED));
+        expect(digestOf(feedUrl)).not.toBe(digestOf(FEED));
     });
 
     it('fails on something that is not a URL without repeating it', () => {
@@ -70,11 +69,11 @@ describe('normalizeFeedUrl', () => {
 
 describe('feed digests', () => {
     it('are 64 hexadecimal characters', () => {
-        expect(airbnb(FEED)).toMatch(/^[0-9a-f]{64}$/);
+        expect(digestOf(FEED)).toMatch(/^[0-9a-f]{64}$/);
     });
 
-    it('tell one provider from another', () => {
-        expect(buildIcalFeedDigest({ provider: OTHER, feedUrl: FEED })).not.toBe(airbnb(FEED));
+    it('tell a feed from a Google calendar', () => {
+        expect(buildGoogleFeedDigest({ calendarId: FEED })).not.toBe(digestOf(FEED));
     });
 
     it('depend on the context and on the vault key', () => {

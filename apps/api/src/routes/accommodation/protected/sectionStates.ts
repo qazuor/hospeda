@@ -30,7 +30,7 @@ export const protectedGetAccommodationSectionStatesRoute = createProtectedRoute(
         const listingAccess = ctx.get('listingAccess');
         if (!listingAccess?.subjectId)
             throw new ServiceError(ServiceErrorCode.UNAUTHORIZED, 'Authentication required');
-        const { subjectId } = listingAccess;
+        const { subjectId, family } = listingAccess;
         const ports = getListingAccessPorts();
         let effective: Awaited<ReturnType<typeof ports.effectiveSet>>;
         try {
@@ -51,7 +51,8 @@ export const protectedGetAccommodationSectionStatesRoute = createProtectedRoute(
             // business-lines reader for G-FAC-03).
             businessLines: [],
             effective,
-            userId: subjectId
+            userId: subjectId,
+            family
         });
         return {
             sections: Object.fromEntries(

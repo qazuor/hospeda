@@ -97,6 +97,13 @@ export async function seedListings(
     return { ownerId, destinationId, listingIds };
 }
 
+/**
+ * Listings the owner never published. They need no photo, so nothing stops their conversion:
+ * for the tests that are about moving it, not about what blocks it.
+ */
+export const seedDraftListings = (tx: DrizzleClient, count: number): Promise<SeedScenario> =>
+    seedListings(tx, count, { publicationStatus: PublicationStatusEnum.DRAFT });
+
 /** Inserts a user row (a real actor for the audit FKs). */
 export async function seedUser(
     tx: DrizzleClient,
@@ -162,10 +169,15 @@ export async function seedListing(
         family,
         unitNoun: family === 'SINGLE' ? null : 'CABIN',
         publicationStatus: overrides.publicationStatus ?? PublicationStatusEnum.PUBLISHED,
+        // What the group of its unit needs, and an address every seeded listing shares.
+        price: { price: 1000, currency: 'ARS' },
+        extraInfo: { capacity: 2, minNights: 1, bedrooms: 1, bathrooms: 1 },
         inactiveSince: new Date(),
         deadlinesVersion: 1,
         deletedAt: overrides.deletedAt ?? null,
         location: {
+            street: 'San Martin',
+            number: '100',
             state: 'Entre Rios',
             country: 'Argentina',
             coordinates: { lat: '-32.48', long: '-58.23' }
@@ -210,11 +222,26 @@ export async function readConversion(tx: DrizzleClient, conversionId: string) {
     return conversion;
 }
 
-/** A plan that fits the conversion, whatever its status. */
+/**
+ * A plan that fits the conversion, whatever its status. The proposal leaves every photo of the
+ * target in the general gallery, so one that is not the cover goes to its group, when there is one.
+ */
 export async function planFor(tx: DrizzleClient, conversionId: string): Promise<ConversionPlan> {
     const conversion = await readConversion(tx, conversionId);
     const source = await readConversionSource({ conversion, tx });
-    return buildConversionProposal({ source, family: conversion.targetFamily });
+    const plan = buildConversionProposal({ source, family: conversion.targetFamily });
+    const group = plan.groups.find(({ sourceListingId }) => sourceListingId === source.targetId);
+    const spare = source.listings
+        .find(({ id }) => id === source.targetId)
+        ?.photos.find(({ id, state }) => state === 'visible' && id !== plan.coverPhotoId);
+    return {
+        ...plan,
+        photos: plan.photos.map((item) =>
+            group && item.photoId === spare?.id
+                ? { destination: 'GROUP', photoId: item.photoId, groupId: group.id }
+                : item
+        )
+    };
 }
 
 /** The hash the server stored: the one the owner is shown. */

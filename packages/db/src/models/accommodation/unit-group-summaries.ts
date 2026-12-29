@@ -42,6 +42,20 @@ export interface ListingUnitSummary {
     readonly matchedPlaces: number;
 }
 
+/**
+ * The public price of a unit group. The cards and the detail page share it, so both show the same.
+ *
+ * @param input.priceMinor - Centavos, as saved.
+ * @returns The same amount in pesos, or `null` when the group has no price.
+ */
+export function toPublicUnitPrice({
+    priceMinor
+}: {
+    readonly priceMinor: number | null;
+}): number | null {
+    return priceMinor === null ? null : priceMinor / 100;
+}
+
 /** The JSON object the summary subquery builds. */
 interface UnitsJson {
     readonly unitCount: number;
@@ -116,7 +130,7 @@ export async function findUnitSummariesForPage({
                     unitCount: row.units.unitCount,
                     unitGroupSummaries: row.units.groups.map(({ name, priceMinor, saleMode }) => ({
                         name,
-                        price: priceMinor === null ? null : priceMinor / 100,
+                        price: toPublicUnitPrice({ priceMinor }),
                         saleMode
                     })),
                     matchedPlaces: row.matchedPlaces

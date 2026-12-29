@@ -18,11 +18,12 @@ import {
     findConnectedFeed,
     getDb,
     lockCalendarFeedsOfOwner,
+    lockCalendarScope,
     sql,
     withTransaction
 } from '@repo/db';
 import { type OccupancySourceEnum, ServiceErrorCode } from '@repo/schemas';
-import { extractPostgresErrorCause, ServiceError } from '@repo/service-core';
+import { entityNotFoundError, extractPostgresErrorCause, ServiceError } from '@repo/service-core';
 import { hideQueryValues } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
 
@@ -51,7 +52,8 @@ const isDigestClash = (error: unknown): boolean => {
  * @param input.feedDigest - The digest of its calendar.
  * @param input.save - Writes the connection with the given transaction.
  * @returns Whatever `save` returns.
- * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` (409) with `unitName` and `listingName`.
+ * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` (409) with `unitName` and `listingName`,
+ *   or `NOT_FOUND` when the listing does not exist or the unit is not a live one of it.
  */
 export async function saveUnlessConnected<T>({
     scope,
@@ -73,6 +75,17 @@ export async function saveUnlessConnected<T>({
             });
             if (ownerId === null) {
                 throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
+            }
+            // A unit deleted while its feed was being read must not get a connection.
+            if (
+                scope.unitId !== null &&
+                !(await lockCalendarScope({
+                    tx,
+                    accommodationId: scope.accommodationId,
+                    unitId: scope.unitId
+                }))
+            ) {
+                throw entityNotFoundError({ entityName: 'accommodationUnit' });
             }
             const connected = await findConnectedFeed({ db: tx, ownerId, scope, feedDigest });
             if (connected !== null) throw alreadyConnected(connected);

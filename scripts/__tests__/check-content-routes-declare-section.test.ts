@@ -119,15 +119,15 @@ describe('TEST:3.4:3 — GUARD:G-FAC-06 content routes declare their section', (
     describe('accommodation calendar writes (HOS-1809)', () => {
         const OCCUPANCY = 'apps/api/src/routes/accommodation/protected/addOccupancy.ts';
         const SYNC = 'apps/api/src/routes/accommodation/protected/calendarSync.ts';
-        it('inventories the eight calendar write routes under the calendar section', () => {
+        it('inventories the ten calendar write routes under the calendar section', () => {
             const calendar = Object.entries(INVENTORY).filter(([file]) =>
                 file.startsWith('apps/api/src/routes/accommodation/protected/')
             );
-            expect(calendar).toHaveLength(8);
+            expect(calendar).toHaveLength(10);
             for (const [file, entry] of calendar)
                 expect(entry).toMatchObject({
                     section: 'calendar',
-                    // The three external-sync routes gate on the trait key alone.
+                    // The five external-sync routes gate on the trait key alone.
                     intent: /calendar(?:Sync|Connect)/.test(file) ? 'read' : 'write'
                 });
         });
@@ -155,16 +155,18 @@ describe('TEST:3.4:3 — GUARD:G-FAC-06 content routes declare their section', (
             mutate(r, SYNC, "sectionTraits: ['externalSync'],", '');
             expect(run({ root: r, minRoutes: 1 }).output).toContain('must declare sectionTraits');
         });
-        it('inventories the externalSync trait on exactly the three sync routes', () => {
+        it('inventories the externalSync trait on exactly the five sync routes, two of them of a unit', () => {
             const withTrait = Object.entries(INVENTORY)
                 .filter(([, entry]) =>
                     (entry as { traits?: string[] }).traits?.includes('externalSync')
                 )
-                .map(([file]) => file.split('/').pop());
+                .map(([file]) => file.split('/protected/').pop());
             expect(withTrait.sort()).toEqual([
                 'calendarConnectGoogle.ts',
                 'calendarConnectIcal.ts',
-                'calendarSync.ts'
+                'calendarSync.ts',
+                'units/calendarConnectIcal.ts',
+                'units/calendarSync.ts'
             ]);
         });
         it('inventories the translations trait on exactly the menu translation routes (HOS-1192)', () => {

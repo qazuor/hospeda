@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createBooleanQueryParamWithDefault } from '../../common/boolean-params.js';
 import { CalendarSyncStatusEnumSchema } from '../../enums/calendar-sync-status.schema.js';
 import { OccupancySourceEnumSchema } from '../../enums/occupancy-source.schema.js';
 import { AccommodationCalendarSyncStatusSchema } from './accommodation-calendar-sync-status.schema.js';
@@ -133,6 +134,51 @@ export const CalendarSyncStatusListResponseSchema = z.object({
 
 /** TypeScript type for {@link CalendarSyncStatusListResponseSchema}. */
 export type CalendarSyncStatusListResponse = z.infer<typeof CalendarSyncStatusListResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// GET /{id}/units/calendar-sync/status (HOS-4088)
+// ---------------------------------------------------------------------------
+
+/**
+ * Response for `GET /{id}/units/calendar-sync/status`: every live unit in the owner's order, also
+ * the ones without a calendar. The Google-only fields of a common listing are left out, because
+ * this read never asks Google; neither the feed URL nor any credential has a field here.
+ */
+export const UnitCalendarSyncStatusListResponseSchema = z.object({
+    units: z.array(
+        z.object({
+            unitId: z.uuid({ message: 'zodError.common.id.invalidUuid' }),
+            connections: z.array(
+                CalendarProviderConnectionSchema.omit({
+                    externalCalendarId: true,
+                    externalCalendarName: true,
+                    noOccupancyFound: true
+                })
+            )
+        })
+    )
+});
+
+/** TypeScript type for {@link UnitCalendarSyncStatusListResponseSchema}. */
+export type UnitCalendarSyncStatusListResponse = z.infer<
+    typeof UnitCalendarSyncStatusListResponseSchema
+>;
+
+// ---------------------------------------------------------------------------
+// DELETE /{id}/units/{unitId}/calendar-sync/{provider}?purgeFuture= (HOS-4088)
+// ---------------------------------------------------------------------------
+
+/** Query of `DELETE /{id}/units/{unitId}/calendar-sync/{provider}`. */
+export const UnitCalendarDisconnectQuerySchema = z.object({
+    /** Whether the future dates that came from that calendar go away too. */
+    purgeFuture: createBooleanQueryParamWithDefault(
+        'Also delete the dates imported from this calendar, from today on',
+        false
+    )
+});
+
+/** TypeScript type for {@link UnitCalendarDisconnectQuerySchema}. */
+export type UnitCalendarDisconnectQuery = z.infer<typeof UnitCalendarDisconnectQuerySchema>;
 
 // ---------------------------------------------------------------------------
 // DELETE /{id}/calendar-sync/{provider}

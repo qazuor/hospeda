@@ -342,6 +342,13 @@
             "row": null,
             "subject": "subscription",
             "why": "HOS-2589 §7.7: the weekly VIP digest pre-selects users holding a live subscription title; each candidate is then confirmed VIP through the effective set (vip_promotions_access), so the live set only narrows the scan."
+        },
+        {
+            "file": "packages/service-core/src/services/accommodation-conversion/conversion-source-reader.ts",
+            "symbol": "readPaidAddons",
+            "row": null,
+            "why": "HOS-4053: a listing that disappears in a conversion cannot hold a live add-on of its own; the pending one counts because it can activate meanwhile.",
+            "subject": "addon_instance"
         }
     ],
     "grant_vivo_ancla_viva": [

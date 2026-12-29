@@ -45,7 +45,7 @@ export function listing(
         price: { price: 1000 * number, currency: 'ARS' },
         extraInfo: { capacity: 2 + number, minNights: 1, bedrooms: 1, bathrooms: 1 },
         destinationId: uuid(800),
-        location: null,
+        location: { street: 'San Martin', number: '100' },
         photos: [
             photo(uuid(number * 100 + 1), { isFeatured: true }),
             photo(uuid(number * 100 + 2), { sortOrder: 1 })
@@ -64,6 +64,7 @@ export function listing(
             calendarExports: 0,
             promotions: 0
         },
+        hasPaidAddon: false,
         ...overrides
     } as ConversionListing;
 }
@@ -72,7 +73,7 @@ export function listing(
 export const sourceOf = (
     listings: readonly ConversionListing[],
     repeatedReviews = 0
-): ConversionSource => ({ targetId: uuid(1), listings, repeatedReviews });
+): ConversionSource => ({ targetId: uuid(1), ownerId: uuid(900), listings, repeatedReviews });
 
 /** Predictable ids for the groups and units of a proposal, from 500. */
 export function countingIds(): () => string {

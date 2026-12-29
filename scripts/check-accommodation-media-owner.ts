@@ -87,6 +87,11 @@ export const RAW_READ_EXCEPTIONS: readonly RawReadException[] = [
         file: 'packages/db/src/models/listing/listing-photo-moderation.model.ts',
         reads: 1,
         why: 'The approval queue covers every photo that waits, the ones of a unit group included.'
+    },
+    {
+        file: 'packages/service-core/src/services/accommodation-conversion/apply-conversion.service.ts',
+        reads: 1,
+        why: 'Only locks the photos a conversion distributes, whoever they belong to.'
     }
 ];
 

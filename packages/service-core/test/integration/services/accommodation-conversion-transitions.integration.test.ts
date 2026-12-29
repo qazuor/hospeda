@@ -18,7 +18,7 @@ import {
     ownerActor,
     planFor,
     reachStatus,
-    seedListings,
+    seedDraftListings,
     seedStaff,
     setStatus,
     staffActor,
@@ -33,7 +33,7 @@ afterAll(async () => {
 describe('accommodation conversion lifecycle', () => {
     it('walks the allowed transitions and records who accepted and when (AC-18.15)', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = await seedStaff(tx);
             const service = newService();
@@ -85,7 +85,7 @@ describe('accommodation conversion lifecycle', () => {
 
     it('declines a sent conversion and frees the listings', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = await seedStaff(tx);
             const service = newService();
@@ -114,7 +114,7 @@ describe('accommodation conversion lifecycle', () => {
 
     it('cancelling frees the listings for another conversion', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const service = newService();
             const input = {
@@ -136,7 +136,7 @@ describe('accommodation conversion lifecycle', () => {
 
     it('editing after accept returns to PREPARED and clears the acceptance', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = await seedStaff(tx);
             const service = newService();
@@ -173,7 +173,7 @@ describe('accommodation conversion lifecycle', () => {
 
     it('refuses a stale accept (planHash mismatch) with CONVERSION_STALE', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = await seedStaff(tx);
             const service = newService();
@@ -198,7 +198,7 @@ describe('accommodation conversion lifecycle', () => {
 
     it('refuses each forbidden transition', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = await seedStaff(tx);
             const service = newService();
@@ -227,7 +227,7 @@ describe('accommodation conversion lifecycle', () => {
 
     it.each(ALLOWED_TRANSITIONS)('allows %s from %s', async (action, from, to) => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = await seedStaff(tx);
             const service = newService();
@@ -261,7 +261,7 @@ describe('accommodation conversion lifecycle', () => {
 describe('accommodation conversion permission and ownership', () => {
     it('refuses owner preparation and sending, and hides cancellation from strangers', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const service = newService();
             const { conversion } = await service.requestConversion(
@@ -309,7 +309,7 @@ describe('accommodation conversion permission and ownership', () => {
 
     it('hides the conversion from a stranger preparing the plan', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const service = newService();
             const { conversion } = await service.requestConversion(
@@ -335,7 +335,7 @@ describe('accommodation conversion permission and ownership', () => {
 
     it('hides the conversion from a stranger sending it', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const service = newService();
             const { conversion } = await service.requestConversion(
@@ -357,7 +357,7 @@ describe('accommodation conversion permission and ownership', () => {
 
     it("refuses a staff member (even with permission) to accept on the owner's behalf (404)", async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = await seedStaff(tx);
             const service = newService();
@@ -384,7 +384,7 @@ describe('accommodation conversion permission and ownership', () => {
 
     it("refuses a staff member to decline on the owner's behalf (404)", async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = await seedStaff(tx);
             const service = newService();
@@ -404,7 +404,7 @@ describe('accommodation conversion permission and ownership', () => {
 
     it('lets a permitted staff member cancel', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const { ownerId, listingIds } = await seedDraftListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = await seedStaff(tx);
             const service = newService();

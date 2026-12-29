@@ -1,4 +1,4 @@
-import { PublicationStatusEnum, type VerticalEnum } from '@repo/schemas';
+import { type AccommodationFamily, PublicationStatusEnum, type VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ const ACCOMMODATION = '33333333-3333-4333-8333-333333333333';
 let keys: string[] = [];
 let factsOwner: string | null = OWNER;
 let actorIsGuest = false;
+let family: AccommodationFamily | undefined;
 const effectiveRead = vi.fn();
 const loadFacts = vi.fn(async () =>
     factsOwner === null
@@ -18,7 +19,8 @@ const loadFacts = vi.fn(async () =>
               facts: {
                   ownerId: factsOwner,
                   publicationStatus: PublicationStatusEnum.PUBLISHED,
-                  businessLines: ['standard']
+                  businessLines: ['standard'],
+                  family
               },
               ownerId: factsOwner
           }
@@ -55,6 +57,7 @@ beforeEach(() => {
     keys = [];
     factsOwner = OWNER;
     actorIsGuest = false;
+    family = undefined;
     effectiveRead.mockImplementation(
         async ({ userId, vertical }: { userId: string; vertical: VerticalEnum }) =>
             rehydrateEffectiveSet({
@@ -69,7 +72,7 @@ beforeEach(() => {
 });
 
 describe('GET /accommodations/:id/sections', () => {
-    it('answers the complete 11 section map to the owner', async () => {
+    it('answers the complete section map to the owner', async () => {
         const response = await app().request(`/${ACCOMMODATION}/sections`);
         expect(response.status).toBe(200);
         const { data } = await response.json();
@@ -84,8 +87,13 @@ describe('GET /accommodations/:id/sections', () => {
             'seo',
             'calendar',
             'translations',
-            'externalReputation'
+            'externalReputation',
+            // HOS-55: only a complex or hotel has them.
+            'units',
+            'commonAreas'
         ]);
+        expect(data.sections.units).toEqual({ state: 'absent', traits: {} });
+        expect(data.sections.commonAreas).toEqual({ state: 'absent', traits: {} });
         expect(data.multiLine).toBe(false);
         // Without keys: every plain section is available (rubro standard), the
         // keyed ones are locked and their traits follow.
@@ -99,6 +107,21 @@ describe('GET /accommodations/:id/sections', () => {
             state: 'locked',
             traits: { externalSync: 'locked' }
         });
+    });
+
+    it('HOS-55: a complex or hotel has the sections of its units', async () => {
+        const read = async () =>
+            (await (await app().request(`/${ACCOMMODATION}/sections`)).json()).data.sections;
+        const common = await read();
+        for (family of ['COMPLEX', 'HOTEL'] as const) {
+            expect(await read()).toEqual({
+                ...common,
+                units: { state: 'available', traits: {} },
+                commonAreas: { state: 'available', traits: {} }
+            });
+        }
+        family = 'SINGLE';
+        expect(await read()).toEqual(common);
     });
 
     it('reflects each owner key in its trait', async () => {

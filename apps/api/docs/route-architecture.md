@@ -667,6 +667,7 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | Method | Path | Gate | Response |
 |--------|------|------|---------|
 | `GET` | `/units` | `READ_OWN` | `{ unitNoun, plannedUnitCount, groups, usage }`: groups in order with their units and amenities, and the published units against the plan maximum (`null` without a cap) |
+| `PUT` | `/family` | `EDIT` | `{ family, type, unitNoun, plannedUnitCount, slug }`. Only until the first publication (409 `FAMILY_LOCKED`). Body `{ family, type, unitNoun?, plannedUnitCount?, confirmDiscard? }`; going back to a common listing deletes the units, and asks first (409 `UNITS_WOULD_BE_DISCARDED`) |
 | `PUT` | `/unit-noun` | `EDIT` | `{ unitNoun }` |
 | `POST` | `/unit-groups` | `EDIT` | **201** the group with its 1 to 50 units, all in draft |
 | `PUT` | `/unit-groups/order` | `EDIT` | `{ groupIds }`; the body names every live group once |
@@ -676,6 +677,10 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | `POST` | `/unit-groups/{groupId}/units` | `EDIT` | **201** `{ units }`, only the new ones |
 | `POST` | `/units/occupancy/batch` | `EDIT` of the calendar (`can_use_calendar`) and `ACCOMMODATION_OCCUPANCY_MANAGE` | `{ occupancy }`, what those units have in the range afterwards. Body `{ unitIds, from, to, action: 'block' \| 'free', note? }`, `to` is the check-out. All or nothing: a taken night answers 409 `UNIT_DATES_TAKEN` |
 | `PATCH` | `/units/{unitId}` | `EDIT` | The unit; `{ name?, outOfService? }` |
+| `GET` | `/units/calendar-sync/status` | owner, or `ACCOMMODATION_VIEW_ALL`; no plan | `{ units: [{ unitId, connections }] }`: every live unit, one connection per provider it ever had. One query, it never asks Google and never returns a feed URL |
+| `POST` | `/units/{unitId}/calendar-sync/connect-ical` | `EDIT` + `can_sync_external_calendar` and `ACCOMMODATION_OCCUPANCY_MANAGE` | **201** the state of the connection after its first sync. Body `{ provider: 'airbnb' \| 'booking' \| 'other', feedUrl }`. 409 `CALENDAR_ALREADY_CONNECTED`, 422 `CALENDAR_SELF_IMPORT` |
+| `POST` | `/units/{unitId}/calendar-sync` | same | **201** the result of the sync; a failed one is `status: 'error'`. Body `{ provider? }`, `google` by default |
+| `DELETE` | `/units/{unitId}/calendar-sync/{provider}?purgeFuture=` | `EDIT` and `ACCOMMODATION_OCCUPANCY_MANAGE`; not the calendar key | `{ disconnected }`. `purgeFuture=true` also deletes the dates that came from that calendar, from today on (Argentina); by default they stay |
 | `GET` | `/common-areas` | `READ_OWN` | `{ commonAreas }` in order, each with the `mediaIds` of its visible photos |
 | `POST` | `/common-areas` | `EDIT` | **201** the area. The 31st answers 400 |
 | `PATCH` | `/common-areas/{areaId}` | `EDIT` | The area |
@@ -684,7 +689,9 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 The photo of a common area is a photo of the general gallery: `POST /media` and `PATCH /media/{mediaId}` take
 `commonAreaId`, and it counts for the cap of the gallery.
 
-A common listing answers 422 `FAMILY_HAS_NO_UNITS` on all of them. Literal paths are registered before the ones with
+A common listing answers 422 `FAMILY_HAS_NO_UNITS` on all of them but `/family` and the calendars of one unit, where
+no `unitId` is its own and the answer is 404. The other way round, a complex or hotel answers 422 `UNIT_REQUIRED` on
+`/calendar-sync/connect-ical`, `/sync`, `/status` and `DELETE /calendar-sync/{provider}`. Literal paths are registered before the ones with
 a parameter (`routes/accommodation/protected/units/index.ts`). The image of a group photo is uploaded with
 `POST /api/v1/protected/media/upload-entity` and `unitGroupId`, which judges it by the cap of the group.
 

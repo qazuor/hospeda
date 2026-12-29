@@ -158,6 +158,10 @@ const FEATURED_TRUE_SITES: readonly {
     { file: 'services/media/owned-media-featured-port.ts', kind: 'create-cover' },
     { file: 'services/accommodation/accommodation.media-sync.ts', kind: 'create-cover' },
     { file: 'services/accommodation/accommodation.service.ts', kind: 'promote' },
+    {
+        file: 'services/accommodation-conversion/convert-target-listing.ts',
+        kind: 'promote'
+    },
     { file: 'services/venue/venue.media.ts', kind: 'promote' },
     { file: 'services/experience/experience.media.ts', kind: 'promote' },
     { file: 'services/post/post.media.ts', kind: 'promote' },

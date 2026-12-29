@@ -152,8 +152,16 @@ describe('TEST:B8b:16 scheduled change collisions', () => {
             },
             seeded.ports
         );
-        expect(foreign).toEqual({ path: 'REJECTED', reason: 'KEEP_SELECTION_INVALID' });
-        expect(draft).toEqual({ path: 'REJECTED', reason: 'KEEP_SELECTION_INVALID' });
+        expect(foreign).toEqual({
+            path: 'REJECTED',
+            reason: 'KEEP_SELECTION_INVALID',
+            details: { limitKey: PUBLICATION_LIMIT_KEYS.accommodation, reason: 'NOT_FOUND' }
+        });
+        expect(draft).toEqual({
+            path: 'REJECTED',
+            reason: 'KEEP_SELECTION_INVALID',
+            details: { limitKey: PUBLICATION_LIMIT_KEYS.accommodation, reason: 'NOT_PUBLISHED' }
+        });
         expect(mutate).toHaveBeenCalledTimes(0);
         expect(await scheduledChangesOf(seeded.predecessor.id)).toHaveLength(0);
     });

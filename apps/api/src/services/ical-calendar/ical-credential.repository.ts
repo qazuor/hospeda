@@ -197,7 +197,7 @@ export async function saveIcalConnection(input: SaveIcalConnectionInput): Promis
 
     assertNotOwnExport({ feedUrl });
     const scope = { accommodationId, unitId, provider };
-    const feedDigest = buildIcalFeedDigest({ provider, feedUrl });
+    const feedDigest = buildIcalFeedDigest({ feedUrl });
     const encrypted = encryptSecret({ plaintext: feedUrl });
 
     await saveUnlessConnected({

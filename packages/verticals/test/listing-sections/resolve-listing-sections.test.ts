@@ -188,7 +188,9 @@ describe('resolveListingSections', () => {
                 effective: item.effectiveSet,
                 userId: 'owner'
             });
-            for (const section of LISTING_SECTIONS[item.vertical].filter((entry) => entry.common)) {
+            for (const section of LISTING_SECTIONS[item.vertical].filter(
+                (entry) => entry.common && !('families' in entry)
+            )) {
                 expect(result.sections.get(section.id)?.state).not.toBe('absent');
             }
         }

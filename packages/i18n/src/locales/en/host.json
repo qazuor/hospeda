@@ -299,7 +299,9 @@
                 "seoDescription": "Choose how your property appears when someone finds it on Google. Both fields are optional: leave them empty and we publish your property's name and summary.",
                 "listingSeoDescription": "Choose how your listing appears when someone finds it on Google. Leave the fields blank to use the listing's name and summary.",
                 "aiQuestions": "AI questions",
-                "policies": "Policies"
+                "policies": "Policies",
+                "units": "Units",
+                "commonAreas": "Common areas"
             },
             "sectionNav": {
                 "ariaLabel": "Form section navigation"

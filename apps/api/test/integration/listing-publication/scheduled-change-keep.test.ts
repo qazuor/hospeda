@@ -171,7 +171,8 @@ describe('TEST:B8b:15 scheduled downgrade keep selection', () => {
         await createScheduledChangeSurplusStep().reconcile({
             userId: owner.id,
             vertical,
-            keepListingIds
+            keepListingIds,
+            keepUnitIds: []
         });
 
         const statuses = await db

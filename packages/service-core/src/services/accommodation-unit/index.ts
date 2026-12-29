@@ -8,6 +8,11 @@ export {
     canUseAccommodationFamilies,
     type FlagEvaluator
 } from './accommodation-families-flag';
+export { readAccommodationFamily } from './accommodation-family';
+export {
+    AccommodationFamilyService,
+    type ChangedFamily
+} from './accommodation-family.service';
 export {
     AccommodationUnitService,
     type AccommodationUnitServiceModels
@@ -19,6 +24,7 @@ export {
     type UnitGroupWithAmenities
 } from './accommodation-unit-group.service';
 export { AccommodationUnitReadService, type OwnedUnits } from './accommodation-unit-read.service';
+export { readPhotoCommonAreaId, readPhotoUnitGroupId } from './photo-owner';
 export { findAccommodationsWithReadyUnit } from './ready-unit.loader';
 export {
     type RecomputeUnitDerivedFieldsInput,

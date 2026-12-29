@@ -30,7 +30,6 @@ import {
     CalendarDisconnectResponseSchema,
     type CalendarProviderToken,
     CalendarProviderTokenSchema,
-    OccupancySourceEnum,
     VerticalEnum
 } from '@repo/schemas';
 import { assertOccupancyManageAccess, disconnectCalendarConnection } from '@repo/service-core';
@@ -38,14 +37,7 @@ import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
-
-/** Maps the public `:provider` path token to the internal occupancy source. */
-const PROVIDER_BY_TOKEN: Record<CalendarProviderToken, OccupancySourceEnum> = {
-    google: OccupancySourceEnum.GOOGLE_CALENDAR,
-    airbnb: OccupancySourceEnum.AIRBNB,
-    booking: OccupancySourceEnum.BOOKING,
-    other: OccupancySourceEnum.OTHER
-};
+import { OCCUPANCY_SOURCE_BY_PROVIDER } from './calendarSync.shared';
 
 /**
  * DELETE /api/v1/protected/accommodations/:id/calendar-sync/:provider
@@ -81,14 +73,15 @@ export const protectedCalendarDisconnectRoute = createProtectedRoute({
         const accommodationId = params.id as string;
         const providerToken = params.provider as CalendarProviderToken;
 
-        const provider = PROVIDER_BY_TOKEN[providerToken];
+        const provider = OCCUPANCY_SOURCE_BY_PROVIDER[providerToken];
         if (provider === undefined) {
             // The zod enum already rejects anything outside CalendarProviderTokenSchema;
             // this guards a future widening of the param without a matching mapping entry.
             return { disconnected: false };
         }
 
-        await assertOccupancyManageAccess({ actor, accommodationId });
+        // A multi-unit listing answers UNIT_REQUIRED: each unit disconnects its own (HOS-4088).
+        await assertOccupancyManageAccess({ actor, accommodationId, withoutUnit: true });
 
         const { disconnected } = await disconnectCalendarConnection({
             accommodationId,

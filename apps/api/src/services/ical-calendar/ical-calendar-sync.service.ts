@@ -383,7 +383,7 @@ export const syncAccommodationIcalCalendar = async (params: {
             ...connection,
             externalCalendarId: null,
             credentialMark: credential.credentialMark,
-            resolveDigest: () => buildIcalFeedDigest({ provider, feedUrl: credential.feedUrl })
+            resolveDigest: () => buildIcalFeedDigest({ feedUrl: credential.feedUrl })
         });
     }
 

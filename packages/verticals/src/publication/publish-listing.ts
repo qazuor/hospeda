@@ -1,5 +1,9 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import { PublicationStatusEnum, type VerticalActivationEvent } from '@repo/schemas';
+import {
+    type AccommodationFamily,
+    PublicationStatusEnum,
+    type VerticalActivationEvent
+} from '@repo/schemas';
 import { consumeTrialInTransaction } from '../trial/trial-consume';
 import { evaluateTrialStart, startTrialInTransaction } from '../trial/trial-start';
 import type { TrialStartDeniedReason } from '../trial/trial-start-types';
@@ -71,6 +75,11 @@ export async function publishListing(args: {
     readonly event: VerticalActivationEvent;
     readonly emailPseudonym: string;
     readonly correlationId: string;
+    /**
+     * The family the caller checked the listing as (HOS-55). A listing that changed it meanwhile
+     * answers `STATE_CHANGED`: what it needs to be published is not the same.
+     */
+    readonly expectedFamily?: AccommodationFamily;
     /** The units of a complex or hotel to publish. A common listing ignores it. */
     readonly unitIds?: readonly string[];
     /** Optional global signup freeze check, consulted only when PB1 would start T1. */
@@ -96,6 +105,8 @@ export async function publishListing(args: {
             }
             const from = listing.publicationStatus;
             const { family } = listing;
+            if (args.expectedFamily !== undefined && args.expectedFamily !== family)
+                return { published: false, reason: 'STATE_CHANGED' } as const;
             const units =
                 family === 'SINGLE'
                     ? null

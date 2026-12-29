@@ -3,12 +3,11 @@
  *
  * This leaf owns the base of a conversion: it is requested, prepared, sent,
  * accepted, declined and cancelled. The plan, its hash and the preview come from
- * `conversion-planning.ts` (U13.6). The actual `apply` (moving data across listings)
- * belongs to a later work-unit, so `APPLY` exists only as a transition in the state
- * machine.
+ * `conversion-planning.ts` (U13.6), and applying it lives in `apply-conversion.service.ts`
+ * (U13.8), because it needs the publication lock of the API.
  *
- * Every write runs in one transaction; the listing rows are read in the same
- * transaction so the validations and the inserts cannot drift. The feature flag
+ * Every write runs in one transaction; a request shares the listing rows for its
+ * whole transaction, so the validations and the inserts cannot drift. The feature flag
  * is consulted only when a conversion is created (a live conversion keeps going
  * once it is off).
  *
@@ -46,7 +45,7 @@ import {
     type ReadUnitLimit,
     withConversionSnapshot
 } from './conversion-planning';
-import { assertConvertibleState, invalidSources, readListings } from './source-validation';
+import { assertConvertibleState, invalidSources, shareListings } from './source-validation';
 import {
     CONVERSION_TRANSITIONS,
     type ConversionTransitionAction,
@@ -152,7 +151,7 @@ export class AccommodationConversionService {
         }
 
         return withTransaction(async (txClient) => {
-            const listings = await readListings(txClient, allIds);
+            const listings = await shareListings(txClient, allIds);
             const byId = new Map(listings.map((listing) => [listing.id, listing]));
 
             const target = byId.get(value.targetId);
@@ -324,8 +323,8 @@ export class AccommodationConversionService {
     }
 
     /**
-     * Sends the prepared conversion to the owner, with the hash computed again. If
-     * the listings changed so that the plan no longer fits them, it is stale.
+     * Sends the prepared conversion to the owner, with the hash computed again. A plan
+     * that no longer fits the listings is stale; one with an impediment is refused.
      */
     async send(
         { actor, conversionId }: { actor: Actor; conversionId: string },

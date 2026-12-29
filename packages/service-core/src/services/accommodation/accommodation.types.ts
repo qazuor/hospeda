@@ -177,6 +177,14 @@ export interface AccommodationHookState extends Record<string, unknown> {
      * that `_beforeUpdate` can fetch the pre-update entity (SPEC-212 AC-5).
      */
     updateId?: string;
+    /**
+     * The update carries a price or rooms that only a complex or hotel can send back, by the rules
+     * of the route (HOS-55). `_beforeUpdate` refuses it with {@link UNIT_ONLY_VALUES_REASON} when
+     * the locked row is a common listing.
+     */
+    hasUnitOnlyValues?: boolean;
+    /** The route filled in `price.currency`: the client sent a price without one (HOS-55). */
+    isPriceCurrencyDefaulted?: boolean;
     /** Entity data captured before soft-delete for post-delete side effects (revalidation). */
     deletedEntity?: { id?: string; destinationId?: string; slug: string; type?: string };
     /** Entity data captured before restore for post-restore side effects (revalidation). */
@@ -263,3 +271,9 @@ export interface AccommodationHookState extends Record<string, unknown> {
  * client say "your listing was kept as a draft" instead of the checkout copy.
  */
 export const FIRST_PUBLISH_PAUSED_REASON = 'FIRST_PUBLISH_PAUSED' as const;
+
+/**
+ * `reason` of the `VALIDATION_ERROR` an edit gets when it gives a common listing what only a complex
+ * or hotel can have (HOS-55). The route that asked for the check turns it into its own 400.
+ */
+export const UNIT_ONLY_VALUES_REASON = 'UNIT_ONLY_VALUES' as const;

@@ -1,6 +1,7 @@
 import type { AccommodationUpdateInput } from '../entities/accommodation/accommodation.crud.schema.js';
 import type { ExperienceUpdateInput } from '../entities/experience/experience.crud.schema.js';
 import type { VenueUpdateInput } from '../entities/venue/venue.crud.schema.js';
+import type { AccommodationFamily } from '../enums/accommodation-family.enum.js';
 import type { AccommodationTypeEnum } from '../enums/accommodation-type.enum.js';
 import type { ExperienceTypeEnum } from '../enums/experience-type.enum.js';
 import type { VenueTypeEnum } from '../enums/venue-type.enum.js';
@@ -31,6 +32,8 @@ export interface ListingSectionDefinitionBase<V extends ListingVertical = Listin
     readonly vertical: V;
     /** Whether this section applies to every business line. */
     readonly common: boolean;
+    /** The accommodation families the section exists for (HOS-55); left out, every one. */
+    readonly families?: readonly AccommodationFamily[];
     /** Optional entitlement needed for the full section. */
     readonly entitlementKey?: EntitlementKeyEnum;
     /** Optional nested feature definitions. */

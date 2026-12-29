@@ -2966,6 +2966,10 @@
             "path": "/api/v1/protected/accommodations/:id/external-reputation/status"
         },
         {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/family"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/faqs"
         },
@@ -3152,6 +3156,22 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-export"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/:provider"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/connect-ical"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/units/calendar-sync/status"
         },
         {
             "method": "POST",

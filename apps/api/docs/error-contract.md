@@ -445,7 +445,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `TYPE_NOT_ALLOWED_FOR_FAMILY` | `{ allowed }` | The editor offers the classes that fit the listing category. |
 | `UNIT_CURRENCY_MISMATCH` | `{ currency }` | The group editor shows the listing currency it must match. |
 | `KEEP_SELECTION_INVALID` | `{ limitKey, reason }` | The downgrade selector marks which limit key the selection violates and why. |
-| `CONVERSION_SOURCES_INVALID` | `{ reason }` | The conversion plan explains why a source listing cannot be converted. |
+| `CONVERSION_SOURCES_INVALID` | `{ reason, listingIds? }` | The conversion plan explains why a source listing cannot be converted. `listingIds` holds only listings of the conversion's owner. |
 
 This list is deliberately short — a conservative choice over opening `details`
 on every 4xx, made explicitly by the issue owner (see HOS-700's decision
@@ -461,10 +461,14 @@ every code.
 
 The 31 codes a complex/hotel service can throw, registered together so later
 work-units only throw and never re-edit this table. A common listing keeps its
-current behaviour, with the feature flag on or off: the only one of these codes
-it answers is `FAMILY_HAS_NO_UNITS`, on the unit routes
+current behaviour, with the feature flag on or off: besides the refusals of its
+own change of family (`PUT /api/v1/protected/accommodations/{id}/family`), the only
+ones it answers are `FAMILY_HAS_NO_UNITS`, on the unit routes
 (`/api/v1/protected/accommodations/{id}/units`, `/units/occupancy/batch`,
-`/unit-noun`, `/unit-groups`, `/common-areas`).
+`/units/calendar-sync/status`, `/unit-noun`, `/unit-groups`, `/common-areas`) and,
+as always, the two of a calendar connection (`CALENDAR_ALREADY_CONNECTED`,
+`CALENDAR_SELF_IMPORT`). `UNIT_REQUIRED` is the opposite case: a complex or hotel
+answers it on the calendar routes that do not name a unit.
 A group, a unit or a common area of another listing answers 404, even when both listings have
 the same owner.
 
@@ -480,7 +484,7 @@ the same owner.
 | 409 | `LISTING_NOT_PUBLISHED` | `{ status }` |
 | 409 | `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` |
 | 409 | `UNIT_DATES_TAKEN` | `{ units: [{ unitId, name, dates }] }` |
-| 409 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }` |
+| 409 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }`, `unitName` is `null` for a common listing |
 | 409 | `CONVERSION_NOT_ACCEPTED` | — |
 | 409 | `CONVERSION_STALE` | — |
 | 409 | `CONVERSION_ALREADY_APPLIED` | — |
@@ -498,7 +502,7 @@ the same owner.
 | 422 | `UNIT_PHOTO_CANNOT_BE_COVER` | — |
 | 422 | `CALENDAR_SELF_IMPORT` | — |
 | 422 | `UNIT_GROUP_NOT_IN_LISTING` | — |
-| 422 | `CONVERSION_SOURCES_INVALID` | `{ reason }` |
+| 422 | `CONVERSION_SOURCES_INVALID` | `{ reason, listingIds? }` |
 | 422 | `CONVERSION_ADDRESS_MISMATCH` | — |
 | 422 | `CONVERSION_CURRENCY_MISMATCH` | — |
 
@@ -510,8 +514,7 @@ Whoever throws one of these passes the **same code as the fourth argument** of
 `ServiceError` (`code, message, details, reason`) so it travels in `error.reason`
 too — `reason` is emitted unconditionally, unlike `details`.
 
-Two `details` shapes carry a privacy constraint whoever throws them must honour
-(even though none is thrown yet):
+Two `details` shapes carry a privacy constraint whoever throws them must honour:
 
 - `CALENDAR_ALREADY_CONNECTED` (`unitName`, `listingName`) must be resolved from
   the caller's **own** listings only. The connect check searches the owner's
@@ -524,6 +527,11 @@ Two `details` shapes carry a privacy constraint whoever throws them must honour
   (`docs/03` §6), but the `reason` the client reads has to be identical for
   "foreign" and "missing" — the same rule that makes foreign rows answer 404 —
   so a refusal never confirms which unit ids exist.
+  `POST /billing-subscription/{id}/plan-change` answers it before touching the
+  provider or the queue. The reasons, in the order they are checked:
+  `UNKNOWN_LIMIT_KEY` (`limitKey` is `null`: the unknown key is not echoed),
+  `REPEATED`, `NOT_FOUND` (foreign or missing), `WRONG_FAMILY`, `NOT_PUBLISHED`
+  and `OVER_LIMIT`.
 
 ### R5 — an error body never carries SQL, a stack, or the raw input
 

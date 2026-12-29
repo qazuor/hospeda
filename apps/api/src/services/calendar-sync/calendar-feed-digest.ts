@@ -14,7 +14,6 @@ import { OccupancySourceEnum, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
 import { env } from '../../utils/env.js';
 import { hmacWithVaultKey } from '../../utils/oauth-vault.js';
-import type { IcalProvider } from '../ical-calendar/ical-credential.repository.js';
 
 /** Separates these digests from any other use of the vault key. */
 const DIGEST_CONTEXT = 'hospeda:calendar-feed:v1';
@@ -46,25 +45,19 @@ export function normalizeFeedUrl({ feedUrl }: { readonly feedUrl: string }): str
     return url.href;
 }
 
-/** Digest of a value under one provider. */
-const buildDigest = (provider: OccupancySourceEnum, value: string): string =>
-    hmacWithVaultKey({ context: DIGEST_CONTEXT, value: `${provider}\n${value}` });
+/** Digest of a calendar, kept apart by how it is read: a feed URL or a Google calendar id. */
+const buildDigest = (kind: 'ICAL' | OccupancySourceEnum.GOOGLE_CALENDAR, value: string): string =>
+    hmacWithVaultKey({ context: DIGEST_CONTEXT, value: `${kind}\n${value}` });
 
 /**
- * Digest of an iCal feed.
+ * Digest of an iCal feed. The platform the owner chose is not part of it: the same URL is the same
+ * calendar, whether it was connected as Airbnb or as another one.
  *
- * @param input.provider - The platform of the feed.
  * @param input.feedUrl - The feed URL. MUST NOT be logged.
  * @returns 64 hexadecimal characters.
  */
-export function buildIcalFeedDigest({
-    provider,
-    feedUrl
-}: {
-    readonly provider: IcalProvider;
-    readonly feedUrl: string;
-}): string {
-    return buildDigest(provider, normalizeFeedUrl({ feedUrl }));
+export function buildIcalFeedDigest({ feedUrl }: { readonly feedUrl: string }): string {
+    return buildDigest('ICAL', normalizeFeedUrl({ feedUrl }));
 }
 
 /**

@@ -23,6 +23,7 @@ it.each([
 ])('counts the surplus over the limit held after the change (%s)', async (limit, surplusCount) => {
     listings.rows = [1, 2, 3].map((day) => ({
         id: `listing-${day}`,
+        family: 'SINGLE',
         createdAt: new Date(Date.UTC(2026, 0, day)),
         publicationStatus: PublicationStatusEnum.PUBLISHED
     }));

@@ -31,14 +31,16 @@ const {
     mockFindByAccommodation,
     mockBatchUpsertManual,
     mockDeleteManualByDate,
-    mockDeleteManualByDates
+    mockDeleteManualByDates,
+    mockShareListing
 } = vi.hoisted(() => ({
     mockFindById: vi.fn(),
     mockFindByAccommodationAndRange: vi.fn(),
     mockFindByAccommodation: vi.fn(),
     mockBatchUpsertManual: vi.fn(),
     mockDeleteManualByDate: vi.fn(),
-    mockDeleteManualByDates: vi.fn()
+    mockDeleteManualByDates: vi.fn(),
+    mockShareListing: vi.fn()
 }));
 
 vi.mock('@repo/db', () => ({
@@ -46,6 +48,7 @@ vi.mock('@repo/db', () => ({
         return { findById: mockFindById };
     }),
     findFullyOccupiedDates: vi.fn(),
+    shareListingForCalendarWrite: mockShareListing,
     accommodationOccupancyModel: {
         findByAccommodationAndRange: mockFindByAccommodationAndRange,
         findByAccommodation: mockFindByAccommodation,
@@ -435,6 +438,10 @@ describe('updateOccupancyEvent', () => {
                 note: 'moved event'
             },
             { execute: expect.any(Function) }
+        );
+        // HOS-55: the listing is taken before any of its days.
+        expect(mockShareListing.mock.invocationCallOrder[0]).toBeLessThan(
+            mockDeleteManualByDates.mock.invocationCallOrder[0] as number
         );
         // The delete must happen BEFORE the upsert (atomic move, not the reverse).
         expect(mockDeleteManualByDates.mock.invocationCallOrder[0]).toBeLessThan(

@@ -1,4 +1,4 @@
-import { AccommodationModel } from '@repo/db';
+import { AccommodationModel, type DrizzleClient } from '@repo/db';
 import {
     ACCOMMODATION_SLUG_MAX_LENGTH,
     type Accommodation,
@@ -101,12 +101,14 @@ export function flattenAccommodationJoinRelationsList<T extends Accommodation>(i
  * @param name The name of the accommodation.
  * @param currentAccommodationId - Optional accommodation id to exclude from the
  * uniqueness check while regenerating a slug for an existing draft.
+ * @param tx - The transaction to look in, when the caller holds one.
  * @returns A promise that resolves to a unique slug string.
  */
 export async function generateSlug(
     type: string,
     name: string,
-    currentAccommodationId?: string
+    currentAccommodationId?: string,
+    tx?: DrizzleClient
 ): Promise<string> {
     const baseString = `${type} ${name}`;
     const model = new AccommodationModel();
@@ -116,7 +118,7 @@ export async function generateSlug(
             if (isReservedListingSlug({ vertical: VerticalEnum.ACCOMMODATION, slug })) {
                 return true;
             }
-            const exists = await model.findOne({ slug });
+            const exists = await model.findOne({ slug }, tx);
             return (
                 !!exists &&
                 (currentAccommodationId === undefined || exists.id !== currentAccommodationId)

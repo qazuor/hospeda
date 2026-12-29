@@ -322,8 +322,9 @@ const BADGE_KNOWN_ROUTES = [
  * Every public route applies owner-scoped grants before returning paid fields, including
  * the verification badge. This scans route definitions so a newly added endpoint cannot
  * accidentally return the database value through `AccommodationPublicSchema`, or
- * through `AccommodationPublicListItemSchema`, which extends it (HOS-55). Only
- * executable owner-grant filtering counts: not comments, strings or imports.
+ * through `AccommodationPublicListItemSchema` and `AccommodationPublicDetailSchema`,
+ * which extend it (HOS-55). Only executable owner-grant filtering counts: not
+ * comments, strings or imports.
  */
 const isVerifiedBadgeGate: ApiStaticRule = {
     id: 'isverified-badge-gate',
@@ -336,7 +337,9 @@ const isVerifiedBadgeGate: ApiStaticRule = {
                 name: relativeTo({ base: ROUTES, path: file }),
                 source: executableSource(tree.read(file))
             }))
-            .filter(({ source }) => /\bAccommodationPublic(?:ListItem)?Schema\b/.test(source));
+            .filter(({ source }) =>
+                /\bAccommodationPublic(?:ListItem|Detail)?Schema\b/.test(source)
+            );
         const names = routes.map(({ name }) => name);
         return [
             ...BADGE_KNOWN_ROUTES.filter((known) => !names.includes(known)).map(
@@ -396,8 +399,10 @@ const coverageStepCoverage: ApiStaticRule = {
         // HOS-1040: +1 (experience/protected/reservations.ts).
         // HOS-4471: accommodation protected/units/unitGroupMedia.ts (EDIT).
         // HOS-4473: accommodation protected/units/commonAreas.ts (EDIT).
-        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 178)
-            violations.push('the frozen inventory must hold 178 routes');
+        // HOS-4474: accommodation protected/units/family.ts (EDIT).
+        // HOS-4088: accommodation protected/units/calendarConnectIcal.ts and calendarSync.ts (both EDIT).
+        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 181)
+            violations.push('the frozen inventory must hold 181 routes');
         if (
             ACCESS_OPERATION.exec(tree.read(`${ROUTES}/accommodation/admin/addFaq.ts`))?.[1] !==
             'EDIT'

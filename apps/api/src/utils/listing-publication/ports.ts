@@ -54,6 +54,8 @@ export function getListingPublicationPorts(options?: {
         readonly userId: string;
         readonly vertical: PublicationVertical;
     }) => Promise<number | null>;
+    /** Receives the client of the locked transaction, before the work runs (`conversion-ports.ts`). */
+    readonly onTransaction?: (tx: DrizzleClient) => void;
 }): {
     readonly unitOfWork: PublicationUnitOfWork;
     readonly afterCommit: PublicationAfterCommit;
@@ -71,6 +73,7 @@ export function getListingPublicationPorts(options?: {
                 await tx.execute(
                     sql`SELECT pg_advisory_xact_lock(hashtextextended(${trialMachineLockKey(args).key}, 0))`
                 );
+                options?.onTransaction?.(tx);
                 const publication = {
                     async purgeListingContent(input) {
                         return listingPurgeModel.purgeListingContent({ ...input, tx });
