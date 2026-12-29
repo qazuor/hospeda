@@ -34,7 +34,7 @@ describe('AC:B10:11 account addon purchase page', () => {
         expect(frontmatter).toContain('Astro.locals.user');
         expect(frontmatter).toContain('const title = t(');
         expect(frontmatter).toContain(
-            "import { hasBillingPresence } from '@/lib/account-billing-presence'"
+            "import { hasBillingPresence, readHasActiveAddons } from '@/lib/account-billing-presence'"
         );
         expect(frontmatter).toContain(
             'await hasBillingPresence({ userId: user.id, cookieHeader })'
