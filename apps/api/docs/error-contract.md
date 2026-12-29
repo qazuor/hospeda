@@ -439,7 +439,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` | The confirmation shows the future ranges blocking the delete, and the token gates the forced retry. |
 | `UNIT_DATES_TAKEN` | `{ units: [{ unitId, name, dates }] }` | The calendar shows which units (with their dates) already hold the dates being blocked. Never who booked nor the note. |
 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName, listingIds? }` | The connect dialog names the unit/listing that already owns the calendar. `listingIds` only comes from a conversion that joins listings: the ones of its owner that share a calendar. |
-| `UNIT_INCOMPLETE` | `{ units: [{ missing }] }` | The publish review lists every unit and the fields it still lacks. |
+| `UNIT_INCOMPLETE` | `{ units: [{ id, missing }] }` | The publish review lists every unit and the fields it still lacks. |
 | `DERIVED_FROM_UNITS` | `{ fields, editPath }` | The editor points at the derived field and where to edit it instead. |
 | `UNIT_COUNT_EXCEEDED` | `{ max }` | The unit/group editor explains the cap (300 units / 50 groups). |
 | `TYPE_NOT_ALLOWED_FOR_FAMILY` | `{ allowed }` | The editor offers the classes that fit the listing category. |
@@ -464,7 +464,7 @@ work-units only throw and never re-edit this table. A common listing keeps its
 current behaviour, with the feature flag on or off: besides the refusals of its
 own change of family (`PUT /api/v1/protected/accommodations/{id}/family`), the only
 ones it answers are `FAMILY_HAS_NO_UNITS`, on the unit routes
-(`/api/v1/protected/accommodations/{id}/units`, `/units/occupancy/batch`,
+(`/api/v1/protected/accommodations/{id}/units`, `/units/occupancy/batch`, `/units/visibility`,
 `/units/calendar-sync/status`, `/unit-noun`, `/unit-groups`, `/common-areas`) and,
 as always, the two of a calendar connection (`CALENDAR_ALREADY_CONNECTED`,
 `CALENDAR_SELF_IMPORT`). `UNIT_REQUIRED` is the opposite case: a complex or hotel
@@ -489,7 +489,7 @@ the same owner.
 | 409 | `CONVERSION_STALE` | — |
 | 409 | `CONVERSION_ALREADY_APPLIED` | — |
 | 409 | `CONVERSION_PLAN_REQUIRED` | — |
-| 422 | `UNIT_INCOMPLETE` | `{ units: [{ missing }] }` |
+| 422 | `UNIT_INCOMPLETE` | `{ units: [{ id, missing }] }` |
 | 422 | `UNIT_REQUIRED` | — |
 | 422 | `DERIVED_FROM_UNITS` | `{ fields, editPath }` |
 | 422 | `UNIT_COUNT_EXCEEDED` | `{ max }` |
