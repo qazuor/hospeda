@@ -131,13 +131,13 @@ function BillingOwnerPromotionsPage() {
             header: t('admin-billing.ownerPromotions.columns.owner'),
             accessorKey: 'ownerId',
             cell: ({ row }) =>
-                row.ownerName ? (
+                (row.ownerExists ?? Boolean(row.ownerName)) ? (
                     <Link
                         to={ADMIN_ROUTES.users.detail}
                         params={{ id: row.ownerId }}
                         className="underline"
                     >
-                        {row.ownerName}
+                        {row.ownerName ?? t('admin-billing.ownerPromotions.ownerUnnamed')}
                     </Link>
                 ) : (
                     t('admin-billing.ownerPromotions.ownerDeleted')
@@ -149,8 +149,14 @@ function BillingOwnerPromotionsPage() {
             id: 'entityId',
             header: t('admin-billing.ownerPromotions.columns.accommodation'),
             accessorKey: 'entityId',
-            cell: ({ row }) =>
-                row.entityName && row.entityId ? (
+            cell: ({ row }) => {
+                if (!row.entityId) {
+                    // Only accommodation promotions can legally have no target ID.
+                    return row.entityType === 'accommodation'
+                        ? t('admin-billing.ownerPromotions.form.allAccommodations')
+                        : '—';
+                }
+                return row.entityName ? (
                     <Link
                         to={promotionEntityRoutes[row.entityType]}
                         params={{ id: row.entityId }}
@@ -160,7 +166,8 @@ function BillingOwnerPromotionsPage() {
                     </Link>
                 ) : (
                     t('admin-billing.ownerPromotions.entityDeleted')
-                ),
+                );
+            },
             enableSorting: false,
             columnType: ColumnType.STRING
         },

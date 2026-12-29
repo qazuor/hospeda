@@ -1071,6 +1071,7 @@
     },
     "ownerPromotions": {
         "ownerDeleted": "Usuario eliminado",
+        "ownerUnnamed": "Usuario sin nombre",
         "entityDeleted": "Ficha eliminada",
         "title": "Promociones de Propietarios",
         "description": "Gestiona promociones especiales ofrecidas por propietarios de alojamientos",

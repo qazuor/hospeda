@@ -1,10 +1,106 @@
-import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { LifecycleStatusEnum, OwnerPromotionDiscountTypeEnum } from '@repo/schemas';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { screen, within } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/components/ui/ToastProvider';
+import type { OwnerPromotion } from '@/features/owner-promotions/types';
+import { fetchApi } from '@/lib/api/client';
+import { Route } from '@/routes/_authed/billing/owner-promotions';
+import { mountListRoute } from '../../../features/mount-list-route';
+import { createTestQueryClient } from '../../../helpers/create-test-query-client';
 
-it('links owner and listing names to their detail routes', () => {
-    const source = readFileSync('src/routes/_authed/billing/owner-promotions.tsx', 'utf8');
-    expect(source).toContain('to={ADMIN_ROUTES.users.detail}');
-    expect(source).toContain('to={promotionEntityRoutes[row.entityType]}');
-    expect(source).toContain('ownerDeleted');
-    expect(source).toContain('entityDeleted');
+vi.unmock('@tanstack/react-router');
+vi.unmock('@/hooks/use-translations');
+vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
+vi.mock('@/components/layout/SidebarPageLayout', () => ({
+    SidebarPageLayout: ({ children }: { readonly children: React.ReactNode }) => children
+}));
+
+afterEach(() => vi.restoreAllMocks());
+
+function mount(overrides: Partial<OwnerPromotion>) {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const item: OwnerPromotion = {
+        id: 'promo',
+        slug: 'promo',
+        title: 'Promo de prueba',
+        description: null,
+        ownerId: 'owner',
+        ownerName: 'Ana',
+        entityType: 'accommodation',
+        entityId: 'listing',
+        entityName: 'La ficha',
+        discountType: OwnerPromotionDiscountTypeEnum.PERCENTAGE,
+        discountValue: 10,
+        minNights: null,
+        validFrom: '2025-01-01',
+        validUntil: null,
+        maxRedemptions: null,
+        currentRedemptions: 0,
+        lifecycleState: LifecycleStatusEnum.ACTIVE,
+        createdAt: '2025-01-01',
+        updatedAt: '2025-01-01',
+        ...overrides
+    };
+    vi.mocked(fetchApi).mockResolvedValue({
+        data: {
+            success: true,
+            data: {
+                items: [item],
+                pagination: { total: 1, page: 1, pageSize: 20, totalPages: 1 }
+            }
+        }
+    } as Awaited<ReturnType<typeof fetchApi>>);
+    const Page = Route.options.component;
+    if (!Page) throw new Error('Missing owner promotions page');
+    const client = createTestQueryClient();
+    mountListRoute({
+        path: '/billing/owner-promotions',
+        url: '/billing/owner-promotions',
+        validateSearch: () => ({}),
+        component: () => (
+            <QueryClientProvider client={client}>
+                <ToastProvider>
+                    <Page />
+                </ToastProvider>
+            </QueryClientProvider>
+        )
+    });
+    return screen.findByRole('row', { name: /Promo de prueba/ }).then(within);
+}
+
+it.each([
+    ['accommodation', '/accommodations/listing'],
+    ['venue', '/venues/listing'],
+    ['experience', '/experiences/listing']
+] as const)('links an active owner and a %s listing', async (entityType, href) => {
+    const row = await mount({ entityType, ownerExists: true });
+    expect(row.getByRole('link', { name: 'Ana' })).toHaveAttribute('href', '/access/users/owner');
+    expect(row.getByRole('link', { name: 'La ficha' })).toHaveAttribute('href', href);
+});
+
+it('shows that an owner-wide promotion covers all accommodations', async () => {
+    const row = await mount({ entityId: null, entityName: null });
+    expect(row.getByText('Todos los alojamientos del propietario')).toBeVisible();
+    expect(row.queryByText('Ficha eliminada')).not.toBeInTheDocument();
+});
+
+it('shows a deleted listing without linking to it', async () => {
+    const row = await mount({ entityName: null });
+    expect(row.getByText('Ficha eliminada')).toBeVisible();
+    expect(row.getAllByRole('link')).toHaveLength(1);
+});
+
+it('links a living owner without a name', async () => {
+    const row = await mount({ ownerExists: true, ownerName: null });
+    expect(row.getByRole('link', { name: 'Usuario sin nombre' })).toHaveAttribute(
+        'href',
+        '/access/users/owner'
+    );
+});
+
+it('shows a deleted owner without linking to them', async () => {
+    const row = await mount({ ownerExists: false, ownerName: null });
+    expect(row.getByText('Usuario eliminado')).toBeVisible();
+    expect(row.getAllByRole('link')).toHaveLength(1);
 });

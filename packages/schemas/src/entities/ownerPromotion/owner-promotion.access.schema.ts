@@ -128,6 +128,8 @@ export type OwnerPromotionProtected = z.infer<typeof OwnerPromotionProtectedSche
  * field is already included via the base schema's `BaseLifecycleFields` spread.
  */
 export const OwnerPromotionAdminSchema = OwnerPromotionObjectSchema.extend({
+    /** Resolved on admin lists; false for deleted or missing accounts. */
+    ownerExists: z.boolean().optional(),
     ownerName: z.string().nullable().optional(),
     entityName: z.string().nullable().optional(),
     /** Resolved owner data (admin tier). Available when the API joins the user. */

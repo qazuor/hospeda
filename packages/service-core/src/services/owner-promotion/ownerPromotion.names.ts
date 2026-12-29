@@ -48,6 +48,7 @@ export async function resolvePromotionNames({
     };
     return items.map((row) => ({
         ...row,
+        ownerExists: owners.has(row.ownerId),
         ownerName: owners.get(row.ownerId) ?? null,
         entityName: row.entityId ? (entities[row.entityType].get(row.entityId) ?? null) : null
     }));
