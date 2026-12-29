@@ -22,6 +22,7 @@ import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
 import type { ReconciliationMarkPayments } from '../reconciliation/reconciliation-mark-payments.port';
+import { recordAgreementServiceGiven } from './agreement-payment-service';
 import { billingPeriodEnd } from './billing-period-end';
 import type {
     CancelInheritedTouristVipSummary,
@@ -366,6 +367,14 @@ export async function reactivateSuspendedOnCreditedPayment(
                 onMismatch: 'MARK'
             });
             changedVerticals = propagation.changedVerticals;
+            await recordAgreementServiceGiven({
+                tx,
+                subscriptionClass: locked.class,
+                paymentId: payment.id,
+                source: 'S7',
+                actorType: ports.actorType,
+                now: ports.clock.now()
+            });
             agreementLines = await readAgreementFactLines({ tx, payer: locked });
         } else {
             await applyOverdueScheduledChangeOnReturn(

@@ -73,67 +73,55 @@ describe('HOS-3571 a charge on a closed agreement payer', () => {
         ).toBe('MARK');
     });
 
-    describe('when the payment was credited before the agreement ended', () => {
-        const close = (creditedAt: Date | null, endedAt: Date | null) => ({ creditedAt, endedAt });
-        const classify = (input: {
-            readonly status?: string;
-            readonly transition?: string | null;
-            readonly factAt?: Date;
-            readonly agreementClose: ReturnType<typeof close>;
-        }) =>
+    describe('what is known of the charge', () => {
+        const classify = (
+            status: string,
+            agreementCharge: {
+                readonly gaveService: boolean;
+                readonly alreadyReturned: boolean;
+            } | null,
+            transition: string | null = 'S36',
+            rowClass = 'ACUERDO'
+        ) =>
             classifyCancellationCrossing({
-                status: input.status ?? 'CANCELLED',
-                class: 'ACUERDO',
-                decision: input.transition ? decision(input.transition) : null,
-                factAt: input.factAt ?? t0,
-                agreementClose: input.agreementClose
+                status,
+                class: rowClass,
+                decision: transition ? decision(transition) : null,
+                factAt: t2,
+                agreementCharge
             });
+        const served = { gaveService: true, alreadyReturned: false };
+        const returned = { gaveService: false, alreadyReturned: true };
 
         it.each([
             null,
+            'S11',
             'S12',
+            'S23',
             'S24',
             'S36',
             'S51'
-        ])('a cancelled payer with decision %s has nothing to return', (transition) => {
-            for (const factAt of [t0, t2])
-                expect(classify({ transition, factAt, agreementClose: close(t0, t1) })).toBe(
-                    'NONE'
-                );
-        });
-
-        it('a scheduled end still returns what was charged after it was decided', () => {
-            const agreementClose = close(t1, t2);
-            expect(classify({ transition: 'S11', factAt: t0, agreementClose })).toBe('NONE');
-            expect(classify({ transition: 'S11', factAt: t1, agreementClose })).toBe('MARK');
-        });
-
-        it.each([
-            ['credited at the instant it ended', close(t1, t1)],
-            ['credited after it ended', close(t2, t1)],
-            ['with no recorded credit', close(null, t1)],
-            ['with no recorded end', close(t0, null)]
-        ])('a payment %s is still returned', (_case, agreementClose) => {
-            expect(classify({ transition: 'S36', agreementClose })).toBe('MARK');
+        ])('cancelled with decision %s: only the charge that gave no service goes back', (transition) => {
+            expect(classify('CANCELLED', served, transition)).toBe('NONE');
+            expect(
+                classify('CANCELLED', { gaveService: false, alreadyReturned: false }, transition)
+            ).toBe('MARK');
+            expect(classify('CANCELLED', null, transition)).toBe('MARK');
         });
 
         it.each([
             'ABANDONED',
             'CHARGE_DECLINED'
-        ])('%s never gave service, so it is always returned', (status) => {
-            expect(classify({ status, agreementClose: close(t0, t1) })).toBe('MARK');
+        ])('%s never gave service, whatever the record says', (status) =>
+            expect(classify(status, served)).toBe('MARK'));
+
+        it.each(closed)('%s: a charge already being returned is not marked', (status) => {
+            expect(classify(status, returned)).toBe('NONE');
         });
 
         it('any other class ignores it', () => {
-            expect(
-                classifyCancellationCrossing({
-                    status: 'CANCELLED',
-                    class: 'PRINCIPAL',
-                    decision: decision('S51'),
-                    factAt: t2,
-                    agreementClose: close(t0, t1)
-                })
-            ).toBe('MARK');
+            for (const facts of [served, returned])
+                expect(classify('CANCELLED', facts, 'S23', 'PRINCIPAL')).toBe('MARK');
         });
     });
 

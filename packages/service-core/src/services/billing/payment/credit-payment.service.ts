@@ -30,6 +30,7 @@ import {
     qualifyReferralIsolated,
     type ReferralQualification
 } from '../referral/referral-qualification.service';
+import { recordServiceGivenAtCredit } from '../subscription/agreement-payment-service';
 import { type CreditedAddonCharge, emitAddonChargeCredited } from './addon-charge-facts';
 import { advanceCardNextChargeAt } from './card-next-charge-advance';
 import { type ChargeCreditedEffects, readChargeCreditedEffects } from './charge-credited-effects';
@@ -233,13 +234,17 @@ export async function creditPayment(
                         );
                         coverage = 'DUPLICATE_MARKED';
                     }
-                    if (coverage === 'WRITTEN')
-                        await advanceCardNextChargeAt({
+                    if (coverage === 'WRITTEN') {
+                        const now = ports.clock.now();
+                        const { chargeCreatedAt } = input;
+                        await advanceCardNextChargeAt({ tx, subscription, chargeCreatedAt, now });
+                        await recordServiceGivenAtCredit({
                             tx,
                             subscription,
-                            chargeCreatedAt: input.chargeCreatedAt,
-                            now: ports.clock.now()
+                            paymentId: payment.id,
+                            now
                         });
+                    }
 
                     const redemptions = await tx
                         .select({
