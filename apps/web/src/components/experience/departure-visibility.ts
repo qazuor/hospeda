@@ -90,7 +90,9 @@ function scheduleNextStart(document: Document): void {
  */
 export function watchDepartureClock({ document }: { readonly document: Document }): () => void {
     clockUsers += 1;
-    // Every new watcher re-reads the rows: a view transition swaps them.
+    // A departure may have started since the last refresh (Astro's runs before
+    // the island hydrates), and a view transition swaps the rows.
+    refreshDepartureSection({ document, now: new Date() });
     scheduleNextStart(document);
     return () => {
         clockUsers -= 1;

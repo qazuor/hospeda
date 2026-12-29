@@ -3,7 +3,7 @@
  * out» from the clock and every contact CTA of the page follows, both ways.
  */
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { refreshDepartureSection } from '@/components/experience/departure-visibility';
 import { ExperienceSummaryCta } from '@/components/experience/ExperienceSummaryCta.client';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
@@ -107,6 +107,10 @@ function expectUsual() {
     expect(within('bar', '[data-action="call"]')).toHaveAttribute('href', PHONE);
 }
 
+// The fixtures' dates are fixed: the subscribe-time refresh reads the clock.
+beforeEach(() => {
+    vi.setSystemTime(new Date('2026-12-18T12:00:00Z'));
+});
 afterEach(() => {
     cleanup();
     vi.useRealTimers();
@@ -157,6 +161,34 @@ describe('sold-out contact CTAs', () => {
         // And back, when the full one starts too.
         act(() => vi.advanceTimersByTime(6 * 24 * 3_600_000));
         expectUsual();
+    });
+
+    it('re-decides on subscribe when a start passed since the initial render', () => {
+        vi.useFakeTimers({ now: new Date('2026-12-18T12:00:00Z') });
+        mountSection([{ startsAt: '2026-12-18T13:00:00Z', full: true }]);
+        // Hydration happens after the only departure has started.
+        vi.setSystemTime(new Date('2026-12-18T14:00:00Z'));
+
+        renderCtas(true);
+
+        expectUsual();
+    });
+
+    it('never waits longer than 24 h for the next start', () => {
+        vi.useFakeTimers({ now: new Date('2026-12-18T12:00:00Z') });
+        const timers = vi.spyOn(globalThis, 'setTimeout');
+        const day = 24 * 3_600_000;
+        const waitsOfADay = () => timers.mock.calls.filter(([, delay]) => delay === day).length;
+        mountSection([{ startsAt: '2026-12-20T12:00:00Z' }]);
+        renderCtas(false);
+        const before = waitsOfADay();
+        expect(before).toBeGreaterThan(0);
+
+        // The capped timer fires halfway and schedules the rest.
+        act(() => vi.advanceTimersByTime(day));
+
+        expect(waitsOfADay()).toBe(before + 1);
+        timers.mockRestore();
     });
 
     it('releases the clock on unmount', () => {
