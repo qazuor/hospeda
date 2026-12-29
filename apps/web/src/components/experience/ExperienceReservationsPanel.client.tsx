@@ -54,9 +54,16 @@ export function ExperienceReservationsPanel({
     const [reason, setReason] = useState('');
     const [feedback, setFeedback] = useState('');
     const reasonRef = useRef<HTMLTextAreaElement>(null);
-    // The buttons that had focus are gone: hand it to the textarea that replaced them.
+    /** The button «Volver» hands the focus back to. */
+    const returnTo = useRef<string | null>(null);
+    // The focused control is gone on open and on «Volver»: hand the focus over.
     useEffect(() => {
-        if (asking) reasonRef.current?.focus();
+        if (asking) {
+            reasonRef.current?.focus();
+        } else if (returnTo.current) {
+            document.querySelector<HTMLElement>(`[data-opener="${returnTo.current}"]`)?.focus();
+            returnTo.current = null;
+        }
     }, [asking]);
 
     /** Opens or closes the reason box; a reason never carries over. */
@@ -221,7 +228,10 @@ export function ExperienceReservationsPanel({
                                                     size="sm"
                                                     variant="secondary"
                                                     disabled={busy}
-                                                    onClick={() => ask(null)}
+                                                    onClick={() => {
+                                                        returnTo.current = `${waiting}-${item.id}`;
+                                                        ask(null);
+                                                    }}
                                                 >
                                                     {t('listing.departures.panel.back')}
                                                 </Button>
@@ -233,6 +243,7 @@ export function ExperienceReservationsPanel({
                                                 {actions.map((action) => (
                                                     <Button
                                                         key={action}
+                                                        data-opener={`${action}-${item.id}`}
                                                         size="sm"
                                                         variant={
                                                             action === 'accept'

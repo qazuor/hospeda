@@ -34,6 +34,7 @@ const card = (id: string) => within(screen.getByTestId(`reservation-${id}`));
 const click = (id: string, name: string) => fireEvent.click(card(id).getByRole('button', { name }));
 
 beforeEach(() => {
+    api.listForOwner.mockReset();
     api.decide.mockReset().mockResolvedValue({ ok: true, data: {} });
 });
 afterEach(cleanup);
@@ -51,9 +52,13 @@ describe('ExperienceReservationsPanel', () => {
         click('ana', 'Confirmar');
 
         await waitFor(() => expect(api.listForOwner).toHaveBeenCalledTimes(2));
-        expect(api.decide).toHaveBeenCalledWith(
-            expect.objectContaining({ reservationId: 'ana', action: 'accept' })
-        );
+        expect(api.decide).toHaveBeenCalledTimes(1);
+        expect(api.decide).toHaveBeenCalledWith({
+            experienceId: 'x',
+            reservationId: 'ana',
+            action: 'accept',
+            note: undefined
+        });
     });
 
     it.each([
@@ -69,9 +74,13 @@ describe('ExperienceReservationsPanel', () => {
         click('ana', confirm);
 
         await waitFor(() => expect(api.listForOwner).toHaveBeenCalledTimes(2));
-        expect(api.decide).toHaveBeenCalledWith(
-            expect.objectContaining({ action, note: 'Llueve' })
-        );
+        expect(api.decide).toHaveBeenCalledTimes(1);
+        expect(api.decide).toHaveBeenCalledWith({
+            experienceId: 'x',
+            reservationId: 'ana',
+            action,
+            note: 'Llueve'
+        });
     });
 
     it('never carries a reason from one traveller to another', async () => {
@@ -87,6 +96,15 @@ describe('ExperienceReservationsPanel', () => {
         fireEvent.change(card('beto').getByRole('textbox'), { target: { value: 'Para Beto' } });
         click('ana', 'Rechazar');
         expect(card('ana').getByRole('textbox')).toHaveValue('');
+    });
+
+    it('gives the focus back to the button that opened the box', async () => {
+        await renderPanel([row('ana')]);
+        click('ana', 'Rechazar');
+
+        click('ana', 'Volver');
+
+        expect(card('ana').getByRole('button', { name: 'Rechazar' })).toHaveFocus();
     });
 
     it('explains a departure that started meanwhile', async () => {

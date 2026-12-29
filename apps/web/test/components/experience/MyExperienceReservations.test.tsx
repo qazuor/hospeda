@@ -1,6 +1,6 @@
 /** The traveller's departure reservations in Mi cuenta (HOS-1040). */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MyExperienceReservations } from '@/components/account/reservations/MyExperienceReservations.client';
 
 const api = vi.hoisted(() => ({ listMine: vi.fn(), cancelMine: vi.fn() }));
@@ -27,6 +27,10 @@ function renderList() {
     );
 }
 
+beforeEach(() => {
+    api.listMine.mockReset();
+    api.cancelMine.mockReset();
+});
 afterEach(cleanup);
 
 describe('MyExperienceReservations', () => {
@@ -36,6 +40,15 @@ describe('MyExperienceReservations', () => {
         expect(screen.getByText('Kayak al amanecer')).toBeInTheDocument();
         expect(screen.getByText(/AB12/)).toBeInTheDocument();
         expect(screen.getByText('Confirmada')).toBeInTheDocument();
+    });
+
+    it('gives the focus back to «Cancelar» on «Conservar»', () => {
+        renderList();
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar reserva' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Conservar' }));
+
+        expect(screen.getByRole('button', { name: 'Cancelar reserva' })).toHaveFocus();
     });
 
     it('cancels after a second, focused confirmation', async () => {

@@ -51,9 +51,16 @@ export function MyExperienceReservations({
     const [busyId, setBusyId] = useState<string | null>(null);
     const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string }>();
     const confirmRef = useRef<HTMLButtonElement>(null);
-    // «Cancelar» is gone: hand the focus to the confirmation that replaced it.
+    /** The row whose «Cancelar» gets the focus back on «Conservar». */
+    const returnTo = useRef<string | null>(null);
+    // The focused button is gone on both swaps: hand the focus over.
     useEffect(() => {
-        if (confirmingId) confirmRef.current?.focus();
+        if (confirmingId) {
+            confirmRef.current?.focus();
+        } else if (returnTo.current) {
+            document.querySelector<HTMLElement>(`[data-opener="${returnTo.current}"]`)?.focus();
+            returnTo.current = null;
+        }
     }, [confirmingId]);
     const formatter = new Intl.DateTimeFormat(locale, {
         dateStyle: 'medium',
@@ -188,7 +195,10 @@ export function MyExperienceReservations({
                                               key="keep"
                                               size="sm"
                                               variant="secondary"
-                                              onClick={() => setConfirmingId(null)}
+                                              onClick={() => {
+                                                  returnTo.current = item.id;
+                                                  setConfirmingId(null);
+                                              }}
                                           >
                                               {t('listing.departures.mine.keep')}
                                           </Button>
@@ -196,6 +206,7 @@ export function MyExperienceReservations({
                                     : [
                                           <Button
                                               key="cancel"
+                                              data-opener={item.id}
                                               size="sm"
                                               variant="secondary"
                                               onClick={() => setConfirmingId(item.id)}
