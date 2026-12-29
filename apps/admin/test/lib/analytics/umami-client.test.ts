@@ -116,6 +116,11 @@ describe('umami-client (admin)', () => {
             expect(script?.getAttribute('data-website-id')).toBe(WEBSITE_ID);
             expect(script?.defer).toBe(true);
             expect(script?.nonce).toBe('nonce-abc');
+            // What the tracker sends goes first through the hook that hides the searches.
+            const hook = Reflect.get(window, script?.getAttribute('data-before-send') ?? '');
+            expect(hook('event', { url: '/billing/proposals?q=ana' })).toEqual({
+                url: '/billing/proposals?q=[oculto]'
+            });
             expect(mod.isUmamiInitialized()).toBe(true);
         });
 
