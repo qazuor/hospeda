@@ -159,4 +159,25 @@ describe('ExperienceReservationDialog', () => {
             expect(screen.getByRole('alert')).toHaveTextContent('No quedan lugares suficientes')
         );
     });
+
+    it('tells a rate-limited visitor the real wait, not «a few seconds»', async () => {
+        request.mockResolvedValue({
+            ok: false,
+            error: {
+                status: 429,
+                message: 'raw',
+                code: 'RATE_LIMIT_EXCEEDED',
+                details: { retryAfter: 3414 }
+            }
+        });
+        fireEvent.click(renderDialog());
+
+        fill('2');
+
+        await waitFor(() =>
+            expect(screen.getByRole('alert')).toHaveTextContent(
+                'Podés volver a pedir en 57 minutos'
+            )
+        );
+    });
 });

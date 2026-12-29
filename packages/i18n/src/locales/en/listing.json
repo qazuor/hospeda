@@ -132,7 +132,9 @@
                 "partySize": "Check the number of seats: 1 to 50 and no more than are left.",
                 "name": "Enter your name.",
                 "phone": "Enter a valid phone number.",
-                "emailNotVerified": "Verify your email before requesting a seat."
+                "emailNotVerified": "Verify your email before requesting a seat.",
+                "rateLimited_one": "You have sent several requests in a row. You can ask again in {{minutes}} minute.",
+                "rateLimited_other": "You have sent several requests in a row. You can ask again in {{minutes}} minutes."
             },
             "reasons": {
                 "NO_AVAILABILITY": "There are not enough seats left on this departure.",

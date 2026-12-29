@@ -17,6 +17,7 @@ import { translateApiError } from '@/lib/api-errors';
 import {
     type ReservationFormError,
     readDepartureReason,
+    readRetryAfterMinutes,
     validateReservationForm
 } from '@/lib/experience/departure-view';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
@@ -142,6 +143,15 @@ export function ExperienceReservationDialog({
         }
         if (result.error.code === 'EMAIL_NOT_VERIFIED') {
             setError(t('listing.departures.request.errors.emailNotVerified'));
+            return;
+        }
+        const waitMinutes = readRetryAfterMinutes({ error: result.error });
+        if (waitMinutes !== null) {
+            setError(
+                tPlural('listing.departures.request.errors.rateLimited', waitMinutes, {
+                    minutes: waitMinutes
+                })
+            );
             return;
         }
         const reason = readDepartureReason({ error: result.error });
