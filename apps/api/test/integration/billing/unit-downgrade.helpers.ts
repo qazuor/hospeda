@@ -10,7 +10,8 @@ import {
     plans,
     planVersionEntitlements,
     planVersionLimits,
-    planVersions
+    planVersions,
+    subscriptions
 } from '@repo/db';
 import { type BillingCycle, type LimitKeyEnum, VerticalEnum } from '@repo/schemas';
 import { expect } from 'vitest';
@@ -148,6 +149,33 @@ export async function expectStable(ownerId: string, advance: () => Date): Promis
     expect(stamps.length).toBeGreaterThan(0);
     for (const { at } of stamps) expect(at).toEqual(now);
     expect(await read()).toEqual(before);
+}
+
+/**
+ * Ends the old plan while its successor still waits for its checkout, as the close of a predecessor
+ * leaves them: it is over, nothing links the two, and the owner has no coverage.
+ */
+export async function endPredecessor(input: {
+    readonly ownerId: string;
+    readonly predecessorId: string;
+    readonly successorId: string;
+}): Promise<void> {
+    const db = getDb();
+    await db
+        .update(subscriptions)
+        .set({ status: 'CANCELLED' })
+        .where(eq(subscriptions.id, input.predecessorId));
+    await db
+        .update(subscriptions)
+        .set({ succeedsId: null })
+        .where(eq(subscriptions.id, input.successorId));
+    await getCoverageNotices().emitCoverageChanged({
+        userId: input.ownerId,
+        vertical,
+        sourceType: 'SUBSCRIPTION',
+        change: 'REMOVED'
+    });
+    await drainListingCoverageRecalculations();
 }
 
 /** Gives the units, in order, a first publication on consecutive days. The first is the oldest. */

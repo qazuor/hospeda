@@ -29,12 +29,16 @@ export function comparePublicationOrder(
  * manual publish first (HOS-1984). With the cap full, the listings the host
  * published by hand most recently stay visible. A listing with no manual
  * publish instant (present at the data cut) ranks last; ties fall back to
- * newest creation, then identifier.
+ * newest creation, then identifier. The ones the owner chose to keep go before all
+ * the others: a plan change may be applied when its listings are already down (HOS-55).
  */
 export function orderRestorationCandidates(args: {
     readonly entries: readonly PublicationQueueEntry[];
+    readonly keep?: ReadonlySet<string>;
 }): readonly PublicationQueueEntry[] {
+    const isChosen = ({ id }: PublicationQueueEntry) => args.keep?.has(id) ?? false;
     return [...args.entries].sort((a, b) => {
+        if (isChosen(a) !== isChosen(b)) return isChosen(a) ? -1 : 1;
         if (a.publishedAt === null && b.publishedAt !== null) return 1;
         if (a.publishedAt !== null && b.publishedAt === null) return -1;
         if (a.publishedAt && b.publishedAt) {

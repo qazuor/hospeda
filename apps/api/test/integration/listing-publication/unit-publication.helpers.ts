@@ -206,13 +206,18 @@ export async function seedUnits(input: {
 }
 
 /** Common listings published on consecutive days, the first one the oldest. */
-export async function commonListings(ownerId: string, count: number): Promise<string[]> {
+export async function commonListings(
+    ownerId: string,
+    count: number,
+    options: { readonly complete?: boolean } = {}
+): Promise<string[]> {
     const ids: string[] = [];
     for (let index = 0; index < count; index += 1) {
         const id = await createListing({
             ownerId,
             destinationId: await createVerticalDestination(),
-            status: PublicationStatusEnum.PUBLISHED
+            status: PublicationStatusEnum.PUBLISHED,
+            complete: options.complete ?? false
         });
         await getDb().transaction((tx) =>
             listingPublicationModel.insertStatusChangedEvent({

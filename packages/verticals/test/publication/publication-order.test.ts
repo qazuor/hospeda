@@ -66,6 +66,20 @@ describe('publication order', () => {
         ]);
     });
 
+    it('brings back first the ones the owner chose, each side in its usual order', () => {
+        const createdAt = date('2025-01-01T00:00:00Z');
+        const entries: PublicationQueueEntry[] = [
+            { id: 'oldest', createdAt, publishedAt: date('2026-01-01T00:00:00Z') },
+            { id: 'old', createdAt, publishedAt: date('2026-02-01T00:00:00Z') },
+            { id: 'new', createdAt, publishedAt: date('2026-03-01T00:00:00Z') },
+            { id: 'newest', createdAt, publishedAt: date('2026-04-01T00:00:00Z') }
+        ];
+        const order = (keep: string[]) =>
+            orderRestorationCandidates({ entries, keep: new Set(keep) }).map(({ id }) => id);
+        expect(order(['oldest', 'old', 'gone'])).toEqual(['old', 'oldest', 'newest', 'new']);
+        expect(order([])).toEqual(['newest', 'new', 'old', 'oldest']);
+    });
+
     it('HOS-1984 breaks equal instants by newest createdAt', () => {
         const publishedAt = date('2026-06-01T00:00:00Z');
         const entries: PublicationQueueEntry[] = [
