@@ -11,6 +11,8 @@
         "expiredUndo": "Validity has ended. After undoing acceptance, you must renew the proposal before accepting it again."
     },
     "editor": {
+        "remoteChanged": "The draft changed in another tab. Your unsaved changes are preserved; review the proposal before continuing.",
+        "draftUnavailable": "The draft is no longer available to save. Your changes remain on screen.",
         "retryOptions": "Retry",
         "optionsLoading": "Loading options for this language. Please wait before saving.",
         "optionsError": "We could not load options for this language. Retry before saving.",

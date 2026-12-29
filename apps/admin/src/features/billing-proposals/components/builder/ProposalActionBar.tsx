@@ -9,7 +9,7 @@ export function ProposalActionBar({
     onDiscard
 }: {
     readonly busy: boolean;
-    readonly blocked: 'optionsLoading' | 'optionsError' | 'incomplete' | null;
+    readonly blocked: 'optionsLoading' | 'optionsError' | 'incomplete' | 'draftUnavailable' | null;
     readonly onRetryOptions: () => void;
     readonly onDiscard: () => void;
 }) {

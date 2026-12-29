@@ -11,6 +11,8 @@
         "expiredUndo": "La validez terminó. Si deshacés la aceptación, vas a tener que renovar la propuesta antes de aceptarla otra vez."
     },
     "editor": {
+        "remoteChanged": "El borrador cambió en otra pestaña. Conservamos tus cambios sin guardar; revisá la propuesta antes de continuar.",
+        "draftUnavailable": "El borrador ya no está disponible para guardar. Tus cambios siguen en pantalla.",
         "retryOptions": "Reintentar",
         "optionsLoading": "Cargando las opciones de este idioma. Esperá para guardar.",
         "optionsError": "No pudimos cargar las opciones de este idioma. Reintentá para guardar.",

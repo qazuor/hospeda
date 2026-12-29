@@ -245,6 +245,30 @@ it('requests options in the newly chosen language', async () => {
     await user.click(screen.getByRole('option', { name: 'EN' }));
     expect(mocks.optionsRead).toHaveBeenCalledWith({ locale: 'en' });
 });
+it.each([
+    'locale',
+    'issued'
+] as const)('preserves local edits when a background refetch changes %s', async (change) => {
+    mocks.detail = detail;
+    const view = renderWithProviders(<ProposalBuilder id={ID} />);
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Local edit' } });
+    const original = screen.getByLabelText('Nombre');
+    mocks.catalogState = 'loading';
+    mocks.detail = {
+        ...detail,
+        versions: detail.versions.map((version) => ({
+            ...version,
+            ...(change === 'locale' ? { locale: 'en' } : { status: 'ISSUED' })
+        }))
+    };
+    view.rerender(<ProposalBuilder id={ID} />);
+    expect(screen.getByLabelText('Nombre')).toBe(original);
+    expect(original).toHaveValue('Local edit');
+    expect(screen.getByRole('alert')).toHaveTextContent('El borrador cambió en otra pestaña');
+    expect(mocks.dirty()).toBe(true);
+    if (change === 'issued')
+        expect(screen.getByRole('button', { name: 'Guardar borrador' })).toBeDisabled();
+});
 it('requires confirmation before discarding a saved draft', async () => {
     mocks.detail = detail;
     renderWithProviders(<ProposalBuilder id={ID} />);
