@@ -1,5 +1,6 @@
 ---
-import { EntitlementKeyEnum } from '@repo/schemas';
+import { EntitlementKeyEnum, type ExperienceProtected } from '@repo/schemas';
+import { ExperienceBookingSettings } from '@/components/experience/ExperienceBookingSettings.client';
 import { ExperienceDeparturesEditor } from '@/components/experience/ExperienceDeparturesEditor.client';
 import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
 import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
@@ -14,6 +15,9 @@ const resolution = await resolveListingEditorPage({ astro: Astro, sectionSlug: '
 if (resolution.redirect) return resolution.redirect;
 if (resolution.error) return resolution.error;
 const { detail, locale, listingId, sectionId, registry } = resolution;
+// «salidas» is an experience section, so the detail is an experience one.
+const settings = detail as ExperienceProtected;
+const canEnable = resolution.sectionStates.departures?.state !== 'locked';
 const { t } = createTranslations(locale);
 const plans = (await fetchAudiencePlans({ audience: 'experience' }))
     .filter((plan) => plan.entitlements.includes(EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES))
@@ -23,5 +27,14 @@ const plans = (await fetchAudiencePlans({ audience: 'experience' }))
 <ListingEditorSectionLayout locale={locale} registry={registry} listingId={listingId}
     listingName={detail.name} currentSectionId={sectionId} currentSectionSlug="salidas"
     title={t('listing.departures.title')}>
+    <ExperienceBookingSettings
+        client:load
+        id={listingId}
+        locale={locale}
+        canEnable={canEnable}
+        acceptsReservations={settings.acceptsReservations === true}
+        seasonStart={settings.seasonStart ?? null}
+        seasonEnd={settings.seasonEnd ?? null}
+    />
     <ExperienceDeparturesEditor client:load id={listingId} locale={locale} plans={plans} />
 </ListingEditorSectionLayout>

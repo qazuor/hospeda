@@ -69,6 +69,11 @@ const EXEMPT: readonly { readonly file: string; readonly marker: string; readonl
             file: 'src/components/listing/contact/ListingContactActions.tsx',
             marker: 'data-contact-channel={primaryLink.channel}',
             why: "primaryLink.channel is typed 'menu' only; no menu interaction kind exists."
+        },
+        {
+            file: 'src/components/experience/ExperienceReservationsPanel.client.tsx',
+            marker: 'href={`tel:${item.contactPhone}`}',
+            why: 'The owner calling a traveller from Mi cuenta, not a visitor contacting a listing.'
         }
     ];
 

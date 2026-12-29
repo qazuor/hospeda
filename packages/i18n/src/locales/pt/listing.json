@@ -19,13 +19,13 @@
     "departures": {
         "title": "Saídas programadas",
         "upcoming": "Próximas saídas",
-        "presentation": "Divulgue as datas e os horários das suas próximas saídas com um plano que inclua esse recurso. A agenda é informativa e não aceita reservas.",
+        "presentation": "Divulgue as datas e os horários das suas próximas saídas, com vagas e guia, e receba pedidos de lugar com um plano que inclua esse recurso. A Hospeda não cobra nada: é um pedido que você confirma.",
         "locked": "Divulgue suas próximas saídas com um plano que inclua esse recurso.",
         "count": "{{count}} de {{limit}} em uso",
         "unlimited_one": "{{count}} saída · sem limite",
         "unlimited_other": "{{count}} saídas · sem limite",
         "dateTime": "Data e horário (Argentina)",
-        "capacity": "Capacidade estimada",
+        "capacity": "Vagas",
         "notes": "Anotações privadas",
         "status": "Situação",
         "scheduled": "Agendada",
@@ -43,7 +43,160 @@
         "close": "Fechar formulário",
         "save": "Salvar saída",
         "loading": "Carregando saídas…",
-        "empty": "Ainda não há saídas cadastradas."
+        "empty": "Ainda não há saídas cadastradas.",
+        "confirmedSeats_one": "{{count}} vaga confirmada",
+        "confirmedSeats_other": "{{count}} vagas confirmadas",
+        "confirmedOfCapacity": "{{confirmed}} / {{capacity}} confirmados",
+        "pendingRequests_one": "{{count}} pedido pendente",
+        "pendingRequests_other": "{{count}} pedidos pendentes",
+        "seeReservations": "Ver reservas",
+        "confirmCancel": "A saída será cancelada e quem reservou será avisado. Vagas confirmadas: {{confirmed}}. Pedidos pendentes: {{pending}}.",
+        "pastReadOnly": "Esta saída já aconteceu: só é possível editar as notas e o guia.",
+        "people_one": "{{count}} pessoa",
+        "people_other": "{{count}} pessoas",
+        "code": "Código {{code}}",
+        "reason": "Motivo: {{note}}",
+        "remaining_one": "Resta {{count}} vaga",
+        "remaining_other": "Restam {{count}} vagas",
+        "soldOut": "Não há mais vagas nas próximas saídas. Consulte novas datas.",
+        "askNewDates": "Consultar novas datas",
+        "guide": {
+            "label": "Guia",
+            "none": "Sem guia",
+            "manage": "Gerenciar guias",
+            "publicLine": "Seu guia: {{name}} ({{languages}})"
+        },
+        "booking": {
+            "title": "Reservas e temporada",
+            "accepts": "Receber reservas",
+            "acceptsHint": "A página mostra «Pedir lugar». Cada pedido é uma solicitação sem pagamento que você confirma ou recusa.",
+            "lockedPlan": "Outro plano"
+        },
+        "season": {
+            "hint": "A temporada em que a experiência opera se repete todo ano e pode atravessar o ano.",
+            "startDay": "De: dia",
+            "startMonth": "De: mês",
+            "endDay": "Até: dia",
+            "endMonth": "Até: mês",
+            "save": "Salvar temporada",
+            "clear": "Remover temporada",
+            "saved": "Temporada salva.",
+            "invalid": "Escolha um dia e um mês válidos para o início e o fim.",
+            "operates": "Opera de {{start}} a {{end}}.",
+            "outOfSeason": "Fora de temporada, volta em {{start}}."
+        },
+        "repeat": {
+            "action": "Repetir semanalmente",
+            "until": "Repetir até",
+            "confirm": "Criar saídas",
+            "created_one": "{{count}} saída criada.",
+            "created_other": "{{count}} saídas criadas.",
+            "skippedByLimit_one": "{{count}} não coube no limite do seu plano.",
+            "skippedByLimit_other": "{{count}} não couberam no limite do seu plano.",
+            "skippedDuplicate_one": "{{count}} já existia.",
+            "skippedDuplicate_other": "{{count}} já existiam."
+        },
+        "guides": {
+            "title": "Sua equipe de guias",
+            "description": "Cadastre seus guias uma vez e escolha quem acompanha cada saída.",
+            "listTitle": "Guias",
+            "add": "Adicionar guia",
+            "name": "Nome",
+            "languages": "Idiomas",
+            "save": "Salvar guia",
+            "edit": "Editar guia",
+            "delete": "Excluir guia",
+            "confirmDelete": "Excluir {{name}}? As saídas ficam sem guia.",
+            "photo": "Foto (JPG, PNG ou WebP)",
+            "removePhoto": "Remover foto",
+            "empty": "Você ainda não cadastrou guias.",
+            "languagesRequired": "Escolha pelo menos um idioma.",
+            "nameInvalid": "Digite um nome de até 80 caracteres."
+        },
+        "request": {
+            "button": "Pedir lugar",
+            "buttonAria": "Pedir lugar na saída de {{date}}",
+            "title": "Pedir lugar: {{date}}",
+            "notice": "É uma solicitação: nada é cobrado. A resposta chega por email.",
+            "close": "Fechar",
+            "signIn": "Entre para pedir lugar",
+            "sent": "Seu pedido foi enviado",
+            "sentDetail": "É uma solicitação e nada é cobrado. Código {{code}}. Sem resposta, vence em {{date}}.",
+            "myReservations": "Ver minhas reservas",
+            "partySize": "Quantidade de lugares",
+            "name": "Seu nome",
+            "phone": "Seu telefone",
+            "note": "Observação (opcional)",
+            "send": "Enviar pedido",
+            "errors": {
+                "partySize": "Revise a quantidade: de 1 a 50 e sem passar das vagas restantes.",
+                "name": "Digite seu nome.",
+                "phone": "Digite um telefone válido.",
+                "emailNotVerified": "Verifique seu email para pedir lugar."
+            },
+            "reasons": {
+                "NO_AVAILABILITY": "Não há vagas suficientes nesta saída.",
+                "RESERVATIONS_DISABLED": "Esta saída não está recebendo pedidos.",
+                "DUPLICATE_REQUEST": "Você já tem um pedido para esta saída. Veja em Minhas reservas.",
+                "PENDING_LIMIT_REACHED": "Você já tem 3 pedidos pendentes nesta experiência. Aguarde a resposta.",
+                "OUTSIDE_BOOKING_WINDOW": "Os pedidos encerraram: faltam menos de 2 horas para a saída."
+            }
+        },
+        "reasons": {
+            "NO_AVAILABILITY": "Não há vagas suficientes nesta saída.",
+            "RESERVATIONS_DISABLED": "Esta saída não está recebendo pedidos.",
+            "DUPLICATE_REQUEST": "Você já tem um pedido para esta saída. Veja em Minhas reservas.",
+            "PENDING_LIMIT_REACHED": "Você já tem 3 pedidos pendentes nesta experiência. Aguarde a resposta.",
+            "INVALID_TRANSITION": "Essa reserva já mudou de estado.",
+            "TOO_LATE_TO_CANCEL": "Já não é possível cancelar: faltam menos de 2 horas para a saída.",
+            "OUTSIDE_BOOKING_WINDOW": "Os pedidos encerraram: faltam menos de 2 horas para a saída.",
+            "CAPACITY_BELOW_CONFIRMED": "As vagas não podem ficar abaixo do confirmado: {{confirmed}}. Cancele reservas primeiro.",
+            "HAS_ACTIVE_RESERVATIONS": "A saída tem reservas. Cancele-a antes de excluir.",
+            "HAS_CONFIRMED_RESERVATIONS": "Há reservas confirmadas. Cancele-as antes de excluir a experiência.",
+            "DEPARTURE_STARTED": "Essa saída já aconteceu: não é possível cancelar, mudar a data ou as vagas."
+        },
+        "reservationStatus": {
+            "REQUESTED": "Pendente",
+            "CONFIRMED": "Confirmada",
+            "REJECTED": "Recusada",
+            "EXPIRED": "Vencida",
+            "CANCELLED_BY_GUEST": "Cancelada pelo viajante",
+            "CANCELLED_BY_OWNER": "Cancelada pelo prestador"
+        },
+        "panel": {
+            "title": "Reservas de {{name}}",
+            "description": "Confirme ou recuse os pedidos de lugar das suas saídas.",
+            "breadcrumb": "Reservas",
+            "errorTitle": "Não foi possível carregar as reservas",
+            "errorDescription": "Tente novamente em instantes.",
+            "noEmailNote": "Você vê o que o viajante preencheu na reserva, nunca o email dele.",
+            "empty": "Ainda não há pedidos de lugar.",
+            "phone": "Telefone",
+            "note": "Observação",
+            "reason": "Motivo (opcional)",
+            "back": "Voltar",
+            "confirm": {
+                "reject": "Recusar pedido",
+                "cancel": "Cancelar reserva"
+            },
+            "actions": {
+                "accept": "Confirmar",
+                "reject": "Recusar",
+                "cancel": "Cancelar"
+            }
+        },
+        "mine": {
+            "title": "Reservas de experiências",
+            "cancelledNow": "Sua reserva foi cancelada.",
+            "errorTitle": "Não foi possível carregar suas reservas de experiências",
+            "errorDescription": "Tente novamente em instantes.",
+            "empty": "Você ainda não pediu lugar em nenhuma saída.",
+            "discover": "Ver experiências",
+            "pendingHint": "Aguardando a resposta do prestador.",
+            "cancel": "Cancelar reserva",
+            "cancelConfirm": "Sim, cancelar",
+            "keep": "Manter"
+        }
     },
     "owner": {
         "messages": {
