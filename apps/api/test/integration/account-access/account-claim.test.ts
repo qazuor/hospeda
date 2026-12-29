@@ -1077,7 +1077,7 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
     async function agreementOverAccommodation(input: {
         readonly userId: string;
         readonly staffId: string;
-        readonly state: 'ACTIVE' | 'PENDING' | 'ENDED';
+        readonly state: 'ACTIVE' | 'PENDING' | 'SUSPENDED' | 'ENDED';
     }): Promise<void> {
         const { userId, staffId, state } = input;
         const db = getDb();
@@ -1090,10 +1090,16 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
             plan: crypto.randomUUID(),
             planVersion: crypto.randomUUID()
         };
-        const offered = { ACTIVE: 'ACTIVE', PENDING: 'OFFERED', ENDED: 'ENDED' }[state];
+        const offered = {
+            ACTIVE: 'ACTIVE',
+            PENDING: 'OFFERED',
+            SUSPENDED: 'ACTIVE',
+            ENDED: 'ENDED'
+        }[state];
         const status = {
             ACTIVE: 'ACTIVE',
             PENDING: 'PENDING_AUTHORIZATION',
+            SUSPENDED: 'SUSPENDED',
             ENDED: 'CANCELLED'
         }[state];
         const vertical = 'accommodation';
@@ -1162,7 +1168,7 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
     }
 
     /** An invited account with an accommodation and a venue, and maybe an agreement. */
-    async function invitedWithBoth(state?: 'ACTIVE' | 'PENDING' | 'ENDED') {
+    async function invitedWithBoth(state?: 'ACTIVE' | 'PENDING' | 'SUSPENDED' | 'ENDED') {
         const account = await prepared();
         const { accountId, destinationId, op, jar, listingId } = account;
         const venueId = await createVerticalListing({
@@ -1197,6 +1203,7 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
     it.each([
         ['ACTIVE', ['venue']],
         ['PENDING', ['venue']],
+        ['SUSPENDED', ['venue']],
         ['ENDED', ['accommodation', 'venue']],
         [undefined, ['accommodation', 'venue']]
     ] as const)('with the agreement %s it announces %j', async (state, expected) => {
@@ -1217,10 +1224,13 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
         expect(started.map(({ vertical }) => vertical)).not.toContain('accommodation');
     });
 
-    it('leaves that listing in draft, without a trial, while the agreement waits to be accepted', async () => {
+    it.each([
+        'PENDING',
+        'SUSPENDED'
+    ] as const)('leaves that listing in draft, without a trial, while the agreement is %s', async (state) => {
         // Arrange
         publicationControls.realCoverage = true;
-        const { accountId, listingId, venueId, token } = await invitedWithBoth('PENDING');
+        const { accountId, listingId, venueId, token } = await invitedWithBoth(state);
         const startedTrials = async () =>
             (await getDb().select().from(trials).where(eq(trials.userId, accountId))).map(
                 ({ vertical }) => vertical
@@ -1248,7 +1258,7 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
         expect((await listingOf(listingId))?.publicationStatus).toBe('DRAFT');
         expect(await startedTrials()).toEqual(['venue']);
 
-        // Act: signing in again changes nothing while the agreement is still an offer.
+        // Act: signing in again changes nothing while the agreement gives no service.
         await resumeClaimPublication({ userId: accountId });
         expect((await listingOf(listingId))?.publicationStatus).toBe('DRAFT');
         expect(await startedTrials()).toEqual(['venue']);
