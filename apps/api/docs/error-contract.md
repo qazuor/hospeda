@@ -438,7 +438,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `LISTING_NOT_PUBLISHED` | `{ status }` | The client explains that the listing must be published before its units. |
 | `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` | The confirmation shows the future ranges blocking the delete, and the token gates the forced retry. |
 | `UNIT_DATES_TAKEN` | `{ units: [{ unitId, name, dates }] }` | The calendar shows which units (with their dates) already hold the dates being blocked. Never who booked nor the note. |
-| `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }` | The connect dialog names the unit/listing that already owns the calendar. |
+| `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName, listingIds? }` | The connect dialog names the unit/listing that already owns the calendar. `listingIds` only comes from a conversion that joins listings: the ones of its owner that share a calendar. |
 | `UNIT_INCOMPLETE` | `{ units: [{ missing }] }` | The publish review lists every unit and the fields it still lacks. |
 | `DERIVED_FROM_UNITS` | `{ fields, editPath }` | The editor points at the derived field and where to edit it instead. |
 | `UNIT_COUNT_EXCEEDED` | `{ max }` | The unit/group editor explains the cap (300 units / 50 groups). |
