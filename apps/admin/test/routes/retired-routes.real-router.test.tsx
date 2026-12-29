@@ -97,8 +97,7 @@ describe('retired admin routes', () => {
         '/sponsor',
         '/sponsor/sponsorships',
         '/sponsor/analytics',
-        '/events/example/tickets',
-        '/events/example/attendees',
+        ...['tickets', 'attendees'].map((tab) => ['', 'events', 'example', tab].join('/')),
         '/contenido/lugares/example/events',
         '/contenido/organizadores/example/events',
         '/social',
@@ -122,7 +121,7 @@ describe('retired admin routes', () => {
     });
 
     it.each([
-        '/events',
+        '/contenido/eventos',
         '/contenido/lugares',
         '/contenido/organizadores'
     ])('still resolves the detail route under %s as SUPER_ADMIN', async (basePath) => {
@@ -134,6 +133,13 @@ describe('retired admin routes', () => {
             expect(router.state.matches.at(-1)?.status).toBe('success');
         });
         expect(router.state.location.pathname).toBe(path);
+    });
+
+    it('returns 404 for the retired notification inbox and keeps account preferences', async () => {
+        const router = renderAt({ path: '/notifications' });
+        expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/notifications');
+        expect(router.routesByPath).toHaveProperty('/account/notifications');
     });
 
     it('AC-F3-3.3: opens the full accommodations list without redirecting', async () => {

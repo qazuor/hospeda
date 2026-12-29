@@ -14,31 +14,30 @@ const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
 
 // All sidebar IDs referenced in the sections registry
 const ALL_SIDEBAR_IDS = [
-    'inicioSidebar',
+    'pendientesSidebar',
     'catalogoSidebar',
     'contenidoSidebar',
     'comunicacionSidebar',
     'iaSidebar',
     'clientesSidebar',
     'plataformaSidebar',
-    'analisisSidebar',
     'miCuentaSidebar'
 ] as const;
 
 // Original 7 section IDs
-const ORIGINAL_SECTION_IDS = ['inicio', 'catalogo', 'contenido', 'plataforma', 'analisis'] as const;
+const ORIGINAL_SECTION_IDS = ['pendientes', 'catalogo', 'contenido', 'plataforma'] as const;
 
 // Sections added after the original 7
 const ADDED_SECTION_IDS = ['miCuenta', 'comunicacion', 'clientes', 'ia'] as const;
 
 describe('sections', () => {
     describe('registry shape', () => {
-        it('should export exactly 9 sections', () => {
+        it('should export exactly 8 sections', () => {
             // Arrange
             const keys = Object.keys(sections);
 
             // Assert
-            expect(keys).toHaveLength(9);
+            expect(keys).toHaveLength(8);
         });
 
         it('should contain all original section IDs', () => {
@@ -120,11 +119,10 @@ describe('sections', () => {
 
         it('should map each original section to its matching sidebar', () => {
             // Assert exact pairings for original 7
-            expect(sections.inicio.sidebar).toBe('inicioSidebar');
+            expect(sections.pendientes.sidebar).toBe('pendientesSidebar');
             expect(sections.catalogo.sidebar).toBe('catalogoSidebar');
             expect(sections.contenido.sidebar).toBe('contenidoSidebar');
             expect(sections.plataforma.sidebar).toBe('plataformaSidebar');
-            expect(sections.analisis.sidebar).toBe('analisisSidebar');
         });
 
         it('should map each added section to its matching sidebar', () => {
@@ -146,13 +144,13 @@ describe('sections', () => {
         });
     });
 
-    describe('inicio section', () => {
-        it('should have /dashboard as route', () => {
-            expect(sections.inicio.route).toBe('/dashboard');
+    describe('pendientes section', () => {
+        it('should have /pendientes as route', () => {
+            expect(sections.pendientes.route).toBe('/pendientes');
         });
 
-        it('should have /dashboard as defaultRoute', () => {
-            expect(sections.inicio.defaultRoute).toBe('/dashboard');
+        it('should have /pendientes as defaultRoute', () => {
+            expect(sections.pendientes.defaultRoute).toBe('/pendientes');
         });
     });
 

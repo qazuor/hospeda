@@ -49,18 +49,18 @@
 | 27 | `/attractions/new` | `routes/_authed/attractions/new.tsx` | **Yes** | **TanStack Query** .. `useCreateAttractionMutation()`, smart entity form with `LimitGate` | Sidebar "Crear Nueva", list page action button |
 | 28 | `/attractions/:id` | `routes/_authed/attractions/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `attractionId`, fetches entity data | Row click in attractions list |
 | 29 | `/attractions/:id/edit` | `routes/_authed/attractions/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on detail page |
-| 30 | `/events` | `routes/_authed/events/index.tsx` | **Yes** | **Feature config** .. imports `EventsRoute` + `EventsPageComponent` from feature config (TanStack Query + TanStack Table) | Sidebar "Listado" under Eventos |
-| 31 | `/events/new` | `routes/_authed/events/new.tsx` | **Yes** | **TanStack Query** .. `useCreateEventMutation()`, smart entity form with `LimitGate` | Sidebar "Crear Evento", list page action button |
-| 32 | `/events/:id` | `routes/_authed/events/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `eventId`, `useEventPage(id)` fetches entity data | Row click in events list |
-| 33 | `/events/:id/edit` | `routes/_authed/events/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on detail page |
-| 36 | `/events/locations` | `routes/_authed/events/locations.tsx` | **Yes** | **Feature config** .. imports `EventLocationsRoute` from feature config (TanStack Query + TanStack Table) | Sidebar "Ubicaciones" under Eventos |
-| 37 | `/events/locations/new` | `routes/_authed/events/locations.new.tsx` | **Yes** | **TanStack Query** .. `useCreateEventLocationMutation()` | Action button on locations list |
-| 38 | `/events/locations/:id` | `routes/_authed/events/locations.$id.tsx` | **Yes** | **TanStack Query** .. loader passes `eventLocationId`, fetches location data | Row click in locations list |
-| 39 | `/events/locations/:id/edit` | `routes/_authed/events/locations.$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on location detail |
-| 40 | `/events/organizers` | `routes/_authed/events/organizers.tsx` | **Yes** | **Feature config** .. imports `EventOrganizersRoute` from feature config (TanStack Query + TanStack Table) | Sidebar "Organizadores" under Eventos |
-| 41 | `/events/organizers/new` | `routes/_authed/events/organizers.new.tsx` | **Yes** | **TanStack Query** .. `useCreateEventOrganizerMutation()` | Action button on organizers list |
-| 42 | `/events/organizers/:id` | `routes/_authed/events/organizers.$id.tsx` | **Yes** | **TanStack Query** .. loader passes `eventOrganizerId`, fetches organizer data | Row click in organizers list |
-| 43 | `/events/organizers/:id/edit` | `routes/_authed/events/organizers.$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on organizer detail |
+| 30 | `/contenido/eventos` | `routes/_authed/contenido/eventos/index.tsx` | **Yes** | **Feature config** .. imports `EventsRoute` + `EventsPageComponent` from feature config (TanStack Query + TanStack Table) | Sidebar "Listado" under Eventos |
+| 31 | `/contenido/eventos/new` | `routes/_authed/contenido/eventos/new.tsx` | **Yes** | **TanStack Query** .. `useCreateEventMutation()`, smart entity form with `LimitGate` | Sidebar "Crear Evento", list page action button |
+| 32 | `/contenido/eventos/:id` | `routes/_authed/contenido/eventos/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `eventId`, `useEventPage(id)` fetches entity data | Row click in events list |
+| 33 | `/contenido/eventos/:id/edit` | `routes/_authed/contenido/eventos/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on detail page |
+| 36 | `/contenido/lugares` | `routes/_authed/contenido/lugares/index.tsx` | **Yes** | **Feature config** .. imports `EventLocationsRoute` from feature config (TanStack Query + TanStack Table) | Sidebar "Ubicaciones" under Eventos |
+| 37 | `/contenido/lugares/new` | `routes/_authed/contenido/lugares/new.tsx` | **Yes** | **TanStack Query** .. `useCreateEventLocationMutation()` | Action button on locations list |
+| 38 | `/contenido/lugares/:id` | `routes/_authed/contenido/lugares/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `eventLocationId`, fetches location data | Row click in locations list |
+| 39 | `/contenido/lugares/:id/edit` | `routes/_authed/contenido/lugares/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on location detail |
+| 40 | `/contenido/organizadores` | `routes/_authed/contenido/organizadores/index.tsx` | **Yes** | **Feature config** .. imports `EventOrganizersRoute` from feature config (TanStack Query + TanStack Table) | Sidebar "Organizadores" under Eventos |
+| 41 | `/contenido/organizadores/new` | `routes/_authed/contenido/organizadores/new.tsx` | **Yes** | **TanStack Query** .. `useCreateEventOrganizerMutation()` | Action button on organizers list |
+| 42 | `/contenido/organizadores/:id` | `routes/_authed/contenido/organizadores/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `eventOrganizerId`, fetches organizer data | Row click in organizers list |
+| 43 | `/contenido/organizadores/:id/edit` | `routes/_authed/contenido/organizadores/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on organizer detail |
 | 44 | `/posts` | `routes/_authed/posts/index.tsx` | **Yes** | **Feature config** .. imports `PostsRoute` + `PostsPageComponent` from feature config (TanStack Query + TanStack Table) | Sidebar "Publicaciones" under Blog |
 | 45 | `/posts/new` | `routes/_authed/posts/new.tsx` | **Yes** | **TanStack Query** .. `useCreatePostMutation()`, smart entity form with `LimitGate` | Sidebar "Nueva Publicacion", list page action button |
 | 46 | `/posts/:id` | `routes/_authed/posts/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `postId`, `usePostPage(id)` fetches entity data | Row click in posts list |

@@ -270,7 +270,8 @@ const contentFamilies = [
         'organizadores',
         [...crud, '/$id/contact'],
         'q'
-    ]
+    ],
+    [['events'], '/contenido/eventos', 'eventos-list', [...crud, '/$id/gallery', '/$id/seo'], 'q']
 ] as const;
 
 const contentCases = contentFamilies.flatMap(([old, base, itemId, suffixes, filter]) =>
@@ -321,7 +322,13 @@ const titles = [
     'admin-entities.list.new',
     recordTitle,
     editTitle,
-    'admin-pages.titles.eventOrganizers'
+    'admin-pages.titles.eventOrganizers',
+    listTitle,
+    'admin-entities.list.new',
+    recordTitle,
+    editTitle,
+    'admin-pages.titles.eventsView',
+    'admin-pages.titles.eventsView'
 ];
 
 const guardedContentScreens = [
@@ -349,7 +356,9 @@ const guardedContentScreens = [
     ['/contenido/lugares/new', [PermissionEnum.EVENT_LOCATION_CREATE]],
     ['/contenido/lugares/example/edit', [PermissionEnum.EVENT_LOCATION_UPDATE]],
     ['/contenido/organizadores/new', [PermissionEnum.EVENT_ORGANIZER_CREATE]],
-    ['/contenido/organizadores/example/edit', [PermissionEnum.EVENT_ORGANIZER_UPDATE]]
+    ['/contenido/organizadores/example/edit', [PermissionEnum.EVENT_ORGANIZER_UPDATE]],
+    ['/contenido/eventos/new', [PermissionEnum.EVENT_CREATE]],
+    ['/contenido/eventos/example/edit', [PermissionEnum.EVENT_UPDATE]]
 ] as const;
 
 describe('content route migration', () => {

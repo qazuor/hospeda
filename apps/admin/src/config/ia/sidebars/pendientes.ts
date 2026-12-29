@@ -1,0 +1,63 @@
+import type { SidebarInput } from './sidebar-input';
+
+/** Operator queues that are not part of a business section. */
+export const pendientesSidebar: SidebarInput = {
+    items: [
+        {
+            type: 'link',
+            id: 'pending-work',
+            label: 'Bandeja',
+            icon: 'LogsIcon',
+            route: '/pendientes',
+            exact: true,
+            permissions: ['ACCESS_PANEL_ADMIN'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'conversations-inbox',
+            label: 'Consultas',
+            icon: 'MailIcon',
+            route: '/conversations',
+            permissions: ['CONVERSATION_VIEW_OWN', 'CONVERSATION_VIEW_ALL'],
+            onMissing: 'hide',
+            aliases: ['Conversaciones', 'Inbox']
+        },
+        {
+            type: 'link',
+            id: 'fix-requests',
+            label: 'Arreglos informados',
+            icon: 'ListIcon',
+            route: '/content/fix-requests',
+            permissions: ['LISTING_MODERATE'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'location-exception-requests',
+            label: 'Excepciones de ubicación',
+            icon: 'ShieldAlertIcon',
+            route: '/platform/location-exception-requests',
+            permissions: ['LISTING_LOCATION_EXCEPTION_MANAGE'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'location-duplicates',
+            label: 'Direcciones repetidas',
+            icon: 'ShieldAlertIcon',
+            route: '/platform/location-duplicates',
+            permissions: ['LISTING_LOCATION_EXCEPTION_MANAGE'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'ai-whatsapp-link-reviews',
+            label: 'Vínculos de WhatsApp',
+            icon: 'ChatIcon',
+            route: '/ai/whatsapp-link-reviews',
+            permissions: ['WHATSAPP_LINK_REVIEW_MANAGE'],
+            onMissing: 'hide'
+        }
+    ]
+};

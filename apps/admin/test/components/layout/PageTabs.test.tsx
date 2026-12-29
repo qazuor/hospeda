@@ -312,7 +312,7 @@ describe('PageTabs', () => {
         });
 
         it.each([
-            [eventTabs, '/events/123', ['', '/gallery', '/seo']],
+            [eventTabs, '/contenido/eventos/123', ['', '/gallery', '/seo']],
             [eventLocationTabs, '/contenido/lugares/123', ['']],
             [eventOrganizerTabs, '/contenido/organizadores/123', ['', '/contact']]
         ] as const)('renders only live tabs for %j at %s', (tabs, basePath, suffixes) => {

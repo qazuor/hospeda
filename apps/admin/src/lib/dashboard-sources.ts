@@ -441,7 +441,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 name: 'events',
                 path: '/admin/events',
                 countQuery: '',
-                href: '/events',
+                href: '/contenido/eventos',
                 accent: 'accent',
                 icon: 'calendar',
                 label: { es: 'Eventos', en: 'Events', pt: 'Eventos' }

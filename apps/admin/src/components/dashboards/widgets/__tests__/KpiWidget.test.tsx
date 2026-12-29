@@ -456,7 +456,7 @@ describe('KpiWidget', () => {
                     key: 'events',
                     label: { es: 'Eventos', en: 'Events', pt: 'Eventos' },
                     value: 38,
-                    href: '/events'
+                    href: '/contenido/eventos'
                 },
                 {
                     key: 'posts',

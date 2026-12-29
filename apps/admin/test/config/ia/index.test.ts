@@ -31,14 +31,7 @@ describe('rawConfig (T-017 composer)', () => {
 
         it('should contain the canonical top-level sections', () => {
             const sectionIds = Object.keys(rawConfig.sections);
-            for (const id of [
-                'inicio',
-                'catalogo',
-                'contenido',
-                'clientes',
-                'plataforma',
-                'analisis'
-            ]) {
+            for (const id of ['pendientes', 'catalogo', 'contenido', 'clientes', 'plataforma']) {
                 expect(sectionIds).toContain(id);
             }
         });
@@ -54,8 +47,8 @@ describe('rawConfig (T-017 composer)', () => {
             expect(Object.keys(rawConfig.sidebars).length).toBeGreaterThanOrEqual(7);
         });
 
-        it('should contain inicioSidebar and catalogoSidebar', () => {
-            expect(rawConfig.sidebars).toHaveProperty('inicioSidebar');
+        it('should contain pendientesSidebar and catalogoSidebar', () => {
+            expect(rawConfig.sidebars).toHaveProperty('pendientesSidebar');
             expect(rawConfig.sidebars).toHaveProperty('catalogoSidebar');
         });
     });

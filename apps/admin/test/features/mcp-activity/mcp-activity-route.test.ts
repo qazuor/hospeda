@@ -72,7 +72,9 @@ describe('admin assistant activity route (AC-C51)', () => {
 });
 
 describe('admin assistant activity navigation', () => {
-    const entry = sidebars.plataformaSidebar.items.find((item) => item.id === 'mcp-activity');
+    const entry = sidebars.plataformaSidebar.items
+        .flatMap((item) => (item.type === 'group' ? item.items : []))
+        .find((item) => item.id === 'mcp-activity');
 
     it('exposes a hidden-when-missing sidebar link gated on MCP_ACTIVITY_VIEW', () => {
         expect(entry).toMatchObject({

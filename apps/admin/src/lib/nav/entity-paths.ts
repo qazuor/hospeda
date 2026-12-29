@@ -73,10 +73,10 @@ export const ADMIN_ROUTES = {
         create: '/contenido/organizadores/new'
     },
     events: {
-        list: '/events',
-        detail: '/events/$id',
-        edit: '/events/$id/edit',
-        create: '/events/new'
+        list: '/contenido/eventos',
+        detail: '/contenido/eventos/$id',
+        edit: '/contenido/eventos/$id/edit',
+        create: '/contenido/eventos/new'
     },
     experiences: {
         list: '/catalogo/experiencias',

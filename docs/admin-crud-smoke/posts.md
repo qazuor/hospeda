@@ -56,10 +56,10 @@ The Author combo failing to load options was the trigger for the broader cross-c
 
 ### D-RELATIONS.1 🔴 CRITICAL — EntitySelect combos (Author, Location, Organizer, Destination, Accommodation, Event) open with empty listbox; no fetch ever fires (cross-cutting)
 
-- **Symptom:** clicking any `EntitySelectField` / `UserSelectField` / `DestinationSelectField` combo (e.g. Autor on `/contenido/blog/new`, Ubicación / Organizador / Destino on `/events/new`) opens an empty Radix listbox. Network panel shows ZERO requests to the related-entity admin endpoint (`/api/v1/admin/users`, `/api/v1/admin/event-locations`, etc.) — neither at mount time nor on open.
+- **Symptom:** clicking any `EntitySelectField` / `UserSelectField` / `DestinationSelectField` combo (e.g. Autor on `/contenido/blog/new`, Ubicación / Organizador / Destino on `/contenido/eventos/new`) opens an empty Radix listbox. Network panel shows ZERO requests to the related-entity admin endpoint (`/api/v1/admin/users`, `/api/v1/admin/event-locations`, etc.) — neither at mount time nor on open.
 - **Surface confirmed on:**
   - `/contenido/blog/new` → Autor (required), Destino Relacionado, Alojamiento Relacionado, Evento Relacionado
-  - `/events/new` → Ubicación, Organizador, Destino
+  - `/contenido/eventos/new` → Ubicación, Organizador, Destino
 - **Surface predicted on:** `/accommodations/new` (owner + destination), `/billing/sponsorships/new` (sponsor + post), and any consolidated form with an entity relation.
 - **Impact:** **BLOCKS** Create flow on every entity that has a required relation combo. The Posts smoke (T-033) cannot complete Step 2; the Events smoke (T-025, previously partially run) cannot pick a location/organizer; Accommodations smoke (T-035) is at risk for the same reason.
 - **Suspected root cause:** the components in `apps/admin/src/components/entity-form/fields/EntitySelectField.tsx` (and per-entity wrappers `DestinationSelectField`, `UserSelectField`) likely gate their `useQuery` behind an `enabled` flag tied to the popover open state, but the open handler is not wired (or the query key never changes, so the cached "no data" result is reused). Less likely: the query runs at mount but the response is parsed wrong.

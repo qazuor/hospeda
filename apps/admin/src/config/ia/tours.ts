@@ -182,59 +182,6 @@ export const tours = {
         ]
     },
 
-    /**
-     * Contextual tour for ADMIN only — Análisis (/analytics/usage).
-     *
-     * Teaches about business, usage and SEO analytics.
-     * SUPER_ADMIN gets the superAdmin.analisis variant instead.
-     */
-    'admin.analisis': {
-        id: 'admin.analisis',
-        roles: ['ADMIN'],
-        kind: 'contextual',
-        route: ADMIN_ROUTES.usageAnalytics.list,
-        version: 1,
-        trigger: 'auto-first-visit',
-        showWelcomeModal: false,
-        steps: [
-            {
-                id: 'intro',
-                target: 'center',
-                title: {
-                    es: 'Análisis del negocio',
-                    en: 'Business analytics',
-                    pt: 'Análise do negócio'
-                },
-                body: 'Acá ves cómo se usa la plataforma y cuántas vistas recibe cada contenido.'
-            },
-            {
-                id: 'sidebar',
-                target: 'data-tour:sidebar',
-                title: {
-                    es: 'Distintas perspectivas de análisis',
-                    en: 'Different analytics perspectives',
-                    pt: 'Diferentes perspectivas de análise'
-                },
-                body: 'El menú de la izquierda te lleva a las pantallas de esta sección: el uso del sistema y las vistas del contenido.',
-                side: 'right'
-            },
-            {
-                id: 'tip',
-                target: 'center',
-                title: {
-                    es: 'Tomá decisiones basadas en datos',
-                    en: 'Make data-driven decisions',
-                    pt: 'Tome decisões baseadas em dados'
-                },
-                body: {
-                    es: 'Revisá las métricas de uso semanalmente para identificar tendencias, detectar caídas en el tráfico con anticipación y orientar las prioridades del equipo.',
-                    en: 'Review usage metrics weekly to identify trends, detect traffic drops in advance and guide team priorities.',
-                    pt: 'Revise as métricas de uso semanalmente para identificar tendências, detectar quedas no tráfego com antecedência e orientar as prioridades da equipe.'
-                }
-            }
-        ]
-    },
-
     // =========================================================================
     // SUPER_ADMIN-only contextual mini-tours (D14 — super-specific variants)
     // =========================================================================
@@ -295,67 +242,6 @@ export const tours = {
                     es: 'Los cambios en la sección de Configuración crítica afectan la infraestructura de la plataforma en producción. Revisá el registro de Auditoría para rastrear cualquier cambio realizado por el equipo.',
                     en: 'Changes in the Critical configuration section affect the production platform infrastructure. Review the Audit log to track any changes made by the team.',
                     pt: 'As alterações na seção de Configuração crítica afetam a infraestrutura da plataforma em produção. Revise o registro de Auditoria para rastrear quaisquer alterações feitas pela equipe.'
-                }
-            }
-        ]
-    },
-
-    /**
-     * Contextual tour for SUPER_ADMIN only — Análisis (/analytics/usage).
-     *
-     * Same route as admin.analisis but with super-specific content including
-     * super-only debug subsections.
-     */
-    'superAdmin.analisis': {
-        id: 'superAdmin.analisis',
-        roles: ['SUPER_ADMIN'],
-        kind: 'contextual',
-        route: ADMIN_ROUTES.usageAnalytics.list,
-        version: 1,
-        trigger: 'auto-first-visit',
-        showWelcomeModal: false,
-        steps: [
-            {
-                id: 'intro',
-                target: 'center',
-                title: {
-                    es: 'Análisis completo de la plataforma',
-                    en: 'Complete platform analytics',
-                    pt: 'Análise completa da plataforma'
-                },
-                body: {
-                    es: 'Como super administrador tenés acceso a todas las vistas de análisis, incluida la sección de Debug que muestra métricas internas del sistema no visibles para los administradores estándar.',
-                    en: 'As a super administrator you have access to all analytics views, including the Debug section that shows internal system metrics not visible to standard administrators.',
-                    pt: 'Como super administrador você tem acesso a todas as visualizações de análise, incluindo a seção de Debug que mostra métricas internas do sistema não visíveis para os administradores padrão.'
-                }
-            },
-            {
-                id: 'sidebar',
-                target: 'data-tour:sidebar',
-                title: {
-                    es: 'Vistas de análisis — incluyendo Debug',
-                    en: 'Analytics views — including Debug',
-                    pt: 'Visualizações de análise — incluindo Debug'
-                },
-                body: {
-                    es: 'El sidebar incluye las vistas estándar (negocio, uso, contenido, SEO) más la vista de Debug exclusiva de super admin. Debug te da acceso a métricas de performance de la API, errores del sistema y latencias.',
-                    en: 'The sidebar includes the standard views (business, usage, content, SEO) plus the super-admin-only Debug view. Debug gives you access to API performance metrics, system errors and latencies.',
-                    pt: 'A barra lateral inclui as visualizações padrão (negócio, uso, conteúdo, SEO) mais a visualização de Debug exclusiva do super admin. Debug dá acesso às métricas de performance da API, erros do sistema e latências.'
-                },
-                side: 'right'
-            },
-            {
-                id: 'tip',
-                target: 'center',
-                title: {
-                    es: 'Usá Debug para diagnosticar problemas',
-                    en: 'Use Debug to diagnose issues',
-                    pt: 'Use o Debug para diagnosticar problemas'
-                },
-                body: {
-                    es: 'Cuando reportan problemas de performance o errores inesperados, la vista de Debug es el primer lugar donde buscar. Revisá los tiempos de respuesta y los errores recientes antes de escalar.',
-                    en: 'When performance issues or unexpected errors are reported, the Debug view is the first place to look. Review response times and recent errors before escalating.',
-                    pt: 'Quando são relatados problemas de performance ou erros inesperados, a visualização de Debug é o primeiro lugar a verificar. Revise os tempos de resposta e os erros recentes antes de escalar.'
                 }
             }
         ]

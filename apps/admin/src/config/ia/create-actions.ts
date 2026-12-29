@@ -142,7 +142,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new event. Gated by EVENT_CREATE.
-     * Real route: apps/admin/src/routes/_authed/events/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/eventos/new.tsx
      */
     newEvent: {
         id: 'newEvent',
