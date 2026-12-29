@@ -4975,6 +4975,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/accommodations/:id/unit-availability"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/accommodations/:slug/nearby-pois"
         },
         {
