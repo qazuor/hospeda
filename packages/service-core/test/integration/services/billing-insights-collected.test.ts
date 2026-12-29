@@ -20,6 +20,67 @@ const may = new Date('2026-05-04T15:00:00Z');
 const june = new Date('2026-06-04T15:00:00Z');
 const clock = { now: () => june };
 
+it('credits each side of both Argentine month boundaries exactly once', async () => {
+    await withServiceTestTransaction(async (executor) => {
+        const card = await seedInsightsPrincipal(executor);
+        const actor = {
+            id: card.userId,
+            permissions: [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],
+            roles: []
+        };
+        const read = (month: string) => readCollectedMonth({ actor, month, executor }, { clock });
+        const months = ['2026-03', '2026-04', '2026-05'];
+        const before = await Promise.all(months.map(read));
+        for (const [date, amount] of [
+            ['2026-04-01T02:59:59.999Z', 100],
+            ['2026-04-01T03:00:00.000Z', 200],
+            ['2026-05-01T02:59:59.999Z', 400],
+            ['2026-05-01T03:00:00.000Z', 800]
+        ] as const) {
+            await seedMoneyPayment(executor, {
+                subscriptionId: card.id,
+                factAt: march,
+                receiptAt: new Date(date),
+                amount
+            });
+        }
+        const after = await Promise.all(months.map(read));
+        expect(after.map((result, i) => result.grossMinor - (before[i]?.grossMinor ?? 0))).toEqual([
+            100, 600, 800
+        ]);
+    });
+});
+
+it('reports an open chargeback separately without subtracting it from net', async () => {
+    await withServiceTestTransaction(async (executor) => {
+        const card = await seedInsightsPrincipal(executor);
+        const actor = {
+            id: card.userId,
+            permissions: [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],
+            roles: []
+        };
+        const read = () => readCollectedMonth({ actor, month: '2026-04', executor }, { clock });
+        const before = await read();
+        const paymentId = await seedMoneyPayment(executor, {
+            subscriptionId: card.id,
+            receiptAt: april,
+            amount: 2700
+        });
+        await seedMoneyMark(executor, {
+            subscriptionId: card.id,
+            paymentId,
+            reason: 'CONTRACARGO',
+            hungAt: may
+        });
+        expect(await read()).toMatchObject({
+            disputedMinor: before.disputedMinor + 2700,
+            chargebacksLostMinor: before.chargebacksLostMinor,
+            grossMinor: before.grossMinor + 2700,
+            netMinor: before.netMinor + 2700
+        });
+    });
+});
+
 it('allocates gross, refunds and losses by their own dates, and segregates review and undated', async () => {
     await withServiceTestTransaction(async (executor) => {
         const card = await seedInsightsPrincipal(executor);
