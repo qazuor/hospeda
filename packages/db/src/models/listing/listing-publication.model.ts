@@ -319,6 +319,26 @@ export const listingPublicationModel = {
         return result.rows[0]?.found === true;
     },
 
+    /**
+     * Tells whether a listing was public at some moment, whoever published it: its owner, a
+     * delegate, support or the system.
+     */
+    async wasEverPublished(args: {
+        readonly tx: DrizzleClient;
+        readonly vertical: ListingVertical;
+        readonly listingId: string;
+    }): Promise<boolean> {
+        const result = await args.tx.execute(sql<{ readonly found: boolean }>`
+            SELECT EXISTS (
+                SELECT 1 FROM domain_event
+                WHERE entity_type = ${args.vertical}
+                  AND entity_id = ${args.listingId}
+                  AND event_type = 'listing.status_changed'
+                  AND changes @> '[{"field":"publicationStatus","new":"PUBLISHED"}]'::jsonb
+            ) AS found`);
+        return result.rows[0]?.found === true;
+    },
+
     /** Conditionally changes status and writes the clock columns as a pair. */
     async setPublicationStatus(args: {
         readonly tx: DrizzleClient;

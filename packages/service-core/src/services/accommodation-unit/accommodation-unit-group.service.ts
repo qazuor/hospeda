@@ -10,7 +10,6 @@ import {
     accommodations,
     accommodationUnitGroupModel,
     accommodationUnitModel,
-    accommodationUnits,
     type DrizzleClient,
     eq,
     type SelectAccommodationUnit,
@@ -31,8 +30,8 @@ import { z } from 'zod';
 import { BaseService } from '../../base/base.service';
 import { type Actor, type ServiceConfig, ServiceError, type ServiceOutput } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
+import { insertUnitGroup } from './insert-unit-group';
 import { recomputeUnitDerivedFields } from './recompute-unit-derived-fields';
-import { resolveNextUnitNames } from './unit-default-names';
 import { readUnitGroupAmenityIds, syncUnitGroupAmenities } from './unit-group-amenities';
 import {
     assertUnitCount,
@@ -177,34 +176,19 @@ export class AccommodationUnitGroupService extends BaseService {
                         max: MAX_UNITS_PER_LISTING
                     });
 
-                    const audit = { createdById: actor.id, updatedById: actor.id };
-                    const group = await this.groupModel.create(
-                        {
+                    const { group, units: created } = await insertUnitGroup({
+                        listing,
+                        values: {
                             ...values,
-                            ...audit,
-                            accommodationId,
                             bathrooms: resolveBathrooms({ ...values, saved: null }),
                             sortOrder: Math.max(-1, ...groups.map((row) => row.sortOrder)) + 1
                         },
+                        unitCount,
+                        takenNames: units.map((unit) => unit.name),
+                        actorId: actor.id,
+                        groupModel: this.groupModel,
                         tx
-                    );
-                    const names = await resolveNextUnitNames({
-                        unitNoun: listing.unitNoun,
-                        count: unitCount,
-                        takenNames: units.map((unit) => unit.name)
                     });
-                    const created = await tx
-                        .insert(accommodationUnits)
-                        .values(
-                            names.map((name, sortOrder) => ({
-                                ...audit,
-                                accommodationId,
-                                unitGroupId: group.id,
-                                name,
-                                sortOrder
-                            }))
-                        )
-                        .returning();
                     await syncUnitGroupAmenities({
                         accommodationId,
                         unitGroupId: group.id,
@@ -214,7 +198,7 @@ export class AccommodationUnitGroupService extends BaseService {
                     await recomputeUnitDerivedFields({ accommodationId, cause: 'COMPOSITION', tx });
                     return {
                         group,
-                        units: created.sort((a, b) => a.sortOrder - b.sortOrder),
+                        units: created,
                         amenityIds: await readUnitGroupAmenityIds({ unitGroupId: group.id, tx })
                     };
                 })

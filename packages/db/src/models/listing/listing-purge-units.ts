@@ -49,3 +49,61 @@ export async function releaseUnitContent(args: PurgeUnitsArgs): Promise<void> {
     await detachPhotos(args);
     await blankConversions(args);
 }
+
+/**
+ * Marks every calendar connection of the listing for the revocation at its provider. The daily
+ * retry closes the marked ones, and the unit scope trigger lets them name a unit that is gone.
+ *
+ * @param args.tx - The transaction of the change.
+ * @param args.listingId - The accommodation.
+ * @param args.at - When it was marked.
+ * @returns The connections marked now.
+ */
+export async function markCalendarConnections({
+    tx,
+    listingId,
+    at
+}: PurgeUnitsArgs & { readonly at: Date }): Promise<
+    readonly { readonly id: string; readonly provider: string }[]
+> {
+    const result = await tx.execute(sql<{ id: string; provider: string }>`
+        UPDATE accommodation_calendar_sync
+        SET remote_deletion_pending_at = ${at}, is_active = false
+        WHERE accommodation_id = ${listingId} AND remote_deletion_pending_at IS NULL
+        RETURNING id, provider`);
+    return result.rows.map((row) => ({ id: String(row.id), provider: String(row.provider) }));
+}
+
+/**
+ * Deletes the units, groups and common areas of a complex or hotel that becomes a common listing
+ * (HOS-55). The occupancy and the export links of the units go by cascade.
+ *
+ * The photos of the groups are marked for the deletion of their file. The ones of the listing and
+ * of its common areas stay in the general gallery, without a label.
+ *
+ * @param args.tx - The transaction of the change, holding the listing.
+ * @param args.listingId - The complex or hotel.
+ * @param args.at - When its photos and calendars were marked.
+ */
+export async function discardUnits({
+    tx,
+    listingId,
+    at
+}: PurgeUnitsArgs & { readonly at: Date }): Promise<void> {
+    await markCalendarConnections({ tx, listingId, at });
+    // Before detaching them: afterwards nothing tells them from the photos of the listing.
+    await tx.execute(sql`
+        UPDATE accommodation_media
+        SET remote_deletion_pending_at = ${at}
+        WHERE accommodation_id = ${listingId}
+          AND unit_group_id IS NOT NULL
+          AND remote_deletion_pending_at IS NULL`);
+    await detachPhotos({ tx, listingId });
+    await tx.execute(sql`DELETE FROM accommodation_unit WHERE accommodation_id = ${listingId}`);
+    await tx.execute(
+        sql`DELETE FROM accommodation_unit_group WHERE accommodation_id = ${listingId}`
+    );
+    await tx.execute(
+        sql`DELETE FROM accommodation_common_area WHERE accommodation_id = ${listingId}`
+    );
+}

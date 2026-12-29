@@ -8,6 +8,11 @@ export {
     canUseAccommodationFamilies,
     type FlagEvaluator
 } from './accommodation-families-flag';
+export { readAccommodationFamily } from './accommodation-family';
+export {
+    AccommodationFamilyService,
+    type ChangedFamily
+} from './accommodation-family.service';
 export {
     AccommodationUnitService,
     type AccommodationUnitServiceModels

@@ -6,7 +6,16 @@
  */
 import { z } from 'zod';
 import { LimitKeyEnum } from '../../catalog/key-enums.js';
-import { PriceCurrencyEnumSchema, UNIT_NOUNS } from '../../enums/index.js';
+import {
+    ACCOMMODATION_FAMILIES,
+    AccommodationTypeEnumSchema,
+    PriceCurrencyEnumSchema,
+    UNIT_NOUNS
+} from '../../enums/index.js';
+import {
+    AccommodationFamilyCreateShape,
+    withFamilyCreateRule
+} from '../accommodation/accommodation.family-create.schema.js';
 import { OccupancyDateSchema } from '../accommodation-occupancy/accommodation-occupancy-date.schema.js';
 import { UnitCountSchema, UnitStatusSchema } from './unit.schema.js';
 import {
@@ -44,6 +53,26 @@ export const UnitHttpParamsSchema = z.object({
 /** Body of `PUT /unit-noun`. */
 export const UnitNounHttpBodySchema = z.object({ unitNoun: UnitNounSchema }).strict();
 export type UnitNounHttpBody = z.infer<typeof UnitNounHttpBodySchema>;
+
+/**
+ * Body of `PUT /family`: what the listing becomes. A complex or hotel needs the word for its units
+ * and a common listing rejects it, as on creation.
+ */
+export const AccommodationFamilyHttpBodySchema = withFamilyCreateRule({
+    schema: z
+        .object({
+            family: z.enum(ACCOMMODATION_FAMILIES),
+            type: AccommodationTypeEnumSchema,
+            unitNoun: AccommodationFamilyCreateShape.unitNoun,
+            /** Omitted between a complex and a hotel, the saved one stays. */
+            plannedUnitCount: AccommodationFamilyCreateShape.plannedUnitCount,
+            /** The owner accepts losing the units when it becomes a common listing. */
+            confirmDiscard: z.boolean().optional()
+        })
+        .strict(),
+    derivedFields: []
+});
+export type AccommodationFamilyHttpBody = z.infer<typeof AccommodationFamilyHttpBodySchema>;
 
 /** Body of `POST /unit-groups`: the group, how many units it has and what each one has. */
 export const UnitGroupCreateHttpBodySchema = UnitGroupInputBodySchema.safeExtend({
@@ -117,6 +146,16 @@ export type OwnerUnitGroupWithUnits = z.infer<typeof OwnerUnitGroupWithUnitsSche
 
 /** Answer of `POST /unit-groups/:groupId/units`: only the new units. */
 export const OwnerUnitsAddedSchema = z.object({ units: z.array(OwnerUnitSchema) });
+
+/** Answer of `PUT /family`: what the listing is now. Its class may have moved its address. */
+export const OwnerAccommodationFamilySchema = z.object({
+    family: z.enum(ACCOMMODATION_FAMILIES),
+    type: AccommodationTypeEnumSchema,
+    unitNoun: UnitNounSchema.nullable(),
+    plannedUnitCount: z.number().int().nullable(),
+    slug: z.string()
+});
+export type OwnerAccommodationFamily = z.infer<typeof OwnerAccommodationFamilySchema>;
 
 /** How much of the plan the owner uses, among all their listings of the same family. */
 export const OwnerUnitUsageSchema = z.object({
