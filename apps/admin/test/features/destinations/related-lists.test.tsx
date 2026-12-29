@@ -283,8 +283,9 @@ describe('the accommodation list honours the destinationId deep link (HOS-4181)'
         expect(DestinationDetail.options.component).toBeTypeOf('function');
         const destinationsRoot = resolve(
             import.meta.dirname,
-            '../../../src/routes/_authed/destinations'
+            '../../../src/routes/_authed/catalogo/destinos'
         );
+        expect(existsSync(resolve(destinationsRoot, '$id.tsx'))).toBe(true);
         for (const gone of ['$id_.accommodations.tsx', '$id_.events.tsx', '$id_.attractions.tsx']) {
             expect(existsSync(resolve(destinationsRoot, gone)), gone).toBe(false);
         }
