@@ -25,7 +25,8 @@ import { AddonPurchase } from '@/components/billing/addon-purchase/AddonPurchase
 import { RecurringAddonWithdrawal } from '@/components/billing/recurring-addons/RecurringAddonWithdrawal.client';
 import { RedundantAddonsNotice } from '@/components/billing/recurring-addons/RedundantAddonsNotice.client';
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import { hasBillingPresence } from '@/lib/account-billing-presence';
+import { hasBillingPresence, readHasActiveAddons } from '@/lib/account-billing-presence';
+import { readHasReceipts } from '@/lib/account/subscription-tabs';
 import { resolveEmptySubscriptionPlansPath } from '@/lib/account-roles';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { eligibleSubscriptionTargets, plansPathForVertical } from '@/lib/billing/addon-purchase';
@@ -55,14 +56,16 @@ const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader
 // error block instead of silently hiding «Agregar complementos» (the active add-ons still show).
 let addonVerticals: readonly string[] = [];
 let addonsLoadFailed = false;
-let subscriptionCount: number | null = null;
+let hasPlan: boolean | null = null;
+let hasGrant = false;
 if (!returnOrderRequestId) {
     try {
         const own = parseOwnSubscriptions({ result: await billingSubscriptionApi.listMine({ cookieHeader }) });
         if (own === null) {
             addonsLoadFailed = true;
         } else {
-            subscriptionCount = own.subscriptions.length;
+            hasGrant = (own.permanentGrants?.length ?? 0) > 0;
+            hasPlan = hasGrant || own.subscriptions.length > 0;
             addonVerticals = [...new Set(eligibleSubscriptionTargets({
                 subscriptions: own.subscriptions,
                 compatibleVerticals: own.subscriptions.map((row) => row.vertical)
@@ -73,19 +76,24 @@ if (!returnOrderRequestId) {
     }
 }
 // Read fine, nothing eligible: the owner needs an active subscription before buying (not a loop to «Plan»).
-const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && addonVerticals.length === 0;
+// A granted plan has no subscription to activate, so it does not get that message.
+const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && !hasGrant && addonVerticals.length === 0;
 const { needsPlan, activeSection } = resolveAddonsPageAccess({
     isPaymentReturn: returnOrderRequestId !== null,
     billingPresence,
-    subscriptionCount
+    hasPlan,
+    // Only worth a read when nothing else already says the account has billing.
+    hasActiveAddons: !billingPresence && hasPlan === false ? await readHasActiveAddons({ cookieHeader }) : null
 });
+// HOS-2713: «Recibos» also shows for an ex-subscriber with receipts.
+const showReceipts = !needsPlan || await readHasReceipts({ cookieHeader });
 ---
 
 <AccountLayout locale={locale} title={title} activeSection={activeSection}>
     <div class="addons-page">
     <PageHeader locale={locale} title={title}>
         <PageHelpLink slot="help" locale={locale} />
-        <SubscriptionTabs slot="tabs" locale={locale} current="addons" showReceipts={!needsPlan} />
+        <SubscriptionTabs slot="tabs" locale={locale} current="addons" showReceipts={showReceipts} />
     </PageHeader>
     {returnOrderRequestId && <AddonPurchase
         client:load

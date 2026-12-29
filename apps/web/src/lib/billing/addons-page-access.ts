@@ -8,7 +8,7 @@
 
 /** What {@link resolveAddonsPageAccess} decides. */
 export interface AddonsPageAccess {
-    /** No subscription and no active add-on: the page only asks to pick a plan first. */
+    /** No plan (paid or granted) and no active add-on: the page only asks to pick a plan first. */
     readonly needsPlan: boolean;
     /** The sidebar entry to highlight. */
     readonly activeSection: 'complementos' | 'suscripcion';
@@ -20,21 +20,25 @@ export interface AddonsPageAccess {
  * Limit and locked-feature notices offer add-ons to owners who only have the free trial, and a
  * purchase needs a plan, so their link must land on an explanation and not bounce to the
  * dashboard. Billing presence is fail-closed (a failed read answers `false`), so it is never
- * enough to tell a paying owner to subscribe: that takes a successful read of zero subscriptions.
+ * enough to tell a paying owner to subscribe: that takes a successful read of no plan AND a
+ * successful read of no active add-on. `null` means «unknown» and never asks for a plan.
  *
  * @param input.isPaymentReturn - The page is settling a Mercado Pago return.
  * @param input.billingPresence - Answer of `hasBillingPresence`.
- * @param input.subscriptionCount - Subscriptions read, or `null` when not read or failed.
+ * @param input.hasPlan - A subscription or a permanent grant, or `null` when unknown.
+ * @param input.hasActiveAddons - An active add-on or boost, or `null` when unknown.
  * @returns The page state.
  */
 export function resolveAddonsPageAccess(input: {
     readonly isPaymentReturn: boolean;
     readonly billingPresence: boolean;
-    readonly subscriptionCount: number | null;
+    readonly hasPlan: boolean | null;
+    readonly hasActiveAddons: boolean | null;
 }): AddonsPageAccess {
-    const { isPaymentReturn, billingPresence, subscriptionCount } = input;
+    const { isPaymentReturn, billingPresence, hasPlan, hasActiveAddons } = input;
     return {
-        needsPlan: !isPaymentReturn && !billingPresence && subscriptionCount === 0,
+        needsPlan:
+            !isPaymentReturn && !billingPresence && hasPlan === false && hasActiveAddons === false,
         // Without billing presence the sidebar has no «Complementos» entry to highlight.
         activeSection: billingPresence ? 'complementos' : 'suscripcion'
     };

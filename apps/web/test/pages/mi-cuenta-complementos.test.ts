@@ -98,7 +98,9 @@ describe('D5b complementos route access', () => {
 
     /** The page's reads, with the real cached presence helper and the real decision. */
     async function readAccess(isPaymentReturn = false) {
-        const { hasBillingPresence } = await import('@/lib/account-billing-presence');
+        const { hasBillingPresence, readHasActiveAddons } = await import(
+            '@/lib/account-billing-presence'
+        );
         const { parseOwnSubscriptions } = await import('@/lib/billing/self-cancel');
         const billingPresence = await hasBillingPresence({
             userId: 'addon-owner',
@@ -110,7 +112,10 @@ describe('D5b complementos route access', () => {
         return resolveAddonsPageAccess({
             isPaymentReturn,
             billingPresence,
-            subscriptionCount: own?.subscriptions.length ?? null
+            hasPlan: own
+                ? own.subscriptions.length > 0 || (own.permanentGrants?.length ?? 0) > 0
+                : null,
+            hasActiveAddons: await readHasActiveAddons({ cookieHeader: 'test-session' })
         });
     }
 
@@ -151,6 +156,25 @@ describe('D5b complementos route access', () => {
     it('never asks for a plan when the subscriptions read fails', async () => {
         listMine.mockResolvedValue({ ok: false, error: { status: 500, message: 'offline' } });
         expect((await readAccess()).needsPlan).toBe(false);
+    });
+
+    it('never asks for a plan when the add-ons read fails: it may hide an active add-on', async () => {
+        listRecurringAddons.mockRejectedValue(new Error('offline'));
+        expect((await readAccess()).needsPlan).toBe(false);
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: 'malformed' } });
+        expect((await readAccess()).needsPlan).toBe(false);
+    });
+
+    it('never asks for a plan when the account has a granted one', () => {
+        expect(
+            resolveAddonsPageAccess({
+                isPaymentReturn: false,
+                billingPresence: false,
+                hasPlan: true,
+                hasActiveAddons: false
+            }).needsPlan
+        ).toBe(false);
+        expect(frontmatter).toContain('hasPlan = hasGrant || own.subscriptions.length > 0;');
     });
 
     it('lets the payment return settle even without billing presence', async () => {
