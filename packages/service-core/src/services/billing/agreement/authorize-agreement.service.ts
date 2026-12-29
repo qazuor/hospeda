@@ -53,6 +53,9 @@ export interface AuthorizeAgreementSessionInput {
 
 /** Link authorization input: agreement, version, customer and locale all come from the token. */
 export interface AuthorizeAgreementLinkInput {
+    /** Never on a link: the token is the only source, so the two paths cannot be mixed. */
+    readonly agreementId?: never;
+    readonly versionId?: never;
     readonly via: { readonly kind: 'LINK'; readonly token: string };
     readonly payerEmail?: string;
 }
@@ -80,6 +83,11 @@ export interface AuthorizeAgreementLinkResult {
     readonly reused: boolean;
 }
 
+/** The path is chosen by `via.kind` alone, never by which other fields happen to be there. */
+function isSessionInput(input: AuthorizeAgreementInput): input is AuthorizeAgreementSessionInput {
+    return input.via.kind === 'SESSION';
+}
+
 /** Who authorizes what, resolved from the session input or from the link. */
 interface AuthorizationSubject {
     readonly agreementId: string;
@@ -100,7 +108,7 @@ async function readSubject(
     let agreementId: string;
     let versionId: string;
     let link: AuthorizationSubject['link'];
-    if ('agreementId' in input) {
+    if (isSessionInput(input)) {
         ({ agreementId, versionId } = input);
     } else {
         const access = { token: input.via.token, now: () => ports.clock.now() };
@@ -109,7 +117,7 @@ async function readSubject(
         link = { ...access, locale: target.locale };
     }
     const [owner] = await getDb().select().from(agreements).where(eq(agreements.id, agreementId));
-    if (!owner || ('actorUserId' in input.via && owner.customerUserId !== input.via.actorUserId))
+    if (!owner || (isSessionInput(input) && owner.customerUserId !== input.via.actorUserId))
         throw agreementNotFound();
     return {
         agreementId,

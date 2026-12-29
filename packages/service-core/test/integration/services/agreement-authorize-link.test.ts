@@ -1,8 +1,3 @@
-/**
- * HOS-3362 (A3.22: AC-4.5, AC-4.8, AC-4.14 rows 1 to 9, AC-4.17, AC-4.18, AC-5.6, AC-3.13,
- * AC-18.4): whoever holds a live link authorizes without signing in; a dead link never reaches
- * the provider and writes nothing.
- */
 import {
     agreementLinkModel,
     agreementLinks,
@@ -428,6 +423,31 @@ describe('concurrency over real connections', () => {
         expect((await linkRow(f.link.id)).consumedSubscriptionId).toBe(
             linkWon ? payers[0]?.id : null
         );
+    });
+
+    it.each([
+        ['STAFF_REVOKED', 'REVOKED'],
+        ['REGENERATED', 'REPLACED']
+    ] as const)('a %s link while the authorize waits for the locks answers 410 %s', async (...row) => {
+        const [revokeReason, cause] = row;
+        const f = await linkAuthorizeFixture();
+        let running: Promise<unknown> | undefined;
+        await f.db.transaction(async (tx) => {
+            await lockAgreementScope({ tx, agreementId: f.agreementId });
+            running = f.viaLink().catch((error: unknown) => error);
+            await waitForLockWaiters(1);
+            await revokeAgreementLinks({
+                tx,
+                versionId: f.versionId,
+                reason: revokeReason,
+                now: agreementFixtureNow
+            });
+        });
+        // The offer is still on: only the re-read after the locks can refuse this link.
+        expect(await running).toMatchObject(gone(cause));
+        expect(await f.rows()).toEqual([]);
+        expect(f.authorize).not.toHaveBeenCalled();
+        expect((await linkRow(f.link.id)).consumedSubscriptionId).toBeNull();
     });
 
     it('a withdrawal that holds the locks first wins: 410, no payer, no creation', async () => {

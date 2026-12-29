@@ -67,7 +67,23 @@ function refusal(reason: string, details?: object, validation = false): ServiceE
     );
 }
 
-/** Translate only known unique-index races AFTER the owning transaction rolled back. */
+/**
+ * A raw query error carries its bound parameters, the declared payer email among them, so it is
+ * replaced before any logger or caller sees it: only the SQLSTATE travels on.
+ */
+function claimWriteFailed(sqlstate: string): ServiceError {
+    return new ServiceError(
+        ServiceErrorCode.INTERNAL_ERROR,
+        `Agreement claim query failed (sqlstate: ${sqlstate})`,
+        undefined,
+        'AGREEMENT_CLAIM_WRITE_FAILED'
+    );
+}
+
+/**
+ * Translate only known unique-index races AFTER the owning transaction rolled back, and strip
+ * any other database error of its parameters. Every other error passes through.
+ */
 export function mapAgreementAuthorizationWriteError(error: unknown): never {
     const cause = extractPostgresErrorCause(error);
     if (cause?.code === '23505') {
@@ -76,13 +92,15 @@ export function mapAgreementAuthorizationWriteError(error: unknown): never {
         if (cause.constraint === 'uq_subscription_live_payer_per_version')
             throw previousAttemptInProgress();
     }
+    if (cause || (error instanceof Error && 'params' in error))
+        throw claimWriteFailed(cause?.code ?? 'unknown');
     throw error;
 }
 
 async function claim(
     input: ClaimAgreementAuthorizationInput,
     tx: DrizzleClient,
-    afterStepOneLocks: () => Promise<void>
+    afterStepOneLocks: () => Promise<string | null>
 ): Promise<AgreementAuthorizationClaim> {
     const [owner] = await tx
         .select({ userId: agreements.customerUserId })
@@ -95,7 +113,7 @@ async function claim(
     if (!agreement || agreement.customerUserId !== input.actorUserId) throw agreementNotFound();
     const versions = await agreementModel.lockVersions({ tx, agreementId: agreement.id });
     // Before any check of step 1, so a link that died meanwhile answers its own 404/410.
-    await afterStepOneLocks();
+    const expectedPayerId = await afterStepOneLocks();
     if (input.attemptToReplace) {
         const [readPayer] = await tx
             .select()
@@ -146,6 +164,9 @@ async function claim(
             )
         )
         .for('update');
+    // S40 and the window expiry take no agreement lock: the payer the link pointed at may be
+    // gone by now, and creating another would outlive a link that is already dead.
+    if (expectedPayerId && existing?.id !== expectedPayerId) throw previousAttemptInProgress();
     if (
         input.attemptToReplace &&
         (existing?.id !== input.attemptToReplace.payerId ||
@@ -289,7 +310,10 @@ async function claimAndConsume(
     const { link } = input;
     let linkId: string | undefined;
     const result = await claim(input, tx, async () => {
-        if (link) linkId = (await readLiveAgreementLink({ tx, link })).linkId;
+        if (!link) return null;
+        const target = await readLiveAgreementLink({ tx, link });
+        linkId = target.linkId;
+        return target.livePayerId;
     });
     if (linkId)
         await consumeAgreementLink({
