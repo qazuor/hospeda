@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
+import { RateHistoryView } from '@/features/exchange-rates/components/RateHistoryView';
 import { fetchApi } from '@/lib/api/client';
 import { Route } from '@/routes/_authed/billing/exchange-rates';
 
@@ -62,4 +63,56 @@ it('offers a retry when the current rates fail and shows the manual rate after r
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('1 resultado')).toBeVisible();
     expect(attempts).toBe(2);
+});
+
+it('loads and displays older rates when clicking Next in history', async () => {
+    const requestedPages: string[] = [];
+    vi.mocked(fetchApi).mockImplementation(async ({ path }) => {
+        const page = new URLSearchParams(path.split('?')[1]).get('page') ?? '';
+        requestedPages.push(page);
+        const first = page === '1';
+        return {
+            data: {
+                success: true,
+                data: {
+                    items: [
+                        {
+                            id: '7b60b17e-4599-4b41-a3b9-c877fab7f473',
+                            fromCurrency: first ? 'USD' : 'BRL',
+                            toCurrency: 'ARS',
+                            rate: 1234,
+                            inverseRate: 1 / 1234,
+                            rateType: 'oficial',
+                            source: 'manual',
+                            isManualOverride: true,
+                            fetchedAt: first ? '2025-01-02' : '2025-01-01',
+                            createdAt: '2025-01-01',
+                            updatedAt: '2025-01-01'
+                        }
+                    ],
+                    pagination: {
+                        page: Number(page),
+                        pageSize: 50,
+                        total: 51,
+                        totalPages: 2,
+                        hasNextPage: first,
+                        hasPreviousPage: !first
+                    }
+                }
+            }
+        } as Awaited<ReturnType<typeof fetchApi>>;
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+        <QueryClientProvider client={client}>
+            <RateHistoryView />
+        </QueryClientProvider>
+    );
+    expect(await screen.findByRole('row', { name: /USD.*ARS/ })).toBeVisible();
+    expect(screen.getByText('Página 1 de 2')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(await screen.findByRole('row', { name: /BRL.*ARS/ })).toBeVisible();
+    expect(screen.queryByRole('row', { name: /USD.*ARS/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Página 2 de 2')).toBeVisible();
+    expect(requestedPages).toEqual(['1', '2']);
 });
