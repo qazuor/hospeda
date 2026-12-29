@@ -125,6 +125,27 @@ it('blocks sends while loading and requires confirmation if history cannot be re
     await waitFor(() => expect(mocks.send).toHaveBeenCalledOnce());
 });
 
+it('does not authorize a reopened dialog with cached history while its second read is pending', async () => {
+    let resolve!: (value: { data: CommercialProposalDetail }) => void;
+    mocks.read.mockResolvedValueOnce({ data: sendProposal }).mockReturnValueOnce(
+        new Promise((done) => {
+            resolve = done;
+        })
+    );
+    setup(true);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar propuesta' }));
+    expect(mocks.read).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(mocks.send).not.toHaveBeenCalled();
+    await act(async () => resolve({ data: uncertain }));
+    await submit();
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('previous@example.test');
+    expect(mocks.send).not.toHaveBeenCalled();
+});
+
 it('removes personal fields when the fresh detail is erased', async () => {
     mocks.read.mockResolvedValueOnce({ data: { ...sendProposal, erasedAt: new Date() } });
     setup(true);
