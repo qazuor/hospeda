@@ -9,6 +9,7 @@ import {
     PaymentProviderError
 } from '@repo/payments';
 import { z } from 'zod';
+import type { AgreementCustomerActivationPorts } from '../agreement/activate-agreement-payer.js';
 import type { BillingFactSink } from '../facts/billing-fact-sink.js';
 import type {
     CoverageNotices,
@@ -97,7 +98,7 @@ type Outcome =
     | 'DEFERRED'
     | OneTimePagePaymentNoticeOutcome
     | 'FAILED';
-export interface ProcessProviderNoticePorts {
+export interface ProcessProviderNoticePorts extends AgreementCustomerActivationPorts {
     readonly provider: PaymentProvider;
     readonly rateLimitDeferral?: { readonly coolDownRemainingMs: () => number };
     readonly clock: Clock;

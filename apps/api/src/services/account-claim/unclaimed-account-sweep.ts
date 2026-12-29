@@ -1,5 +1,6 @@
 /**
- * Accounts nobody claims (HOS-354 §6.7): a reminder at 30 days and removal at 60.
+ * Accounts nobody claims (HOS-354 §6.7): a reminder at 30 days and removal at 60. Before that,
+ * the activation link an agreement still owes (HOS-3371).
  *
  * @module services/account-claim/unclaimed-account-sweep
  */
@@ -19,6 +20,39 @@ export interface UnclaimedAccountSweepResult {
     readonly reminded: number;
     readonly removed: number;
     readonly failed: number;
+    readonly activationLinksSent: number;
+}
+
+/**
+ * Sends the activation link to customers with an active agreement who never got one, however
+ * new the account: the activation may have stopped before sending it (AC-18.5). Its own read
+ * and batch, apart from the 30 day one.
+ */
+async function sendOwedActivationLinks(input: {
+    readonly now: Date;
+    readonly dryRun: boolean;
+    readonly signal?: AbortSignal;
+}): Promise<{ readonly sent: number; readonly failed: number }> {
+    const { now, dryRun, signal } = input;
+    const owed = await accountClaimModel.listUnclaimedWithActiveAgreementAndNoInvite({
+        limit: BATCH
+    });
+    let sent = 0;
+    let failed = 0;
+    for (const { userId } of owed) {
+        if (signal?.aborted) break;
+        try {
+            if (dryRun || (await resendClaimLink({ userId, now, onlyFirst: true }))) sent += 1;
+        } catch (error) {
+            failed += 1;
+            // Name only: a query error carries its parameters, the email among them.
+            apiLogger.error(
+                { userId, errorName: error instanceof Error ? error.name : typeof error },
+                '[account-claim] Could not send an activation link'
+            );
+        }
+    }
+    return { sent, failed };
 }
 
 /**
@@ -35,6 +69,7 @@ export async function sweepUnclaimedAccounts(input: {
 }): Promise<UnclaimedAccountSweepResult> {
     const { now, dryRun, signal } = input;
     const at = (from: Date, days: number) => new Date(from.getTime() + days * DAY_MS);
+    const links = await sendOwedActivationLinks(input);
     const accounts = await accountClaimModel.listUnclaimed({
         provisionedUntil: at(now, -ACCOUNT_CLAIM_REMINDER_DAYS),
         removalDeadline: at(now, -ACCOUNT_CLAIM_REMOVAL_DAYS),
@@ -43,7 +78,7 @@ export async function sweepUnclaimedAccounts(input: {
     });
     let reminded = 0;
     let removed = 0;
-    let failed = 0;
+    let failed = links.failed;
     for (const account of accounts) {
         if (signal?.aborted) break;
         const {
@@ -90,5 +125,5 @@ export async function sweepUnclaimedAccounts(input: {
             );
         }
     }
-    return { reminded, removed, failed };
+    return { reminded, removed, failed, activationLinksSent: links.sent };
 }

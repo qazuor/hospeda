@@ -39,8 +39,16 @@ const logger = createLogger('agreement-activation');
 /** Template of the one mail an activated agreement sends (never `billing.signup-confirmed`). */
 export const AGREEMENT_CONFIRMED_TEMPLATE = 'billing.agreement-confirmed';
 
+/** What the host app does for the customer of an activated agreement. */
+export interface AgreementCustomerActivationPorts {
+    /** After the commit, best effort: the claim link of an unclaimed customer (AC-18.5). */
+    readonly afterAgreementActivatedForCustomer?: (input: {
+        readonly userId: string;
+    }) => Promise<void>;
+}
+
 /** Ports of the work that runs once the activation has committed. */
-export interface AgreementActivationPorts {
+export interface AgreementActivationPorts extends AgreementCustomerActivationPorts {
     readonly provider: PaymentProvider;
     readonly clock: Clock;
     readonly beforeCancelNotice: BeforeCancelNotice;
@@ -295,6 +303,15 @@ export async function afterAgreementActivated(
         { userId, verticals: agreement.changedVerticals },
         ports.coverageNotices
     );
+    try {
+        await ports.afterAgreementActivatedForCustomer?.({ userId });
+    } catch (error) {
+        // Name only: the error may carry the customer's email. The daily sweep retries.
+        logger.error(
+            { payerSubscriptionId, errorName: error instanceof Error ? error.name : typeof error },
+            'Customer follow-up of an activated agreement failed'
+        );
+    }
     if (!ports.touristVipInheritance) {
         logger.warn({ payerSubscriptionId }, 'Tourist VIP clause not wired; the sweep retries');
         return { touristVipCancelled: 0 };

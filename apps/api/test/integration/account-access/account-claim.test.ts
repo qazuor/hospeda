@@ -919,12 +919,12 @@ describe('nobody claims it', () => {
             .where(eq(accountClaimInvites.userId, told.accountId));
 
         const planned = await sweepUnclaimedAccounts({ now, dryRun: true });
-        expect(planned).toEqual({ reminded: 1, removed: 1, failed: 0 });
+        expect(planned).toEqual({ reminded: 1, removed: 1, failed: 0, activationLinksSent: 0 });
         expect((await accountOf(old.accountId))?.deletedAt).toBeNull();
         await sweepUnclaimedAccounts({ now, dryRun: false });
         const repeated = await sweepUnclaimedAccounts({ now, dryRun: false });
 
-        expect(repeated).toEqual({ reminded: 0, removed: 0, failed: 0 });
+        expect(repeated).toEqual({ reminded: 0, removed: 0, failed: 0, activationLinksSent: 0 });
         expect((await accountOf(old.accountId))?.deletedAt).toBeInstanceOf(Date);
         for (const { accountId } of [told, untold, oldInvited, claimed]) {
             expect((await accountOf(accountId))?.deletedAt).toBeNull();

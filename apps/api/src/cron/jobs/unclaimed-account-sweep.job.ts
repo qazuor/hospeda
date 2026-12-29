@@ -1,6 +1,7 @@
 /**
  * Unclaimed account sweep (HOS-354 §6.7).
  *
+ * Customers with an active agreement and no link yet get their activation link (HOS-3371).
  * Accounts an operator created and nobody claimed: their customer is reminded at 30 days and
  * the account is removed, with its drafts, at 60. A dry run only counts.
  *
@@ -36,8 +37,8 @@ export const unclaimedAccountSweepJob: CronJobDefinition = {
             logger.info('Unclaimed account sweep completed', details);
             return {
                 success: result.failed === 0,
-                message: `${dryRun ? 'Dry run - ' : ''}reminded ${result.reminded}, removed ${result.removed}, failed ${result.failed}`,
-                processed: result.reminded + result.removed,
+                message: `${dryRun ? 'Dry run - ' : ''}activation links ${result.activationLinksSent}, reminded ${result.reminded}, removed ${result.removed}, failed ${result.failed}`,
+                processed: result.activationLinksSent + result.reminded + result.removed,
                 errors: result.failed,
                 durationMs: durationMs(),
                 details

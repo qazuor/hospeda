@@ -10,6 +10,7 @@ import {
     providerLinkCancellationSeen
 } from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
+import { sendClaimLinkAfterActivation } from '../../services/agreement-offer/send-claim-link-after-activation';
 import { getAnalyticsFactSink } from '../../utils/analytics/analytics-facts';
 import { buildChargebackDetection } from '../../utils/billing-chargeback-detection';
 import { buildComplementPolicyPorts } from '../../utils/billing-complement-ports';
@@ -88,6 +89,8 @@ export function buildMercadoPagoNoticePorts(input?: {
         billingFacts,
         // AC:B7:31: S7, reached through the charge notice, cancels a paid Tourist VIP the plan grants again.
         touristVipInheritance,
+        // HOS-3371: an activated agreement sends its unclaimed customer the claim link.
+        afterAgreementActivatedForCustomer: sendClaimLinkAfterActivation,
         cancellationSeen: providerLinkCancellationSeen,
         markPayments,
         successionCloser,

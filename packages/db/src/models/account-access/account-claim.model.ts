@@ -37,6 +37,8 @@ import { users } from '../../schemas/user/user.dbschema.ts';
 import { venues } from '../../schemas/venue/venue.dbschema.ts';
 import { agreements } from '../../schemas/vertical/agreement.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
+import { accountClaimAgreementQueries } from './account-claim-agreement.queries.ts';
+import { isUnclaimed, wentToCurrentEmail } from './account-claim-conditions.ts';
 
 /** An invite that can still be used, with its account. */
 export interface LiveClaimInvite {
@@ -73,13 +75,6 @@ const VERTICALS = LISTING_PREVIEW_ENTITY_TYPES;
 
 const clientOf = (tx?: DrizzleClient): DrizzleClient => tx ?? getDb();
 
-/** Condition of an account that waits for its customer. */
-const isUnclaimed = and(
-    isNotNull(users.provisionedAt),
-    isNull(users.claimedAt),
-    isNull(users.deletedAt)
-);
-
 /**
  * Agreement statuses that block an unclaimed account from being removed (HOS-3347,
  * AC-18.6): `WITHDRAWN` does not count because nothing is owed on it.
@@ -94,11 +89,10 @@ const isLiveInvite = (now: Date) =>
         gt(accountClaimInvites.expiresAt, now)
     );
 
-/** Condition of an invite sent to the email its account has now. */
-const wentToCurrentEmail = sql`lower(${accountClaimInvites.email}) = lower(${users.email})`;
-
 /** Unclaimed accounts, their invites and what they publish. */
 export const accountClaimModel = {
+    ...accountClaimAgreementQueries,
+
     /** Creates an account with no password, an unverified email and no claim. */
     async createAccount(
         input: {
