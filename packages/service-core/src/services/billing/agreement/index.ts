@@ -22,6 +22,7 @@ export * from './close-offered-card-payer.ts';
 export * from './emit-agreement-coverage-changes.ts';
 export * from './evaluate-agreement-authorize.ts';
 export * from './find-agreement-blockers.ts';
+export * from './issue-manual-agreement-payer.ts';
 export * from './live-agreement-child-reads.ts';
 export * from './lock-customer-row.ts';
 export * from './manual-agreement-calendar.ts';
