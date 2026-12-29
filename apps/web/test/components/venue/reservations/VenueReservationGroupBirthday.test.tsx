@@ -13,13 +13,14 @@ import type { VenueBirthdayBenefitView } from '@/lib/venue-reservations/birthday
 import { arDateOf } from '@/lib/venue-reservations/reservation-view';
 
 const mockUser = vi.hoisted(() => ({ value: null as { id: string } | null }));
+const mockResolved = vi.hoisted(() => ({ value: true }));
 const api = vi.hoisted(() => ({
     fetchReservationAvailability: vi.fn(),
     requestReservation: vi.fn()
 }));
 
 vi.mock('@/hooks/use-account-permissions', () => ({
-    useAccountPermissions: () => ({ user: mockUser.value })
+    useAccountPermissions: () => ({ user: mockUser.value, isResolved: mockResolved.value })
 }));
 vi.mock('@/lib/venue-reservations/reservations-api', () => api);
 vi.mock('@/components/venue/reservations/VenueReservationButton.module.css', () => ({

@@ -13,6 +13,8 @@ export interface AccountClaimNoticeProps {
     /** The way out for somebody who never asked for the account. */
     readonly reject: { readonly label: string; readonly href: string } | null;
     readonly locale: 'es' | 'en' | 'pt';
+    /** False when an agreement mail reaches somebody who cannot enter the account yet (AC-18.10). */
+    readonly showAccountLinks?: boolean;
 }
 
 /** The claim link for the customer, or a notice for the operator who created the account. */
@@ -23,7 +25,8 @@ export function AccountClaimNotice({
     listingNames,
     cta,
     reject,
-    locale
+    locale,
+    showAccountLinks = true
 }: AccountClaimNoticeProps) {
     const [intro, ...rest] = paragraphs;
     return (
@@ -31,6 +34,7 @@ export function AccountClaimNotice({
             locale={locale}
             variant="user"
             previewText={preview}
+            footerLink={showAccountLinks ? 'preferences' : 'none'}
         >
             <Heading>{heading}</Heading>
             <Text>{intro}</Text>

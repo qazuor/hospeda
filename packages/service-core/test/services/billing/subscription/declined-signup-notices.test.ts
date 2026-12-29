@@ -14,7 +14,13 @@ vi.mock('@repo/db', async (importOriginal) => ({
             from: () => ({
                 innerJoin: () => ({
                     innerJoin: () => ({
-                        where: () => ({ orderBy: readCandidates, limit: readDeclinedAgreement })
+                        // The candidates await the ordered query; the agreement also limits it.
+                        where: () => ({
+                            orderBy: () =>
+                                Object.assign(Promise.resolve(readCandidates()), {
+                                    limit: readDeclinedAgreement
+                                })
+                        })
                     })
                 })
             })

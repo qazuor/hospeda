@@ -29,13 +29,8 @@ export type AgreementAmountResult =
       }
     | { readonly kind: 'NOT_COMPARABLE'; readonly reason: 'VERSION_APPLYING' | 'NO_VERSION' };
 
-/** Pure half-open interval selection for authorization, charges and installment snapshots. */
-export function agreementAmountAt({
-    versions,
-    payer,
-    at,
-    purpose
-}: {
+/** What selects one version of an agreement: whose it is, when, and for what. */
+export interface AgreementAmountQuery {
     readonly versions: readonly AgreementAmountVersion[];
     readonly payer: {
         readonly paymentMethod: 'CARD' | 'MANUAL';
@@ -45,18 +40,27 @@ export function agreementAmountAt({
     };
     readonly at: Date;
     readonly purpose: AgreementAmountPurpose;
-}): AgreementAmountResult {
-    const comparable = (version: AgreementAmountVersion): AgreementAmountResult => ({
-        kind: 'COMPARABLE',
-        amountMinor: version.amountMinor,
-        currency: version.currency,
-        source: 'AGREEMENT_VERSION'
-    });
+}
+
+/** The version whose amount governs a query, or why there is no single one. */
+export type AgreementVersionResult =
+    | { readonly kind: 'VERSION'; readonly version: AgreementAmountVersion }
+    | Extract<AgreementAmountResult, { readonly kind: 'NOT_COMPARABLE' }>;
+
+/** Pure half-open interval selection for authorization, charges and installment snapshots. */
+export function agreementVersionAt({
+    versions,
+    payer,
+    at,
+    purpose
+}: AgreementAmountQuery): AgreementVersionResult {
     if (purpose.kind === 'AUTHORIZATION') {
         const version =
             versions.find((v) => v.status === 'APPLYING') ??
             versions.find((v) => v.status === 'ACTIVE');
-        return version ? comparable(version) : { kind: 'NOT_COMPARABLE', reason: 'NO_VERSION' };
+        return version
+            ? { kind: 'VERSION', version }
+            : { kind: 'NOT_COMPARABLE', reason: 'NO_VERSION' };
     }
     const t = (purpose.kind === 'PERIOD' ? purpose.chargeCreatedAt : at).getTime();
     // A manual decrease is atomic (AV9); only CARD has an APPLYING interval.
@@ -99,5 +103,19 @@ export function agreementAmountAt({
         );
     });
     const version = matches.length === 1 ? matches[0] : undefined;
-    return version ? comparable(version) : { kind: 'NOT_COMPARABLE', reason: 'NO_VERSION' };
+    return version
+        ? { kind: 'VERSION', version }
+        : { kind: 'NOT_COMPARABLE', reason: 'NO_VERSION' };
+}
+
+/** The amount of the version {@link agreementVersionAt} selects. */
+export function agreementAmountAt(query: AgreementAmountQuery): AgreementAmountResult {
+    const found = agreementVersionAt(query);
+    if (found.kind === 'NOT_COMPARABLE') return found;
+    return {
+        kind: 'COMPARABLE',
+        amountMinor: found.version.amountMinor,
+        currency: found.version.currency,
+        source: 'AGREEMENT_VERSION'
+    };
 }

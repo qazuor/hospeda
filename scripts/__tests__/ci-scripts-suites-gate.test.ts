@@ -76,7 +76,15 @@ const ACCEPTED_GAPS: ReadonlyMap<string, string> = new Map([
         'the installed tsx binary; its version comes from pnpm-lock.yaml, which is in the filter'
     ],
     ['src/a.ts', 'source TEXT of a check-turbo-test-inputs fixture, never opened'],
-    ['src/migrations/0001.sql', 'source TEXT of a check-turbo-test-inputs fixture, never opened']
+    ['src/migrations/0001.sql', 'source TEXT of a check-turbo-test-inputs fixture, never opened'],
+    [
+        'apps/admin/src/routes',
+        'check-admin-paths runs the same rule over the real tree in Guards (2/2), on every PR'
+    ],
+    [
+        'apps/admin/src/config/ia/dashboards.ts',
+        'check-admin-paths runs the same rule over the real tree in Guards (2/2), on every PR'
+    ]
 ]);
 
 /** Whether the filter turns on for a target (a directory counts by any file inside it). */

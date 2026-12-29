@@ -9,6 +9,8 @@ import {
     PermissionEnum
 } from '@repo/schemas';
 import {
+    type Actor,
+    assertAgreementStaffAccess,
     PAUSE_LIMITS,
     pauseSubscription,
     previewPause,
@@ -23,10 +25,12 @@ import { buildPausePorts, buildResumePorts } from '../pause-ports';
 import { answerPauseRejection, rejectPause } from '../pause-rejections';
 import { readSubscription } from '../read-subscription';
 
-async function subjectFor(input: { readonly subscriptionId: string; readonly actorId: string }) {
+/** The 404, then the agreement staff gate, then the self-act refusal: the order is the contract. */
+async function subjectFor(input: { readonly subscriptionId: string; readonly actor: Actor }) {
     const found = await readSubscription(input.subscriptionId);
     if (!found) rejectPause('SUBSCRIPTION_NOT_FOUND');
-    if (found.subjectId?.toLowerCase() === input.actorId.toLowerCase())
+    assertAgreementStaffAccess({ actor: input.actor, subject: found.row });
+    if (found.subjectId?.toLowerCase() === input.actor.id.toLowerCase())
         rejectPause('ADMINISTRATIVE_ACTION_FORBIDDEN');
     return found;
 }
@@ -46,7 +50,7 @@ export const adminSubscriptionPausePreviewRoute = createAdminRoute({
         const actor = getActorFromContext(ctx);
         const subscriptionId = params.subscriptionId as string;
         try {
-            const found = await subjectFor({ subscriptionId, actorId: actor.id });
+            const found = await subjectFor({ subscriptionId, actor });
             const ports = buildPausePorts();
             const preview = await previewPause({ subscriptionId }, ports);
             const now = ports.clock.now();
@@ -142,7 +146,7 @@ export const adminPauseSubscriptionRoute = createAdminRoute({
         const actor = getActorFromContext(ctx);
         const subscriptionId = params.subscriptionId as string;
         try {
-            const found = await subjectFor({ subscriptionId, actorId: actor.id });
+            const found = await subjectFor({ subscriptionId, actor });
             if (found.row.status !== input.expectedStatus)
                 rejectPause('ADMINISTRATIVE_ACTION_STATE_CHANGED');
             const result = await pauseSubscription(
@@ -202,7 +206,7 @@ export const adminResumeSubscriptionRoute = createAdminRoute({
         const actor = getActorFromContext(ctx);
         const subscriptionId = params.subscriptionId as string;
         try {
-            const found = await subjectFor({ subscriptionId, actorId: actor.id });
+            const found = await subjectFor({ subscriptionId, actor });
             if (found.row.status !== input.expectedStatus)
                 rejectPause('ADMINISTRATIVE_ACTION_STATE_CHANGED');
             const [openPause] = await getDb()

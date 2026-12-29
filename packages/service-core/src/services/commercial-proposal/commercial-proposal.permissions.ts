@@ -1,7 +1,7 @@
 /**
  * @module services/commercial-proposal/commercial-proposal.permissions
  *
- * The one permission check of the commercial proposal service (HOS-3250, spec
+ * The permission checks of the commercial proposal service (HOS-3250, spec
  * section 14). Only the permission counts, never a role (P16).
  */
 
@@ -21,5 +21,21 @@ export function assertCanManageProposals(actor: Actor): void {
     throw new ServiceError(
         ServiceErrorCode.FORBIDDEN,
         `Permission denied: ${PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE} required`
+    );
+}
+
+/**
+ * Requires `COMMERCIAL_PROPOSAL_MANAGE` and `BILLING_MANAGE_AGREEMENTS`: turning
+ * a proposal into an agreement belongs to both modules (AC-6.6).
+ *
+ * @param actor - The actor performing the action
+ * @throws {ServiceError} FORBIDDEN when the actor lacks either permission
+ */
+export function assertCanConvertProposals(actor: Actor): void {
+    assertCanManageProposals(actor);
+    if (actor.permissions.includes(PermissionEnum.BILLING_MANAGE_AGREEMENTS)) return;
+    throw new ServiceError(
+        ServiceErrorCode.FORBIDDEN,
+        `Permission denied: ${PermissionEnum.BILLING_MANAGE_AGREEMENTS} required`
     );
 }

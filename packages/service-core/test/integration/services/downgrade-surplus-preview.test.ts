@@ -5,11 +5,14 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { previewDowngradeSurplus } from '../../../src/services/billing/subscription/downgrade-surplus-preview.js';
 import { closeServiceTestPool } from './helpers.js';
 import {
+    planOnlyLimit,
     retirePlanChanges,
     seedPlanChange,
     seedPlanChangePublications,
     seedPlanChangeTargetWithLimit
 } from './support/plan-change-fixtures.js';
+
+const EFFECTIVE_AT = new Date('2026-11-11T13:00:00.000Z');
 
 afterEach(retirePlanChanges);
 afterAll(closeServiceTestPool);
@@ -44,11 +47,15 @@ describe('TEST:B8b:15 downgrade surplus preview', () => {
             statuses: [PublicationStatusEnum.PUBLISHED]
         });
 
-        const preview = await previewDowngradeSurplus({
-            userId: seeded.user.id,
-            vertical: VerticalEnum.ACCOMMODATION,
-            targetPlanVersionId: target.planVersionId
-        });
+        const preview = await previewDowngradeSurplus(
+            {
+                userId: seeded.user.id,
+                vertical: VerticalEnum.ACCOMMODATION,
+                targetPlanVersionId: target.planVersionId,
+                effectiveAt: EFFECTIVE_AT
+            },
+            { limitAfterPlanChange: planOnlyLimit }
+        );
         expect(preview).toMatchObject({
             applicable: true,
             limitKey: PUBLICATION_LIMIT_KEYS.accommodation,
@@ -60,12 +67,16 @@ describe('TEST:B8b:15 downgrade surplus preview', () => {
             criterionI18nKey: 'listing.notices.surplus.criterion'
         });
 
-        const selected = await previewDowngradeSurplus({
-            userId: seeded.user.id,
-            vertical: VerticalEnum.ACCOMMODATION,
-            targetPlanVersionId: target.planVersionId,
-            keepListingIds: new Set([listingIds[2]!])
-        });
+        const selected = await previewDowngradeSurplus(
+            {
+                userId: seeded.user.id,
+                vertical: VerticalEnum.ACCOMMODATION,
+                targetPlanVersionId: target.planVersionId,
+                keepListingIds: new Set([listingIds[2]!]),
+                effectiveAt: EFFECTIVE_AT
+            },
+            { limitAfterPlanChange: planOnlyLimit }
+        );
         const rows = await listingPublicationModel.listByOwner({
             tx: getDb(),
             vertical: VerticalEnum.ACCOMMODATION,
@@ -97,11 +108,15 @@ describe('TEST:B8b:15 downgrade surplus preview', () => {
             sourcePlanVersionId: seeded.planVersionId,
             targetLimit: 1
         });
-        const ordered = await previewDowngradeSurplus({
-            userId: seeded.user.id,
-            vertical: VerticalEnum.ACCOMMODATION,
-            targetPlanVersionId: oneSlotTarget.planVersionId
-        });
+        const ordered = await previewDowngradeSurplus(
+            {
+                userId: seeded.user.id,
+                vertical: VerticalEnum.ACCOMMODATION,
+                targetPlanVersionId: oneSlotTarget.planVersionId,
+                effectiveAt: EFFECTIVE_AT
+            },
+            { limitAfterPlanChange: planOnlyLimit }
+        );
         expect(ordered).toMatchObject({ applicable: true, targetLimit: 1, surplusCount: 2 });
         if (!ordered.applicable) throw new Error('Listing vertical preview was not applicable');
         expect(ordered.willLower.map(({ id }) => id)).toEqual([listingIds[2], listingIds[1]]);
@@ -109,11 +124,15 @@ describe('TEST:B8b:15 downgrade surplus preview', () => {
 
     it('returns a null target limit without surplus and marks non-listing verticals inapplicable', async () => {
         const seeded = await seedPlanChange({ rankRelation: 'HIGHER' });
-        const noLimit = await previewDowngradeSurplus({
-            userId: seeded.user.id,
-            vertical: VerticalEnum.ACCOMMODATION,
-            targetPlanVersionId: seeded.targetPlanVersionId
-        });
+        const noLimit = await previewDowngradeSurplus(
+            {
+                userId: seeded.user.id,
+                vertical: VerticalEnum.ACCOMMODATION,
+                targetPlanVersionId: seeded.targetPlanVersionId,
+                effectiveAt: EFFECTIVE_AT
+            },
+            { limitAfterPlanChange: planOnlyLimit }
+        );
         expect(noLimit).toMatchObject({
             applicable: true,
             targetLimit: null,
@@ -121,11 +140,15 @@ describe('TEST:B8b:15 downgrade surplus preview', () => {
             surplusCount: 0,
             willLower: []
         });
-        const tourist = await previewDowngradeSurplus({
-            userId: seeded.user.id,
-            vertical: VerticalEnum.TOURIST,
-            targetPlanVersionId: crypto.randomUUID()
-        });
+        const tourist = await previewDowngradeSurplus(
+            {
+                userId: seeded.user.id,
+                vertical: VerticalEnum.TOURIST,
+                targetPlanVersionId: crypto.randomUUID(),
+                effectiveAt: EFFECTIVE_AT
+            },
+            { limitAfterPlanChange: planOnlyLimit }
+        );
         expect(tourist).toEqual({ applicable: false });
     });
 });

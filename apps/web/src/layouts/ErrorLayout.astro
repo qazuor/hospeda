@@ -10,6 +10,8 @@ import { type SupportedLocale, toRegionalLocaleTag } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { BRAND_THEME_COLOR, BRAND_THEME_COLOR_DARK } from '@/lib/constants';
 import Logo from '@/components/shared/navigation/Logo.astro';
+import { BrandWordmark } from '@/components/shared/brand/BrandWordmark';
+import logoSrc from '@/assets/images/logo.webp';
 import I18nClientData from '@/components/shared/I18nClientData.astro';
 import IconSpriteClientData from '@/components/shared/IconSpriteClientData.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
@@ -36,6 +38,8 @@ interface Props {
 	 * language would then bounce against the middleware's redirect forever.
 	 */
 	readonly followsAccountLocale?: boolean;
+	/** Header with the brand only, no navigation: for real one-task pages that borrow this shell. */
+	readonly brandOnly?: boolean;
 }
 
 const {
@@ -45,6 +49,7 @@ const {
 	noindex = true,
 	showSearch = false,
 	followsAccountLocale = false,
+	brandOnly = false,
 } = Astro.props;
 
 const { t } = createTranslations(locale);
@@ -123,6 +128,7 @@ const navItems = [
 			/* ErrorLayout: header */
 			.error-header { background-color: var(--core-background); padding: var(--space-4) 0; border-bottom: 1px solid var(--border); }
 			.error-header__container, .error-header nav, .error-header form { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: center; }
+			.error-header__brand { display: inline-flex; min-height: 44px; align-items: center; color: var(--core-foreground); text-decoration: none; }
 			.error-header__container { max-width: var(--container-max); margin: 0 auto; padding-inline: var(--space-4); }
 			.error-header nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--core-foreground); }
 			.error-header form input { min-height: 44px; max-width: 100%; border: 1px solid var(--border); border-radius: var(--radius-button); padding-inline: var(--space-3); }
@@ -141,10 +147,18 @@ const navItems = [
 	<body>
 		<header class="error-header">
 			<div class="error-header__container">
-				<Logo locale={locale} size="md" />
-				<nav>
-					{navItems.map(({ href, label }) => <a href={href}>{label}</a>)}
-				</nav>
+				{brandOnly ? (
+					<a class="error-header__brand" href={buildUrl({ locale, path: '/' })} aria-label={t('nav.goHome', 'Hospeda - Go to home')}>
+						<BrandWordmark logoSrc={logoSrc.src} />
+					</a>
+				) : (
+					<>
+						<Logo locale={locale} size="md" />
+						<nav>
+							{navItems.map(({ href, label }) => <a href={href}>{label}</a>)}
+						</nav>
+					</>
+				)}
 				{showSearch && <form action={navItems[0]?.href} method="get" role="search">
 					<input type="search" name="q" aria-label={t('error.404.searchAccommodations')} placeholder={t('error.404.searchAccommodations')} />
 					<button type="submit" class="btn-gradient btn-gradient--outline-primary btn-gradient--md">{t('common.search')}</button>

@@ -8,6 +8,7 @@ import {
     subscriptions
 } from '@repo/db';
 import type { VerticalEnum } from '@repo/schemas';
+import { findLiveAgreementVerticals } from '../agreement/live-agreement-child-reads';
 import { permanentGrantLiveAnchors } from '../grant/permanent-grant-live-anchors';
 import { creditedPaymentsFromLedger } from '../payment/payment-ledger';
 import { isPayingPrincipal } from '../subscription/paying-predecessor-successor';
@@ -21,19 +22,32 @@ export type PurchaseTitleResult =
     | {
           readonly reason: Extract<
               PurchaseAddonRefusalReason,
-              'TARGET_NOT_FOUND' | 'NO_VALID_TITLE' | 'NOT_ELIGIBLE' | 'PRODUCT_NOT_FOUND'
+              | 'TARGET_NOT_FOUND'
+              | 'NO_VALID_TITLE'
+              | 'NOT_ELIGIBLE'
+              | 'PRODUCT_NOT_FOUND'
+              | 'AGREEMENT_ADDONS_NOT_AVAILABLE'
           >;
           /** HOS-3195: why `addonEligibility` refused; present only with `NOT_ELIGIBLE`. */
           readonly eligibilityReason?: AddonEligibilityReason;
       };
 
-async function hasTitle(
+/**
+ * The purchase's «title» in one vertical: a paying principal or a live grant anchor. An agreement
+ * child never counts, because its payments hang from the payer. The offers read uses the same rule
+ * (AC-7.11), so the store never offers what the purchase refuses.
+ *
+ * @param input - The transaction, the owner and the vertical judged
+ * @param ports - Optional overrides of the payment ledger and the grant anchors
+ * @returns Whether the owner holds a title in the vertical
+ */
+export async function hasPurchaseTitle(
     input: {
         readonly tx: DrizzleClient;
         readonly ownerId: string;
         readonly vertical: string;
     },
-    ports: PurchaseAddonPorts
+    ports: Pick<PurchaseAddonPorts, 'payments' | 'liveAnchors'> = {}
 ): Promise<boolean> {
     const principals = await input.tx
         .select({ id: subscriptions.id, predecessorId: subscriptions.succeedsId })
@@ -129,6 +143,14 @@ export async function resolvePurchaseTitle(
     if (!saleability || saleability.retiredAt !== null) return { reason: 'PRODUCT_NOT_FOUND' };
     const target = await resolvePurchaseTarget(input, ports);
     if ('reason' in target) return target;
+    // D20, before the title: an agreement's payments hang from its payer, so its child would read
+    // as unpaid and the customer would get a misleading NO_VALID_TITLE.
+    const agreementVerticals = await findLiveAgreementVerticals({
+        userId: input.ownerId,
+        tx: input.tx
+    });
+    if (target.vertical !== null && agreementVerticals.includes(target.vertical))
+        return { reason: 'AGREEMENT_ADDONS_NOT_AVAILABLE' };
 
     const decide = async (vertical: string) =>
         ports.addonEligibility({
@@ -143,10 +165,15 @@ export async function resolvePurchaseTitle(
 
     if (target.vertical === null) {
         let sawTitle = false;
+        let skippedAgreement = false;
         let firstRefusal: AddonEligibilityReason | undefined;
         for (const candidate of input.product.compatibleVerticals) {
+            if (agreementVerticals.includes(candidate)) {
+                skippedAgreement = true;
+                continue;
+            }
             if (
-                !(await hasTitle(
+                !(await hasPurchaseTitle(
                     { tx: input.tx, ownerId: input.ownerId, vertical: candidate },
                     ports
                 ))
@@ -157,13 +184,19 @@ export async function resolvePurchaseTitle(
             if (decision.eligible) return { vertical: candidate };
             firstRefusal ??= decision.reason;
         }
-        if (!sawTitle) return { reason: 'NO_VALID_TITLE' };
+        if (!sawTitle)
+            return {
+                reason: skippedAgreement ? 'AGREEMENT_ADDONS_NOT_AVAILABLE' : 'NO_VALID_TITLE'
+            };
         return firstRefusal === undefined
             ? { reason: 'NOT_ELIGIBLE' }
             : { reason: 'NOT_ELIGIBLE', eligibilityReason: firstRefusal };
     }
     if (
-        await hasTitle({ tx: input.tx, ownerId: input.ownerId, vertical: target.vertical }, ports)
+        await hasPurchaseTitle(
+            { tx: input.tx, ownerId: input.ownerId, vertical: target.vertical },
+            ports
+        )
     ) {
         const decision = await decide(target.vertical);
         if (decision.eligible) return target;

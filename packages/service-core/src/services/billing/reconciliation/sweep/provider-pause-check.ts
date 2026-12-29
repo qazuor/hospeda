@@ -3,6 +3,7 @@ import { actStartInstant, assertFreshForAct } from '@repo/payments';
 import {
     arrearsPauseDecision,
     type GraceExpiryCheckPorts,
+    isCardPayer,
     runArrearsDecisionAfterPeriodRead
 } from './grace-expiry-check.js';
 import type { ReconciliationRowCheck } from './reconciliation-sweep.service.js';
@@ -10,7 +11,7 @@ import type { ReconciliationRowCheck } from './reconciliation-sweep.service.js';
 const logger = createLogger('billing-provider-pause-check');
 
 /**
- * Reads a card principal's preapproval once per sweep row. A provider pause is
+ * Reads a card payer's preapproval (HOS-3581) once per sweep row. A provider pause is
  * treated as S6's second event; the shared period decision still protects a
  * current payment. An expired grace is left for the first event's check.
  *
@@ -21,7 +22,7 @@ export function createProviderPauseCheck(ports: GraceExpiryCheckPorts): Reconcil
     return async (input) => {
         const { subscription } = input;
         if (subscription.status !== 'ACTIVE' && subscription.status !== 'GRACE_PERIOD') return;
-        if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD') return;
+        if (!isCardPayer(subscription)) return;
 
         const { snapshot } = assertFreshForAct({ read: input.read, act: input.act });
         if (snapshot.status !== 'paused') {

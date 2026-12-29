@@ -143,6 +143,13 @@ export interface OpenAiAdapterOptions {
     readonly baseURL?: string;
 }
 
+/**
+ * `fetch` for an operator-supplied address: it carries the key, so a redirect fails
+ * instead of taking the key to another server (HOS-4435).
+ */
+const fetchWithoutRedirects: typeof globalThis.fetch = (url, init) =>
+    fetch(url, { ...init, redirect: 'error' });
+
 // ---------------------------------------------------------------------------
 // OpenAiAdapter
 // ---------------------------------------------------------------------------
@@ -221,7 +228,10 @@ export class OpenAiAdapter implements AiProvider {
         this.apiKey = apiKey;
         this.hasCustomBaseUrl = baseURL !== undefined;
         this.baseURL = baseURL;
-        this.provider = createOpenAI({ apiKey, ...(baseURL === undefined ? {} : { baseURL }) });
+        this.provider = createOpenAI({
+            apiKey,
+            ...(baseURL === undefined ? {} : { baseURL, fetch: fetchWithoutRedirects })
+        });
     }
 
     // -------------------------------------------------------------------------

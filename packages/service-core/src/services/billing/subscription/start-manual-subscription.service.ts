@@ -9,12 +9,16 @@ import { acceptsPaymentMethod, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils';
+import { isAgreementChildRow, verticalInAgreement } from '../agreement/agreement-errors';
+import { assertVerticalNotInAgreement } from '../agreement/assert-vertical-not-in-agreement';
 import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service';
+import { lockCustomerForVipPlanPurchase } from './assert-no-agreement-tourist-line-for-vip-plan';
 import { enqueueManualInstallmentOpenedNotice } from './manual-installment-opened-notice';
 import { openManualInstallmentInTx } from './manual-installment-opening';
 import { enqueueManualInstallmentUnpaidNotice } from './manual-installment-unpaid-notice';
 import { commitmentTaken } from './resolve-live-commitment';
 import {
+    assertNoAgreementTouristLineForVipPlan,
     assertPlanForSale,
     assertTouristVipPurchaseAllowed,
     closeDeclinedAttempts,
@@ -74,7 +78,18 @@ export async function startManualSubscription(
         userId: parsed.userId,
         touristVipInheritance: ports.touristVipInheritance
     });
-    await closeDeclinedAttempts({ userId: parsed.userId, vertical: choice.vertical }, ports);
+    // D26 / AC-7.10: a VIP-inheriting plan cannot be bought next to a live agreement tourist child.
+    await assertNoAgreementTouristLineForVipPlan({
+        userId: parsed.userId,
+        inheritsTouristVip: choice.inheritsTouristVip
+    });
+    // AC-7.6: before any cleanup and before the reuse decision, which would answer COMMITMENT_TAKEN.
+    await assertVerticalNotInAgreement({
+        userId: parsed.userId,
+        vertical: choice.vertical,
+        tx: input.tx
+    });
+    await closeDeclinedAttempts({ userId: parsed.userId, verticals: [choice.vertical] }, ports);
 
     const reuse = async (): Promise<StartManualSubscriptionResult | null> => {
         const existing = await subscriptionModel.findLiveCommitment({
@@ -84,6 +99,7 @@ export async function startManualSubscription(
         });
         if (!existing) return null;
         const row = existing.subscription;
+        if (isAgreementChildRow(row)) throw verticalInAgreement();
         if (
             row.status !== 'PENDING_AUTHORIZATION' ||
             row.paymentMethod !== 'MANUAL' ||
@@ -117,6 +133,11 @@ export async function startManualSubscription(
     );
     try {
         const create = async (tx: DrizzleClient): Promise<StartManualSubscriptionResult> => {
+            await lockCustomerForVipPlanPurchase({
+                tx,
+                userId: parsed.userId,
+                inheritsTouristVip: choice.inheritsTouristVip
+            });
             const subscription = await createManualPendingAuthorization({
                 userId: parsed.userId,
                 vertical: choice.vertical,
@@ -164,7 +185,14 @@ export async function startManualSubscription(
         const cause = extractPostgresErrorCause(error);
         if (cause?.code !== '23505' || cause.constraint !== 'uq_subscription_commitment_origin')
             throw error;
-        if (input.tx) throw error;
+        if (input.tx) {
+            // The caller's transaction is aborted, so the winner is read on another connection.
+            await assertVerticalNotInAgreement({
+                userId: parsed.userId,
+                vertical: choice.vertical
+            });
+            throw error;
+        }
         const raced = await reuse();
         if (!raced) throw error;
         return raced;

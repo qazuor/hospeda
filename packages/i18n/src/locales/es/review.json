@@ -24,7 +24,7 @@
         "titleLabel": "Título",
         "titlePlaceholder": "Resumen de tu experiencia",
         "contentLabel": "Comentario",
-        "contentPlaceholder": "Comparte tu experiencia en detalle...",
+        "contentPlaceholder": "Contá tu experiencia en detalle...",
         "submitButton": "Enviar reseña",
         "submittingButton": "Enviando...",
         "cancelButton": "Cancelar",
@@ -36,8 +36,8 @@
             "titleMinLength": "El título debe tener al menos 3 caracteres",
             "contentRequired": "El comentario es requerido",
             "contentMinLength": "El comentario debe tener al menos 10 caracteres",
-            "submitFailed": "Error al enviar la reseña. Por favor, intenta de nuevo.",
-            "alreadyReviewed": "Ya has enviado una reseña para este alojamiento."
+            "submitFailed": "No pudimos enviar la reseña. Probá de nuevo.",
+            "alreadyReviewed": "Ya enviaste una reseña para este alojamiento."
         },
         "destination": {
             "pendingNotice": "Tu reseña está pendiente de aprobación y será visible cuando sea revisada.",

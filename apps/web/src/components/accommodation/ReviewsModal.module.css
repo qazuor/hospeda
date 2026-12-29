@@ -74,7 +74,7 @@
     font-family: var(--font-heading);
     font-weight: 600;
     font-size: 0.85rem;
-    color: var(--brand-accent);
+    color: var(--core-foreground);
 }
 
 .reviewContent {

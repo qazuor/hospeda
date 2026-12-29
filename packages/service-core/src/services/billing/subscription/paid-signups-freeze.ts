@@ -1,15 +1,17 @@
+import type { DrizzleClient } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { PlatformSettingsService } from '../../platformSettings/platform-settings.service';
 
 /** Answers whether new self-service paid signups are paused (HOS-1749). */
 export interface PaidSignupsFreezePort {
-    isFrozen(): Promise<boolean>;
+    /** `tx` keeps the read on the caller's connection. */
+    isFrozen(input?: { readonly tx?: DrizzleClient }): Promise<boolean>;
 }
 
 /** The production port reads the global setting on every call. */
 export const platformPaidSignupsFreeze: PaidSignupsFreezePort = {
-    isFrozen: () => new PlatformSettingsService({}).isNewPaidSignupsFrozen()
+    isFrozen: (input) => new PlatformSettingsService({}).isNewPaidSignupsFrozen(input)
 };
 
 /**

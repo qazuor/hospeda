@@ -17,6 +17,7 @@ import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { withDomainBirthDate } from '../../../utils/user-birth-date';
 import { userCache } from '../../../utils/user-cache';
+import { createTargetRuleResponse } from './target-rule-response';
 
 const userService = new UserService({ logger: apiLogger });
 
@@ -61,6 +62,8 @@ export const adminUpdateUserRoute = createAdminRoute({
         const result = await userService.update(actor, id as string, userData);
 
         if (result.error) {
+            const refused = createTargetRuleResponse({ ctx, error: result.error });
+            if (refused) return refused;
             throw new ServiceError(result.error.code, result.error.message);
         }
 

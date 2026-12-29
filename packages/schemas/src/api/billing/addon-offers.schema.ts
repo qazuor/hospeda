@@ -13,6 +13,7 @@ export const AddonOfferSchema = z.strictObject({
     cycle: z.enum(['monthly', 'quarterly', 'semiannual', 'annual']).nullable(),
     price: z.int().positive(),
     currency: z.literal('ARS'),
+    /** Verticals it can be bought for; the ones a live agreement covers are left out (HOS-3585). */
     compatibleVerticals: z.array(z.string()),
     /** Entitlement and limit keys granted by this immutable addon version. */
     grantedKeys: z.array(z.string()),

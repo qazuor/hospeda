@@ -18,6 +18,7 @@
  * @rendering SSR (prerender = false — authenticated, owner-scoped data)
  */
 
+import { PublicationStatusEnum } from '@repo/schemas';
 import ListingHub from '@/components/host/editor/ListingHub.astro';
 import { ListingHubPublish } from '@/components/host/editor/ListingHubPublish.client';
 import { ListingPreviewLink } from '@/components/host/editor/ListingPreviewLink.client';
@@ -28,7 +29,10 @@ import SupportEditNotice from '@/components/listing/SupportEditNotice.astro';
 import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
 import { resolveListingEditorCompleteness } from '@/lib/editor/editor-completeness';
 import { resolveListingEditorSectionStatuses } from '@/lib/editor/listing-editor-hub-status-model';
-import { buildListingHubModel } from '@/lib/editor/listing-hub-model';
+import { buildListingHubModel, LISTING_HUB_CONFIG } from '@/lib/editor/listing-hub-model';
+import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { buildUrl } from '@/lib/urls';
+import { readPendingReservationCount } from '@/lib/venue-reservations/pending-count';
 import { LISTING_SECTION_PRESENTATION } from '@/lib/editor/listing-section-presentation';
 import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
 import { createTranslations } from '@/lib/i18n';
@@ -158,6 +162,22 @@ const hubModel = buildListingHubModel({
 	slug: detail.slug,
 	hasNotices: hasListingNotices || supportEdits.items.length > 0,
 });
+
+// A listing the plan took down says so on top. When it is covered and over the
+// cap, the surplus notice already does.
+const takenDownPlansHref =
+	detail.publicationStatus === PublicationStatusEnum.UNPUBLISHED_BY_BILLING &&
+	!listingNotices.item?.notices.some((notice) => notice.kind === 'SURPLUS')
+		? buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE[vertical] })
+		: undefined;
+
+const reservationsTool = hubModel.tools.find((tool) => tool.id === LISTING_HUB_CONFIG[vertical].reservationsSectionId);
+const pendingReservations = reservationsTool
+	? {
+			count: await readPendingReservationCount({ venueId: listingId, cookieHeader }),
+			href: reservationsTool.href,
+		}
+	: undefined;
 ---
 
 <ListingEditorSectionLayout
@@ -179,6 +199,9 @@ const hubModel = buildListingHubModel({
 		entityId={listingId}
 		statuses={statuses}
 		completeness={completeness}
+		hasPreviewLink={isPreviewableStatus({ status: detail.publicationStatus })}
+		takenDownPlansHref={takenDownPlansHref}
+		pendingReservations={pendingReservations}
 	>
 		<Fragment slot="meter-action">
 			{publishOffer.kind !== 'none' && (

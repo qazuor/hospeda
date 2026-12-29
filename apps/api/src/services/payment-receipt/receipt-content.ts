@@ -24,7 +24,7 @@
  */
 
 import { BRAND_CONTACT_EMAIL, BRAND_PHONE_DISPLAY } from '@repo/config';
-import type { ReceiptSnapshotDiscount } from '@repo/schemas';
+import type { ReceiptSnapshotAgreementLine, ReceiptSnapshotDiscount } from '@repo/schemas';
 import {
     RECEIPT_COPY,
     RECEIPT_CURRENCY_LABELS,
@@ -56,6 +56,8 @@ export interface ReceiptContent {
     readonly line: {
         readonly title: string;
         readonly subtitle: string | null;
+        /** What an agreement includes, one entry per line (HOS-3558); absent otherwise. */
+        readonly included?: readonly string[];
         readonly period: string | null;
         readonly amount: string | null;
     };
@@ -163,6 +165,16 @@ function discountRows(input: {
     ];
 }
 
+/** One agreement line: its vertical, its plan and the complements it adds. */
+function agreementLineText(line: ReceiptSnapshotAgreementLine): string {
+    const vertical = RECEIPT_VERTICAL_LABELS[line.vertical];
+    const complements = line.complements.map(({ name, quantity }) =>
+        quantity > 1 ? `${name} x${quantity}` : name
+    );
+    const plan = [line.planName, ...complements].join(' + ');
+    return vertical ? `${vertical}: ${plan}` : plan;
+}
+
 /** The refund block of the document (HOS-3027), or null when the receipt was not refunded. */
 function buildRefundBlock(input: {
     readonly receipt: OwnReceipt;
@@ -243,7 +255,9 @@ export function buildReceiptContent(input: {
         clean(details.productName) ??
         (details.planTrusted ? clean(receipt.concept.name) : null);
     const kindLabel = isAddon ? RECEIPT_COPY.addon : RECEIPT_COPY.subscription;
-    const title = [kindLabel, vertical].filter(Boolean).join(' · ');
+    // An agreement has one price for several verticals: it is named by its trade name.
+    const agreement = snapshot?.agreement ?? null;
+    const title = [kindLabel, agreement?.tradeName ?? vertical].filter(Boolean).join(' · ');
     const cycleId = snapshot?.cycle ?? details.cycle;
     const cycle = cycleId ? RECEIPT_CYCLE_LABELS[cycleId] : undefined;
     const subtitleParts = [
@@ -305,6 +319,7 @@ export function buildReceiptContent(input: {
         line: {
             title,
             subtitle: subtitleParts.length > 0 ? subtitleParts.join(' · ') : null,
+            ...(agreement ? { included: agreement.lines.map(agreementLineText) } : {}),
             period: formatReceiptPeriod(period),
             // With a breakdown the concept row carries the list price; the total is below.
             amount: breakdown ? breakdown.subtotal.value : paid ? money(paid.minor) : null

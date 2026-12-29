@@ -1,7 +1,7 @@
 /**
  * HOS-3298: linking and unlinking an account, with fake ports and in-memory
  * models. Linking stores only the id and never counts as activity; an unknown
- * account and an erased proposal refuse before any write.
+ * account and an erased or converted proposal refuse before any write.
  */
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
@@ -29,10 +29,14 @@ const TX = { marker: 'outer transaction' } as never;
 interface World {
     readonly found?: boolean;
     readonly erased?: boolean;
+    readonly converted?: boolean;
 }
 
-function world({ found = true, erased = false }: World = {}) {
-    const row = found ? { id: PROPOSAL, number: 7, erasedAt: erased ? NOW : null } : null;
+function world({ found = true, erased = false, converted = false }: World = {}) {
+    const agreementId = converted ? '00000000-0000-4000-8000-0000000000e1' : null;
+    const row = found
+        ? { id: PROPOSAL, number: 7, erasedAt: erased ? NOW : null, agreementId }
+        : null;
     const proposalModel = {
         findById: vi.fn(async ({ id }: { id: string }) => (id === PROPOSAL ? row : null)),
         lockById: vi.fn(async ({ id }: { id: string }) => (id === PROPOSAL ? row : null)),
@@ -130,15 +134,17 @@ describe('CommercialProposalService.setLinkedUser', () => {
 
     it.each([
         ['an unknown proposal', { found: false }, 'PROPOSAL_NOT_FOUND'],
-        ['an erased proposal', { erased: true }, 'PROPOSAL_ERASED']
-    ] as const)('refuses %s', async (_name, state, reason) => {
+        ['an erased proposal', { erased: true }, 'PROPOSAL_ERASED'],
+        ['a converted proposal', { converted: true }, 'PROPOSAL_ALREADY_CONVERTED']
+    ] as const)('refuses %s, to link and to unlink', async (_name, state, reason) => {
         const { service, proposalModel } = world(state);
 
-        expect(
-            await refused(
-                service.setLinkedUser({ actor, id: PROPOSAL, userId: CUSTOMER }, { tx: TX })
-            )
-        ).toBe(reason);
+        for (const userId of [CUSTOMER, null]) {
+            expect(
+                await refused(service.setLinkedUser({ actor, id: PROPOSAL, userId }, { tx: TX }))
+            ).toBe(reason);
+        }
+        expect(proposalModel.isLinkableUser).not.toHaveBeenCalled();
         expect(proposalModel.setLinkedUser).not.toHaveBeenCalled();
     });
 

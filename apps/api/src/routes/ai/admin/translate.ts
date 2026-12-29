@@ -14,6 +14,7 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import { z } from 'zod';
+import { adminMutationAudit } from '../../../middlewares/admin-mutation-audit';
 import { adminAuthMiddleware } from '../../../middlewares/authorization';
 import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-limit';
 import {
@@ -104,7 +105,14 @@ adminAiTranslateRoute.use(
 // POST / — translate a single entity's fields (admin "Translate now")
 // ---------------------------------------------------------------------------
 
-adminAiTranslateRoute.post('/', async (c) => {
+// Not built with createAdminRoute, so each route mounts the audit register itself (HOS-3790),
+// after the permission gate and the rate limit above.
+const auditTranslate = adminMutationAudit({
+    audit: { entity: 'ai', action: 'translate' },
+    requestBody: TranslateEntityRequestSchema
+});
+
+adminAiTranslateRoute.post('/', auditTranslate, async (c) => {
     const rawBody = await c.req.json();
     const parsed = TranslateEntityRequestSchema.safeParse(rawBody);
 
@@ -224,7 +232,12 @@ adminAiTranslateRoute.post('/', async (c) => {
 // POST /batch
 // ---------------------------------------------------------------------------
 
-adminAiTranslateRoute.post('/batch', async (c) => {
+const auditTranslateBatch = adminMutationAudit({
+    audit: { entity: 'ai', action: 'translate-batch' },
+    requestBody: BatchTranslateRequestSchema
+});
+
+adminAiTranslateRoute.post('/batch', auditTranslateBatch, async (c) => {
     const rawBody = await c.req.json();
     const parsed = BatchTranslateRequestSchema.safeParse(rawBody);
 
@@ -284,7 +297,12 @@ adminAiTranslateRoute.post('/batch', async (c) => {
 // PUT /override
 // ---------------------------------------------------------------------------
 
-adminAiTranslateRoute.put('/override', async (c) => {
+const auditTranslateOverride = adminMutationAudit({
+    audit: { entity: 'ai', action: 'translate-override' },
+    requestBody: OverrideRequestSchema
+});
+
+adminAiTranslateRoute.put('/override', auditTranslateOverride, async (c) => {
     const rawBody = await c.req.json();
     const parsed = OverrideRequestSchema.safeParse(rawBody);
 

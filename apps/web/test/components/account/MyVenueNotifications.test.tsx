@@ -108,6 +108,10 @@ describe('MyVenueNotifications', () => {
         // Assert
         await screen.findByText('Noche de jazz');
         expect(screen.getAllByText('En pausa')).toHaveLength(1);
+        // P-105: the row says what the pause means for the person.
+        expect(
+            screen.getByText('El local tiene los avisos en pausa: por ahora no te van a llegar.')
+        ).toBeInTheDocument();
     });
 
     it('shows the empty state when there is nothing', async () => {

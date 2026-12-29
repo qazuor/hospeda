@@ -6,20 +6,28 @@
 }
 
 .primary,
+.secondary,
 .whatsapp {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-block-size: 44px;
-    padding-inline: var(--space-2);
+    padding-inline: var(--space-4);
     border-radius: var(--radius-pill);
     font-size: var(--text-sm);
     font-weight: 600;
     text-decoration: none;
 }
 
+.secondary {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-button);
+    color: var(--core-foreground);
+}
+
 .whatsapp {
     inline-size: 44px;
+    padding-inline: 0;
     background: var(--channel-whatsapp);
     color: var(--channel-whatsapp-foreground);
 }

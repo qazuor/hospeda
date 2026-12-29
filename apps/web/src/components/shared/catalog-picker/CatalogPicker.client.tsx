@@ -40,7 +40,6 @@ import {
     type CatalogLabeler,
     type CatalogPickerView
 } from '@/lib/catalog-picker';
-import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import {
@@ -206,10 +205,7 @@ export function CatalogPicker({
         return (
             <div
                 key={amenity.id}
-                className={cn(
-                    styles.item,
-                    isChecked && onChangeAmenityAttribute && styles.itemWithAttributes
-                )}
+                className={styles.item}
             >
                 <label className={styles.checkboxLabel}>
                     <input

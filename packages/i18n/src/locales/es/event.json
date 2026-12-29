@@ -17,6 +17,7 @@
         "nearbyStays": "Encontrá dónde alojarte cerca."
     },
     "annualAgenda": {
+        "heading": "Agenda anual",
         "title": "Fiestas y eventos de Entre Ríos {{year}}",
         "nav": "Agendas anuales de eventos",
         "breadcrumb": "Agenda {{year}}",
@@ -34,9 +35,9 @@
     "typeInLocation": "{{type}} en {{location}}",
     "destinationMetaDescription": "{{listing}}: consultá fechas y lugares y descubrí qué hacer durante tu visita.",
     "locationMetaDescription": "{{type}} en {{destination}}: explorá la agenda de la zona desde la página de {{location}} y consultá fechas y lugares.",
-    "description": "Descubre eventos emocionantes y actividades únicas. No te pierdas las mejores experiencias.",
+    "description": "Descubrí eventos emocionantes y actividades únicas. No te pierdas las mejores experiencias.",
     "heading": "Eventos y Actividades",
-    "subheading": "Descubre experiencias únicas y eventos emocionantes que harán tu viaje inolvidable",
+    "subheading": "Descubrí experiencias únicas y eventos emocionantes que harán tu viaje inolvidable",
     "found": "eventos encontrados",
     "emptyTitle": "No hay eventos disponibles",
     "emptyMessage": "Pronto agregaremos eventos emocionantes para ti.",

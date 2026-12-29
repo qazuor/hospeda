@@ -7,7 +7,7 @@
  * `'visible'`).
  *
  * Gated on POST_UPDATE, the broad grant — enforced inside
- * `getPostMedia` via `checkPostCanEditMedia`. There is no separate public read
+ * `getPostMedia` via `checkPostCanViewMedia`. There is no separate public read
  * path for media management: public consumers read the composed `media` field
  * on the post.
  */

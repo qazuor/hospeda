@@ -139,7 +139,7 @@ describe('PlanComparisonTable.astro — rendering', () => {
     });
 
     it('renders unlimited cells with the unlimited label', () => {
-        expect(src).toContain('unlimitedLabel');
+        expect(src).toContain('getUnlimitedLabel({ limitKey:');
         expect(src).toContain("result === 'unlimited'");
     });
 
@@ -233,11 +233,19 @@ describe('PlanComparisonTable.astro — mobile layout (HOS-1753)', () => {
         expect(mobileBlock).toMatch(/\.comparison-table--fits-mobile tbody th \{[^}]*width: 100%;/);
     });
 
-    it('TEST:1753:2 — keeps the scroll hint visible only inside the mobile block', () => {
+    it('TEST:1753:2 — keeps the scroll hint visible only on phones, above the table', () => {
         // AC:1753:2 — the horizontal-scroll affordance stays `display: none`
-        // by default and becomes `display: flex` on mobile.
-        expect(mobileBlock).toContain('.comparison-table__scroll-hint');
-        expect(mobileBlock).toContain('display: flex');
+        // by default and becomes `display: flex` on mobile. P-141: it sits above.
+        const css = readFileSync(
+            resolve(__dirname, '../../../src/components/billing/comparison-scroll.css'),
+            'utf8'
+        );
+        const [desktop, mobile] = css.split('@media (max-width: 768px)');
+        expect(desktop).toMatch(/\.comparison-table__scroll-hint \{\s*display: none;/);
+        expect(mobile).toContain('display: flex');
+        expect(src.indexOf('class="comparison-table__scroll-hint"')).toBeLessThan(
+            src.indexOf('<div class="comparison-scroll"')
+        );
     });
 
     it('TEST:1753:1 — pins a fixed label width that leaves room for one plan column at 390px', () => {
@@ -307,8 +315,9 @@ describe('PlanComparisonTable.astro — phone width (HOS-2599)', () => {
         expect(src).toMatch(/\.comparison-table--fits-mobile\s*\{\s*min-width:\s*0;/);
     });
 
-    it('scrolls only above two plan columns, so Gratis + VIP never hides VIP', () => {
+    it('scrolls only above three plan columns, so a phone shows every plan (P-137)', () => {
         expect(comparisonScrollsOnMobile({ planCount: 2 })).toBe(false);
-        expect(comparisonScrollsOnMobile({ planCount: 3 })).toBe(true);
+        expect(comparisonScrollsOnMobile({ planCount: 3 })).toBe(false);
+        expect(comparisonScrollsOnMobile({ planCount: 4 })).toBe(true);
     });
 });

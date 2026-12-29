@@ -574,6 +574,11 @@
             "entityId": {
                 "invalidUuid": "O ID da entidade deve ser um UUID válido"
             }
+        },
+        "credential": {
+            "baseURL": {
+                "invalid": "O endereço do provedor deve ser uma URL http ou https, sem usuário nem senha"
+            }
         }
     },
     "allianceLead": {
@@ -1388,6 +1393,11 @@
                 "paymentMethodMismatch": "Os dias de carência se aplicam só ao pagamento com cartão, que os exige"
             }
         },
+        "planPublication": {
+            "excludePrivatePlansReason": {
+                "required": "Informe o motivo para não incluir os planos privados (entre 10 e 300 caracteres)"
+            }
+        },
         "privatePlan": {
             "entitlements": {
                 "duplicate": "Os recursos não podem se repetir"
@@ -2058,6 +2068,9 @@
                 "required": "Escreva o motivo da exclusão.",
                 "max": "O motivo não pode ultrapassar 2000 caracteres."
             }
+        },
+        "text": {
+            "unstorable": "O texto contém caracteres que não podem ser salvos."
         }
     },
     "contact": {
@@ -2978,6 +2991,7 @@
             "required": "El inverse rate es obligatorio"
         },
         "isManualOverride": {
+            "invalid": "O valor de cotação manual deve ser verdadeiro ou falso",
             "required": "El is manual override es obligatorio"
         },
         "rate": {
@@ -4484,6 +4498,9 @@
         "moderate": {
             "decision": {
                 "invalid": "A decisão deve ser APPROVED ou REJECTED"
+            },
+            "reason": {
+                "requiredOnReject": "Escreva o motivo da rejeição"
             }
         },
         "dimension": {

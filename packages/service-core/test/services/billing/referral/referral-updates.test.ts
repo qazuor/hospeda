@@ -36,7 +36,7 @@ function facts(overrides: Partial<ReferralChangeFacts> = {}): ReferralChangeFact
 
 const NOW = new Date('2026-12-18T12:00:00.000Z');
 
-type Access = 'ELIGIBLE' | 'DISABLED' | 'INELIGIBLE' | 'COURTESY_PAUSED';
+type Access = 'ELIGIBLE' | 'DISABLED' | 'INELIGIBLE' | 'COURTESY_PAUSED' | 'AGREEMENT_ONLY';
 
 function makeDeps(input: {
     rows?: ReferralChangeFacts[];
@@ -57,7 +57,8 @@ function makeDeps(input: {
     }));
     const readFacts = vi.fn(async () => ({
         hasPayingSubscription: access === 'ELIGIBLE',
-        hasRunningTrial: false
+        hasRunningTrial: false,
+        hasAgreement: access === 'AGREEMENT_ONLY'
     }));
     const readCourtesyPauseFact = vi.fn(async () => ({
         hasCourtesyPausedSubscription: access === 'COURTESY_PAUSED'
@@ -187,6 +188,18 @@ describe('countReferralUpdates', () => {
 
         expect(result).toEqual({ count: 1 });
         expect(readFacts).toHaveBeenCalledWith({ userId: USER, now: NOW });
+    });
+
+    it('counts for a customer whose only title is an agreement: the page shows them the list (HOS-3437)', async () => {
+        const { deps } = makeDeps({
+            access: 'AGREEMENT_ONLY',
+            rows: [facts({ createdAt: AFTER }), facts({ createdAt: BEFORE })],
+            seenAt: SEEN
+        });
+
+        const result = await countReferralUpdates({ userId: USER, now: NOW, deps });
+
+        expect(result).toEqual({ count: 1 });
     });
 
     it('answers 0 for a user who referred nobody, without reading the marker', async () => {

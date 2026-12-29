@@ -9,7 +9,11 @@ import {
 } from '@repo/db';
 import type { AddonOffersResponse } from '@repo/schemas';
 import { AddonOffersResponseSchema, type VerticalEnum } from '@repo/schemas';
-import { findIncludesAddonsAnchor } from '@repo/service-core';
+import {
+    findIncludesAddonsAnchor,
+    findLiveAgreementVerticals,
+    hasPurchaseTitle
+} from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
@@ -112,6 +116,33 @@ async function ownerHoldsActiveInstance(input: {
     return held.length > 0;
 }
 
+/**
+ * AC-7.11: the verticals an add-on can still be offered for once the ones covered by a live
+ * agreement are left out. An account-wide add-on that lost one also needs a purchase title in
+ * what remains, because the purchase would answer `AGREEMENT_ADDONS_NOT_AVAILABLE` without it.
+ *
+ * @returns The usable verticals, or `null` when the add-on must not be offered
+ */
+async function verticalsOutsideAgreements(input: {
+    readonly tx: Parameters<typeof hasPurchaseTitle>[0]['tx'];
+    readonly ownerId: string;
+    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
+    readonly compatibleVerticals: readonly string[];
+    readonly agreementVerticals: readonly string[];
+}): Promise<readonly string[] | null> {
+    const { tx, ownerId, compatibleVerticals } = input;
+    const usable = compatibleVerticals.filter(
+        (vertical) => !input.agreementVerticals.includes(vertical)
+    );
+    if (usable.length === compatibleVerticals.length) return usable;
+    if (usable.length === 0) return null;
+    if (input.scopeType !== 'USER') return usable;
+    for (const vertical of usable) {
+        if (await hasPurchaseTitle({ tx, ownerId, vertical })) return usable;
+    }
+    return null;
+}
+
 /** Reads saleable products, their verticals policy and the owner's free grant options in one snapshot. */
 export async function readAddonOffers(input: {
     readonly ownerId: string;
@@ -181,15 +212,24 @@ export async function readAddonOffers(input: {
             const anchor = await findIncludesAddonsAnchor({ tx, userId: ownerId, vertical });
             if (anchor) freeVerticals.add(vertical);
         }
+        const agreementVerticals = await findLiveAgreementVerticals({ userId: ownerId, tx });
         const items = [];
         for (const row of rows) {
             const policy = await addonPolicy({ addonVersionId: row.addonVersionId });
             if (policy.addonId !== row.addonId)
                 throw new Error('Addon product and policy addon disagree');
+            const compatibleVerticals = await verticalsOutsideAgreements({
+                tx,
+                ownerId,
+                scopeType: policy.scopeType,
+                compatibleVerticals: row.compatibleVerticals,
+                agreementVerticals
+            });
+            if (compatibleVerticals === null) continue;
             const { eligible, alreadyGrantedVerticals } = await judgeOwnerVerticals({
                 ownerId,
                 addonVersionId: row.addonVersionId,
-                compatibleVerticals: row.compatibleVerticals,
+                compatibleVerticals,
                 addonEligibility
             });
             if (!eligible) {
@@ -207,12 +247,12 @@ export async function readAddonOffers(input: {
                 cycle: row.cycle,
                 price: row.price,
                 currency: row.currency,
-                compatibleVerticals: row.compatibleVerticals,
+                compatibleVerticals,
                 grantedKeys: grantsByVersion.get(row.addonVersionId) ?? [],
                 scopeType: policy.scopeType,
                 validity: policy.validity,
                 validityDays: policy.validityDays,
-                freeUnderGrantVerticals: row.compatibleVerticals.filter((vertical) =>
+                freeUnderGrantVerticals: compatibleVerticals.filter((vertical) =>
                     freeVerticals.has(vertical)
                 ),
                 alreadyGrantedVerticals

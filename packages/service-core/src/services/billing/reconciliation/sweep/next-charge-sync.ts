@@ -21,7 +21,12 @@ export function decideNextChargeWrite(input: {
     if (providerStatus !== 'active') return null;
     if (subscription.status !== 'ACTIVE') return null;
     if (subscription.paymentMethod !== 'CARD') return null;
-    if (subscription.class !== 'PRINCIPAL' && subscription.class !== 'COMPLEMENTO') return null;
+    if (
+        subscription.class !== 'PRINCIPAL' &&
+        subscription.class !== 'COMPLEMENTO' &&
+        subscription.class !== 'ACUERDO'
+    )
+        return null;
     if (providerNextChargeAt === null) return null;
 
     const nextChargeAt = new Date(providerNextChargeAt);

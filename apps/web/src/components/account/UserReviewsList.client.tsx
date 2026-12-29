@@ -29,6 +29,7 @@ import {
 } from '@/components/account/ui';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createT, createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import { buildUrl } from '@/lib/urls';
 import styles from './UserReviewsList.module.css';
 
@@ -370,8 +371,9 @@ function ReviewRow({
                         <RatingStars
                             value={review.rating ?? 0}
                             showValue
+                            locale={locale}
                             label={t('account.reviews.ratingAria', undefined, {
-                                value: review.rating ?? 0,
+                                value: formatRating({ value: review.rating ?? 0, locale }),
                                 max: 5
                             })}
                         />

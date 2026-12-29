@@ -610,16 +610,64 @@ describe('getEventMedia', () => {
         expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
     });
 
-    it('returns FORBIDDEN for an actor who is not the author', async () => {
+    it('returns NOT_FOUND, not FORBIDDEN, for an actor who is not the author', async () => {
+        for (const moderationState of [
+            ModerationStatusEnum.PENDING,
+            ModerationStatusEnum.APPROVED
+        ]) {
+            const model = makeEventModel(makeEvent({ moderationState }));
+
+            const result = await getEventMedia(
+                model as unknown as EventModelArg,
+                strangerActor,
+                listInput
+            );
+
+            expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+        }
+        expect(mockMediaModel.findByEvent).not.toHaveBeenCalled();
+    });
+
+    it('lets the author read the gallery once approval has locked the edit', async () => {
+        const model = makeEventModel(makeEvent({ moderationState: ModerationStatusEnum.APPROVED }));
+        const rows = [makeMediaRow()];
+        mockMediaModel.findByEvent.mockResolvedValue({ items: rows, total: 1 });
+
+        const result = await getEventMedia(
+            model as unknown as EventModelArg,
+            authorActor,
+            listInput
+        );
+
+        expect(result.error).toBeUndefined();
+        expect(result.data?.media).toEqual(rows);
+    });
+
+    it('returns NOT_FOUND to the author of a soft-deleted event', async () => {
+        const model = makeEventModel(makeEvent({ deletedAt: new Date('2024-02-01') }));
+
+        const result = await getEventMedia(
+            model as unknown as EventModelArg,
+            authorActor,
+            listInput
+        );
+
+        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+    });
+
+    it.each([
+        PermissionEnum.EVENT_VIEW_ALL,
+        PermissionEnum.EVENT_UPDATE
+    ])('lets staff holding %s read a gallery they did not author', async (permission) => {
         const model = makeEventModel(makeEvent());
 
         const result = await getEventMedia(
             model as unknown as EventModelArg,
-            strangerActor,
+            { ...strangerActor, permissions: [permission] },
             listInput
         );
 
-        expect(result.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
+        expect(result.error).toBeUndefined();
     });
 
     it('defaults the state filter to visible', async () => {

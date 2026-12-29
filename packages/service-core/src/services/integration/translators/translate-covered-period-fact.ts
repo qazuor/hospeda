@@ -1,3 +1,4 @@
+import { agreementPeriodEnd } from '../../billing/agreement/manual-agreement-calendar';
 import { billingPeriodEnd } from '../../billing/subscription/billing-period-end';
 import { IntegrationFactUndecidedError } from '../integration-relay.errors';
 import type {
@@ -11,13 +12,15 @@ import { factDate, factString } from './fact-values';
 import type { IntegrationPaymentRef } from './integration-billing-read-port';
 import type { IntegrationReadPort } from './integration-read-port';
 
-/** What a credit sold: its plan (a `PRINCIPAL`) or its addon (a `COMPLEMENTO`). */
+/** What a credit sold: its plan (a `PRINCIPAL`), its addon (a `COMPLEMENTO`) or an agreement. */
 interface CreditTerms {
     readonly plan: ReturnType<typeof buildPlanRef> | null;
     readonly addonInstanceId: string | null;
     readonly cycleMonths: number;
     /** The list price of the period: what a manual payment, which stores none, paid. */
     readonly listAmount: number;
+    /** The agreement's method, `null` when the credit is not an agreement payer's. */
+    readonly agreementPaymentMethod: 'CARD' | 'MANUAL' | null;
 }
 
 /** Reads the plan or addon a credit of `subscriptionId` sold for its period. */
@@ -44,7 +47,26 @@ async function readCreditTerms(input: {
             plan: null,
             addonInstanceId: addon.addonInstanceId,
             cycleMonths: cycleMonthsOf({ cycle: addon.cycle }),
-            listAmount: addon.price
+            listAmount: addon.price,
+            agreementPaymentMethod: null
+        };
+    }
+    if (input.subscriptionClass === 'ACUERDO') {
+        const terms = await read.readAgreementVersionTerms({
+            subscriptionId: input.subscriptionId
+        });
+        if (!terms) {
+            throw new IntegrationFactUndecidedError({
+                code: 'CREDIT_WITHOUT_PLAN_OPTION',
+                detail: `credit ${fact.rowId}`
+            });
+        }
+        return {
+            plan: null,
+            addonInstanceId: null,
+            cycleMonths: cycleMonthsOf({ cycle: terms.cycle }),
+            listAmount: terms.amountMinor,
+            agreementPaymentMethod: terms.paymentMethod
         };
     }
     // The option that governed THIS period (HOS-2345), not the subscription's current
@@ -65,7 +87,8 @@ async function readCreditTerms(input: {
         plan,
         addonInstanceId: null,
         cycleMonths: plan.cycleMonths,
-        listAmount: option.amount
+        listAmount: option.amount,
+        agreementPaymentMethod: null
     };
 }
 
@@ -134,7 +157,14 @@ export const translateCoveredPeriodFact: IntegrationTranslator<IntegrationReadPo
                   asOfFactId: fact.id
               })
             : terms.listAmount;
-        const { periodEnd } = billingPeriodEnd({ periodStart, everyMonths: terms.cycleMonths });
+        const { periodEnd } =
+            terms.agreementPaymentMethod === null
+                ? billingPeriodEnd({ periodStart, everyMonths: terms.cycleMonths })
+                : agreementPeriodEnd({
+                      paymentMethod: terms.agreementPaymentMethod,
+                      cycleMonths: terms.cycleMonths,
+                      periodStart
+                  });
         drafts.push({
             type: 'payment.credited',
             occurredAt: creditedAt,
@@ -147,7 +177,10 @@ export const translateCoveredPeriodFact: IntegrationTranslator<IntegrationReadPo
                 source: payment.paymentId ? 'card' : 'manual',
                 subscriptionId,
                 chainId,
-                subscriptionClass: context.subscription.class as 'PRINCIPAL' | 'COMPLEMENTO',
+                subscriptionClass: context.subscription.class as
+                    | 'PRINCIPAL'
+                    | 'COMPLEMENTO'
+                    | 'ACUERDO',
                 sequence,
                 kind: 'period',
                 periodStart: periodStart.toISOString(),

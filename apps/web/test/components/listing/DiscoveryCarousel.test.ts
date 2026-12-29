@@ -30,7 +30,7 @@ describe('listing discovery components', () => {
         const component = source('components/destination/TopRatedListings.astro');
 
         expect(component).toContain(
-            "<DiscoveryCarousel vertical={vertical} items={items} title={t('listing.discovery.topRated')} locale={locale} />"
+            '<DiscoveryCarousel vertical={vertical} items={items} title={t(`listing.discovery.topRated.${vertical}`)} locale={locale} />'
         );
     });
 });

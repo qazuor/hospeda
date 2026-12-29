@@ -4,7 +4,6 @@
  */
 
 import {
-    LifecycleStatusEnum,
     OwnerPromotionCreateRequestSchema,
     OwnerPromotionProtectedSchema,
     PermissionEnum,
@@ -18,6 +17,7 @@ import { enforceUserGate } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { enforceVipOnlyPromotionGate } from '../vip-only-gate';
+import { newPromotionSlot } from './activation-limit';
 
 const ownerPromotionService = new OwnerPromotionService({ logger: apiLogger });
 
@@ -45,19 +45,7 @@ export const protectedCreateOwnerPromotionRoute = createProtectedRoute({
             userId: actor.id,
             vertical: VerticalEnum.ACCOMMODATION,
             keys: ['create_promotions'],
-            limit: async () => {
-                const countResult = await ownerPromotionService.count(actor, {
-                    lifecycleState: LifecycleStatusEnum.ACTIVE,
-                    ownerId: actor.id
-                } as never);
-                if (countResult.error) {
-                    throw new ServiceError(countResult.error.code, countResult.error.message);
-                }
-                return {
-                    key: 'max_active_promotions',
-                    requested: (countResult.data?.count ?? 0) + 1
-                };
-            }
+            limit: () => newPromotionSlot({ ownerId: actor.id })
         });
         // HOS-2589 D-4: «Solo VIP» needs `vip_only_promotions` in the owner's vertical.
         await enforceVipOnlyPromotionGate({

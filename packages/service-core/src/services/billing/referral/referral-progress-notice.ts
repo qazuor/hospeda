@@ -34,7 +34,7 @@ export type ReferralProgressKind = (typeof REFERRAL_PROGRESS_KINDS)[number];
 /**
  * Why a month was banked, as the mail can say it in plain words. The raw bank
  * reasons (`COURTESY_REFUSED:<preflight reason>`, `TRIAL_REJECTED:<reason>`,
- * `NO_SUBSCRIPTION`, ...) are internal codes and never travel in the payload.
+ * `NO_SUBSCRIPTION`, `AGREEMENT_ONLY`, ...) are internal codes and never travel in the payload.
  */
 export const REFERRAL_BANK_REASON_KINDS = [
     'ANNUAL_PLAN',
@@ -42,6 +42,7 @@ export const REFERRAL_BANK_REASON_KINDS = [
     'PERMANENT_GRANT',
     'MANUAL_PAYMENT',
     'NO_SUBSCRIPTION',
+    'AGREEMENT_ONLY',
     'TRIAL_NOT_EXTENDABLE',
     'OTHER'
 ] as const;
@@ -64,7 +65,7 @@ const COURTESY_REFUSAL_TO_PLAIN: Readonly<Record<string, ReferralBankReasonKind>
  * @returns The plain-words reason kind
  */
 export function toPlainBankReason(reason: string): ReferralBankReasonKind {
-    if (reason === 'NO_SUBSCRIPTION') return 'NO_SUBSCRIPTION';
+    if (reason === 'NO_SUBSCRIPTION' || reason === 'AGREEMENT_ONLY') return reason;
     if (reason.startsWith('TRIAL_REJECTED:')) return 'TRIAL_NOT_EXTENDABLE';
     if (reason.startsWith('COURTESY_REFUSED:'))
         return COURTESY_REFUSAL_TO_PLAIN[reason.slice('COURTESY_REFUSED:'.length)] ?? 'OTHER';

@@ -129,6 +129,11 @@ const FAILING: Readonly<Record<string, Mutation>> = {
         file: `${A}/utils/listing-access/accommodation-import-access-ports.ts`,
         append: '\n// from(subscriptions)\n'
     },
+    'agreement-staff-gate-declared': {
+        file: `${R}/billing-subscription/admin/plan-change.ts`,
+        from: 'assertAgreementStaffAccess({ actor, subject: found.row });',
+        to: ''
+    },
     'listing-moderation-permission': {
         file: `${R}/venue/admin/moderate.ts`,
         append: '\n// VENUE_MODERATION_CHANGE\n'

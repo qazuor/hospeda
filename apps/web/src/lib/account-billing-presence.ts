@@ -36,7 +36,8 @@ export async function hasBillingPresence({
                     : null;
                 value =
                     addons?.success === true &&
-                    addons.data.items.some((item) => item.status === 'ACTIVE');
+                    (addons.data.items.some((item) => item.status === 'ACTIVE') ||
+                        (addons.data.boosts?.length ?? 0) > 0);
             }
         } catch {
             value = false;

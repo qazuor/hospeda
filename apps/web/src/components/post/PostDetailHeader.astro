@@ -485,4 +485,15 @@ const hasEngagement = likes > 0 || comments > 0 || shares > 0;
 			transition: none;
 		}
 	}
+
+	/* Phones show the whole summary: three rows cut it with «…» (P-218). The
+	   max-height stays a finite animation ceiling for the compact collapse. */
+	@media (max-width: 47.99rem) {
+		.post-header__summary {
+			display: block;
+			-webkit-line-clamp: unset;
+			line-clamp: unset;
+			max-height: 30em;
+		}
+	}
 </style>

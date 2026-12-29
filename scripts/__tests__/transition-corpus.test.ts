@@ -18,7 +18,7 @@ describe('TEST:V4:16/17 TEST:1732:12 TEST:1735:7b AC:1735:7 transition corpus sh
         expect(validateCorpus({ corpus })).toEqual([]);
         expect(checkAnchoring({ corpus, catalog: parseCatalog({ root: ROOT }) })).toEqual([]);
         expect(Object.keys(corpus.machines)).toHaveLength(10);
-        expect(corpus.transitions).toHaveLength(89);
+        expect(corpus.transitions).toHaveLength(99);
         expect(
             Object.fromEntries(
                 Object.keys(corpus.machines).map((machine) => [
@@ -30,7 +30,7 @@ describe('TEST:V4:16/17 TEST:1732:12 TEST:1735:7b AC:1735:7 transition corpus sh
             trial: 8,
             publication: 13,
             partner_application: 3,
-            subscription: 36,
+            subscription: 46,
             grace: 0,
             pause: 0,
             payment: 9,

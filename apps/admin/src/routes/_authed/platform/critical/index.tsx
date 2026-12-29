@@ -1,5 +1,4 @@
 import { type AnnouncementsValue, type MaintenanceModeValue, PermissionEnum } from '@repo/schemas';
-import { useMutation } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +12,6 @@ import {
     useUpdatePlatformSetting
 } from '@/hooks/use-platform-setting';
 import { useTranslations } from '@/hooks/use-translations';
-import { fetchApi } from '@/lib/api/client';
 import type { AuthState } from '@/lib/auth-session';
 
 export const Route = createFileRoute('/_authed/platform/critical/')({
@@ -31,10 +29,6 @@ export const Route = createFileRoute('/_authed/platform/critical/')({
 });
 
 const DEFAULT_MAINTENANCE: MaintenanceModeValue = { enabled: false };
-
-async function resetMetrics(): Promise<void> {
-    await fetchApi({ path: '/api/v1/admin/metrics/reset', method: 'POST' });
-}
 
 /**
  * Pick the active announcement to preview at the top of the critical page.
@@ -86,8 +80,6 @@ function CriticalSettingsPage() {
         const next: MaintenanceModeValue = { enabled: !maintenanceValue.enabled };
         maintenanceMutation.mutate(next);
     };
-
-    const resetCacheMutation = useMutation({ mutationFn: resetMetrics });
 
     return (
         <SidebarPageLayout titleKey="admin-pages.titles.settingsCritical">
@@ -173,40 +165,6 @@ function CriticalSettingsPage() {
                             ) : (
                                 <p className="text-muted-foreground text-sm">
                                     {t('admin-pages.systemSettings.critical.noAnnouncements')}
-                                </p>
-                            )}
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            {t('admin-pages.systemSettings.critical.cacheManagement')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="space-y-2">
-                            <p className="text-muted-foreground text-sm">
-                                {t('admin-pages.systemSettings.critical.cacheManagementDesc')}
-                            </p>
-                            <Button
-                                onClick={() => resetCacheMutation.mutate()}
-                                disabled={resetCacheMutation.isPending}
-                                variant="outline"
-                            >
-                                {resetCacheMutation.isPending
-                                    ? t('admin-pages.systemSettings.critical.clearing')
-                                    : t('admin-pages.systemSettings.critical.clearCache')}
-                            </Button>
-                            {resetCacheMutation.isSuccess && (
-                                <p className="text-sm text-success">
-                                    {t('admin-pages.systemSettings.critical.cacheCleared')}
-                                </p>
-                            )}
-                            {resetCacheMutation.isError && (
-                                <p className="text-destructive text-sm">
-                                    {t('admin-pages.systemSettings.critical.cacheClearError')}
                                 </p>
                             )}
                         </div>

@@ -46,6 +46,7 @@ export type PartnerBillingSetupRejection =
     | 'NOT_FOUND'
     | 'PARTNER_WITHOUT_OWNER'
     | 'COMMITMENT_TAKEN'
+    | 'VERTICAL_IN_AGREEMENT'
     | 'PLAN_NOT_FOR_SALE'
     | 'MANUAL_PAYMENT_NOT_AVAILABLE'
     | 'PAYMENT_METHOD_NOT_ACCEPTED'

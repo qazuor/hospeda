@@ -1,5 +1,5 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import { and, type DrizzleClient, eq, inArray, subscriptions } from '@repo/db';
+import { and, type DrizzleClient, eq, inArray, sql, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { z } from 'zod';
@@ -87,6 +87,8 @@ async function writeComplementCancelScheduled(input: {
 /**
  * Applies the local half of the S11 complement rule inside the caller's transaction.
  * The principal must already be CANCEL_SCHEDULED and have its service end written.
+ * A USER complement ends with the latest scheduled end among the customer's own compatible
+ * principals; an agreement child never counts (HOS-2211, D20).
  * @param input - The transaction, transitioned principal id, and transition instant
  * @param ports - Complement policy readers
  * @returns Provider cancellation decisions to execute after commit
@@ -149,6 +151,8 @@ export async function cancelComplementsByS11Rule(
                     and(
                         eq(subscriptions.userId, principal.userId),
                         eq(subscriptions.class, 'PRINCIPAL'),
+                        // A private plan never extends the customer's own add-on (HOS-2211, D20).
+                        sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'AGREEMENT'`,
                         eq(subscriptions.status, 'CANCEL_SCHEDULED'),
                         inArray(subscriptions.vertical, compatible)
                     )

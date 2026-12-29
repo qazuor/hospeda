@@ -5,7 +5,11 @@ import {
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
-import { readLivePermanentGrantPlan, ServiceError } from '@repo/service-core';
+import {
+    findLiveAgreementChildTerms,
+    readLivePermanentGrantPlan,
+    ServiceError
+} from '@repo/service-core';
 import type { PublicationVertical } from '../../../../../packages/verticals/src/publication/publication-types';
 import { touristVipInheritance } from '../../routes/billing-subscription/tourist-vip-inheritance';
 import { getClock } from '../../utils/clock';
@@ -23,11 +27,12 @@ const PAID_IN_FORCE: ReadonlySet<string> = new Set(['ACTIVE', 'GRACE_PERIOD', 'C
 /**
  * Resolve the same pricing gates and in the same order as S1 and PB1.
  *
- * Order: inherited tourist VIP (tourist only), then a live subscription (the
- * person is paying, so a paid subscription in force wins over a grant; any
- * other live status yields to it), then a live permanent grant
- * (HOS-2665: `GRANTED`, which replaces the grant's `COVERED`/`TRIAL` for the
- * host verticals and the tourist `CHECKOUT`), then the vertical's own question.
+ * Order: inherited tourist VIP (tourist only), then a live agreement child
+ * (HOS-3443: `AGREEMENT`), then a live subscription (the person is paying, so a
+ * paid subscription in force wins over a grant; any other live status yields to
+ * it), then a live permanent grant (HOS-2665: `GRANTED`, which replaces the
+ * grant's `COVERED`/`TRIAL` for the host verticals and the tourist `CHECKOUT`),
+ * then the vertical's own question.
  */
 export async function readPricingSituation(input: {
     readonly userId: string;
@@ -46,6 +51,20 @@ export async function readPricingSituation(input: {
         (await touristVipInheritance.inherits({ userId: input.userId }))
     ) {
         return { situation: 'TOURIST_VIP_INHERITED' };
+    }
+
+    // HOS-3443: a live agreement child wins right after inherited VIP and before any
+    // ordinary subscription, permanent grant or the vertical's own question. The
+    // `SUBSCRIBED` branch below would throw on a child, which has no billing option.
+    const agreement = await findLiveAgreementChildTerms(input);
+    if (agreement) {
+        return {
+            situation: 'AGREEMENT',
+            agreementId: agreement.agreementId,
+            agreementState:
+                agreement.status === 'PENDING_AUTHORIZATION' ? 'PENDING_AUTHORIZATION' : 'INCLUDED',
+            paymentMethod: agreement.paymentMethod
+        };
     }
 
     const [commitment, { plan: granted }] = await Promise.all([

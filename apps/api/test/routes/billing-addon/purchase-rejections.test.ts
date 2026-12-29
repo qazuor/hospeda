@@ -22,6 +22,21 @@ describe('addon purchase refusal mapping', () => {
         });
     });
 
+    it('HOS-3585: answers 409 ALREADY_EXISTS with the agreement reason', async () => {
+        const app = new Hono();
+        app.get('/', (ctx) =>
+            answerPurchaseRefusal({ reason: 'AGREEMENT_ADDONS_NOT_AVAILABLE', ctx })
+        );
+
+        const response = await app.request('/');
+
+        expect(response.status).toBe(409);
+        expect((await response.json()).error).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'AGREEMENT_ADDONS_NOT_AVAILABLE'
+        });
+    });
+
     it('maps every closed refusal reason', () => {
         expect(Object.keys(PURCHASE_REJECTION_ANSWERS).sort()).toEqual(
             [...PURCHASE_ADDON_REFUSAL_REASONS].sort()

@@ -29,9 +29,7 @@ import stylesNotice from '../PaidSignupsPausedNotice.module.css';
 import { AddonEventPicker } from './AddonEventPicker';
 import { AddonOfferList } from './AddonOfferList';
 import styles from './AddonPurchase.module.css';
-import { AddonPurchaseAddAnother } from './AddonPurchaseAddAnother';
 import { AddonPurchaseOutcome } from './AddonPurchaseOutcome';
-import { AddonPurchaseReturnActions } from './AddonPurchaseReturnActions';
 import { AddonPurchaseStepper } from './AddonPurchaseStepper';
 import { AddonPurchaseSummary } from './AddonPurchaseSummary';
 import { AddonSubscriptionPicker } from './AddonSubscriptionPicker';
@@ -44,6 +42,7 @@ import { useAddonPayerEmail } from './use-addon-payer-email';
 import { useAddonProductPreselection } from './use-addon-product-preselection';
 import { type AddonPurchaseView, useAddonPurchaseBack } from './use-addon-purchase-back';
 import { useAddonPurchasePoll } from './use-addon-purchase-poll';
+import { useAddonStepScroll } from './use-addon-step-scroll';
 import { useTrialPackWarning } from './use-trial-pack-warning';
 
 type Offer = AddonOffersResponse['items'][number];
@@ -90,6 +89,7 @@ export function AddonPurchase(input: {
     });
     const withEventStep = !!offer && isFeaturedEventOffer({ offer });
     const payer = useAddonPayerEmail({ accountEmail: input.accountEmail });
+    const rootRef = useAddonStepScroll({ view });
     // The purchase the screen waits on: the one the owner came back for, or the one a replay
     // answered without a link. A purchase another screen holds is not ours to read.
     const [pollOrderRequestId, setPollOrderRequestId] = useState(input.returnOrderRequestId);
@@ -348,7 +348,10 @@ export function AddonPurchase(input: {
     };
 
     return (
-        <div className={styles.root}>
+        <div
+            ref={rootRef}
+            className={styles.root}
+        >
             {purchasesPaused && (
                 <div
                     role="status"
@@ -468,6 +471,13 @@ export function AddonPurchase(input: {
             {(view === 'PROCESSING' || view === 'ACTIVE' || view === 'CLOSED') && (
                 <AddonPurchaseOutcome
                     view={view}
+                    addon={offers.find(
+                        (item) => item.productId === (poll.read?.productId ?? offer?.productId)
+                    )}
+                    read={poll.read}
+                    locale={input.locale}
+                    defaultEmail={payer.payerEmail}
+                    navigateToCheckout={input.navigateToCheckout}
                     processingKey={
                         waitingElsewhere
                             ? 'billing.addonPurchase.waitingPaymentLong'
@@ -482,20 +492,6 @@ export function AddonPurchase(input: {
                     t={t}
                 />
             )}
-            <AddonPurchaseAddAnother
-                view={view}
-                read={poll.read}
-                locale={input.locale}
-                t={t}
-            />
-            <AddonPurchaseReturnActions
-                view={view}
-                read={poll.read}
-                defaultEmail={payer.payerEmail}
-                locale={input.locale}
-                navigateToCheckout={input.navigateToCheckout}
-                t={t}
-            />
         </div>
     );
 }

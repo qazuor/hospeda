@@ -57,7 +57,7 @@ export function createAccountClaimRenderers(input: {
         'account.claim-invite': async ({ row }) => {
             const parsed = accountClaimInvitePayloadSchema.safeParse(row.payload);
             if (!parsed.success) throw new TypeError('Invalid account claim invite payload');
-            const { locale, inviteId, listingNames } = parsed.data;
+            const { locale, inviteId, listingNames, agreementActive } = parsed.data;
             const { subject, cta, reject, ...copy } = input.resolveCopy({
                 mail: 'INVITE',
                 ...parsed.data
@@ -72,6 +72,7 @@ export function createAccountClaimRenderers(input: {
                         listingNames={listingNames}
                         locale={locale}
                         cta={{ label: cta, href: linkTo('reclamar') }}
+                        showAccountLinks={agreementActive !== true}
                         reject={
                             reject === null ? null : { label: reject, href: linkTo('cancelar') }
                         }

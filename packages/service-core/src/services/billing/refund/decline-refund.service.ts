@@ -3,6 +3,7 @@ import { eq, getDb, payments, refunds } from '@repo/db';
 import { type RefundDeclineWarning, ServiceErrorCode } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../../types';
 import { heldByPageChargeMark } from '../addon/one-time-page-charge-marks';
+import { assertAgreementStaffAccessForSubscription } from '../agreement/assert-agreement-staff-access';
 import { authorizeRefundAction, readRefundSubject } from './refund-action-authorization';
 import { failRefund } from './refund-fail';
 import { refundHasLiveProviderCalls } from './refund-moved-money';
@@ -63,6 +64,15 @@ export async function declineRefund(
             ? { kind: 'PAYMENT' as const, id: candidate.paymentId }
             : { kind: 'MANUAL_PAYMENT' as const, id: candidate.manualPaymentId ?? '' };
         const locked = await lockRefundSource({ tx, source });
+        // D25 / AC-10.3: the agreement staff gate runs after the 404 and before any other rule.
+        await assertAgreementStaffAccessForSubscription({
+            actor: input.actor,
+            subscriptionId:
+                locked.kind === 'PAYMENT'
+                    ? locked.payment.subscriptionId
+                    : locked.manualPayment.subscriptionId,
+            tx
+        });
         const [refund] = await tx
             .select()
             .from(refunds)

@@ -12,7 +12,7 @@ export interface StaffNoticeActionProps {
     readonly panelHref?: string | undefined;
     /** Label of the button that opens {@link StaffNoticeActionProps.panelHref}. */
     readonly buttonLabel: string;
-    /** Menu path named in a sentence when there is no `panelHref`, e.g. "Facturación → Conciliación". */
+    /** Menu path named in a sentence when there is no `panelHref`, e.g. "Comercial → Conciliación". */
     readonly menuPath: string;
 }
 

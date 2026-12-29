@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readAddonOffers } from '../../src/services/addon-offers/addon-offers.service';
 
-const { tx, policy, addonEligibility, warn, covered } = vi.hoisted(() => ({
-    covered: vi.fn(),
-    tx: { select: vi.fn() },
-    policy: vi.fn(),
-    addonEligibility: vi.fn(),
-    warn: vi.fn()
-}));
+const { tx, policy, addonEligibility, warn, covered, agreementVerticals, purchaseTitle } =
+    vi.hoisted(() => ({
+        covered: vi.fn(),
+        agreementVerticals: vi.fn(),
+        purchaseTitle: vi.fn(),
+        tx: { select: vi.fn() },
+        policy: vi.fn(),
+        addonEligibility: vi.fn(),
+        warn: vi.fn()
+    }));
 vi.mock('../../src/utils/addon-eligibility', () => ({
     buildAddonEligibility: () => addonEligibility,
     readOwnerCoveredVerticals: covered
@@ -34,7 +37,12 @@ vi.mock('@repo/db', () => ({
         transaction: async (read: (transaction: typeof tx) => Promise<unknown>) => read(tx)
     })
 }));
-vi.mock('@repo/service-core', () => ({ findIncludesAddonsAnchor: async () => null }));
+vi.mock('@repo/service-core', () => ({
+    findIncludesAddonsAnchor: async ({ vertical }: { vertical: string }) =>
+        vertical === 'venue' ? { id: 'anchor' } : null,
+    findLiveAgreementVerticals: agreementVerticals,
+    hasPurchaseTitle: purchaseTitle
+}));
 vi.mock('@repo/verticals', () => ({ createPlanCatalogInverse: () => ({ addonPolicy: policy }) }));
 vi.mock('drizzle-orm', () => ({
     and: vi.fn(),
@@ -85,6 +93,8 @@ beforeEach(() => {
     tx.select.mockReset();
     addonEligibility.mockResolvedValue({ eligible: true });
     covered.mockReset().mockResolvedValue([]);
+    agreementVerticals.mockReset().mockResolvedValue([]);
+    purchaseTitle.mockReset().mockResolvedValue(false);
     policy.mockResolvedValue({
         addonId: 'addon',
         scopeType: 'VERTICAL_SUBSCRIPTION',
@@ -301,5 +311,98 @@ describe('readAddonOffers generic eligibility (HOS-2292)', () => {
         const result = await readAddonOffers({ ownerId });
 
         expect(result.items[0]?.alreadyGrantedVerticals).toEqual([]);
+    });
+});
+
+describe('readAddonOffers leaves out agreement verticals (HOS-3585, AC-7.11)', () => {
+    const productId = '123e4567-e89b-42d3-a456-426614174010';
+    const arrange = (input: {
+        scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
+        compatibleVerticals: string[];
+        agreements: string[];
+        titled?: string[];
+    }) => {
+        policy.mockResolvedValue({
+            addonId: 'addon',
+            scopeType: input.scopeType,
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null,
+            entitlementKeys: [],
+            limitKeys: []
+        });
+        agreementVerticals.mockResolvedValue(input.agreements);
+        purchaseTitle.mockImplementation(async ({ vertical }: { vertical: string }) =>
+            (input.titled ?? []).includes(vertical)
+        );
+        tx.select
+            .mockReturnValueOnce(query([row(firstVersion, productId, input.compatibleVerticals)]))
+            .mockReturnValueOnce(query([]))
+            .mockReturnValueOnce(query([]))
+            // The owner already holds it: an agreement vertical still has nothing to buy.
+            .mockReturnValueOnce(query([{ id: 'instance' }]));
+    };
+
+    it.each([
+        'LISTING',
+        'VERTICAL_SUBSCRIPTION',
+        'USER'
+    ] as const)('does not offer a %s add-on whose only verticals have an agreement', async (scopeType) => {
+        arrange({
+            scopeType,
+            compatibleVerticals: ['accommodation', 'venue'],
+            agreements: ['venue', 'accommodation'],
+            titled: ['accommodation', 'venue']
+        });
+
+        expect((await readAddonOffers({ ownerId })).items).toEqual([]);
+    });
+
+    it.each([
+        'LISTING',
+        'VERTICAL_SUBSCRIPTION'
+    ] as const)('offers a %s add-on only for the other verticals, title or not', async (scopeType) => {
+        arrange({
+            scopeType,
+            compatibleVerticals: ['accommodation', 'venue'],
+            agreements: ['venue']
+        });
+
+        const { items } = await readAddonOffers({ ownerId });
+
+        expect(items).toHaveLength(1);
+        expect(items[0]).toMatchObject({
+            compatibleVerticals: ['accommodation'],
+            freeUnderGrantVerticals: []
+        });
+        expect(covered).toHaveBeenCalledWith({ userId: ownerId, verticals: ['accommodation'] });
+    });
+
+    it('offers an account-wide add-on only with a title outside the agreement', async () => {
+        const base = {
+            scopeType: 'USER' as const,
+            compatibleVerticals: ['venue', 'accommodation', 'experience'],
+            agreements: ['venue']
+        };
+        arrange({ ...base, titled: ['venue'] });
+        expect((await readAddonOffers({ ownerId })).items).toEqual([]);
+
+        tx.select.mockReset();
+        arrange({ ...base, titled: ['experience'] });
+        const { items } = await readAddonOffers({ ownerId });
+
+        expect(items.map((item) => item.compatibleVerticals)).toEqual([
+            ['accommodation', 'experience']
+        ]);
+    });
+
+    it('asks for no title when the agreement is in an unrelated vertical', async () => {
+        arrange({
+            scopeType: 'USER',
+            compatibleVerticals: ['accommodation'],
+            agreements: ['partner']
+        });
+
+        expect((await readAddonOffers({ ownerId })).items).toHaveLength(1);
+        expect(purchaseTitle).not.toHaveBeenCalled();
     });
 });

@@ -4,7 +4,9 @@
  * Reads `GET /api/v1/protected/referrals/me` in the browser, so the page that
  * mounts it stays session-blind. Five states through `AsyncRegion`:
  * loading (skeleton), error (retry), locked (the user may not refer: D9 «sin
- * acceso único»), and ready, whose referrals list has its own empty state.
+ * acceso único»), and ready, whose referrals list has its own empty state. A
+ * person whose only title is a commercial agreement is also ready, but sees only
+ * their history: no code, no link and no share button (HOS-3437, AC-13.9).
  *
  * Every program value in the copy (months per referral, annual cap) comes from
  * the API, never from code (G7).
@@ -13,9 +15,10 @@
  */
 
 import { SparkleIcon, WhatsappIcon } from '@repo/icons';
-import type { MyReferralItem, MyReferralsResponse } from '@repo/schemas';
+import type { MyReferralItem, MyReferralsAgreementOnly, MyReferralsResponse } from '@repo/schemas';
 import { useCallback, useEffect, useState } from 'react';
 import {
+    Alert,
     AsyncRegion,
     type AsyncResult,
     Button,
@@ -42,6 +45,9 @@ import styles from './ReferralsPanel.module.css';
 /** The eligible payload. */
 type EligibleReferrals = Extract<MyReferralsResponse, { eligible: true }>;
 
+/** The payloads that draw the referrals list. */
+type VisibleReferrals = EligibleReferrals | MyReferralsAgreementOnly;
+
 /** Tone of each referral status pill: color is never the only signal, the word is always shown. */
 const REFERRAL_STATUS_TONES: Readonly<Record<MyReferralItem['status'], StatusTone>> = {
     SIGNED_UP: 'neutral',
@@ -52,12 +58,12 @@ const REFERRAL_STATUS_TONES: Readonly<Record<MyReferralItem['status'], StatusTon
 };
 
 /** Reward statuses that grant nothing: the row shows the status alone, never the kind. */
-const REWARD_STATUSES_WITHOUT_KIND: ReadonlySet<string> = new Set(['OVER_CAP', 'VOIDED']);
+const REWARD_STATUSES_WITHOUT_KIND: ReadonlySet<string> = new Set(['VOIDED']);
 
 /**
  * The reward line of one referral: «kind · status» for a reward that was or
- * will be applied, the status alone for one that grants nothing (`OVER_CAP`,
- * `VOIDED`), and nothing while no reward exists.
+ * will be applied, the status alone for a `VOIDED` one, and nothing while no
+ * reward exists or when the yearly cap was reached (the pill says it).
  *
  * @param input.referral - The referral
  * @param input.t - The bound translation function
@@ -70,7 +76,8 @@ export function describeReward({
     readonly referral: MyReferralItem;
     readonly t: (key: string) => string;
 }): string | undefined {
-    if (!referral.rewardStatus) return undefined;
+    // Over the yearly cap the row's own pill says so (P-120): nothing to add.
+    if (!referral.rewardStatus || referral.rewardStatus === 'OVER_CAP') return undefined;
     const status = t(`account.referrals.rewardStatus.${referral.rewardStatus}`);
     if (REWARD_STATUSES_WITHOUT_KIND.has(referral.rewardStatus) || !referral.rewardKind) {
         return status;
@@ -101,7 +108,7 @@ export interface ReferralsPanelProps {
  */
 export function ReferralsPanel({ locale }: ReferralsPanelProps) {
     const { t } = createTranslations(locale);
-    const [state, setState] = useState<AsyncResult<EligibleReferrals>>({ status: 'loading' });
+    const [state, setState] = useState<AsyncResult<VisibleReferrals>>({ status: 'loading' });
 
     const load = useCallback(async () => {
         setState({ status: 'loading' });
@@ -112,7 +119,7 @@ export function ReferralsPanel({ locale }: ReferralsPanelProps) {
                 setState({ status: 'error', retry });
                 return;
             }
-            if (!result.data.eligible) {
+            if (!result.data.eligible && !('reason' in result.data)) {
                 const reason: LockReason = {
                     kind: 'plan',
                     feature: t('account.referrals.locked.feature'),
@@ -158,7 +165,7 @@ export function ReferralsPanel({ locale }: ReferralsPanelProps) {
                         onRetry={retry}
                     />
                 )}
-                // An eligible answer is never "empty": the list below owns that state.
+                // A visible answer is never "empty": the list below owns that state.
                 empty={() => null}
                 locked={(reason) => (
                     <LockedState
@@ -167,18 +174,30 @@ export function ReferralsPanel({ locale }: ReferralsPanelProps) {
                     />
                 )}
                 ready={(data) => (
-                    <ReferralsReady
-                        data={data}
-                        locale={locale}
-                    />
+                    <>
+                        {data.eligible ? (
+                            <ReferralsShare
+                                data={data}
+                                locale={locale}
+                            />
+                        ) : (
+                            <Alert locale={locale}>
+                                {t('account.referrals.agreementOnly.notice')}
+                            </Alert>
+                        )}
+                        <ReferralsHistory
+                            data={data}
+                            locale={locale}
+                        />
+                    </>
                 )}
             />
         </div>
     );
 }
 
-/** The eligible view: link, summary and referrals list. */
-function ReferralsReady({
+/** What only an eligible person sees: the hero with the code, the link and the share buttons. */
+function ReferralsShare({
     data,
     locale
 }: {
@@ -186,7 +205,6 @@ function ReferralsReady({
     readonly locale: SupportedLocale;
 }) {
     const { t, tPlural } = createTranslations(locale);
-    const months = (count: number) => tPlural('account.referrals.months', count, { count });
     const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
     const handleShare = async () => {
@@ -276,7 +294,23 @@ function ReferralsReady({
                     </LinkButton>
                 </div>
             </Section>
+        </>
+    );
+}
 
+/** The month totals and the referrals list, shown to every person with a visible answer. */
+function ReferralsHistory({
+    data,
+    locale
+}: {
+    readonly data: VisibleReferrals;
+    readonly locale: SupportedLocale;
+}) {
+    const { t, tPlural } = createTranslations(locale);
+    const months = (count: number) => tPlural('account.referrals.months', count, { count });
+
+    return (
+        <>
             <Section
                 title={t('account.referrals.summaryTitle')}
                 helpId="section:account.referrals-summary"
@@ -306,7 +340,10 @@ function ReferralsReady({
                 {data.referrals.length === 0 ? (
                     <EmptyState
                         title={t('account.referrals.empty.title')}
-                        description={t('account.referrals.empty.description')}
+                        // «Share your link» makes no sense to a person who has none.
+                        description={
+                            data.eligible ? t('account.referrals.empty.description') : undefined
+                        }
                         variant="compact"
                     />
                 ) : (
@@ -334,8 +371,18 @@ function ReferralsReady({
                                 })}
                                 description={describeReward({ referral, t })}
                                 trailing={
-                                    <StatusPill tone={REFERRAL_STATUS_TONES[referral.status]}>
-                                        {t(`account.referrals.status.${referral.status}`)}
+                                    <StatusPill
+                                        tone={
+                                            referral.rewardStatus === 'OVER_CAP'
+                                                ? 'neutral'
+                                                : REFERRAL_STATUS_TONES[referral.status]
+                                        }
+                                    >
+                                        {t(
+                                            referral.rewardStatus === 'OVER_CAP'
+                                                ? 'account.referrals.rewardStatus.OVER_CAP'
+                                                : `account.referrals.status.${referral.status}`
+                                        )}
                                     </StatusPill>
                                 }
                             />

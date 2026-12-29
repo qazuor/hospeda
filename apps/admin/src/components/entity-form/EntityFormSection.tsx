@@ -1,5 +1,5 @@
 import type { I18nText } from '@repo/schemas';
-import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { FieldTypeEnum, FormModeEnum } from '@/components/entity-form/enums/form-config.enums';
 import {
     AccommodationSelectField,
     AmenitySelectField,
@@ -31,6 +31,16 @@ import type {
 } from '@/components/entity-form/types/field-config.types';
 import { getFieldColSpanClass } from '@/components/entity-form/utils/field-grid.utils';
 import { Checkbox, Label as ShadLabel } from '@/components/ui-wrapped';
+
+/**
+ * HOS-3884: the fields backed by junction ids of the amenity/feature catalogs.
+ * When their value is `undefined` in EDIT, the read response did not carry the
+ * ids (an API predating HOS-3889 behind a deploy), so the field is locked.
+ */
+const CATALOG_ID_FIELD_TYPES = new Set<FieldTypeEnum>([
+    FieldTypeEnum.AMENITY_SELECT,
+    FieldTypeEnum.FEATURE_SELECT
+]);
 
 // Heavy field components — lazy-loaded so tiptap/leaflet/upload don't sit in
 // the components-entity chunk. Each becomes its own async chunk loaded only
@@ -106,6 +116,15 @@ export interface EntityFormSectionProps {
      * description and summary fields without modifying the field components.
      */
     fieldAddons?: Readonly<Record<string, React.ReactNode>>;
+    /**
+     * Current form mode. EntityEditContent passes EDIT, EntityCreateContent
+     * passes CREATE. Only used for HOS-3884: catalog id fields
+     * (`amenityIds` / `featureIds`) whose value is `undefined` in EDIT mean
+     * the read response did not carry the junction ids (an API predating
+     * HOS-3889 behind a deploy), and the field is disabled — an exact-set
+     * save from a half-loaded catalog would wipe the stored relations.
+     */
+    mode?: FormModeEnum;
 }
 
 /**
@@ -127,6 +146,7 @@ const EntityFormSectionComponent = React.forwardRef<HTMLDivElement, EntityFormSe
             entityData,
             fieldHandlers,
             fieldAddons,
+            mode,
             ...props
         },
         ref
@@ -226,6 +246,18 @@ const EntityFormSectionComponent = React.forwardRef<HTMLDivElement, EntityFormSe
             const fieldError = readValue(errors, field.id) as string | undefined;
             const hasError = Boolean(fieldError);
 
+            // HOS-3884: a catalog id field whose value is missing in EDIT means
+            // the read response did not carry the junction ids (an API
+            // predating HOS-3889 behind a deploy). The save is an exact-set
+            // replacement, so editing from a half-loaded catalog would wipe
+            // the stored relations: the field is disabled and the operator is
+            // told to reload. CREATE has no stored relations to lose, and an
+            // empty catalog (`[]`) is a real value, not a missing one.
+            const idsUnavailable =
+                mode === FormModeEnum.EDIT &&
+                CATALOG_ID_FIELD_TYPES.has(field.type) &&
+                rawFieldValue === undefined;
+
             // Field props for dynamic field component loading
             const fieldProps = {
                 config: field,
@@ -234,7 +266,7 @@ const EntityFormSectionComponent = React.forwardRef<HTMLDivElement, EntityFormSe
                 onBlur: () => onFieldBlur(field.id),
                 hasError,
                 errorMessage: fieldError,
-                disabled: disabled, // Use section disabled state
+                disabled: disabled || idsUnavailable, // Section state, or the catalog ids are missing (HOS-3884)
                 required: field.required,
                 className: field.className
             };
@@ -688,6 +720,14 @@ const EntityFormSectionComponent = React.forwardRef<HTMLDivElement, EntityFormSe
                             resourceLabel={field.label || field.id}
                         />
                         {fieldContent}
+                        {idsUnavailable && (
+                            <p
+                                className="text-muted-foreground text-sm"
+                                role="note"
+                            >
+                                {t('admin-common.entityForm.catalogIdsUnavailable')}
+                            </p>
+                        )}
                         {fieldAddons?.[field.id]}
                     </div>
                 );
@@ -696,9 +736,20 @@ const EntityFormSectionComponent = React.forwardRef<HTMLDivElement, EntityFormSe
             return (
                 <div
                     key={field.id}
-                    className={cn(colSpanClass, fieldAddons?.[field.id] ? 'space-y-2' : '')}
+                    className={cn(
+                        colSpanClass,
+                        fieldAddons?.[field.id] || idsUnavailable ? 'space-y-2' : ''
+                    )}
                 >
                     {fieldContent}
+                    {idsUnavailable && (
+                        <p
+                            className="text-muted-foreground text-sm"
+                            role="note"
+                        >
+                            {t('admin-common.entityForm.catalogIdsUnavailable')}
+                        </p>
+                    )}
                     {fieldAddons?.[field.id]}
                 </div>
             );

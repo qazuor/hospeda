@@ -7,6 +7,7 @@ import { attachCheckoutPromos } from '../promo/checkout-promos';
 import { readLivePromos } from '../promo/live-promos';
 import { assertPromoCodeAvailable } from '../promo/promo-availability';
 import { readAnchoredBillingOption } from '../read-anchored-billing-option';
+import { lockCustomerForVipPlanPurchase } from './assert-no-agreement-tourist-line-for-vip-plan';
 
 /**
  * HOS-3104: creates the S1 pending row and attaches its checkout promos in ONE
@@ -15,11 +16,14 @@ import { readAnchoredBillingOption } from '../read-anchored-billing-option';
  * authorize at an amount the person did not ask for.
  *
  * @param input.create - The pending row to create (its own `tx` is ignored)
+ * @param input.inheritsTouristVip - Whether the plan version inherits Tourist VIP
  * @param input.promoCode - The code typed at checkout, if any
  * @param input.now - The checkout instant
  */
 export async function createPendingWithPromos(input: {
     readonly create: Omit<CreatePendingAuthorizationInput, 'tx'>;
+    /** Whether the plan version inherits Tourist VIP: it decides under the customer lock (D26). */
+    readonly inheritsTouristVip: boolean;
     readonly promoCode?: string;
     readonly now: Date;
 }): Promise<PendingAuthorizationRow> {
@@ -33,6 +37,11 @@ export async function createPendingWithPromos(input: {
     if (!option)
         throw new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'Anchored billing option missing');
     return getDb().transaction(async (tx) => {
+        await lockCustomerForVipPlanPurchase({
+            tx,
+            userId: create.userId,
+            inheritsTouristVip: input.inheritsTouristVip
+        });
         const pending = await subscriptionModel.createPendingAuthorization({ ...create, tx });
         await attachCheckoutPromos({
             tx,

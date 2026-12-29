@@ -22,7 +22,19 @@ describe('PricingSituationResponseSchema', () => {
                 since: '2026-11-01T10:00:00.000Z'
             },
             { situation: 'NO_PLANS' },
-            { situation: 'TOURIST_VIP_INHERITED' }
+            { situation: 'TOURIST_VIP_INHERITED' },
+            {
+                situation: 'AGREEMENT',
+                agreementId: crypto.randomUUID(),
+                agreementState: 'PENDING_AUTHORIZATION',
+                paymentMethod: 'MANUAL'
+            },
+            {
+                situation: 'AGREEMENT',
+                agreementId: crypto.randomUUID(),
+                agreementState: 'INCLUDED',
+                paymentMethod: 'CARD'
+            }
         ];
         for (const value of values)
             expect(PricingSituationResponseSchema.safeParse(value).success).toBe(true);
@@ -61,6 +73,23 @@ describe('PricingSituationResponseSchema', () => {
             { ...granted, planVersionId: undefined },
             { ...granted, planName: '' },
             { ...granted, since: 'yesterday' }
+        ])
+            expect(PricingSituationResponseSchema.safeParse(broken).success).toBe(false);
+    });
+
+    it('HOS-3443 rejects an agreement situation without identity, state or method', () => {
+        const agreement = {
+            situation: 'AGREEMENT',
+            agreementId: crypto.randomUUID(),
+            agreementState: 'INCLUDED',
+            paymentMethod: 'CARD'
+        };
+        expect(PricingSituationResponseSchema.safeParse(agreement).success).toBe(true);
+        for (const broken of [
+            { ...agreement, agreementId: 'not-a-uuid' },
+            { ...agreement, agreementState: 'ACTIVE' },
+            { ...agreement, paymentMethod: 'AGREEMENT' },
+            { ...agreement, paymentMethod: undefined }
         ])
             expect(PricingSituationResponseSchema.safeParse(broken).success).toBe(false);
     });

@@ -1,5 +1,6 @@
 import {
     createPaymentReconciliationMarkPayments,
+    providerLinkCancellationSeen,
     reevaluateSuccessionPredecessors,
     reissueDeferredCourtesy
 } from '@repo/service-core';
@@ -22,6 +23,7 @@ export async function reevaluateActiveSuccessionPredecessors() {
             clock,
             beforeCancelNotice,
             successionCloser: getSuccessionCloser(),
+            cancellationSeen: providerLinkCancellationSeen,
             coverageNotices,
             afterCancelled: async ({ successorSubscriptionId }) => {
                 const courtesy = await reissueDeferredCourtesy(

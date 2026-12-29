@@ -8,6 +8,7 @@ import {
 import { noCreditedPayments } from '../../subscription/subscription-billing-ports.js';
 import type { ClosedChargeSnapshots } from '../charge-snapshots/closed-charge-snapshot';
 import { readPeriodCharges } from '../period-charges/read-period-charges.js';
+import { isCardPayer } from './grace-expiry-check.js';
 import type { ReconciliationRowCheck } from './reconciliation-sweep.service.js';
 
 const logger = createLogger('billing-lost-rejection-check');
@@ -18,14 +19,13 @@ export interface LostFirstRejectionCheckPorts extends EnterGracePorts {
     readonly closedChargeSnapshots?: ClosedChargeSnapshots;
 }
 
-/** Runs S4 for an ACTIVE card principal whose current period was rejected. */
+/** Runs S4 for an ACTIVE card principal or agreement payer (HOS-3581) whose current period was rejected. */
 export function createLostFirstRejectionCheck(
     ports: LostFirstRejectionCheckPorts
 ): ReconciliationRowCheck {
     return async (input) => {
         if (input.subscription.status !== 'ACTIVE') return;
-        if (input.subscription.class !== 'PRINCIPAL' || input.subscription.paymentMethod !== 'CARD')
-            return;
+        if (!isCardPayer(input.subscription)) return;
         // DEC-MP-008 📌1 point 1: only a row with a credited payment of its own enters grace from
         // a lost rejection; the successor of a paying predecessor (AC:B7:4) is a declared border.
         const payments = ports.payments ?? noCreditedPayments;

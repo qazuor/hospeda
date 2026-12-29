@@ -4,7 +4,7 @@
  * the route factory at registration and is not exposed on the mounted route, so
  * this guard reads the declaration from the AST of each source: commenting the
  * `customRateLimit` line out (or changing its numbers) fails here, because a
- * comment never reaches the syntax tree.
+ * comment never reaches the syntax tree. The send route has its own lower cap.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -51,8 +51,12 @@ function customRateLimit(
     return found;
 }
 
-describe('commercial proposal PDF routes are rate limited (HOS-3293)', () => {
+describe('commercial proposal PDF and email routes are rate limited (HOS-3293)', () => {
     it.each(['issue.ts', 'pdf.ts'] as const)('caps %s at 20 requests per minute', (file) => {
         expect(customRateLimit(file)).toEqual({ requests: 20, windowMs: 60_000 });
+    });
+
+    it('caps send.ts at 10 emails per minute (HOS-3319)', () => {
+        expect(customRateLimit('send.ts')).toEqual({ requests: 10, windowMs: 60_000 });
     });
 });

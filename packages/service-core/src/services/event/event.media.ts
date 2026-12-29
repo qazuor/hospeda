@@ -9,10 +9,12 @@
  *
  * ## Permission model
  *
- * All five operations (add / remove / reorder / setFeatured / get) are gated on
+ * Every write (add / remove / reorder / setFeatured / update) is gated on
  * {@link checkEventCanEditMedia}, which delegates to `checkCanUpdateEvent`:
  * editing an event's photos IS editing the event, so it cannot require less than
- * updating the event itself (HOS-374 §7.6.2). There is no separate public read
+ * updating the event itself (HOS-374 §7.6.2). The one read (get) is gated on
+ * {@link checkEventCanViewMedia} instead, so an author still sees the photos of
+ * an event the moderation lock stopped them from editing. There is no public read
  * path for media — public consumers read the composed `media` field on the event
  * itself (via `event.media-read.ts`), not this management surface.
  *
@@ -51,7 +53,7 @@ import { ServiceError } from '../../types';
 import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
 import { deleteMediaAssetOrThrow } from '../media/delete-media-asset';
 import { buildMediaTextPatch } from '../media/media-text-patch';
-import { checkEventCanEditMedia } from './event.permissions';
+import { checkEventCanEditMedia, checkEventCanViewMedia } from './event.permissions';
 
 /** Max rows loaded when resequencing or validating a gallery. */
 const GALLERY_PAGE_SIZE = 200;
@@ -394,7 +396,8 @@ export async function reorderEventMedia(
  *
  * Returns all non-deleted rows ordered by `sortOrder ASC`. Supports an optional
  * `state` filter (defaults to `'visible'`). Gated with
- * {@link checkEventCanEditMedia} so an author sees only their own event's gallery.
+ * {@link checkEventCanViewMedia}: an author sees their own gallery even once the
+ * moderation lock forbids editing it, and anyone else gets NOT_FOUND.
  *
  * @param model - EventModel instance.
  * @param actor - The actor performing the action.
@@ -414,7 +417,7 @@ export async function getEventMedia(
         const validated = parseResult.data;
 
         const event = await requireEvent(model, validated.eventId, ctx?.tx);
-        checkEventCanEditMedia(actor, event);
+        checkEventCanViewMedia(actor, event);
 
         const mediaModel = new EventMediaModel();
         const { items } = await mediaModel.findByEvent({

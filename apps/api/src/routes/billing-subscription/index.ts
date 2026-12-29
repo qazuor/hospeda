@@ -29,6 +29,7 @@ import {
 import { protectedPausePreviewRoute, protectedPauseRoute, protectedResumeRoute } from './pause';
 import { protectedPendingAttemptCancellationRoute } from './pending-attempt-cancellation';
 import { protectedPlanChangeRoute } from './plan-change';
+import { protectedPlanChangePreviewRoute } from './plan-change-preview';
 import { protectedPricingSituationRoute } from './pricing-situation';
 import { respondToAuthorizeProviderError } from './provider-authorize-error';
 import { protectedReadSubscriptionRoute } from './read';
@@ -42,7 +43,8 @@ import { touristVipInheritance } from './tourist-vip-inheritance';
 
 const S1_REJECTIONS_WITH_UNPROCESSABLE_ENTITY_STATUS = new Set<StartSubscriptionRejectionReason>([
     'PLAN_NOT_FOR_SALE',
-    'PLAN_NOT_SELF_SERVICE'
+    'PLAN_NOT_SELF_SERVICE',
+    'AGREEMENT_TOURIST_VIP_REDUNDANT'
 ]);
 
 export const protectedStartSubscriptionRoute = createProtectedRoute({
@@ -230,6 +232,7 @@ readRouter.route('/', protectedReadSubscriptionRoute);
 readRouter.route('/', protectedCancellationPreviewRoute);
 readRouter.route('/', protectedCancelSubscriptionRoute);
 readRouter.route('/', protectedPlanChangeRoute);
+readRouter.route('/', protectedPlanChangePreviewRoute);
 readRouter.route('/', protectedPausePreviewRoute);
 readRouter.route('/', protectedPauseRoute);
 readRouter.route('/', protectedResumeRoute);

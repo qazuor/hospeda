@@ -5,6 +5,7 @@ import type { AuthorizationRefusal, PaymentProviderError } from '@repo/payments'
 import { type CommitmentTakenBy, ServiceErrorCode, type SignupRejectionCause } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { isAgreementChildRow, verticalInAgreement } from '../agreement/agreement-errors';
 import type { StartSubscriptionResult } from './start-subscription.service';
 
 /**
@@ -13,14 +14,17 @@ import type { StartSubscriptionResult } from './start-subscription.service';
  * Parsed with zod instead of cast: the idempotency key's `result` is JSONB, so
  * it is runtime data, not a type. A missing `checkoutUrl` or an `applied: false`
  * (creation that did not apply, C3 of B3.1) is NOT a reusable commitment.
+ *
+ * Exported (HOS-3353) so the agreement reuse decision parses the same shape
+ * instead of copying it.
  */
-const AppliedAuthorizationResultSchema = z.object({
+export const AppliedAuthorizationResultSchema = z.object({
     authorizationId: z.string().min(1),
     applied: z.literal(true),
     checkoutUrl: z.url()
 });
 
-const NotAppliedAuthorizationResultSchema = z.object({
+export const NotAppliedAuthorizationResultSchema = z.object({
     authorizationId: z.string().min(1),
     applied: z.literal(false)
 });
@@ -416,6 +420,8 @@ export async function resolveLiveCommitmentReuse(input: {
     | { readonly kind: 'RECREATE'; readonly rejectedKey: string }
 > {
     const { subscription } = input.commitment;
+    // AC-7.6: the loser of a race against an agreement reads its child here, whatever its status.
+    if (isAgreementChildRow(subscription)) throw verticalInAgreement();
     if (subscription.status !== 'PENDING_AUTHORIZATION') throw commitmentTaken(input.commitment);
     if (subscription.billingOptionId !== input.billingOptionId)
         throw commitmentTaken(input.commitment);

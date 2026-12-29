@@ -5,6 +5,7 @@ import {
     isNotNull,
     permanentGrantVerticals,
     providerLinks,
+    referralEligibilityReader,
     referralRewards,
     subscriptionPauses,
     subscriptions,
@@ -12,12 +13,14 @@ import {
 } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { isAgreementOnlyReferrer } from '../../../src/services/billing/referral/agreement-only-referrer.js';
 import { voidReferralReward } from '../../../src/services/billing/referral/referral-admin.service.js';
 import {
     applyPendingReferralReward,
     type ReferralRewardPorts
 } from '../../../src/services/billing/referral/referral-reward-application.js';
 import { grantTemporaryCourtesy } from '../../../src/services/billing/subscription/grant-temporary-courtesy.service.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     courtesyNow,
@@ -391,5 +394,132 @@ describe('HOS-3060 target fallback (review M3)', () => {
         // Assert
         expect(result).toEqual({ outcome: 'APPLIED', kind: 'TRIAL_EXTENSION' });
         expect(pauses(grace)).toBe(0);
+    });
+});
+
+describe('HOS-3434 agreement-only referrer keeps the month banked (AC-13.11)', () => {
+    // Agreement terms are immutable (DB trigger) and keyed by a fresh user id,
+    // so they are left to the worker's ephemeral database like every other fixture.
+
+    it('banks the month without touching the child, then applies it once an ordinary subscription exists', async () => {
+        const agreement = await seedAgreement({
+            tx: db,
+            lines: [{ vertical: 'venue' }],
+            state: 'ACTIVE',
+            paymentMethod: 'CARD'
+        });
+        const childId = agreement.childIds[0];
+        if (!childId) throw new Error('Expected agreement child');
+        const { referralId } = await pendingReward(agreement.userId);
+
+        // Two passes: the month is retried on every run and the mail still goes out once.
+        for (let run = 0; run < 2; run += 1) {
+            const banked = await applyPendingReferralReward(
+                { referralId },
+                enginePorts({ clock: engineClock() })
+            );
+            expect(banked).toEqual({ outcome: 'BANKED', reason: 'AGREEMENT_ONLY' });
+        }
+        expect(await rewardOf(referralId)).toMatchObject({
+            status: 'PENDING_APPLICATION',
+            kind: 'BANKED_MONTH',
+            months: 1,
+            lastRefusalReason: 'AGREEMENT_ONLY',
+            lastAttemptAt: courtesyNow
+        });
+        expect((await progressMails(agreement.userId)).map((mail) => mail.payload)).toEqual([
+            {
+                referralId,
+                locale: 'es',
+                kind: 'MONTH_BANKED',
+                refereeDisplayName: 'María',
+                months: 1,
+                bankReason: 'AGREEMENT_ONLY'
+            }
+        ]);
+        expect(await grantsOf(childId)).toHaveLength(0);
+        expect(await rewardMails(agreement.userId)).toHaveLength(0);
+
+        const referrer = await seedCourtesyPrincipal({ userId: agreement.userId });
+        const applied = await applyPendingReferralReward(
+            { referralId },
+            enginePorts({ clock: engineClock(), referrer })
+        );
+        expect(applied).toEqual({ outcome: 'APPLIED', kind: 'COURTESY_MONTH' });
+        expect(await grantsOf(referrer.subscriptionId)).toHaveLength(1);
+        expect(await grantsOf(childId)).toHaveLength(0);
+    });
+
+    it('gives an annual subscription next to an agreement its own reason', async () => {
+        const agreement = await seedAgreement({
+            tx: db,
+            lines: [{ vertical: 'venue' }],
+            state: 'ACTIVE',
+            paymentMethod: 'CARD'
+        });
+        const referrer = await seedCourtesyPrincipal({ userId: agreement.userId, annual: true });
+
+        const { result } = await bankedBy(referrer);
+
+        expect(result).toEqual({ outcome: 'BANKED', reason: 'COURTESY_REFUSED:NOT_MONTHLY' });
+        expect((await progressMails(agreement.userId)).map((mail) => mail.payload)).toMatchObject([
+            { kind: 'MONTH_BANKED', bankReason: 'ANNUAL_PLAN' }
+        ]);
+    });
+
+    it('says the same as the page when the other subscription is paused by the customer', async () => {
+        const agreement = await seedAgreement({
+            tx: db,
+            lines: [{ vertical: 'venue' }],
+            state: 'ACTIVE',
+            paymentMethod: 'CARD'
+        });
+        const referrer = await seedCourtesyPrincipal({ userId: agreement.userId });
+        await db
+            .update(subscriptions)
+            .set({ status: 'PAUSED' })
+            .where(eq(subscriptions.id, referrer.subscriptionId));
+        await db.insert(subscriptionPauses).values({
+            subscriptionId: referrer.subscriptionId,
+            reason: 'CUSTOMER_REQUEST',
+            requestedMonths: 1,
+            startsAt: courtesyNow,
+            expectedEndAt: new Date('2026-11-14T12:00:00.000Z')
+        });
+
+        const { result } = await bankedBy(referrer);
+
+        const facts = await referralEligibilityReader.readFacts({
+            userId: agreement.userId,
+            now: courtesyNow
+        });
+        const pause = await referralEligibilityReader.readCourtesyPauseFact({
+            userId: agreement.userId
+        });
+        expect(isAgreementOnlyReferrer({ ...facts, ...pause })).toBe(true);
+        expect(result).toEqual({ outcome: 'BANKED', reason: 'AGREEMENT_ONLY' });
+        expect((await progressMails(agreement.userId)).map((mail) => mail.payload)).toMatchObject([
+            { kind: 'MONTH_BANKED', bankReason: 'AGREEMENT_ONLY' }
+        ]);
+    });
+
+    it('goes back to the usual reason once the agreement ended', async () => {
+        const agreement = await seedAgreement({
+            tx: db,
+            lines: [{ vertical: 'venue' }],
+            state: 'CANCELLED',
+            paymentMethod: 'CARD'
+        });
+        const { referralId } = await pendingReward(agreement.userId);
+
+        const banked = await applyPendingReferralReward(
+            { referralId },
+            enginePorts({ clock: engineClock() })
+        );
+
+        expect(banked).toEqual({ outcome: 'BANKED', reason: 'NO_SUBSCRIPTION' });
+        expect((await progressMails(agreement.userId)).map((mail) => mail.payload)).toMatchObject([
+            { kind: 'MONTH_BANKED', bankReason: 'NO_SUBSCRIPTION' }
+        ]);
     });
 });

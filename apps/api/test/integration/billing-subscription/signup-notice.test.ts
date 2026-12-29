@@ -7,6 +7,7 @@ import {
     plans,
     planVersions,
     promoCodes,
+    providerLinks,
     subscriptions,
     trials,
     users
@@ -170,6 +171,49 @@ describe('TEST:B13a:21a AC:B13a:5 and AC:1735:8 the checkout reads the trial of 
         });
     });
 
+    it('warns that a cancelled subscription may still charge until the provider confirms it, in its vertical only', async () => {
+        // Arrange
+        const user = await createUser();
+        const option = await createOption(VerticalEnum.ACCOMMODATION);
+        const venueOption = await createOption(VerticalEnum.VENUE);
+        const [ended] = await getDb()
+            .insert(subscriptions)
+            .values({
+                userId: user.id,
+                vertical: VerticalEnum.ACCOMMODATION,
+                planVersionId: option.versionId,
+                billingOptionId: option.id,
+                paymentMethod: 'CARD',
+                class: 'PRINCIPAL',
+                status: 'CANCELLED',
+                serviceEndsAt: new Date('2026-10-01T12:00:00.000Z')
+            })
+            .returning({ id: subscriptions.id });
+        if (!ended) throw new Error('No ended subscription');
+        await getDb()
+            .insert(providerLinks)
+            .values({
+                subscriptionId: ended.id,
+                provider: 'MERCADO_PAGO',
+                providerId: `ended-${randomUUID()}`
+            });
+
+        // Act
+        const unconfirmed = await readNotice(user.id, option.id);
+        const otherVertical = await readNotice(user.id, venueOption.id);
+        await getDb()
+            .update(providerLinks)
+            .set({ cancelledSeenAt: now })
+            .where(eq(providerLinks.subscriptionId, ended.id));
+        const confirmed = await readNotice(user.id, option.id);
+
+        // Assert
+        expect(unconfirmed.response.status).toBe(200);
+        expect(unconfirmed.body.data.unconfirmedCharge).toBe(true);
+        expect(otherVertical.body.data.unconfirmedCharge).toBe(false);
+        expect(confirmed.body.data.unconfirmedCharge).toBe(false);
+    });
+
     it('returns the ceil day count and only the selected vertical trial', async () => {
         const user = await createUser();
         const accommodationOption = await createOption(VerticalEnum.ACCOMMODATION, {
@@ -213,6 +257,7 @@ describe('TEST:B13a:21a AC:B13a:5 and AC:1735:8 the checkout reads the trial of 
                 cycle: 'monthly'
             },
             pendingAttempt: null,
+            unconfirmedCharge: false,
             vertical: 'accommodation',
             paymentMethods: ['CARD'],
             touristVip: { status: 'NOT_AFFECTED' },
@@ -237,6 +282,7 @@ describe('TEST:B13a:21a AC:B13a:5 and AC:1735:8 the checkout reads the trial of 
                 cycle: 'annual'
             },
             pendingAttempt: null,
+            unconfirmedCharge: false,
             vertical: 'accommodation',
             paymentMethods: ['CARD'],
             touristVip: { status: 'NOT_AFFECTED' },
@@ -252,6 +298,7 @@ describe('TEST:B13a:21a AC:B13a:5 and AC:1735:8 the checkout reads the trial of 
                 cycle: 'monthly'
             },
             pendingAttempt: null,
+            unconfirmedCharge: false,
             vertical: 'venue',
             paymentMethods: ['CARD'],
             touristVip: { status: 'NOT_AFFECTED' },

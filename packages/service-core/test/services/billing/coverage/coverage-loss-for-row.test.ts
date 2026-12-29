@@ -155,7 +155,7 @@ describe('HOS-3539 recordCoverageLossForRow', () => {
         'subscription/cancel-direct-subscription.service.ts',
         'subscription/revoke-subscription.service.ts',
         'subscription/decline-first-charge.service.ts',
-        'notice/process-provider-notice.service.ts',
+        'notice/mirror-cancelled-on-active.ts',
         'notice/mirror-cancelled-on-grace.ts'
     ])('%s, which a payer can reach, records the loss by row', (file) => {
         // Arrange

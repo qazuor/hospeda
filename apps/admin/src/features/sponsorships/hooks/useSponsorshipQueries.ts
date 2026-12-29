@@ -91,12 +91,15 @@ async function fetchSponsorshipPackages(filters: Record<string, unknown> = {}) {
 }
 
 /**
- * Update sponsorship status (approve/cancel)
+ * Update sponsorship status (approve/cancel).
+ *
+ * The admin route registers PUT only (HOS-3954); the update schema is a
+ * default-stripped partial, so a one-field body changes just the status.
  */
 async function updateSponsorshipStatus(id: string, sponsorshipStatus: string) {
     const result = await fetchApi<{ success: boolean; data: Record<string, unknown> }>({
         path: `/api/v1/admin/sponsorships/${id}`,
-        method: 'PATCH',
+        method: 'PUT',
         body: { sponsorshipStatus }
     });
     return result.data.data;
@@ -119,7 +122,7 @@ async function createSponsorship(data: Record<string, unknown>) {
 /**
  * Update a sponsorship via admin endpoint (full PUT).
  * Used for editing fields like logoUrl, linkUrl, dates, etc. Status changes
- * use `updateSponsorshipStatus` (PATCH) instead.
+ * use `updateSponsorshipStatus` (single-field PUT) instead.
  */
 async function updateSponsorship(id: string, data: Record<string, unknown>) {
     const result = await fetchApi<{ success: boolean; data: Record<string, unknown> }>({
@@ -155,24 +158,26 @@ async function createSponsorshipPackage(data: Record<string, unknown>) {
 }
 
 /**
- * Toggle sponsorship level active status
+ * Toggle sponsorship level active status.
+ * The admin route registers PUT only (HOS-3954).
  */
 async function toggleLevelActive(id: string, isActive: boolean) {
     const result = await fetchApi<{ success: boolean; data: Record<string, unknown> }>({
         path: `/api/v1/admin/sponsorship-levels/${id}`,
-        method: 'PATCH',
+        method: 'PUT',
         body: { isActive }
     });
     return result.data.data;
 }
 
 /**
- * Toggle sponsorship package active status
+ * Toggle sponsorship package active status.
+ * The admin route registers PUT only (HOS-3954).
  */
 async function togglePackageActive(id: string, isActive: boolean) {
     const result = await fetchApi<{ success: boolean; data: Record<string, unknown> }>({
         path: `/api/v1/admin/sponsorship-packages/${id}`,
-        method: 'PATCH',
+        method: 'PUT',
         body: { isActive }
     });
     return result.data.data;

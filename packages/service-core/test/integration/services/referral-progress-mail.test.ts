@@ -218,7 +218,7 @@ describe('HOS-3103 FIRST_PAYMENT: the referee made their first payment and the h
         const outcome = await db.transaction(async (tx) => {
             const result = await qualifyReferralOnCredit({
                 tx,
-                paymentId,
+                charge: { source: 'PAYMENT', id: paymentId },
                 subscription,
                 isFirstCharge: true,
                 creditedAt: fixture.clock.now()

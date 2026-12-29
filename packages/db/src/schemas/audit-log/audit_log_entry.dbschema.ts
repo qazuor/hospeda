@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
     index,
     integer,
@@ -5,6 +6,7 @@ import {
     pgTable,
     text,
     timestamp,
+    uniqueIndex,
     uuid,
     varchar
 } from 'drizzle-orm/pg-core';
@@ -65,6 +67,18 @@ export const auditLogEntries = pgTable(
          * not all targets are UUIDs. Nullable.
          */
         targetId: varchar('target_id', { length: 255 }),
+        /** Kind of resource an admin change touched (e.g. 'accommodations'). Null on other rows (HOS-3787). */
+        entity: varchar('entity', { length: 80 }),
+        /** What the admin change did (e.g. 'update', 'restore'). Null on other rows (HOS-3787). */
+        action: varchar('action', { length: 80 }),
+        /** NAMES of the fields sent. Never their values, neither old nor new (HOS-3787). */
+        changedFields: text('changed_fields').array(),
+        /**
+         * On the result row of an admin change, the `id` of the intent row written before it
+         * ran (HOS-3787). No foreign key: the retention purge deletes both rows in batches,
+         * in no particular order.
+         */
+        intentId: uuid('intent_id'),
         /** Client IP for security events. Nullable. */
         ip: varchar('ip', { length: 64 }),
         /** HTTP method of the in-flight request (e.g. 'GET', 'POST'). Nullable. */
@@ -105,6 +119,19 @@ export const auditLogEntries = pgTable(
         /** "What was touched in this access session" (HOS-354) */
         auditLogEntries_access_session_idx: index('auditLogEntries_access_session_idx').on(
             table.accessSessionId
-        )
+        ),
+        /** "What happened to this resource + time" (HOS-3787) */
+        auditLogEntries_target_logged_idx: index('auditLogEntries_target_logged_idx').on(
+            table.targetId,
+            table.loggedAt.desc()
+        ),
+        /** "Which changes of this kind + time" (HOS-3787) */
+        auditLogEntries_entity_action_logged_idx: index(
+            'auditLogEntries_entity_action_logged_idx'
+        ).on(table.entity, table.action, table.loggedAt.desc()),
+        /** An intent has at most one result (HOS-3787). */
+        auditLogEntries_intent_uniq: uniqueIndex('auditLogEntries_intent_uniq')
+            .on(table.intentId)
+            .where(sql`${table.intentId} IS NOT NULL`)
     })
 );

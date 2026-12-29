@@ -107,7 +107,7 @@ test('opens a digest opt-out link, confirms, and restores delivery in the accoun
             page.locator('#schedule-opt-outs').getByText(name, { exact: true })
         ).toBeVisible();
         await page.getByRole('button', { name: 'Volver a recibir' }).click();
-        await expect(page.getByText('No dejaste de recibir ningún resumen.')).toBeVisible();
+        await expect(page.getByText('Recibís todos los resúmenes')).toBeVisible();
         expect((await (await request.get(ownUrl, { headers: userHeaders })).json()).data).toEqual(
             []
         );

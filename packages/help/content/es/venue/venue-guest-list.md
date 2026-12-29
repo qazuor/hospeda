@@ -28,7 +28,7 @@ destinations:
     label: "Agenda de tu comercio"
   - kind: ownerListings
     vertical: venue
-    label: "Mi comercio"
+    label: "Mis locales"
   - kind: plans
     vertical: venue
     label: "Planes para comercios"
@@ -46,7 +46,7 @@ covers:
   - "file:apps/web/src/components/venue/VenueGuestListTable.client.tsx"
   - "file:apps/web/src/components/venue/VenueGuestListSignup.client.tsx"
 entryFor: []
-reviewedAt: "2026-12-26"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -68,7 +68,7 @@ Vos ves el nombre y cuántas personas van. Nunca ves el email de nadie.
 
 - El cupo cuenta personas, no reservas: una persona con dos acompañantes ocupa tres lugares. En un evento semanal el cupo vale por cada fecha.
 - La lista se cierra cuando se llena o a la hora que elegiste, lo que pase primero. También podés cerrarla a mano con «Lista abierta».
-- Quien se anota queda confirmado al instante. No hay solicitudes para aprobar.
+- Quien se anota queda confirmado al instante. No hay solicitudes para aprobar. Cuando vuelve a tu ficha, ve su código en lugar del formulario.
 - La persona puede cancelar hasta dos horas antes del comienzo, y a vos te llega un aviso por email. Si cancelás vos, a ella le llega un aviso.
 - Anotarse no cuesta nada y no pide pago ni seña. Para anotarse hay que tener una cuenta con el email verificado.
 - Tu plan fija el cupo máximo que podés configurar: {{limit:max_venue_guest_list_size:venue}}. Se compara con el cupo que cargás, no con la cantidad de personas anotadas.

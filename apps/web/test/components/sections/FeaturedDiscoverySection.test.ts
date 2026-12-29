@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/lib/api/client';
-import { listHomeDiscovery } from '@/lib/api/discovery-listings';
+import { listHomeDiscovery, resolveHomeDiscoveryTitle } from '@/lib/api/discovery-listings';
+import { createTranslations } from '@/lib/i18n';
 
 vi.mock('@/lib/api/client', () => ({ apiClient: { getList: vi.fn() } }));
 
@@ -166,10 +167,19 @@ it('mounts each section only with a selection and uses a distinct heading for or
     expect(home).toMatch(
         /\{experienceDiscovery && <FeaturedDiscoverySection[^>]+vertical="experience"[^>]+selection=\{experienceDiscovery\}/
     );
-    expect(section).toContain(
-        `mode === 'featured' ? t(\`\${copy}.title\`) : t(\`home.discoveryFallback.\${mode}\`)`
-    );
+    expect(section).toContain('const title = resolveHomeDiscoveryTitle({ vertical, mode, t });');
     expect(section).toMatch(/<SectionHeader[^>]+title=\{title\}/);
+});
+
+it.each([
+    ['venue', 'topRated', 'Locales mejor puntuados'],
+    ['venue', 'newest', 'Nuevos locales en Hospeda'],
+    ['experience', 'topRated', 'Experiencias mejor puntuadas'],
+    ['experience', 'newest', 'Nuevas experiencias en Hospeda']
+] as const)('P-213 names what an organic %s block lists (%s)', (vertical, mode, expected) => {
+    const { t } = createTranslations('es');
+
+    expect(resolveHomeDiscoveryTitle({ vertical, mode, t })).toBe(expected);
 });
 
 it('marks the home response degraded when either discovery read fails or is degraded', () => {

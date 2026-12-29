@@ -3,11 +3,14 @@ import type { DrizzleClient } from '../../types';
 import { loadEffects } from './plan-publication.reader.js';
 import { CONFIRMATION_MESSAGE } from './plan-publication.rejections.js';
 import type { CountAnchoredCustomersPort, PublicationContext } from './plan-publication.types.js';
+import { previewAdditionsToPrivatePlans } from './propagate-additions-to-private-plans.js';
+import { resolvePublicPlanChange } from './public-plan-launch-change.js';
 
 /**
  * The key-by-key confirmation of action 18 (HOS-1436, piece V2, AC:V2:6). It
  * writes nothing: it reads the current version's effects and reports every
- * difference — settings, entitlements and limits — plus the reach.
+ * difference — settings, entitlements and limits — plus the reach, the private
+ * plans based on this one included (HOS-2211, D45).
  */
 
 /** Deep-equality for the confirmation's from/to values. */
@@ -82,6 +85,16 @@ export async function buildConfirmation(input: {
         }
     }
 
+    const launch = resolvePublicPlanChange({
+        previous: previousEffects,
+        content: context.content
+    });
+    const privatePlans = launch
+        ? await previewAdditionsToPrivatePlans({
+              db: client,
+              change: { originPlanId: context.planId, ...launch }
+          })
+        : { affectedPlans: [], additions: [], agreementsToNotify: 0 };
     const anchoredCustomers = await countAnchoredCustomers({
         planVersionId: context.previous?.id ?? null
     });
@@ -93,6 +106,11 @@ export async function buildConfirmation(input: {
         currentVersionId: context.previous?.id ?? null,
         anchoredCustomers,
         changes,
+        privatePlans: {
+            affectedPlans: [...privatePlans.affectedPlans],
+            additions: [...privatePlans.additions],
+            agreementsToNotify: privatePlans.agreementsToNotify
+        },
         message: CONFIRMATION_MESSAGE
     };
 }

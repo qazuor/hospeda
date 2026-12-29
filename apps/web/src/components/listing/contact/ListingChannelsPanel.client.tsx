@@ -162,6 +162,7 @@ export function ListingChannelsPanel({
                         vertical={vertical}
                         locale={locale}
                         sourcePage={`${vertical}_detail`}
+                        initialMessage={request?.message}
                         accommodation={{
                             id: listingId,
                             deletedAt: null,

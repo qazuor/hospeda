@@ -1,6 +1,7 @@
 import { AgreementNoticeSubjectSchema } from '@repo/schemas';
 import { z } from 'zod';
 import { AgreementConfirmed } from '../../templates/billing/agreement-confirmed.js';
+import { AgreementLinkUsed } from '../../templates/billing/agreement-link-used.js';
 import {
     AgreementNoticeLocaleSchema,
     agreementNoticeAccountCopy,
@@ -17,13 +18,53 @@ const confirmedPayloadSchema = z.strictObject({
     subscriptionId: z.string().min(1),
     locale: z.enum(AgreementNoticeLocaleSchema),
     agreement: AgreementNoticeSubjectSchema.shape.agreement,
-    accountUnclaimed: z.boolean(),
+    accountUnclaimed: AgreementNoticeSubjectSchema.shape.accountUnclaimed,
     amountMinor: z.number().int().positive(),
     cycle: z.enum(['monthly', 'annual']),
     paymentMethod: z.enum(['CARD', 'MANUAL']),
     /** MANUAL only; the producer may not send it yet. */
     nextInstallment: z.strictObject({ opensOn: civilDay, lastPayableDay: civilDay }).optional()
 });
+
+const linkUsedPayloadSchema = z.strictObject({
+    subscriptionId: z.string().min(1),
+    locale: z.enum(AgreementNoticeLocaleSchema),
+    agreement: AgreementNoticeSubjectSchema.shape.agreement,
+    accountUnclaimed: AgreementNoticeSubjectSchema.shape.accountUnclaimed,
+    /** The activation day (market-local civil day), the only date the mail states. */
+    authorizedOn: civilDay
+});
+
+function renderAgreementLinkUsed(payload: unknown) {
+    const parsed = linkUsedPayloadSchema.safeParse(payload);
+    if (!parsed.success) throw new TypeError('Invalid agreement link used payload');
+    const data = parsed.data;
+    const { locale } = data;
+    const text = (key: string, values?: Readonly<Record<string, string>>) =>
+        agreementNoticeText({
+            locale,
+            key: `agreementLinkUsed.${key}`,
+            ...(values ? { values } : {})
+        });
+    const values = {
+        tradeName: data.agreement.tradeName,
+        date: agreementNoticeDate({ locale, value: data.authorizedOn })
+    };
+    const subject = text('subject', values);
+    return {
+        subject,
+        react: (
+            <AgreementLinkUsed
+                locale={locale}
+                subject={subject}
+                heading={text('heading')}
+                paragraphs={[text('intro', values), text('notRecognized')]}
+                accountUnclaimed={data.accountUnclaimed}
+                {...agreementNoticeAccountCopy(locale)}
+            />
+        )
+    };
+}
 
 function renderAgreementConfirmed(payload: unknown, siteUrl: string) {
     const parsed = confirmedPayloadSchema.safeParse(payload);
@@ -85,6 +126,7 @@ export function createBillingAgreementRenderers(input: {
 }): Readonly<Record<string, OutboxMailRenderer>> {
     return {
         'billing.agreement-confirmed': ({ row }) =>
-            renderAgreementConfirmed(row.payload, input.siteUrl)
+            renderAgreementConfirmed(row.payload, input.siteUrl),
+        'billing.agreement-link-used': ({ row }) => renderAgreementLinkUsed(row.payload)
     };
 }

@@ -1,12 +1,6 @@
-import {
-    agreementModel,
-    type DrizzleClient,
-    eq,
-    partnerApplicationModel,
-    subscriptions,
-    users
-} from '@repo/db';
+import { agreementModel, type DrizzleClient, eq, subscriptions } from '@repo/db';
 import { type AgreementNoticeSubject, AgreementNoticeSubjectSchema } from '@repo/schemas';
+import { readAgreementNoticeRecipient } from './agreement-notice-recipient.ts';
 
 /** Who an agreement notice goes to, in which language, and about what. */
 export interface AgreementNoticeRead {
@@ -44,18 +38,9 @@ export async function readAgreementNoticeSubject({
     if (payer?.class !== 'ACUERDO' || !payer.versionId) return null;
     const terms = await agreementModel.findVersionWithLines({ versionId: payer.versionId, tx });
     if (!terms) return null;
-    const userId = terms.agreement.customerUserId;
-    const [user] = await tx
-        .select({
-            email: users.email,
-            provisionedAt: users.provisionedAt,
-            claimedAt: users.claimedAt
-        })
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1);
-    if (!user?.email) return null;
-    const locale = await partnerApplicationModel.readAccountLocaleByUserId({ tx, userId });
+    const recipient = await readAgreementNoticeRecipient({ tx, agreementId: terms.agreement.id });
+    if (!recipient) return null;
+    const { userId, email, locale, accountUnclaimed } = recipient;
     const complements = await agreementModel.findComplements({
         planVersionIds: terms.lines.map((line) => line.planVersionId),
         tx
@@ -72,7 +57,7 @@ export async function readAgreementNoticeSubject({
             })),
             items: terms.items.map((item) => item.text)
         },
-        accountUnclaimed: user.provisionedAt !== null && user.claimedAt === null
+        accountUnclaimed
     });
-    return { recipient: { userId, email: user.email }, locale, subject };
+    return { recipient: { userId, email }, locale, subject };
 }

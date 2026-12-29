@@ -1,10 +1,10 @@
 /**
  * HOS-3298 through the API: linking and unlinking an account stores only the
- * id, refuses an unknown account with 404, keeps `last_activity_at` unchanged,
+ * id, refuses an unknown account with 404 and a converted proposal with 409, keeps `last_activity_at` unchanged,
  * and the ON DELETE SET NULL leaves the link empty when the account is deleted.
  */
 import { randomUUID } from 'node:crypto';
-import { commercialProposals, eq, getDb, users } from '@repo/db';
+import { agreements, commercialProposals, eq, getDb, users } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { validateApiEnv } from '../../../src/utils/env';
@@ -113,6 +113,39 @@ describe('commercial proposal linked user', () => {
         expect(refused.status).toBe(404);
         expect((await refused.json()).error.reason).toBe('PROPOSAL_USER_NOT_FOUND');
         expect((await findProposal(id)).linkedUserId).toBeNull();
+        expect(proposalAudits()).toEqual([]);
+    });
+
+    it('refuses to relink or unlink a converted proposal with 409', async () => {
+        const { id } = await create();
+        const customerId = await seedStaff();
+        await send('PUT', `/${id}/linked-user`, { userId: customerId });
+        const [agreement] = await getDb()
+            .insert(agreements)
+            .values({
+                customerUserId: customerId,
+                tradeName: 'Acuerdo convertido',
+                status: 'ACTIVE',
+                createdBy: staffId
+            })
+            .returning({ id: agreements.id });
+        // Phase 5 has no route yet: this is what the conversion stores.
+        await getDb()
+            .update(commercialProposals)
+            .set({ agreementId: agreement?.id, convertedAt: new Date(), convertedBy: staffId })
+            .where(eq(commercialProposals.id, id));
+        audit.mockClear();
+
+        for (const userId of [await seedStaff(), null]) {
+            const refused = await send('PUT', `/${id}/linked-user`, { userId });
+
+            expect(refused.status).toBe(409);
+            expect((await refused.json()).error).toMatchObject({
+                code: 'ALREADY_EXISTS',
+                reason: 'PROPOSAL_ALREADY_CONVERTED'
+            });
+        }
+        expect((await findProposal(id)).linkedUserId).toBe(customerId);
         expect(proposalAudits()).toEqual([]);
     });
 

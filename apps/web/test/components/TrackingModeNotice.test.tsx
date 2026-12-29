@@ -88,6 +88,25 @@ describe('CookieConsentBanner analytics description (HOS-3216)', () => {
         fireEvent.click(await screen.findByRole('button', { name: /personalizar/i }));
     }
 
+    it.each([
+        { mode: 'all', shown: 'descriptionAllMode', hidden: 'description' },
+        { mode: 'consent', shown: 'description', hidden: 'descriptionAllMode' }
+    ])('tells the truth of the $mode mode on the first level', async ({ mode, shown, hidden }) => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(modeResponse(mode)));
+        const { t } = createTranslations('es');
+
+        render(
+            <CookieConsentBanner
+                locale="es"
+                cookiesPolicyUrl="https://hospeda.com.ar/es/legal/cookies/"
+            />
+        );
+        const dialog = await screen.findByRole('dialog');
+
+        await waitFor(() => expect(dialog).toHaveTextContent(t(`cookieConsent.${shown}`)));
+        expect(dialog).not.toHaveTextContent(t(`cookieConsent.${hidden}`));
+    });
+
     it('uses the all-mode description when the mode is all', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(modeResponse('all')));
         const { t } = createTranslations('es');

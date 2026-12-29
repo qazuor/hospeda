@@ -224,6 +224,19 @@ export function resolveSignupTouristVipNotice({
     return { kind: 'CANCELLED_ON_RETURN' };
 }
 
+/**
+ * Whether to warn that something the user cancelled may still charge. Only a readable notice that
+ * says so warns: a failed read has nothing to claim about Mercado Pago.
+ */
+export function resolveSignupUnconfirmedCharge({ result }: { readonly result: unknown }): boolean {
+    if (!result || typeof result !== 'object' || !('ok' in result) || result.ok !== true) {
+        return false;
+    }
+    if (!('data' in result)) return false;
+    const parsed = SignupNoticeResponseSchema.safeParse(result.data);
+    return parsed.success && parsed.data.unconfirmedCharge === true;
+}
+
 /** Whether a readable signup notice identifies a plan the public checkout does not sell (the team's). */
 export function resolveSignupManualPaymentOnly({ result }: { readonly result: unknown }): boolean {
     if (!result || typeof result !== 'object' || !('ok' in result) || result.ok !== true) {
@@ -350,6 +363,16 @@ const REJECTION_BY_REASON: Record<
     PROVIDER_UNAVAILABLE: {
         messageKey: 'billing.checkout.signup.rejection.providerUnavailable',
         retryable: true,
+        showPlansLink: false
+    },
+    VERTICAL_IN_AGREEMENT: {
+        messageKey: 'billing.agreements.errors.VERTICAL_IN_AGREEMENT',
+        retryable: false,
+        showPlansLink: false
+    },
+    AGREEMENT_TOURIST_VIP_REDUNDANT: {
+        messageKey: 'billing.agreements.blocked.AGREEMENT_TOURIST_VIP_REDUNDANT',
+        retryable: false,
         showPlansLink: false
     }
 };

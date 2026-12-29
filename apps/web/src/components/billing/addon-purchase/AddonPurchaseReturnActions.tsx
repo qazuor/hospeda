@@ -146,6 +146,7 @@ export function AddonPurchaseReturnActions(input: {
             {actions === 'PENDING' && (
                 <div className={styles.actions}>
                     <Button
+                        variant="secondary"
                         data-testid="addon-return-retry"
                         disabled={busy}
                         loading={busy && !askingEmail}
@@ -173,6 +174,9 @@ export function AddonPurchaseReturnActions(input: {
                         </Button>
                     )}
                 </div>
+            )}
+            {actions === 'PENDING' && (
+                <p data-testid="addon-return-dont-retry">{t(`${KEY}.dontRetry`)}</p>
             )}
             {(actions === 'CLOSED' || askingEmail) && emailField}
             {(actions === 'CLOSED' || askingEmail) && (

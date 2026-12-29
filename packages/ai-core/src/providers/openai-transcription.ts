@@ -125,6 +125,8 @@ export async function transcribeWithOpenAiCompatible(
         method: 'POST',
         headers: { Authorization: `Bearer ${apiKey}` },
         body: form,
+        // The key must not follow a redirect of an operator-supplied address.
+        ...(input.baseURL === undefined ? {} : { redirect: 'error' as const }),
         ...(request.abortSignal ? { signal: request.abortSignal } : {})
     });
     if (!response.ok) {

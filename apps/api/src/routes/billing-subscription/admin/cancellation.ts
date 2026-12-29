@@ -8,6 +8,7 @@ import {
     SubscriptionCancellationPreviewResponseSchema
 } from '@repo/schemas';
 import {
+    assertAgreementStaffAccess,
     assertNotAgreementChild,
     CANCEL_ACTIVE_REJECTIONS,
     type CancelActiveRejection,
@@ -111,6 +112,7 @@ export const adminSubscriptionCancellationPreviewRoute = createAdminRoute({
                     undefined,
                     'SUBSCRIPTION_NOT_FOUND'
                 );
+            assertAgreementStaffAccess({ actor, subject: found.row });
             if (found.subjectId?.toLowerCase() === actor.id.toLowerCase())
                 reject(
                     'ADMINISTRATIVE_ACTION_FORBIDDEN',
@@ -183,6 +185,7 @@ export const adminCancelSubscriptionRoute = createAdminRoute({
                     undefined,
                     'SUBSCRIPTION_NOT_FOUND'
                 );
+            assertAgreementStaffAccess({ actor, subject: found.row });
             if (found.subjectId?.toLowerCase() === actor.id.toLowerCase())
                 reject(
                     'ADMINISTRATIVE_ACTION_FORBIDDEN',

@@ -9,11 +9,14 @@
  */
 
 import { type JSX, useEffect, useState } from 'react';
+import { Disclosure } from '@/components/account/ui/Disclosure';
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
 import { AdvancedStatsUpsell } from '@/components/listing/engagement/AdvancedStatsUpsell.client';
+import { ListingPicker } from '@/components/listing/ListingPicker.client';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
+import { formatDayMonth } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
@@ -80,7 +83,7 @@ function DailyViews({
                         className={styles.seriesDate}
                         dateTime={item.date}
                     >
-                        {item.date.slice(5)}
+                        {formatDayMonth({ isoDay: item.date })}
                     </time>
                     <span className={styles.seriesTrack}>
                         <span
@@ -143,24 +146,13 @@ export function VenueListingStatsPanel({
             >
                 <header className={styles.header}>
                     <div>
-                        {listings.length > 1 && (
-                            <label className={styles.selectorLabel}>
-                                {t('listing.owner.list.venueStats.venue', 'Local')}
-                                <select
-                                    value={selectedId}
-                                    onChange={(event) => setSelectedId(event.currentTarget.value)}
-                                >
-                                    {listings.map((listing) => (
-                                        <option
-                                            key={listing.id}
-                                            value={listing.id}
-                                        >
-                                            {listing.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                        )}
+                        <ListingPicker
+                            locale={locale}
+                            label={t('listing.owner.list.venueStats.venue', 'Local')}
+                            listings={listings}
+                            value={selectedId}
+                            onChange={setSelectedId}
+                        />
                     </div>
                     <fieldset
                         className={styles.toggle}
@@ -213,18 +205,20 @@ export function VenueListingStatsPanel({
                         className={styles.locked}
                         data-testid="venue-stats-upgrade-notice"
                     >
-                        <p>
-                            {t(
-                                'listing.owner.list.venueStats.lockedWithPlan',
-                                'Desbloqueá el gráfico diario, los clics por canal, la tasa de clics y {{history}} de datos con {{plan}}.',
-                                { history, plan: unlockingPlanName }
-                            )}
-                        </p>
                         <AdvancedStatsUpsell
                             locale={locale}
                             vertical="venue"
                             pricingPath={PRICING_PAGE_PATH_BY_AUDIENCE.venue}
                             unlockingPlanName={unlockingPlanName}
+                            feature={t(
+                                'listing.owner.engagement.upsellFeature',
+                                'Estadísticas avanzadas'
+                            )}
+                            description={t(
+                                'listing.owner.list.venueStats.lockedWithPlan',
+                                'Desbloqueá el gráfico diario, los clics por canal, la tasa de clics y {{history}} de datos con {{plan}}.',
+                                { history, plan: unlockingPlanName }
+                            )}
                         />
                     </div>
                 )}
@@ -247,7 +241,14 @@ export function VenueListingStatsPanel({
                                 )}
                             </p>
                         ) : (
-                            <DailyViews items={state.stats.dailyViews} />
+                            <Disclosure
+                                summary={t(
+                                    'listing.owner.engagement.dailyDetail',
+                                    'Ver detalle por día'
+                                )}
+                            >
+                                <DailyViews items={state.stats.dailyViews} />
+                            </Disclosure>
                         )}
                     </>
                 )}

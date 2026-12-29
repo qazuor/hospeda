@@ -20,6 +20,7 @@
 
 import { LockIcon } from '@repo/icons';
 import type { JSX } from 'react';
+import { LockedState } from '@/components/account/ui/LockedState';
 import type { ListingPlanGate } from '@/hooks/useListingPlanGate';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -51,28 +52,35 @@ export function VenueMenuPlanNotice({
 }: VenueMenuPlanNoticeProps): JSX.Element {
     const { t } = createTranslations(locale);
 
-    const textByGate: Readonly<Record<VenueMenuPlanNoticeProps['gate'], () => string>> = {
-        preTrial: () =>
-            t(
-                'venue.owner.editor.menuManager.lockedPreTrial',
-                'La carta se habilita cuando publiques tu ficha.'
-            ),
-        plan: () =>
-            planName
-                ? t(
-                      'venue.owner.editor.menuManager.locked',
-                      'Tu carta completa está disponible desde el plan {{plan}}.',
-                      { plan: planName }
-                  )
-                : t(
-                      'venue.owner.editor.menuManager.lockedNoPlan',
-                      'Tu carta completa está disponible en un plan pago.'
-                  )
-    };
-    const showPlansLink: Readonly<Record<VenueMenuPlanNoticeProps['gate'], boolean>> = {
-        preTrial: false,
-        plan: true
-    };
+    if (gate === 'plan') {
+        return (
+            <div
+                id={id}
+                role="status"
+                data-testid="venue-menu-plan-notice"
+            >
+                <LockedState
+                    locale={locale}
+                    reason={{
+                        kind: 'plan',
+                        feature: t('venue.owner.editor.menuManager.title', 'Carta'),
+                        description: planName
+                            ? t(
+                                  'venue.owner.editor.menuManager.locked',
+                                  'Tu carta completa está disponible desde el plan {{plan}}.',
+                                  { plan: planName }
+                              )
+                            : t(
+                                  'venue.owner.editor.menuManager.lockedNoPlan',
+                                  'Tu carta completa está disponible en un plan pago.'
+                              ),
+                        plans: planName ? [{ name: planName }] : [],
+                        plansHref: buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.venue })
+                    }}
+                />
+            </div>
+        );
+    }
 
     return (
         <div
@@ -87,18 +95,10 @@ export function VenueMenuPlanNotice({
                 aria-hidden="true"
             />
             <p className={styles.planNoticeText}>
-                {textByGate[gate]()}
-                {showPlansLink[gate] ? (
-                    <>
-                        {' '}
-                        <a
-                            className={styles.fileLink}
-                            href={buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.venue })}
-                        >
-                            {t('venue.owner.editor.menuManager.seePlans', 'Ver planes')}
-                        </a>
-                    </>
-                ) : null}
+                {t(
+                    'venue.owner.editor.menuManager.lockedPreTrial',
+                    'La carta se habilita cuando publiques tu ficha.'
+                )}
             </p>
         </div>
     );

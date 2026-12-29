@@ -72,7 +72,7 @@ function ClaimDone({
     locale,
     result
 }: AccountClaimProps & { readonly result: AccountClaimResult }) {
-    const { t } = createTranslations(locale);
+    const { t, tPlural } = createTranslations(locale);
     const { listings, signedIn } = result;
     const pending = listings.some((listing) => listing.state !== 'PUBLISHED');
     const outcome = listings.length === 0 ? 'account' : pending ? 'someMissing' : 'published';
@@ -80,7 +80,11 @@ function ClaimDone({
         <ClaimMessage
             tone="success"
             title={t('account.claim.done.title')}
-            text={t(`account.claim.done.${outcome}`)}
+            text={
+                outcome === 'published'
+                    ? tPlural('account.claim.done.published', listings.length)
+                    : t(`account.claim.done.${outcome}`)
+            }
         >
             {listings.length > 0 && (
                 <ul className={styles.list}>
@@ -257,7 +261,9 @@ export function AccountClaim({ locale }: AccountClaimProps) {
                     : t('account.claim.title')}
             </h1>
             <p className={styles.text}>
-                {t(publishes ? 'account.claim.introListings' : 'account.claim.intro')}
+                {publishes
+                    ? tPlural('account.claim.introListings', view.listings.length)
+                    : t('account.claim.intro')}
             </p>
             {publishes && (
                 <ul className={styles.list}>
@@ -377,13 +383,13 @@ export function AccountClaim({ locale }: AccountClaimProps) {
                     variant="accent"
                     shape="rounded"
                     disabled={busy}
-                    label={t(
+                    label={
                         busy
-                            ? 'account.claim.submitting'
+                            ? t('account.claim.submitting')
                             : publishes
-                              ? 'account.claim.submitListings'
-                              : 'account.claim.submit'
-                    )}
+                              ? tPlural('account.claim.submitListings', view.listings.length)
+                              : t('account.claim.submit')
+                    }
                 />
                 <p className={styles.text}>
                     {t('account.claim.expires', undefined, {

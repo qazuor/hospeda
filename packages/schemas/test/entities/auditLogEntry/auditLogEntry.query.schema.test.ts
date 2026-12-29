@@ -58,10 +58,8 @@ describe('AuditLogEntryFilterSchema', () => {
     });
 
     it('does not expose a logType filter (route-injected, not client-supplied)', () => {
-        // logType is intentionally absent from the client filter schema; unknown
-        // keys are stripped by Zod object parsing, so the parsed result must not
-        // carry a logType.
-        const result = AuditLogEntryFilterSchema.parse({ logType: 'security' } as never);
-        expect(result).not.toHaveProperty('logType');
+        // logType is intentionally absent from the client filter schema, so sending it is
+        // an unknown field.
+        expect(AuditLogEntryFilterSchema.safeParse({ logType: 'security' }).success).toBe(false);
     });
 });

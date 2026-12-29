@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { PaginationMetadataSchema } from '../../api/response/base-response.schema.js';
 import { AccountAccessEmailSchema } from '../../entities/account-access/account-access.http.schema.js';
 import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
 import type { AgreementCycle } from './agreement-constants.js';
 import { PlanPaymentMethodSchema } from './plan-payment-methods.schema.js';
+import { AdminSubscriptionStatusSchema } from './subscription-admin.schema.js';
 
 /**
  * Admin contracts of commercial agreements (HOS-2211): the terms of a version,
@@ -152,3 +154,200 @@ export const AdminAgreementPreviewResponseSchema = z.strictObject({
 });
 /** Answer of both previews. */
 export type AdminAgreementPreviewResponse = z.infer<typeof AdminAgreementPreviewResponseSchema>;
+
+/** The closed agreement end-reason vocabulary, mirrored from `@repo/db` (AC-10.2). */
+const AGREEMENT_END_REASONS = [
+    'CUSTOMER_CANCELLED',
+    'STAFF_CANCELLED',
+    'ARREARS',
+    'CHARGEBACK',
+    'REVOKED',
+    'PROVIDER_CANCELLED',
+    'FIRST_CHARGE_DECLINED',
+    'WITHDRAWN'
+] as const;
+
+/** The state of the current offer's payment link; never the token (D21). */
+export const AdminAgreementLinkStateSchema = z.strictObject({
+    /** NONE: no link was ever issued for the current offered version. */
+    state: z.enum(['NONE', 'OPEN', 'CONSUMED', 'REVOKED', 'EXPIRED']),
+    locale: z.enum(['es', 'en', 'pt']).nullable(),
+    expiresAt: z.string().datetime().nullable(),
+    consumedAt: z.string().datetime().nullable(),
+    revokeReason: z.enum(['REGENERATED', 'VERSION_CLOSED', 'STAFF_REVOKED', 'ACTIVATED']).nullable()
+});
+/** Parsed state of the current offer's payment link. */
+export type AdminAgreementLinkState = z.infer<typeof AdminAgreementLinkStateSchema>;
+
+/** One line of a version with its complements, as the detail shows it. */
+export const AdminAgreementLineSchema = z.strictObject({
+    vertical: VerticalEnumSchema,
+    planId: z.string().uuid(),
+    planVersionId: z.string().uuid(),
+    planName: z.string(),
+    complements: z.array(
+        z.strictObject({
+            addonVersionId: z.string().uuid(),
+            slug: z.string(),
+            name: z.string(),
+            quantity: z.number().int().positive()
+        })
+    )
+});
+/** Parsed line of a version. */
+export type AdminAgreementLine = z.infer<typeof AdminAgreementLineSchema>;
+
+/** One immutable version of an agreement, newest first in the detail. */
+export const AdminAgreementVersionSchema = z.strictObject({
+    versionId: z.string().uuid(),
+    versionNumber: z.number().int().positive(),
+    changeKind: z.enum(['INITIAL', 'DECREASE']),
+    status: z.enum(['OFFERED', 'APPLYING', 'ACTIVE', 'SUPERSEDED', 'WITHDRAWN', 'FAILED', 'ENDED']),
+    paymentMethod: z.enum(['CARD', 'MANUAL']),
+    amountMinor: z.number().int().positive(),
+    currency: z.literal('ARS'),
+    cycle: z.enum(AGREEMENT_CYCLES),
+    /** null for MANUAL. */
+    graceDays: z.number().int().nonnegative().nullable(),
+    lines: z.array(AdminAgreementLineSchema).min(1),
+    items: z.array(z.string()),
+    activatedAt: z.string().datetime().nullable(),
+    closedAt: z.string().datetime().nullable(),
+    createdAt: z.string().datetime()
+});
+/** Parsed version of an agreement. */
+export type AdminAgreementVersion = z.infer<typeof AdminAgreementVersionSchema>;
+
+/** Answer of `GET /` (the agreements list). */
+export const AdminAgreementListResponseSchema = z.strictObject({
+    items: z.array(
+        z.strictObject({
+            agreementId: z.string().uuid(),
+            tradeName: z.string(),
+            customer: z.strictObject({
+                userId: z.string().uuid(),
+                email: z.string(),
+                displayName: z.string().nullable()
+            }),
+            status: z.enum(['OFFERED', 'ACTIVE', 'ENDED', 'WITHDRAWN']),
+            /** The ACTIVE version, else the OFFERED one, else the last closed one. */
+            currentVersion: z.strictObject({
+                versionId: z.string().uuid(),
+                status: AdminAgreementVersionSchema.shape.status,
+                paymentMethod: z.enum(['CARD', 'MANUAL']),
+                amountMinor: z.number().int().positive(),
+                cycle: z.enum(AGREEMENT_CYCLES),
+                verticals: z.array(VerticalEnumSchema).min(1)
+            }),
+            /** The payer the realign rule resolves (AC-10.2). */
+            payerStatus: AdminSubscriptionStatusSchema.nullable(),
+            createdAt: z.string().datetime()
+        })
+    ),
+    pagination: PaginationMetadataSchema
+});
+/** Parsed answer of `GET /`. */
+export type AdminAgreementListResponse = z.infer<typeof AdminAgreementListResponseSchema>;
+
+/** Answer of `GET /:id` (the agreement detail; never the token). */
+export const AdminAgreementDetailResponseSchema = z.strictObject({
+    agreementId: z.string().uuid(),
+    tradeName: z.string(),
+    customer: z.strictObject({
+        userId: z.string().uuid(),
+        email: z.string(),
+        displayName: z.string().nullable(),
+        /** false: unclaimed account; the detail shows "Account not activated yet" (D47). */
+        claimed: z.boolean(),
+        /** A `partners` row has this owner; with a Partner line and false, the detail shows a notice (AC-1.13). */
+        hasPartnerProfile: z.boolean(),
+        /** Default of the link's language select. */
+        accountLocale: z.enum(['es', 'en', 'pt'])
+    }),
+    status: z.enum(['OFFERED', 'ACTIVE', 'ENDED', 'WITHDRAWN']),
+    endReason: z.enum(AGREEMENT_END_REASONS).nullable(),
+    endedAt: z.string().datetime().nullable(),
+    internalNotes: z.string().nullable(),
+    versions: z.array(AdminAgreementVersionSchema).min(1),
+    /** The payer the realign rule resolves; `children` are only its children (AC-10.2). */
+    payer: z
+        .strictObject({
+            subscriptionId: z.string().uuid(),
+            status: AdminSubscriptionStatusSchema,
+            nextChargeAt: z.string().datetime().nullable(),
+            graceEndsAt: z.string().datetime().nullable(),
+            serviceEndsAt: z.string().datetime().nullable()
+        })
+        .nullable(),
+    /** MANUAL only: the installment the "Payments" block registers or declares unpaid (AC-12.39). */
+    openInstallment: z
+        .strictObject({
+            manualPaymentId: z.string().uuid(),
+            amountMinor: z.number().int().positive(),
+            periodStart: z.string().datetime(),
+            dueAt: z.string().datetime(),
+            lastPayableDay: z.string().date(),
+            first: z.boolean()
+        })
+        .nullable(),
+    children: z.array(
+        z.strictObject({
+            subscriptionId: z.string().uuid(),
+            vertical: VerticalEnumSchema,
+            status: AdminSubscriptionStatusSchema,
+            /** mapPayerStatus(payer) disagrees with this row (drives "Realign children"). */
+            misaligned: z.boolean(),
+            openMarkId: z.string().uuid().nullable()
+        })
+    ),
+    link: AdminAgreementLinkStateSchema,
+    /** Open MOT:25-28 marks on the payer or the children (MOT:29's subject is a non-agreement PRINCIPAL). */
+    openMarks: z.array(
+        z.strictObject({
+            markId: z.string().uuid(),
+            reason: z.string(),
+            subscriptionId: z.string().uuid()
+        })
+    )
+});
+/** Parsed answer of `GET /:id`. */
+export type AdminAgreementDetailResponse = z.infer<typeof AdminAgreementDetailResponseSchema>;
+
+/** Answer of `GET /customers/:userId/eligibility`: what the wizard steps 1 and 2 show. */
+export const AdminAgreementEligibilityResponseSchema = z.strictObject({
+    accountLocale: z.enum(['es', 'en', 'pt']),
+    claimed: z.boolean(),
+    /** Drives the notice of the Partner line (AC-1.13); a new customer has none. */
+    hasPartnerProfile: z.boolean(),
+    /** findAgreementBlockers({ at: 'OFFER' }) over every vertical. */
+    blocking: z.array(AgreementBlockingRowSchema),
+    /** The customer's OFFERED or ACTIVE agreement; with both (D14), the OFFERED one. */
+    currentAgreement: z
+        .strictObject({
+            agreementId: z.string().uuid(),
+            status: z.enum(['OFFERED', 'ACTIVE']),
+            payerStatus: AdminSubscriptionStatusSchema.nullable(),
+            serviceEndsAt: z.string().datetime().nullable()
+        })
+        .nullable()
+});
+/** Parsed answer of `GET /customers/:userId/eligibility`. */
+export type AdminAgreementEligibilityResponse = z.infer<
+    typeof AdminAgreementEligibilityResponseSchema
+>;
+
+/** Answer of `POST /customers/lookup` (D47). */
+export const AgreementCustomerLookupResponseSchema = z.discriminatedUnion('found', [
+    z.strictObject({ found: z.literal(false) }),
+    z.strictObject({
+        found: z.literal(true),
+        userId: z.string().uuid(),
+        displayName: z.string().nullable(),
+        /** false: the account is unclaimed. */
+        claimed: z.boolean(),
+        /** `isAccountUsable`: false for a banned or system account. */
+        available: z.boolean()
+    })
+]);
+/** Parsed answer of `POST /customers/lookup`. */
+export type AgreementCustomerLookupResponse = z.infer<typeof AgreementCustomerLookupResponseSchema>;

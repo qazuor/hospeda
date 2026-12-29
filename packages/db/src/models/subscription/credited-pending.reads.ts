@@ -1,4 +1,4 @@
-import { and, eq, exists, gt, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, eq, exists, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import { payments } from '../../schemas/vertical/payment.dbschema.ts';
 import { providerLinks } from '../../schemas/vertical/provider-link.dbschema.ts';
@@ -7,8 +7,8 @@ import type { DrizzleClient } from '../../types.ts';
 import type { ExpiredAuthorizationWindow } from './subscription.model.ts';
 
 /**
- * Reads pending principal authorizations with a provider link and a locally
- * succeeded payment. Only SUCCEEDED counts because refunded or disputed facts
+ * Reads pending principal and agreement payer authorizations with a provider link and
+ * a locally succeeded payment (the children of an agreement have neither). Only SUCCEEDED counts because refunded or disputed facts
  * no longer represent an eligible credited signup. Expired windows are left to
  * the expiry path, which already reads and resolves those authorizations.
  */
@@ -24,7 +24,7 @@ export async function findCreditedPendingAuthorizations(input: {
         .innerJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
         .where(
             and(
-                eq(subscriptions.class, 'PRINCIPAL'),
+                inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
                 eq(subscriptions.status, 'PENDING_AUTHORIZATION'),
                 ne(subscriptions.paymentMethod, 'MANUAL'),
                 or(

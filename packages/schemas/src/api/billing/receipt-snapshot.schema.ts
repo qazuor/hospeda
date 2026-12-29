@@ -93,10 +93,37 @@ export const ReceiptSnapshotPeriodSchema = z
 /** Period part of a receipt snapshot. */
 export type ReceiptSnapshotPeriod = z.infer<typeof ReceiptSnapshotPeriodSchema>;
 
+/** One line of the agreement a payment was made on: a private plan and what it adds. */
+export const ReceiptSnapshotAgreementLineSchema = z.object({
+    vertical: z.string().min(1),
+    /** Name of the line's private plan at issue time. */
+    planName: z.string().min(1),
+    complements: z.array(
+        z.object({
+            slug: z.string().min(1),
+            name: z.string().min(1),
+            quantity: z.number().int().positive()
+        })
+    )
+});
+/** One agreement line of a receipt snapshot. */
+export type ReceiptSnapshotAgreementLine = z.infer<typeof ReceiptSnapshotAgreementLineSchema>;
+
+/** The commercial agreement the payment was made on (HOS-3558): one price for all its lines. */
+export const ReceiptSnapshotAgreementSchema = z.object({
+    tradeName: z.string().min(1),
+    lines: z.array(ReceiptSnapshotAgreementLineSchema).min(1)
+});
+/** Agreement part of a receipt snapshot. */
+export type ReceiptSnapshotAgreement = z.infer<typeof ReceiptSnapshotAgreementSchema>;
+
 /**
  * Version 1 of the receipt snapshot. The listing or business is NOT part of it:
  * a subscription covers a whole vertical of an account and has no listing
  * column, so no payment names one.
+ *
+ * A payment of an agreement carries `agreement`, with `plan` and `vertical` null. The key is
+ * optional, not nullable: snapshots stored before it parse unchanged, so the version stays 1.
  */
 export const ReceiptSnapshotSchema = z.object({
     schemaVersion: z.literal(1),
@@ -104,7 +131,8 @@ export const ReceiptSnapshotSchema = z.object({
     plan: ReceiptSnapshotPlanSchema.nullable(),
     vertical: z.string().min(1).nullable(),
     cycle: BillingCycleSchema.nullable(),
-    period: ReceiptSnapshotPeriodSchema.nullable()
+    period: ReceiptSnapshotPeriodSchema.nullable(),
+    agreement: ReceiptSnapshotAgreementSchema.optional()
 });
 /** A receipt's frozen data. */
 export type ReceiptSnapshot = z.infer<typeof ReceiptSnapshotSchema>;

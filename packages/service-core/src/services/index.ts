@@ -114,8 +114,18 @@ export {
     type AgreementAmountPurpose,
     type AgreementAmountResult,
     type AgreementAmountVersion,
+    type AgreementCheckResult,
+    type AgreementConsistencyCheckInput,
+    type AgreementConsistencyCheckPorts,
+    type AgreementConsistencyCheckResult,
+    type AgreementCreateKey,
+    type AgreementListingReader,
+    type AgreementPayerReuseDecision,
+    type AgreementPayerRow,
+    type AgreementProviderLink,
     type AgreementRefusalReason,
     type AgreementScopeLock,
+    type AgreementStaffSubject,
     type AgreementSubscriptionState,
     type AuthorizationTerms,
     agreementAddonsNotAvailable,
@@ -127,17 +137,24 @@ export {
     agreementPauseNotAvailable,
     agreementPeriodEnd,
     agreementTouristVipRedundant,
+    assertAgreementStaffAccess,
     assertNotAgreementChild,
     type ChildColumns,
     type ChildStep,
     childDisagrees,
     childStepFor,
     emitAgreementCoverageChanges,
+    findLiveAgreementChildTerms,
+    findLiveAgreementVerticals,
     isAgreementChildRow,
+    isCheckoutPending,
+    issueAgreementLink,
     isTerminalAgreementStatus,
+    type LiveAgreementChildTerms,
     lockAgreementScope,
     lockAgreementScopeForPayer,
     mapPayerStatus,
+    maskPayerEmail,
     type PayerPropagationResult,
     type PayerStatusMapping,
     type PayerTransition,
@@ -145,8 +162,13 @@ export {
     permanentGrantVerticalInAgreement,
     propagatePayerTransition,
     readAgreementNoticeSubject,
+    requiresPayerEmail,
+    resolveAgreementPayerReuse,
     resolveAuthorizationTerms,
     resolveGraceDays,
+    revokeAgreementLinks,
+    revokeAgreementLinksByStaff,
+    runAgreementConsistencyCheck,
     terminalTargetFor,
     verticalInAgreement
 } from './billing/agreement/index.js';
@@ -290,6 +312,7 @@ export * from './billing/reconciliation/sweep/terminal-return.js';
 export * from './billing/reconciliation/sweep/unresolved-period-charge.port.js';
 export * from './billing/reconciliation/sweep/zero-call-checks.service.js';
 export * from './billing/reconciliation/sweep/zero-call-ports.js';
+export * from './billing/referral/agreement-only-referrer.js';
 export * from './billing/referral/mask-first-name.js';
 export * from './billing/referral/my-referrals.service.js';
 export * from './billing/referral/referee-discount.service.js';
@@ -357,8 +380,10 @@ export * from './billing/subscription/cancel-succession-predecessor.service.js';
 export * from './billing/subscription/cancellation-authorization.js';
 export * from './billing/subscription/cancellation-crossing-charge.js';
 export * from './billing/subscription/cancellation-crossing-rule.js';
+export * from './billing/subscription/cancellation-expected-status.js';
 export * from './billing/subscription/cancellation-preview.js';
 export * from './billing/subscription/chargeback-suspension-notice.js';
+export * from './billing/subscription/charges-stopped.js';
 export * from './billing/subscription/complement-pause-s32.js';
 export * from './billing/subscription/complement-ports.js';
 export * from './billing/subscription/complement-resume-s33.js';
@@ -397,10 +422,12 @@ export * from './billing/subscription/pause-preview.js';
 export * from './billing/subscription/pause-quota.js';
 export * from './billing/subscription/pause-subscription.service.js';
 export * from './billing/subscription/paying-predecessor-successor.js';
+export * from './billing/subscription/preview-plan-change.service.js';
 export * from './billing/subscription/price-increase-after-pause.js';
 export * from './billing/subscription/provider-link-cancellation-seen.js';
 export * from './billing/subscription/reactivate-suspended.service.js';
 export * from './billing/subscription/reactivate-suspended-after-commit.js';
+export * from './billing/subscription/read-own-ended-subscriptions.js';
 export * from './billing/subscription/read-own-plan-state.js';
 export * from './billing/subscription/reevaluate-succession-predecessors.service.js';
 export * from './billing/subscription/refuse-undeclared-transition.js';
@@ -539,6 +566,7 @@ export * from './plan-catalog/plan-publication.service.js';
 export { validatePublication } from './plan-catalog/plan-publication.validation.js';
 export * from './plan-catalog/private-plan.reader.js';
 export * from './plan-catalog/private-plan.service.js';
+export * from './plan-catalog/propagate-additions-to-private-plans.js';
 export * from './platformSettings/index.js';
 export * from './poi-category/point-of-interest-category.service';
 export * from './point-of-interest/point-of-interest.nearby-relevance';
@@ -560,9 +588,21 @@ export * from './tag/post-tag.permissions';
 export * from './tag/post-tag.service';
 export * from './tag/tag.service';
 export * from './trial';
-export type { ReadTargetPermissions } from './user/user.ban';
-export { CANNOT_BAN_SELF, TARGET_REQUIRES_USER_BLOCK_PRIVILEGED } from './user/user.ban';
+export { CANNOT_BAN_SELF } from './user/user.ban';
+export { ACCOUNT_CLOSED } from './user/user.closed-account';
+export {
+    assertNotLastSuperAdmin,
+    CANNOT_BAN_LAST_SUPER_ADMIN,
+    CANNOT_DELETE_LAST_SUPER_ADMIN,
+    lockActiveSuperAdminIds
+} from './user/user.last-super-admin';
+export type { ReadTargetPermissions } from './user/user.privileged-target';
+export {
+    CANNOT_DELETE_SELF,
+    TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
+} from './user/user.privileged-target';
 export * from './user/user.service';
+export { revokeUserSessions } from './user/user.session-revocation';
 // HOS-296: grant/revoke primitives for the multi-role capability set
 export * from './user-role/index.js';
 export * from './userBookmark/userBookmark.service';

@@ -15,12 +15,12 @@
  *       form field, HOS-1641).
  *
  *   - `createListingOperationalSection()` — owner-editable operational fields:
- *       contactInfo (phone, email, website, whatsapp),
+ *       contactInfo (mobilePhone, workEmail, website, whatsapp),
  *       socialNetworks (facebook, instagram, twitter),
  *       videos,
  *       openingHours (scheduleText),
  *       richDescription (already in identity; NOT duplicated here),
- *       amenities, features.
+ *       amenities (amenityIds), features (featureIds).
  *
  * HOS-382: `media.featuredImage` and `media.gallery` were REMOVED from this
  * section. They used to buffer into a `media` object on PATCH, but the
@@ -88,7 +88,7 @@ export function createListingOperationalSection(
             // Contact info
             // ------------------------------------------------------------------
             {
-                id: 'contactInfo.phone',
+                id: 'contactInfo.mobilePhone',
                 type: FieldTypeEnum.TEXT,
                 required: false,
                 modes: ['view', 'edit', 'create'],
@@ -102,7 +102,7 @@ export function createListingOperationalSection(
                 typeConfig: { maxLength: 30 }
             },
             {
-                id: 'contactInfo.email',
+                id: 'contactInfo.workEmail',
                 type: FieldTypeEnum.TEXT,
                 required: false,
                 modes: ['view', 'edit', 'create'],
@@ -253,7 +253,7 @@ export function createListingOperationalSection(
             // Amenities & features (multi-select)
             // ------------------------------------------------------------------
             {
-                id: 'amenities',
+                id: 'amenityIds',
                 type: FieldTypeEnum.AMENITY_SELECT,
                 required: false,
                 modes: ['view', 'edit', 'create'],
@@ -271,7 +271,7 @@ export function createListingOperationalSection(
                 }
             },
             {
-                id: 'features',
+                id: 'featureIds',
                 type: FieldTypeEnum.FEATURE_SELECT,
                 required: false,
                 modes: ['view', 'edit', 'create'],

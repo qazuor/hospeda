@@ -8,6 +8,7 @@ import {
     MetricsSuccessResponseSchema,
     PermissionEnum
 } from '@repo/schemas';
+import { adminMutationAudit } from '../../middlewares/admin-mutation-audit';
 import { adminAuthMiddleware } from '../../middlewares/authorization';
 import {
     getApiMetrics,
@@ -123,6 +124,9 @@ router.use('*', adminAuthMiddleware());
 
 // Enforce METRICS_RESET permission specifically on the reset endpoint
 router.use('/reset', adminAuthMiddleware([PermissionEnum.METRICS_RESET]));
+
+// Not built with createAdminRoute, so the audit register is mounted here (HOS-3790).
+router.use('/reset', adminMutationAudit({ audit: { entity: 'metrics', action: 'reset' } }));
 
 // Implement routes
 router.openapi(getMetricsRoute, (c) => {

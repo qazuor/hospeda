@@ -13,6 +13,11 @@
     width: 100%;
 }
 
+/* The plan pill keeps its own width instead of stretching with the column. */
+.priceAlertWrapper > span {
+    align-self: center;
+}
+
 /* The active alert's description reads as its own card, so it does not float
    loose between the price card and the cancel button (HOS-2667). */
 .priceAlertStatus {

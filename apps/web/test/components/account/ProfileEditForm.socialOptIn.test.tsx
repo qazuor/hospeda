@@ -105,6 +105,19 @@ describe('ProfileEditForm — social opt-in (HOS-375 G-5)', () => {
         );
     });
 
+    it('P-151: inside another account offers neither the password change nor the consent', () => {
+        document.documentElement.setAttribute('data-acting-as', '');
+        try {
+            renderForm();
+            expect(toggle()).not.toBeInTheDocument();
+            expect(
+                screen.queryByText('account.pages.editProfile.securitySection')
+            ).not.toBeInTheDocument();
+        } finally {
+            document.documentElement.removeAttribute('data-acting-as');
+        }
+    });
+
     it('renders the toggle', () => {
         renderForm();
         expect(toggle()).toBeInTheDocument();

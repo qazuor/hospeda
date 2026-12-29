@@ -20,8 +20,11 @@ describe('buildListingSectionTabs', () => {
         const tabs = buildListingSectionTabs({
             present: {
                 photos: true,
+                booking: true,
                 details: true,
                 amenities: true,
+                menu: true,
+                events: true,
                 hours: true,
                 location: true,
                 reviews: true,
@@ -32,8 +35,11 @@ describe('buildListingSectionTabs', () => {
 
         expect(tabs.map((tab) => tab.id)).toEqual([
             'listing-photos',
+            'listing-booking',
             'listing-details',
             'listing-amenities',
+            'venue-menu',
+            'venue-venue-events',
             'listing-hours',
             'listing-location',
             'listing-reviews',
@@ -66,8 +72,11 @@ describe('buildListingSectionTabs', () => {
         // Assert
         expect(tabs.map((tab) => tab.key)).toEqual([
             'photos',
+            'booking',
             'details',
             'amenities',
+            'menu',
+            'events',
             'hours',
             'location',
             'reviews',

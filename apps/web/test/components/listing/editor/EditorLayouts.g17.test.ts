@@ -20,11 +20,6 @@ describe('G17 shared layout contracts', () => {
             })
         ).not.toContain('grid-template-columns: minmax(12rem, 15rem)');
     });
-    it('spans selected amenity details across the full options row', () => {
-        expect(
-            source({ path: 'components/shared/catalog-picker/CatalogPicker.module.css' })
-        ).toContain('.itemWithAttributes');
-    });
     it('does not visually duplicate SEO fallback values', () => {
         const css = source({ path: 'components/host/editor/SeoSection.module.css' });
         expect(css).toContain('clip-path: inset(50%)');

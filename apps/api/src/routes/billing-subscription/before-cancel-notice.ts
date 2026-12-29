@@ -60,8 +60,12 @@ async function readScheduledCancellationFacts(input: { readonly subscriptionId: 
     };
 }
 
-/** What the attempt-cancelled notice of an agreement payer names (HOS-3556); empty otherwise. */
-async function readAgreementAttemptFacts(input: { readonly subscriptionId: string }) {
+/**
+ * What any notice about an agreement payer carries: its trade name and lines (HOS-3555, HOS-3556,
+ * HOS-3563), and whether its customer can enter My account (AC-18.10). Empty for any other
+ * subscription.
+ */
+async function readAgreementFacts(input: { readonly subscriptionId: string }) {
     const notice = await readAgreementNoticeSubject({
         tx: getDb(),
         payerSubscriptionId: input.subscriptionId
@@ -142,8 +146,9 @@ export const beforeCancelNotice: BeforeCancelNotice = {
             kind === SCHEDULED_CANCELLATION_KIND
                 ? await readScheduledCancellationFacts({ subscriptionId })
                 : {};
-        const agreementFacts =
-            kind === 'ATTEMPT_CANCELLED' ? await readAgreementAttemptFacts({ subscriptionId }) : {};
+        // No kind is left out: one that forgot it would send an unclaimed customer to My account.
+        // A suspension brings its own `content`: the caller already read those facts into it.
+        const agreementFacts = content ? {} : await readAgreementFacts({ subscriptionId });
         await emailOutboxModel.enqueue({
             recipientUserId: userId,
             recipientEmail: recipient.email,

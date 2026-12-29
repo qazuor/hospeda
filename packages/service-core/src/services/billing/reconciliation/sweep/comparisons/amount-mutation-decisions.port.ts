@@ -1,10 +1,16 @@
+import type { DrizzleClient } from '@repo/db';
+
 /**
  * Records whether this system decided a subscription amount mutation. S30 in
  * B9b, S37 and S10 record their decisions; S52 is an agreement price decrease
  * (HOS-2211).
  */
 export interface AmountMutationDecisions {
-    findLatest(input: { readonly subscriptionId: string }): Promise<{
+    findLatest(input: {
+        readonly subscriptionId: string;
+        /** Reads inside the caller's transaction; without it, the process connection. */
+        readonly tx?: DrizzleClient;
+    }): Promise<{
         readonly transition: 'S30' | 'S37' | 'S10' | 'S52';
         readonly decidedAt: Date;
         /** The agreement version an S52 applies; `null` for every other transition. */

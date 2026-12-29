@@ -34,7 +34,7 @@ export function ExperienceDeparturesEditor({
     readonly locale: SupportedLocale;
     readonly plans: readonly { name: string }[];
 }) {
-    const { t } = createTranslations(locale);
+    const { t, tPlural } = createTranslations(locale);
     const [result, setResult] = useState<ApiResult<Collection>>();
     const [editing, setEditing] = useState<Departure | 'new'>();
     const [busy, setBusy] = useState(false);
@@ -141,10 +141,15 @@ export function ExperienceDeparturesEditor({
                 />
             )}
             {data?.enabled && (
-                <>
-                    <p aria-live="polite">
+                <div className={styles.toolbar}>
+                    <p
+                        className={styles.quota}
+                        aria-live="polite"
+                    >
                         {data.limit === null
-                            ? t('listing.departures.unlimited', undefined, { count: data.count })
+                            ? tPlural('listing.departures.unlimited', data.count, {
+                                  count: data.count
+                              })
                             : t('listing.departures.count', undefined, {
                                   count: data.count,
                                   limit: data.limit
@@ -167,7 +172,7 @@ export function ExperienceDeparturesEditor({
                     >
                         {t('listing.departures.add')}
                     </Button>
-                </>
+                </div>
             )}
             {editing && (
                 <form
@@ -250,63 +255,75 @@ export function ExperienceDeparturesEditor({
             {data?.enabled && data.items.length === 0 && <p>{t('listing.departures.empty')}</p>}
             {data && data.items.length > 0 && (
                 <ul className={styles.stack}>
-                    {data.items.map((item) => (
-                        <li
-                            key={item.id}
-                            className={styles.row}
-                        >
-                            <time dateTime={item.startsAt}>
-                                {formatter.format(new Date(item.startsAt))}
-                            </time>
-                            <span>{t(`listing.departures.${states[item.status]}`)}</span>
-                            {data.enabled && (
-                                <Button
-                                    disabled={busy}
-                                    onClick={() => setEditing(item)}
-                                >
-                                    {t('listing.departures.edit')}
-                                </Button>
-                            )}
-                            {item.status !== 'CANCELLED' && (
-                                <Button
-                                    disabled={busy}
-                                    onClick={() =>
-                                        void mutate(() =>
-                                            experienceDeparturesApi.patch({
-                                                id,
-                                                departureId: item.id,
-                                                body: { status: 'CANCELLED' }
-                                            })
-                                        )
-                                    }
-                                >
-                                    {t('listing.departures.cancel')}
-                                </Button>
-                            )}
-                            <Button
-                                disabled={busy}
-                                onClick={async () => {
-                                    if (
-                                        await askConfirm({
-                                            title: t('listing.departures.delete'),
-                                            description: t('listing.departures.confirmDelete'),
-                                            confirmLabel: t('listing.departures.delete'),
-                                            cancelLabel: t('common.cancel')
-                                        })
-                                    ) {
-                                        await mutate(() =>
-                                            experienceDeparturesApi.remove({
-                                                id,
-                                                departureId: item.id
-                                            })
-                                        );
-                                    }
-                                }}
+                    {data.items.map((item) => {
+                        // A departure that already happened can no longer be cancelled.
+                        const isDone =
+                            item.status !== 'CANCELLED' && Date.parse(item.startsAt) <= Date.now();
+                        return (
+                            <li
+                                key={item.id}
+                                className={styles.row}
                             >
-                                {t('listing.departures.delete')}
-                            </Button>
-                        </li>
-                    ))}
+                                <time dateTime={item.startsAt}>
+                                    {formatter.format(new Date(item.startsAt))}
+                                </time>
+                                <span>
+                                    {t(
+                                        `listing.departures.${isDone ? 'done' : states[item.status]}`
+                                    )}
+                                </span>
+                                {data.enabled && (
+                                    <Button
+                                        variant="secondary"
+                                        disabled={busy}
+                                        onClick={() => setEditing(item)}
+                                    >
+                                        {t('listing.departures.edit')}
+                                    </Button>
+                                )}
+                                {item.status !== 'CANCELLED' && !isDone && (
+                                    <Button
+                                        variant="secondary"
+                                        disabled={busy}
+                                        onClick={() =>
+                                            void mutate(() =>
+                                                experienceDeparturesApi.patch({
+                                                    id,
+                                                    departureId: item.id,
+                                                    body: { status: 'CANCELLED' }
+                                                })
+                                            )
+                                        }
+                                    >
+                                        {t('listing.departures.cancel')}
+                                    </Button>
+                                )}
+                                <Button
+                                    variant="danger-ghost"
+                                    disabled={busy}
+                                    onClick={async () => {
+                                        if (
+                                            await askConfirm({
+                                                title: t('listing.departures.delete'),
+                                                description: t('listing.departures.confirmDelete'),
+                                                confirmLabel: t('listing.departures.delete'),
+                                                cancelLabel: t('common.cancel')
+                                            })
+                                        ) {
+                                            await mutate(() =>
+                                                experienceDeparturesApi.remove({
+                                                    id,
+                                                    departureId: item.id
+                                                })
+                                            );
+                                        }
+                                    }}
+                                >
+                                    {t('listing.departures.delete')}
+                                </Button>
+                            </li>
+                        );
+                    })}
                 </ul>
             )}
             {confirmDialog}

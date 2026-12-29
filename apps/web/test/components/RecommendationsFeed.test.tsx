@@ -153,6 +153,39 @@ describe('RecommendationsFeed', () => {
             });
         });
 
+        it('P-108: names the city and says the price is per night', async () => {
+            const scored = makeScored({ id: 'c', name: 'Ciudad', slug: 'ciudad' }, 'DESTINATION');
+            vi.mocked(global.fetch).mockResolvedValueOnce(
+                new Response(
+                    JSON.stringify({
+                        success: true,
+                        data: {
+                            items: [
+                                {
+                                    ...scored,
+                                    accommodation: {
+                                        ...scored.accommodation,
+                                        cityDestination: { name: 'Colón' }
+                                    }
+                                }
+                            ],
+                            isColdStart: false
+                        }
+                    }),
+                    { status: 200 }
+                )
+            );
+            render(
+                <RecommendationsFeed
+                    locale="es"
+                    apiUrl="http://localhost:3001"
+                />
+            );
+
+            expect(await screen.findByText('Colón')).toBeInTheDocument();
+            expect(screen.getByText(/por noche/)).toBeInTheDocument();
+        });
+
         it('renders each card title and the CTA text from i18n', async () => {
             vi.mocked(global.fetch).mockResolvedValueOnce(makeGridResponse());
             renderComponent();

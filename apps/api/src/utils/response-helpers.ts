@@ -5,6 +5,8 @@
 
 import { DbError } from '@repo/db/utils';
 import {
+    AI_KEY_REQUIRED_FOR_NEW_HOST_REASON,
+    AI_PROVIDER_URL_NOT_ALLOWED_REASON,
     BUSINESS_LINES_INVALID_REASON,
     DUPLICATE_LOCATION_REASON,
     isVenueReservationReason,
@@ -539,6 +541,7 @@ const logRouteError = (
  * `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE` reason (which add-on and why, HOS-2211), the
  * stable venue reservation reasons (HOS-2275, `details.reason` is what the client branches on), the
  * `MODERATION_ALREADY_RESOLVED` reason (HOS-4141, `details.currentState` refreshes the card), the
+ * two AI provider address reasons (HOS-4435, `details.field` is where the panel shows it), the
  * `VALIDATION_ERROR` + `NO_SOURCE_TEXT` reason of "Traducir con IA" (HOS-2658 AC-20), and the
  * business-lines invalid reason, whose `{ field, reason }` payload the owner
  * form needs to render the cause of the rejection in production. The
@@ -745,6 +748,8 @@ const buildRouteErrorResponse = (error: unknown, c: Context) => {
                         error.reason === BUSINESS_LINES_INVALID_REASON ||
                         error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
                         error.reason === MODERATION_ALREADY_RESOLVED_REASON ||
+                        error.reason === AI_PROVIDER_URL_NOT_ALLOWED_REASON ||
+                        error.reason === AI_KEY_REQUIRED_FOR_NEW_HOST_REASON ||
                         isVenueReservationReason(error.reason) ||
                         error.reason === 'PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE' ||
                         isAgreementReasonWithDetails(error.reason) ||

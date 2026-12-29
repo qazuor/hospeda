@@ -97,8 +97,8 @@ function readAgreementVersionId(input: {
 /** Reads the latest audited amount decision; malformed persisted rows fail closed. */
 export function createRecordedAmountMutationDecisions(): AmountMutationDecisions {
     return {
-        async findLatest({ subscriptionId }) {
-            const [row] = await getDb()
+        async findLatest({ subscriptionId, tx }) {
+            const [row] = await (tx ?? getDb())
                 .select({
                     transition: domainEvent.reason,
                     decidedAt: domainEvent.occurredAt,

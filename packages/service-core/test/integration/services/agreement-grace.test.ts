@@ -67,7 +67,7 @@ describe('AC-6.1 S4 on a CARD agreement', () => {
                 accountUnclaimed: false
             }
         ]);
-        // AC-11.1 and AC-11.6: one fact, on the payer.
+        // AC-11.1 and AC-11.6: one fact per act, on the payer (the rejection is HOS-3555's).
         expect(facts).toEqual([
             {
                 kind: 'GRACE_STARTED',
@@ -80,9 +80,25 @@ describe('AC-6.1 S4 on a CARD agreement', () => {
                 occurredAt: startedAt,
                 ...clock,
                 daysOfGrace: 9
+            },
+            {
+                kind: 'CHARGE_REJECTED',
+                userId: f.userId,
+                subscriptionId: f.payerId,
+                subscriptionClass: 'ACUERDO',
+                agreementVerticals: expect.arrayContaining(['accommodation', 'partner', 'venue']),
+                lineCount: 3,
+                actorKind: 'SYSTEM',
+                occurredAt: expect.any(Date),
+                paymentId: expect.any(String),
+                amountMinor: 1500,
+                currency: 'ARS',
+                isFirstCharge: false,
+                nextState: 'GRACE_PERIOD',
+                hasRetryWindow: true
             }
         ]);
-        expect(Object.keys(facts[0] ?? {})).not.toContain('vertical');
+        for (const fact of facts) expect(Object.keys(fact)).not.toContain('vertical');
     });
 
     it('a repeated notice changes nothing', async () => {
@@ -92,7 +108,7 @@ describe('AC-6.1 S4 on a CARD agreement', () => {
         f.clock.advance({ ms: 60_000 });
         expect(await notice()).toMatchObject({ grace: { outcome: 'ALREADY_IN_GRACE' } });
         expect(await agreementState(f)).toEqual(before);
-        expect(facts).toHaveLength(1);
+        expect(facts.map((fact) => fact.kind)).toEqual(['GRACE_STARTED', 'CHARGE_REJECTED']);
     });
 
     it('a payer without a credited payment does not enter grace', async () => {

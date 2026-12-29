@@ -58,9 +58,12 @@ interface AuthLockoutEntry extends BaseAuditEntry {
 interface AuthPasswordChangedEntry extends BaseAuditEntry {
     readonly auditEvent: typeof AuditEventType.AUTH_PASSWORD_CHANGED;
     readonly actorId: string;
-    readonly ip: string;
+    /** Vetted client address; absent when the request does not carry one to trust. */
+    readonly ip?: string;
     /** App the request came through. Lands in the persisted `data` payload (HOS-3795). */
     readonly surface?: AuthSurface;
+    /** Other sessions of the account closed by the change, of both apps (HOS-4419). */
+    readonly revokedCount: number;
 }
 
 interface AccessDeniedEntry extends BaseAuditEntry {

@@ -4,7 +4,6 @@ import {
     type DrizzleClient,
     eq,
     getDb,
-    isNotNull,
     ne,
     promoCodes,
     referralPrograms,
@@ -14,7 +13,9 @@ import {
     subscriptions
 } from '@repo/db';
 import type { RefereeDiscountOffer } from '@repo/schemas';
+import { hasStartedAgreementChild } from '../agreement/live-agreement-child-reads.js';
 import { resolvePromoCodeAvailability } from '../promo/promo-availability.js';
+import { countsForReferral } from './referral-first-charge.js';
 
 /** The `promo_code.system_purpose` of the referee discount. */
 export const REFEREE_PROMO_SYSTEM_PURPOSE = 'REFERRAL_REFEREE' as const;
@@ -102,11 +103,13 @@ export interface RefereeEligibility {
  * Judges the referee half of the HOS-3104 rule, independent of the plan:
  *
  * - the user is the referee of a referral that is not `VOIDED`;
- * - the user never had a paid subscription: no covered period backed by a
- *   provider payment on any of their subscriptions. This is the reading
+ * - the user never had a paid subscription: no covered period that
+ *   `countsForReferral` on any of their subscriptions. This is the reading
  *   `readHadPriorSubscription` uses to void `PRIOR_SUBSCRIBER`, so the discount
  *   and the referral never disagree on "first paid subscription". A pending
- *   attempt has no covered period, so it never counts against itself.
+ *   attempt has no covered period, so it never counts against itself;
+ * - the user has no agreement in course (HOS-3442), paid already or not. An
+ *   agreement only offered does not count: its children are still pending.
  *
  * Whether the discount was already used is not judged here: a used discount
  * implies a credited payment, and an unused one moves with the attempt (see
@@ -131,9 +134,11 @@ export async function readRefereeEligibility(input: {
         .select({ id: coveredPeriods.id })
         .from(coveredPeriods)
         .innerJoin(subscriptions, eq(subscriptions.id, coveredPeriods.subscriptionId))
-        .where(and(eq(subscriptions.userId, input.userId), isNotNull(coveredPeriods.paymentId)))
+        .where(and(eq(subscriptions.userId, input.userId), countsForReferral()))
         .limit(1);
-    return { eligible: paid === undefined, referralId: referral.id };
+    const eligible =
+        !paid && !(await hasStartedAgreementChild({ tx: input.tx, userId: input.userId }));
+    return { eligible, referralId: referral.id };
 }
 
 /**

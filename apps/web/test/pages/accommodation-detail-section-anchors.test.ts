@@ -70,7 +70,7 @@ describe('accommodation detail section anchors (HOS-2527, HOS-2579)', () => {
 
     it('only wraps optional sections when they exist', () => {
         expect(page).toContain('{hasDescriptionSection && (');
-        expect(page).toContain('{hasAmenitiesSection && (');
+        expect(page).toContain('{(hasAmenitiesSection || hasVideos) && (');
         expect(page).toContain('{hasHostSection && (');
         expect(page).toContain('{contactBlock && (');
     });

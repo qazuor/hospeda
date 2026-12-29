@@ -22,6 +22,7 @@ import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
 import { createPaymentReconciliationMarkPayments } from '../payment/payment-ledger';
 import {
     type OpenReconciliationMarkPorts,
@@ -80,6 +81,7 @@ async function check(
         .limit(1);
     const [subscription] = lock ? await query.for('update') : await query;
     if (!subscription) reject('SUBSCRIPTION_NOT_FOUND');
+    assertAgreementStaffAccess({ actor: input.actor, subject: subscription });
     const permitted = isAdministrativeActionPermitted({
         action: 'ACC_3',
         actorPermissions: input.actor.permissions

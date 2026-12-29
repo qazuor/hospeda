@@ -67,7 +67,7 @@
         "loading": "Cargando…",
         "saving": "Guardando…",
         "listTitle": "Resúmenes que no recibís",
-        "empty": "No dejaste de recibir ningún resumen.",
+        "empty": "Recibís todos los resúmenes",
         "loadError": "No pudimos cargar tus resúmenes.",
         "retry": "Reintentar",
         "revert": "Volver a recibir",

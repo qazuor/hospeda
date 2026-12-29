@@ -1,6 +1,7 @@
-import { emailOutbox, eq, subscriptionPauses, subscriptions, users } from '@repo/db';
+import { emailOutbox, eq, providerLinks, subscriptionPauses, subscriptions, users } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { cancelSuccessionPredecessor } from '../../../src/services/billing/subscription/cancel-succession-predecessor.service.js';
+import { resolveChargesStopped } from '../../../src/services/billing/subscription/charges-stopped.js';
 import { reevaluateSuccessionPredecessors } from '../../../src/services/billing/subscription/reevaluate-succession-predecessors.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
@@ -91,6 +92,38 @@ describe('TEST:B8b:9 S17 predecessor cancellation', () => {
         expect(provider.snapshot.status).toBe('cancelled');
         expect(seeded.calls).toEqual([seeded.predecessorAuthorizationId]);
         expect((await notices(seeded.predecessorId, seeded.userId))[0]?.status).toBe('failed');
+    });
+
+    it('(b1) records that the provider confirmed the cut, without waiting for a webhook', async () => {
+        const seeded = await seedS17({});
+        const seenAt = async () =>
+            (
+                await getServiceTestDb()
+                    .select({ seenAt: providerLinks.cancelledSeenAt })
+                    .from(providerLinks)
+                    .where(eq(providerLinks.subscriptionId, seeded.predecessorId))
+            )[0]?.seenAt;
+        const deferred = await cancelSuccessionPredecessor(
+            { successorSubscriptionId: seeded.successorId },
+            s17Ports(seeded.provider)
+        );
+        expect(deferred.outcome).toBe('DEFERRED');
+        expect(await seenAt()).toBeNull();
+
+        const result = await cancelSuccessionPredecessor(
+            { successorSubscriptionId: seeded.successorId },
+            s17Ports(seeded.provider, { failWith: 'delivery exhausted' })
+        );
+
+        expect(result).toMatchObject({ outcome: 'CANCELLED', providerCall: 'CONFIRMED' });
+        expect(await seenAt()).toEqual(s17Now);
+        const { predecessor } = await rows(seeded.predecessorId, seeded.successorId);
+        expect(
+            await resolveChargesStopped({
+                userId: seeded.userId,
+                vertical: predecessor.vertical
+            })
+        ).toBe(true);
     });
 
     it('(b2) cancels and escalates when the recipient has been deleted', async () => {
