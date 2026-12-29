@@ -531,6 +531,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing-insights/charges"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/collected"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/billing-insights/movement"
         },
         {
