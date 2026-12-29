@@ -431,8 +431,7 @@ describe('what is left after the commit', () => {
         ).toHaveLength(1);
     });
 
-    // MOT:2 on that payment is the crossing rule's own job (HOS-2211, "Crossing settlement").
-    it('AC-5.8 a charge credited on the abandoned payer stays on it and activates nothing', async () => {
+    it('AC-5.8 a charge credited on the abandoned payer hangs on a mark and activates nothing', async () => {
         // Arrange
         const o = await pendingOffer();
         const closure = await o.close(await o.prepare());
@@ -451,6 +450,20 @@ describe('what is left after the commit', () => {
             .from(db.payments)
             .where(db.eq(db.payments.subscriptionId, o.f.payerId));
         expect(payment?.status).toBe('SUCCEEDED');
+        const marks = await getServiceTestDb()
+            .select({
+                reason: db.reconciliationMarks.reason,
+                subscriptionId: db.reconciliationMarks.subscriptionId
+            })
+            .from(db.reconciliationMarkPayments)
+            .innerJoin(
+                db.reconciliationMarks,
+                db.eq(db.reconciliationMarks.id, db.reconciliationMarkPayments.markId)
+            )
+            .where(db.eq(db.reconciliationMarkPayments.paymentId, payment?.id ?? ''));
+        expect(marks).toEqual([
+            { reason: 'COBRO_POSTERIOR_A_LA_BAJA', subscriptionId: o.f.payerId }
+        ]);
         expect(await s40Of(o)).toHaveLength(1);
         expect(await statusesOf(o.f)).toEqual(ABANDONED);
     });
