@@ -415,6 +415,9 @@
         "noun": {
             "invalid": "Escolha uma das palavras disponíveis para as suas unidades"
         },
+        "occupancyToken": {
+            "invalid": "As datas para confirmar não são válidas. Tente excluir novamente"
+        },
         "unitIds": {
             "invalid": "Escolha unidades válidas",
             "min": "Escolha pelo menos uma unidade",

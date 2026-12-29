@@ -415,6 +415,9 @@
         "noun": {
             "invalid": "Choose one of the available words for your units"
         },
+        "occupancyToken": {
+            "invalid": "The dates to confirm are not valid. Try deleting again"
+        },
         "unitIds": {
             "invalid": "Choose valid units",
             "min": "Choose at least one unit",
