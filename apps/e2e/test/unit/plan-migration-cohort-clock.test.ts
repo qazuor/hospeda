@@ -1,5 +1,6 @@
 import { FAKE_NOTICE_DELAY_MS } from '@repo/payments/fake';
 import { computeApplicationDate } from '@repo/service-core';
+import { getLocalDateString } from '@repo/utils';
 import { describe, expect, it } from 'vitest';
 import {
     MIGRATION_COHORT_CLOCK_BUDGET_MS,
@@ -92,12 +93,32 @@ describe('HOS-2240 TEST:B12:12 cohort clock', () => {
         expect(migrationCohortClockStart({ now: justBefore })).toBe(justBefore);
     });
 
-    it('never starts behind real time', () => {
-        for (let hour = 0; hour < 24; hour += 1) {
-            const now = new Date(Date.UTC(2026, 10, 15, hour, 17));
-            expect(migrationCohortClockStart({ now }).getTime()).toBeGreaterThanOrEqual(
-                now.getTime()
-            );
+    it.each([
+        ['2026-12-28T23:30:00.000Z', '2027-01-01T03:00:00.000Z'],
+        ['2026-12-29T03:34:00.000Z', '2027-01-01T03:00:00.000Z'],
+        ['2027-01-31T15:00:00.000Z', '2027-02-01T03:00:00.000Z'],
+        ['2027-02-28T23:30:00.000Z', '2027-03-01T03:00:00.000Z']
+    ])('moves a start at %s, whose charges could miss a short month, to %s', (iso, expected) => {
+        expect(migrationCohortClockStart({ now: new Date(iso) }).toISOString()).toBe(expected);
+    });
+
+    it('gives an application day that is a charge day, whatever the day of the year', () => {
+        // Steps of 7 hours visit every day of the year and, over a week, every hour.
+        for (let hour = 0; hour < 366 * 24; hour += 7) {
+            // Arrange
+            const now = new Date(Date.UTC(2026, 11, 1, hour, 17));
+
+            // Act
+            const start = migrationCohortClockStart({ now });
+            const { card, canceller } = cohortApplicationDays(start);
+
+            // Assert
+            expect(start.getTime()).toBeGreaterThanOrEqual(now.getTime());
+            expect(canceller).toBe(card);
+            let charge = nextChargeOfCardApprovedAt(start);
+            while (getLocalDateString({ instant: charge }) < card)
+                charge = nextChargeOfCardApprovedAt(charge);
+            expect(getLocalDateString({ instant: charge })).toBe(card);
         }
     });
 });
