@@ -70,6 +70,26 @@ function mockFailure(response: unknown): void {
 afterEach(() => vi.restoreAllMocks());
 
 describe('TEST:1621:4 fetchPublicPlans', () => {
+    it('carries the plan family, and nothing when the API does not send one (HOS-55)', async () => {
+        mockCatalog(
+            'accommodation',
+            [
+                catalogPlan({ slug: 'complejo-basico', family: 'COMPLEX' }),
+                catalogPlan({ slug: 'owner-basico' })
+            ],
+            null
+        );
+
+        const plans = await fetchAudiencePlans({ audience: 'host' });
+
+        expect(plans.map((plan) => [plan.slug, plan.family])).toEqual([
+            ['complejo-basico', 'COMPLEX'],
+            ['owner-basico', undefined]
+        ]);
+        // The key itself is absent: plans travel whole into some islands' props.
+        expect(plans[1]).not.toHaveProperty('family');
+    });
+
     it('(a) maps the tourist audience to its own catalog vertical', async () => {
         mockCatalog('tourist', [catalogPlan()], null);
         const plans = await fetchAudiencePlans({ audience: 'tourist' });

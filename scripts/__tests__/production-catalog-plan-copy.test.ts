@@ -15,6 +15,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { UNIT_PLANS } from '../../packages/seed/src/catalog/unit-plans.js';
 import { PRODUCTION_PLAN_CATALOG } from '../production-catalog/catalog.js';
 
 const LOCALES_DIR = resolve(__dirname, '../../packages/i18n/src/locales');
@@ -35,10 +36,17 @@ function readPlanCopy({
     return (JSON.parse(raw) as BillingPlanCopy).plan;
 }
 
+/**
+ * The complex and hotel plans (HOS-55) are created by a data-migration, not by the baseline
+ * catalog. They have no role and are sold at launch, so their copy is required just the same.
+ */
+const UNIT_PLAN_SLUGS = UNIT_PLANS.map((plan) => plan.slug);
+
 const SOLD_PLAN_SLUGS = [
-    ...new Set(
-        PRODUCTION_PLAN_CATALOG.filter((plan) => plan.role === null).map((plan) => plan.slug)
-    )
+    ...new Set([
+        ...PRODUCTION_PLAN_CATALOG.filter((plan) => plan.role === null).map((plan) => plan.slug),
+        ...UNIT_PLAN_SLUGS
+    ])
 ].sort();
 
 /**
@@ -49,6 +57,7 @@ const WEB_ONLY_CARD_SLUGS = ['tourist-free'] as const;
 
 const KNOWN_SLUGS = new Set<string>([
     ...PRODUCTION_PLAN_CATALOG.map((plan) => plan.slug),
+    ...UNIT_PLAN_SLUGS,
     ...WEB_ONLY_CARD_SLUGS
 ]);
 

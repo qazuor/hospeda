@@ -82,6 +82,23 @@ describe('ListingInteractionTracker (HOS-2256)', () => {
         });
     });
 
+    it.each([
+        'UNIT_GROUP_VIEW',
+        'EVENT_IMPRESSION'
+    ])('never fires %s, which is not a tap on a contact link (HOS-4128)', (kind) => {
+        render(
+            <ListingInteractionTracker
+                entityType="ACCOMMODATION"
+                entityId={VENUE}
+            />
+        );
+        const link = addLink({ 'data-interaction-kind': kind });
+
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+        expect(sendMock).not.toHaveBeenCalled();
+    });
+
     it('sends one beacon per tap even when the same link is nested twice', () => {
         render(<ListingInteractionTracker entityId={VENUE} />);
         const outer = addLink({ 'data-interaction-kind': 'PHONE_CLICK' }, '<span id="x">x</span>');

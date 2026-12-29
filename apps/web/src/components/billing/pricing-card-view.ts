@@ -41,6 +41,7 @@ import type {
     PricingCardLimitItem
 } from '@/components/billing/pricing-card-items';
 import { buildPricingCardItems } from '@/components/billing/pricing-card-items';
+import { groupPlansByFamily, type PlanWithFamily } from '@/lib/billing/plan-families';
 import type { TouristVipBenefitKeys } from '@/lib/billing/tourist-vip-benefits';
 import type { PricingAudience } from '@/lib/billing-i18n';
 import {
@@ -50,7 +51,8 @@ import {
     getLimitName,
     getPlanDescription,
     getPlanName,
-    getPlanRecommendedFor
+    getPlanRecommendedFor,
+    getPlanTierName
 } from '@/lib/billing-i18n';
 import type { TranslationFn } from '@/lib/i18n';
 
@@ -67,7 +69,7 @@ import type { TranslationFn } from '@/lib/i18n';
  * `Record<key, value>` — the legacy QZPay storage format, which is what the public
  * endpoint returns — not `LimitDefinition[]`.
  */
-export interface PricingPlan {
+export interface PricingPlan extends PlanWithFamily {
     /** Catalog plan id, matched against a permanent grant (HOS-2665). */
     readonly id?: string;
     readonly planVersionId?: string;
@@ -96,7 +98,10 @@ export interface PricingCardView {
      * of them without re-deriving the rule.
      */
     readonly savingPercent: number | null;
+    /** Name shown on the card: the tier inside the plan's group (`getPlanTierName`). */
     readonly name: string;
+    /** Full plan name, for text that stands outside the group (checkout confirmations). */
+    readonly fullName: string;
     readonly description: string;
     readonly recommendedFor: string;
     readonly monthlyFormatted: string;
@@ -347,7 +352,8 @@ export function buildPricingCardViews(input: BuildPricingCardViewsInput): Pricin
         cards.push({
             plan,
             savingPercent,
-            name: getPlanName({ plan, t }),
+            name: getPlanTierName({ plan, t }),
+            fullName: getPlanName({ plan, t }),
             description: getPlanDescription({ plan, t }),
             recommendedFor: getPlanRecommendedFor({ plan, audience, t }),
             monthlyFormatted: isFree
@@ -391,7 +397,7 @@ export function buildPricingCardViews(input: BuildPricingCardViewsInput): Pricin
             deltaHeading: showsDelta
                 ? includesEverythingTemplate.replace(
                       '{plan}',
-                      getPlanName({ plan: previousPlan as PricingPlan, t })
+                      getPlanTierName({ plan: previousPlan as PricingPlan, t })
                   )
                 : includesAllLabel
         });
@@ -404,6 +410,40 @@ export function buildPricingCardViews(input: BuildPricingCardViewsInput): Pricin
         // restated here.
         maxAnnualSavingPercent: resolveBestAnnualSavingPercent({
             percents: cards.map((card) => card.savingPercent)
+        })
+    };
+}
+
+/** One group of cards: the whole grid, or one family of plans (HOS-55). */
+export interface PricingCardGroup {
+    /** `PlanFamilyGroup.key`: the group's segment in element ids and in its copy. */
+    readonly key: string;
+    readonly cards: readonly PricingCardView[];
+}
+
+/** Every group of the grid plus the figure the toggle advertises over all of them. */
+export interface PricingCardGroupsView {
+    readonly groups: readonly PricingCardGroup[];
+    readonly maxAnnualSavingPercent: number | null;
+}
+
+/**
+ * Build the cards of every plan family. Each family is built on its own, so a tier is compared
+ * with the one before it IN ITS GROUP and the first complex plan never reads as an extension of
+ * the most expensive common one (HOS-55, AC-14.1).
+ *
+ * @param input - See {@link BuildPricingCardViewsInput}.
+ * @returns One group per family present. A catalog of common plans gives a single group.
+ */
+export function buildPricingCardGroups(input: BuildPricingCardViewsInput): PricingCardGroupsView {
+    const views = groupPlansByFamily({ plans: input.plans }).map((group) => ({
+        key: group.key,
+        ...buildPricingCardViews({ ...input, plans: group.plans })
+    }));
+    return {
+        groups: views.map(({ key, cards }) => ({ key, cards })),
+        maxAnnualSavingPercent: resolveBestAnnualSavingPercent({
+            percents: views.map((view) => view.maxAnnualSavingPercent)
         })
     };
 }

@@ -23,7 +23,7 @@
  */
 
 import type { IconProps } from '@repo/icons';
-import { EntitlementKeyEnum, LimitKeyEnum } from '@repo/schemas';
+import { type AccommodationFamily, EntitlementKeyEnum, LimitKeyEnum } from '@repo/schemas';
 import type { ComponentType } from 'react';
 import { isUnlimitedLimit } from './plan-card-delta';
 import {
@@ -104,6 +104,11 @@ export interface RowConfig {
      * plan grants the key.
      */
     readonly hideUntilGranted?: boolean | undefined;
+    /**
+     * HOS-55: the row is omitted unless a rendered plan belongs to one of these families. The
+     * cap on complex units is the main row of a complex plan and a side row of a hotel plan.
+     */
+    readonly families?: readonly AccommodationFamily[] | undefined;
 }
 
 export interface GroupConfig {
@@ -123,6 +128,29 @@ export interface GroupConfig {
 
 export const OWNER_ROWS: readonly RowConfig[] = [
     {
+        id: 'hotelRooms',
+        labelKey: 'billing.comparison.row.hotelRooms',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_HOTEL_ROOMS },
+        status: 'available',
+        hideUntilGranted: true
+    },
+    {
+        id: 'complexUnits',
+        labelKey: 'billing.comparison.row.complexUnits',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_COMPLEX_UNITS },
+        status: 'available',
+        families: ['COMPLEX'],
+        hideUntilGranted: true
+    },
+    {
+        id: 'hotelComplexUnits',
+        labelKey: 'billing.comparison.row.hotelComplexUnits',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_COMPLEX_UNITS },
+        status: 'available',
+        families: ['HOTEL'],
+        hideUntilGranted: true
+    },
+    {
         id: 'publish',
         labelKey: 'billing.comparison.row.publish',
         cell: { kind: 'limit', key: LimitKeyEnum.MAX_ACCOMMODATIONS },
@@ -133,6 +161,13 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         labelKey: 'billing.comparison.row.photos',
         cell: { kind: 'limit', key: LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION },
         status: 'available'
+    },
+    {
+        id: 'photosPerUnit',
+        labelKey: 'billing.comparison.row.photosPerUnit',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_PHOTOS_PER_UNIT },
+        status: 'available',
+        hideUntilGranted: true
     },
     {
         id: 'editInfo',
@@ -151,6 +186,13 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         labelKey: 'billing.comparison.row.basicStats',
         cell: { kind: 'entitlement', key: EntitlementKeyEnum.VIEW_BASIC_STATS },
         status: 'available'
+    },
+    {
+        id: 'unitStats',
+        labelKey: 'billing.comparison.row.unitStats',
+        cell: { kind: 'entitlement', key: EntitlementKeyEnum.VIEW_UNIT_STATS },
+        status: 'available',
+        hideUntilGranted: true
     },
     {
         id: 'advancedStats',
@@ -290,6 +332,8 @@ export {
  */
 export interface PlanCellSource {
     readonly slug: string;
+    /** Accommodation family, for the rows that belong to one (HOS-55). */
+    readonly family?: AccommodationFamily | undefined;
     readonly limits: Readonly<Record<string, number>>;
     /** Entitlement keys the plan grants, as plain strings. */
     readonly entitlements: readonly string[];

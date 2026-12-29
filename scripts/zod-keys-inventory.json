@@ -899,6 +899,9 @@
         "zodError.entityInteraction.eventIds.min",
         "zodError.entityInteraction.eventIds.notForKind",
         "zodError.entityInteraction.kind.notForEntityType",
+        "zodError.entityInteraction.unitGroupId.forbidden",
+        "zodError.entityInteraction.unitGroupId.invalidUuid",
+        "zodError.entityInteraction.unitGroupId.required",
         "zodError.entityInteraction.venueStats.window.invalid",
         "zodError.entityTag.entityId.required",
         "zodError.entityTags.required",
@@ -2058,7 +2061,7 @@
         "zodError.whatsappLinkReview.reason.min",
         "zodError.whatsappLinkReview.reason.required"
     ],
-    "total": 2057,
+    "total": 2060,
     "byNamespace": {
         "accommodation": 69,
         "accommodationAmenity": 5,
@@ -2088,7 +2091,7 @@
         "destinationReview": 3,
         "entity": 23,
         "entityComment": 13,
-        "entityInteraction": 12,
+        "entityInteraction": 15,
         "entityTag": 1,
         "entityTags": 1,
         "entityView": 20,

@@ -4,6 +4,7 @@
  */
 
 import {
+    type AccommodationFamily,
     type BillingPlanCategory,
     PublicPlanCatalogResponseSchema,
     type PublicPlanCatalogVertical
@@ -27,6 +28,12 @@ export interface PublicPlanData {
     readonly name: string;
     readonly description: string;
     readonly category: BillingPlanCategory;
+    /**
+     * Accommodation family of the plan (HOS-55): common, complex or hotel. It only groups the
+     * pricing page. Absent on every other vertical, on the floor plan, and when the API
+     * predates the field.
+     */
+    readonly family?: AccommodationFamily;
     readonly monthlyPriceArs: number;
     readonly annualPriceArs: number | null;
     /**
@@ -84,6 +91,7 @@ function mapSellablePlan(
         slug: string;
         name: string;
         description: string | null;
+        family?: AccommodationFamily | null | undefined;
         pricingOrder: number;
         rank: number;
         inheritsTouristVip: boolean;
@@ -109,6 +117,7 @@ function mapSellablePlan(
         name: plan.name,
         description: plan.description ?? '',
         category: CATEGORY_BY_VERTICAL[vertical],
+        ...(plan.family ? { family: plan.family } : {}),
         monthlyPriceArs: monthly.amount,
         annualPriceArs: annual?.amount ?? null,
         hasTrial: trialOffer !== null,

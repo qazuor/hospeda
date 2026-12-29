@@ -46,6 +46,13 @@ export const PLAN_WATERMARK_ICONS: Readonly<Record<string, ComponentType<IconPro
     'owner-basico': HomeIcon,
     'owner-pro': BuildingsIcon,
     'owner-premium': CrownIcon,
+    // Complexes and hotels climb the same ladder inside their own group (HOS-55).
+    'complejo-basico': HomeIcon,
+    'complejo-pro': BuildingsIcon,
+    'complejo-premium': CrownIcon,
+    'hotel-basico': HomeIcon,
+    'hotel-pro': BuildingsIcon,
+    'hotel-premium': CrownIcon,
     'tourist-free': CompassIcon,
     'tourist-vip': StarIcon
 } as const;

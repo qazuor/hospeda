@@ -58,7 +58,9 @@ describe('HOS-2649 shared contracts', () => {
     it('routes inherited pricing and the public features table through catalog labels', () => {
         const features = readFileSync('src/pages/[lang]/funcionalidades/index.astro', 'utf8');
         expect(features).toContain('paidTouristLabel');
-        expect(source('billing/PlanComparisonTable.astro')).toContain('getPlanName({ plan, t })');
+        expect(source('billing/PlanComparisonTable.astro')).toContain(
+            'getPlanTierName({ plan, t })'
+        );
         expect(source('billing/pricing-card-view.ts')).toContain('touristVipBenefits.badgeName');
         expect(features).not.toMatch(/features\.viajeros\.table\.plans\.plus/);
     });

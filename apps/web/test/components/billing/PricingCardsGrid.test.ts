@@ -599,7 +599,11 @@ describe('PricingCardsGrid.astro', () => {
 
         it('gives that radio an accessible name and a per-audience group', () => {
             expect(src).toContain('aria-label={card.selectAriaLabel}');
-            expect(src).toContain('name={selectGroupName}');
+            // HOS-55: one group per plan family when there are several, so choosing a complex
+            // plan never clears the choice made among the hotels.
+            expect(src).toMatch(
+                /name=\{isGrouped \? `\$\{selectGroupName\}-\$\{key\}` : selectGroupName\}/
+            );
             expect(src).toMatch(/const selectGroupName = `pricing-select-\$\{audience\}`;/);
         });
 

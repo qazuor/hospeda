@@ -18,6 +18,7 @@ import {
     ACCOMMODATION_CONVERSION_STATUSES,
     ACCOMMODATION_CONVERSION_TARGET_FAMILIES
 } from '../../enums/accommodation-conversion.enum.js';
+import { ConversionPlanSchema } from './conversion-plan.schema.js';
 
 /** The two kinds of conversion: `CONVERT` turns one listing into a multi-unit one, `MERGE` joins several. */
 export const AccommodationConversionKindSchema = z.enum(ACCOMMODATION_CONVERSION_KINDS);
@@ -32,8 +33,8 @@ export const AccommodationConversionTargetFamilySchema = z.enum(
 
 /**
  * The stored row of `accommodation_conversion`, mapping 1-to-1 to the table.
- * `plan`, `snapshot` and `result` are free JSONB: the plan's content is defined
- * by the preview work-unit (U13.6).
+ * `plan`, `snapshot` and `result` are free JSONB here, so a row always reads; the
+ * content of the plan is {@link ConversionPlanSchema}.
  */
 export const AccommodationConversionSchema = z.object({
     id: AccommodationConversionIdSchema,
@@ -101,15 +102,10 @@ export const RequestConversionInputSchema = z
 export type RequestConversionInput = z.infer<typeof RequestConversionInputSchema>;
 
 /**
- * The input of {@link savePlan}. `planHash` is the SHA-256 the owner will echo
- * back on accept; the fingerprint computation belongs to the preview work-unit.
+ * The input of {@link savePlan}. The hash of the plan is not part of it: the server
+ * always computes it, and a request that sends one is refused.
  */
-export const SaveConversionPlanInputSchema = z
-    .object({
-        plan: z.record(z.string(), z.unknown()).nullable(),
-        planHash: z.string().max(64).nullable().optional()
-    })
-    .strict();
+export const SaveConversionPlanInputSchema = z.object({ plan: ConversionPlanSchema }).strict();
 
 /** Input of {@link savePlan}. */
 export type SaveConversionPlanInput = z.infer<typeof SaveConversionPlanInputSchema>;

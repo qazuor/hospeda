@@ -1,5 +1,6 @@
 import type {
     AccommodationModel,
+    AccommodationUnitGroupModel,
     EntityInteractionModel,
     ExperienceModel,
     VenueEventModel,
@@ -36,6 +37,8 @@ describe('EntityInteractionService.capture', () => {
     const findExperience = vi.fn();
     const findEvent = vi.fn();
     const findAllEvent = vi.fn();
+    const findGroup = vi.fn();
+    const insertUnitGroupView = vi.fn();
     const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() };
     let service: EntityInteractionService;
 
@@ -64,12 +67,14 @@ describe('EntityInteractionService.capture', () => {
             logger: logger as never,
             model: {
                 insertInteraction,
-                insertEventImpressions
+                insertEventImpressions,
+                insertUnitGroupView
             } as unknown as EntityInteractionModel,
             venueModel: { findOne: findVenue } as unknown as VenueModel,
             accommodationModel: { findOne: findAccommodation } as unknown as AccommodationModel,
             experienceModel: { findOne: findExperience } as unknown as ExperienceModel,
-            eventModel: { findOne: findEvent, findAll: findAllEvent } as unknown as VenueEventModel
+            eventModel: { findOne: findEvent, findAll: findAllEvent } as unknown as VenueEventModel,
+            unitGroupModel: { findOne: findGroup } as unknown as AccommodationUnitGroupModel
         });
     });
 
@@ -305,6 +310,88 @@ describe('EntityInteractionService.capture', () => {
                 visitorHash: 'hash'
             });
             expect(insertInteraction).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('unit groups (HOS-4128)', () => {
+        const LISTING_ID = '880e8400-e29b-41d4-a716-446655440000';
+        const GROUP_ID = '990e8400-e29b-41d4-a716-446655440000';
+        // No phone and no website: opening the photos needs no contact channel.
+        const listing = {
+            id: LISTING_ID,
+            ownerId: OWNER_ID,
+            publicationStatus: 'PUBLISHED',
+            deletedAt: null,
+            contactInfo: null
+        };
+        const view: CaptureInteractionInput = {
+            entityType: EntityTypeEnum.ACCOMMODATION,
+            entityId: LISTING_ID,
+            kind: EntityInteractionKindEnum.UNIT_GROUP_VIEW,
+            unitGroupId: GROUP_ID,
+            visitorHash: 'hash',
+            actorUserId: null
+        };
+
+        beforeEach(() => {
+            findAccommodation.mockResolvedValue(listing);
+            findGroup.mockResolvedValue({ id: GROUP_ID, deletedAt: null });
+            insertUnitGroupView.mockResolvedValue(1);
+        });
+
+        it('records the view of an anonymous visitor through the deduplicating insert', async () => {
+            expect(await service.capture(view)).toEqual({ recorded: true });
+            expect(findGroup).toHaveBeenCalledWith({ id: GROUP_ID, accommodationId: LISTING_ID });
+            expect(insertUnitGroupView).toHaveBeenCalledExactlyOnceWith({
+                accommodationId: LISTING_ID,
+                unitGroupId: GROUP_ID,
+                visitorHash: 'hash'
+            });
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['foreign or missing', null],
+            ['deleted', { id: GROUP_ID, deletedAt: new Date() }]
+        ])('drops the view of a %s group', async (_name, group) => {
+            findGroup.mockResolvedValue(group);
+
+            expect(await service.capture(view)).toEqual({
+                recorded: false,
+                reason: 'UNIT_GROUP_NOT_OF_LISTING'
+            });
+            expect(insertUnitGroupView).not.toHaveBeenCalled();
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
+
+        it("drops the owner's own view", async () => {
+            expect(await service.capture({ ...view, actorUserId: OWNER_ID })).toEqual({
+                recorded: false,
+                reason: 'OWNER_INTERACTION'
+            });
+            expect(insertUnitGroupView).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['its own', { id: GROUP_ID, deletedAt: null }, GROUP_ID],
+            ['a foreign', null, undefined],
+            ['a deleted', { id: GROUP_ID, deletedAt: new Date() }, undefined]
+        ])('keeps the WhatsApp tap of %s group', async (_name, group, stored) => {
+            findAccommodation.mockResolvedValue({
+                ...listing,
+                contactInfo: { whatsapp: '+5493442123456' }
+            });
+            findGroup.mockResolvedValue(group);
+
+            const result = await service.capture({
+                ...view,
+                kind: EntityInteractionKindEnum.WHATSAPP_CLICK,
+                actorUserId: 'viewer'
+            });
+
+            expect(result).toEqual({ recorded: true });
+            expect(insertInteraction).toHaveBeenCalledOnce();
+            expect(insertInteraction.mock.calls[0]?.[0].unitGroupId).toBe(stored);
         });
     });
 

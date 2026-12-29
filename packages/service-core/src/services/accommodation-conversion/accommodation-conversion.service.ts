@@ -2,9 +2,10 @@
  * The conversion of listings into a complex or hotel (HOS-55, U13.5).
  *
  * This leaf owns the base of a conversion: it is requested, prepared, sent,
- * accepted, declined and cancelled. The plan content, the preview and the
- * actual `apply` (moving data across listings) belong to later work-units, so
- * `APPLY` exists only as a transition in the state machine.
+ * accepted, declined and cancelled. The plan, its hash and the preview come from
+ * `conversion-planning.ts` (U13.6). The actual `apply` (moving data across listings)
+ * belongs to a later work-unit, so `APPLY` exists only as a transition in the state
+ * machine.
  *
  * Every write runs in one transaction; the listing rows are read in the same
  * transaction so the validations and the inserts cannot drift. The feature flag
@@ -21,12 +22,7 @@ import {
     type SelectAccommodationConversion,
     withTransaction
 } from '@repo/db';
-import {
-    PermissionEnum,
-    RequestConversionInputSchema,
-    SaveConversionPlanInputSchema,
-    ServiceErrorCode
-} from '@repo/schemas';
+import { type ConversionPlan, RequestConversionInputSchema, ServiceErrorCode } from '@repo/schemas';
 import type { Actor } from '../../types';
 import { ServiceError } from '../../types';
 import { extractPostgresErrorCause } from '../../utils/postgres-error-cause';
@@ -35,6 +31,21 @@ import {
     type FlagEvaluator
 } from '../accommodation-unit/accommodation-families-flag';
 import { FeatureFlagService } from '../feature-flags/feature-flags.service';
+import {
+    asRepeatedRequest,
+    assertCanAct,
+    conversionNotFound,
+    hasConvertPermission
+} from './conversion-access';
+import {
+    type ConversionPreviewResult,
+    hashStoredPlan,
+    preparePlan,
+    previewConversionPlan,
+    proposeConversionPlan,
+    type ReadUnitLimit,
+    withConversionSnapshot
+} from './conversion-planning';
 import { assertConvertibleState, invalidSources, readListings } from './source-validation';
 import {
     CONVERSION_TRANSITIONS,
@@ -57,30 +68,36 @@ export interface AccommodationConversionServiceDeps {
     readonly flags?: FlagEvaluator;
     /** The clock. Defaults to `new Date()`. */
     readonly now?: () => Date;
+    /** The cap of units in the owner's plan, read by the API. Only the preview needs it. */
+    readonly readUnitLimit?: ReadUnitLimit;
 }
 
 /**
  * Service of `accommodation_conversion`.
  */
 export class AccommodationConversionService {
-    private readonly deps: AccommodationConversionServiceDeps;
+    private readonly modelOverride: AccommodationConversionModel | undefined;
+    private readonly flagsOverride: FlagEvaluator | undefined;
+    private flagsLazy: FlagEvaluator | undefined;
     private readonly now: () => Date;
-    private flagService: FlagEvaluator | undefined;
+    private readonly readUnitLimit?: ReadUnitLimit;
 
     constructor(deps: AccommodationConversionServiceDeps = {}) {
-        this.deps = deps;
+        this.modelOverride = deps.model;
+        this.flagsOverride = deps.flags;
         this.now = deps.now ?? (() => new Date());
+        this.readUnitLimit = deps.readUnitLimit;
     }
 
-    /** Read at the time of use: the singleton below is built while `@repo/db` may be mocked. */
+    // Collaborators resolve on use, not at construction: the singleton below is built when
+    // the package is imported, and reading `@repo/db` there breaks every suite that mocks it.
     private get model(): AccommodationConversionModel {
-        return this.deps.model ?? accommodationConversionModel;
+        return this.modelOverride ?? accommodationConversionModel;
     }
 
-    /** Built once, on first use, for the same reason. */
     private get flags(): FlagEvaluator {
-        this.flagService ??= this.deps.flags ?? new FeatureFlagService();
-        return this.flagService;
+        this.flagsLazy ??= this.flagsOverride ?? new FeatureFlagService();
+        return this.flagsLazy;
     }
 
     /**
@@ -146,19 +163,16 @@ export class AccommodationConversionService {
             // foreign listing is a 404 (never confirm it exists). A third party
             // without the convert permission is treated the same way.
             const ownerRequest = actor.id === target.ownerId;
-            if (!ownerRequest && !this.hasConvertPermission(actor)) {
+            if (!ownerRequest && !hasConvertPermission(actor)) {
                 throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
             }
 
             const existing = await this.model.findOpenByTarget(value.targetId, txClient);
             // The target may have changed hands since the conversion was opened: its
             // new owner goes through the normal validation instead.
-            if (
-                existing &&
-                (actor.id === existing.ownerId || this.hasConvertPermission(actor)) &&
-                (await this.sameSourceSet(existing.id, allIds, txClient))
-            ) {
-                return { conversion: existing, alreadyExisted: true };
+            const repeated = await asRepeatedRequest(existing, actor, allIds, txClient);
+            if (repeated) {
+                return { conversion: repeated, alreadyExisted: true };
             }
 
             // `CONVERT` turns a common listing into a multi-unit one; a target
@@ -230,11 +244,12 @@ export class AccommodationConversionService {
                 });
             } catch (error) {
                 if (extractPostgresErrorCause(error)?.code === '23505') {
-                    const existing = await this.model.findOpenByTarget(value.targetId, txClient);
-                    if (existing && (await this.sameSourceSet(existing.id, allIds, txClient))) {
-                        return { conversion: existing, alreadyExisted: true };
+                    const winner = await this.model.findOpenByTarget(value.targetId, txClient);
+                    const repeated = await asRepeatedRequest(winner, actor, allIds, txClient);
+                    if (repeated) {
+                        return { conversion: repeated, alreadyExisted: true };
                     }
-                    // One of the requested listings is already in another open conversion.
+                    // A listing is in another open conversion, or in one that is not the actor's.
                     throw invalidSources('ALREADY_IN_CONVERSION');
                 }
                 throw error;
@@ -243,33 +258,65 @@ export class AccommodationConversionService {
     }
 
     /**
+     * Builds the plan the admin starts from. Nothing is stored.
+     *
+     * @param actor - Must carry `ACCOMMODATION_CONVERT`.
+     * @param conversionId - An open conversion.
+     * @param tx - Optional transaction client.
+     */
+    async propose(
+        input: { actor: Actor; conversionId: string },
+        tx?: DrizzleClient
+    ): Promise<ConversionPlan> {
+        return proposeConversionPlan(input, tx);
+    }
+
+    /**
+     * Previews the saved plan or, for staff, the one in `plan`. Nothing is stored.
+     *
+     * @param actor - The owner once it was sent, or staff with `ACCOMMODATION_CONVERT`.
+     * @param conversionId - An open conversion.
+     * @param plan - A plan that is not saved yet, staff only.
+     * @param tx - Optional transaction client.
+     */
+    async preview(
+        input: { actor: Actor; conversionId: string; plan?: unknown },
+        tx?: DrizzleClient
+    ): Promise<ConversionPreviewResult> {
+        if (!this.readUnitLimit) throw new Error('The preview needs `readUnitLimit`');
+        return previewConversionPlan({ ...input, readUnitLimit: this.readUnitLimit }, tx);
+    }
+
+    /**
      * Saves the plan, moving to `PREPARED` from any open status. Saving over a
      * `SENT` or `ACCEPTED` conversion clears the owner's acceptance; `preparedById`
      * and `preparedAt` record who prepared it, and are never overwritten by a later
-     * move.
+     * move. The hash is computed here, over the listings as they are now.
      *
      * @param actor - The preparing admin (must carry `ACCOMMODATION_CONVERT`).
      * @param conversionId - The conversion.
-     * @param input - The plan and its hash (the hash is computed by the preview).
+     * @param input - `{ plan }`; a hash in it is refused.
      * @param tx - Optional transaction client.
      */
     async savePlan(
         { actor, conversionId, input }: { actor: Actor; conversionId: string; input: unknown },
         tx?: DrizzleClient
     ): Promise<SelectAccommodationConversion> {
-        const value = SaveConversionPlanInputSchema.parse(input);
         return this.applyTransition(
             {
                 action: 'SAVE_PLAN',
                 conversionId,
                 actor,
-                patch: {
-                    plan: value.plan,
-                    planHash: value.planHash ?? null,
-                    acceptedAt: null,
-                    acceptedById: null,
-                    preparedById: actor.id,
-                    preparedAt: this.now()
+                buildPatch: async (conversion, txClient) => {
+                    const prepared = await preparePlan({ input, conversion, tx: txClient });
+                    return {
+                        ...prepared,
+                        targetFamily: prepared.plan.family,
+                        acceptedAt: null,
+                        acceptedById: null,
+                        preparedById: actor.id,
+                        preparedAt: this.now()
+                    };
                 }
             },
             tx
@@ -277,13 +324,24 @@ export class AccommodationConversionService {
     }
 
     /**
-     * Sends the prepared conversion to the owner.
+     * Sends the prepared conversion to the owner, with the hash computed again. If
+     * the listings changed so that the plan no longer fits them, it is stale.
      */
     async send(
         { actor, conversionId }: { actor: Actor; conversionId: string },
         tx?: DrizzleClient
     ): Promise<SelectAccommodationConversion> {
-        return this.applyTransition({ action: 'SEND', conversionId, actor }, tx);
+        return this.applyTransition(
+            {
+                action: 'SEND',
+                conversionId,
+                actor,
+                buildPatch: async (conversion, txClient) => ({
+                    planHash: await hashStoredPlan({ conversion, tx: txClient })
+                })
+            },
+            tx
+        );
     }
 
     /**
@@ -298,12 +356,9 @@ export class AccommodationConversionService {
     ): Promise<SelectAccommodationConversion> {
         return withTransaction(async (txClient) => {
             const current = await this.model.findById(conversionId, txClient);
-            if (!current) {
-                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
-            }
             // Only the owner records the acceptance: a staff member cannot stand in.
-            if (actor.id !== current.ownerId) {
-                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
+            if (!current || actor.id !== current.ownerId) {
+                throw conversionNotFound();
             }
             if (!canApplyConversionTransition({ action: 'ACCEPT', status: current.status })) {
                 throw conversionTransitionRefusal('ACCEPT', current.status);
@@ -375,29 +430,42 @@ export class AccommodationConversionService {
      * changes the state with a guarded `UPDATE ... WHERE status = from` so a
      * concurrent move is detected (no rows affected). When the move ends the
      * procedure it also frees the listings, in the same transaction.
+     *
+     * `buildPatch` runs once the actor and the status are accepted, in a snapshot:
+     * there a concurrent move is a serialization failure instead of no rows.
      */
     private async applyTransition(
         {
             action,
             conversionId,
             actor,
-            patch,
+            buildPatch,
             closeSources = false
         }: {
             action: ConversionTransitionAction;
             conversionId: string;
             actor: Actor;
-            patch?: Record<string, unknown>;
+            buildPatch?: (
+                current: SelectAccommodationConversion,
+                tx: DrizzleClient
+            ) => Promise<Record<string, unknown>>;
             closeSources?: boolean;
         },
         tx?: DrizzleClient
     ): Promise<SelectAccommodationConversion> {
-        return withTransaction(async (txClient) => {
+        const changedMeanwhile = () =>
+            new ServiceError(
+                ServiceErrorCode.CONVERSION_STALE,
+                'The conversion changed while it was being updated',
+                undefined,
+                'CONVERSION_STALE'
+            );
+        const move = async (txClient: DrizzleClient) => {
             const current = await this.model.findById(conversionId, txClient);
             if (!current) {
-                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
+                throw conversionNotFound();
             }
-            this.assertCanAct(action, actor, current);
+            assertCanAct(action, actor, current);
             if (!canApplyConversionTransition({ action, status: current.status })) {
                 throw conversionTransitionRefusal(action, current.status);
             }
@@ -406,90 +474,25 @@ export class AccommodationConversionService {
                     id: conversionId,
                     from: current.status,
                     to: CONVERSION_TRANSITIONS[action].to,
-                    patch: { updatedById: actor.id, ...patch }
+                    patch: { updatedById: actor.id, ...(await buildPatch?.(current, txClient)) }
                 },
                 txClient
             );
             if (!updated) {
-                throw new ServiceError(
-                    ServiceErrorCode.CONVERSION_STALE,
-                    'The conversion changed while it was being updated',
-                    undefined,
-                    'CONVERSION_STALE'
-                );
+                throw changedMeanwhile();
             }
             if (closeSources) {
                 await this.model.closeSources(conversionId, txClient);
             }
             return updated;
-        }, tx);
-    }
-
-    /**
-     * Whether the actor carries the staff-only convert permission. The service
-     * is the authority: the owner is granted the owner path by identity, everyone
-     * else must hold {@link PermissionEnum.ACCOMMODATION_CONVERT}.
-     */
-    private hasConvertPermission(actor: Actor): boolean {
-        return actor.permissions.includes(PermissionEnum.ACCOMMODATION_CONVERT);
-    }
-
-    /**
-     * Enforces who may perform a move, by action (HOS-55, DECISIONS.md):
-     * preparing and sending need the convert permission, accepting and declining
-     * are owner-only, and cancelling is open to the owner or a permitted staff
-     * member. An actor who is neither gets 404, so the conversion's existence is
-     * never confirmed; only the owner gets 403 for preparing or sending.
-     */
-    private assertCanAct(
-        action: ConversionTransitionAction,
-        actor: Actor,
-        current: SelectAccommodationConversion
-    ): void {
-        const isOwner = actor.id === current.ownerId;
-        if (action === 'SAVE_PLAN' || action === 'SEND') {
-            if (!this.hasConvertPermission(actor)) {
-                if (!isOwner) {
-                    throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
-                }
-                throw new ServiceError(
-                    ServiceErrorCode.FORBIDDEN,
-                    'The accommodation conversion permission is required'
-                );
-            }
-            return;
+        };
+        if (!buildPatch) return withTransaction(move, tx);
+        try {
+            return await withConversionSnapshot(move, { readOnly: false, existingTx: tx });
+        } catch (error) {
+            if (extractPostgresErrorCause(error)?.code === '40001') throw changedMeanwhile();
+            throw error;
         }
-        if (action === 'DECLINE') {
-            if (!isOwner) {
-                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
-            }
-            return;
-        }
-        if (action === 'CANCEL') {
-            if (!isOwner && !this.hasConvertPermission(actor)) {
-                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
-            }
-        }
-    }
-
-    /**
-     * Tells whether an open conversion already involves exactly the requested
-     * set of listings: the idempotency of a repeated request compares the whole
-     * participant set, so a request that adds or swaps a listing is not reported
-     * as "already existed".
-     */
-    private async sameSourceSet(
-        conversionId: string,
-        requestedIds: readonly string[],
-        tx: DrizzleClient
-    ): Promise<boolean> {
-        const sources = await this.model.listSources(conversionId, tx);
-        const existing = sources.map((source) => source.accommodationId).sort();
-        const requested = [...requestedIds].sort();
-        return (
-            existing.length === requested.length &&
-            existing.every((id, index) => id === requested[index])
-        );
     }
 }
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+    CONTACT_INTERACTION_KINDS,
+    ENGAGEMENT_CLICK_KINDS_BY_VERTICAL,
     EntityInteractionCaptureBodySchema,
     EntityInteractionKindEnum,
     EntityInteractionKindEnumSchema
@@ -184,6 +186,68 @@ describe('EVENT_IMPRESSION (HOS-2265)', () => {
                 eventId: EVENT
             });
             expect(r.success).toBe(false);
+        }
+    });
+});
+
+describe('unitGroupId (HOS-4128)', () => {
+    const listing = { entityType: 'ACCOMMODATION', entityId: ID };
+    const messages = (body: Record<string, unknown>) =>
+        EntityInteractionCaptureBodySchema.safeParse(body).error?.issues.map((i) => i.message);
+
+    it.each([
+        ['UNIT_GROUP_VIEW', EVENT],
+        ['WHATSAPP_CLICK', EVENT],
+        ['WHATSAPP_CLICK', undefined]
+    ])('accepts %s with unitGroupId %s', (kind, unitGroupId) => {
+        const r = EntityInteractionCaptureBodySchema.safeParse({ ...listing, kind, unitGroupId });
+        expect(r.success).toBe(true);
+        expect(r.data?.unitGroupId).toBe(unitGroupId);
+    });
+
+    it('requires it on UNIT_GROUP_VIEW, as a uuid', () => {
+        expect(messages({ ...listing, kind: 'UNIT_GROUP_VIEW' })).toEqual([
+            'zodError.entityInteraction.unitGroupId.required'
+        ]);
+        expect(messages({ ...listing, kind: 'UNIT_GROUP_VIEW', unitGroupId: 'x' })).toEqual([
+            'zodError.entityInteraction.unitGroupId.invalidUuid'
+        ]);
+    });
+
+    it.each([
+        ['ACCOMMODATION', 'PHONE_CLICK'],
+        ['ACCOMMODATION', 'WEBSITE_CLICK'],
+        ['VENUE', 'WHATSAPP_CLICK'],
+        ['EXPERIENCE', 'WHATSAPP_CLICK']
+    ])('forbids it on %s + %s', (entityType, kind) => {
+        expect(messages({ entityType, entityId: ID, kind, unitGroupId: EVENT })).toEqual([
+            'zodError.entityInteraction.unitGroupId.forbidden'
+        ]);
+    });
+
+    it.each(['VENUE', 'EXPERIENCE'])('rejects UNIT_GROUP_VIEW on %s', (entityType) => {
+        expect(
+            messages({ entityType, entityId: ID, kind: 'UNIT_GROUP_VIEW', unitGroupId: EVENT })
+        ).toEqual(['zodError.entityInteraction.kind.notForEntityType']);
+    });
+});
+
+describe('CONTACT_INTERACTION_KINDS (HOS-4128)', () => {
+    it('is every kind but the two that are not a contact', () => {
+        expect([...CONTACT_INTERACTION_KINDS].sort()).toEqual([
+            'INSTAGRAM_CLICK',
+            'MAP_CLICK',
+            'PHONE_CLICK',
+            'PROVIDER_CONTACT_CLICK',
+            'TICKET_CLICK',
+            'WEBSITE_CLICK',
+            'WHATSAPP_CLICK'
+        ]);
+    });
+
+    it('covers every kind the owner panel reports as a contact', () => {
+        for (const kind of Object.values(ENGAGEMENT_CLICK_KINDS_BY_VERTICAL).flat()) {
+            expect(CONTACT_INTERACTION_KINDS).toContain(kind);
         }
     });
 });

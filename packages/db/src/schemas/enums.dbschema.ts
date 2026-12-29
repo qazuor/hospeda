@@ -534,7 +534,8 @@ export const PartnerLogoClickDestinationPgEnum = pgEnum(
 
 /**
  * What a visitor did on a listing page (HOS-2256). Values mirror
- * `EntityInteractionKindEnum`; `EVENT_IMPRESSION` is reserved for HOS-2265.
+ * `EntityInteractionKindEnum`; which of them are contacts is
+ * `CONTACT_INTERACTION_KINDS` in `@repo/schemas`.
  */
 export const EntityInteractionKindPgEnum = pgEnum(
     'entity_interaction_kind_enum',

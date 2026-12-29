@@ -573,7 +573,8 @@ describe('PublicStatsReaderModel detailed mode reads (HOS-3217 F2)', () => {
                     row('MAP_CLICK', 'v-1'),
                     row('MAP_CLICK', 'v-2'),
                     row('WEBSITE_CLICK', 'v-3'),
-                    row('PHONE_CLICK', 'v-4')
+                    row('PHONE_CLICK', 'v-4'),
+                    row('UNIT_GROUP_VIEW', 'v-5')
                 ]);
             const keys = (r: { rows: readonly { key: string }[] }) => r.rows.map((x) => x.key);
             const publicFigure = await reader.countContactClicks({
@@ -595,6 +596,7 @@ describe('PublicStatsReaderModel detailed mode reads (HOS-3217 F2)', () => {
             expect(value('WEBSITE_CLICK')).toBeGreaterThanOrEqual(1);
             expect(value('PHONE_CLICK')).toBeGreaterThanOrEqual(1);
             expect(keys(detailed)).not.toContain('EVENT_IMPRESSION');
+            expect(keys(detailed)).not.toContain('UNIT_GROUP_VIEW');
         });
     });
 

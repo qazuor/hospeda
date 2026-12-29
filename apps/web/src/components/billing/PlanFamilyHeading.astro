@@ -1,0 +1,57 @@
+---
+/**
+ * @file PlanFamilyHeading.astro
+ * @description Name and one-line description of one plan group on the pricing page (HOS-55).
+ * Once the tabs are live the tab already shows the name, so it stays only for assistive tech.
+ */
+
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	/** Key of the group (`PlanFamilyGroup.key`). */
+	readonly familyKey: string;
+	/** Id of the heading, which names the group's section. */
+	readonly headingId: string;
+}
+
+const { locale, familyKey, headingId } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<div class="plan-family-heading">
+	<h3 class="plan-family-heading__title" id={headingId}>{t(`pricing.families.${familyKey}.title`)}</h3>
+	<p class="plan-family-heading__desc">{t(`pricing.families.${familyKey}.description`)}</p>
+</div>
+
+<style>
+	.plan-family-heading {
+		margin: 0 0 var(--space-4);
+		text-align: center;
+	}
+
+	.plan-family-heading__title {
+		margin: 0 0 var(--space-2);
+		font-family: var(--font-heading);
+		font-size: clamp(1.25rem, 2.5vw, 1.625rem);
+		font-weight: 700;
+		color: var(--core-foreground);
+	}
+
+	:global([data-plan-family-enhanced]) .plan-family-heading__title {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.plan-family-heading__desc {
+		margin: 0;
+		font-family: var(--font-sans);
+		font-size: var(--text-body);
+		color: var(--core-muted-foreground);
+	}
+</style>
