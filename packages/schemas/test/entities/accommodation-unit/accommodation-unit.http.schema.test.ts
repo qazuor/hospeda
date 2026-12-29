@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    AccommodationPublishHttpBodySchema,
     OwnerUnitUsageSchema,
     UnitAddHttpBodySchema,
     UnitGroupCreateHttpBodySchema,
@@ -7,7 +8,8 @@ import {
     UnitGroupOrderHttpSchema,
     UnitGroupPatchHttpBodySchema,
     UnitGroupUpdateSchema,
-    UnitNounHttpBodySchema
+    UnitNounHttpBodySchema,
+    UnitVisibilityHttpBodySchema
 } from '../../../src/entities/accommodation-unit/index.js';
 
 const AMENITY = '11111111-1111-4111-8111-111111111111';
@@ -98,5 +100,38 @@ describe('the other bodies', () => {
         expect(
             OwnerUnitUsageSchema.safeParse({ ...usage, limitKey: 'max_accommodations' }).success
         ).toBe(false);
+    });
+});
+
+describe('choosing units', () => {
+    const LOWER = 'aaaaaaaa-1111-4111-8111-111111111111';
+    const TOO_MANY = Array.from({ length: 301 }, () => crypto.randomUUID());
+    const keysOf = (result: { error?: { issues: readonly { message: string }[] } }) =>
+        result.error?.issues.map(({ message }) => message.split('.').at(-1));
+
+    it('publishing takes no units, or some in lower case', () => {
+        expect(AccommodationPublishHttpBodySchema.parse({})).toEqual({});
+        expect(
+            AccommodationPublishHttpBodySchema.parse({ unitIds: [LOWER.toUpperCase()] })
+        ).toEqual({ unitIds: [LOWER] });
+    });
+
+    it.each([
+        [[], 'min'],
+        [['x'], 'invalid'],
+        ['x', 'invalid'],
+        [[LOWER, LOWER.toUpperCase()], 'repeated'],
+        [TOO_MANY, 'max']
+    ])('refuses the units of a publication: %#', (unitIds, key) => {
+        expect(keysOf(AccommodationPublishHttpBodySchema.safeParse({ unitIds }))).toEqual([key]);
+    });
+
+    it.each([
+        [{ publish: [], hide: [] }, 'min'],
+        [{ publish: [LOWER], hide: [LOWER.toUpperCase()] }, 'repeated'],
+        [{ publish: [], hide: [LOWER, LOWER] }, 'repeated'],
+        [{ publish: [] }, 'invalid']
+    ])('refuses a change of visibility: %#', (body, key) => {
+        expect(keysOf(UnitVisibilityHttpBodySchema.safeParse(body))).toEqual([key]);
     });
 });

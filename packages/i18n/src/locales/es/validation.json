@@ -414,6 +414,12 @@
         },
         "noun": {
             "invalid": "Elegí una de las palabras disponibles para tus unidades"
+        },
+        "unitIds": {
+            "invalid": "Elegí unidades válidas",
+            "min": "Elegí al menos una unidad",
+            "max": "Se pueden elegir hasta 300 unidades por vez",
+            "repeated": "Hay una unidad repetida"
         }
     },
     "accommodationUnitOccupancy": {

@@ -100,6 +100,47 @@ export type UnitGroupOrderHttp = z.infer<typeof UnitGroupOrderHttpSchema>;
 export const UnitAddHttpBodySchema = z.object({ count: UnitCountSchema }).strict();
 export type UnitAddHttpBody = z.infer<typeof UnitAddHttpBodySchema>;
 
+/** How many units a request may name: the most a listing may have. */
+export const MAX_NAMED_UNITS = 300;
+
+const unitIdsSchema = z
+    .array(
+        // Lower case, so the same unit written in two ways is still a repetition.
+        z.uuid({ message: 'zodError.accommodationUnit.unitIds.invalid' }).toLowerCase(),
+        { message: 'zodError.accommodationUnit.unitIds.invalid' }
+    )
+    .max(MAX_NAMED_UNITS, { message: 'zodError.accommodationUnit.unitIds.max' })
+    .refine((ids) => new Set(ids).size === ids.length, {
+        message: 'zodError.accommodationUnit.unitIds.repeated'
+    });
+
+/**
+ * Optional body of `POST /publish`: the units of a complex or hotel that go out. Without it the
+ * server chooses, and a common listing does not take it.
+ */
+export const AccommodationPublishHttpBodySchema = z
+    .object({
+        unitIds: unitIdsSchema
+            .min(1, { message: 'zodError.accommodationUnit.unitIds.min' })
+            .optional()
+    })
+    .strict();
+export type AccommodationPublishHttpBody = z.output<typeof AccommodationPublishHttpBodySchema>;
+
+/** Body of `POST /units/visibility`: the units to publish and the ones to hide, as one change. */
+export const UnitVisibilityHttpBodySchema = z
+    .object({ publish: unitIdsSchema, hide: unitIdsSchema })
+    .strict()
+    .superRefine(({ publish, hide }, ctx) => {
+        const named = [...publish, ...hide];
+        const refuse = (message: string) =>
+            ctx.addIssue({ code: 'custom', path: ['publish'], message });
+        if (named.length === 0) refuse('zodError.accommodationUnit.unitIds.min');
+        if (hide.some((id) => publish.includes(id)))
+            refuse('zodError.accommodationUnit.unitIds.repeated');
+    });
+export type UnitVisibilityHttpBody = z.output<typeof UnitVisibilityHttpBodySchema>;
+
 // ---------------------------------------------------------------------------
 // Answers
 // ---------------------------------------------------------------------------
@@ -175,6 +216,10 @@ export const OwnerUnitsSchema = z.object({
     usage: OwnerUnitUsageSchema
 });
 export type OwnerUnits = z.infer<typeof OwnerUnitsSchema>;
+
+/** Answer of `POST /units/visibility`: the units as they were left, as `GET /units` tells them. */
+export const OwnerUnitVisibilitySchema = OwnerUnitsSchema.pick({ groups: true, usage: true });
+export type OwnerUnitVisibility = z.infer<typeof OwnerUnitVisibilitySchema>;
 
 /** Longest stay the public availability read accepts, in nights. */
 export const MAX_UNIT_AVAILABILITY_NIGHTS = 366;
