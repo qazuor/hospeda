@@ -123,6 +123,7 @@
         "bankReasonPermanentGrant": "Why: your account already has a free benefit in place.",
         "bankReasonManualPayment": "Why: your subscription is not charged automatically to a card.",
         "bankReasonNoSubscription": "Why: you do not have an active subscription or a running trial today.",
+        "bankReasonAgreementOnly": "Why: your commercial agreement does not use free months from referrals.",
         "bankReasonTrialNotExtendable": "Why: we could not add days to your trial.",
         "bankReasonOther": "Why: your subscription cannot receive it right now.",
         "monthBankedLater": "It applies on its own as soon as your subscription can receive it, and we will let you know then.",

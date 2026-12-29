@@ -123,6 +123,7 @@
         "bankReasonPermanentGrant": "Por quê: sua conta já tem um benefício sem custo em vigor.",
         "bankReasonManualPayment": "Por quê: sua assinatura não é cobrada automaticamente no cartão.",
         "bankReasonNoSubscription": "Por quê: hoje você não tem uma assinatura ativa nem um teste em andamento.",
+        "bankReasonAgreementOnly": "Por quê: seu acordo comercial não usa os meses grátis por indicações.",
         "bankReasonTrialNotExtendable": "Por quê: não conseguimos adicionar dias ao seu teste.",
         "bankReasonOther": "Por quê: sua assinatura não pode recebê-lo neste momento.",
         "monthBankedLater": "Ele é aplicado automaticamente assim que sua assinatura puder recebê-lo, e avisaremos você.",

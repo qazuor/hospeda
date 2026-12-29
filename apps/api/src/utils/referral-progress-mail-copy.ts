@@ -39,6 +39,7 @@ const BANK_REASON_KEY: Readonly<
     PERMANENT_GRANT: 'bankReasonPermanentGrant',
     MANUAL_PAYMENT: 'bankReasonManualPayment',
     NO_SUBSCRIPTION: 'bankReasonNoSubscription',
+    AGREEMENT_ONLY: 'bankReasonAgreementOnly',
     TRIAL_NOT_EXTENDABLE: 'bankReasonTrialNotExtendable',
     OTHER: 'bankReasonOther'
 };
