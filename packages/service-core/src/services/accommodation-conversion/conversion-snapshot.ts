@@ -35,7 +35,6 @@ const listingColumns = () => ({
     family: accommodations.family,
     unitNoun: accommodations.unitNoun,
     plannedUnitCount: accommodations.plannedUnitCount,
-    businessLines: accommodations.businessLines,
     publicationStatus: accommodations.publicationStatus,
     price: accommodations.price,
     extraInfo: accommodations.extraInfo,
