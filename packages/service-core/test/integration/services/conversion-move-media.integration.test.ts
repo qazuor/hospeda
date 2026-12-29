@@ -50,8 +50,9 @@ const morePhotos = (accommodationId: string) =>
 /**
  * A target with a cover and one photo, and two origins with a cover, two photos and an archived
  * one. The first photo of each origin after its cover goes to its group; the rest, to the gallery.
+ * The cover of the plan is a photo of the first origin: by default, the one it had.
  */
-async function threeCovers() {
+async function threeCovers(chosen = 0) {
     const { ownerId, targetId: otherId } = await arrange();
     let photos: Record<string, Photo[]> = {};
     let listings: readonly string[] = [];
@@ -69,7 +70,7 @@ async function threeCovers() {
             const own = [first, second].map((id) => photos[id ?? '']?.[1]?.id);
             return {
                 ...plan,
-                coverPhotoId: photos[first ?? '']?.[0]?.id as never,
+                coverPhotoId: photos[first ?? '']?.[chosen]?.id as never,
                 photos: plan.photos.map((place) => {
                     const { photoId } = place;
                     const inTarget = photos[listings[0] ?? '']?.some(({ id }) => id === photoId);
@@ -166,5 +167,26 @@ describe('three listings, each with its cover', () => {
         });
         expect(after.find(({ isFeatured }) => isFeatured)?.id).toBe(first[0]?.id);
         expect(after.find(({ id }) => id === target[0]?.id)?.state).toBe('visible');
+    });
+
+    it('a photo that was no cover can be the chosen one', async () => {
+        const world = await threeCovers(2);
+        await world.apply({ steps: MERGE_STEPS });
+        const covers = (await photosOf(world.listings)).filter(({ isFeatured }) => isFeatured);
+        expect(covers.map(({ id }) => id)).toEqual([world.first[2]?.id]);
+    });
+});
+
+describe('a conversion of one listing', () => {
+    it('archives nothing for a cap: it brings no photos', async () => {
+        const world = await arrange({
+            prepare: async ([id]) => {
+                await morePhotos(id ?? '');
+            }
+        });
+        const before = await photosOf([world.targetId]);
+        await world.apply({ photoCaps: { gallery: 1, unitGroup: 1 } });
+        const states = (rows: Photo[]) => rows.map(({ id, state }) => `${id} ${state}`).sort();
+        expect(states(await photosOf([world.targetId]))).toEqual(states(before));
     });
 });
