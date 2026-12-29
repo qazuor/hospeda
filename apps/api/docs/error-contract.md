@@ -514,8 +514,7 @@ Whoever throws one of these passes the **same code as the fourth argument** of
 `ServiceError` (`code, message, details, reason`) so it travels in `error.reason`
 too — `reason` is emitted unconditionally, unlike `details`.
 
-Two `details` shapes carry a privacy constraint whoever throws them must honour
-(even though none is thrown yet):
+Two `details` shapes carry a privacy constraint whoever throws them must honour:
 
 - `CALENDAR_ALREADY_CONNECTED` (`unitName`, `listingName`) must be resolved from
   the caller's **own** listings only. The connect check searches the owner's
@@ -528,6 +527,11 @@ Two `details` shapes carry a privacy constraint whoever throws them must honour
   (`docs/03` §6), but the `reason` the client reads has to be identical for
   "foreign" and "missing" — the same rule that makes foreign rows answer 404 —
   so a refusal never confirms which unit ids exist.
+  `POST /billing-subscription/{id}/plan-change` answers it before touching the
+  provider or the queue. The reasons, in the order they are checked:
+  `UNKNOWN_LIMIT_KEY` (`limitKey` is `null`: the unknown key is not echoed),
+  `REPEATED`, `NOT_FOUND` (foreign or missing), `WRONG_FAMILY`, `NOT_PUBLISHED`
+  and `OVER_LIMIT`.
 
 ### R5 — an error body never carries SQL, a stack, or the raw input
 
