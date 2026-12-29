@@ -35,6 +35,7 @@ import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { syncSignupNewsletter } from './auth-newsletter';
 import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
+import { WEB_SESSION_POLICY } from './auth-session-policy';
 import { sendClaimLinkInstead } from './auth-unclaimed-guard';
 import { noteVerifiedOAuthEmail } from './auth-unclaimed-oauth';
 import { readSandboxAccountFlag } from './sandbox-account';
@@ -133,6 +134,7 @@ function buildAuth() {
                 surface: 'web'
             }),
             accountLifecycle: true,
+            sessionPolicy: WEB_SESSION_POLICY,
             extraAdapterSchema: mcpOAuth.enabled ? getMcpOAuthAdapterSchema() : {}
         }),
         ...(mcpOAuth.enabled ? { disabledPaths: [...mcpOAuth.disabledPaths] } : {}),
@@ -344,12 +346,8 @@ function buildAuth() {
             admin({
                 // Default role for new sign-ups. Tourist (USER) is the safer
                 // assumption because the public web is where the vast majority
-                // of organic sign-ups happen, and permissions are gated by
-                // `access.panelAdmin` (only HOST/ADMIN/SUPER_ADMIN have it).
-                // Hosts who sign up from the admin form do NOT auto-promote
-                // here — they go through the host-onboarding funnel on first
-                // publish, which atomically flips them to HOST + grants admin
-                // panel access.
+                // of organic sign-ups happen. Panel access is resolved separately
+                // and only ADMIN and SUPER_ADMIN are eligible for it.
                 //
                 // HOS-296: this value is now inert as far as persistence goes —
                 // the injected `role` is stripped before the insert, and the

@@ -98,7 +98,7 @@ describe('RefundRemainderSettlementForm', () => {
         // Act
         fill({
             refundId: ` ${REFUND_ID} `,
-            amount: '2000.50',
+            amount: '2.000,50',
             reference: ' mp-99 ',
             note: 'panel'
         });
@@ -109,13 +109,48 @@ describe('RefundRemainderSettlementForm', () => {
         // Assert
         expect(confirmation).toContain('mp-99');
         expect(confirmation).toContain(REFUND_ID);
+        expect(confirmation?.replace(/\s/g, ' ')).toContain('$ 2.000,50');
         await waitFor(() =>
             expect(state.settle).toHaveBeenCalledWith({
                 refundId: REFUND_ID,
                 body: { amount: 200050, reference: 'mp-99', note: 'panel' }
             })
         );
-        expect((await screen.findByRole('status')).textContent).toContain('4000,00');
+        expect((await screen.findByRole('status')).textContent).toContain('4.000,00');
+    });
+
+    it.each([
+        ['1234,56', 123456],
+        ['1.234', 123400],
+        ['0,1', 10]
+    ])('sends the amount "%s" as %i cents, the same it showed', async (amount, minor) => {
+        // Arrange
+        state.settle.mockResolvedValue({ acceptedAmount: 0, remainderAmount: minor });
+        render(<RefundRemainderSettlementForm />);
+
+        // Act
+        fill({ refundId: REFUND_ID, amount, reference: 'mp-1' });
+        fireEvent.click(screen.getByRole('button', { name: remainder.review }));
+        fireEvent.click(screen.getByRole('button', { name: remainder.confirm }));
+
+        // Assert
+        await waitFor(() => expect(state.settle.mock.calls[0]?.[0].body.amount).toBe(minor));
+    });
+
+    it('sends nothing when the cents come with a dot', () => {
+        // Arrange
+        render(<RefundRemainderSettlementForm />);
+
+        // Act
+        fill({ refundId: REFUND_ID, amount: '1234.56', reference: 'mp-1' });
+        fireEvent.click(screen.getByRole('button', { name: remainder.review }));
+
+        // Assert
+        expect(screen.queryByRole('button', { name: remainder.confirm })).toBeNull();
+        expect(screen.getByTestId('refund-amount-hint').textContent).toBe(
+            es.refundAmountField.howToWrite
+        );
+        expect(state.settle).not.toHaveBeenCalled();
     });
 
     it('keeps review disabled without a valid refund id, amount or reference', () => {

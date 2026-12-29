@@ -5,7 +5,7 @@
 
 import type { TranslationKey } from '@repo/i18n';
 import type { StuckRefund } from '@repo/schemas';
-import { formatProposedRefundAmount } from './refund-amount';
+import { formatMinorUnits } from '@/lib/format-helpers';
 
 type Translate = (key: TranslationKey, params?: Record<string, unknown>) => string;
 
@@ -41,24 +41,21 @@ export function formatStuckRefundAge({
  * The selector label of a stuck refund: amount · short payment id · age of its oldest unanswered
  * call (of the refund itself when every call has an answer).
  *
- * @param input - The refund, the locale, the current instant and the translator.
+ * @param input - The refund, the current instant and the translator.
  * @returns For example «$ 100,00 · cccccccc · hace 30 h».
  */
 export function stuckRefundOptionLabel({
     refund,
-    locale,
     now,
     t
 }: {
     readonly refund: StuckRefund;
-    readonly locale: string;
     readonly now: Date;
     readonly t: Translate;
 }): string {
-    const amount = formatProposedRefundAmount({
+    const amount = formatMinorUnits({
         amountMinor: refund.amountMinor,
-        currency: refund.currency,
-        locale
+        currency: refund.currency
     });
     const age = formatStuckRefundAge({
         since: refund.oldestUnansweredAt ?? refund.createdAt,

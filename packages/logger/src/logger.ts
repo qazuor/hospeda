@@ -82,52 +82,64 @@ function logWithLevel(
         return;
     }
 
-    const args = formatLogArgs(level, value, label, options);
+    // HOS-4500: a logging failure must never reach the caller. A route that
+    // only wanted to log cannot answer 400 (or any other different response)
+    // because its log line exploded — the whole dispatch (formatting, console
+    // output, hooks, capture) is therefore guarded, and the failure is
+    // reported on stderr with the least information that cannot itself be
+    // poisoned (the error message only, never the payload).
+    try {
+        const args = formatLogArgs(level, value, label, options);
 
-    // Log to console based on level
-    switch (level) {
-        case LogLevel.LOG:
-            // biome-ignore lint/suspicious/noConsole: Log method needs to use console.log
-            // biome-ignore lint/suspicious/noConsole: Log method needs to use console.log
-            console.log(...args);
-            break;
-        case LogLevel.INFO:
-            console.info(...args);
-            break;
-        case LogLevel.WARN:
-            console.warn(...args);
-            break;
-        case LogLevel.ERROR:
-            console.error(...args);
-            break;
-        case LogLevel.DEBUG:
-            console.debug(...args);
-            break;
-    }
+        // Log to console based on level
+        switch (level) {
+            case LogLevel.LOG:
+                // biome-ignore lint/suspicious/noConsole: Log method needs to use console.log
+                // biome-ignore lint/suspicious/noConsole: Log method needs to use console.log
+                console.log(...args);
+                break;
+            case LogLevel.INFO:
+                console.info(...args);
+                break;
+            case LogLevel.WARN:
+                console.warn(...args);
+                break;
+            case LogLevel.ERROR:
+                console.error(...args);
+                break;
+            case LogLevel.DEBUG:
+                console.debug(...args);
+                break;
+        }
 
-    // Dispatch the structured entry to any registered hooks (DB sink, Sentry
-    // capture, etc.) AFTER console output. Build the entry only when hooks
-    // exist so the no-hook path stays allocation-free.
-    if (hasHooks()) {
-        dispatchHooks(buildLogEntry(level, value, label, options));
-    }
+        // Dispatch the structured entry to any registered hooks (DB sink, Sentry
+        // capture, etc.) AFTER console output. Build the entry only when hooks
+        // exist so the no-hook path stays allocation-free.
+        if (hasHooks()) {
+            dispatchHooks(buildLogEntry(level, value, label, options));
+        }
 
-    // SPEC-180 BETA-64: forward ERROR-level entries to the capture hook (e.g.
-    // Sentry) when the call site opts in with `{ capture: true }`. This is
-    // deliberately opt-in — expected errors (404s, validation failures, known
-    // domain errors) must NOT set `capture: true`.
-    if (level === LogLevel.ERROR && options?.capture === true && hasCaptureHook()) {
-        const extra: Record<string, unknown> = {};
-        if (label !== undefined) {
-            extra.label = label;
+        // SPEC-180 BETA-64: forward ERROR-level entries to the capture hook (e.g.
+        // Sentry) when the call site opts in with `{ capture: true }`. This is
+        // deliberately opt-in — expected errors (404s, validation failures, known
+        // domain errors) must NOT set `capture: true`.
+        if (level === LogLevel.ERROR && options?.capture === true && hasCaptureHook()) {
+            const extra: Record<string, unknown> = {};
+            if (label !== undefined) {
+                extra.label = label;
+            }
+            if (options.category !== undefined) {
+                extra.category = options.category;
+            }
+            if (typeof value !== 'string') {
+                extra.data = value;
+            }
+            invokeCaptureHook(value, extra);
         }
-        if (options.category !== undefined) {
-            extra.category = options.category;
-        }
-        if (typeof value !== 'string') {
-            extra.data = value;
-        }
-        invokeCaptureHook(value, extra);
+    } catch (error) {
+        console.error(
+            `[logger] log dispatch failed: ${error instanceof Error ? error.message : String(error)}`
+        );
     }
 
     // TODO: Implement file logging if save is enabled

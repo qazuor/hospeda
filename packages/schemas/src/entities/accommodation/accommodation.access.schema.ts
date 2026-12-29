@@ -3,6 +3,8 @@ import { I18nTextSchema } from '../../common/i18n.schema.js';
 import { ApproximateLocationSchema } from '../../common/location.schema.js';
 import { LocationExceptionOwnerViewSchema } from '../../common/location-rule.schema.js';
 import { BaseMediaObjectSchema } from '../../common/media.schema.js';
+import { ACCOMMODATION_FAMILIES } from '../../enums/accommodation-family.enum.js';
+import { UNIT_NOUNS, UNIT_SALE_MODES } from '../../enums/accommodation-unit.enum.js';
 import {
     AmenityAvailabilityEnumSchema,
     AmenityScopeEnumSchema,
@@ -467,6 +469,43 @@ export const AccommodationPublicSchema = AccommodationSchema.pick({
 });
 
 export type AccommodationPublic = z.infer<typeof AccommodationPublicSchema>;
+
+/**
+ * One group of units on a public card (HOS-55). A closed list: no ids, no internal
+ * names, no planned, stored or total counts.
+ */
+export const AccommodationUnitGroupSummarySchema = z.object({
+    name: z.string(),
+    /** Pesos per night, per unit or per bed according to `saleMode`. */
+    price: z.number().nullable(),
+    saleMode: z.enum(UNIT_SALE_MODES)
+});
+
+export type AccommodationUnitGroupSummary = z.infer<typeof AccommodationUnitGroupSummarySchema>;
+
+/**
+ * PUBLIC LIST ITEM SCHEMA (HOS-55)
+ *
+ * {@link AccommodationPublicSchema} plus what a card says about the units of a
+ * complex or hotel. The fields are absent in a common listing, whose payload does
+ * not change.
+ *
+ * They are not in the base schema because every public reader shares it and hands
+ * it the raw row: `family` and `unitNoun` would appear in responses that neither
+ * load the units nor leave them out for common listings.
+ */
+export const AccommodationPublicListItemSchema = AccommodationPublicSchema.extend({
+    family: z.enum(ACCOMMODATION_FAMILIES).optional(),
+    unitNoun: z.enum(UNIT_NOUNS).nullish(),
+    /** Operative units: published and in service. */
+    unitCount: z.number().int().optional(),
+    /** Up to 3 groups with an operative unit, in the owner's order. */
+    unitGroupSummaries: z.array(AccommodationUnitGroupSummarySchema).optional(),
+    /** Places that the units passing the search add up to. */
+    matchedPlaces: z.number().int().optional()
+});
+
+export type AccommodationPublicListItem = z.infer<typeof AccommodationPublicListItemSchema>;
 
 /**
  * PUBLIC ACCOMMODATION — CARD TIER, for NESTED embeds.

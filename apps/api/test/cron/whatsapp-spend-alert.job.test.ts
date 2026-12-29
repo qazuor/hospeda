@@ -11,9 +11,13 @@ import {
     buildSpendAlertPayload,
     createWhatsAppSpendAlertJob,
     type SpendAlertEmailInput,
-    type WhatsAppSpendAlertDeps
+    type WhatsAppSpendAlertDeps,
+    whatsappSpendAlertDeps
 } from '../../src/cron/jobs/whatsapp-spend-alert.job';
 import type { CronJobContext } from '../../src/cron/types';
+
+const { mockTrySend } = vi.hoisted(() => ({ mockTrySend: vi.fn() }));
+vi.mock('../../src/utils/notification-helper', () => ({ trySendNotification: mockTrySend }));
 
 function context({ at = '2026-12-10T12:00:00Z', dryRun = false } = {}) {
     return {
@@ -279,6 +283,22 @@ describe('buildSpendAlertPayload', () => {
             unpricedMessages: 3,
             categories: estimate.categories,
             adminUrl: 'https://admin.example.com/ai/whatsapp-spend'
+        });
+    });
+
+    it('links the email it really sends to the spend screen of the panel', async () => {
+        mockTrySend.mockResolvedValue({ delivered: true });
+
+        await whatsappSpendAlertDeps.sendAlertEmail({
+            recipientEmail: 'owner@example.com',
+            alert: row({}),
+            estimate
+        });
+
+        expect(mockTrySend).toHaveBeenCalledTimes(1);
+        expect(mockTrySend.mock.calls[0]?.[0]).toMatchObject({
+            type: 'whatsapp_spend_alert',
+            adminUrl: 'http://localhost:3000/ai/whatsapp-spend'
         });
     });
 

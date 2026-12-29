@@ -14,6 +14,7 @@ import {
     HttpQueryFields
 } from '../../api/http/base-http.schema.js';
 import { safeExternalUrl } from '../../common/safe-external-url.schema.js';
+import { ACCOMMODATION_FAMILY_FILTERS } from '../../enums/accommodation-family.enum.js';
 import { PriceCurrencyEnum } from '../../enums/currency.enum.js';
 import { AccommodationTypeEnumSchema, PriceCurrencyEnumSchema } from '../../enums/index.js';
 import { phoneNumberSchema, stripShapeDefaults } from '../../utils/utils.js';
@@ -39,6 +40,15 @@ const upperCasedAccommodationType = z
     .string()
     .transform((value) => value.trim().toUpperCase())
     .pipe(AccommodationTypeEnumSchema);
+
+/**
+ * HOS-55: `SINGLE` or `MULTI` (complexes and hotels), with the same trimming and
+ * upper-casing as `type`. Any other value is a 400.
+ */
+const upperCasedFamilyFilter = z
+    .string()
+    .transform((value) => value.trim().toUpperCase())
+    .pipe(z.enum(ACCOMMODATION_FAMILY_FILTERS));
 
 /**
  * HTTP-compatible accommodation search schema with automatic coercion
@@ -110,6 +120,7 @@ export const AccommodationSearchHttpSchema = BaseHttpSearchSchema.extend({
 
     // Type filters
     type: upperCasedAccommodationType.optional(),
+    family: upperCasedFamilyFilter.optional(),
 
     // Date filters with HTTP coercion
     checkIn: z.coerce.date().optional(),
@@ -638,6 +649,7 @@ export const httpToDomainAccommodationSearch = (
     // Entity-specific filters that exist in BOTH schemas
     type: httpParams.type,
     types: httpParams.types,
+    family: httpParams.family,
     isFeatured: httpParams.isFeatured,
     minPrice: httpParams.minPrice,
     maxPrice: httpParams.maxPrice,

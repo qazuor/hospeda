@@ -15,27 +15,38 @@ export const MODERATION_ALREADY_RESOLVED_REASON = 'MODERATION_ALREADY_RESOLVED' 
  *
  * `decision` must be `APPROVED` or `REJECTED` (`PENDING` is the initial state
  * set by the service and cannot be chosen as a moderation outcome).
- * `reason` is optional but expected for `REJECTED` decisions by convention.
+ * `reason` is optional to approve and required to reject (HOS-4138): a blank one
+ * counts as missing. That rule is a refinement, so this schema cannot be extended.
  */
-export const ReviewModerateInputSchema = z.object({
-    /** Moderation decision: APPROVED or REJECTED. */
-    decision: z.enum(
-        [ModerationStatusEnum.APPROVED, ModerationStatusEnum.REJECTED] as [
-            ModerationStatusEnum.APPROVED,
-            ModerationStatusEnum.REJECTED
-        ],
-        { error: () => ({ message: 'zodError.review.moderate.decision.invalid' }) }
-    ),
-    /** Free-text reason for the decision (required for REJECTED by convention). */
-    reason: z.string().max(1000).optional(),
-    /**
-     * The state the caller saw when it decided (HOS-4141). On the routes that honor it
-     * (destination reviews), a review that is no longer in this state answers 409
-     * `MODERATION_ALREADY_RESOLVED` and nothing is written. Without it the decision
-     * applies over whatever state the review is in.
-     */
-    expectedState: ModerationStatusEnumSchema.optional()
-});
+export const ReviewModerateInputSchema = z
+    .object({
+        /** Moderation decision: APPROVED or REJECTED. */
+        decision: z.enum(
+            [ModerationStatusEnum.APPROVED, ModerationStatusEnum.REJECTED] as [
+                ModerationStatusEnum.APPROVED,
+                ModerationStatusEnum.REJECTED
+            ],
+            { error: () => ({ message: 'zodError.review.moderate.decision.invalid' }) }
+        ),
+        /** Free-text reason for the decision, trimmed. Required to reject. */
+        reason: z.string().trim().max(1000).optional(),
+        /**
+         * The state the caller saw when it decided (HOS-4141). On the review routes, a
+         * review that is no longer in this state answers 409 `MODERATION_ALREADY_RESOLVED`
+         * and nothing is written. Without it the decision applies over whatever state the
+         * review is in. The reply routes ignore it.
+         */
+        expectedState: ModerationStatusEnumSchema.optional()
+    })
+    .superRefine(({ decision, reason }, ctx) => {
+        if (decision === ModerationStatusEnum.REJECTED && !reason) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['reason'],
+                message: 'zodError.review.moderate.reason.requiredOnReject'
+            });
+        }
+    });
 
 export type ReviewModerateInput = z.infer<typeof ReviewModerateInputSchema>;
 

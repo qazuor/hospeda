@@ -8,7 +8,10 @@
 import type { WhatsAppLinkStatusResponse } from '@repo/schemas';
 import { useMemo } from 'react';
 import { Alert } from '@/components/account/ui';
-import { buildAiAssistantPlansUrl } from '@/lib/ai-assistants';
+import {
+    buildAiAssistantPlansUrl,
+    buildWhatsAppExtraInteractionsAddonUrl
+} from '@/lib/ai-assistants';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { describeWhatsAppUsage } from '@/lib/whatsapp-usage-breakdown';
@@ -45,6 +48,17 @@ export function WhatsAppUsage({ locale, status }: WhatsAppUsageProps) {
                     locale={locale}
                 >
                     {view.warning}
+                    {view.offerExtraPack && (
+                        <>
+                            {' '}
+                            <a href={buildWhatsAppExtraInteractionsAddonUrl({ locale })}>
+                                {t(
+                                    'account.aiAssistants.whatsapp.usage.addExtraPack',
+                                    'Sumar más interacciones'
+                                )}
+                            </a>
+                        </>
+                    )}
                     {view.plansVertical && (
                         <>
                             {' '}

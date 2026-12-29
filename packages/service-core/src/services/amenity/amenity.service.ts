@@ -130,7 +130,9 @@ export class AmenityService extends BaseCrudRelatedService<
         checkCanDeleteAmenity(actor, entity);
     }
     protected _canRestore(actor: Actor, entity: Amenity): void {
-        checkCanUpdateAmenity(actor, entity);
+        // HOS-3812: the admin restore route gates on AMENITY_DELETE (there is no
+        // AMENITY_RESTORE), so the service asks for the very same permission.
+        checkCanDeleteAmenity(actor, entity);
     }
     protected _canView(actor: Actor, entity: Amenity): void {
         checkCanViewAmenity(actor, entity);

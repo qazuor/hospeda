@@ -152,7 +152,7 @@ const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
         id: 'host.misAlojamientos',
         roles: ['ADMIN'],
         kind: 'contextual',
-        route: '/me/accommodations',
+        route: '/accommodations',
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,
@@ -586,9 +586,9 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
     describe('2. D13 redirect — non-dashboard route, welcome unseen', () => {
         it('router.navigate called toward /dashboard; startTour NOT called pre-redirect', async () => {
             // Arrange — start on a non-dashboard route
-            routerState.pathname = '/me/accommodations';
-            currentSectionState.route = '/me/accommodations';
-            currentSectionState.defaultRoute = '/me/accommodations';
+            routerState.pathname = '/accommodations';
+            currentSectionState.route = '/accommodations';
+            currentSectionState.defaultRoute = '/accommodations';
 
             setupFetchMock({ initialUser: USER_UNSEEN });
 
@@ -616,9 +616,9 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
 
         it('does NOT redirect when welcome is already seen', async () => {
             // Arrange — on non-dashboard but welcome already seen
-            routerState.pathname = '/me/accommodations';
-            currentSectionState.route = '/me/accommodations';
-            currentSectionState.defaultRoute = '/me/accommodations';
+            routerState.pathname = '/accommodations';
+            currentSectionState.route = '/accommodations';
+            currentSectionState.defaultRoute = '/accommodations';
 
             setupFetchMock({ initialUser: USER_WELCOME_SEEN });
 
@@ -715,9 +715,9 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
     describe('4. contextual tour fires on first visit, not after seen', () => {
         it('fires contextual tour when welcome is seen and on the matching route', async () => {
             // Arrange — welcome seen, on the contextual route
-            routerState.pathname = '/me/accommodations';
-            currentSectionState.route = '/me/accommodations';
-            currentSectionState.defaultRoute = '/me/accommodations';
+            routerState.pathname = '/accommodations';
+            currentSectionState.route = '/accommodations';
+            currentSectionState.defaultRoute = '/accommodations';
 
             setupFetchMock({ initialUser: USER_WELCOME_SEEN });
 
@@ -740,9 +740,9 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
 
         it('does NOT fire contextual tour once it has been seen', async () => {
             // Arrange — both welcome and contextual seen
-            routerState.pathname = '/me/accommodations';
-            currentSectionState.route = '/me/accommodations';
-            currentSectionState.defaultRoute = '/me/accommodations';
+            routerState.pathname = '/accommodations';
+            currentSectionState.route = '/accommodations';
+            currentSectionState.defaultRoute = '/accommodations';
 
             setupFetchMock({ initialUser: USER_ALL_SEEN });
 
@@ -914,9 +914,9 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             // Arrange — on the contextual tour route
             setupFetchMock({ initialUser: USER_WELCOME_SEEN });
 
-            routerState.pathname = '/me/accommodations';
-            currentSectionState.route = '/me/accommodations';
-            currentSectionState.defaultRoute = '/me/accommodations';
+            routerState.pathname = '/accommodations';
+            currentSectionState.route = '/accommodations';
+            currentSectionState.defaultRoute = '/accommodations';
 
             const { Wrapper } = createWrapper();
             const user = userEvent.setup({ delay: null });

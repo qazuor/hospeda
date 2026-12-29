@@ -8,6 +8,7 @@ import type { SectionConfig } from '@/components/entity-form/types/section-confi
 import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { adminLogger } from '@/utils/logger';
 import { createPointOfInterestConsolidatedConfig } from '../config';
 import {
@@ -229,15 +230,15 @@ export const usePointOfInterestPage = (entityId: string) => {
     // HOS-144 Phase 2 landed the points-of-interest routes, so these resolve
     // against real route-tree literals now — no `as never` workaround needed
     // (Phase 1 required one here since the routes didn't exist yet).
-    const goToList = () => navigate({ to: '/content/points-of-interest' });
+    const goToList = () => navigate({ to: ADMIN_ROUTES.pointsOfInterest.list });
     const goToView = () =>
         navigate({
-            to: '/content/points-of-interest/$id',
+            to: ADMIN_ROUTES.pointsOfInterest.detail,
             params: { id: entityId }
         });
     const goToEdit = () =>
         navigate({
-            to: '/content/points-of-interest/$id/edit',
+            to: ADMIN_ROUTES.pointsOfInterest.edit,
             params: { id: entityId }
         });
 

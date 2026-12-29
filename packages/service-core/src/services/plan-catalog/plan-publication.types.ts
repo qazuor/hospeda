@@ -32,8 +32,11 @@ export interface VersionEffects {
 /** The vertical catalog the validation reads, with each plan's current version. */
 export interface CatalogPlan {
     readonly id: string;
+    readonly name: string;
     readonly role: PlanRole | null;
     readonly currentVersion: PlanVersionRow | null;
+    /** The entitlement keys its current version grants; empty without one. */
+    readonly entitlementKeys: readonly string[];
 }
 
 /** Everything the G-R3 validation and the confirmation need. */

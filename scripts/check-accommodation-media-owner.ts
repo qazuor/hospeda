@@ -82,6 +82,11 @@ export const RAW_READ_EXCEPTIONS: readonly RawReadException[] = [
         file: 'packages/db/src/models/listing/listing-purge.model.ts',
         reads: 1,
         why: 'The purge covers every photo of the listing, whoever it belongs to.'
+    },
+    {
+        file: 'packages/db/src/models/listing/listing-photo-moderation.model.ts',
+        reads: 1,
+        why: 'The approval queue covers every photo that waits, the ones of a unit group included.'
     }
 ];
 

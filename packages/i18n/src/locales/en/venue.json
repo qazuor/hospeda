@@ -863,6 +863,7 @@
             "loading": "Loading bookings...",
             "pendingCount_one": "{{count}} pending request",
             "pendingCount_other": "{{count}} pending requests",
+            "pendingDays": "Days with pending requests",
             "empty": "There are no bookings for this day.",
             "groupTime": "Arrival {{time}}",
             "people_one": "{{count}} guest",

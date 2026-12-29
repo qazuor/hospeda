@@ -35,7 +35,7 @@ export type RefundActionsTarget = Pick<ProposedRefund, 'refundId' | 'status' | '
 export interface ProposedRefundActionsProps {
     /** The refund as the list returned it. */
     readonly refund: RefundActionsTarget;
-    /** The amount, already formatted for the current locale. */
+    /** The amount, already formatted. */
     readonly amountLabel: string;
     /**
      * Whether the decline button is offered. Defaults to true; the revocation screen offers only

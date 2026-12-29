@@ -7,6 +7,7 @@ import {
 } from '@repo/schemas';
 import type { TrialStartTransaction } from '../trial/trial-start-types';
 import type { ListingRestitutionPayload } from './publication-notices';
+import type { UnitPublicationTransaction } from './unit-publication-types';
 
 /** The verticals whose listings share the publication machine. */
 export type PublicationVertical =
@@ -72,7 +73,7 @@ export interface PublicationFixRequest {
 export type RetentionBilling = Pick<BillingForVerticals, 'coverage' | 'retentionStopped'>;
 
 /** All publication reads and writes happen in a locked transaction. */
-export interface PublicationTransaction extends TrialStartTransaction {
+export interface PublicationTransaction extends TrialStartTransaction, UnitPublicationTransaction {
     /** HOS-1744: composition evaluates candidates with the same completeness predicate as PB1. */
     readIncompleteListingIds(args: {
         readonly vertical: PublicationVertical;

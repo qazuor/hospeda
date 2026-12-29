@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     type EventOrganizer,
     EventOrganizerListItemSchema
@@ -9,7 +10,7 @@ import {
 import { createEventOrganizersColumns } from './event-organizers.columns';
 
 export const eventOrganizersConfig: EntityConfig<EventOrganizer> = {
-    name: 'eventOrganizers',
+    name: 'event-organizers',
     entityKey: 'eventOrganizer',
     entityType: EntityType.EVENT_ORGANIZER,
 
@@ -29,7 +30,7 @@ export const eventOrganizersConfig: EntityConfig<EventOrganizer> = {
     },
 
     // Routes
-    basePath: '/events/organizers',
+    basePath: ADMIN_ROUTES.eventOrganizers.list,
     detailPath: '/events/organizers/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -67,7 +68,7 @@ export const eventOrganizersConfig: EntityConfig<EventOrganizer> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/events/organizers/new'
+        createButtonPath: ADMIN_ROUTES.eventOrganizers.create
     },
 
     // Columns

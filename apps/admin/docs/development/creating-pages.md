@@ -717,7 +717,6 @@ Admin uses `VITE_` prefixed variables (Vite convention):
 
 ```bash
 VITE_API_URL=http://localhost:3001    # API base URL
-VITE_DEBUG_ACTOR_ID=...               # Debug: override auth user ID
 ```
 
 ## Best Practices

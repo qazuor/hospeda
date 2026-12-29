@@ -42,14 +42,13 @@
 
 import { describe, expect, it } from 'vitest';
 import accountEn from '../src/locales/en/account.json';
-import adminEn from '../src/locales/en/admin-pages.json';
 import accountEs from '../src/locales/es/account.json';
 import adminEs from '../src/locales/es/admin-pages.json';
 import accountPt from '../src/locales/pt/account.json';
-import adminPt from '../src/locales/pt/admin-pages.json';
 
 /**
- * Every partner-mentions copy subtree, across every surface and all locales.
+ * Every partner-mentions copy subtree: the account in all locales, the admin panel in `es`,
+ * its only language (HOS-3674).
  *
  * Adding a locale or a surface means adding a row here. That is deliberate: an
  * auto-discovering version would silently cover nothing if a namespace were
@@ -61,8 +60,6 @@ const SUBTREES: ReadonlyArray<{
     readonly tree: unknown;
 }> = [
     { label: 'es admin-pages.partnerMentions', tree: adminEs.partnerMentions },
-    { label: 'en admin-pages.partnerMentions', tree: adminEn.partnerMentions },
-    { label: 'pt admin-pages.partnerMentions', tree: adminPt.partnerMentions },
     { label: 'es account.partnerMentions', tree: accountEs.partnerMentions },
     { label: 'en account.partnerMentions', tree: accountEn.partnerMentions },
     { label: 'pt account.partnerMentions', tree: accountPt.partnerMentions }
@@ -148,10 +145,10 @@ describe('HOS-377 AC-3 — the mentions log never speaks of metrics', () => {
     it('covers every locale of every surface', () => {
         // A subtree that went missing (renamed namespace, dropped locale) would
         // otherwise make this suite pass by checking nothing.
-        // Two surfaces × three locales: admin and the partner's own dashboard.
+        // The partner's own dashboard in three locales, and the admin panel in es.
         // The public sales page (HOS-985) was removed with the old billing
         // (HOS-1637).
-        expect(SUBTREES).toHaveLength(6);
+        expect(SUBTREES).toHaveLength(4);
         for (const { label, tree } of SUBTREES) {
             expect(tree, `${label} is missing — the guard would check nothing`).toBeDefined();
             expect(collectStrings(tree).length, `${label} has no strings`).toBeGreaterThan(0);

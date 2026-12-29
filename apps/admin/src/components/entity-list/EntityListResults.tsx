@@ -3,6 +3,7 @@ import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/components/table/DataTable';
 import { isPresent, StaleDataNotice } from '@/components/table/DataTableBody';
 import { useTranslations } from '@/hooks/use-translations';
+import { cn } from '@/lib/utils';
 import type { GridCardRenderProps, ViewConfig } from './types';
 
 /**
@@ -44,6 +45,12 @@ export interface EntityListResultsProps<TRow extends { id: string }> {
     readonly total: number;
     readonly columns: readonly DataTableColumn<TRow>[];
     readonly loading: boolean;
+    /**
+     * Whether the rows are the previous ones, kept while the requested ones load
+     * (HOS-3934). They are dimmed, marked busy and inert; the headers and the
+     * pagination stay usable and keep the focus.
+     */
+    readonly stale?: boolean;
     /** The error of the query; `null` when there is none. */
     readonly error: unknown;
     readonly onRetry: () => void;
@@ -55,6 +62,8 @@ export interface EntityListResultsProps<TRow extends { id: string }> {
     readonly pageSize: number;
     readonly onPageChange: (page: number) => void;
     readonly onPageSizeChange: (pageSize: number) => void;
+    /** Sizes the rows-per-page selector offers; defaults to `[10, 20, 30, 50]`. */
+    readonly pageSizeOptions?: readonly number[];
     readonly sort: DataTableSort;
     readonly onSortChange: (sort: DataTableSort) => void;
     /** Visible columns of the current view, by column id. */
@@ -79,6 +88,7 @@ export function EntityListResults<TRow extends { id: string }>({
     total,
     columns,
     loading,
+    stale = false,
     error,
     onRetry,
     hasActiveFilters,
@@ -87,6 +97,7 @@ export function EntityListResults<TRow extends { id: string }>({
     pageSize,
     onPageChange,
     onPageSizeChange,
+    pageSizeOptions,
     sort,
     onSortChange,
     columnVisibility,
@@ -107,6 +118,7 @@ export function EntityListResults<TRow extends { id: string }>({
                 total={total}
                 rowId={(row) => row.id}
                 loading={loading}
+                stale={stale}
                 error={error}
                 onRetry={onRetry}
                 hasActiveFilters={hasActiveFilters}
@@ -115,6 +127,7 @@ export function EntityListResults<TRow extends { id: string }>({
                 pageSize={pageSize}
                 onPageChange={onPageChange}
                 onPageSizeChange={onPageSizeChange}
+                pageSizeOptions={pageSizeOptions}
                 sort={sort}
                 onSortChange={onSortChange}
                 columnVisibility={columnVisibility}
@@ -178,11 +191,17 @@ export function EntityListResults<TRow extends { id: string }>({
         <div className="space-y-4">
             {rows.length > 0 && isPresent(error) && <StaleDataNotice onRetry={onRetry} />}
             <div
-                className={`grid gap-4 ${getGridColsClass({
-                    mobile: gridConfig?.columns.mobile ?? 1,
-                    tablet: gridConfig?.columns.tablet ?? 2,
-                    desktop: gridConfig?.columns.desktop ?? 3
-                })}`}
+                aria-busy={stale || undefined}
+                inert={stale}
+                className={cn(
+                    'grid gap-4 transition-opacity',
+                    getGridColsClass({
+                        mobile: gridConfig?.columns.mobile ?? 1,
+                        tablet: gridConfig?.columns.tablet ?? 2,
+                        desktop: gridConfig?.columns.desktop ?? 3
+                    }),
+                    stale && 'opacity-60'
+                )}
             >
                 {rows.length > 0 ? rows.map(renderRow) : renderReason()}
             </div>

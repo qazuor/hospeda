@@ -8,6 +8,7 @@
 import { EntitlementKeyEnum, LimitKeyEnum, resolveSectionBusinessLines } from '@repo/schemas';
 import { buildCatalogComparisonGroup } from './plan-comparison-catalog-rows';
 import type { GroupConfig, RowConfig } from './plan-comparison-rows';
+import { OWNER_AS_TOURIST_ROWS } from './plan-comparison-tourist-rows';
 
 // ---------------------------------------------------------------------------
 // Venue and experience rows (HOS-1032)
@@ -24,6 +25,93 @@ import type { GroupConfig, RowConfig } from './plan-comparison-rows';
 // activates later (or a key added to a plan's entitlements)
 // is reflected with no edit here — the same property that keeps the owner and
 // tourist tables honest.
+
+/**
+ * The listing capabilities the plan cards announce for venue and experience beyond publishing
+ * and editing. Each stays hidden until a loaded plan grants it, because all of them arrive
+ * through seed data-migrations and not through the baseline catalog.
+ *
+ * @param params.photoLimitKey - The vertical's own photos-per-listing cap key.
+ * @returns The rows, bound to that vertical's photo cap.
+ */
+function listingCapabilityRows({
+    photoLimitKey,
+    photoRowId
+}: {
+    readonly photoLimitKey: LimitKeyEnum;
+    readonly photoRowId: 'venuePhotos' | 'experiencePhotos';
+}): readonly RowConfig[] {
+    return [
+        {
+            id: photoRowId,
+            labelKey: `billing.comparison.limitLabel.${photoLimitKey}`,
+            cell: { kind: 'limit', key: photoLimitKey },
+            status: 'available',
+            hideUntilGranted: true
+        },
+        {
+            id: 'promotions',
+            labelKey: 'billing.comparison.row.promotions',
+            cell: { kind: 'limit', key: LimitKeyEnum.MAX_ACTIVE_PROMOTIONS },
+            status: 'available',
+            hideUntilGranted: true
+        },
+        {
+            id: 'listingAdvancedStats',
+            labelKey: 'billing.comparison.row.advancedStats',
+            cell: {
+                kind: 'entitlement',
+                key: EntitlementKeyEnum.VIEW_ADVANCED_STATS,
+                addonOffered: true
+            },
+            status: 'available',
+            hideUntilGranted: true
+        },
+        {
+            id: 'listingFeatured',
+            labelKey: 'billing.comparison.row.featured',
+            cell: {
+                kind: 'entitlement',
+                key: EntitlementKeyEnum.FEATURED_LISTING,
+                addonOffered: true
+            },
+            status: 'available',
+            hideUntilGranted: true
+        },
+        {
+            id: 'listingRespondReviews',
+            labelKey: 'billing.comparison.row.respondReviews',
+            cell: { kind: 'entitlement', key: EntitlementKeyEnum.RESPOND_REVIEWS },
+            status: 'available',
+            hideUntilGranted: true
+        }
+    ];
+}
+
+/** The monthly AI quotas of a venue or experience plan, beyond the listing chat. */
+const LISTING_AI_QUOTA_ROWS: readonly RowConfig[] = [
+    {
+        id: 'aiTranslate',
+        labelKey: 'billing.comparison.row.aiTranslate',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_AI_TRANSLATE_PER_MONTH },
+        status: 'available',
+        hideUntilGranted: true
+    },
+    {
+        id: 'aiFaqDraft',
+        labelKey: 'billing.comparison.limitLabel.max_ai_faq_draft_per_month',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_AI_FAQ_DRAFT_PER_MONTH },
+        status: 'available',
+        hideUntilGranted: true
+    }
+];
+
+/** What Tourist VIP inheritance gives the owner of a venue or experience. */
+const AS_TOURIST_GROUP: GroupConfig = {
+    id: 'asTourist',
+    rows: OWNER_AS_TOURIST_ROWS,
+    resolvesAgainstTouristVip: true
+};
 
 /** What a venue tier lets its owner publish and maintain. */
 export const VENUE_LISTING_ROWS: readonly RowConfig[] = [
@@ -201,27 +289,53 @@ function listingExtrasRows({
 }
 
 export const VENUE_GROUPS: readonly GroupConfig[] = [
-    { id: 'venueListing', rows: VENUE_LISTING_ROWS },
+    AS_TOURIST_GROUP,
+    {
+        id: 'venueListing',
+        rows: [
+            ...VENUE_LISTING_ROWS,
+            ...listingCapabilityRows({
+                photoLimitKey: LimitKeyEnum.MAX_PHOTOS_PER_VENUE,
+                photoRowId: 'venuePhotos'
+            })
+        ]
+    },
     buildCatalogComparisonGroup({ vertical: 'venue' }),
     { id: 'venueEvents', rows: VENUE_EVENT_ROWS },
     {
         id: 'listingExtras',
-        rows: listingExtrasRows({
-            aiChatLimitKey: LimitKeyEnum.MAX_AI_CHAT_VENUE_PER_MONTH,
-            ownVideoKey: EntitlementKeyEnum.CAN_UPLOAD_VENUE_VIDEO
-        })
+        rows: [
+            ...listingExtrasRows({
+                aiChatLimitKey: LimitKeyEnum.MAX_AI_CHAT_VENUE_PER_MONTH,
+                ownVideoKey: EntitlementKeyEnum.CAN_UPLOAD_VENUE_VIDEO
+            }),
+            ...LISTING_AI_QUOTA_ROWS
+        ]
     }
 ];
 
 export const EXPERIENCE_GROUPS: readonly GroupConfig[] = [
-    { id: 'experienceListing', rows: EXPERIENCE_LISTING_ROWS },
+    AS_TOURIST_GROUP,
+    {
+        id: 'experienceListing',
+        rows: [
+            ...EXPERIENCE_LISTING_ROWS,
+            ...listingCapabilityRows({
+                photoLimitKey: LimitKeyEnum.MAX_PHOTOS_PER_EXPERIENCE,
+                photoRowId: 'experiencePhotos'
+            })
+        ]
+    },
     buildCatalogComparisonGroup({ vertical: 'experience' }),
     { id: 'experienceService', rows: EXPERIENCE_SERVICE_ROWS },
     {
         id: 'listingExtras',
-        rows: listingExtrasRows({
-            aiChatLimitKey: LimitKeyEnum.MAX_AI_CHAT_EXPERIENCE_PER_MONTH,
-            ownVideoKey: EntitlementKeyEnum.CAN_UPLOAD_EXPERIENCE_VIDEO
-        })
+        rows: [
+            ...listingExtrasRows({
+                aiChatLimitKey: LimitKeyEnum.MAX_AI_CHAT_EXPERIENCE_PER_MONTH,
+                ownVideoKey: EntitlementKeyEnum.CAN_UPLOAD_EXPERIENCE_VIDEO
+            }),
+            ...LISTING_AI_QUOTA_ROWS
+        ]
     }
 ];

@@ -12,7 +12,7 @@ import {
     type SelectSubscription,
     subscriptionScheduledChanges
 } from '@repo/db';
-import { readLivePromos, readPromosInForceAt } from '../../../promo/live-promos.js';
+import { type LivePromo, readLivePromos, readPromosInForceAt } from '../../../promo/live-promos.js';
 import { composePromoAmount } from '../../../promo/promo-composition.js';
 import {
     type AnchoredBillingOption,
@@ -29,6 +29,29 @@ export type ExpectedAmount =
           readonly source: 'ANCHORED' | 'SCHEDULED_CHANGE' | 'MIGRATION_DECIDED';
       }
     | { readonly kind: 'NOT_COMPARABLE'; readonly reason: 'NOT_PRINCIPAL' | 'NO_ANCHOR' };
+
+/** The subscription columns the expected-amount calculation reads. */
+export type PricedSubscriptionColumns = Pick<
+    SelectSubscription,
+    'id' | 'class' | 'planVersionId' | 'billingOptionId'
+>;
+
+/** What one expected-amount calculation reads about a subscription and when it is for. */
+interface ExpectedAmountInput {
+    readonly subscription: PricedSubscriptionColumns;
+    readonly purpose:
+        | { readonly kind: 'AUTHORIZATION' }
+        | { readonly kind: 'PERIOD'; readonly chargeCreatedAt: Date };
+    readonly executor?: DrizzleClient;
+}
+
+/** An expected amount together with the billing option and promos that produced it. */
+export type ExpectedAmountDetail =
+    | (Extract<ExpectedAmount, { kind: 'COMPARABLE' }> & {
+          readonly option: AnchoredBillingOption;
+          readonly promos: readonly LivePromo[];
+      })
+    | Extract<ExpectedAmount, { kind: 'NOT_COMPARABLE' }>;
 
 /**
  * The destination a decided `S37` amount mutation points at, while the row is
@@ -47,13 +70,12 @@ interface MigrationDecidedDestination {
  * charge composes the promos in force at the charge instant (HOS-2352).
  */
 export interface ExpectedAmountPolicy {
-    expectedAmount(input: {
-        readonly subscription: SelectSubscription;
-        readonly purpose:
-            | { readonly kind: 'AUTHORIZATION' }
-            | { readonly kind: 'PERIOD'; readonly chargeCreatedAt: Date };
-        readonly executor?: DrizzleClient;
-    }): Promise<ExpectedAmount>;
+    expectedAmount(input: ExpectedAmountInput): Promise<ExpectedAmount>;
+}
+
+/** The policy plus the parts of its result, for readers that show them (HOS-3714). */
+export interface DetailedExpectedAmountPolicy extends ExpectedAmountPolicy {
+    expectedAmountDetail(input: ExpectedAmountInput): Promise<ExpectedAmountDetail>;
 }
 
 async function scheduledChange(subscriptionId: string, executor: DrizzleClient) {
@@ -167,9 +189,9 @@ async function readDestinationOption(input: {
 /** Creates the expected-amount policy, including applicable live promo composition. */
 export function createCutExpectedAmountPolicy(
     ports: { readonly reader?: BillingOptionReader; readonly executor?: DrizzleClient } = {}
-): ExpectedAmountPolicy {
-    return {
-        async expectedAmount({ subscription, purpose, executor: callExecutor }) {
+): DetailedExpectedAmountPolicy {
+    const policy: Pick<DetailedExpectedAmountPolicy, 'expectedAmountDetail'> = {
+        async expectedAmountDetail({ subscription, purpose, executor: callExecutor }) {
             if (subscription.class !== 'PRINCIPAL')
                 return { kind: 'NOT_COMPARABLE', reason: 'NOT_PRINCIPAL' };
             if (!subscription.planVersionId || !subscription.billingOptionId)
@@ -284,8 +306,19 @@ export function createCutExpectedAmountPolicy(
                     ? 'SCHEDULED_CHANGE'
                     : migration
                       ? 'MIGRATION_DECIDED'
-                      : 'ANCHORED'
+                      : 'ANCHORED',
+                option,
+                promos
             };
+        }
+    };
+    return {
+        ...policy,
+        async expectedAmount(input) {
+            const detail = await policy.expectedAmountDetail(input);
+            if (detail.kind === 'NOT_COMPARABLE') return detail;
+            const { kind, amountMinor, currency, source } = detail;
+            return { kind, amountMinor, currency, source };
         }
     };
 }

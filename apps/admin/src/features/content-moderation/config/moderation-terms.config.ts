@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     buildModerationCategoryFilterOptions,
     buildModerationTermKindFilterOptions
@@ -51,7 +52,7 @@ export const moderationTermsConfig: EntityConfig<ContentModerationTerm> = {
         ]
     },
 
-    basePath: '/content/moderation-terms',
+    basePath: ADMIN_ROUTES.moderationTerms.list,
     detailPath: '/content/moderation-terms/[id]',
 
     // TYPE-WORKAROUND: contentModerationTermSchema is a ZodObject but list config expects a ZodSchema<ContentModerationTerm>; narrowed at runtime
@@ -82,7 +83,7 @@ export const moderationTermsConfig: EntityConfig<ContentModerationTerm> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/content/moderation-terms/new'
+        createButtonPath: ADMIN_ROUTES.moderationTerms.create
     },
 
     createColumns: (t) => createModerationTermColumns(t as (key: string) => string),

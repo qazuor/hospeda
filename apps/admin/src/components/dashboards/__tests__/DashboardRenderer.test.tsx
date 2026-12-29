@@ -12,9 +12,9 @@
  *   resolution path for the "no explicit props" flow tests.
  *
  * Covers (per T-034 spec):
- * - Given a config with kpi/list/chart/checklist widgets → each renders
+ * - Given a config with kpi/list/chart/status/views widgets → each renders
  *   the correct component.
- * - Deferred types (feed, callout, shortcut, map, calendar) → render DeferredWidget.
+ * - Deferred types (callout, shortcut, map, calendar) → render DeferredWidget.
  * - Unknown/unsupported type → renders DeferredWidget without crashing.
  * - phaseSpec badge text derived from `widget.config.phaseSpec` when present.
  * - phaseSpec fallback to 'SPEC-155 Phase 2' when config has no phaseSpec.
@@ -30,7 +30,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Dashboard, Widget } from '@/config/ia/schema';
+import { dashboards } from '@/config/ia/dashboards';
+import { type Dashboard, DashboardSchema, type Widget } from '@/config/ia/schema';
 import { DashboardRenderer } from '../DashboardRenderer';
 
 // ---------------------------------------------------------------------------
@@ -69,21 +70,15 @@ vi.mock('../widgets', () => ({
             data-widget-id={widget.id}
         />
     ),
-    ChecklistWidget: ({ widget }: { widget: Widget }) => (
-        <div
-            data-testid="checklist-widget"
-            data-widget-id={widget.id}
-        />
-    ),
     StatusWidget: ({ widget }: { widget: Widget }) => (
         <div
             data-testid="status-widget"
             data-widget-id={widget.id}
         />
     ),
-    CommentsFeedCard: ({ widget }: { widget: Widget }) => (
+    ViewsWidget: ({ widget }: { widget: Widget }) => (
         <div
-            data-testid="feed-card"
+            data-testid="views-widget"
             data-widget-id={widget.id}
         />
     ),
@@ -268,19 +263,6 @@ describe('DashboardRenderer', () => {
         expect(screen.getByTestId('chart-widget')).toBeInTheDocument();
     });
 
-    it('renders ChecklistWidget for type=checklist', () => {
-        const dashboard = makeDashboard([makeWidget({ id: 'ch1', type: 'checklist' })]);
-        render(
-            <TestWrapper>
-                <DashboardRenderer
-                    dashboard={dashboard}
-                    userRole="ADMIN"
-                />
-            </TestWrapper>
-        );
-        expect(screen.getByTestId('checklist-widget')).toBeInTheDocument();
-    });
-
     it('renders StatusWidget for type=status', () => {
         const dashboard = makeDashboard([makeWidget({ id: 's1', type: 'status' })]);
         render(
@@ -310,20 +292,6 @@ describe('DashboardRenderer', () => {
     });
 
     // ── Deferred / phase-2 types ────────────────────────────────────────────
-
-    it('renders CommentsFeedCard for type=feed (live renderer, SPEC-165 T-016)', () => {
-        const dashboard = makeDashboard([makeWidget({ id: 'f1', type: 'feed' })]);
-        render(
-            <TestWrapper>
-                <DashboardRenderer
-                    dashboard={dashboard}
-                    userRole="ADMIN"
-                />
-            </TestWrapper>
-        );
-        expect(screen.getByTestId('feed-card')).toBeInTheDocument();
-        expect(screen.queryByTestId('deferred-widget')).not.toBeInTheDocument();
-    });
 
     it('renders DeferredWidget for type=callout (phase-2 slot)', () => {
         const dashboard = makeDashboard([makeWidget({ id: 'co1', type: 'callout' })]);
@@ -418,15 +386,13 @@ describe('DashboardRenderer', () => {
     // ── Mixed widget types ──────────────────────────────────────────────────
 
     it('renders all widget types in a mixed config without crashing', () => {
-        // 'feed' is now a live type (SPEC-165 T-016) → CommentsFeedCard.
         // Only 'callout' is deferred here.
         const dashboard = makeDashboard([
             makeWidget({ id: 'k1', type: 'kpi' }),
             makeWidget({ id: 'l1', type: 'list' }),
             makeWidget({ id: 'ch1', type: 'chart' }),
-            makeWidget({ id: 'ck1', type: 'checklist' }),
             makeWidget({ id: 'st1', type: 'status' }),
-            makeWidget({ id: 'f1', type: 'feed' }),
+            makeWidget({ id: 'v1', type: 'views' }),
             makeWidget({ id: 'co1', type: 'callout' })
         ]);
         render(
@@ -440,10 +406,37 @@ describe('DashboardRenderer', () => {
         expect(screen.getByTestId('kpi-widget')).toBeInTheDocument();
         expect(screen.getByTestId('list-widget')).toBeInTheDocument();
         expect(screen.getByTestId('chart-widget')).toBeInTheDocument();
-        expect(screen.getByTestId('checklist-widget')).toBeInTheDocument();
         expect(screen.getByTestId('status-widget')).toBeInTheDocument();
-        expect(screen.getByTestId('feed-card')).toBeInTheDocument();
+        expect(screen.getByTestId('views-widget')).toBeInTheDocument();
         expect(screen.getAllByTestId('deferred-widget')).toHaveLength(1);
+    });
+
+    // ── Shipped dashboards ──────────────────────────────────────────────────
+
+    it.each([
+        ['adminBaseDashboard', { kpi: 3, list: 3, chart: 1, status: 1, views: 1, deferred: 0 }],
+        ['superAdminDashboard', { kpi: 3, list: 3, chart: 1, status: 1, views: 1, deferred: 1 }]
+    ] as const)('AC-F3-3.2: %s renders every one of its cards', (key, expected) => {
+        const dashboard = DashboardSchema.parse(dashboards[key]);
+        render(
+            <TestWrapper>
+                <DashboardRenderer
+                    dashboard={dashboard}
+                    userRole="ADMIN"
+                />
+            </TestWrapper>
+        );
+
+        const rendered = {
+            kpi: screen.queryAllByTestId('kpi-widget').length,
+            list: screen.queryAllByTestId('list-widget').length,
+            chart: screen.queryAllByTestId('chart-widget').length,
+            status: screen.queryAllByTestId('status-widget').length,
+            views: screen.queryAllByTestId('views-widget').length,
+            deferred: screen.queryAllByTestId('deferred-widget').length
+        };
+        expect(rendered).toEqual(expected);
+        expect(Object.values(rendered).reduce((a, b) => a + b, 0)).toBe(dashboard.widgets.length);
     });
 
     // ── Actualizar button ───────────────────────────────────────────────────

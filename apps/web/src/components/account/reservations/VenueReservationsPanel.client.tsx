@@ -29,6 +29,7 @@ import {
 } from '@/components/account/ui';
 import { useListingPlanGate } from '@/hooks/useListingPlanGate';
 import { translateApiError } from '@/lib/api-errors';
+import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import {
@@ -152,6 +153,10 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
         void run({ id: reservation.id, action });
     };
 
+    // Every upcoming date, not only the selected one; `??` covers an API older than the web.
+    const pendingDays = state.kind === 'ready' ? (state.day.pendingByDate ?? []) : [];
+    const pendingTotal = pendingDays.reduce((sum, day) => sum + day.count, 0);
+
     const visibleItems =
         state.kind === 'ready'
             ? state.day.items.filter((item) => !onlyBirthday || item.isBirthday === true)
@@ -207,11 +212,40 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
             >
                 {state.kind === 'ready' && (
                     <strong data-testid="reservations-pending-count">
-                        {tPlural('venue.reservations.panel.pendingCount', state.day.pendingCount)}
+                        {tPlural('venue.reservations.panel.pendingCount', pendingTotal)}
                     </strong>
                 )}
                 {feedback && <span className={styles.feedback}>{feedback}</span>}
             </div>
+
+            {pendingDays.length > 0 && (
+                <nav
+                    className={styles.actions}
+                    aria-label={t('venue.reservations.panel.pendingDays')}
+                >
+                    {pendingDays.map((day) => (
+                        <Button
+                            key={day.date}
+                            size="sm"
+                            variant={day.date === date ? 'primary' : 'secondary'}
+                            aria-current={day.date === date ? 'date' : undefined}
+                            onClick={() => setDate(day.date)}
+                        >
+                            {formatDate({
+                                date: day.date,
+                                locale,
+                                options: {
+                                    weekday: 'short',
+                                    day: 'numeric',
+                                    month: 'short',
+                                    timeZone: 'UTC'
+                                }
+                            })}
+                            {` (${day.count})`}
+                        </Button>
+                    ))}
+                </nav>
+            )}
 
             <label className={styles.filter}>
                 <input

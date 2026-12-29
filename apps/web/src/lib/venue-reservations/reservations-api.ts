@@ -59,6 +59,8 @@ export interface ReservationSettings {
 export interface ReservationDay {
     readonly date: string;
     readonly pendingCount: number;
+    /** Pending requests per date from today on, soonest first. */
+    readonly pendingByDate: readonly { readonly date: string; readonly count: number }[];
     readonly items: readonly OwnerReservation[];
 }
 

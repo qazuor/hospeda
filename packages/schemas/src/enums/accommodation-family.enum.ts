@@ -9,3 +9,13 @@ export const ACCOMMODATION_FAMILIES = ['SINGLE', 'COMPLEX', 'HOTEL'] as const;
 
 /** One member of {@link ACCOMMODATION_FAMILIES}. */
 export type AccommodationFamily = (typeof ACCOMMODATION_FAMILIES)[number];
+
+/**
+ * What a search may ask about the family: common listings only (`SINGLE`), or
+ * complexes and hotels only (`MULTI`). Absent means every family. It is not the
+ * family of a listing: no row holds `MULTI`.
+ */
+export const ACCOMMODATION_FAMILY_FILTERS = ['SINGLE', 'MULTI'] as const;
+
+/** One member of {@link ACCOMMODATION_FAMILY_FILTERS}. */
+export type AccommodationFamilyFilter = (typeof ACCOMMODATION_FAMILY_FILTERS)[number];

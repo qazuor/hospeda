@@ -33,7 +33,7 @@
  * the import returned a value for each one (progressive disclosure).
  */
 
-import type { AccommodationImportResponse, DestinationPublic, FieldSource } from '@repo/schemas';
+import type { AccommodationImportResponse, FieldSource } from '@repo/schemas';
 import { AccommodationCreateDraftHttpSchema, AccommodationTypeEnum } from '@repo/schemas';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
@@ -45,17 +45,17 @@ import { FieldError, fieldErrorId } from '@/components/ui/FieldError';
 import { getAccommodationTypeIcon } from '@/lib/accommodation-type-icons';
 import { WebEvents } from '@/lib/analytics/events';
 import { trackEvent } from '@/lib/analytics/umami-client';
-import { destinationsApi } from '@/lib/api/endpoints';
 import { translateApiError } from '@/lib/api-errors';
 import { withLimitAddonOffer } from '@/lib/billing/limit-addon-offer';
 import { buildLimitReachedPayloadFromDetails } from '@/lib/billing-limit-error';
 import { formatPrice } from '@/lib/format-utils';
 import { useZodForm } from '@/lib/forms/use-zod-form';
+import { buildCityNotFoundHref, loadPublishCityItems } from '@/lib/host/publish-city-picker';
+import { refreshSessionFromDatabase } from '@/lib/host/refresh-session-from-database';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { webLogger } from '@/lib/logger';
-import { rankCitySuggestions } from '@/lib/rank-city-suggestions';
-import { buildUrl, buildUrlWithParams } from '@/lib/urls';
+import { buildUrl } from '@/lib/urls';
 import { addToast } from '@/store/toast-store';
 import styles from './CreatePropertyMiniForm.module.css';
 import { usePublishTrialEligibility } from './use-publish-trial-eligibility';
@@ -83,6 +83,11 @@ export type CreatePropertyMiniFormProps = {
      * marketing pages from disagreeing with EACH OTHER).
      */
     readonly trialDays: number;
+    /**
+     * Accommodation classes this form does not offer (HOS-55): the ones an owner
+     * publishes as a hotel. Omitted, every class is offered.
+     */
+    readonly excludedTypes?: readonly AccommodationTypeEnum[];
 };
 
 /**
@@ -161,33 +166,6 @@ type PriceConversionHint = NonNullable<AccommodationImportResponse['priceConvers
 
 type OnboardingStartStatus = 'created' | 'resumed';
 
-/**
- * Force Better Auth to re-read the session from the database and rotate its
- * cookie cache. Required after the onboarding endpoint promotes the user
- * USER → HOST in DB: without this call, the cached session cookie still
- * carries `role=USER` for up to 5 minutes (Better Auth's default
- * `cookieCache.maxAge`), and the admin guard would route the freshly
- * promoted host straight to `/auth/forbidden`.
- *
- * See:
- *   https://better-auth.com/docs/concepts/session-management
- *     → "Disable Cookie Cache"
- *
- * Best-effort: errors are swallowed so a network blip on this call does not
- * block the post-submit redirect.
- */
-async function refreshSessionFromDatabase(apiUrl: string): Promise<void> {
-    try {
-        await fetch(`${apiUrl.replace(/\/$/, '')}/api/auth/get-session?disableCookieCache=true`, {
-            credentials: 'include',
-            cache: 'no-store'
-        });
-    } catch {
-        // Non-fatal: the admin guard will still resolve correctly once the
-        // 5-minute cookie cache expires.
-    }
-}
-
 type OnboardingStartResponse = {
     readonly data?: {
         readonly status: OnboardingStartStatus;
@@ -206,9 +184,8 @@ type OnboardingStartResponse = {
 // ---------------------------------------------------------------------------
 
 const ACCOMMODATION_TYPE_VALUES = Object.values(AccommodationTypeEnum);
+const NO_EXCLUDED_TYPES: readonly AccommodationTypeEnum[] = [];
 
-/** Max suggestions surfaced by the city autocomplete dropdown. */
-const CITY_AUTOCOMPLETE_LIMIT = 10;
 const NAME_MIN_LENGTH = 3;
 const NAME_MAX_LENGTH = 100;
 const SUMMARY_MIN_LENGTH = 10;
@@ -251,7 +228,12 @@ function ConfidenceBadge({
  * SPEC-258 B-web: when import data is present, extra optional fields are
  * rendered in a collapsible section and submitted with the payload.
  */
-export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreatePropertyMiniFormProps) {
+export function CreatePropertyMiniForm({
+    locale,
+    apiUrl,
+    trialDays,
+    excludedTypes = NO_EXCLUDED_TYPES
+}: CreatePropertyMiniFormProps) {
     const { t, tPlural } = createTranslations(locale);
 
     const nameId = useId();
@@ -270,7 +252,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
 
     const [name, setName] = useState('');
     const [summary, setSummary] = useState('');
-    const [typeItem, setTypeItem] = useState<SelectableItem | null>(null);
+    const [pickedType, setTypeItem] = useState<SelectableItem | null>(null);
     const [city, setCity] = useState<SelectableItem | null>(null);
     // Field-level validation is delegated to the shared `useZodForm` primitive
     // (HOS-190 slice 3) against `AccommodationCreateDraftHttpSchema` — the same
@@ -314,13 +296,22 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
     // search bar uses.
     const typeItems = useMemo<ReadonlyArray<SelectableItem>>(
         () =>
-            ACCOMMODATION_TYPE_VALUES.map((value) => ({
-                id: value,
-                label: t(`host.miniForm.types.${value}`, value),
-                icon: getAccommodationTypeIcon({ type: value })
-            })),
-        [t]
+            ACCOMMODATION_TYPE_VALUES.filter((value) => !excludedTypes.includes(value)).map(
+                (value) => ({
+                    id: value,
+                    label: t(`host.miniForm.types.${value}`, value),
+                    icon: getAccommodationTypeIcon({ type: value })
+                })
+            ),
+        [t, excludedTypes]
     );
+    // The exclusion can arrive after a class was picked (the flag is read in the
+    // browser): a class that is no longer offered stops counting as picked.
+    const isExcludedType = useCallback(
+        (type: string): boolean => excludedTypes.some((excluded) => excluded === type),
+        [excludedTypes]
+    );
+    const typeItem = pickedType && !isExcludedType(pickedType.id) ? pickedType : null;
 
     /**
      * Called by the ImportFromUrl island after a successful import.
@@ -367,7 +358,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                 };
             }
 
-            if (typeof response.draft.type?.value === 'string') {
+            if (
+                typeof response.draft.type?.value === 'string' &&
+                !isExcludedType(response.draft.type.value)
+            ) {
                 const typeValue = response.draft.type.value;
                 // Reuse the already-computed typeItems to resolve the human label.
                 const matchedTypeItem = typeItems.find((item) => item.id === typeValue);
@@ -565,7 +559,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
             });
         },
         // typeItems is a memoized array — safe dep; setters from useState are stable.
-        [typeItems]
+        [typeItems, isExcludedType]
     );
 
     /**
@@ -595,56 +589,8 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
         });
     }, []);
 
-    // City picker uses async mode — hits the public destinations endpoint
-    // (CITY-typed, name-only search scope, ranked client-side so prefix
-    // matches sort above substring matches).
-    const loadCityItems = useCallback(
-        async (query: string): Promise<ReadonlyArray<SelectableItem>> => {
-            const response = await destinationsApi.list({
-                destinationType: 'CITY',
-                q: query,
-                searchScope: 'name',
-                pageSize: CITY_AUTOCOMPLETE_LIMIT
-            });
-            if (!response.ok) {
-                webLogger.warn('CreatePropertyMiniForm city autocomplete failed', {
-                    error: response.error.message
-                });
-                return [];
-            }
-            const items = response.data.items
-                .filter(
-                    (item: DestinationPublic): item is DestinationPublic & { id: string } =>
-                        typeof item.id === 'string'
-                )
-                .map(
-                    (item): SelectableItem => ({
-                        id: item.id,
-                        label: item.name,
-                        featured: Boolean(item.isFeatured)
-                    })
-                );
-
-            // Ranked accent-blindly, matching how the endpoint searches (H-136).
-            return rankCitySuggestions({ query, items });
-        },
-        []
-    );
-
-    // "No encuentro mi ciudad" → contact form, with the user's last query
-    // inlined into the prefilled message when present so the support inbox
-    // sees the exact spelling that failed to resolve.
-    const cityNotFoundHref = useMemo(() => {
-        return buildUrlWithParams({
-            locale,
-            path: 'contacto',
-            params: {
-                type: 'publish_accommodation',
-                subject: t('host.form.sections.ubicacion.cityPicker.contactSubject'),
-                message: t('host.form.sections.ubicacion.cityPicker.contactMessage')
-            }
-        });
-    }, [locale, t]);
+    // "No encuentro mi ciudad" → contact form, prefilled.
+    const cityNotFoundHref = useMemo(() => buildCityNotFoundHref({ locale, t }), [locale, t]);
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
@@ -807,7 +753,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
             // session refresh from the DB before redirecting, so the web
             // recognizes the freshly-promoted HOST instead of reading a stale
             // `role=USER` cookie.
-            await refreshSessionFromDatabase(apiUrl);
+            await refreshSessionFromDatabase({ apiUrl });
 
             if (!data.accommodationId) {
                 setSubmitError(
@@ -990,6 +936,9 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     />
                 ) : null}
                 <SearchableSelect
+                    // Remounted when the offer changes: the input keeps its own text and
+                    // would go on showing a class that is no longer offered.
+                    key={excludedTypes.length > 0 ? 'without-hotels' : 'all'}
                     locale={locale}
                     inputId={typeId}
                     label={t('host.miniForm.fields.type', 'Tipo de alojamiento')}
@@ -1019,7 +968,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                         setCity(item);
                         clearError('destinationId');
                     }}
-                    loadItems={loadCityItems}
+                    loadItems={loadPublishCityItems}
                     minQueryLength={2}
                     placeholder={t('host.form.sections.ubicacion.cityPicker.placeholder')}
                     loadingLabel={t('host.form.sections.ubicacion.cityPicker.loading')}

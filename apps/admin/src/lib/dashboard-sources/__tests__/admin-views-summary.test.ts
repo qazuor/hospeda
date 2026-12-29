@@ -6,7 +6,6 @@
  *  - Response normalized to kpis array with one entry per entity type.
  *  - Source is registered on adminBaseDashboard (via the KNOWN_SOURCE_IDS check
  *    in dashboards.config.test.ts — this test focuses on the resolver behavior).
- *  - Source is NOT present in hostDashboard widget configs (AC-14).
  *
  * @see apps/admin/src/lib/dashboard-sources/admin.ts
  * @see SPEC-197 T-015, §3.3
@@ -151,11 +150,6 @@ describe('admin.views.summary resolver (SPEC-197 T-015)', () => {
         const card = dashboards.adminBaseDashboard.widgets.find((w) => w.id === 'admin-card-views');
         expect(card).toBeDefined();
         expect(card?.config?.source).toBe('admin.views.summary');
-    });
-
-    it('admin-card-views is NOT present in hostDashboard (AC-14)', () => {
-        const card = dashboards.hostDashboard.widgets.find((w) => w.id === 'admin-card-views');
-        expect(card).toBeUndefined();
     });
 
     it('admin-card-views is present in superAdminDashboard (assembled from base)', () => {

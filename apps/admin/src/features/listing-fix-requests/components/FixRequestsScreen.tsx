@@ -2,31 +2,41 @@ import type { TranslationKey } from '@repo/i18n';
 import type { AdminListingFixRequestItem, AdminListingFixRequestListQuery } from '@repo/schemas';
 import { formatCalendarDate } from '@repo/utils';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
 import { getPublicationStatusBadgeOptions } from '@/features/listing/config/publication-status-options';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useListingFixRequests } from '../hooks/useListingFixRequests';
 import { FixRequestRowActions } from './FixRequestRowActions';
 import { FixRequestsFilters } from './FixRequestsFilters';
 
 /** Pending fix request list screen with filters, pagination and row actions. */
-export function FixRequestsScreen() {
+export function FixRequestsScreen({
+    filters,
+    page,
+    onFiltersChange,
+    onPageChange
+}: {
+    filters: Pick<AdminListingFixRequestListQuery, 'vertical' | 'ownerReported' | 'overdue'>;
+    page: number;
+    onFiltersChange: (
+        filters: Pick<AdminListingFixRequestListQuery, 'vertical' | 'ownerReported' | 'overdue'>
+    ) => void;
+    onPageChange: (page: number) => void;
+}) {
     const { t, tPlural, locale } = useTranslations();
-    const [filters, setFilters] = useState<
-        Pick<AdminListingFixRequestListQuery, 'vertical' | 'ownerReported' | 'overdue'>
-    >({});
-    const [page, setPage] = useState(1);
     const query = useListingFixRequests({ filters, page, pageSize: 50 });
     const statuses = getPublicationStatusBadgeOptions({ t: t as never });
     const routes: Readonly<
         Record<
             AdminListingFixRequestItem['vertical'],
-            '/accommodations/$id' | '/venues/$id' | '/experiences/$id'
+            | typeof ADMIN_ROUTES.accommodations.detail
+            | typeof ADMIN_ROUTES.venues.detail
+            | typeof ADMIN_ROUTES.experiences.detail
         >
     > = {
-        accommodation: '/accommodations/$id',
-        venue: '/venues/$id',
-        experience: '/experiences/$id'
+        accommodation: ADMIN_ROUTES.accommodations.detail,
+        venue: ADMIN_ROUTES.venues.detail,
+        experience: ADMIN_ROUTES.experiences.detail
     };
     const label = (key: string, params?: Record<string, unknown>) =>
         t(`admin-entities.fixRequestList.${key}` as TranslationKey, params);
@@ -37,8 +47,7 @@ export function FixRequestsScreen() {
             options: { year: 'numeric', month: 'short', day: 'numeric' }
         });
     const updateFilters = (next: typeof filters) => {
-        setFilters(next);
-        setPage(1);
+        onFiltersChange(next);
     };
     if (query.isPending) return <p>{label('loading')}</p>;
     if (query.isError) return <p role="alert">{label('error')}</p>;
@@ -131,7 +140,7 @@ export function FixRequestsScreen() {
                 <button
                     type="button"
                     disabled={!pagination.hasPreviousPage}
-                    onClick={() => setPage(page - 1)}
+                    onClick={() => onPageChange(page - 1)}
                 >
                     {label('previous')}
                 </button>
@@ -141,7 +150,7 @@ export function FixRequestsScreen() {
                 <button
                     type="button"
                     disabled={!pagination.hasNextPage}
-                    onClick={() => setPage(page + 1)}
+                    onClick={() => onPageChange(page + 1)}
                 >
                     {label('next')}
                 </button>

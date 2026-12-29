@@ -14,7 +14,10 @@ import {
 } from '../../../fixtures/arrears-cycle.ts';
 import { execSQL } from '../../../fixtures/db-helpers.ts';
 import { cleanupPlanChangeCase } from '../../../fixtures/plan-change-e2e.ts';
-import { withVersionlessPlanDiscarded } from '../../../fixtures/plan-migration-flow.ts';
+import {
+    readSoldEntitlements,
+    withVersionlessPlanDiscarded
+} from '../../../fixtures/plan-migration-flow.ts';
 
 const IdBody = z.object({ data: z.object({ id: z.string().uuid() }) });
 const PROTECTED = `${API_URL}/api/v1/protected/billing-subscription`;
@@ -75,7 +78,7 @@ export async function createPausableMigrationPlan(args: {
                         graceDays: MIGRATION_GRACE_DAYS,
                         allowsPause: true,
                         inheritsTouristVip: false,
-                        entitlements: [],
+                        entitlements: await readSoldEntitlements(),
                         limits: [{ key: args.limitKey, value: 2 }],
                         cycles: ['monthly'],
                         confirmed: true

@@ -98,10 +98,10 @@ export interface ConversationThreadResponse {
 export interface ConversationListFilters {
     page?: number;
     pageSize?: number;
-    status?: ConversationStatus;
-    accommodationId?: string;
-    ownerId?: string;
-    guestEmail?: string;
+    /** Conversation lifecycle filter; the API schema names it `conversationStatus`. */
+    conversationStatus?: ConversationStatus;
+    /** Free-text search over the guest's email or name; the API names it `search`. */
+    search?: string;
 }
 
 /** Unread count API response */

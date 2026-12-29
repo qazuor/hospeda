@@ -200,6 +200,8 @@
         },
         "cta": "Avaliar {{name}}",
         "ctaEdit": "Editar sua avaliação de {{name}}",
+        "ctaShort": "Avaliar",
+        "ctaEditShort": "Editar sua avaliação",
         "editTitle": "Editar sua avaliação de {{name}}",
         "save": "Salvar alterações",
         "loading": "Verificando se você já avaliou…"
@@ -322,7 +324,7 @@
         "actions": {
             "approve": "Aprovar",
             "reject": "Recusar",
-            "reasonLabel": "Motivo (opcional, mostrado a quem escreveu)",
+            "reasonLabel": "Motivo (obrigatório para rejeitar, mostrado a quem escreveu)",
             "reasonPlaceholder": "Por exemplo: inclui dados pessoais de terceiros."
         },
         "errors": {

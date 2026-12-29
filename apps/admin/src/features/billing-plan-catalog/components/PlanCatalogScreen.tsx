@@ -1,7 +1,7 @@
 import type { TranslationKey } from '@repo/i18n';
 import type { AdminCatalogPlan, PublishedPlanVersion } from '@repo/schemas';
-import { VerticalEnum } from '@repo/schemas';
-import { useState } from 'react';
+import { ACCOMMODATION_FAMILIES, VerticalEnum } from '@repo/schemas';
+import { Fragment, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
@@ -9,6 +9,52 @@ import { useAdminPlanCatalog } from '../hooks/usePlanCatalog';
 import { CreatePlanDialog } from './CreatePlanDialog';
 import { CyclePriceEditor } from './CyclePriceEditor';
 import { PlanVersionForm } from './PlanVersionForm';
+
+/** Table columns, in order. An expanded editor spans all of them. */
+const COLUMNS = [
+    'plan',
+    'family',
+    'role',
+    'rank',
+    'sellable',
+    'trialDays',
+    'graceDays',
+    'allowsPause',
+    'inheritsTouristVip',
+    'entitlements',
+    'limits',
+    'cycles',
+    'actions'
+] as const;
+
+/** Rows shown together, under a heading when the vertical has categories. */
+interface PlanGroup {
+    /** Translation key of the heading under `planCatalogEditor`; `null` shows none. */
+    readonly heading: string | null;
+    readonly plans: readonly AdminCatalogPlan[];
+}
+
+/**
+ * Groups the accommodation plans by category, with the plans that hold a role apart. The other
+ * verticals have no categories and stay as one group. Empty groups are left out.
+ */
+function groupPlans({
+    plans,
+    vertical
+}: {
+    readonly plans: readonly AdminCatalogPlan[];
+    readonly vertical: VerticalEnum;
+}): readonly PlanGroup[] {
+    if (vertical !== VerticalEnum.ACCOMMODATION) return [{ heading: null, plans }];
+    const groups: readonly PlanGroup[] = [
+        ...ACCOMMODATION_FAMILIES.map((family) => ({
+            heading: `families.${family}`,
+            plans: plans.filter((plan) => plan.family === family)
+        })),
+        { heading: 'roleGroup', plans: plans.filter((plan) => plan.family === null) }
+    ];
+    return groups.filter((group) => group.plans.length > 0);
+}
 
 /** Lists a selected vertical's plans and opens inline create/version editors. */
 export function PlanCatalogScreen() {
@@ -30,20 +76,6 @@ export function PlanCatalogScreen() {
         setSuccess(tr(`${root}published`, { id: version.id }));
         setEditingPlanId(null);
     };
-    const columns = [
-        'plan',
-        'role',
-        'rank',
-        'sellable',
-        'trialDays',
-        'graceDays',
-        'allowsPause',
-        'inheritsTouristVip',
-        'entitlements',
-        'limits',
-        'cycles',
-        'actions'
-    ] as const;
     return (
         <section
             className="space-y-5"
@@ -93,7 +125,7 @@ export function PlanCatalogScreen() {
                     >
                         <thead>
                             <tr>
-                                {columns.map((column) => (
+                                {COLUMNS.map((column) => (
                                     <th
                                         key={column}
                                         className="border-b p-2 text-left"
@@ -104,26 +136,41 @@ export function PlanCatalogScreen() {
                             </tr>
                         </thead>
                         <tbody>
-                            {catalog.data.plans.map((plan) => (
-                                <PlanRow
-                                    key={plan.planId}
-                                    plan={plan}
-                                    editing={editingPlanId === plan.planId}
-                                    editingCyclePrice={cyclePricePlanId === plan.planId}
-                                    onEdit={() => {
-                                        setSuccess(null);
-                                        setEditingPlanId(plan.planId);
-                                    }}
-                                    onCancel={() => setEditingPlanId(null)}
-                                    onCyclePrice={() => {
-                                        setEditingPlanId(null);
-                                        setCyclePricePlanId(plan.planId);
-                                    }}
-                                    onCancelCyclePrice={() => setCyclePricePlanId(null)}
-                                    onPublished={onPublished}
-                                    tr={tr}
-                                    root={root}
-                                />
+                            {groupPlans({ plans: catalog.data.plans, vertical }).map((group) => (
+                                <Fragment key={group.heading ?? 'all'}>
+                                    {group.heading ? (
+                                        <tr>
+                                            <th
+                                                colSpan={COLUMNS.length}
+                                                scope="colgroup"
+                                                className="border-b bg-muted p-2 text-left"
+                                            >
+                                                {tr(`${root}${group.heading}`)}
+                                            </th>
+                                        </tr>
+                                    ) : null}
+                                    {group.plans.map((plan) => (
+                                        <PlanRow
+                                            key={plan.planId}
+                                            plan={plan}
+                                            editing={editingPlanId === plan.planId}
+                                            editingCyclePrice={cyclePricePlanId === plan.planId}
+                                            onEdit={() => {
+                                                setSuccess(null);
+                                                setEditingPlanId(plan.planId);
+                                            }}
+                                            onCancel={() => setEditingPlanId(null)}
+                                            onCyclePrice={() => {
+                                                setEditingPlanId(null);
+                                                setCyclePricePlanId(plan.planId);
+                                            }}
+                                            onCancelCyclePrice={() => setCyclePricePlanId(null)}
+                                            onPublished={onPublished}
+                                            tr={tr}
+                                            root={root}
+                                        />
+                                    ))}
+                                </Fragment>
                             ))}
                         </tbody>
                     </table>
@@ -171,6 +218,7 @@ function PlanRow({
         <>
             <tr data-testid={`plan-row-${plan.planId}`}>
                 <td className="border-b p-2">{plan.name}</td>
+                <td className="border-b p-2">{tr(`${root}families.${plan.family ?? 'none'}`)}</td>
                 <td className="border-b p-2">{role}</td>
                 <td className="border-b p-2">{current?.rank ?? tr(`${root}noCurrentVersion`)}</td>
                 <td className="border-b p-2">
@@ -225,7 +273,7 @@ function PlanRow({
             {editing ? (
                 <tr>
                     <td
-                        colSpan={12}
+                        colSpan={COLUMNS.length}
                         className="p-2"
                     >
                         <PlanVersionForm
@@ -239,7 +287,7 @@ function PlanRow({
             {editingCyclePrice && current ? (
                 <tr>
                     <td
-                        colSpan={12}
+                        colSpan={COLUMNS.length}
                         className="p-2"
                     >
                         <CyclePriceEditor

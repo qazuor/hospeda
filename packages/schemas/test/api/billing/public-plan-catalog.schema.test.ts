@@ -48,6 +48,39 @@ describe('PublicPlanCatalogResponseSchema', () => {
         ).toBe(true);
     });
 
+    it.each([
+        'SINGLE',
+        'COMPLEX',
+        'HOTEL',
+        null,
+        undefined
+    ])('accepts a plan with the category %s and keeps it (HOS-55)', (family) => {
+        const parsed = PublicPlanCatalogResponseSchema.parse({
+            vertical: 'accommodation',
+            plans: [{ ...plan, family }],
+            floor
+        });
+
+        expect(parsed.plans[0]?.family).toBe(family);
+    });
+
+    it('rejects an unknown category and a floor with one (HOS-55)', () => {
+        const base = { vertical: 'accommodation', plans: [], floor: null };
+
+        expect(
+            PublicPlanCatalogResponseSchema.safeParse({
+                ...base,
+                plans: [{ ...plan, family: 'CABIN' }]
+            }).success
+        ).toBe(false);
+        expect(
+            PublicPlanCatalogResponseSchema.safeParse({
+                ...base,
+                floor: { ...floor, family: 'SINGLE' }
+            }).success
+        ).toBe(false);
+    });
+
     it('accepts empty plans and empty billing options', () => {
         expect(
             PublicPlanCatalogResponseSchema.safeParse({

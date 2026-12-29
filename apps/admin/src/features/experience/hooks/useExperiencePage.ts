@@ -14,6 +14,7 @@ import type { SectionConfig } from '@/components/entity-form/types/section-confi
 import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createExperienceConsolidatedConfig } from '../config/experience-consolidated.config';
 import { withAdditionalDestinationIds } from '../config/experience-initial-values';
 import { useExperienceQuery, useUpdateExperienceMutation } from './useExperienceQuery';
@@ -84,10 +85,11 @@ export const useExperiencePage = (entityId: string) => {
     const switchToView = () => setMode('view');
     const switchToEdit = () => setMode('edit');
 
-    const goToList = () => navigate({ to: '/experiences' });
-    const goToView = () => navigate({ to: '/experiences/$id', params: { id: entityId } });
+    const goToList = () => navigate({ to: ADMIN_ROUTES.experiences.list });
+    const goToView = () =>
+        navigate({ to: ADMIN_ROUTES.experiences.detail, params: { id: entityId } });
     const goToEdit = () =>
-        navigate({ to: '/experiences/$id/edit' as never, params: { id: entityId } as never });
+        navigate({ to: ADMIN_ROUTES.experiences.edit as never, params: { id: entityId } as never });
 
     const getSections = (): SectionConfig[] =>
         mode === 'view' ? entityConfig.viewSections : entityConfig.editSections;

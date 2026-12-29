@@ -325,17 +325,36 @@
                 "repeat": "Repetido",
                 "campaigns": "Campañas por idioma",
                 "noCampaigns": "No se crearon campañas.",
-                "tab": { "editor": "Plantilla", "preview": "Simulación", "history": "Historial" },
-                "state": { "paused": "En pausa", "active": "Activa", "ended": "Terminada" },
-                "frequency": { "daily": "Diaria", "weekly": "Semanal", "monthly": "Mensual" },
+                "tab": {
+                    "editor": "Plantilla",
+                    "preview": "Simulación",
+                    "history": "Historial"
+                },
+                "state": {
+                    "paused": "En pausa",
+                    "active": "Activa",
+                    "ended": "Terminada"
+                },
+                "frequency": {
+                    "daily": "Diaria",
+                    "weekly": "Semanal",
+                    "monthly": "Mensual"
+                },
                 "contentType": {
                     "offers": "Ofertas",
                     "events": "Eventos",
                     "guides": "Guías",
                     "productNews": "Novedades del producto"
                 },
-                "policy": { "respect": "Respetar el límite", "ignore": "Ignorar el límite" },
-                "locale": { "es": "Español", "en": "Inglés", "pt": "Portugués" },
+                "policy": {
+                    "respect": "Respetar el límite",
+                    "ignore": "Ignorar el límite"
+                },
+                "locale": {
+                    "es": "Español",
+                    "en": "Inglés",
+                    "pt": "Portugués"
+                },
                 "runStatus": {
                     "claimed": "Reservada",
                     "generated": "Generada",
@@ -389,19 +408,21 @@
             "apiStatus": "Estado de la API",
             "checking": "Verificando...",
             "dbStatus": "Estado de la Base de Datos",
-            "dbConnectionPool": "Pool de conexiones",
+            "dbConnectionPool": "Conexión a la base de datos",
             "uptime": "Tiempo activo:",
-            "environment": "Entorno:",
             "systemInfo": "Información del Sistema",
             "nodeVersion": "Versión Node",
             "platform": "Plataforma",
             "userAgent": "User Agent",
-            "cacheManagement": "Gestión de Caché",
-            "cacheClearDesc": "Limpiar caché de métricas de la API (solo desarrollo)",
-            "clearCache": "Limpiar Caché",
-            "clearing": "Limpiando...",
-            "cacheCleared": "Caché limpiado exitosamente",
-            "cacheClearError": "Error al limpiar caché"
+            "resetMetrics": "Reiniciar métricas",
+            "resetting": "Reiniciando...",
+            "resetMetricsConfirm": "Se borran los contadores de uso acumulados. No afecta la caché del sitio.",
+            "resetMetricsConfirmAction": "Sí, reiniciar",
+            "resetMetricsDone": "Métricas reiniciadas",
+            "resetMetricsError": "Error al reiniciar métricas",
+            "noStatusPermission": "No tenés permiso para ver el estado",
+            "cancel": "Cancelar",
+            "metricsSection": "Métricas de uso"
         },
         "usage": {
             "title": "Métricas de Uso de la API",
@@ -732,15 +753,6 @@
                 "HOST_TRADE": "Canje entre Anfitriones",
                 "PARTNER": "Partners",
                 "ALLIANCE_LEAD": "Solicitudes de Alianza",
-                "SOCIAL_POST": "Publicaciones en Redes",
-                "SOCIAL_HASHTAG": "Hashtags",
-                "SOCIAL_CAMPAIGN": "Campañas en Redes",
-                "SOCIAL_BATCH": "Lotes de Publicación",
-                "SOCIAL_AUDIENCE": "Audiencias en Redes",
-                "SOCIAL_PLATFORM": "Plataformas Sociales",
-                "SOCIAL_FOOTER": "Pies de Publicación",
-                "SOCIAL_SETTINGS": "Ajustes de Redes",
-                "SOCIAL_AUDIT": "Auditoría de Redes",
                 "INTEGRATION": "Integraciones",
                 "QR_CODE": "Códigos QR"
             },
@@ -1003,18 +1015,6 @@
                 "eventsError": "No pudimos cargar los eventos de este usuario.",
                 "postsError": "No pudimos cargar los posts de este usuario."
             },
-            "activity": {
-                "accountCreated": "Cuenta Creada",
-                "accountCreatedDesc": "Cuando el usuario se registró",
-                "lastUpdated": "Última Actualización",
-                "lastUpdatedDesc": "Cambio de perfil más reciente",
-                "activityHistory": "Historial de Actividad",
-                "activityHistoryDesc": "Acciones y eventos recientes del usuario",
-                "noActivity": "No hay historial de actividad disponible",
-                "noActivityDesc": "El seguimiento de actividad no está implementado aún. Cuando esté disponible, esta sección mostrará el historial de inicio de sesión, interacciones con contenido y acciones administrativas realizadas por este usuario.",
-                "comingSoon": "Próximamente",
-                "comingSoonDesc": "El seguimiento del historial de actividad incluirá historial de inicio de sesión, direcciones IP, información del dispositivo, eventos de creación/edición de contenido, cambios de permisos y acciones administrativas. Esto proporcionará una pista de auditoría completa para las actividades del usuario."
-            },
             "permissions": {
                 "currentRole": "Rol Actual",
                 "currentRoleDesc": "Rol asignado a este usuario",
@@ -1071,6 +1071,7 @@
                 "confirmRevokeDesc": "El usuario pierde todos los permisos que solo aportaba este rol. Sus otros roles no se tocan.",
                 "cancel": "Cancelar",
                 "cannotRevokeLast": "Una cuenta debe conservar al menos un rol, así que el último no se puede revocar.",
+                "cannotRevokeLastSuperAdmin": "Es el último SUPER_ADMIN activo. Asigná el rol a otra cuenta antes de quitárselo a esta.",
                 "selectRolePlaceholder": "Elegí un rol para otorgar",
                 "reasonPlaceholder": "Motivo del otorgamiento (opcional, queda en la auditoría)",
                 "revokeReasonPlaceholder": "Motivo de la revocación (opcional, queda en la auditoría)",
@@ -1212,54 +1213,6 @@
         "localeTabs": "Idioma del SEO",
         "translatedLocaleNote": "Este título y esta descripción se muestran solo en la página de este idioma. Si los dejás vacíos, la página usa el texto generado en este idioma, nunca el del español."
     },
-    "events": {
-        "attendees": {
-            "managementTitle": "Gestión de Asistentes",
-            "eventCapacity": "Capacidad del Evento",
-            "attendeesUnit": "asistentes",
-            "underDevelopment": "El sistema de registro y seguimiento de asistentes está actualmente en desarrollo.",
-            "comingSoon": "Próximamente",
-            "comingSoonDesc": "El sistema completo de gestión de asistentes estará disponible en una actualización futura. Las funciones incluirán:",
-            "featureViewManage": "Ver y gestionar todos los asistentes registrados",
-            "featureCheckin": "Funcionalidad de check-in con escaneo de código QR",
-            "featureExport": "Exportar listas e informes de asistentes",
-            "featureNotifications": "Enviar notificaciones y actualizaciones a los asistentes",
-            "featureStats": "Rastrear estadísticas y tendencias de asistencia",
-            "featureWaitlists": "Gestionar listas de espera cuando los eventos llegan a su capacidad"
-        },
-        "tickets": {
-            "pricingInfo": "Información de Precios",
-            "eventType": "Tipo de Evento",
-            "freeEvent": "Evento Gratuito",
-            "paidEvent": "Evento de Pago",
-            "ticketPrice": "Precio del Ticket",
-            "capacity": "Capacidad",
-            "maxAttendees": "Asistentes Máximos",
-            "people": "personas",
-            "comingSoon": "Próximamente",
-            "comingSoonDesc": "Las funciones avanzadas de gestión de tickets estarán disponibles en una actualización futura. Podrás:",
-            "featureTicketTypes": "Crear múltiples tipos y niveles de tickets",
-            "featureDynamicPricing": "Establecer precios dinámicos y descuentos anticipados",
-            "featureAvailability": "Configurar ventanas de disponibilidad de tickets",
-            "featureInventory": "Gestionar inventario y ventas de tickets",
-            "featureQr": "Generar códigos QR para validación de tickets",
-            "featureSalesTracking": "Rastrear ventas e ingresos de tickets"
-        },
-        "locationEvents": {
-            "eventsAt": "Eventos en",
-            "noEvents": "No se encontraron eventos en este lugar.",
-            "comingSoon": "Próximamente",
-            "comingSoonDesc": "Esta pestaña mostrará todos los eventos realizados en este lugar, incluyendo eventos pasados, actuales y próximos con acciones rápidas.",
-            "defaultLocationName": "Ubicación"
-        },
-        "organizerEvents": {
-            "eventsBy": "Eventos de",
-            "noEvents": "No se encontraron eventos para este organizador.",
-            "comingSoon": "Próximamente",
-            "comingSoonDesc": "Esta pestaña mostrará todos los eventos organizados por este organizador, incluyendo eventos pasados, actuales y próximos con acciones rápidas.",
-            "defaultOrganizerName": "Organizador"
-        }
-    },
     "accommodations": {
         "contactInfo": {
             "primaryContact": "Contacto Principal",
@@ -1318,13 +1271,10 @@
             "editCta": "Agregar amenidad"
         },
         "reviews": {
-            "noReviews": "Aún no hay reseñas para este alojamiento.",
+            "noReviews": "Aún no hay reseñas aprobadas para este alojamiento.",
             "summary": "Resumen de Reseñas",
             "averageRating": "Calificación Promedio",
             "totalReviews": "Total de Reseñas",
-            "ratingDistribution": "Distribución de Calificaciones",
-            "detailedNote": "Los listados detallados de reseñas estarán disponibles en una actualización futura. Actualmente se muestran solo estadísticas agregadas.",
-            "detailedNoteLabel": "Nota:",
             "replies": {
                 "title": "Respuestas del propietario",
                 "help": "Revisa y modera las respuestas que el propietario publicó en las reseñas de este alojamiento.",
@@ -1339,8 +1289,8 @@
                 "anonymousReviewer": "Huésped anónimo",
                 "noReviewText": "Reseña sin texto",
                 "reasonLabel": "Motivo",
-                "reasonAria": "Motivo de moderación (opcional)",
-                "reasonPlaceholder": "Motivo opcional",
+                "reasonAria": "Motivo de moderación (obligatorio para rechazar)",
+                "reasonPlaceholder": "Obligatorio para rechazar",
                 "approve": "Aprobar",
                 "reject": "Rechazar",
                 "statePending": "Pendiente",
@@ -1416,12 +1366,6 @@
             "globalAnnouncements": "Anuncios Globales",
             "globalAnnouncementsDesc": "Muestra anuncios en todo el sitio a todos los usuarios",
             "noAnnouncements": "Sin anuncios activos",
-            "cacheManagement": "Gestión de Caché",
-            "cacheManagementDesc": "Limpiar caché de métricas de la API (solo desarrollo)",
-            "clearCache": "Limpiar Caché",
-            "clearing": "Limpiando...",
-            "cacheCleared": "Caché limpiado exitosamente",
-            "cacheClearError": "Error al limpiar caché",
             "dangerZone": "Zona de Peligro",
             "dangerZoneDesc": "Restablecimiento de base de datos y otras operaciones peligrosas",
             "dangerZoneDevOnly": "Solo disponible en entorno de desarrollo",
@@ -1564,35 +1508,6 @@
         "changePassword": {
             "title": "Cambiar contraseña",
             "subtitle": "Actualizá tu contraseña para mantener tu cuenta segura"
-        },
-        "stubs": {
-            "twoFactorAuth": {
-                "title": "Autenticación en dos factores",
-                "subtitle": "Una capa extra de seguridad al iniciar sesión"
-            },
-            "activeSessions": {
-                "title": "Sesiones activas",
-                "subtitle": "Mirá y cerrá las sesiones abiertas en otros dispositivos"
-            },
-            "loginHistory": {
-                "title": "Historial de inicios de sesión",
-                "subtitle": "Registro de accesos recientes a tu cuenta"
-            },
-            "changeEmail": {
-                "title": "Cambiar email",
-                "subtitle": "Actualizá la dirección asociada a tu cuenta"
-            }
-        }
-    },
-    "data": {
-        "title": "Mis datos",
-        "comingSoon": {
-            "title": "Pronto vas a poder gestionar tus datos desde acá",
-            "description": "Estamos preparando la sección para exportar tu información, pausar tu cuenta y solicitar la eliminación de tus datos según las normativas vigentes."
-        },
-        "supportContact": {
-            "label": "Por ahora, escribinos a:",
-            "email": "soporte@hospeda.com.ar"
         }
     },
     "announcements": {
@@ -2616,8 +2531,8 @@
         "anonymousReviewer": "Reseñador anónimo",
         "noReviewText": "Reseña sin texto",
         "reasonLabel": "Motivo",
-        "reasonAria": "Motivo de moderación (opcional)",
-        "reasonPlaceholder": "Motivo opcional",
+        "reasonAria": "Motivo de moderación (obligatorio para rechazar)",
+        "reasonPlaceholder": "Obligatorio para rechazar",
         "approve": "Aprobar",
         "reject": "Rechazar",
         "statePending": "Pendiente",
@@ -2736,6 +2651,35 @@
             "revokeBody": "El enlace de «{{label}}» deja de funcionar al instante. No se puede deshacer.",
             "revokeConfirm": "Revocar",
             "revokeError": "No se pudo revocar el enlace."
+        }
+    },
+    "moderationDecision": {
+        "reasonRequired": "Escribí por qué la rechazás",
+        "reasonLabel": "Motivo",
+        "reasonHelp": "Queda guardado en el registro de la revisión",
+        "approve": "Aprobar",
+        "approveItem": "Aprobar: {{item}}",
+        "reject": "Rechazar",
+        "rejectItem": "Rechazar: {{item}}",
+        "cancel": "Cancelar",
+        "conflict": "Esto ya lo resolvió otra persona. Actualizamos la cola.",
+        "failed": "No pudimos guardar la decisión. Probá de nuevo.",
+        "loading": "Cargando la cola…",
+        "pageLoading": "Cargando la página…",
+        "loadError": "No pudimos cargar la cola",
+        "retry": "Reintentar",
+        "pagination": {
+            "label": "Páginas de la cola",
+            "previous": "Anterior",
+            "next": "Siguiente",
+            "status": "Página {{page}} de {{total}}"
+        }
+    },
+    "destinations": {
+        "related": {
+            "accommodations": "Ver los alojamientos de este destino",
+            "events": "Ver los eventos de este destino",
+            "attractions": "Ver el catálogo de atracciones"
         }
     }
 }

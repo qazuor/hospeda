@@ -16,7 +16,9 @@ import {
 delete process.env.CI;
 
 /**
- * POST /api/v1/admin/event-organizers/:id/restore. The route gate asks for EVENT_ORGANIZER_RESTORE and the service asks for EVENT_ORGANIZER_MANAGE.
+ * POST /api/v1/admin/event-organizers/:id/restore. The route gate and the service both
+ * ask for EVENT_ORGANIZER_RESTORE (HOS-3810): the legacy EVENT_ORGANIZER_MANAGE no
+ * longer grants it.
  */
 describe('POST /admin/event-organizers/:id/restore', () => {
     let app: ReturnType<typeof initApp>;
@@ -24,11 +26,12 @@ describe('POST /admin/event-organizers/:id/restore', () => {
     const NONEXISTENT_UUID = 'a0000000-0000-4000-8000-000000000001';
     const restorer: readonly PermissionEnum[] = [
         ...ADMIN_GATE_PERMISSIONS,
-        PermissionEnum.EVENT_ORGANIZER_RESTORE,
+        PermissionEnum.EVENT_ORGANIZER_RESTORE
+    ];
+    const legacyOnly = (): readonly PermissionEnum[] => [
+        ...ADMIN_GATE_PERMISSIONS,
         PermissionEnum.EVENT_ORGANIZER_MANAGE
     ];
-    const without = (permission: PermissionEnum): readonly PermissionEnum[] =>
-        restorer.filter((candidate) => candidate !== permission);
     let actorId: string;
     let deletedRowId: string;
 
@@ -100,20 +103,8 @@ describe('POST /admin/event-organizers/:id/restore', () => {
         expect(await readDeletedAt(deletedRowId)).toBeInstanceOf(Date);
     });
 
-    it('answers 403 when the actor lacks the route permission (EVENT_ORGANIZER_RESTORE)', async () => {
-        const res = await restore({
-            id: deletedRowId,
-            permissions: without(PermissionEnum.EVENT_ORGANIZER_RESTORE)
-        });
-        expect(res.status).toBe(403);
-        expect(await readDeletedAt(deletedRowId)).toBeInstanceOf(Date);
-    });
-
-    it('answers 403 when the actor lacks the service permission (EVENT_ORGANIZER_MANAGE)', async () => {
-        const res = await restore({
-            id: deletedRowId,
-            permissions: without(PermissionEnum.EVENT_ORGANIZER_MANAGE)
-        });
+    it('answers 403 when the actor lacks the restore permission (EVENT_ORGANIZER_RESTORE)', async () => {
+        const res = await restore({ id: deletedRowId, permissions: legacyOnly() });
         expect(res.status).toBe(403);
         expect(await readDeletedAt(deletedRowId)).toBeInstanceOf(Date);
     });

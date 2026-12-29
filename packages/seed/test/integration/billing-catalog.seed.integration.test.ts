@@ -104,13 +104,13 @@ beforeAll(async () => {
     };
     for (const entry of journal.entries
         // The example seed writes `plan_version.payment_methods` (added by 0255, HOS-2196) and
-        // Drizzle names `plan.family` in every plan INSERT (added by 0337, HOS-4006); the rest
+        // Drizzle names `plan.family` in every plan INSERT (added by 0341, HOS-4006); the rest
         // of the schema stays at 0143, before the production catalog loads.
         .filter(
             (item) =>
                 item.idx < 144 ||
                 item.tag === '0255_hos2196_plan_version_payment_methods' ||
-                item.tag === '0337_hos55_plan_family'
+                item.tag === '0341_hos55_plan_family'
         )
         .sort((a, b) => a.idx - b.idx)) {
         const sql = readFileSync(join(migrationDir, `${entry.tag}.sql`), 'utf8');

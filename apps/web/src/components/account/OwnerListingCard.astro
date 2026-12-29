@@ -50,7 +50,6 @@ import {
 } from '@/lib/host/property-card-actions';
 import { PropertyCardMenu } from '@/components/host/PropertyCardMenu.client';
 import { PublishButton } from '@/components/host/PublishButton.client';
-import { Menu } from './ui/Menu';
 import { ListingActions } from '@/components/listing/ListingActions.client';
 import type { OwnerListingSummaryWithState } from '@/lib/listing/owner-listings';
 import { resolveOwnerListingPrimaryAction } from '@/lib/listing/owner-listing-primary-action';
@@ -87,7 +86,7 @@ interface CommonProps {
      */
     readonly notices?: ListingNoticesItem;
     /**
-     * Whether the owner's accommodation trial is running (row 2), from the same
+     * Whether the owner's trial in this vertical is running (row 2), from the same
      * read. `null` (or absent) when unknown: the unpublish confirmation says
      * nothing about the trial.
      */
@@ -259,6 +258,17 @@ const choosePlanKeys = {
     venue: 'listing.owner.publish.choosePlan.venue',
     experience: 'listing.owner.publish.choosePlan.experience'
 };
+/** Menu confirmations name the thing being acted on, per vertical. */
+const unpublishConfirmKeys = {
+    accommodation: 'host.properties.card.actions.unpublishConfirm',
+    venue: 'listing.owner.actions.unpublishConfirm.venue',
+    experience: 'listing.owner.actions.unpublishConfirm.experience'
+};
+const deleteConfirmKeys = {
+    accommodation: 'host.properties.card.actions.deleteConfirm',
+    venue: 'listing.owner.actions.deleteConfirm.venue',
+    experience: 'listing.owner.actions.deleteConfirm.experience'
+};
 /**
  * HOS-2688: the «Código QR» menu entry, for every vertical, and the one-time
  * notice a FIRST publish queues (a draft's «Publicar», never «Publicar de
@@ -281,12 +291,6 @@ const qrNotice = actions.republish
           actionLabel: t('listing.owner.qrPage.noticeAction'),
           href: qrPageUrl
       };
-const listingMenuItems = listing
-    ? [
-          ...(showPublish ? [{ id: 'edit', label: t('listing.owner.list.edit'), href: editUrl }] : []),
-          ...(qrCodeEntry ? [{ id: 'qr-code', ...qrCodeEntry }] : [])
-      ]
-    : [];
 const publishCopy = actions.republish
     ? {
           label: t('host.properties.card.actions.republish', 'Publicar de nuevo'),
@@ -351,19 +355,20 @@ const publishCopy = actions.republish
     ) : null}
 
     <Fragment slot="menu">
-    {property && hasAnyAction && (
+    {hasAnyAction && (
         <PropertyCardMenu
             client:visible
             locale={locale}
-            label={t('host.properties.card.moreActions', undefined, { name: property.name })}
+            label={t(property ? 'host.properties.card.moreActions' : 'listing.owner.list.moreActions', undefined, { name: entity.name })}
             edit={showPublish && actions.edit ? { href: editUrl, label: t('host.properties.card.actions.edit', 'Editar') } : undefined}
-            viewOnSite={actions.viewOnSite ? { href: viewOnSiteUrl, label: t('host.properties.card.actions.viewOnSite', 'Ver en el sitio') } : undefined}
+            viewOnSite={property && actions.viewOnSite ? { href: viewOnSiteUrl, label: t('host.properties.card.actions.viewOnSite', 'Ver en el sitio') } : undefined}
             qrCode={qrCodeEntry}
             unpublish={actions.unpublish ? {
-                accommodationId: property.id,
+                listingId: entity.id,
+                vertical,
                 locale,
                 label: t('host.properties.card.actions.unpublish', 'Despublicar'),
-                confirmText: t('host.properties.card.actions.unpublishConfirm', '¿Despublicar esta propiedad? Dejará de aparecer en el sitio.'),
+                confirmText: t(unpublishConfirmKeys[vertical]),
                 confirmYes: t('host.properties.card.actions.confirmYes', 'Sí, despublicar'),
                 confirmNo: t('host.properties.card.actions.confirmNo', 'Cancelar'),
                 errorText: t('host.properties.card.unpublishError', 'No se pudo despublicar. Intentá de nuevo.'),
@@ -374,21 +379,15 @@ const publishCopy = actions.republish
                 withdrawLabel: t('host.properties.card.recurringWithdrawLink')
             } : undefined}
             remove={actions.delete ? {
-                listingId: property.id,
+                listingId: entity.id,
+                vertical,
                 locale,
                 label: t('host.properties.card.actions.delete', 'Eliminar'),
-                confirmText: t('host.properties.card.actions.deleteConfirm', '¿Eliminar esta propiedad? Se quitará de tu listado y del sitio.'),
+                confirmText: t(deleteConfirmKeys[vertical]),
                 confirmYes: t('host.properties.card.actions.deleteYes', 'Sí, eliminar'),
                 confirmNo: t('host.properties.card.actions.confirmNo', 'Cancelar'),
                 errorText: t('host.properties.card.deleteError', 'No se pudo eliminar. Intentá de nuevo.')
             } : undefined}
-        />
-    )}
-
-    {listing && listingMenuItems.length > 0 && (
-        <Menu client:visible locale={locale}
-            label={t('listing.owner.list.moreActions', undefined, { name: entity.name })}
-            items={listingMenuItems}
         />
     )}
     </Fragment>

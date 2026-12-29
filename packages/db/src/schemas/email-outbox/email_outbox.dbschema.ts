@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+    type AnyPgColumn,
     check,
     index,
     integer,
@@ -109,6 +110,15 @@ export const emailOutbox = pgTable(
          */
         correlationId: uuid('correlation_id'),
 
+        /**
+         * The row this one resends (HOS-3774), NULL for a mail that is not a resend.
+         * `correlation_id` cannot say it: that is the generic correlation of the
+         * business intention.
+         */
+        resentFromId: uuid('resent_from_id').references((): AnyPgColumn => emailOutbox.id, {
+            onDelete: 'set null'
+        }),
+
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
     },
@@ -124,6 +134,16 @@ export const emailOutbox = pgTable(
 
         email_outbox_recipient_user_idx: index('email_outbox_recipient_user_idx').on(
             table.recipientUserId
+        ),
+
+        /** Admin search by address, whatever its case (HOS-3774). */
+        email_outbox_recipient_email_lower_idx: index('email_outbox_recipient_email_lower_idx').on(
+            sql`lower(${table.recipientEmail})`
+        ),
+
+        /** Joins a delivery notice to its send (HOS-3774). */
+        email_outbox_provider_message_id_idx: index('email_outbox_provider_message_id_idx').on(
+            table.providerMessageId
         ),
 
         email_outbox_status_check: check(

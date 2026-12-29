@@ -75,6 +75,8 @@ export interface VenueReviewModerateInput {
     decision: ModerationStatusEnum.APPROVED | ModerationStatusEnum.REJECTED;
     /** Optional free-text reason for the decision. */
     reason?: string;
+    /** The state the caller saw; when the review left it, the decision is a conflict. */
+    expectedState?: ModerationStatusEnum;
 }
 
 /**

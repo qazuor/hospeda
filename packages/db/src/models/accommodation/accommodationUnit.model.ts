@@ -1,5 +1,8 @@
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import type { AccommodationFamily, UnitStatus } from '@repo/schemas';
+import { and, asc, count, eq, exists, inArray, isNull, ne, not, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { BaseModelImpl } from '../../base/base.model.ts';
+import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import {
     accommodationUnits,
     type SelectAccommodationUnit
@@ -10,7 +13,8 @@ import { DbError } from '../../utils/error.ts';
 /**
  * Model of `accommodation_unit`: one real cabin, apartment or room, with its own calendar (HOS-55).
  *
- * Reads and writes rows only: the business rules and the locks live in the services.
+ * Reads and writes rows only: the business rules and the locks live in the services. It is the only
+ * writer of `status` (`scripts/check-unit-status-writers.ts`).
  */
 export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUnit> {
     protected table = accommodationUnits;
@@ -121,6 +125,127 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
                 this.entityName,
                 'findByAccommodationIds',
                 { count: accommodationIds.length },
+                error instanceof Error ? error.message : String(error)
+            );
+        }
+    }
+
+    /**
+     * Counts the units that use the owner's cap of a family: the published ones, in service or not,
+     * of their published listings, and of the ones that billing took down only because every
+     * published unit is out of service. Those keep their place.
+     *
+     * @param input.ownerId - The owner of the listings.
+     * @param input.family - The family the cap is about.
+     * @param input.exceptAccommodationId - A listing to leave out.
+     * @param input.tx - Optional transaction client.
+     */
+    async countUsingCap({
+        ownerId,
+        family,
+        exceptAccommodationId,
+        tx
+    }: {
+        readonly ownerId: string;
+        readonly family: AccommodationFamily;
+        readonly exceptAccommodationId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<number> {
+        const db = this.getClient(tx);
+        const operative = alias(accommodationUnits, 'operative_unit');
+        const hasOperative = exists(
+            db
+                .select({ one: sql`1` })
+                .from(operative)
+                .where(
+                    and(
+                        eq(operative.accommodationId, accommodations.id),
+                        isNull(operative.deletedAt),
+                        eq(operative.status, 'PUBLISHED'),
+                        eq(operative.outOfService, false)
+                    )
+                )
+        );
+        try {
+            const [row] = await db
+                .select({ total: count() })
+                .from(accommodationUnits)
+                .innerJoin(
+                    accommodations,
+                    eq(accommodations.id, accommodationUnits.accommodationId)
+                )
+                .where(
+                    and(
+                        eq(accommodations.ownerId, ownerId),
+                        eq(accommodations.family, family),
+                        ne(accommodations.id, exceptAccommodationId),
+                        isNull(accommodations.deletedAt),
+                        isNull(accommodationUnits.deletedAt),
+                        eq(accommodationUnits.status, 'PUBLISHED'),
+                        or(
+                            eq(accommodations.publicationStatus, 'PUBLISHED'),
+                            and(
+                                eq(accommodations.publicationStatus, 'UNPUBLISHED_BY_BILLING'),
+                                not(hasOperative)
+                            )
+                        )
+                    )
+                );
+            return row?.total ?? 0;
+        } catch (error) {
+            throw new DbError(
+                this.entityName,
+                'countUsingCap',
+                { ownerId, family },
+                error instanceof Error ? error.message : String(error)
+            );
+        }
+    }
+
+    /**
+     * Writes the status of live units, with the two dates that follow it: `storedAt` is set only
+     * in `STORED`, and `firstPublishedAt` is written the first time a unit is published and stays.
+     *
+     * @param input.unitIds - The units.
+     * @param input.status - The new status.
+     * @param input.at - The instant of the change.
+     * @param input.tx - The transaction that locked the units.
+     */
+    async setStatuses({
+        unitIds,
+        status,
+        at,
+        tx
+    }: {
+        readonly unitIds: readonly string[];
+        readonly status: UnitStatus;
+        readonly at: Date;
+        readonly tx: DrizzleClient;
+    }): Promise<void> {
+        try {
+            await tx
+                .update(accommodationUnits)
+                .set({
+                    status,
+                    storedAt: status === 'STORED' ? at : null,
+                    updatedAt: at,
+                    ...(status === 'PUBLISHED'
+                        ? {
+                              firstPublishedAt: sql`COALESCE(${accommodationUnits.firstPublishedAt}, ${at.toISOString()}::timestamptz)`
+                          }
+                        : {})
+                })
+                .where(
+                    and(
+                        inArray(accommodationUnits.id, [...unitIds]),
+                        isNull(accommodationUnits.deletedAt)
+                    )
+                );
+        } catch (error) {
+            throw new DbError(
+                this.entityName,
+                'setStatuses',
+                { count: unitIds.length, status },
                 error instanceof Error ? error.message : String(error)
             );
         }

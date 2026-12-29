@@ -35,7 +35,7 @@ function SystemTagEditPage() {
 
     async function handleSubmit(values: TagUpdateInput) {
         await updateMutation.mutateAsync(values);
-        navigate({ to: '/platform/tags/system' });
+        await navigate({ to: '/platform/tags/system' });
     }
 
     return (

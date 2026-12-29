@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     type PointOfInterest,
     PointOfInterestListItemSchema
@@ -47,7 +48,7 @@ export const pointOfInterestConfig: EntityConfig<PointOfInterest> = {
     },
 
     // Routes
-    basePath: '/content/points-of-interest',
+    basePath: ADMIN_ROUTES.pointsOfInterest.list,
     detailPath: '/content/points-of-interest/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -85,7 +86,7 @@ export const pointOfInterestConfig: EntityConfig<PointOfInterest> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/content/points-of-interest/new'
+        createButtonPath: ADMIN_ROUTES.pointsOfInterest.create
     },
 
     // Columns

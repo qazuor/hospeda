@@ -142,7 +142,12 @@ describe('EventService permissions', () => {
     });
     it('should forbid view if actor lacks EVENT_VIEW', () => {
         const privateEvent = createMockEvent({ visibility: VisibilityEnum.PRIVATE });
-        expect(() => checkCanViewEvent(baseActor, privateEvent)).toThrow();
+        expect(() =>
+            checkCanViewEvent(
+                createActor({ id: getMockId('user', 'not-the-author') as never }),
+                privateEvent
+            )
+        ).toThrow();
     });
 
     // HOS-117 T-022: soft-deleted events previously leaked a full 200
@@ -328,4 +333,35 @@ describe('checkCanViewEvent — public read floor', () => {
         // The floor must not swallow the normal case.
         expect(() => checkCanViewEvent(stranger, approvedEvent)).not.toThrow();
     });
+});
+
+describe('checkCanViewEvent — non-public visibility (P-030)', () => {
+    const authorId = getMockId('user', 'visibility-author') as UserIdType;
+    const author = createActor({ id: authorId, permissions: [] });
+    const stranger = createActor({
+        id: getMockId('user', 'visibility-stranger') as UserIdType,
+        permissions: []
+    });
+
+    for (const visibility of [VisibilityEnum.PRIVATE, VisibilityEnum.RESTRICTED]) {
+        const event = createMockEvent({
+            authorId,
+            visibility,
+            moderationState: ModerationStatusEnum.APPROVED
+        });
+
+        it(`lets the author read their own ${visibility} event`, () => {
+            expect(() => checkCanViewEvent(author, event)).not.toThrow();
+        });
+
+        it(`still refuses a stranger on a ${visibility} event`, () => {
+            expect(() => checkCanViewEvent(stranger, event)).toThrow(ServiceError);
+        });
+
+        it(`does not let the author read a deleted ${visibility} event`, () => {
+            expect(() => checkCanViewEvent(author, { ...event, deletedAt: new Date() })).toThrow(
+                expect.objectContaining({ code: ServiceErrorCode.NOT_FOUND })
+            );
+        });
+    }
 });

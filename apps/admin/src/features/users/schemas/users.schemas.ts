@@ -27,7 +27,9 @@ export const UserListItemWithComputedFieldsSchema = UserListItemSchema.extend({
     venuesCount: z.number().optional(),
     experiencesCount: z.number().optional(),
     eventsCount: z.number().optional(),
-    postsCount: z.number().optional()
+    postsCount: z.number().optional(),
+    /** Set on a deleted row, which the list only brings with `includeDeleted` (HOS-3811). */
+    deletedAt: z.coerce.date().nullish()
 }).transform((data) => ({
     ...data,
     locationCity: data.location?.city || undefined,

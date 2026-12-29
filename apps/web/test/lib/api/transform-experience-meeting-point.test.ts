@@ -113,3 +113,21 @@ describe('toExperienceDetailPageProps — meeting point (HOS-1048)', () => {
         expect(props.meetingPointLong).toBeNull();
     });
 });
+
+describe('toExperienceDetailPageProps — postal address (HOS-806)', () => {
+    it('carries the street address through', () => {
+        const props = toExperienceDetailPageProps({
+            item: buildRaw({ location: { street: 'Mitre', number: '10' } }),
+            locale: 'es'
+        });
+        expect(props.location).toMatchObject({ street: 'Mitre', number: '10', lat: '' });
+    });
+
+    it('is null without a street', () => {
+        const props = toExperienceDetailPageProps({
+            item: buildRaw({ location: { number: '10' } }),
+            locale: 'es'
+        });
+        expect(props.location).toBeNull();
+    });
+});

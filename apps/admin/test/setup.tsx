@@ -144,6 +144,8 @@ vi.mock('better-auth/react', () => {
 
 // Mock TanStack Router
 vi.mock('@tanstack/react-router', () => ({
+    // The unsaved changes guard of the entity pages asks for it.
+    useBlocker: () => ({ status: 'idle' }),
     useRouter: () => ({
         navigate: vi.fn(),
         history: {
@@ -213,6 +215,8 @@ vi.mock('@repo/icons', () => {
         // Entity icons
         AccommodationIcon: stub('AccommodationIcon'),
         getAccommodationTypeIcon: () => stub('AccommodationIcon'),
+        AttractionIcon: stub('AttractionIcon'),
+        getAttractionIcon: () => stub('AttractionIcon'),
         DestinationIcon: stub('DestinationIcon'),
         EventIcon: stub('EventIcon'),
         EventLocationIcon: stub('EventLocationIcon'),

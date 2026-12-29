@@ -25,7 +25,11 @@ describe('PATCH /api/v1/admin/conversations/:id/status', () => {
     /** Actor with update-status (non-block) permissions */
     const updateStatusHeaders = actorHeaders({
         role: 'ADMIN',
-        permissions: ['conversation.updateStatus.own', 'conversation.updateStatus.any'],
+        permissions: [
+            'access.panelAdmin',
+            'conversation.updateStatus.own',
+            'conversation.updateStatus.any'
+        ],
         json: true
     });
 
@@ -33,6 +37,7 @@ describe('PATCH /api/v1/admin/conversations/:id/status', () => {
     const blockHeaders = actorHeaders({
         role: 'ADMIN',
         permissions: [
+            'access.panelAdmin',
             'conversation.block.own',
             'conversation.block.any',
             'conversation.updateStatus.own',
@@ -44,7 +49,7 @@ describe('PATCH /api/v1/admin/conversations/:id/status', () => {
     /** Actor with no relevant permissions */
     const insufficientHeaders = actorHeaders({
         role: 'HOST',
-        permissions: ['accommodation.create'],
+        permissions: ['access.panelAdmin', 'accommodation.create'],
         json: true
     });
 
@@ -149,7 +154,7 @@ describe('PATCH /api/v1/admin/conversations/:id/status', () => {
         // Arrange
         const ownOnlyHeaders = actorHeaders({
             role: 'HOST',
-            permissions: ['conversation.updateStatus.own'],
+            permissions: ['access.panelAdmin', 'conversation.updateStatus.own'],
             json: true
         });
         vi.mocked(listOwnedConversationListingIds).mockResolvedValueOnce([

@@ -29,5 +29,70 @@
     "all": {
         "feminine": "todas as {{noun}}",
         "masculine": "todos os {{noun}}"
+    },
+    "create": {
+        "question": "O que você quer publicar?",
+        "help": "Você tem várias propriedades em lugares diferentes? Escolha “Uma hospedagem” e cadastre uma de cada vez.",
+        "kinds": {
+            "SINGLE": {
+                "title": "Uma hospedagem",
+                "description": "Uma casa, um apartamento ou uma cabana que se aluga separadamente."
+            },
+            "COMPLEX": {
+                "title": "Um complexo",
+                "description": "Várias cabanas, apartamentos ou bangalôs no mesmo lugar."
+            },
+            "HOTEL": {
+                "title": "Um hotel ou hostel",
+                "description": "Quartos ou camas em um mesmo estabelecimento."
+            }
+        },
+        "continue": "Continuar",
+        "chooseToContinue": "Escolha uma opção para continuar",
+        "form": {
+            "stepSingle": "Dados da sua hospedagem",
+            "stepComplex": "Dados do seu complexo",
+            "stepHotel": "Dados do seu hotel ou hostel",
+            "name": "Nome",
+            "namePlaceholderComplex": "Ex.: Cabañas Los Talas",
+            "namePlaceholderHotel": "Ex.: Hostel La Ribera",
+            "whatDoYouRent": "O que você aluga?",
+            "nouns": {
+                "CABIN": "Cabanas",
+                "APARTMENT": "Apartamentos",
+                "BUNGALOW": "Bangalôs",
+                "HOUSE": "Casas"
+            },
+            "whatIsIt": "O que é?",
+            "unitCount": "Quantas unidades você tem?",
+            "unitCountHint": "Conte todas, inclusive as que são iguais. Depois você cadastra cada uma e pode mudar o número.",
+            "roomCount": "Quantos quartos você tem?",
+            "roomCountHint": "Um dormitório compartilhado conta como um quarto, não importa quantas camas tenha. Depois você os cadastra e pode mudar o número.",
+            "summary": "Descrição curta",
+            "summaryHint": "Uma frase de apresentação. Depois você pode ampliar tudo no painel.",
+            "submit": "Criar rascunho e continuar",
+            "submitting": "Criando...",
+            "submitError": "Não conseguimos criar o rascunho. Tente novamente em instantes."
+        },
+        "done": {
+            "eyebrow": "Rascunho criado",
+            "loadUnitsTitle": "Você cadastra suas unidades",
+            "loadRoomsTitle": "Você cadastra seus quartos",
+            "loadBody": "Com nome, capacidade, preço e fotos. Quando há iguais, o cadastro é feito uma única vez.",
+            "trialTitle_one": "Você publica e começa seu {{trialDays}} dia grátis",
+            "trialTitle_other": "Você publica e começam seus {{trialDays}} dias grátis",
+            "trialBody": "Sem cartão. Durante o teste você pode publicar tudo o que cadastrou.",
+            "publishTitle": "Você publica seu anúncio",
+            "publishBody": "O teste grátis é um só por conta. Se você já o usou, precisa de um plano para publicar.",
+            "planTitle": "Você escolhe o plano",
+            "planBody": "Mostramos quais atendem ao que você cadastrou. Sem um plano, o anúncio deixa de aparecer e nada é apagado.",
+            "load": {
+                "CABIN": "Cadastrar as cabanas",
+                "APARTMENT": "Cadastrar os apartamentos",
+                "BUNGALOW": "Cadastrar os bangalôs",
+                "HOUSE": "Cadastrar as casas",
+                "ROOM": "Cadastrar os quartos"
+            }
+        }
     }
 }

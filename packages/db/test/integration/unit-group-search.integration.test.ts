@@ -8,7 +8,6 @@ import type { AccommodationSearchInput } from '@repo/schemas';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
-import { AccommodationModel } from '../../src/models/accommodation/accommodation.model.ts';
 import { buildMatchedPlacesExpression } from '../../src/models/accommodation/unit-group-match-clause.ts';
 import {
     accommodationOccupancy,
@@ -20,102 +19,16 @@ import {
 import type { DrizzleClient } from '../../src/types.ts';
 import { closeTestPool, withTestTransaction } from './helpers.ts';
 import {
+    block,
     listingValues,
-    type SeededOwner,
-    seedGroup,
-    seedListing,
-    seedOwner,
-    seedUnit
+    searchIds,
+    seedComplex,
+    seedOwner
 } from './support/accommodation-units.ts';
-
-const model = new AccommodationModel();
 
 afterAll(async () => {
     await closeTestPool();
 });
-
-type GroupSeed = Omit<Partial<Parameters<typeof seedGroup>[0]>, 'db' | 'accommodationId'> & {
-    readonly units?: number;
-    readonly unit?: Omit<
-        Partial<Parameters<typeof seedUnit>[0]>,
-        'db' | 'accommodationId' | 'unitGroupId'
-    >;
-};
-
-interface SeededGroup {
-    readonly groupId: string;
-    readonly unitIds: readonly string[];
-}
-
-/** Inserts a complex (published by default) with its groups and units. */
-async function seedComplex({
-    tx,
-    owner,
-    groups,
-    status = PublicationStatusEnum.PUBLISHED,
-    family = 'COMPLEX'
-}: {
-    readonly tx: DrizzleClient;
-    readonly owner: SeededOwner;
-    readonly groups: readonly GroupSeed[];
-    readonly status?: PublicationStatusEnum;
-    readonly family?: 'COMPLEX' | 'HOTEL';
-}): Promise<{ readonly id: string; readonly groups: readonly SeededGroup[] }> {
-    const id = await seedListing({ db: tx, owner, family });
-    await tx
-        .update(accommodations)
-        .set({ publicationStatus: status })
-        .where(eq(accommodations.id, id));
-    const seeded: SeededGroup[] = [];
-    for (const { units = 1, unit, ...values } of groups) {
-        const groupId = await seedGroup({
-            db: tx,
-            accommodationId: id,
-            priceMinor: 5_000_000,
-            ...values
-        });
-        const unitIds: string[] = [];
-        for (let index = 0; index < units; index += 1) {
-            unitIds.push(
-                await seedUnit({
-                    db: tx,
-                    accommodationId: id,
-                    unitGroupId: groupId,
-                    status: 'PUBLISHED',
-                    ...unit
-                })
-            );
-        }
-        seeded.push({ groupId, unitIds });
-    }
-    return { id, groups: seeded };
-}
-
-/** Blocks the given days of a unit. */
-async function block({
-    tx,
-    owner,
-    accommodationId,
-    unitId,
-    days
-}: {
-    readonly tx: DrizzleClient;
-    readonly owner: SeededOwner;
-    readonly accommodationId: string;
-    readonly unitId: string | undefined;
-    readonly days: readonly string[];
-}): Promise<void> {
-    if (!unitId) throw new Error('missing unit');
-    await tx.insert(accommodationOccupancy).values(
-        days.map((date) => ({
-            accommodationId,
-            unitId,
-            date,
-            source: 'MANUAL' as const,
-            createdById: owner.ownerId
-        }))
-    );
-}
 
 /** Inserts an amenity and returns its id. */
 async function seedAmenity(tx: DrizzleClient): Promise<string> {
@@ -125,34 +38,6 @@ async function seedAmenity(tx: DrizzleClient): Promise<string> {
         .returning({ id: amenities.id });
     if (!row) throw new Error('Failed to insert amenity');
     return row.id;
-}
-
-/** Runs the three readers, checks that they agree, and returns the ids in order. */
-async function searchIds({
-    tx,
-    owner,
-    params,
-    publishedOnly = true
-}: {
-    readonly tx: DrizzleClient;
-    readonly owner: SeededOwner;
-    readonly params: Partial<AccommodationSearchInput>;
-    readonly publishedOnly?: boolean;
-}): Promise<readonly string[]> {
-    const input = {
-        ...params,
-        destinationId: owner.destinationId,
-        page: 1,
-        pageSize: 50,
-        publishedOnly
-    } as AccommodationSearchInput & { publishedOnly: boolean };
-    const plain = await model.search(input, tx);
-    const related = await model.searchWithRelations(input, tx);
-    const { count } = await model.countByFilters(input, tx);
-    const ids = plain.items.map((item) => item.id);
-    expect(related.items.map((item) => item.id)).toEqual(ids);
-    expect([plain.total, related.total, count]).toEqual([ids.length, ids.length, ids.length]);
-    return ids;
 }
 
 const STAY = { checkIn: new Date('2027-01-10'), checkOut: new Date('2027-01-12') } as const;

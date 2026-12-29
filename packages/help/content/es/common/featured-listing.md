@@ -69,7 +69,7 @@ covers:
   - "file:packages/db/src/models/accommodation/accommodation.model.ts"
   - "file:apps/api/src/routes/accommodation/public/list.ts"
 entryFor: []
-reviewedAt: "2026-12-19"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer

@@ -5,6 +5,7 @@ import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { RotateKind } from '../hooks/useIntegrations';
 import { useIntegrationClients } from '../hooks/useIntegrations';
 import { BackfillControl } from './BackfillControl';
@@ -43,7 +44,7 @@ export function ClientDetailScreen({ clientId }: ClientDetailScreenProps) {
                 data-testid="integration-client-detail"
             >
                 <Link
-                    to="/platform/integrations"
+                    to={ADMIN_ROUTES.integrations.list}
                     className="text-primary text-sm hover:underline"
                 >
                     {t('admin-integrations.common.back')}

@@ -38,6 +38,16 @@
         "empty": "Ainda não há saídas cadastradas."
     },
     "owner": {
+        "actions": {
+            "unpublishConfirm": {
+                "venue": "Despublicar este local? Ele deixará de aparecer no site.",
+                "experience": "Despublicar esta experiência? Ela deixará de aparecer no site."
+            },
+            "deleteConfirm": {
+                "venue": "Excluir este local? O conteúdo é apagado, ele sai do site e não pode ser recuperado.",
+                "experience": "Excluir esta experiência? O conteúdo é apagado, ela sai do site e não pode ser recuperada."
+            }
+        },
         "downloads": {
             "label": "Baixar",
             "forListing": "Baixar arquivos de {{name}}"
@@ -755,7 +765,7 @@
             "nothingDeleted": "Nada foi apagado: o anúncio está arquivado e não aparece no site.",
             "recurring_one": "Você tem {{count}} complemento recorrente neste anúncio: ele não é cobrado novamente enquanto o anúncio estiver arquivado e termina quando acabar o período que você já pagou. Se você tirar o anúncio do arquivo antes dessa data, o complemento continua ativo e é renovado como sempre.",
             "recurring_other": "Você tem {{count}} complementos recorrentes neste anúncio: eles não são cobrados novamente enquanto o anúncio estiver arquivado e terminam quando acabar o período que você já pagou. Se você tirar o anúncio do arquivo antes dessa data, os complementos continuam ativos e são renovados como sempre.",
-            "canSeeAndExport": "Você continua vendo o anúncio e pode exportá-lo.",
+            "canSeeAndExport": "Você continua vendo o anúncio na sua conta.",
             "returnsOnItsOwn": "Ele volta sozinho quando você recuperar a cobertura, ou quando as vagas voltarem a ser suficientes, se houver lugar para ele.",
             "backToDraft": "Você pode trazê-lo de volta para rascunho quando quiser, sem pagar.",
             "deletionDate": "Se continuar arquivado, o seu conteúdo será apagado a partir de {{date}}."
@@ -763,7 +773,7 @@
         "moderated": {
             "title": "Anúncio moderado",
             "hidden": "Não aparece no site até que um admin retire a moderação.",
-            "canDo": "Enquanto isso você pode vê-lo, exportá-lo, editá-lo e apagá-lo, mas não publicá-lo.",
+            "canDo": "Enquanto isso você pode editá-lo e apagá-lo, mas não publicá-lo.",
             "recurring_one": "Você tem {{count}} complemento recorrente neste anúncio: ele continua sendo cobrado até você cancelá-lo.",
             "recurring_other": "Você tem {{count}} complementos recorrentes neste anúncio: eles continuam sendo cobrados até você cancelá-los.",
             "withdrawLink": "Cancelar estes complementos"

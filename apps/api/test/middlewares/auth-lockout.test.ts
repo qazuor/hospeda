@@ -8,7 +8,7 @@
  * @module test/middlewares/auth-lockout
  */
 
-import type { LockoutConfig } from '../../src/middlewares/auth-lockout';
+import type { LockoutConfig, SignInAttempt } from '../../src/middlewares/auth-lockout';
 import {
     checkLockout,
     checkLockoutByKey,
@@ -34,6 +34,9 @@ vi.mock('../../src/utils/logger', () => ({
     }
 }));
 
+/** The app and connection every sign-in of the store suite comes from. */
+const FROM = { surface: 'web', ip: '203.0.113.1' } as const;
+
 describe('auth-lockout store', () => {
     beforeEach(async () => {
         // Reset env to known defaults before every test
@@ -55,7 +58,7 @@ describe('auth-lockout store', () => {
         const email = 'clean@example.com';
 
         // Act
-        const result = await checkLockout({ email });
+        const result = await checkLockout({ ...FROM, email });
 
         // Assert
         expect(result.locked).toBe(false);
@@ -68,9 +71,9 @@ describe('auth-lockout store', () => {
 
         // Act — record 4 attempts (threshold is 5)
         for (let i = 0; i < 4; i++) {
-            await recordFailedAttempt({ email });
+            await recordFailedAttempt({ ...FROM, email });
         }
-        const result = await checkLockout({ email });
+        const result = await checkLockout({ ...FROM, email });
 
         // Assert
         expect(result.locked).toBe(false);
@@ -82,9 +85,9 @@ describe('auth-lockout store', () => {
 
         // Act — record exactly max attempts (5)
         for (let i = 0; i < 5; i++) {
-            await recordFailedAttempt({ email });
+            await recordFailedAttempt({ ...FROM, email });
         }
-        const result = await checkLockout({ email });
+        const result = await checkLockout({ ...FROM, email });
 
         // Assert
         expect(result.locked).toBe(true);
@@ -99,9 +102,9 @@ describe('auth-lockout store', () => {
 
         // Act — trigger lockout
         for (let i = 0; i < 5; i++) {
-            await recordFailedAttempt({ email });
+            await recordFailedAttempt({ ...FROM, email });
         }
-        const result = await checkLockout({ email });
+        const result = await checkLockout({ ...FROM, email });
 
         // Assert — retryAfter must be a reasonable positive value close to windowMs/1000
         expect(result.locked).toBe(true);
@@ -120,13 +123,13 @@ describe('auth-lockout store', () => {
 
         // Act — trigger lockout
         for (let i = 0; i < 5; i++) {
-            await recordFailedAttempt({ email });
+            await recordFailedAttempt({ ...FROM, email });
         }
 
         // Advance time past the 900 000 ms window
         vi.advanceTimersByTime(900001);
 
-        const result = await checkLockout({ email });
+        const result = await checkLockout({ ...FROM, email });
 
         // Restore real timers before assertions so afterEach cleanup works correctly
         vi.useRealTimers();
@@ -144,14 +147,14 @@ describe('auth-lockout store', () => {
 
         // Record 3 failed attempts
         for (let i = 0; i < 3; i++) {
-            await recordFailedAttempt({ email });
+            await recordFailedAttempt({ ...FROM, email });
         }
 
         // Act — simulate successful login
-        await resetLockout({ email });
+        await resetLockout({ ...FROM, email });
 
         // The very next failure must start a fresh counter
-        const afterReset = await recordFailedAttempt({ email });
+        const afterReset = await recordFailedAttempt({ ...FROM, email });
 
         // Assert
         expect(afterReset.attemptNumber).toBe(1);
@@ -179,7 +182,7 @@ describe('auth-lockout store', () => {
         const email = 'redis@example.com';
 
         // Act
-        const result = await recordFailedAttempt({ email });
+        const result = await recordFailedAttempt({ ...FROM, email });
 
         // Assert — INCR must be called with a key that starts with 'lockout:'
         expect(mockRedis.incr).toHaveBeenCalled();
@@ -209,10 +212,11 @@ describe('auth-lockout store', () => {
         resetLockoutStore();
 
         // Act
-        await recordFailedAttempt({ email: 'redis2@example.com' });
+        await recordFailedAttempt({ ...FROM, email: 'redis2@example.com' });
 
         // Assert — EXPIRE must NOT be called for non-first increments
-        expect(mockRedis.incr).toHaveBeenCalledTimes(1);
+        // (one INCR per counter: this connection, and the whole account)
+        expect(mockRedis.incr).toHaveBeenCalledTimes(2);
         expect(mockRedis.expire).not.toHaveBeenCalled();
     });
 
@@ -233,7 +237,7 @@ describe('auth-lockout store', () => {
         resetLockoutStore();
 
         // Act
-        const result = await checkLockout({ email: 'locked-redis@example.com' });
+        const result = await checkLockout({ ...FROM, email: 'locked-redis@example.com' });
 
         // Assert — must use GET (count) and TTL commands
         expect(mockRedis.get).toHaveBeenCalled();
@@ -259,7 +263,7 @@ describe('auth-lockout store', () => {
         resetLockoutStore();
 
         // Act
-        const result = await checkLockout({ email: 'below-redis@example.com' });
+        const result = await checkLockout({ ...FROM, email: 'below-redis@example.com' });
 
         // Assert — not locked, TTL not needed
         expect(result.locked).toBe(false);
@@ -288,7 +292,7 @@ describe('auth-lockout store', () => {
         const email = 'inmemory@example.com';
 
         // Act
-        const result = await recordFailedAttempt({ email });
+        const result = await recordFailedAttempt({ ...FROM, email });
 
         // Assert — incr returned undefined (Redis unavailable), so the
         // in-memory fallback was used and the attempt was recorded.
@@ -306,10 +310,10 @@ describe('auth-lockout store', () => {
         const lowercaseEmail = 'user@example.com';
 
         // Act
-        await recordFailedAttempt({ email: mixedCaseEmail });
+        await recordFailedAttempt({ ...FROM, email: mixedCaseEmail });
 
         // Check lockout using the lowercase equivalent
-        const result = await checkLockout({ email: lowercaseEmail });
+        const result = await checkLockout({ ...FROM, email: lowercaseEmail });
 
         // Assert — counter is shared; 1 attempt is not enough to lock but
         // confirms the entry exists under the normalized key
@@ -317,9 +321,9 @@ describe('auth-lockout store', () => {
 
         // Continue until lockout using the lowercase form
         for (let i = 1; i < 5; i++) {
-            await recordFailedAttempt({ email: lowercaseEmail });
+            await recordFailedAttempt({ ...FROM, email: lowercaseEmail });
         }
-        const lockedResult = await checkLockout({ email: mixedCaseEmail });
+        const lockedResult = await checkLockout({ ...FROM, email: mixedCaseEmail });
         expect(lockedResult.locked).toBe(true);
     });
 
@@ -331,17 +335,17 @@ describe('auth-lockout store', () => {
         const trimmedEmail = 'user@example.com';
 
         // Act
-        await recordFailedAttempt({ email: emailWithSpaces });
+        await recordFailedAttempt({ ...FROM, email: emailWithSpaces });
 
         // Assert — checking with the trimmed form finds the same entry
-        const result = await checkLockout({ email: trimmedEmail });
+        const result = await checkLockout({ ...FROM, email: trimmedEmail });
         expect(result.locked).toBe(false); // 1 attempt is not enough to lock
 
         // Continue until lockout using the padded form to confirm shared key
         for (let i = 1; i < 5; i++) {
-            await recordFailedAttempt({ email: emailWithSpaces });
+            await recordFailedAttempt({ ...FROM, email: emailWithSpaces });
         }
-        const lockedResult = await checkLockout({ email: trimmedEmail });
+        const lockedResult = await checkLockout({ ...FROM, email: trimmedEmail });
         expect(lockedResult.locked).toBe(true);
     });
 
@@ -351,14 +355,14 @@ describe('auth-lockout store', () => {
         const trimmedEmail = 'reset-ws@example.com';
 
         for (let i = 0; i < 5; i++) {
-            await recordFailedAttempt({ email: emailWithSpaces });
+            await recordFailedAttempt({ ...FROM, email: emailWithSpaces });
         }
 
         // Act — reset using trimmed form
-        await resetLockout({ email: trimmedEmail });
+        await resetLockout({ ...FROM, email: trimmedEmail });
 
         // Assert — lockout is cleared regardless of which form was used
-        const result = await checkLockout({ email: emailWithSpaces });
+        const result = await checkLockout({ ...FROM, email: emailWithSpaces });
         expect(result.locked).toBe(false);
     });
 
@@ -369,14 +373,74 @@ describe('auth-lockout store', () => {
         const email = 'tracking@example.com';
 
         // Act — record 3 sequential attempts and capture each return value
-        const first = await recordFailedAttempt({ email });
-        const second = await recordFailedAttempt({ email });
-        const third = await recordFailedAttempt({ email });
+        const first = await recordFailedAttempt({ ...FROM, email });
+        const second = await recordFailedAttempt({ ...FROM, email });
+        const third = await recordFailedAttempt({ ...FROM, email });
 
         // Assert
         expect(first.attemptNumber).toBe(1);
         expect(second.attemptNumber).toBe(2);
         expect(third.attemptNumber).toBe(3);
+    });
+});
+
+describe('sign-in lockout counters (HOS-4424)', () => {
+    const email = 'owner@example.com';
+    const attacker = { surface: 'admin', email, ip: '198.51.100.1' } as const;
+    const owner = { surface: 'admin', email, ip: '203.0.113.7' } as const;
+
+    const fail = async (attempt: SignInAttempt, times: number) => {
+        for (let i = 0; i < times; i++) await recordFailedAttempt(attempt);
+    };
+
+    beforeEach(async () => {
+        process.env.HOSPEDA_REDIS_URL = undefined as unknown as string;
+        await clearLockoutStore();
+        resetLockoutStore();
+        vi.mocked(getRedisClient).mockReset();
+    });
+
+    it('locks the failing connection and leaves the owner free', async () => {
+        await fail(attacker, 5);
+
+        expect((await checkLockout(attacker)).locked).toBe(true);
+        expect((await checkLockout(owner)).locked).toBe(false);
+    });
+
+    it('does not count web failures against the admin', async () => {
+        await fail({ ...owner, surface: 'web' }, 5);
+
+        expect((await checkLockout({ ...owner, surface: 'web' })).locked).toBe(true);
+        expect((await checkLockout(owner)).locked).toBe(false);
+    });
+
+    it('locks the account for everyone at ten times the threshold, for the same window', async () => {
+        for (let i = 0; i < 49; i++) await fail({ ...attacker, ip: `198.51.100.${i}` }, 1);
+        const before = await checkLockout(owner);
+
+        const last = await recordFailedAttempt({ ...attacker, ip: '198.51.100.200' });
+        const after = await checkLockout(owner);
+
+        expect(before.locked).toBe(false);
+        expect(last).toMatchObject({ locked: true, attemptNumber: 1 });
+        expect(after.locked).toBe(true);
+        expect(after.retryAfter).toBeGreaterThan(890);
+        expect(after.retryAfter).toBeLessThanOrEqual(900);
+    });
+
+    it('clears both counters on a successful sign-in', async () => {
+        for (let i = 0; i < 49; i++) await fail({ ...attacker, ip: `198.51.100.${i}` }, 1);
+
+        await resetLockout(owner);
+        await fail(owner, 4);
+
+        expect((await checkLockout(owner)).locked).toBe(false);
+    });
+
+    it('cannot reach the counter of a connection by typing its address in the email', async () => {
+        await fail({ ...attacker, email: `${email}:${owner.ip}` }, 5);
+
+        expect((await checkLockout(owner)).locked).toBe(false);
     });
 });
 

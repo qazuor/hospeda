@@ -52,6 +52,7 @@ import {
     UserSetPermissionsInputSchema,
     type UserUpdateAvatarInput,
     UserUpdateAvatarInputSchema,
+    type UserUpdateInput,
     UserUpdateInputSchema
 } from '@repo/schemas';
 import { resolveRoleAssignmentAction } from '@repo/verticals';
@@ -72,16 +73,17 @@ import type {
 import { listOptionsSchema, ServiceError } from '../../types';
 import { entityNotFoundError, normalizePhoneNumber, serviceLogger } from '../../utils';
 import { checkCanFindOptions, hasPermission } from '../../utils/permission';
+import { withServiceTransaction } from '../../utils/transaction';
 import { USER_ENTITY_NAME } from '../entity-names';
 import { grantRole } from '../user-role/user-role.service.js';
 import {
     assertCanBlockUsers,
     executeBanUser,
     executeUnbanUser,
-    type ReadTargetPermissions,
     UserBanServiceInputSchema,
     UserUnbanServiceInputSchema
 } from './user.ban';
+import { assertAccountNotClosed, assertCanChangeEmail } from './user.closed-account';
 import {
     assertCanMarkInternalAccount,
     executeSetInternalAccount,
@@ -94,7 +96,16 @@ import {
     normalizeUserInput,
     normalizeViewInput
 } from './user.normalizers';
-import { canAssignRole, checkCanAdminList } from './user.permissions';
+import { canAssignRole, canUpdateUser, checkCanAdminList } from './user.permissions';
+import {
+    assertCanDeleteUsers,
+    assertCanRestoreUsers,
+    executeRestoreAccount,
+    executeSoftDeleteAccount,
+    type ReadTargetPermissions,
+    UserRestoreAccountInputSchema,
+    UserSoftDeleteAccountInputSchema
+} from './user.privileged-target';
 import { revokeUserSessions } from './user.session-revocation';
 import type { PublicAuthorListOutput, UserHookState, UserPublicProfile } from './user.types';
 
@@ -477,15 +488,10 @@ export class UserService extends BaseCrudService<
     }
 
     /**
-     * Permission: Self or actor with USER_READ_ALL permission can update.
+     * Permission: Self or actor with USER_UPDATE_ANY can update.
      */
     protected _canUpdate(actor: Actor, entity: User): void {
-        if (actor.id !== entity.id && !hasPermission(actor, PermissionEnum.USER_READ_ALL)) {
-            throw new ServiceError(
-                ServiceErrorCode.FORBIDDEN,
-                'Only self or users with USER_READ_ALL can update user'
-            );
-        }
+        canUpdateUser(actor, entity);
     }
 
     /**
@@ -561,13 +567,13 @@ export class UserService extends BaseCrudService<
     }
 
     /**
-     * Permission: Requires USER_READ_ALL permission to update visibility.
+     * Permission: Requires USER_UPDATE_ANY to update visibility.
      */
     protected _canUpdateVisibility(actor: Actor, _entity: User, _newVisibility: unknown): void {
-        if (!hasPermission(actor, PermissionEnum.USER_READ_ALL)) {
+        if (!hasPermission(actor, PermissionEnum.USER_UPDATE_ANY)) {
             throw new ServiceError(
                 ServiceErrorCode.FORBIDDEN,
-                'Requires USER_READ_ALL permission to update user visibility'
+                'Requires USER_UPDATE_ANY permission to update user visibility'
             );
         }
     }
@@ -599,7 +605,43 @@ export class UserService extends BaseCrudService<
     }
 
     /**
-     * Normalizes a user patch before updating.
+     * Updates a user. A patch that carries an email runs in a transaction, so that
+     * `_beforeUpdate` can hold the account while it decides (HOS-4501).
+     */
+    public override async update(
+        actor: Actor,
+        id: string,
+        data: UserUpdateInput,
+        ctx?: ServiceContext<UserHookState>
+    ): Promise<ServiceOutput<User>> {
+        const run = (runCtx?: ServiceContext) =>
+            super.update(actor, id, data, {
+                ...runCtx,
+                hookState: { ...runCtx?.hookState, updateId: id }
+            });
+        if (data.email === undefined || ctx?.tx) return run(ctx);
+        try {
+            return await withServiceTransaction(run, ctx);
+        } catch (error) {
+            // Thrown only to roll back the transaction opened here: the caller gets a result.
+            if (error instanceof ServiceError) return { error };
+            throw error;
+        }
+    }
+
+    /** Refuses restoring a closed account, whoever calls `restore` (HOS-4501). */
+    protected async _beforeRestore(
+        id: string,
+        _actor: Actor,
+        ctx: ServiceContext<UserHookState>
+    ): Promise<string> {
+        await assertAccountNotClosed({ userId: id, tx: ctx.tx });
+        return id;
+    }
+
+    /**
+     * Normalizes a user patch before updating, and refuses a new email on a closed
+     * account (HOS-4501).
      *
      * `mode: 'update'` is load-bearing: it is what stops a rename from
      * regenerating `users.slug`. That slug is the public author URL
@@ -611,8 +653,12 @@ export class UserService extends BaseCrudService<
     protected async _beforeUpdate(
         data: Partial<User>,
         _actor: Actor,
-        _ctx: ServiceContext
+        ctx: ServiceContext<UserHookState>
     ): Promise<Partial<User>> {
+        const updateId = ctx.hookState?.updateId;
+        if (data.email !== undefined && updateId && ctx.tx) {
+            await assertCanChangeEmail({ userId: updateId, email: data.email, tx: ctx.tx });
+        }
         // Remove bookmarks before normalization to avoid type errors
         const { bookmarks, ...rest } = data;
         return (await normalizeUserInput({ input: rest, mode: 'update' })) as Partial<User>;
@@ -980,7 +1026,10 @@ export class UserService extends BaseCrudService<
      * That is safe because it is not the only thing standing between a deleted
      * account and the application — `authMiddleware` re-checks `deleted_at` on
      * every request, so a leftover row grants nothing. Failing the whole delete
-     * over stale rows would be the worse trade.
+     * over stale rows would be the worse trade. Inside a transaction it runs in a
+     * savepoint (HOS-4437): Postgres aborts the whole transaction on a failed
+     * statement, so swallowing the error alone would report a delete that the
+     * commit then discards.
      *
      * @param result - An object containing the count of affected rows.
      * @param _actor - The actor performing the action.
@@ -995,7 +1044,11 @@ export class UserService extends BaseCrudService<
 
         if (result.count > 0 && userId) {
             try {
-                const { revokedCount } = await revokeUserSessions({ userId, tx: ctx.tx });
+                const { revokedCount } = ctx.tx
+                    ? await ctx.tx.transaction((savepoint) =>
+                          revokeUserSessions({ userId, tx: savepoint })
+                      )
+                    : await revokeUserSessions({ userId });
                 this.logger.info(
                     { userId, revokedCount },
                     '[auth] Revoked sessions for soft-deleted user'
@@ -1838,6 +1891,74 @@ export class UserService extends BaseCrudService<
                     actor: validatedActor,
                     input: validated,
                     readTargetPermissions,
+                    ctx: execCtx
+                })
+        });
+    }
+
+    /**
+     * Soft-deletes an account under the same rules as banning it (HOS-4437). This is
+     * what a route must call: the inherited `softDelete` only checks `USER_DELETE`.
+     * See `user.privileged-target.ts` for the refusal order and the reasons.
+     *
+     * @param params - `{ actor, userId, readTargetPermissions, ctx? }`.
+     * @returns How many rows were deleted.
+     */
+    public async softDeleteAccount(params: {
+        readonly actor: Actor;
+        readonly userId: string;
+        /** Reads the target's effective permissions (D-10 privileged-target rule). */
+        readonly readTargetPermissions: ReadTargetPermissions;
+        readonly ctx?: ServiceContext;
+    }): Promise<ServiceOutput<{ count: number }>> {
+        const { actor, ctx, readTargetPermissions, userId } = params;
+        return this.runWithLoggingAndValidation({
+            methodName: 'softDeleteAccount',
+            input: { userId, actor },
+            schema: UserSoftDeleteAccountInputSchema,
+            ctx,
+            authorize: assertCanDeleteUsers,
+            execute: async (validated, validatedActor, execCtx) =>
+                executeSoftDeleteAccount({
+                    model: this.model,
+                    actor: validatedActor,
+                    userId: validated.userId,
+                    readTargetPermissions,
+                    softDelete: (txCtx) => this.softDelete(validatedActor, validated.userId, txCtx),
+                    ctx: execCtx
+                })
+        });
+    }
+
+    /**
+     * Restores a deleted account under the privileged-target rule (HOS-4437). This is
+     * what a route must call: the inherited `restore` only checks `USER_RESTORE`.
+     * See `user.privileged-target.ts` for the refusal order and the reasons.
+     *
+     * @param params - `{ actor, userId, readTargetPermissions, ctx? }`.
+     * @returns How many rows were restored.
+     */
+    public async restoreAccount(params: {
+        readonly actor: Actor;
+        readonly userId: string;
+        /** Reads the target's effective permissions (D-10 privileged-target rule). */
+        readonly readTargetPermissions: ReadTargetPermissions;
+        readonly ctx?: ServiceContext;
+    }): Promise<ServiceOutput<{ count: number }>> {
+        const { actor, ctx, readTargetPermissions, userId } = params;
+        return this.runWithLoggingAndValidation({
+            methodName: 'restoreAccount',
+            input: { userId, actor },
+            schema: UserRestoreAccountInputSchema,
+            ctx,
+            authorize: assertCanRestoreUsers,
+            execute: async (validated, validatedActor, execCtx) =>
+                executeRestoreAccount({
+                    model: this.model,
+                    actor: validatedActor,
+                    userId: validated.userId,
+                    readTargetPermissions,
+                    restore: () => this.restore(validatedActor, validated.userId, execCtx),
                     ctx: execCtx
                 })
         });

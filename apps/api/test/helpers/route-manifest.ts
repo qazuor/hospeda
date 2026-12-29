@@ -22,6 +22,9 @@
 
 import type { PermissionEnum } from '@repo/schemas';
 import type { Hono } from 'hono';
+import { readAdminMutationAuditDescriptor } from '../../src/middlewares/admin-mutation-audit';
+import { findAdminAuditExemption } from '../../src/middlewares/admin-mutation-audit.exemptions';
+import { isPermissionPrecheck } from '../../src/middlewares/require-conversation-permission.middleware';
 import {
     type RouteGateDescriptor,
     readRouteGateDescriptor
@@ -30,6 +33,15 @@ import type { AuthorizationLevel } from '../../src/types/authorization';
 
 /** Tier a route belongs to, from its URL prefix. `none` = outside the three tiers. */
 export type RouteTier = AuthorizationLevel | 'none';
+
+/**
+ * How an admin route that modifies reaches the audit register (HOS-3786): `recorded` when
+ * the middleware runs before its handler and writes the intent, `exempt` with its reason,
+ * `before-permission` when it does but no permission check runs first, so anybody with a
+ * session could fill the register, and `null` when nothing records it (or when the route is
+ * not an admin change).
+ */
+export type RouteAudit = 'recorded' | 'before-permission' | { readonly exempt: string } | null;
 
 /** One row of the manifest. */
 export interface RouteManifestRow {
@@ -49,6 +61,8 @@ export interface RouteManifestRow {
     readonly listingAccessOperation?: string;
     /** Every gate that runs before the handler (own and router-level). */
     readonly gates: readonly RouteGateDescriptor[];
+    /** Whether the audit register sees the route. */
+    readonly audit: RouteAudit;
 }
 
 /** Hono's `RouterRoute` shape as exposed on `app.routes`. */
@@ -140,10 +154,21 @@ export const getRouteManifest = ({
         const path = key.slice(separator + 1);
         const [matched] = router.match(method, fillPathParams({ path }));
         const gates: RouteGateDescriptor[] = [];
+        const exemption = findAdminAuditExemption({ method, routePath: path });
+        let audit: RouteAudit = null;
+        let checked = false;
         for (const [[handler, route]] of matched) {
             if (terminals.has(route)) break;
-            const gate = readRouteGateDescriptor({ handler: unwrapHandler(handler) });
+            const registered = unwrapHandler(handler);
+            const gate = readRouteGateDescriptor({ handler: registered });
             if (gate) gates.push(gate);
+            if (gate || isPermissionPrecheck({ handler: registered })) checked = true;
+            if (
+                method !== 'GET' &&
+                readAdminMutationAuditDescriptor({ handler: registered })?.recordsIntent
+            ) {
+                audit ??= checked ? 'recorded' : 'before-permission';
+            }
         }
         const requiredPermissions = [...new Set(gates.flatMap((g) => g.requiredPermissions))];
         const anyOfPermissions = gates.flatMap((g) => g.anyOfPermissions);
@@ -158,7 +183,8 @@ export const getRouteManifest = ({
             requiredPermissions,
             anyOfPermissions,
             ...(listingAccessOperation === undefined ? {} : { listingAccessOperation }),
-            gates
+            gates,
+            audit: exemption ? { exempt: exemption.reason } : audit
         };
     });
 

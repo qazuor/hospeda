@@ -437,14 +437,23 @@ describe('row i18n coverage', () => {
 
     for (const [locale, bundle] of Object.entries(LOCALES)) {
         it(`has a label and a description for every rendered row in ${locale}`, () => {
-            const rows = bundle.comparison.row as Record<string, string | undefined>;
+            const comparison = bundle.comparison as unknown as Record<
+                string,
+                Record<string, string | undefined> | undefined
+            >;
             const descs = bundle.comparison.rowDesc as Record<string, string | undefined>;
 
             // Assert on the key the component actually renders (`labelKey`),
-            // not on the row id — they coincide today but need not.
-            const keyOf = (labelKey: string) => labelKey.replace(/^billing\.comparison\.row\./, '');
+            // not on the row id — they coincide today but need not. A limit row
+            // may reuse the plan card's `limitLabel` namespace (P-024).
+            const labelOf = (labelKey: string) => {
+                const [section = '', key = ''] = labelKey
+                    .replace(/^billing\.comparison\./, '')
+                    .split('.');
+                return comparison[section]?.[key];
+            };
 
-            const missingLabels = ALL_RENDERED_ROWS.filter((r) => !rows[keyOf(r.labelKey)]).map(
+            const missingLabels = ALL_RENDERED_ROWS.filter((r) => !labelOf(r.labelKey)).map(
                 (r) => r.id
             );
             const missingDescs = ALL_RENDERED_ROWS.filter((r) => !descs[r.id]).map((r) => r.id);
@@ -504,6 +513,13 @@ describe('resolveRowCells — limit cells', () => {
             { slug: 'owner-premium', limits: { max_favorites: 2147483647 }, entitlements: [] }
         ];
         expect(resolveRowCells({ cell: row('favorites').cell, plans })).toEqual(['unlimited']);
+    });
+
+    it('renders a cap of 0 as not-included, never as a bare 0', () => {
+        const plans: readonly PlanCellSource[] = [
+            { slug: 'owner-basico', limits: { max_accommodations: 0 }, entitlements: [] }
+        ];
+        expect(resolveRowCells({ cell: row('publish').cell, plans })).toEqual(['no']);
     });
 
     it('falls back to not-included when the plan does not carry the limit key', () => {

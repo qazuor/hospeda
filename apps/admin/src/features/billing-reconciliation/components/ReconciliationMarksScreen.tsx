@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatDateWithTime } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useReconciliationMarks } from '../hooks/useReconciliationMarks';
 import {
     RECONCILIATION_REASON_KEYS,
@@ -184,7 +185,7 @@ function MarkArticle({
             {mark.eventLink === null ? null : (
                 <a
                     data-testid="reconciliation-mark-event-link"
-                    href={`/billing/reconciliation/${mark.markId}/events`}
+                    href={`${ADMIN_ROUTES.reconciliation.list}/${mark.markId}/events`}
                 >
                     {t('admin-billing.reconciliationMarks.eventLink')}
                 </a>

@@ -36,26 +36,50 @@ export async function loadKeyClasses(input: {
     return new Map(rows.map((row) => [row.key, row.keyClass]));
 }
 
-/** Loads the vertical catalog with each plan's current version. */
+/** Loads the vertical catalog with each plan's current version and the keys it grants. */
 export async function loadCatalog(input: {
     client: DrizzleClient;
     vertical: string;
 }): Promise<readonly CatalogPlan[]> {
     const { client, vertical } = input;
     const planRows = await client
-        .select({ id: plans.id, role: plans.role })
+        .select({ id: plans.id, name: plans.name, role: plans.role })
         .from(plans)
         .where(eq(plans.vertical, vertical));
     const currentRows = await client
         .select()
         .from(planVersions)
         .where(and(eq(planVersions.vertical, vertical), eq(planVersions.current, true)));
+    const keyRows =
+        currentRows.length === 0
+            ? []
+            : await client
+                  .select({
+                      versionId: planVersionEntitlements.planVersionId,
+                      key: planVersionEntitlements.key
+                  })
+                  .from(planVersionEntitlements)
+                  .where(
+                      inArray(
+                          planVersionEntitlements.planVersionId,
+                          currentRows.map((row) => row.id)
+                      )
+                  );
+    const keysByVersion = new Map<string, string[]>();
+    for (const { versionId, key } of keyRows) {
+        keysByVersion.set(versionId, [...(keysByVersion.get(versionId) ?? []), key]);
+    }
     const byPlan = new Map(currentRows.map((row) => [row.planId, row]));
-    return planRows.map((row) => ({
-        id: row.id,
-        role: row.role as PlanRole | null,
-        currentVersion: byPlan.get(row.id) ?? null
-    }));
+    return planRows.map((row) => {
+        const currentVersion = byPlan.get(row.id) ?? null;
+        return {
+            id: row.id,
+            name: row.name,
+            role: row.role as PlanRole | null,
+            currentVersion,
+            entitlementKeys: (currentVersion && keysByVersion.get(currentVersion.id)) ?? []
+        };
+    });
 }
 
 /** Loads one version's entitlements and limits. */

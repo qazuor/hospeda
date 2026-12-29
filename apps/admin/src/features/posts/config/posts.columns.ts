@@ -1,8 +1,10 @@
 import type { TranslationKey } from '@repo/i18n';
 import { PermissionEnum } from '@repo/schemas';
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { InlineFeaturedCell } from '@/components/entity-list/InlineFeaturedCell';
 import { InlineStateSelectCell } from '@/components/entity-list/InlineStateSelectCell';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type {
     ColumnConfig,
     ColumnTFunction,
@@ -20,10 +22,15 @@ import type {
     ModerationStatePatch,
     PublishStatePatch
 } from '@/features/content/hooks/useContentStateMutations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { PostCategoryBadge } from '../components/PostCategoryBadge';
 import { PostSponsorshipCell } from '../components/PostSponsorshipCell';
 import { RelatedEntitiesCell } from '../components/RelatedEntitiesCell';
-import { POST_STATE_MUTATIONS, useUpdatePostMutation } from '../hooks/usePostQuery';
+import {
+    POST_STATE_MUTATIONS,
+    useRestorePostMutation,
+    useUpdatePostMutation
+} from '../hooks/usePostQuery';
 import type { Post } from '../schemas/posts.schemas';
 
 /**
@@ -63,7 +70,7 @@ export const createPostsColumns = (
                 color: BadgeColor.INDIGO
             },
             linkHandler: (row) => ({
-                to: '/posts/$id',
+                to: ADMIN_ROUTES.posts.detail,
                 params: { id: row.id }
             })
         },
@@ -88,7 +95,7 @@ export const createPostsColumns = (
             linkHandler: (row) =>
                 row.author?.id
                     ? {
-                          to: '/access/users/$id',
+                          to: ADMIN_ROUTES.users.detail,
                           params: { id: row.author.id }
                       }
                     : undefined
@@ -173,22 +180,24 @@ export const createPostsColumns = (
             accessorKey: 'lifecycleState',
             enableSorting: true,
             columnType: ColumnType.WIDGET,
-            startVisibleOnTable: false,
+            startVisibleOnTable: true,
             startVisibleOnGrid: true,
             widgetRenderer: (row) =>
-                createElement(InlineStateSelectCell<LifecycleStatePatch>, {
-                    entityId: row.id,
-                    entityName: row.title,
-                    entityLabelKey: 'admin-entities.entities.post.singular',
-                    field: 'lifecycleState',
-                    currentValue: row.lifecycleState,
-                    successMessageKey: 'admin-entities.messages.stateChanged',
-                    options: CONTENT_LIFECYCLE_OPTIONS(t),
-                    permission: PermissionEnum.POST_LIFECYCLE_CHANGE,
-                    useUpdateMutation: POST_STATE_MUTATIONS.useSetLifecycleStateMutation,
-                    confirmValues: ['ARCHIVED'],
-                    confirmCopyKey: 'archive'
-                })
+                row.deletedAt
+                    ? createElement(DeletedRowBadge)
+                    : createElement(InlineStateSelectCell<LifecycleStatePatch>, {
+                          entityId: row.id,
+                          entityName: row.title,
+                          entityLabelKey: 'admin-entities.entities.post.singular',
+                          field: 'lifecycleState',
+                          currentValue: row.lifecycleState,
+                          successMessageKey: 'admin-entities.messages.stateChanged',
+                          options: CONTENT_LIFECYCLE_OPTIONS(t),
+                          permission: PermissionEnum.POST_LIFECYCLE_CHANGE,
+                          useUpdateMutation: POST_STATE_MUTATIONS.useSetLifecycleStateMutation,
+                          confirmValues: ['ARCHIVED'],
+                          confirmCopyKey: 'archive'
+                      })
         },
         {
             id: 'moderationState',
@@ -219,6 +228,31 @@ export const createPostsColumns = (
             accessorKey: 'createdAt',
             enableSorting: true,
             columnType: ColumnType.TIME_AGO
+        },
+        {
+            // Posts offer Restore on a deleted row only: adding Delete to this list is
+            // out of scope (HOS-3816), so a live row shows nothing here.
+            id: 'actions',
+            header: t('admin-entities.columns.actions'),
+            accessorKey: 'id',
+            enableSorting: false,
+            columnType: ColumnType.WIDGET,
+            widgetRenderer: (row) =>
+                row.deletedAt
+                    ? createElement(
+                          Fragment,
+                          null,
+                          createElement(RestoreRowButton, {
+                              entityId: row.id,
+                              entityName: row.title,
+                              entityLabel: t('admin-entities.entities.post.singular'),
+                              permission: PermissionEnum.POST_RESTORE,
+                              useRestoreMutation: useRestorePostMutation,
+                              variant: 'icon',
+                              entityGender: 'f'
+                          })
+                      )
+                    : null
         }
     ];
 

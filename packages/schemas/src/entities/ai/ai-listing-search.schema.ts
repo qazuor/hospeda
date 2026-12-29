@@ -97,6 +97,8 @@ export const AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS = 20;
  * @property params - Query params for the vertical's public list endpoint
  *   (already validated against its `*SearchHttpSchema`). Prices are integer
  *   centavos, like the endpoint expects.
+ * @property broadenedParams - One broader alternative (no type / category, the
+ *   key word as `q`) the client tries only when `params` answers zero (HOS-4510).
  * @property intent - The accumulated slot bag; echoed back next turn.
  * @property confidence - Model's self-assessed extraction confidence in [0, 1].
  * @property unappliedTerms - Request parts that became neither a filter nor `q`
@@ -107,6 +109,7 @@ export const AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS = 20;
 export const AiListingSearchFiltersEventSchema = z.object({
     vertical: AiListingSearchVerticalSchema,
     params: z.record(z.string(), AiListingSearchParamValueSchema),
+    broadenedParams: z.record(z.string(), AiListingSearchParamValueSchema).optional(),
     intent: AiListingSearchIntentSchema,
     confidence: z.number().min(0).max(1).optional(),
     /**

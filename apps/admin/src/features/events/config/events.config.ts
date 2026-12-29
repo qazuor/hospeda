@@ -2,6 +2,8 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { CONTENT_MODERATION_FILTER } from '@/features/content/config/content-state-options';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Event, EventListItemSchema } from '../schemas/events.schemas';
 import { createEventsColumns } from './events.columns';
 
@@ -15,6 +17,7 @@ export const eventsConfig: EntityConfig<Event> = {
     apiEndpoint: '/api/v1/admin/events',
     filterBarConfig: {
         filters: [
+            { ...CONTENT_MODERATION_FILTER, options: [...CONTENT_MODERATION_FILTER.options] },
             {
                 paramKey: 'status',
                 labelKey: 'admin-filters.status.label',
@@ -50,6 +53,15 @@ export const eventsConfig: EntityConfig<Event> = {
                 order: 3
             },
             {
+                // The link from a destination record opens the list with it (HOS-4181).
+                paramKey: 'destinationId',
+                labelKey: 'admin-filters.destinationId.label',
+                type: 'text',
+                debounceMs: 400,
+                maxLength: 36,
+                order: 3
+            },
+            {
                 paramKey: 'startDate',
                 labelKey: 'admin-filters.startDate.label',
                 type: 'date-range',
@@ -81,7 +93,7 @@ export const eventsConfig: EntityConfig<Event> = {
             }
         ]
     },
-    basePath: '/events',
+    basePath: ADMIN_ROUTES.events.list,
     detailPath: '/events/[id]',
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Event>, but EventListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.
@@ -110,7 +122,7 @@ export const eventsConfig: EntityConfig<Event> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/events/new'
+        createButtonPath: ADMIN_ROUTES.events.create
     },
     createColumns: createEventsColumns,
 

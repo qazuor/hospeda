@@ -92,8 +92,8 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
      * Lists audit/security log entries matching the given filters, paginated and
      * sorted.
      *
-     * Equality filters (`logType`/`eventType`/`severity`/`actorId`) and the
-     * `loggedAt` date range are applied at the DB layer. Pagination + total count
+     * Equality filters (`logType`/`eventType`/`severity`/`actorId`/`entity`/`action`/
+     * `targetId`/`subjectId`) and the `loggedAt` date range are applied at the DB layer. Pagination + total count
      * come from the base `findAll`.
      *
      * The sort field is whitelisted to `loggedAt` and `severity` only — the caller
@@ -111,6 +111,14 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
             severity?: string;
             /** Exact match on the acting user UUID */
             actorId?: string;
+            /** Exact match on the kind of resource changed */
+            entity?: string;
+            /** Exact match on what the change did */
+            action?: string;
+            /** Exact match on the id of the resource touched */
+            targetId?: string;
+            /** Exact match on the account the action was done on */
+            subjectId?: string;
             fromDate?: Date;
             toDate?: Date;
             page?: number;
@@ -128,6 +136,10 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
         if (filter.eventType) where.eventType = filter.eventType;
         if (filter.severity) where.severity = filter.severity;
         if (filter.actorId) where.actorId = filter.actorId;
+        if (filter.entity) where.entity = filter.entity;
+        if (filter.action) where.action = filter.action;
+        if (filter.targetId) where.targetId = filter.targetId;
+        if (filter.subjectId) where.subjectId = filter.subjectId;
 
         const conditions: SQL[] = [];
         if (filter.fromDate) conditions.push(gte(auditLogEntries.loggedAt, filter.fromDate));

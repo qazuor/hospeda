@@ -105,7 +105,7 @@ vi.mock('@/hooks/use-translations', () => ({
 }));
 
 vi.mock('@tanstack/react-router', () => ({
-    useLocation: () => ({ pathname: '/me/accommodations' }),
+    useLocation: () => ({ pathname: '/accommodations' }),
     useRouter: () => ({ navigate: vi.fn() })
 }));
 
@@ -137,7 +137,7 @@ vi.mock('@/hooks/use-tours', () => ({
         return {
             id: mockTourState.contextualTourId,
             kind: 'contextual',
-            route: '/me/accommodations',
+            route: '/accommodations',
             roles: ['HOST'],
             version: 1,
             trigger: 'auto-first-visit',

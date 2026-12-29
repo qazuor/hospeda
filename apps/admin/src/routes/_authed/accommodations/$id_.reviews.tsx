@@ -66,119 +66,47 @@ function AccommodationReviewsPage() {
                         {t('admin-pages.accommodations.reviews.noReviews')}
                     </p>
                 ) : (
-                    <div className="space-y-6">
-                        {/* Reviews Summary */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-lg">
-                                    {t('admin-pages.accommodations.reviews.summary')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                    <div className="space-y-2">
-                                        <p className="text-muted-foreground text-sm">
-                                            {t('admin-pages.accommodations.reviews.averageRating')}
-                                        </p>
-                                        <div className="flex items-center gap-3">
-                                            <StarRating rating={averageRating} />
-                                            <span className="font-semibold text-2xl">
-                                                {formatNumber({
-                                                    value: averageRating,
-                                                    locale,
-                                                    options: {
-                                                        minimumFractionDigits: 1,
-                                                        maximumFractionDigits: 1
-                                                    }
-                                                })}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <p className="text-muted-foreground text-sm">
-                                            {t('admin-pages.accommodations.reviews.totalReviews')}
-                                        </p>
-                                        <p className="font-semibold text-2xl">{reviewsCount}</p>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-lg">
+                                {t('admin-pages.accommodations.reviews.summary')}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                <div className="space-y-2">
+                                    <p className="text-muted-foreground text-sm">
+                                        {t('admin-pages.accommodations.reviews.averageRating')}
+                                    </p>
+                                    <div className="flex items-center gap-3">
+                                        <StarRating rating={averageRating} />
+                                        <span className="font-semibold text-2xl">
+                                            {formatNumber({
+                                                value: averageRating,
+                                                locale,
+                                                options: {
+                                                    minimumFractionDigits: 1,
+                                                    maximumFractionDigits: 1
+                                                }
+                                            })}
+                                        </span>
                                     </div>
                                 </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Rating Distribution (Mock visualization) */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-lg">
-                                    {t('admin-pages.accommodations.reviews.ratingDistribution')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="space-y-3">
-                                    {Array.from({ length: 5 }).map((_, i) => {
-                                        const stars = 5 - i;
-                                        const percentage = calculateDistribution(
-                                            stars,
-                                            averageRating,
-                                            reviewsCount
-                                        );
-
-                                        return (
-                                            <div
-                                                key={stars}
-                                                className="flex items-center gap-3"
-                                            >
-                                                <div className="w-20 text-sm">
-                                                    <StarRating rating={stars} />
-                                                </div>
-                                                <div className="flex-1">
-                                                    <div className="h-2 w-full rounded-full bg-muted">
-                                                        <div
-                                                            className="h-full rounded-full bg-yellow-500 dark:bg-yellow-400"
-                                                            style={{ width: `${percentage}%` }}
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <span className="w-12 text-right text-muted-foreground text-sm">
-                                                    {percentage}%
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
+                                <div className="space-y-2">
+                                    <p className="text-muted-foreground text-sm">
+                                        {t('admin-pages.accommodations.reviews.totalReviews')}
+                                    </p>
+                                    <p className="font-semibold text-2xl">{reviewsCount}</p>
                                 </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Note about detailed reviews */}
-                        <div className="rounded-md border border-info/30 bg-info/10 p-4">
-                            <p className="text-foreground text-sm">
-                                <strong>
-                                    {t('admin-pages.accommodations.reviews.detailedNoteLabel')}
-                                </strong>{' '}
-                                {t('admin-pages.accommodations.reviews.detailedNote')}
-                            </p>
-                        </div>
-
-                        {/* HOS-2675: owner replies and their moderation controls */}
-                        <AccommodationReviewRepliesSection accommodationId={id} />
-                    </div>
+                            </div>
+                        </CardContent>
+                    </Card>
                 )}
             </div>
+
+            {/* HOS-2675: out of the summary, so a reply waiting for moderation shows with no
+                approved review too (HOS-4158). */}
+            <AccommodationReviewRepliesSection accommodationId={id} />
         </AccommodationSubTabLayout>
     );
-}
-
-/**
- * Calculate distribution percentage for a given star rating
- * This is a mock calculation for visualization purposes
- */
-function calculateDistribution(stars: number, averageRating: number, reviewsCount: number): number {
-    if (reviewsCount === 0) return 0;
-
-    const diff = Math.abs(stars - averageRating);
-
-    if (diff < 0.5) return 40;
-    if (diff < 1.0) return 30;
-    if (diff < 1.5) return 20;
-    if (diff < 2.0) return 10;
-
-    return 5;
 }

@@ -46,7 +46,8 @@ export const EVENTS_CRUD_ENTRIES: readonly CrudContractInput[] = [
             view: [],
             list: null,
             softDelete: [PermissionEnum.EVENT_ORGANIZER_MANAGE],
-            restore: [PermissionEnum.EVENT_ORGANIZER_MANAGE]
+            // HOS-3810: restore has its own EVENT_ORGANIZER_RESTORE permission.
+            restore: [PermissionEnum.EVENT_ORGANIZER_RESTORE]
         },
         getByIdRelations: null,
         listRelations: null
@@ -72,7 +73,8 @@ export const EVENTS_CRUD_ENTRIES: readonly CrudContractInput[] = [
             view: [],
             list: null,
             softDelete: [PermissionEnum.EVENT_LOCATION_UPDATE],
-            restore: [PermissionEnum.EVENT_LOCATION_UPDATE]
+            // HOS-3818: restore has its own EVENT_LOCATION_RESTORE permission.
+            restore: [PermissionEnum.EVENT_LOCATION_RESTORE]
         },
         getByIdRelations: { destination: true },
         listRelations: { destination: true }

@@ -14,10 +14,10 @@ import { PermissionEnum, type SubscriptionPayment } from '@repo/schemas';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { ExternalRefundSettlementForm } from '@/features/billing-reconciliation/components/ExternalRefundSettlementForm';
-import { formatProposedRefundAmount } from '@/features/billing-refunds/refund-amount';
 import { formatRevocationInstant } from '@/features/billing-revocation/revocation-format';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
+import { formatMinorUnits } from '@/lib/format-helpers';
 import {
     subscriptionPaymentsQueryKey,
     useSubscriptionPayments
@@ -43,7 +43,7 @@ function PaymentRow({
 }) {
     const { locale, t } = useTranslations();
     const money = (amountMinor: number) =>
-        formatProposedRefundAmount({ amountMinor, currency: payment.currency, locale });
+        formatMinorUnits({ amountMinor, currency: payment.currency });
     const statusLabel = t(
         `admin-billing.subscriptionRefunds.statuses.${payment.status}` as TranslationKey
     );

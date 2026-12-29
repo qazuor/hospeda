@@ -528,7 +528,7 @@ El orden entre ellas es sólo para que no choquen las migraciones: auditoría no
 | Mandarle a un grupo dos veces, o a quien no correspondía | Cuatro barreras contra repetir, cantidad escrita a mano, 409 si la lista cambió, y Detener |
 | Un correo a un grupo grande baja la reputación del dominio | Topes, exclusión de rebotes y mails sin verificar, y corte automático |
 | Usar los grupos para promociones y saltear la baja del newsletter | Texto fijo en la pantalla; los grupos son por situación de la cuenta |
-| La auditoría agrega una escritura a cada cambio | Es una inserción chica; si falla no frena el cambio |
+| La auditoría agrega dos escrituras a cada cambio | Son inserciones chicas. Si falla la intención, el cambio no se hace y la API contesta 503; si falla sólo el resultado, la respuesta no cambia |
 | Ruido en la auditoría por POST de lectura | F7.59 los clasifica uno por uno |
 | Un error de calendario trae la dirección iCal | F7.72 limpia las direcciones del mensaje |
 | Choque con HOS-3311 y HOS-3319 (adjuntos y propuestas por mail) | Tocan el envío de mails. Revisar antes de lanzar F7.42 y F7.90c |

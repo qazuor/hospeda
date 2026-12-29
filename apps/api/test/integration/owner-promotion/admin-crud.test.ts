@@ -17,9 +17,15 @@
  * permission check run before it.
  */
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
+
+// This suite has no database, and an admin change that cannot be recorded is refused before
+// its input is checked (HOS-3785).
+vi.mock('../../../src/middlewares/admin-mutation-audit.store', () => ({
+    recordAdminMutation: async () => ({ id: '00000000-0000-4000-8000-00000000a0d1' })
+}));
 
 const base = '/api/v1/admin/owner-promotions';
 const validUuid = '00000000-0000-0000-0000-000000000001';

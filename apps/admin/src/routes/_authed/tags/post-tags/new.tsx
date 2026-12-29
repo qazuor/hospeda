@@ -28,7 +28,7 @@ function PostTagNewPage() {
 
     async function handleSubmit(values: CreatePostTagInput) {
         await createMutation.mutateAsync(values);
-        navigate({ to: '/tags/post-tags' });
+        await navigate({ to: '/tags/post-tags' });
     }
 
     return (

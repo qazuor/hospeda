@@ -16,6 +16,7 @@
  * IMPORTANT: /unread-count MUST be registered before /:id to avoid path conflicts.
  */
 
+import { adminAuthMiddleware } from '../../../middlewares/authorization';
 import { requireAuthenticatedAdminConversation } from '../../../middlewares/require-authenticated-admin-conversation.middleware';
 import { createRouter } from '../../../utils/create-app';
 import { archiveAdminConversationRoute } from './archive';
@@ -30,6 +31,11 @@ const app = createRouter();
 
 // Anonymous -> 401 for every route below, before any inline permission check (HOS-972).
 app.use('*', requireAuthenticatedAdminConversation);
+
+// Panel access, as createAdminRoute demands (HOS-4499). Every listing owner holds the
+// conversation `*.own` permissions and the handlers below call the services with a system
+// actor, so without this gate an owner could read and answer conversations of others.
+app.use('*', adminAuthMiddleware());
 
 // Literal path /unread-count MUST be registered before /:id to prevent
 // the dynamic param route from matching the literal segment.

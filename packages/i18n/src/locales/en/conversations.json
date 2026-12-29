@@ -67,8 +67,8 @@
     "filters": {
         "all": "All",
         "clear": "Clear filters",
-        "guestEmail": "Guest email",
-        "guestEmailPlaceholder": "Filter by email...",
+        "guestEmail": "Search by guest email or name",
+        "guestEmailPlaceholder": "Search by email or name...",
         "status": "Status"
     },
     "form": {
@@ -186,6 +186,6 @@
     },
     "ownerLocked": {
         "feature": "Guest messages",
-        "description": "This inbox receives the inquiries about the accommodations you publish. It opens once your account is a host account."
+        "description": "This inbox receives the inquiries about your published accommodations, venues and experiences. It opens once your account can receive inquiries."
     }
 }

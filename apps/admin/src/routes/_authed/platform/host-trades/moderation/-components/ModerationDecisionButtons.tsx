@@ -8,14 +8,16 @@
  * who moved it or why — which is the one thing the moderation columns exist to
  * prevent, and which the API rejects outright.
  *
- * The reason travels only when it says something. An empty string is not a
- * reason: stored and shown to the author, it reads as one that was given and
- * lost.
+ * A rejection needs a reason (HOS-4148): without one, the field shows its error
+ * and nothing is sent. An approval carries it only when it says something. An
+ * empty string is not a reason: stored and shown to the author, it reads as one
+ * that was given and lost.
  */
 
-import { useState } from 'react';
+import { ModerationReasonInput } from '@/components/moderation/ModerationReasonInput';
 import { Button } from '@/components/ui/button';
 import type { ModerationDecision } from '@/hooks/use-host-trade-moderation';
+import { useModerationReason } from '@/hooks/use-moderation-reason';
 import { useTranslations } from '@/hooks/use-translations';
 
 interface ModerationDecisionButtonsProps {
@@ -38,30 +40,25 @@ export function ModerationDecisionButtons({
     onDecide
 }: ModerationDecisionButtonsProps) {
     const { t } = useTranslations();
-    const [reason, setReason] = useState('');
+    const reasonField = useModerationReason();
 
-    const trimmed = reason.trim();
+    function handleDecision(decision: ModerationDecision) {
+        const input = reasonField.decide(decision);
+        if (input) onDecide(input);
+    }
 
     return (
-        <div className="flex flex-col gap-2 md:flex-row md:items-center">
-            <input
-                aria-label={t('host-trades.moderation.actions.reasonLabel')}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm md:w-72"
+        <div className="flex flex-col gap-2 md:flex-row md:items-start">
+            <ModerationReasonInput
                 disabled={submitting}
-                onChange={(event) => setReason(event.target.value)}
+                field={reasonField}
+                label={t('host-trades.moderation.actions.reasonLabel')}
                 placeholder={t('host-trades.moderation.actions.reasonPlaceholder')}
-                type="text"
-                value={reason}
             />
             <div className="flex gap-2">
                 <Button
                     disabled={submitting || currentState === 'APPROVED'}
-                    onClick={() =>
-                        onDecide({
-                            decision: 'APPROVED',
-                            reason: trimmed === '' ? undefined : trimmed
-                        })
-                    }
+                    onClick={() => handleDecision('APPROVED')}
                     size="sm"
                     variant="default"
                 >
@@ -69,12 +66,7 @@ export function ModerationDecisionButtons({
                 </Button>
                 <Button
                     disabled={submitting || currentState === 'REJECTED'}
-                    onClick={() =>
-                        onDecide({
-                            decision: 'REJECTED',
-                            reason: trimmed === '' ? undefined : trimmed
-                        })
-                    }
+                    onClick={() => handleDecision('REJECTED')}
                     size="sm"
                     variant="destructive"
                 >

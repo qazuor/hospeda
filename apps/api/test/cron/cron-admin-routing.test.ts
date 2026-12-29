@@ -49,7 +49,7 @@ describe('manual cron routing', () => {
 
         const handler = mocks.route?.handler;
         if (!handler) throw new Error('expected manual cron route handler');
-        await handler({} as never, { jobName: 'regular-job' }, {}, {});
+        await handler({ get: () => undefined } as never, { jobName: 'regular-job' }, {}, {});
 
         expect(mocks.runCronJob).toHaveBeenCalledWith(
             expect.objectContaining({ executionMode: 'manual', dryRun: false })

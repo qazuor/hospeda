@@ -47,11 +47,12 @@ const ADMIN_BASELINE: readonly PermissionEnum[] = [
 ];
 
 /**
- * Rows frozen at 2026-12-13 (`origin/staging` ab43995d83). The manifest may grow; it may
+ * Rows frozen at 2026-12-13 (`origin/staging` ab43995d83); `admin` again at 2026-12-26, when
+ * the social publishing routes were removed (HOS-3625). The manifest may grow; it may
  * not shrink more than {@link SHRINK_TOLERANCE}. A collector that stops reading
  * `app.routes` correctly fails here before anything else.
  */
-const FROZEN_ROW_COUNT = { public: 140, protected: 387, admin: 712, none: 39 } as const;
+const FROZEN_ROW_COUNT = { public: 140, protected: 387, admin: 680, none: 39 } as const;
 const SHRINK_TOLERANCE = 0.02;
 /** AC-F6-1. */
 const MIN_COVERAGE = 0.95;
@@ -93,18 +94,13 @@ const ROW_EXCEPTIONS: Readonly<
     'GET /api/v1/protected/accommodations/calendar-sync/google/callback': {
         checks: ['guest'],
         reason: 'OAuth redirect reached by Google, not by a session; CSRF cookie, public gate (302)'
-    },
-    'PATCH /api/v1/admin/conversations/:id/status': {
-        checks: ['noPermission'],
-        reason: 'CONTRACT FINDING: the permission depends on body.status, so the body is validated (400) before the permission (403)'
     }
 };
 
 /** Why an admin row's gate may enforce only the admin baseline. */
 const SERVICE_CHECKS = 'baseline-only gate; the service checks the permission';
 const OPTIONS_READ = 'baseline-only gate; low-risk options read for admin selects';
-const INLINE_CHECKS =
-    'raw router behind requireAuthenticatedAdminConversation; permissions checked inline';
+const INLINE_CHECKS = 'raw router behind the admin panel gate; permissions checked inline';
 
 /**
  * Admin rows whose gate declares no permission and no listing-access decision, frozen in
@@ -364,7 +360,7 @@ describe('HOS-2807 T-6.1 — tier gates for every route of the manifest', () => 
 
     it('admin: an admin-panel user lacking the declared permission gets 403', () => {
         const checked = rows.filter(assertsDeclared);
-        expect(checked.length).toBeGreaterThan(600);
+        expect(checked.length).toBeGreaterThan(580);
         const failures = checked
             .filter((row) => !isExcepted({ row, check: 'lacksDeclared' }))
             .filter((row) => lacksDeclared.get(row.key) !== 403)

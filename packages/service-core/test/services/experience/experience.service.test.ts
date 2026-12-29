@@ -228,6 +228,22 @@ describe('ExperienceService.updateOwn — ownership gate', () => {
         });
     });
 
+    it('forwards a partial address to the model as sent (HOS-806)', async () => {
+        // Arrange
+        const service = makeService(makeExperienceEntity());
+
+        // Act
+        const result = await service.updateOwn(
+            ENTITY_ID,
+            { location: { number: '99' } },
+            ownerActor
+        );
+
+        // Assert — nothing fills or drops members; the model merges them.
+        expect(result.error).toBeUndefined();
+        expect(result.data?.location).toEqual({ number: '99' });
+    });
+
     it('should return NOT_FOUND when experience does not exist', async () => {
         const service = makeService(null);
         const result = await service.updateOwn(ENTITY_ID, {}, ownerActor);

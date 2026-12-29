@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
+const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }));
+vi.mock('@/lib/errors/error-reporter', () => ({ reportError }));
 
 // ---------------------------------------------------------------------------
 // Local mocks
@@ -172,6 +176,48 @@ function renderForm(initialValues: Record<string, unknown> = {}) {
 describe('EntityFormProvider value reactivity (SPEC-223 AI apply bug)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    it.each([
+        'save',
+        'saveAndPublish'
+    ] as const)('blocks %s when validation throws', async (action) => {
+        const onSave = vi.fn();
+        const error = new Error('Broken validator');
+        const schema = z.object({ title: z.string() }).refine(() => {
+            throw error;
+        });
+        function SaveHarness() {
+            const ctx = React.useContext(EntityFormContext) as EntityFormContextValue;
+            return (
+                <button
+                    type="button"
+                    onClick={() => void ctx[action]().catch(() => undefined)}
+                >
+                    {ctx.errors._form ?? 'Save'}
+                </button>
+            );
+        }
+        render(
+            <EntityFormProvider
+                config={config}
+                initialValues={{ title: 'Draft' }}
+                userPermissions={[]}
+                zodSchema={schema}
+                onSave={onSave}
+                onSaveAndPublish={onSave}
+            >
+                <SaveHarness />
+            </EntityFormProvider>
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        expect(
+            await screen.findByText('admin-common.validationError.internal')
+        ).toBeInTheDocument();
+        expect(onSave).not.toHaveBeenCalled();
+        expect(reportError).toHaveBeenCalledWith(expect.objectContaining({ error }));
     });
 
     it('reflects an EXTERNAL setFieldValue in the controlled input', () => {

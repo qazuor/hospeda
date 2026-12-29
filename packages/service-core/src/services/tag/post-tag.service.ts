@@ -20,11 +20,12 @@
  */
 
 import type { PostTagWithCount } from '@repo/db';
-import { PostTagModel, RPostPostTagModel } from '@repo/db';
+import { getTableColumns, PostTagModel, postTags, RPostPostTagModel } from '@repo/db';
 import type { PostTag } from '@repo/schemas';
 import {
     CreatePostTagSchema,
     PostTagAdminSearchSchema,
+    parseAdminSort,
     ServiceErrorCode,
     UpdatePostTagSchema
 } from '@repo/schemas';
@@ -381,7 +382,14 @@ export class PostTagService extends BaseService {
             execute: async (validated, _actor, execCtx) => {
                 assertCanViewPostTag(actor);
 
-                const { page = 1, pageSize = 10, lifecycleState, name, search } = validated;
+                const { page = 1, pageSize = 10, lifecycleState, name, search, sort } = validated;
+                const order = sort ? parseAdminSort(sort) : undefined;
+                if (order && !Object.hasOwn(getTableColumns(postTags), order.field)) {
+                    throw new ServiceError(
+                        ServiceErrorCode.VALIDATION_ERROR,
+                        `Invalid sort field "${order.field}". Field does not exist on postTag table.`
+                    );
+                }
 
                 // `search` from AdminSearchBaseSchema and `name` both target name substring
                 const nameFilter = name ?? search;
@@ -391,7 +399,14 @@ export class PostTagService extends BaseService {
                         lifecycleState: lifecycleState as PostTag['lifecycleState'],
                         name: nameFilter
                     },
-                    { page, pageSize },
+                    {
+                        page,
+                        pageSize,
+                        sortBy: order?.field,
+                        sortOrder: order?.direction,
+                        // Rows that tie on the sort field would otherwise move between pages.
+                        thenSortBy: 'id'
+                    },
                     execCtx.tx
                 );
 
