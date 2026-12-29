@@ -88,6 +88,14 @@
         "reason": "Creates a PENDING_AUTHORIZATION manual principal, which emits no subscription coverage source."
     },
     {
+        "file": "packages/db/src/models/subscription/manual-agreement-pending-authorization.ts",
+        "symbol": "createManualAgreementPendingAuthorization",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "Inserts the MANUAL ACUERDO payer and its children in PENDING_AUTHORIZATION, which emits no coverage source: nothing is turned off (HOS-3394)."
+    },
+    {
         "file": "packages/db/src/models/reconciliation-inventory/reconciliation-inventory.model.ts",
         "symbol": "insertReceiptTombstone",
         "table": "subscriptions",
