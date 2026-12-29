@@ -322,7 +322,14 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // HOS-3487: agreement withdrawal labels have the same spelling in Portuguese.
     Retirado: ['pt'],
     Retirada: ['pt'],
-    'Oferta retirada': ['pt']
+    'Oferta retirada': ['pt'],
+    // HOS-3307, HOS-3308 commercial proposals: a file format, and words spelled the same in
+    // Brazilian Portuguese.
+    PDF: ['en', 'pt'],
+    Autor: ['pt'],
+    'Interno · Ajustado': ['pt'],
+    Nota: ['pt'],
+    Buscar: ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */
