@@ -494,6 +494,14 @@
         "reason": "S12 moves a PRINCIPAL CANCEL_SCHEDULED whose service_ends_at passed to CANCELLED (AC:B8a:5); the coverage notice is emitted after commit by emitServiceEndRemoved."
     },
     {
+        "file": "packages/service-core/src/services/billing/agreement/claim-agreement-authorization.ts",
+        "symbol": "claim(",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "Inserts the ACUERDO payer and its children in PENDING_AUTHORIZATION, which emits no coverage source: nothing is turned off (HOS-3358)."
+    },
+    {
         "file": "packages/service-core/src/services/billing/subscription/service-end-s12-agreement.ts",
         "symbol": "serviceEndS12ForPayer",
         "table": "subscriptions",
