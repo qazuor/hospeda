@@ -1890,6 +1890,10 @@ Rules: "Customer account (D47)".
   **Then** they stay unpublished until the claim, and the agreement detail says it. **When** the
   customer claims, **Then** the chosen listings are published under the agreement, and no trial is
   announced or started in a covered vertical.
+  **Given** an agreement that gives no service in a vertical yet (its child is
+  `PENDING_AUTHORIZATION`, or suspended), **When** the customer claims, **Then** the claim succeeds
+  and the listings of that vertical stay in draft (`state: 'PENDING'`), with no trial; the sign-in
+  that follows the start of the agreement publishes them. The other verticals are published as usual.
 - **AC-18.9** **Given** a banned or system account, **When** it is chosen, **Then** 422
   `AGREEMENT_CUSTOMER_UNAVAILABLE`.
 - **AC-18.10** **Given** an unclaimed customer, **When** an agreement mail is sent, **Then** it has no
