@@ -6,9 +6,11 @@ import {
     payments,
     reconciliationMarkPayments,
     reconciliationMarks,
-    refunds
+    refunds,
+    subscriptions
 } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { activateAgreementPayer } from '../../../src/services/billing/agreement/activate-agreement-payer.js';
 import { creditPayment } from '../../../src/services/billing/payment/credit-payment.service.js';
 import {
     createPaymentReconciliationMarkPayments,
@@ -30,12 +32,14 @@ import {
     statusesOf
 } from './support/agreement-cancel-fixtures.js';
 import {
+    agreementClock,
     creditedCharge,
     type linkedAgreement,
     rejectedCycle,
     retireAgreements
 } from './support/agreement-lifecycle-fixtures.js';
 import { suspendedAgreement } from './support/agreement-suspended-fixtures.js';
+import { paymentFixture } from './support/payment-fixtures.js';
 
 afterEach(retireAgreements);
 afterAll(closeServiceTestPool);
@@ -85,7 +89,11 @@ const setup = async (input: Parameters<typeof endableAgreement>[0] = {}) =>
     actsOf(await endableAgreement(input));
 
 /** Credits a charge and stops there: the process died before any act decided on it. */
-async function creditOnly(f: Agreement, factAt = f.clock.now()) {
+async function creditOnly(
+    f: Pick<Agreement, 'payerId' | 'amount' | 'clock'>,
+    factAt = f.clock.now(),
+    coverage = 'WRITTEN'
+) {
     const [row] = await getServiceTestDb()
         .insert(payments)
         .values({
@@ -103,7 +111,7 @@ async function creditOnly(f: Agreement, factAt = f.clock.now()) {
         { paymentId: row.id, chargeCreatedAt: factAt },
         { clock: f.clock }
     );
-    expect(credit).toEqual({ outcome: 'CREDITED', coverage: 'WRITTEN' });
+    expect(credit).toEqual({ outcome: 'CREDITED', coverage });
     return row.id;
 }
 
@@ -236,6 +244,25 @@ describe('a charge that gave service opens nothing when its notice is repeated',
         expect(await servedBy(first.id)).toEqual(['ACTIVE']);
     });
 
+    it('credited while its agreement was still pending, which was activated after', async () => {
+        // Arrange
+        const a = await setup({ state: 'PENDING', approved: true });
+        const paymentId = await creditOnly(a.f);
+        expect(
+            await activateAgreementPayer(
+                { subscriptionId: a.f.payerId, now: a.f.clock.now() },
+                a.ports
+            )
+        ).toMatchObject({ activated: true });
+        a.later();
+        await a.schedule();
+        await a.serviceEnds();
+
+        // Act + Assert
+        expect(await a.settle(paymentId)).toEqual(OUT_OF_SCOPE);
+        expect(await servedBy(paymentId)).toEqual(['ACTIVE']);
+    });
+
     it('returned the agreement from grace (S5), then a scheduled end', async () => {
         const g = await rejectedCycle({ approveOnAttempt: 2 });
         const a = actsOf({ f: g.f, ports: { ...g.ports, ...noAddonPorts } });
@@ -341,5 +368,45 @@ describe('a charge that gave no service and S36 already returns', () => {
         await changeRefund(paymentId, set);
         expect(await a.settle(paymentId)).toMatchObject({ outcome: 'MARKED' });
         expect(await marksOf(paymentId)).toEqual(TO_REFUND);
+    });
+});
+
+describe('an ordinary subscription', () => {
+    it('keeps no such record, and S23 returns what it credited, duplicates included', async () => {
+        // Arrange
+        const fixture = await paymentFixture();
+        const db = getServiceTestDb();
+        const payerId = fixture.started.subscriptionId;
+        const clock = agreementClock(fixture.clock.now());
+        const payer = {
+            payerId,
+            clock,
+            amount: { amountMinor: 250_000, currency: 'ARS' as const }
+        };
+        const paid = await creditOnly(payer);
+        const duplicated = await creditOnly(payer, clock.now(), 'DUPLICATE_MARKED');
+        await db
+            .update(subscriptions)
+            .set({ status: 'CANCELLED' })
+            .where(eq(subscriptions.id, payerId));
+        await db.insert(domainEvent).values({
+            eventType: 'subscription.provider_cancellation_decided',
+            entityType: 'subscription',
+            entityId: payerId,
+            actorType: 'job',
+            reason: 'S23',
+            correlationId: crypto.randomUUID(),
+            occurredAt: clock.now()
+        });
+
+        // Act + Assert
+        for (const paymentId of [paid, duplicated]) {
+            expect(await settleChargeAcrossCancellation({ paymentId }, { clock })).toMatchObject({
+                outcome: 'MARKED',
+                transition: 'S23'
+            });
+            expect(await servedBy(paymentId)).toEqual([]);
+        }
+        expect((await marksOf(duplicated)).sort()).toEqual(['COBRO_DUPLICADO', ...TO_REFUND]);
     });
 });
