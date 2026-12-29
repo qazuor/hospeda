@@ -178,6 +178,8 @@ export interface MintKeyAfterRejectedCreationInput {
     readonly rejectedKey: string;
     readonly declaredPayerEmail?: string;
     readonly createdAt: Date;
+    /** Join the caller's transaction, with aggregate locks already held for an agreement. */
+    readonly tx?: DrizzleClient;
 }
 
 /** Result of S3's abandonment: whether the row was written and the courtesy balance that was closed. */
@@ -256,7 +258,7 @@ export class SubscriptionModel {
     async mintKeyAfterRejectedCreation(
         input: MintKeyAfterRejectedCreationInput
     ): Promise<{ readonly key: string } | null> {
-        return getDb().transaction(async (tx) => {
+        const write = async (tx: DrizzleClient) => {
             const locked = await reconciliationInventoryModel.lockSubscriptionForLink({
                 subscriptionId: input.subscriptionId,
                 tx
@@ -296,7 +298,8 @@ export class SubscriptionModel {
                 createdAt
             });
             return { key };
-        });
+        };
+        return input.tx ? write(input.tx) : getDb().transaction(write);
     }
 
     /** Writes the PENDING_AUTHORIZATION row and key in one transaction. */

@@ -1200,6 +1200,14 @@
             ]
         },
         {
+            "file": "packages/service-core/src/services/billing/agreement/claim-agreement-authorization.ts",
+            "symbol": "claim",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Authorization reuses only the live payer of this version; children have no creation key.",
+            "evidence": [{ "code": "eq(subscriptions.class, 'ACUERDO')" }]
+        },
+        {
             "file": "packages/service-core/src/services/billing/agreement/resolve-authorization-terms.ts",
             "symbol": "resolveAuthorizationTerms",
             "sites": 1,

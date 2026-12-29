@@ -1,0 +1,230 @@
+import { randomUUID } from 'node:crypto';
+import {
+    agreementModel,
+    agreements,
+    and,
+    billingDeadlineVersions,
+    type DrizzleClient,
+    desc,
+    eq,
+    getDb,
+    idempotencyKeys,
+    inArray,
+    LIVE_SUBSCRIPTION_STATUSES,
+    reconciliationInventoryModel,
+    type SelectSubscription,
+    subscriptionModel,
+    subscriptions
+} from '@repo/db';
+import { ServiceErrorCode } from '@repo/schemas';
+import { ServiceError } from '../../../types';
+import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
+import { previousAttemptInProgress } from '../subscription/resolve-live-commitment';
+import { agreementNotCard, agreementNotFound, agreementNotLive } from './agreement-errors';
+import { checkAgreementAuthorizable } from './evaluate-agreement-authorize';
+import { lockCustomerRow } from './lock-customer-row';
+import { isCheckoutPending, resolveAgreementPayerReuse } from './resolve-agreement-payer-reuse';
+
+/** Provider-free claim; confirmations come from the unlocked pre-pass. */
+export interface ClaimAgreementAuthorizationInput {
+    readonly agreementId: string;
+    readonly versionId: string;
+    readonly actorUserId: string;
+    readonly payerEmail?: string;
+    readonly confirmedDeclinedIds: readonly string[];
+    readonly now: Date;
+    /** Join a transaction, so link validation and consumption share the boundary. */
+    readonly tx?: DrizzleClient;
+}
+
+/** Only CREATED and RECREATED need a provider call after commit. */
+export interface AgreementAuthorizationClaim {
+    readonly payer: SelectSubscription;
+    readonly idempotencyKey: string;
+    readonly decision: 'CREATED' | 'REUSED' | 'RECREATED';
+}
+
+function refusal(reason: string, details?: object, validation = false): ServiceError {
+    return new ServiceError(
+        validation ? ServiceErrorCode.VALIDATION_ERROR : ServiceErrorCode.ALREADY_EXISTS,
+        reason,
+        details,
+        reason
+    );
+}
+
+/** Translate only known unique-index races AFTER the owning transaction rolled back. */
+export function mapAgreementAuthorizationWriteError(error: unknown): never {
+    const cause = extractPostgresErrorCause(error);
+    if (cause?.code === '23505') {
+        if (cause.constraint === 'uq_subscription_commitment_origin')
+            throw refusal('AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION');
+        if (cause.constraint === 'uq_subscription_live_payer_per_version')
+            throw previousAttemptInProgress();
+    }
+    throw error;
+}
+
+async function claim(
+    input: ClaimAgreementAuthorizationInput,
+    tx: DrizzleClient
+): Promise<AgreementAuthorizationClaim> {
+    const [owner] = await tx
+        .select({ userId: agreements.customerUserId })
+        .from(agreements)
+        .where(eq(agreements.id, input.agreementId));
+    // Ownership precedes every lifecycle refusal, including after waiting for locks.
+    if (!owner || owner.userId !== input.actorUserId) throw agreementNotFound();
+    await lockCustomerRow({ tx, userId: owner.userId });
+    const agreement = await agreementModel.lockAgreement({ tx, agreementId: input.agreementId });
+    if (!agreement || agreement.customerUserId !== input.actorUserId) throw agreementNotFound();
+    const versions = await agreementModel.lockVersions({ tx, agreementId: agreement.id });
+    if (agreement.status !== 'OFFERED') throw agreementNotLive();
+    const version = versions.find(({ id }) => id === input.versionId);
+    if (version?.status !== 'OFFERED' || version.changeKind !== 'INITIAL')
+        throw refusal('AGREEMENT_VERSION_NOT_OFFERED', {
+            offeredVersionId: versions.find(({ status }) => status === 'OFFERED')?.id ?? null
+        });
+    if (version.paymentMethod !== 'CARD') throw agreementNotCard();
+    const verdict = await checkAgreementAuthorizable({
+        tx,
+        agreementId: agreement.id,
+        versionId: version.id
+    });
+    if (!verdict.allowed) {
+        const { allowed: _, reason, ...details } = verdict;
+        throw refusal(
+            reason,
+            details,
+            reason === 'AGREEMENT_AMOUNT_OUT_OF_RANGE' ||
+                reason === 'AGREEMENT_TOURIST_VIP_REDUNDANT'
+        );
+    }
+    const terms = await agreementModel.findVersionWithLines({ tx, versionId: version.id });
+    if (!terms) throw agreementNotFound();
+    const declined = await subscriptionModel.findDeclinedWithProviderLinks({
+        tx,
+        userId: owner.userId,
+        verticals: terms.lines.map(({ vertical }) => vertical)
+    });
+    if (declined.some(({ subscription }) => !input.confirmedDeclinedIds.includes(subscription.id)))
+        throw refusal('PREVIOUS_ATTEMPT_CLOSING');
+    const [existing] = await tx
+        .select()
+        .from(subscriptions)
+        .where(
+            and(
+                eq(subscriptions.agreementVersionId, version.id),
+                eq(subscriptions.class, 'ACUERDO'),
+                inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+            )
+        )
+        .for('update');
+    if (existing) {
+        const locked = await reconciliationInventoryModel.lockSubscriptionForLink({
+            tx,
+            subscriptionId: existing.id
+        });
+        if (!locked) throw previousAttemptInProgress();
+        const [key] = await tx
+            .select()
+            .from(idempotencyKeys)
+            .where(
+                and(
+                    eq(idempotencyKeys.subjectId, existing.id),
+                    eq(idempotencyKeys.operation, 'PREAPPROVAL_CREATE')
+                )
+            )
+            .orderBy(desc(idempotencyKeys.createdAt), desc(idempotencyKeys.key))
+            .limit(1);
+        if (
+            !input.payerEmail &&
+            !isCheckoutPending({ payer: existing, key: key ?? null, now: input.now })
+        )
+            throw previousAttemptInProgress();
+        const decision = resolveAgreementPayerReuse({
+            payer: existing,
+            newestCreateKey: key ?? null,
+            providerLink: locked.providerLink,
+            payerEmail: input.payerEmail,
+            now: input.now
+        });
+        if (decision.kind === 'REPLACE' || !key) throw previousAttemptInProgress();
+        if (decision.kind === 'REUSE')
+            return { payer: existing, idempotencyKey: key.key, decision: 'REUSED' };
+        const minted = await subscriptionModel.mintKeyAfterRejectedCreation({
+            tx,
+            subscriptionId: existing.id,
+            rejectedKey: key.key,
+            declaredPayerEmail: input.payerEmail,
+            createdAt: input.now
+        });
+        if (!minted) throw previousAttemptInProgress();
+        return {
+            payer: {
+                ...existing,
+                declaredPayerEmail: input.payerEmail ?? existing.declaredPayerEmail
+            },
+            idempotencyKey: minted.key,
+            decision: 'RECREATED'
+        };
+    }
+    if (!input.payerEmail) throw previousAttemptInProgress();
+    const [deadlines] = await tx
+        .select()
+        .from(billingDeadlineVersions)
+        .orderBy(desc(billingDeadlineVersions.version))
+        .limit(1);
+    if (!deadlines)
+        throw new ServiceError(ServiceErrorCode.CONFIGURATION_ERROR, 'Billing deadlines missing');
+    const [payer] = await tx
+        .insert(subscriptions)
+        .values({
+            userId: owner.userId,
+            class: 'ACUERDO',
+            paymentMethod: 'CARD',
+            status: 'PENDING_AUTHORIZATION',
+            agreementVersionId: version.id,
+            declaredPayerEmail: input.payerEmail,
+            authorizationWindowDeadlineVersion: deadlines.version,
+            authorizationWindowEndsAt: new Date(
+                input.now.getTime() + deadlines.values['10'].cardHours * 3_600_000
+            )
+        })
+        .returning();
+    if (!payer) throw new Error('Agreement payer insert returned no row');
+    for (const line of terms.lines)
+        await tx.insert(subscriptions).values({
+            userId: owner.userId,
+            class: 'PRINCIPAL',
+            paymentMethod: 'AGREEMENT',
+            status: 'PENDING_AUTHORIZATION',
+            payerSubscriptionId: payer.id,
+            vertical: line.vertical,
+            planVersionId: line.planVersionId
+        });
+    const idempotencyKey = randomUUID();
+    await tx.insert(idempotencyKeys).values({
+        key: idempotencyKey,
+        subjectId: payer.id,
+        operation: 'PREAPPROVAL_CREATE',
+        createdAt: input.now
+    });
+    return { payer, idempotencyKey, decision: 'CREATED' };
+}
+
+/**
+ * Claim atomically without a provider call. With `tx`, the caller owns commit and rollback and
+ * MUST map unique errors with mapAgreementAuthorizationWriteError OUTSIDE that boundary.
+ * Link callers can validate and consume their link in the same transaction.
+ */
+export async function claimAgreementAuthorization(
+    input: ClaimAgreementAuthorizationInput
+): Promise<AgreementAuthorizationClaim> {
+    if (input.tx) return claim(input, input.tx);
+    try {
+        return await getDb().transaction((tx) => claim(input, tx));
+    } catch (error) {
+        return mapAgreementAuthorizationWriteError(error);
+    }
+}
