@@ -33,6 +33,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { isSuspensionReasonAcceptable } from '@/features/host-trades/lib/usage-suspension-rules';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 
 /** The decision the dialog is confirming. */
@@ -67,6 +68,12 @@ export function SuspendDeclarationDialog({
     const [reason, setReason] = useState('');
     const [touched, setTouched] = useState(false);
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: target !== null,
+        isDirty: () => reason !== '',
+        onOpenChange
+    });
+
     if (!target) {
         return null;
     }
@@ -78,7 +85,7 @@ export function SuspendDeclarationDialog({
     return (
         <Dialog
             open={true}
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent data-testid="declaration-suspension-dialog">
                 <DialogHeader>
@@ -135,7 +142,7 @@ export function SuspendDeclarationDialog({
                     <Button
                         variant="outline"
                         disabled={isPending}
-                        onClick={() => onOpenChange(false)}
+                        onClick={() => handleOpenChange(false)}
                     >
                         {isSuspending
                             ? t('admin-pages.hostTradeUsages.usages.suspendDialog.cancel')
@@ -159,6 +166,7 @@ export function SuspendDeclarationDialog({
                     </Button>
                 </DialogFooter>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

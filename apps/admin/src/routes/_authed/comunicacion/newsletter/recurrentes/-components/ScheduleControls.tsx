@@ -15,6 +15,7 @@ import {
     useDuplicateSchedule,
     useScheduleControl
 } from '@/hooks/newsletter/use-newsletter-schedules';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import {
@@ -38,8 +39,16 @@ export function ScheduleControls({
     const duplicate = useDuplicateSchedule({ scheduleId: schedule.id });
     const [dialog, setDialog] = useState<'skipUntil' | 'end'>();
     const [until, setUntil] = useState('');
+    const [initialUntil, setInitialUntil] = useState('');
     const [invalid, setInvalid] = useState(false);
     const pending = control.isPending || duplicate.isPending;
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: dialog !== undefined,
+        isDirty: () => !pending && dialog === 'skipUntil' && until !== initialUntil,
+        onOpenChange: (open) => {
+            if (!open && !pending) setDialog(undefined);
+        }
+    });
     const apply = async (input: Parameters<typeof control.mutateAsync>[0]) => {
         try {
             await control.mutateAsync(input);
@@ -107,7 +116,9 @@ export function ScheduleControls({
                             variant="outline"
                             disabled={pending}
                             onClick={() => {
-                                setUntil(boundaryInput({ instant: schedule.skipUntil }));
+                                const current = boundaryInput({ instant: schedule.skipUntil });
+                                setUntil(current);
+                                setInitialUntil(current);
                                 setInvalid(false);
                                 setDialog('skipUntil');
                             }}
@@ -145,9 +156,7 @@ export function ScheduleControls({
             )}
             <Dialog
                 open={dialog !== undefined}
-                onOpenChange={(open) => {
-                    if (!open && !pending) setDialog(undefined);
-                }}
+                onOpenChange={handleOpenChange}
             >
                 <DialogContent>
                     <DialogHeader>
@@ -182,7 +191,7 @@ export function ScheduleControls({
                         <Button
                             variant="outline"
                             disabled={pending}
-                            onClick={() => setDialog(undefined)}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t(`${scheduleKey}.cancel`)}
                         </Button>
@@ -222,6 +231,7 @@ export function ScheduleControls({
                         )}
                     </DialogFooter>
                 </DialogContent>
+                {confirmDialog}
             </Dialog>
         </div>
     );

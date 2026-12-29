@@ -24,6 +24,7 @@ import {
     DialogHeader,
     DialogTitle
 } from '@/components/ui/dialog';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { validateFormWithZod } from '@/lib/validation/validate-form';
 import { buildGroupPayload, toBasicValues } from '../lib/catalog-form';
@@ -75,10 +76,16 @@ export function HostTradeCategoryGroupDialog({
         }
     });
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: true,
+        isDirty: () => form.state.isDirty,
+        onOpenChange
+    });
+
     return (
         <Dialog
             open
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent
                 className="max-h-[90vh] overflow-y-auto"
@@ -124,7 +131,7 @@ export function HostTradeCategoryGroupDialog({
                             type="button"
                             variant="outline"
                             disabled={isPending}
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t(catalogKey({ path: 'actions.cancel' }))}
                         </Button>
@@ -138,6 +145,7 @@ export function HostTradeCategoryGroupDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

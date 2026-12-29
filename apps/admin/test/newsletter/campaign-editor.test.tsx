@@ -37,7 +37,10 @@ const mockTestSendMutateAsync = vi.fn();
 const mockCancelMutateAsync = vi.fn();
 const mockSendMutateAsync = vi.fn();
 
-vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
+    UnsavedChangesGuard: () => null,
+    UnsavedChangesConfirmation: () => null
+}));
 
 vi.mock('@/hooks/newsletter', async () => {
     const { useState } = await import('react');

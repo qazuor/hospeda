@@ -31,6 +31,7 @@ import {
     hasDynamicBlocks,
     useCampaignResolution
 } from '@/hooks/newsletter/use-campaign-resolution';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 
@@ -122,7 +123,7 @@ export function SendConfirmDialog({ open, onOpenChange, campaign }: SendConfirmD
                     message: t('admin-newsletter.campaigns.noEligibleSubscribers'),
                     variant: 'warning'
                 });
-                onOpenChange(false);
+                closeAndReset();
                 return;
             }
 
@@ -144,7 +145,7 @@ export function SendConfirmDialog({ open, onOpenChange, campaign }: SendConfirmD
                 variant: 'success'
             });
 
-            onOpenChange(false);
+            closeAndReset();
 
             await navigate({
                 to: '/comunicacion/newsletter/campanas/$campaignId',
@@ -176,14 +177,21 @@ export function SendConfirmDialog({ open, onOpenChange, campaign }: SendConfirmD
         }
     }
 
-    function handleOpenChange(next: boolean) {
-        if (!sendMutation.isPending) {
-            setInlineError(null);
-            setFailedReport(null);
-            setIgnoreSoftCap(false);
-            onOpenChange(next);
-        }
+    /** Closes the dialog and forgets the choices, so the next opening starts clean. */
+    function closeAndReset() {
+        setInlineError(null);
+        setFailedReport(null);
+        setIgnoreSoftCap(false);
+        onOpenChange(false);
     }
+
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => !sendMutation.isPending && ignoreSoftCap,
+        onOpenChange: (next) => {
+            if (!next && !sendMutation.isPending) closeAndReset();
+        }
+    });
 
     return (
         <Dialog
@@ -323,6 +331,7 @@ export function SendConfirmDialog({ open, onOpenChange, campaign }: SendConfirmD
                     </Button>
                 </DialogFooter>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }
