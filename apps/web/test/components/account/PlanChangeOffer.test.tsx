@@ -1,5 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/billing/refresh-subscription-card', () => ({
+    scheduleSubscriptionRefresh: refresh
+}));
+
 import { PlanChangeOffer } from '@/components/account/PlanChangeOffer.client';
 
 const subscriptionId = '123e4567-e89b-42d3-a456-426614174000';
@@ -54,6 +60,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 let assigned: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
+    refresh.mockClear();
     assigned = vi.fn();
     Object.defineProperty(window, 'location', {
         configurable: true,
@@ -258,6 +265,52 @@ describe('P-133 / P-134 plan-change confirmation', () => {
             .map((item) => item.textContent ?? '');
         expect(reductions.some((line) => line.endsWith('de 5 a 1'))).toBe(true);
         expect(reductions.some((line) => line.endsWith('ya no está incluido'))).toBe(true);
+    });
+});
+
+describe('the card after a plan change, and its trigger while the panel is open', () => {
+    it('refreshes the card once a change is queued, so it names the plan and offers to undo it', async () => {
+        await choose(higherId);
+        expect(await screen.findByTestId('plan-change-result')).toHaveTextContent('5 de diciembre');
+        expect(refresh).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', { name: 'Cambiar de plan' })).toBeDisabled();
+    });
+
+    it('does not refresh when the change was refused, and lets the owner try again', async () => {
+        const answer = fetchMock.getMockImplementation() as (
+            url: string,
+            init?: RequestInit
+        ) => Promise<unknown>;
+        fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+            init?.method === 'POST'
+                ? response({ success: false, error: { code: 'INTERNAL', message: 'x' } }, 500)
+                : answer(url, init)
+        );
+        await choose(higherId);
+        await screen.findByTestId('plan-change-result');
+        expect(refresh).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
+        expect(await screen.findByTestId('plan-change-options')).toBeInTheDocument();
+    });
+
+    it('keeps its trigger in place while open, so the next button does not take its spot', async () => {
+        render(
+            <PlanChangeOffer
+                subscriptionId={subscriptionId}
+                vertical="accommodation"
+                locale="es"
+            />
+        );
+        const trigger = screen.getByRole('button', { name: 'Cambiar de plan' });
+        fireEvent.click(trigger);
+        expect(trigger).toBeInTheDocument();
+        expect(trigger).toBeDisabled();
+        await screen.findByTestId('plan-change-options');
+        expect(trigger).toBeInTheDocument();
+        expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+        expect(trigger).toBeEnabled();
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
 });
 
@@ -629,10 +682,10 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
             />
         );
         const root = screen.getByTestId('plan-change-offer');
-        expect(root).not.toHaveAttribute('data-expanded');
+        expect(root.querySelector('[data-expanded]')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         const list = await screen.findByTestId('plan-change-options');
-        expect(root).toHaveAttribute('data-expanded', 'true');
+        expect(root.querySelector('[data-expanded="true"]')).toContainElement(list);
         const buttons = within(list).getAllByRole('button');
         expect(buttons.length).toBeGreaterThan(0);
         for (const button of buttons) {

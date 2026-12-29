@@ -5,6 +5,7 @@ import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-
 import { formatPrice } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PlanChangeOffer.module.css';
+import { SubscriptionActionOffer } from './SubscriptionActionOffer';
 import { Button } from './ui';
 
 /** Props for the customer resume flow. */
@@ -38,20 +39,13 @@ export function ResumeOffer({ subscriptionId, locale }: ResumeOfferProps) {
         }
     }
     return (
-        <section
-            className={styles.root}
-            data-testid="resume-offer"
-            data-expanded={state === 'idle' ? undefined : 'true'}
+        <SubscriptionActionOffer
+            testId="resume-offer"
+            label={t('account.subscription.mine.resume.open')}
+            open={state !== 'idle'}
+            canStart={state === 'idle' || state === 'error'}
+            onStart={() => setState('confirm')}
         >
-            {state === 'idle' && (
-                <Button
-                    variant="secondary"
-                    size="md"
-                    onClick={() => setState('confirm')}
-                >
-                    {t('account.subscription.mine.resume.open')}
-                </Button>
-            )}
             {state === 'confirm' && (
                 <div
                     className={styles.panel}
@@ -88,6 +82,6 @@ export function ResumeOffer({ subscriptionId, locale }: ResumeOfferProps) {
                     })}
                 </p>
             )}
-        </section>
+        </SubscriptionActionOffer>
     );
 }

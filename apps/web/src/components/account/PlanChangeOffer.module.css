@@ -10,6 +10,12 @@
     min-inline-size: 0;
 }
 
+/* Open action (SubscriptionActionOffer): the trigger and the panel become items of
+   the action row, so the trigger keeps its slot and the panel wraps below it. */
+.rootOpen {
+    display: contents;
+}
+
 .root h4,
 .root p {
     margin: 0;

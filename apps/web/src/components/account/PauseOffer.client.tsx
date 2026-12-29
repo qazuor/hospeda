@@ -4,6 +4,7 @@ import { parsePausePreview, pauseDate } from '@/lib/billing/pause-offer';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PlanChangeOffer.module.css';
+import { SubscriptionActionOffer } from './SubscriptionActionOffer';
 import { Alert, Button, Field, Select } from './ui';
 
 type Preview = NonNullable<ReturnType<typeof parsePausePreview>>;
@@ -84,24 +85,18 @@ export function PauseOffer({
     );
     const end = preview?.offered ? preview.expectedEndAtByMonths[String(months)] : null;
     return (
-        <section
-            className={styles.root}
-            data-testid="pause-offer"
-            data-expanded={state === 'idle' ? undefined : 'true'}
-        >
-            {state === 'idle' && (
-                <Button
-                    variant={forfeitsCourtesy ? 'ghost' : 'secondary'}
-                    size="md"
-                    onClick={() => void open()}
-                >
-                    {t(
-                        forfeitsCourtesy
-                            ? 'account.subscription.mine.pause.openCourtesy'
-                            : 'account.subscription.mine.pause.open'
-                    )}
-                </Button>
+        <SubscriptionActionOffer
+            testId="pause-offer"
+            label={t(
+                forfeitsCourtesy
+                    ? 'account.subscription.mine.pause.openCourtesy'
+                    : 'account.subscription.mine.pause.open'
             )}
+            variant={forfeitsCourtesy ? 'ghost' : 'secondary'}
+            open={state !== 'idle'}
+            canStart={state === 'idle' || state === 'error'}
+            onStart={() => void open()}
+        >
             {(state === 'loading' || state === 'pending') && (
                 <p aria-live="polite">{t('account.subscription.mine.pause.pending')}</p>
             )}
@@ -233,7 +228,7 @@ export function PauseOffer({
                     })}
                 </p>
             )}
-        </section>
+        </SubscriptionActionOffer>
     );
 }
 const PAUSE_REASON_KEYS = {

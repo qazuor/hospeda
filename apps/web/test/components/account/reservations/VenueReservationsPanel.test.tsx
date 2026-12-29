@@ -351,7 +351,8 @@ describe('VenueReservationsPanel: after a downgrade (spec 6.4)', () => {
         expect(await screen.findByTestId('reservations-read-only')).toHaveTextContent(
             'no se aceptan pedidos nuevos'
         );
-        expect(screen.getByRole('button', { name: 'Aceptar' })).not.toBeDisabled();
+        // The notice does not wait for the reservations: they load on their own.
+        expect(await screen.findByRole('button', { name: 'Aceptar' })).not.toBeDisabled();
         expect(screen.getByRole('button', { name: 'Cancelar reserva' })).not.toBeDisabled();
     });
 

@@ -254,6 +254,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
         expect(
             within(screen.getByTestId('pause-offer'))
                 .getAllByRole('button')
+                .filter((button) => !(button as HTMLButtonElement).disabled)
                 .map((button) => button.textContent)
         ).toEqual(['Volver']);
         // P-132: the panel closes without pausing.
@@ -373,10 +374,12 @@ describe('TEST:B8b:25 PauseOffer', () => {
             />
         );
         const root = screen.getByTestId('pause-offer');
-        expect(root).not.toHaveAttribute('data-expanded');
+        expect(root.querySelector('[data-expanded]')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Pausar suscripción' }));
         await screen.findByTestId('pause-confirmation');
-        expect(root).toHaveAttribute('data-expanded', 'true');
+        expect(root.querySelector('[data-expanded="true"]')).not.toBeNull();
+        // The trigger keeps its spot in the action row while the panel is open.
+        expect(screen.getByRole('button', { name: 'Pausar suscripción' })).toBeDisabled();
         const select = screen.getByLabelText('Meses de pausa');
         expect(select.tagName).toBe('SELECT');
         expect(select.id).toBe(`pause-months-${id}`);
