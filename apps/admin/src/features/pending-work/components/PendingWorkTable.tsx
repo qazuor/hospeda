@@ -105,7 +105,7 @@ function QueueRows({
 
 /** Displays available and unreadable queues, totals, and the retry state. */
 export function PendingWorkTable() {
-    const { t } = useTranslations();
+    const { t, tPlural } = useTranslations();
     const { data, isError, isFetching, refetch } = usePendingWork();
 
     if (isError) {
@@ -133,25 +133,12 @@ export function PendingWorkTable() {
         <div className="space-y-6">
             {unreadableCount > 0 ? (
                 <p role="status">
-                    {t(
-                        unreadableCount === 1
-                            ? 'admin-pages.pendingWork.incompleteOne'
-                            : 'admin-pages.pendingWork.incomplete',
-                        {
-                            total: knownTotal,
-                            count: unreadableCount
-                        }
-                    )}
+                    {tPlural('admin-pages.pendingWork.incomplete', unreadableCount, {
+                        total: knownTotal
+                    })}
                 </p>
             ) : (
-                <p>
-                    {t(
-                        knownTotal === 1
-                            ? 'admin-pages.pendingWork.totalOne'
-                            : 'admin-pages.pendingWork.total',
-                        { count: knownTotal }
-                    )}
-                </p>
+                <p>{tPlural('admin-pages.pendingWork.total', knownTotal)}</p>
             )}
             {unreadableCount === 0 && knownTotal === 0 && (
                 <p>{t('admin-pages.pendingWork.empty')}</p>
