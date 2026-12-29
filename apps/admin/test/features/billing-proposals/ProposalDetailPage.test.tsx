@@ -1,7 +1,7 @@
 /** The detail of a proposal over a stubbed API, with the Spanish texts (HOS-3308). */
 
 import { PermissionEnum, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProposalDetailPage } from '@/features/billing-proposals/components/detail/ProposalDetailPage';
@@ -9,6 +9,8 @@ import { renderWithProviders } from '../../helpers/render-with-providers';
 
 vi.unmock('@/hooks/use-translations');
 const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
+const addToast = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast }) }));
 vi.mock('@/hooks/use-user-permissions', () => ({
     useUserPermissions: () => auth.permissions
 }));
@@ -121,8 +123,24 @@ function serve({
 const user = userEvent.setup({ delay: null });
 const text = (element: HTMLElement) => element.textContent?.replace(/\s/g, ' ');
 const open = async () => {
-    renderWithProviders(<ProposalDetailPage id={ID} />);
+    const view = renderWithProviders(<ProposalDetailPage id={ID} />);
     await screen.findByRole('heading', { name: 'P-0042' });
+    return view;
+};
+/** The proposal once its personal data was erased. */
+const erasedVersion = {
+    ...issued,
+    recipientName: '',
+    recipientEmail: '',
+    recipientCompany: null,
+    document: null,
+    sends: [] as readonly unknown[]
+};
+const erasedProposal = {
+    ...proposal,
+    status: 'ERASED',
+    erasedAt: '2028-12-11T02:00:00.000Z',
+    versions: [erasedVersion] as readonly unknown[]
 };
 const summary = () => screen.getByRole('region', { name: /^Versión actual/ });
 const history = () => screen.getByRole('region', { name: 'Historial de versiones' });
@@ -130,6 +148,7 @@ const history = () => screen.getByRole('region', { name: 'Historial de versiones
 beforeEach(() => {
     auth.permissions = [PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE];
     fetchMock.mockReset();
+    addToast.mockReset();
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('VITE_API_URL', 'http://api.test');
 });
@@ -251,6 +270,33 @@ describe('content', () => {
     });
 });
 
+describe('erased proposal', () => {
+    it('should say what was issued without announcing that its draft can be', async () => {
+        const erasedDraft = { ...draft, recipientName: '', recipientEmail: '' };
+        serve({ data: { ...erasedProposal, versions: [erasedVersion, erasedDraft] } });
+        await open();
+        expect(
+            screen.getByText('La versión 1 se emitió con validez hasta el 16/12/2026.')
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/hasta que se emita/)).not.toBeInTheDocument();
+    });
+
+    it('should not claim that it was never sent', async () => {
+        serve({ data: erasedProposal });
+        await open();
+        expect(
+            within(history()).getByText('Los envíos se borran junto con los datos personales.')
+        ).toBeInTheDocument();
+        expect(screen.queryByText('Sin envíos.')).not.toBeInTheDocument();
+    });
+
+    it('should say when nothing was ever issued', async () => {
+        serve({ data: { ...erasedProposal, versions: [{ ...draft, recipientName: '' }] } });
+        await open();
+        expect(screen.getByText('Nunca se emitió ninguna versión.')).toBeInTheDocument();
+    });
+});
+
 describe('history', () => {
     it('should list every version, newest first, with its emails', async () => {
         serve({ data: { ...proposal, status: 'DRAFT', versions: [issued, draft] } });
@@ -291,6 +337,18 @@ describe('download', () => {
         return { files, revoke };
     };
 
+    /** Answers the detail at once, and the PDF when the test says so. */
+    const servePending = () => {
+        let answer: (response: Response) => void = () => undefined;
+        const pending = new Promise<Response>((resolve) => {
+            answer = resolve;
+        });
+        fetchMock.mockImplementation(async (url: string) =>
+            url.endsWith('/pdf') ? pending : json({ success: true, data: proposal })
+        );
+        return { answer: (response: Response) => answer(response) };
+    };
+
     it('should save an earlier version with the name of the server (AC-3.8, AC-4.1)', async () => {
         serve({
             data: { ...proposal, status: 'DRAFT', versions: [draft, issued] },
@@ -317,16 +375,89 @@ describe('download', () => {
     });
 
     it('should say why it could not be downloaded, and allow another try', async () => {
-        serve({ pdf: () => refusal({ status: 409, reason: 'PROPOSAL_ERASED' }) });
+        serve({ pdf: () => json({ success: false }, 500) });
         const { files } = watchFiles();
         await open();
         const button = within(history()).getByRole('button');
         await user.click(button);
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'Los datos personales de esta propuesta fueron borrados'
+            'No pudimos completar la acción'
         );
         expect(button).toBeEnabled();
         expect(files).toEqual([]);
+        expect(addToast).not.toHaveBeenCalled();
+    });
+
+    it('should not start twice while it downloads', async () => {
+        const { answer } = servePending();
+        const { files } = watchFiles();
+        await open();
+        const button = within(history()).getByRole('button');
+        await user.click(button);
+        expect(button).toBeDisabled();
+        expect(button).toHaveTextContent('Descargando...');
+        await act(async () => answer(pdfResponse()));
+        await waitFor(() => expect(files).toHaveLength(1));
+        expect(button).toBeEnabled();
+    });
+
+    it('should still save the file when the person leaves the page', async () => {
+        const { answer } = servePending();
+        const { files } = watchFiles();
+        const { unmount } = await open();
+        await user.click(within(history()).getByRole('button'));
+        unmount();
+        await act(async () => answer(pdfResponse()));
+        await waitFor(() => expect(files).toHaveLength(1));
+        expect(addToast).not.toHaveBeenCalled();
+    });
+
+    it('should say that it failed when the person already left the page', async () => {
+        const { answer } = servePending();
+        const { unmount } = await open();
+        await user.click(within(history()).getByRole('button'));
+        unmount();
+        await act(async () => answer(json({ success: false }, 500)));
+        await waitFor(() =>
+            expect(addToast).toHaveBeenCalledWith({
+                message: expect.stringContaining('No pudimos completar la acción'),
+                variant: 'error'
+            })
+        );
+    });
+
+    it('should drop the personal data when the proposal was erased meanwhile', async () => {
+        serve({ pdf: () => refusal({ status: 409, reason: 'PROPOSAL_ERASED' }) });
+        await open();
+        const button = within(history()).getByRole('button');
+        serve({
+            data: erasedProposal,
+            pdf: () => refusal({ status: 409, reason: 'PROPOSAL_ERASED' })
+        });
+        await user.click(button);
+        expect(await screen.findByRole('note')).toHaveTextContent('Datos personales borrados');
+        expect(screen.queryByText(/ana@example\.test/)).not.toBeInTheDocument();
+        expect(addToast).toHaveBeenCalledWith({
+            message: expect.stringContaining('fueron borrados'),
+            variant: 'error'
+        });
+    });
+
+    it('should drop the personal data even when reading it again fails', async () => {
+        serve();
+        await open();
+        const button = within(history()).getByRole('button');
+        fetchMock.mockImplementation(async (url: string) =>
+            url.endsWith('/pdf')
+                ? refusal({ status: 409, reason: 'PROPOSAL_ERASED' })
+                : json({ success: false }, 500)
+        );
+        await user.click(button);
+        await waitFor(() =>
+            expect(screen.queryByText(/ana@example\.test/)).not.toBeInTheDocument()
+        );
+        expect(await screen.findByRole('alert')).toHaveTextContent(/No pudimos|No se pudo/);
+        expect(screen.queryByText(/ana@example\.test/)).not.toBeInTheDocument();
     });
 });
 
@@ -353,6 +484,34 @@ describe('states', () => {
         serve();
         await user.click(within(alert).getByRole('button'));
         expect(await screen.findByRole('heading', { name: 'P-0042' })).toBeInTheDocument();
+    });
+
+    /** Reads the open proposal again. */
+    const readAgain = (view: Awaited<ReturnType<typeof open>>) =>
+        act(() => view.queryClient.invalidateQueries());
+
+    it('should warn that what it shows may be old when a refresh fails', async () => {
+        serve();
+        const view = await open();
+        fetchMock.mockImplementation(async () => json({ success: false }, 500));
+        await readAgain(view);
+        const alert = await screen.findByRole('alert');
+        expect(screen.getByRole('heading', { name: 'P-0042' })).toBeInTheDocument();
+        serve();
+        await user.click(within(alert).getByRole('button'));
+        await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    });
+
+    it('should not keep showing a proposal that no longer exists', async () => {
+        serve();
+        const view = await open();
+        fetchMock.mockImplementation(async () =>
+            refusal({ status: 404, reason: 'PROPOSAL_NOT_FOUND' })
+        );
+        await readAgain(view);
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        expect(screen.queryByText('P-0042')).not.toBeInTheDocument();
+        expect(screen.queryByText(/ana@example\.test/)).not.toBeInTheDocument();
     });
 
     it('should ask for nothing without the permission', () => {

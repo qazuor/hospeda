@@ -13,13 +13,13 @@ export function ProposalVersionHistory({
     id,
     number,
     versions,
-    canDownload
+    isErased
 }: {
     readonly id: string;
     readonly number: number;
     readonly versions: readonly CommercialProposalVersion[];
-    /** `false` for an erased proposal, whose files are gone. */
-    readonly canDownload: boolean;
+    /** The files and the emails of an erased proposal are gone. */
+    readonly isErased: boolean;
 }) {
     const { t, locale } = useTranslations();
     return (
@@ -78,7 +78,7 @@ export function ProposalVersionHistory({
                                         })}
                                     </td>
                                     <td className="px-3 py-2">
-                                        {canDownload && version.status === 'ISSUED' ? (
+                                        {!isErased && version.status === 'ISSUED' ? (
                                             <ProposalPdfButton
                                                 id={id}
                                                 number={number}
@@ -95,7 +95,13 @@ export function ProposalVersionHistory({
                                             colSpan={COLUMNS.length}
                                             className="px-3 pb-3 text-muted-foreground"
                                         >
-                                            <SendList sends={version.sends} />
+                                            {/* A long subject wraps in the width of the other columns. */}
+                                            <div className="w-0 min-w-full whitespace-normal [overflow-wrap:anywhere]">
+                                                <SendList
+                                                    sends={version.sends}
+                                                    isErased={isErased}
+                                                />
+                                            </div>
                                         </td>
                                     </tr>
                                 )}
@@ -109,9 +115,24 @@ export function ProposalVersionHistory({
 }
 
 /** The emails of one version. An erased proposal keeps their status and date only. */
-function SendList({ sends }: { readonly sends: readonly CommercialProposalSend[] }) {
+function SendList({
+    sends,
+    isErased
+}: {
+    readonly sends: readonly CommercialProposalSend[];
+    readonly isErased: boolean;
+}) {
     const { t, locale } = useTranslations();
-    if (sends.length === 0) return <p>{t('admin-commercial-proposals.detail.noSends')}</p>;
+    if (sends.length === 0)
+        return (
+            <p>
+                {t(
+                    isErased
+                        ? 'admin-commercial-proposals.detail.erasedSends'
+                        : 'admin-commercial-proposals.detail.noSends'
+                )}
+            </p>
+        );
     return (
         <ul aria-label={t('admin-commercial-proposals.detail.sends')}>
             {sends.map((send) => (

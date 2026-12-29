@@ -5,9 +5,11 @@ import {
 } from '@repo/schemas';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { DetailErrorState } from '@/components/shared/DetailErrorState';
+import { StaleDataNotice } from '@/components/table/DataTableBody';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatCalendarShortDate } from '@/lib/format-helpers';
 import { useProposalDetail } from '../../hooks';
+import { isProposalGone } from '../../lib/proposal-errors';
 import { formatProposalInstant, formatProposalNumber } from '../../lib/proposal-format';
 import { ProposalStatusBadge } from '../ProposalStatusBadge';
 import { ProposalPdfButton } from './ProposalPdfButton';
@@ -32,14 +34,21 @@ function ProposalLoader({ id }: { readonly id: string }) {
     const query = useProposalDetail({ id });
     if (query.isPending)
         return <p role="status">{t('admin-commercial-proposals.detail.loading')}</p>;
-    if (!query.data)
+    const retry = () => void query.refetch();
+    // What was loaded before must not stay in sight once the proposal is gone.
+    if (!query.data || isProposalGone({ error: query.error }))
         return (
             <DetailErrorState
                 error={query.error}
-                onRetry={() => void query.refetch()}
+                onRetry={retry}
             />
         );
-    return <ProposalContent proposal={query.data} />;
+    return (
+        <div className="space-y-6">
+            {query.isError && <StaleDataNotice onRetry={retry} />}
+            <ProposalContent proposal={query.data} />
+        </div>
+    );
 }
 
 function ProposalContent({ proposal }: { readonly proposal: CommercialProposalDetail }) {
@@ -72,7 +81,7 @@ function ProposalContent({ proposal }: { readonly proposal: CommercialProposalDe
                 id={proposal.id}
                 number={proposal.number}
                 versions={versions}
-                canDownload={!isErased}
+                isErased={isErased}
             />
         </div>
     );
@@ -89,16 +98,23 @@ function ProposalHeader({
     readonly lastIssued: CommercialProposalVersion | undefined;
 }) {
     const { t, locale } = useTranslations();
-    const validUntil = formatCalendarShortDate({ date: lastIssued?.validUntil, locale });
-    let validityText = t('admin-commercial-proposals.detail.neverIssued');
-    if (lastIssued)
-        validityText =
-            current?.status === 'DRAFT'
-                ? t('admin-commercial-proposals.detail.issuedBesideDraft', {
-                      version: lastIssued.versionNumber,
-                      date: validUntil
-                  })
-                : t('admin-commercial-proposals.detail.validUntil', { date: validUntil });
+    const isErased = proposal.erasedAt !== null;
+    let validityText = t(
+        isErased
+            ? 'admin-commercial-proposals.detail.erasedNeverIssued'
+            : 'admin-commercial-proposals.detail.neverIssued'
+    );
+    if (lastIssued) {
+        const issued = {
+            version: lastIssued.versionNumber,
+            date: formatCalendarShortDate({ date: lastIssued.validUntil, locale })
+        };
+        // Nothing of an erased proposal can be issued or accepted any more.
+        if (isErased) validityText = t('admin-commercial-proposals.detail.erasedIssued', issued);
+        else if (current?.status === 'DRAFT')
+            validityText = t('admin-commercial-proposals.detail.issuedBesideDraft', issued);
+        else validityText = t('admin-commercial-proposals.detail.validUntil', issued);
+    }
     return (
         <header className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">

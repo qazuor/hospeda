@@ -191,7 +191,10 @@
             "pdf": "PDF"
         },
         "sends": "Envios",
-        "noSends": "Sem envios."
+        "noSends": "Sem envios.",
+        "erasedIssued": "A versão {{version}} foi emitida com validade até {{date}}.",
+        "erasedNeverIssued": "Nenhuma versão chegou a ser emitida.",
+        "erasedSends": "Os envios são apagados junto com os dados pessoais."
     },
     "send": {},
     "settings": {

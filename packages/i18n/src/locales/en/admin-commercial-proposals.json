@@ -191,7 +191,10 @@
             "pdf": "PDF"
         },
         "sends": "Emails",
-        "noSends": "No emails sent."
+        "noSends": "No emails sent.",
+        "erasedIssued": "Version {{version}} was issued, valid until {{date}}.",
+        "erasedNeverIssued": "No version was ever issued.",
+        "erasedSends": "The emails are erased together with the personal data."
     },
     "send": {},
     "settings": {

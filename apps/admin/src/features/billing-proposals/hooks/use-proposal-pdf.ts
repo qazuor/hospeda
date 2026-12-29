@@ -1,9 +1,11 @@
 /** Download of the PDF of one version of a proposal (HOS-3300). */
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminFetch } from '@/lib/api/admin-fetch';
 import { getApiBaseUrl } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
+import { isProposalGone } from '../lib/proposal-errors';
+import { proposalKeys } from './use-proposal-queries';
 
 /** The version whose PDF is asked for. */
 export interface ProposalPdfInput {
@@ -35,9 +37,11 @@ async function readErrorBody({ response }: { readonly response: Response }): Pro
 
 /**
  * Fetches the stored PDF of an issued version, or the watermarked preview of a draft. The
- * screen decides what to do with the bytes and shows the error itself.
+ * screen decides what to do with the bytes and shows the error itself. When the proposal was
+ * erased or deleted meanwhile, what is loaded of it is dropped before reading it again.
  */
 export function useProposalPdf() {
+    const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async ({
             id,
@@ -62,6 +66,12 @@ export function useProposalPdf() {
             };
         },
         retry: false,
+        onError: (error, { id }) => {
+            if (!isProposalGone({ error })) return;
+            // Not an invalidation: the old data would stay in sight if reading it again failed.
+            void queryClient.resetQueries({ queryKey: proposalKeys.detail({ id }) });
+            void queryClient.resetQueries({ queryKey: proposalKeys.lists() });
+        },
         meta: { errorNotice: 'silent' }
     });
 }
