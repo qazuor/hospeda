@@ -28,6 +28,10 @@ import {
     meta,
     up
 } from '../../src/data-migrations/0261-hos-4498-admin-permission-split.js';
+import {
+    up as applyLaterGrants,
+    GRANTS as LATER_GRANTS
+} from '../../src/data-migrations/0263-hos55-convert-permission-and-flag.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 import { ROLE_PERMISSIONS, seedRolePermissions } from '../../src/required/rolePermissions.seed.js';
 import { closeSeedDb, initSeedDb } from '../../src/utils/db.js';
@@ -138,8 +142,12 @@ describe('HOS-4498 0261 ADMIN permission split (real database)', () => {
             await plantExistingDatabase(tx);
 
             await up(ctxFor(tx));
+            // The baseline also holds the permissions added after the split: each one ships
+            // its own data-migration, so an existing database converges once they all ran.
+            await applyLaterGrants(ctxFor(tx));
 
-            expect(fresh.filter(isAdminRow)).toHaveLength(GRANTS.length);
+            const laterAdminGrants = LATER_GRANTS.filter(({ role }) => role === RoleEnum.ADMIN);
+            expect(fresh.filter(isAdminRow)).toHaveLength(GRANTS.length + laterAdminGrants.length);
             expect(await readRoleRows(tx)).toEqual(fresh);
         });
     });
