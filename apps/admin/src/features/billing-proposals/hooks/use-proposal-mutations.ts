@@ -129,6 +129,7 @@ export function useDiscardProposalDraft() {
 export function useIssueProposal() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ id, body }: ProposalWrite<CommercialProposalIssueInput>) => {
             const { data } = await fetchApi({
                 path: `${PROPOSALS_PATH}/${encodeURIComponent(id)}/issue`,
