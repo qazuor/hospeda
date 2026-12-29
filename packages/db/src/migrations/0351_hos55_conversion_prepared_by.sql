@@ -1,0 +1,3 @@
+ALTER TABLE "accommodation_conversion" ADD COLUMN "prepared_by_id" uuid;--> statement-breakpoint
+ALTER TABLE "accommodation_conversion" ADD COLUMN "prepared_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "accommodation_conversion" ADD CONSTRAINT "accommodation_conversion_prepared_by_id_users_id_fk" FOREIGN KEY ("prepared_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;

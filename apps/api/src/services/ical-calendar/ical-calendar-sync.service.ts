@@ -71,11 +71,13 @@ import {
     accommodationCalendarSyncModel,
     accommodationModel,
     accommodationOccupancyModel,
+    type CredentialMark,
     userModel
 } from '@repo/db';
 import { NotificationType } from '@repo/notifications';
 import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { env } from '../../utils/env.js';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
 import { sendNotification } from '../../utils/notification-helper.js';
 import { completeFeedDigest } from '../calendar-sync/calendar-duplicate-check.js';
@@ -110,8 +112,8 @@ export type IcalCalendarSyncResult =
       }
     | {
           readonly status: 'skipped';
-          /** Why the run was skipped (no connection / inactive / its unit was deleted). */
-          readonly reason: 'no-connection' | 'inactive' | 'unit-deleted';
+          /** Why the run was skipped (no connection / inactive / its unit was deleted / disconnected or replaced meanwhile). */
+          readonly reason: 'no-connection' | 'inactive' | 'unit-deleted' | 'credential-changed';
       }
     | {
           readonly status: 'error';
@@ -219,32 +221,38 @@ interface ConnectionRef {
     readonly connectionId: string;
 }
 
+const DISCARDED = { status: 'skipped', reason: 'credential-changed' } as const;
+
 /**
  * Records a failed sync on the connection's sync-state columns and returns
  * the matching error result. Never throws.
  *
  * @param connection - The connection whose sync failed.
+ * @param credentialMark - The credential used by the attempt.
  * @param kind - Failure classification for the caller.
  * @param message - Human-readable failure detail.
  * @returns The `error` {@link IcalCalendarSyncResult}.
  */
 const recordFailure = async (
     connection: ConnectionRef,
+    credentialMark: CredentialMark,
     kind: IcalParseFailure['kind'] | 'unknown',
     message: string
 ): Promise<IcalCalendarSyncResult> => {
     try {
-        await accommodationCalendarSyncModel.updateSyncState({
+        const row = await accommodationCalendarSyncModel.updateSyncState({
             connectionId: connection.connectionId,
+            credentialMark,
             lastSyncAt: new Date(),
             lastSyncStatus: CalendarSyncStatusEnum.ERROR,
             lastErrorMessage: message
         });
+        if (row === null) return DISCARDED;
     } catch (persistError) {
         apiLogger.error(
             {
                 ...connection,
-                error: persistError instanceof Error ? persistError.message : String(persistError)
+                error: hideQueryValues({ error: persistError }).message
             },
             'ical-calendar-sync: failed to persist ERROR sync state'
         );
@@ -309,9 +317,14 @@ export const syncAccommodationIcalCalendar = async (params: {
         const priorConnection = await accommodationCalendarSyncModel.findById(connectionId);
         const wasAlreadyInError = priorConnection?.lastSyncStatus === CalendarSyncStatusEnum.ERROR;
 
-        const failure = await recordFailure(connection, parseResult.kind, parseResult.message);
+        const failure = await recordFailure(
+            connection,
+            credential.credentialMark,
+            parseResult.kind,
+            parseResult.message
+        );
 
-        if (!wasAlreadyInError) {
+        if (failure.status === 'error' && !wasAlreadyInError) {
             notifyHostOfBrokenFeed({
                 accommodationId,
                 provider,
@@ -337,31 +350,39 @@ export const syncAccommodationIcalCalendar = async (params: {
                 externalEventId: row.externalEventId,
                 eventTitle: row.title
             })),
-            createdById: credential.createdById
+            createdById: credential.createdById,
+            credentialMark: credential.credentialMark
         });
-        if (written.unitDeleted === true) {
-            return { status: 'skipped', reason: 'unit-deleted' };
+        if (written.aborted === true) {
+            return {
+                status: 'skipped',
+                reason: written.unitDeleted === true ? 'unit-deleted' : 'credential-changed'
+            };
         }
         ({ removed, inserted } = written);
     } catch (error) {
         return recordFailure(
             connection,
+            credential.credentialMark,
             'unknown',
-            error instanceof Error ? error.message : String(error)
+            hideQueryValues({ error }).message
         );
     }
 
-    await accommodationCalendarSyncModel.updateSyncState({
+    const synced = await accommodationCalendarSyncModel.updateSyncState({
         connectionId,
+        credentialMark: credential.credentialMark,
         lastSyncAt: new Date(),
         lastSyncStatus: CalendarSyncStatusEnum.OK,
         lastErrorMessage: null
     });
+    if (synced === null) return DISCARDED;
 
     if (!credential.hasFeedDigest) {
         await completeFeedDigest({
             ...connection,
             externalCalendarId: null,
+            credentialMark: credential.credentialMark,
             resolveDigest: () => buildIcalFeedDigest({ provider, feedUrl: credential.feedUrl })
         });
     }

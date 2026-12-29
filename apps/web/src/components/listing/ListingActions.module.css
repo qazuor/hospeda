@@ -100,3 +100,10 @@
     font-size: var(--text-caption);
     color: var(--destructive);
 }
+
+.checklistTitle {
+    margin: 0 0 var(--space-1);
+    color: var(--core-foreground);
+    font-size: var(--text-body-sm);
+    font-weight: 600;
+}

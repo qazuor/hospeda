@@ -63,9 +63,16 @@
  * @module services/google-calendar/google-calendar-sync.service
  */
 
-import { accommodationCalendarSyncModel, accommodationOccupancyModel } from '@repo/db';
+import {
+    accommodationCalendarSyncModel,
+    accommodationOccupancyModel,
+    type CredentialMark,
+    fillProviderAccountDigest,
+    getDb
+} from '@repo/db';
 import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { addCalendarMonths } from '@repo/utils';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
 import { completeFeedDigest } from '../calendar-sync/calendar-duplicate-check.js';
 import { buildGoogleFeedDigest } from '../calendar-sync/calendar-feed-digest.js';
@@ -78,6 +85,7 @@ import {
     MAX_EVENT_DAYS,
     markerToDate
 } from '../calendar-sync/date-range.js';
+import { buildProviderAccountDigest } from '../calendar-sync/provider-account-digest.js';
 import {
     GoogleCalendarApiError,
     type GoogleCalendarEvent,
@@ -87,7 +95,7 @@ import {
 import { getGoogleCredential } from './google-calendar-credential.repository.js';
 import { classifyOccupancyEvent } from './google-calendar-occupancy-filter.js';
 import { GoogleTokenRefreshError } from './google-token.errors.js';
-import { getValidGoogleToken } from './google-token.service.js';
+import { type GoogleAccess, getValidGoogleAccess } from './google-token.service.js';
 
 /** The provider value for every Google Calendar row. */
 const PROVIDER = OccupancySourceEnum.GOOGLE_CALENDAR;
@@ -243,32 +251,40 @@ interface ConnectionRef {
     readonly connectionId: string;
 }
 
+/** The outcome of a run whose credential the host replaced or closed meanwhile (HOS-4082). */
+const DISCARDED = { status: 'skipped', reason: 'credential-changed' } as const;
+
 /**
  * Records a failed sync on the connection's sync-state columns and returns the
- * matching error result. Never throws.
+ * matching error result, or {@link DISCARDED} when the connection no longer holds the
+ * credential that failed. Never throws.
  *
  * @param connection - The connection whose sync failed.
+ * @param credentialMark - The credential the run used.
  * @param kind - Failure classification for the caller.
  * @param message - Human-readable failure detail.
- * @returns The `error` {@link CalendarSyncResult}.
+ * @returns The {@link CalendarSyncResult} of the run.
  */
 const recordFailure = async (
     connection: ConnectionRef,
+    credentialMark: CredentialMark,
     kind: 'terminal' | 'transient' | 'api' | 'unknown',
     message: string
 ): Promise<CalendarSyncResult> => {
     try {
-        await accommodationCalendarSyncModel.updateSyncState({
+        const row = await accommodationCalendarSyncModel.updateSyncState({
             connectionId: connection.connectionId,
+            credentialMark,
             lastSyncAt: new Date(),
             lastSyncStatus: CalendarSyncStatusEnum.ERROR,
             lastErrorMessage: message
         });
+        if (row === null) return DISCARDED;
     } catch (persistError) {
         apiLogger.error(
             {
                 ...connection,
-                error: persistError instanceof Error ? persistError.message : String(persistError)
+                error: hideQueryValues({ error: persistError }).message
             },
             'google-calendar-sync: failed to persist ERROR sync state'
         );
@@ -289,6 +305,45 @@ const resolveGoogleDigest = async (input: {
     if (input.calendarId !== 'primary') return buildGoogleFeedDigest(input);
     const entry = await getCalendarListEntry(input);
     return entry === null ? null : buildGoogleFeedDigest({ calendarId: entry.id });
+};
+
+/**
+ * Completes the account digest of a connection that has none yet (HOS-4082).
+ *
+ * The account is identified by the id of its main calendar, read with the permissions the
+ * sync already holds. A failure never fails the sync: the next run retries.
+ *
+ * @param input.accessToken - A valid Google access token.
+ * @param input.connection - The connection whose account digest to store.
+ * @param input.credentialMark - The credential of that token: if the host reconnects with
+ * another account meanwhile, the digest of the old one is not stored.
+ */
+const completeProviderAccountDigest = async (input: {
+    readonly accessToken: string;
+    readonly connection: ConnectionRef;
+    readonly credentialMark: CredentialMark;
+}): Promise<void> => {
+    try {
+        const entry = await getCalendarListEntry({
+            accessToken: input.accessToken,
+            calendarId: 'primary'
+        });
+        if (entry === null) return;
+        await fillProviderAccountDigest({
+            db: getDb(),
+            connectionId: input.connection.connectionId,
+            credentialMark: input.credentialMark,
+            providerAccountDigest: buildProviderAccountDigest({ primaryCalendarId: entry.id })
+        });
+    } catch (error) {
+        apiLogger.warn(
+            {
+                ...input.connection,
+                error: hideQueryValues({ error }).message
+            },
+            'google-calendar-sync: could not complete the account digest; next sync retries'
+        );
+    }
 };
 
 /**
@@ -328,18 +383,24 @@ export const syncAccommodationCalendar = async (params: {
     const connection = { accommodationId, connectionId: credential.connectionId };
 
     // 1. Obtain a valid access token (refreshes transparently).
-    let accessToken: string;
+    let access: GoogleAccess;
     try {
-        accessToken = await getValidGoogleToken({ connectionId: credential.connectionId });
+        access = await getValidGoogleAccess({ connectionId: credential.connectionId });
     } catch (error) {
+        const mark = credential.credentialMark;
         if (error instanceof GoogleTokenRefreshError) {
-            return recordFailure(connection, error.kind, error.message);
+            return recordFailure(connection, mark, error.kind, error.message);
         }
-        return recordFailure(
-            connection,
-            'unknown',
-            error instanceof Error ? error.message : String(error)
-        );
+        return recordFailure(connection, mark, 'unknown', hideQueryValues({ error }).message);
+    }
+    // Every write below is about THIS credential: a reconnect discards the run (HOS-4082).
+    const { accessToken, credentialMark } = access;
+
+    // 1b. Complete the account digest (HOS-4082). The account is identified by its main
+    //     calendar's real id; a connection saved before account digests existed gets its
+    //     digest here. A failure is logged and the sync continues.
+    if (!credential.hasProviderAccountDigest) {
+        await completeProviderAccountDigest({ accessToken, connection, credentialMark });
     }
 
     // 2. Compute the reconcile window ONCE: start-of-today forward, in the AR
@@ -378,12 +439,13 @@ export const syncAccommodationCalendar = async (params: {
             // 401/403 => the grant was revoked at Google; the host must
             // reconnect. Anything else is a retryable API failure.
             const kind = error.status === 401 || error.status === 403 ? 'terminal' : 'api';
-            return recordFailure(connection, kind, error.message);
+            return recordFailure(connection, credentialMark, kind, error.message);
         }
         return recordFailure(
             connection,
+            credentialMark,
             'unknown',
-            error instanceof Error ? error.message : String(error)
+            hideQueryValues({ error }).message
         );
     }
 
@@ -466,7 +528,8 @@ export const syncAccommodationCalendar = async (params: {
             // HOS-3112: only write if the host did not switch calendar while this
             // run was fetching; otherwise the old calendar's days would be
             // re-inserted and (past rows being append-only) kept forever.
-            onlyIfCalendarId: calendarId
+            onlyIfCalendarId: calendarId,
+            credentialMark
         });
         if (written.aborted === true) {
             return {
@@ -478,25 +541,29 @@ export const syncAccommodationCalendar = async (params: {
     } catch (error) {
         return recordFailure(
             connection,
+            credentialMark,
             'unknown',
-            error instanceof Error ? error.message : String(error)
+            hideQueryValues({ error }).message
         );
     }
 
     // 6. Persist success. No syncToken — incremental sync is intentionally
     //    dropped (see module doc).
-    await accommodationCalendarSyncModel.updateSyncState({
+    const synced = await accommodationCalendarSyncModel.updateSyncState({
         connectionId: credential.connectionId,
+        credentialMark,
         lastSyncAt: new Date(),
         lastSyncStatus: CalendarSyncStatusEnum.OK,
         lastErrorMessage: null
     });
+    if (synced === null) return DISCARDED;
 
     if (!credential.hasFeedDigest) {
         await completeFeedDigest({
             ...connection,
             provider: PROVIDER,
             externalCalendarId: calendarId,
+            credentialMark,
             resolveDigest: () => resolveGoogleDigest({ accessToken, calendarId })
         });
     }

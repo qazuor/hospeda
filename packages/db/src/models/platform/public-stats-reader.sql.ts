@@ -6,7 +6,7 @@
  * both files under the size limit; nothing here touches the database.
  */
 
-import { EntityInteractionKindEnum, EntityTypeEnum, TRACKABLE_ENTITY_TYPES } from '@repo/schemas';
+import { CONTACT_INTERACTION_KINDS, EntityTypeEnum, TRACKABLE_ENTITY_TYPES } from '@repo/schemas';
 import { type SQL, sql } from 'drizzle-orm';
 import { buildPublicDestinationCondition } from '../destination/destination-subtree.ts';
 import type {
@@ -15,10 +15,8 @@ import type {
     PublicStatsReaderWindow
 } from './public-stats-reader.model.ts';
 
-/** Every interaction kind the platform records, for the detailed mode. */
-export const PUBLIC_STATS_ALL_INTERACTION_KINDS: readonly string[] = Object.values(
-    EntityInteractionKindEnum
-).filter((kind) => kind !== EntityInteractionKindEnum.EVENT_IMPRESSION);
+/** Every CONTACT kind the platform records, for the detailed mode. */
+export const PUBLIC_STATS_ALL_INTERACTION_KINDS: readonly string[] = CONTACT_INTERACTION_KINDS;
 /** The listing verticals the stats page covers, taken from the canonical trackable list (HOS-1188). */
 export const LISTING_TYPES: readonly string[] = TRACKABLE_ENTITY_TYPES.filter(
     (type) =>

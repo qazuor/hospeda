@@ -52,6 +52,15 @@ vi.mock('../../../src/lib/i18n', async (importOriginal) => ({
                 'venue.owner.editor.promotionsManager.actions.pause': 'Pausar',
                 'venue.owner.editor.promotionsManager.actions.activate': 'Reactivar',
                 'venue.owner.editor.promotionsManager.actions.save': 'Guardar',
+                'venue.owner.editor.promotionsManager.actions.renew': 'Renovar fechas',
+                'venue.owner.editor.promotionsManager.count':
+                    'Activas en todos tus locales: {{count}} de {{max}}',
+                'venue.owner.editor.promotionsManager.unlimitedCount':
+                    'Activas en todos tus locales: {{count}} (sin tope)',
+                'venue.owner.editor.promotionsManager.countExperience':
+                    'Activas en todas tus experiencias: {{count}} de {{max}}',
+                'venue.owner.editor.promotionsManager.unlimitedCountExperience':
+                    'Activas en todas tus experiencias: {{count}} (sin tope)',
                 'venue.owner.editor.menuManager.seePlans': 'Ver planes'
             };
             return (fallback ?? messages[key] ?? key).replace(
@@ -225,7 +234,7 @@ describe('VenuePromotionsManager', () => {
             })
         });
         await waitFor(() => expect(until).not.toBeInTheDocument());
-        fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Renovar fechas' }));
         expect(
             screen.getByLabelText('venue.owner.editor.promotionsManager.validUntil')
         ).toHaveValue('2026-11-01');
@@ -307,7 +316,9 @@ describe('VenuePromotionsManager', () => {
                 limitPlanOptions={[]}
             />
         );
-        expect(await screen.findByText('Promociones activas: 2 · sin tope')).toBeInTheDocument();
+        expect(
+            await screen.findByText('Activas en todos tus locales: 2 (sin tope)')
+        ).toBeInTheDocument();
         expect(screen.queryByText('2147483647')).not.toBeInTheDocument();
     });
 
@@ -326,9 +337,9 @@ describe('VenuePromotionsManager', () => {
             />
         );
         await waitFor(() => expect(mocks.list).toHaveBeenCalled());
-        expect(await screen.findByRole('status')).toHaveTextContent(
-            'Las promociones todavía no están disponibles para tu plan.'
-        );
+        expect(
+            await screen.findByText('Las promociones todavía no están disponibles para tu plan.')
+        ).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Agregar promoción' })).not.toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Ver planes' })).not.toBeInTheDocument();
     });

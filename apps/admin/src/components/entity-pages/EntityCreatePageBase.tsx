@@ -15,11 +15,16 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { Card, CardContent } from '@/components/ui-wrapped/Card';
 import type { ConsolidatedSectionConfig } from '@/features/accommodations/types/consolidated-config.types';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-import { parseApiValidationErrors } from '@/lib/errors';
+import {
+    getFriendlyErrorInfo,
+    parseApiValidationErrors,
+    readClientFieldErrors
+} from '@/lib/errors';
 import { reportError } from '@/lib/errors/error-reporter';
 import { adminLogger } from '@/utils/logger';
 import type { EntityCreateConfig } from './EntityCreateContent';
 import { FormErrorSummary } from './FormErrorSummary';
+import { focusFieldElement, scheduleAfterFrame } from './utils/go-to-field';
 import { validateCreatePayload } from './utils/validate-create-payload';
 
 /**
@@ -47,7 +52,9 @@ export interface EntityCreatePageBaseProps {
     /**
      * Shapes the nested form values into the request body. Any change the page
      * makes to the values goes here and not inside `createMutation`, so that
-     * validation sees the body the API will get. May throw to refuse the save.
+     * validation sees the body the API will get. May throw to refuse the save:
+     * tag the error with `fieldErrors` (see `readClientFieldErrors`) to name the
+     * fields in the summary.
      */
     readonly toPayload?: (values: Record<string, unknown>) => Record<string, unknown>;
 }
@@ -84,7 +91,7 @@ export function EntityCreatePageBase({
     toPayload
 }: EntityCreatePageBaseProps) {
     const { addToast } = useToast();
-    const { t } = useTranslations();
+    const { t, tPlural } = useTranslations();
     const tAny = t as (key: string, params?: Record<string, unknown>) => string;
 
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -218,13 +225,27 @@ export function EntityCreatePageBase({
 
             let toastMessage = config.errorMessage;
             const apiBody = (error as { body?: unknown }).body;
-            const fieldErrors = parseApiValidationErrors({ error: apiBody, t: tAny });
+            const clientFieldErrors = readClientFieldErrors(error);
+            const fieldErrors =
+                clientFieldErrors ?? parseApiValidationErrors({ error: apiBody, t: tAny });
 
-            if (Object.keys(fieldErrors).length === 0 && error instanceof Error) {
-                toastMessage = error.message;
+            if (clientFieldErrors) {
+                toastMessage = tPlural(
+                    'error.form.validation-failed-fields',
+                    Object.keys(clientFieldErrors).length
+                );
+            } else if (Object.keys(fieldErrors).length === 0) {
+                // HOS-3904: never echo the technical message. The friendly
+                // resolver translates the business reason / code first and
+                // falls back to the spec's per-status Spanish text.
+                toastMessage = getFriendlyErrorInfo(error).description;
             }
 
             if (Object.keys(fieldErrors).length > 0) {
+                // HOS-3904 H7: the same rule as the client-validation branch —
+                // the summary carries every rejected field after a failed
+                // save, so it takes the focus when the errors land.
+                focusSummary.current = true;
                 setErrors(fieldErrors);
             }
 
@@ -240,6 +261,17 @@ export function EntityCreatePageBase({
 
     const handleCancel = () => {
         onNavigate(config.basePath);
+    };
+
+    /**
+     * "Ir a {campo}" handler of the error summary (HOS-3900). Every create
+     * section renders flat (no accordion), so there is no section to open:
+     * wait a frame, scroll the field into view and focus it.
+     */
+    const handleGoToField = (fieldId: string) => {
+        scheduleAfterFrame(() => {
+            focusFieldElement(fieldId);
+        });
     };
 
     const renderSections = () =>
@@ -318,6 +350,7 @@ export function EntityCreatePageBase({
                                         summaryRef={summaryRef}
                                         errors={errors}
                                         sections={sections}
+                                        onGoToField={handleGoToField}
                                     />
                                     {renderSections()}
                                 </CardContent>

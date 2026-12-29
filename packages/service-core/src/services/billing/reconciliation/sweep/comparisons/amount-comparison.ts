@@ -21,6 +21,14 @@ const DAY_MS = 86_400_000;
 /** MOT:5 retry window from the transition; this is not a key in the deadlines table. */
 export const AMOUNT_MUTATION_RETRY_WINDOW_MS = 3 * DAY_MS;
 
+/** Statuses whose authorization amount is not ours to compare or correct. */
+export const AMOUNT_NOT_COMPARED_STATUSES: readonly string[] = [
+    'PAUSED',
+    'CANCELLED',
+    'ABANDONED',
+    'CHARGE_DECLINED'
+];
+
 /** Compares the authorization amount, retrying only mutations recorded as ours (AC:B11:9). */
 export function createAmountComparison(ports: {
     readonly provider: PaymentProvider;
@@ -31,11 +39,7 @@ export function createAmountComparison(ports: {
     const expectedAmounts = ports.expectedAmounts ?? createCutExpectedAmountPolicy();
     const mutations = ports.mutations ?? noAmountMutationDecisions;
     return async ({ subscription, providerLink, read, act }) => {
-        if (
-            subscription.status === 'PAUSED' ||
-            ['CANCELLED', 'ABANDONED', 'CHARGE_DECLINED'].includes(subscription.status)
-        )
-            return [];
+        if (AMOUNT_NOT_COMPARED_STATUSES.includes(subscription.status)) return [];
 
         const { snapshot } = assertFreshForAct({ read, act });
         if (snapshot.status === 'cancelled') return [];

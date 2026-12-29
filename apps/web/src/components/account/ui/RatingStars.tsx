@@ -6,14 +6,17 @@
  * `label` («Calificación: 4,5 de 5»): the individual stars and the optional
  * number are decorative, so a screen reader hears the rating once.
  *
- * Fractions are drawn: the filled layer of each star is clipped to its share
- * of the value, so 3.5 shows three full stars and a half one.
+ * The ONE star row of the site (public pages render it server-side, with no
+ * client directive). Values are rounded to the nearest half star, so every
+ * surface draws the same stars for the same score.
  *
  * Pure presentation: the label arrives translated.
  *
  * @module components/account/ui/RatingStars
  */
 import { StarIcon } from '@repo/icons';
+import type { SupportedLocale } from '@/lib/i18n';
+import { formatRating, roundToHalfStar } from '@/lib/rating-format';
 import { cx } from './cx';
 import { type HelpAnchor, helpAttr } from './help-anchor';
 import styles from './RatingStars.module.css';
@@ -28,8 +31,12 @@ export interface RatingStarsProps {
     readonly label: string;
     /** Shows the numeric value after the stars. @default false */
     readonly showValue?: boolean;
-    /** Locale-formatted text for the number (`4,6`). Defaults to the plain value. */
+    /** Text for the number. Defaults to the value formatted with `locale`. */
     readonly valueText?: string;
+    /** Page locale, used to format the number. @default 'es' */
+    readonly locale?: SupportedLocale;
+    /** Star size in px. @default 16 */
+    readonly size?: number;
     /** Extra class from the caller (layout only). */
     readonly className?: string;
     /** Optional help anchor rendered as `data-help`. */
@@ -66,10 +73,13 @@ export function RatingStars({
     label,
     showValue = false,
     valueText,
+    locale = 'es',
+    size = 16,
     className,
     helpId
 }: RatingStarsProps) {
     const clamped = Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : 0;
+    const drawn = roundToHalfStar({ rating: clamped });
     const stars = Array.from({ length: max }, (_, index) => index);
     return (
         <span
@@ -88,17 +98,17 @@ export function RatingStars({
                         className={styles.star}
                     >
                         <StarIcon
-                            size={16}
+                            size={size}
                             weight="regular"
                             color="currentColor"
                             className={styles.empty}
                         />
                         <span
                             className={styles.fill}
-                            style={{ inlineSize: `${starFill({ value: clamped, index }) * 100}%` }}
+                            style={{ inlineSize: `${starFill({ value: drawn, index }) * 100}%` }}
                         >
                             <StarIcon
-                                size={16}
+                                size={size}
                                 weight="fill"
                                 color="currentColor"
                                 className={styles.filled}
@@ -112,7 +122,7 @@ export function RatingStars({
                     className={styles.value}
                     aria-hidden="true"
                 >
-                    {valueText ?? Number(clamped.toFixed(1))}
+                    {valueText ?? formatRating({ value: clamped, locale })}
                 </span>
             ) : null}
         </span>

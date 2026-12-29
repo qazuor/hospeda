@@ -12,6 +12,7 @@ import {
     CALENDAR_FEED_DIGEST_UNIQUE,
     type ConnectedFeed,
     type ConnectionScope,
+    type CredentialMark,
     type DrizzleClient,
     fillFeedDigest,
     findConnectedFeed,
@@ -22,6 +23,7 @@ import {
 } from '@repo/db';
 import { type OccupancySourceEnum, ServiceErrorCode } from '@repo/schemas';
 import { extractPostgresErrorCause, ServiceError } from '@repo/service-core';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
 
 /** The refusal, naming where the calendar already is. It never carries the feed URL. */
@@ -79,8 +81,16 @@ export async function saveUnlessConnected<T>({
     } catch (error) {
         // A sync completing an old digest does not take the lock, so the index can still
         // refuse the row. The transaction is gone: look for the other unit outside it.
-        if (ownerId === null || !isDigestClash(error)) throw error;
-        const connected = await findConnectedFeed({ db: getDb(), ownerId, scope, feedDigest });
+        // Whoever catches this logs it, and a failed query carries the digest and the tokens.
+        if (ownerId === null || !isDigestClash(error)) throw hideQueryValues({ error });
+        const connected = await findConnectedFeed({
+            db: getDb(),
+            ownerId,
+            scope,
+            feedDigest
+        }).catch((lookupError: unknown) => {
+            throw hideQueryValues({ error: lookupError });
+        });
         throw alreadyConnected(connected);
     }
 }
@@ -95,6 +105,7 @@ export async function saveUnlessConnected<T>({
  * @param input.accommodationId - Its listing, for the log.
  * @param input.provider - Its provider.
  * @param input.externalCalendarId - The Google calendar id that was read, or `null`.
+ * @param input.credentialMark - The credential it was read with, for an account's calendar.
  * @param input.resolveDigest - Computes the digest, or `null` when it cannot be known.
  */
 export async function completeFeedDigest({
@@ -102,12 +113,14 @@ export async function completeFeedDigest({
     accommodationId,
     provider,
     externalCalendarId,
+    credentialMark,
     resolveDigest
 }: {
     readonly connectionId: string;
     readonly accommodationId: string;
     readonly provider: OccupancySourceEnum;
     readonly externalCalendarId: string | null;
+    readonly credentialMark?: CredentialMark;
     readonly resolveDigest: () => string | null | Promise<string | null>;
 }): Promise<void> {
     const logContext = { connectionId, accommodationId, provider };
@@ -119,7 +132,8 @@ export async function completeFeedDigest({
             connectionId,
             provider,
             externalCalendarId,
-            feedDigest
+            feedDigest,
+            credentialMark
         });
     } catch (error) {
         // The message of a failed query holds its parameters, so only the code is logged.

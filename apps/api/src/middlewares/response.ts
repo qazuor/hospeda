@@ -106,7 +106,9 @@ const ERROR_CODE_TO_HTTP: Record<ServiceErrorCode, number> = {
     [ServiceErrorCode.CALENDAR_SELF_IMPORT]: 422,
     [ServiceErrorCode.UNIT_GROUP_NOT_IN_LISTING]: 422,
     [ServiceErrorCode.CONVERSION_ADDRESS_MISMATCH]: 422,
-    [ServiceErrorCode.CONVERSION_CURRENCY_MISMATCH]: 422
+    [ServiceErrorCode.CONVERSION_CURRENCY_MISMATCH]: 422,
+    // Admin calendar retry over a soft-disconnected connection (HOS-3819)
+    [ServiceErrorCode.CALENDAR_CONNECTION_INACTIVE]: 409
 };
 
 /**

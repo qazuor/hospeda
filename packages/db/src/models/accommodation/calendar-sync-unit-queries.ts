@@ -6,8 +6,9 @@
  * `accommodationCalendarSync.model.ts` because that file is already over the size limit;
  * the model delegates to them and keeps the logging and the error contract.
  */
-import type { AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
-import { and, eq } from 'drizzle-orm';
+import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
+import { and, eq, isNull, notInArray, type SQL } from 'drizzle-orm';
+import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { matchesUnit } from './unit-scope.ts';
@@ -157,4 +158,165 @@ export async function upsertConnectionByScope({
         if (!isLegacyUniqueViolation(error)) throw error;
         return run(db);
     }
+}
+
+/**
+ * Tells WHICH credential a row holds, without the secret itself.
+ *
+ * Reconnecting keeps the row id and replaces the credential, so the id alone does not prove
+ * that a row still holds what was read. An IV is random in every encryption and not secret.
+ */
+export interface CredentialMark {
+    readonly accessTokenIv: string;
+    readonly refreshTokenIv: string | null;
+}
+
+/**
+ * Whether the row still holds the credential that was read. A refresh replaces the access
+ * token, so that one is only compared when the credential has no refresh token.
+ *
+ * It goes in the `WHERE` of the write itself: a write that waits for a reconnect to commit
+ * checks the row again, while a read before the write would not.
+ */
+export function holdsCredential({
+    accessTokenIv,
+    refreshTokenIv
+}: CredentialMark): SQL | undefined {
+    return refreshTokenIv === null
+        ? and(
+              isNull(accommodationCalendarSync.refreshTokenIv),
+              eq(accommodationCalendarSync.accessTokenIv, accessTokenIv)
+          )
+        : eq(accommodationCalendarSync.refreshTokenIv, refreshTokenIv);
+}
+
+/**
+ * Stores the digest of the Google account behind a connection.
+ *
+ * It writes only while the row is still the one that was read: active, Google, without an
+ * account digest and holding the same credential. If the host reconnected with another account
+ * meanwhile, nothing is written. A connection without a digest completes on its next sync.
+ *
+ * @param input.db - The client to run on.
+ * @param input.connectionId - The connection whose account digest to store.
+ * @param input.credentialMark - The credential the account was read with.
+ * @param input.providerAccountDigest - The digest to store.
+ * @returns Whether the row was completed.
+ */
+export async function fillProviderAccountDigest({
+    db,
+    connectionId,
+    credentialMark,
+    providerAccountDigest
+}: {
+    readonly db: DrizzleClient;
+    readonly connectionId: string;
+    readonly credentialMark: CredentialMark;
+    readonly providerAccountDigest: string;
+}): Promise<boolean> {
+    const rows = await db
+        .update(accommodationCalendarSync)
+        .set({ providerAccountDigest })
+        .where(
+            and(
+                eq(accommodationCalendarSync.id, connectionId),
+                eq(accommodationCalendarSync.provider, OccupancySourceEnum.GOOGLE_CALENDAR),
+                eq(accommodationCalendarSync.isActive, true),
+                isNull(accommodationCalendarSync.providerAccountDigest),
+                holdsCredential(credentialMark)
+            )
+        )
+        .returning({ id: accommodationCalendarSync.id });
+    return rows.length > 0;
+}
+
+/**
+ * Deletes a connection whose credential is closed on our side only, tokens included.
+ *
+ * It deletes only while the row still holds the credential that was read: a host who
+ * reconnects meanwhile keeps the new one.
+ *
+ * @param input.db - The client or transaction to run on.
+ * @param input.connectionId - The connection to delete.
+ * @param input.credentialMark - The credential that is being closed.
+ * @returns Whether the row was deleted.
+ */
+export async function deleteConnectionByCredential({
+    db,
+    connectionId,
+    credentialMark
+}: {
+    readonly db: DrizzleClient;
+    readonly connectionId: string;
+    readonly credentialMark: CredentialMark;
+}): Promise<boolean> {
+    const rows = await db
+        .delete(accommodationCalendarSync)
+        .where(and(eq(accommodationCalendarSync.id, connectionId), holdsCredential(credentialMark)))
+        .returning({ id: accommodationCalendarSync.id });
+    return rows.length > 0;
+}
+
+/** The account digests in play when revoking one Google connection (HOS-4082). */
+export interface AccountRevocationContext {
+    /** The connection's own account digest, or `null` when it is not known yet. */
+    readonly ownDigest: string | null;
+    /**
+     * Account digests of the owner's OTHER active Google connections (`null` for one saved
+     * before account digests existed).
+     */
+    readonly siblingDigests: readonly (string | null)[];
+}
+
+/**
+ * Reads what the "revoke only with the account's last connection" rule needs.
+ *
+ * The owner is the listing's owner (`accommodations.owner_id`), never `created_by_id`, which
+ * may be a support actor. Only active Google connections of the same owner count as siblings,
+ * and never one that closes in the same operation: it will not use the account either, so
+ * counting it would leave the grant open with nobody left to revoke it.
+ *
+ * @param input.db - The client or transaction to run on.
+ * @param input.connectionId - The connection being revoked.
+ * @param input.closingConnectionIds - The connections the same operation closes, if several.
+ * @returns The context, or `null` when the connection row does not exist.
+ */
+export async function findAccountRevocationContext({
+    db,
+    connectionId,
+    closingConnectionIds = []
+}: {
+    readonly db: DrizzleClient;
+    readonly connectionId: string;
+    readonly closingConnectionIds?: readonly string[];
+}): Promise<AccountRevocationContext | null> {
+    const ownRows = await db
+        .select({
+            ownerId: accommodations.ownerId,
+            digest: accommodationCalendarSync.providerAccountDigest
+        })
+        .from(accommodationCalendarSync)
+        .innerJoin(accommodations, eq(accommodations.id, accommodationCalendarSync.accommodationId))
+        .where(eq(accommodationCalendarSync.id, connectionId))
+        .limit(1);
+    const own = ownRows[0];
+    if (own === undefined) return null;
+
+    const siblings = await db
+        .select({ digest: accommodationCalendarSync.providerAccountDigest })
+        .from(accommodationCalendarSync)
+        .innerJoin(accommodations, eq(accommodations.id, accommodationCalendarSync.accommodationId))
+        .where(
+            and(
+                eq(accommodations.ownerId, own.ownerId),
+                isNull(accommodations.deletedAt),
+                eq(accommodationCalendarSync.provider, OccupancySourceEnum.GOOGLE_CALENDAR),
+                eq(accommodationCalendarSync.isActive, true),
+                notInArray(accommodationCalendarSync.id, [connectionId, ...closingConnectionIds])
+            )
+        );
+    return {
+        ownDigest: own.digest,
+        siblingDigests: siblings.map(({ digest }) => digest)
+    };
 }

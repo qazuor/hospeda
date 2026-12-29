@@ -32,19 +32,25 @@
         "venue": {
             "tagline": "Sabores y encuentros",
             "title": "Lugares destacados para comer y salir",
-            "description": "Encuentra restaurantes, bares y otros lugares para disfrutar en el Litoral.",
+            "description": "Encontrá restaurantes, bares y otros lugares para disfrutar en el Litoral.",
             "seeAll": "Ver todos los locales"
         },
         "experience": {
             "tagline": "Planes para explorar",
             "title": "Experiencias destacadas",
-            "description": "Descubre actividades y paseos para conocer el Litoral.",
+            "description": "Descubrí actividades y paseos para conocer el Litoral.",
             "seeAll": "Ver todas las experiencias"
         }
     },
     "discoveryFallback": {
-        "topRated": "Mejor puntuados",
-        "newest": "Nuevos en Hospeda"
+        "venue": {
+            "topRated": "Locales mejor puntuados",
+            "newest": "Nuevos locales en Hospeda"
+        },
+        "experience": {
+            "topRated": "Experiencias mejor puntuadas",
+            "newest": "Nuevas experiencias en Hospeda"
+        }
     },
     "featuredAccommodations": {
         "title": "Alojamientos destacados",
@@ -52,7 +58,7 @@
         "accentSubtitle": "Lo mejor del Litoral",
         "emptyState": "No hay alojamientos disponibles en este momento",
         "emptyAction": "Ver todos los alojamientos",
-        "noReviews": "Sin resenas",
+        "noReviews": "Sin reseñas",
         "seeAllAction": "Ver todos los alojamientos",
         "typesLabel": "Filtrar por tipo"
     },
@@ -78,7 +84,7 @@
     },
     "featuredDestinations": {
         "title": "Destinos populares",
-        "description": "Explora los lugares más atractivos de la costa del río Uruguay en Entre Ríos y encuentra el alojamiento perfecto para tus vacaciones. ",
+        "description": "Explorá los lugares más atractivos de la costa del río Uruguay en Entre Ríos y encontrá el alojamiento perfecto para tus vacaciones. ",
         "accentSubtitle": "Explorá la región",
         "ariaLabel": "Destinos destacados",
         "emptyState": "No hay destinos disponibles en este momento",
@@ -93,7 +99,7 @@
         "emptyAction": "Ver todos los eventos"
     },
     "latestPosts": {
-        "tagline": "Informate, Inspirate, Conoce",
+        "tagline": "Informate, inspirate, conocé",
         "title": "Últimos artículos",
         "subtitle": "Historias, guías y secretos del litoral entrerriano para inspirar tu próxima aventura.",
         "description": "Conocé más sobre Entre Ríos y sus alrededores.",
@@ -188,7 +194,7 @@
     },
     "ownerCta": {
         "accentSubtitle": "Para propietarios",
-        "title": "Publica tu alojamiento",
+        "title": "Publicá tu alojamiento",
         "description": "Llega a miles de viajeros que buscan alojamientos en el Litoral argentino.",
         "button": "Publicá tu alojamiento →",
         "feature1": {
@@ -225,7 +231,7 @@
         "phrases": {
             "river": "Navega el Rio Uruguay y descubri sus costas",
             "beach": "Relajate en playas de arena dorada",
-            "islands": "Explora islas y paisajes naturales",
+            "islands": "Explorá islas y paisajes naturales",
             "carnival": "Vivi el carnaval del Litoral",
             "festivals": "Disfuta de fiestas al aire libre",
             "racetrack": "Senti la adrenalina del autodromo",

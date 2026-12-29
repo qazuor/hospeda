@@ -86,6 +86,10 @@
             "path": "/api/v1/admin/accommodation-calendars"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodation-calendars/:accommodationId/sync"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/accommodations"
         },
@@ -1258,6 +1262,14 @@
             "path": "/api/v1/admin/experiences/:id/assign-owner"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/experiences/:id/departures"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/experiences/:id/departures/:departureId/cancel"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/experiences/:id/external-reputation/disable"
         },
@@ -1320,6 +1332,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/experiences/:id/purge"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/experiences/:id/reservations"
         },
         {
             "method": "POST",
@@ -2903,6 +2919,22 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/common-areas"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/common-areas"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/common-areas/:areaId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/accommodations/:id/common-areas/:areaId"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/contact"
         },
         {
@@ -3072,6 +3104,58 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/translations/ai"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/media"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/media/order"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/units"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/order"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/unit-noun"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/units"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-export"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-export"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-export"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/occupancy/batch"
         },
         {
             "method": "POST",
@@ -3310,6 +3394,10 @@
             "path": "/api/v1/protected/billing-subscription/:subscriptionId/plan-change"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/billing-subscription/:subscriptionId/plan-change-preview"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/billing-subscription/:subscriptionId/resume"
         },
@@ -3543,6 +3631,34 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/experience-departure-reservations"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experience-guides"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experience-guides"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experience-guides/:guideId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experience-guides/:guideId"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experience-guides/:guideId/photo"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experience-guides/:guideId/photo"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/experiences"
         },
         {
@@ -3560,6 +3676,26 @@
         {
             "method": "PATCH",
             "path": "/api/v1/protected/experiences/:experienceId/departures/:departureId"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/departures/:departureId/repeat"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:experienceId/reservations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/reservations/:reservationId/accept"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/reservations/:reservationId/cancel"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/reservations/:reservationId/reject"
         },
         {
             "method": "POST",
@@ -3948,6 +4084,14 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/host/dashboard"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/me/experience-departure-reservations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/me/experience-departure-reservations/:id/cancel"
         },
         {
             "method": "GET",
@@ -4828,6 +4972,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/accommodations/:id/summary"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/accommodations/:id/unit-availability"
         },
         {
             "method": "GET",

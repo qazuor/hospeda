@@ -71,7 +71,7 @@ describe('HOS-3081 translation wiring', () => {
     ])('%s hands the <h1> its lang through headerProps', (file) => {
         const src = read(file);
         expect(src).toContain('titleLang: blockLang.headline');
-        expect(src).toContain('<ListingHeader {...headerProps} />');
+        expect(src).toMatch(/<ListingHeader \{\.\.\.headerProps\}/);
     });
 
     it('the venue page labels the entry note', () => {

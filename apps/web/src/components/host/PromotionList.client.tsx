@@ -15,6 +15,10 @@
  * (`lockPlanNames`, read by the page), and one who still has some keeps the
  * list with an upgrade notice above it.
  *
+ * Actions match the venue and experience lists: «Editar», «Pausar» on an active
+ * one, «Activar» on a draft or paused one, «Eliminar». A finished promotion
+ * (end date passed) is «Vencida» and offers «Renovar fechas» instead.
+ *
  * Owner decision 18 (Mi cuenta UI epic): locked promotions are view + pause
  * only. «Editar» is shown disabled (the notice says why), an active promotion
  * offers «Pausar» (the API accepts a pause without the plan key), and
@@ -35,12 +39,17 @@ import {
     Button,
     EmptyState,
     LinkButton,
+    LockedState,
     MyContentList,
     type MyContentListState,
     StatusPill,
-    type StatusTone,
     useConfirm
 } from '@/components/account/ui';
+import { toneFor } from '@/components/account/ui/status-tone';
+import {
+    PROMOTION_STATUS_BY_STATE,
+    resolvePromotionLifecycleState
+} from '@/components/venue/promotion-lifecycle';
 import { ACCOUNT_LIST_PAGE_SIZE } from '@/lib/account-pagination';
 import { ownerPromotionApi } from '@/lib/api/endpoints-protected';
 import { transformOwnerPromotionList } from '@/lib/api/transforms';
@@ -54,14 +63,6 @@ import { listVipPausedTitles } from '@/lib/promotions/vip-paused';
 import { buildUrl } from '@/lib/urls';
 import { PromotionCard } from './PromotionCard';
 import promotionStyles from './PromotionCard.module.css';
-
-/** Lifecycle tone of an owner promotion. */
-const LIFECYCLE_TONES: Readonly<Record<string, StatusTone>> = {
-    ACTIVE: 'success',
-    INACTIVE: 'warning',
-    DRAFT: 'neutral',
-    ARCHIVED: 'neutral'
-};
 
 /** Props of {@link PromotionList}. */
 export interface PromotionListProps {
@@ -107,7 +108,7 @@ export function PromotionList({
     const [page, setPage] = useState(1);
     const [state, setState] = useState<ListState>({ status: 'loading' });
     const [deleteError, setDeleteError] = useState<string | null>(null);
-    const [pausingId, setPausingId] = useState<string | null>(null);
+    const [changingId, setChangingId] = useState<string | null>(null);
     const [gate, setGate] = useState<PlanGate>('checking');
 
     const fetchPromotions = useCallback(async (target: number) => {
@@ -182,21 +183,25 @@ export function PromotionList({
         [requestConfirm, fetchPromotions, page, t]
     );
 
-    const handlePause = useCallback(
-        async (promo: OwnerPromotionData) => {
+    const handleStateChange = useCallback(
+        async (promo: OwnerPromotionData, next: 'pause' | 'activate') => {
             setDeleteError(null);
-            setPausingId(promo.id);
+            setChangingId(promo.id);
+            let failed = t(`host.promotions.errors.${next}Failed`);
             try {
-                const result = await ownerPromotionApi.pause({ id: promo.id });
+                const result = await ownerPromotionApi[next]({ id: promo.id });
                 if (!result.ok) {
-                    setDeleteError(t('host.promotions.errors.pauseFailed'));
+                    if (result.error.code === 'LIMIT_REACHED') {
+                        failed = t('host.promotions.errors.limitReachedHint');
+                    }
+                    setDeleteError(failed);
                     return;
                 }
                 void fetchPromotions(page);
             } catch {
-                setDeleteError(t('host.promotions.errors.pauseFailed'));
+                setDeleteError(failed);
             } finally {
-                setPausingId(null);
+                setChangingId(null);
             }
         },
         [fetchPromotions, page, t]
@@ -237,22 +242,16 @@ export function PromotionList({
     const notice = (
         <>
             {state.status === 'ready' && items.length > 0 && gate === 'locked' ? (
-                <Alert
-                    tone="warning"
+                <LockedState
                     locale={locale}
-                    title={t('host.promotions.errors.entitlementRequired')}
-                    action={
-                        <LinkButton
-                            href={plansHref}
-                            variant="accent"
-                            size="sm"
-                        >
-                            {t('host.promotions.actions.upgradePlan')}
-                        </LinkButton>
-                    }
-                >
-                    {t('host.promotions.errors.lockedListHint')}
-                </Alert>
+                    reason={{
+                        kind: 'plan',
+                        feature: t('host.promotions.errors.entitlementRequired'),
+                        description: t('host.promotions.errors.lockedListHint'),
+                        plans: lockPlanNames.map((name) => ({ name })),
+                        plansHref
+                    }}
+                />
             ) : null}
             {vipPausedTitles.length > 0 ? (
                 <Alert
@@ -308,7 +307,19 @@ export function PromotionList({
                 }}
             >
                 {items.map((promo) => {
-                    const tone = LIFECYCLE_TONES[promo.lifecycleState];
+                    // Items only exist after a client fetch, so this clock is safe.
+                    const displayState =
+                        resolvePromotionLifecycleState(promo, Date.now()) ?? 'paused';
+                    const editKey = displayState === 'expired' ? 'renew' : 'edit';
+                    const editNamedKey = `host.promotions.kit.${editKey}Named`;
+                    const stateAction =
+                        displayState === 'expired'
+                            ? null
+                            : promo.lifecycleState === 'ACTIVE'
+                              ? 'pause'
+                              : gate === 'open'
+                                ? 'activate'
+                                : null;
                     return (
                         <PromotionCard
                             key={promo.id}
@@ -323,11 +334,13 @@ export function PromotionList({
                             validFrom={promo.validFrom}
                             validUntil={promo.validUntil}
                             status={
-                                <StatusPill tone={tone ?? 'neutral'}>
-                                    {t(
-                                        `host.promotions.lifecycleStates.${promo.lifecycleState.toLowerCase()}`,
-                                        promo.lifecycleState
-                                    )}
+                                <StatusPill
+                                    tone={toneFor({
+                                        domain: 'promotion',
+                                        status: PROMOTION_STATUS_BY_STATE[displayState]
+                                    })}
+                                >
+                                    {t(`host.promotions.lifecycleStates.${displayState}`)}
                                 </StatusPill>
                             }
                             actions={
@@ -338,13 +351,11 @@ export function PromotionList({
                                                 variant="secondary"
                                                 size="sm"
                                                 disabled
-                                                aria-label={t(
-                                                    'host.promotions.kit.editNamed',
-                                                    undefined,
-                                                    { title: promo.title }
-                                                )}
+                                                aria-label={t(editNamedKey, undefined, {
+                                                    title: promo.title
+                                                })}
                                             >
-                                                {t('host.promotions.actions.edit')}
+                                                {t(`host.promotions.actions.${editKey}`)}
                                             </Button>
                                         ) : (
                                             <LinkButton
@@ -354,31 +365,29 @@ export function PromotionList({
                                                 })}
                                                 variant="secondary"
                                                 size="sm"
-                                                aria-label={t(
-                                                    'host.promotions.kit.editNamed',
-                                                    undefined,
-                                                    { title: promo.title }
-                                                )}
+                                                aria-label={t(editNamedKey, undefined, {
+                                                    title: promo.title
+                                                })}
                                             >
-                                                {t('host.promotions.actions.edit')}
+                                                {t(`host.promotions.actions.${editKey}`)}
                                             </LinkButton>
                                         )
                                     ) : null}
-                                    {canEdit &&
-                                    gate === 'locked' &&
-                                    promo.lifecycleState === 'ACTIVE' ? (
+                                    {canEdit && stateAction ? (
                                         <Button
                                             variant="secondary"
                                             size="sm"
-                                            loading={pausingId === promo.id}
+                                            loading={changingId === promo.id}
                                             aria-label={t(
-                                                'host.promotions.kit.pauseNamed',
+                                                `host.promotions.kit.${stateAction}Named`,
                                                 undefined,
                                                 { title: promo.title }
                                             )}
-                                            onClick={() => void handlePause(promo)}
+                                            onClick={() =>
+                                                void handleStateChange(promo, stateAction)
+                                            }
                                         >
-                                            {t('host.promotions.actions.pause')}
+                                            {t(`host.promotions.actions.${stateAction}`)}
                                         </Button>
                                     ) : null}
                                     <Button

@@ -73,6 +73,7 @@ export const parseUploadEntityForm = async ({
         entityType: formData.get('entityType'),
         entityId: formData.get('entityId'),
         role: formData.get('role'),
+        ...(formData.has('unitGroupId') ? { unitGroupId: formData.get('unitGroupId') } : {}),
         ...(tagsArray === undefined ? {} : { tags: tagsArray }),
         ...(overwriteBool === undefined ? {} : { overwrite: overwriteBool })
     };

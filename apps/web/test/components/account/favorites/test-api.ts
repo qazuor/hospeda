@@ -84,15 +84,17 @@ export function installFavoritesApi(options: FavoritesApiOptions = {}) {
             const page = Number(url.searchParams.get('page') ?? '1');
             const size = Number(url.searchParams.get('pageSize') ?? '12');
             if (url.searchParams.get('uncollected') === 'true') {
-                if (failures > 0) {
+                const loose = all.filter((b) => !b.collectionId);
+                // The tab counts read one row; only the grid reads can be told to fail.
+                if (size > 1 && failures > 0) {
                     failures -= 1;
                     return json({ success: false, error: { code: 'INTERNAL_ERROR' } }, 500);
                 }
                 return json({
                     success: true,
                     data: {
-                        bookmarks: all.slice((page - 1) * size, page * size),
-                        total: all.length
+                        bookmarks: loose.slice((page - 1) * size, page * size),
+                        total: loose.length
                     }
                 });
             }

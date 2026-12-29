@@ -56,6 +56,7 @@ export function RevalidateEntityButton({
     const canTriggerRevalidation = useHasPermission(PermissionEnum.REVALIDATION_TRIGGER);
 
     const mutation = useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: () => revalidateEntity(entityType, entityId),
         onSuccess: () => {
             addToast({

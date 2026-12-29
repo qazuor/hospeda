@@ -1,0 +1,164 @@
+import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contract';
+import { getDb } from '@repo/db';
+import { BillingCycleSchema, VerticalEnumSchema } from '@repo/schemas';
+import { z } from 'zod';
+import {
+    type DowngradeSurplusPorts,
+    previewDowngradeSurplus
+} from './downgrade-surplus-preview.js';
+import { peekCycleDeadlines } from './plan-change-cycle-deadlines.js';
+import {
+    readPlanChangeOrigin,
+    readPlanChangeOriginCycle,
+    readPlanChangeTarget,
+    readScheduledPlanChange,
+    readSuccessorCredit
+} from './request-plan-change-support.js';
+import { resolveScheduledChangeHold } from './scheduled-change-hold.js';
+import { scheduleSuccessorFirstChargeWithCredit } from './successor-credit.js';
+import { resolveSuccessorWindow } from './successor-window.js';
+import { readHasCreditedCharge } from './successor-window-credit.js';
+
+const inputSchema = z.strictObject({
+    userId: z.uuid(),
+    subscriptionId: z.uuid(),
+    billingOptionId: z.uuid()
+});
+
+/** What a plan change would do, told to the owner before they confirm it. */
+export type PlanChangePreview =
+    | {
+          /** The change goes through a Mercado Pago authorization. */
+          readonly outcome: 'SUCCESSION';
+          readonly amountMinor: number;
+          readonly firstChargeAt: Date;
+      }
+    | {
+          /** The change waits for the next charge date; nothing is paid now. */
+          readonly outcome: 'DOWNGRADE';
+          readonly amountMinor: number;
+          readonly effectiveAt: Date;
+          /** Published listings that stop being published because the plan holds fewer. */
+          readonly listingsToUnpublish: number;
+      }
+    /** The act would be refused, or its result cannot be told from here; the act says why. */
+    | { readonly outcome: 'UNAVAILABLE' };
+
+/** Read-only ports of the preview: no provider among them. */
+export interface PreviewPlanChangePorts extends DowngradeSurplusPorts {
+    readonly clock: Clock;
+    readonly changeDirection: VerticalsForBilling['changeDirection'];
+}
+
+const UNAVAILABLE = { outcome: 'UNAVAILABLE' } as const;
+
+/**
+ * Tells which path `requestPlanChange` takes for a target option, with its amount and date,
+ * WITHOUT writing anything or calling the provider. It repeats the decisions of that act over
+ * the same readers and the same pure rules, so a change to its routing must be mirrored here.
+ *
+ * The first charge of a succession is computed as if the change were confirmed now. The billing
+ * deadlines are the ones the act would use (the version frozen for the cycle, else the current
+ * one), only read: a preview never stamps the cycle's version.
+ *
+ * @param input.userId - The owner; another person's subscription answers NOT_FOUND.
+ * @param input.subscriptionId - The subscription being changed.
+ * @param input.billingOptionId - The chosen destination.
+ * @param ports - Clock, direction verdict and the limit held after the change.
+ * @returns The path with its amount and date, or `UNAVAILABLE`.
+ * @throws ServiceError `NOT_FOUND` when the subscription or the option does not exist.
+ */
+export async function previewPlanChange(
+    input: z.input<typeof inputSchema>,
+    ports: PreviewPlanChangePorts
+): Promise<PlanChangePreview> {
+    const value = inputSchema.parse(input);
+    const origin = await readPlanChangeOrigin({
+        subscriptionId: value.subscriptionId,
+        userId: value.userId
+    });
+    const target = await readPlanChangeTarget({ billingOptionId: value.billingOptionId });
+    const { subscription } = origin;
+    if (
+        subscription.status !== 'ACTIVE' ||
+        subscription.paymentMethod !== 'CARD' ||
+        subscription.vertical !== target.vertical ||
+        !origin.providerId ||
+        !subscription.planVersionId ||
+        !subscription.billingOptionId ||
+        subscription.billingOptionId === target.id
+    )
+        return UNAVAILABLE;
+
+    const direction =
+        subscription.planVersionId === target.planVersionId
+            ? 'CYCLE'
+            : (
+                  await ports.changeDirection({
+                      fromPlanVersionId: subscription.planVersionId,
+                      toPlanVersionId: target.planVersionId
+                  })
+              ).direction;
+    const targetCycle = BillingCycleSchema.parse(target.cycle);
+    const isQueuedDowngrade =
+        direction === 'DOWN' &&
+        (await readPlanChangeOriginCycle({ billingOptionId: subscription.billingOptionId })) ===
+            targetCycle;
+
+    if (isQueuedDowngrade) {
+        const queued = await readScheduledPlanChange({ subscriptionId: value.subscriptionId });
+        const isHeld =
+            queued !== null &&
+            resolveScheduledChangeHold({ change: queued, now: ports.clock.now() }) !== null;
+        if (isHeld || !subscription.nextChargeAt) return UNAVAILABLE;
+        const surplus = await previewDowngradeSurplus(
+            {
+                userId: value.userId,
+                vertical: VerticalEnumSchema.parse(target.vertical),
+                targetPlanVersionId: target.planVersionId,
+                effectiveAt: subscription.nextChargeAt
+            },
+            ports
+        );
+        return {
+            outcome: 'DOWNGRADE',
+            amountMinor: target.amount,
+            effectiveAt: subscription.nextChargeAt,
+            listingsToUnpublish: surplus.applicable ? surplus.surplusCount : 0
+        };
+    }
+
+    const now = ports.clock.now();
+    const deadlines = await peekCycleDeadlines({ subscriptionId: value.subscriptionId });
+    const { hasCreditedCharge } = await readHasCreditedCharge({
+        tx: getDb(),
+        subscriptionId: value.subscriptionId
+    });
+    const window = resolveSuccessorWindow({
+        now,
+        cardHours: deadlines.values['10'].cardHours,
+        minimumRemainingHours: deadlines.values['15'].hoursRemaining,
+        predecessor: {
+            status: subscription.status,
+            paymentMethod: subscription.paymentMethod,
+            nextChargeAt: subscription.nextChargeAt,
+            hasCreditedCharge
+        }
+    });
+    if (window.kind === 'NOT_OFFERED') return UNAVAILABLE;
+    const { creditDays } = await readSuccessorCredit({
+        subscriptionId: value.subscriptionId,
+        now,
+        targetAmountMinor: target.amount,
+        targetCycle
+    });
+    return {
+        outcome: 'SUCCESSION',
+        amountMinor: target.amount,
+        firstChargeAt: scheduleSuccessorFirstChargeWithCredit({
+            authorizationWindowEndsAt: window.endsAt,
+            bornAt: now,
+            creditDays
+        }).firstChargeAt
+    };
+}

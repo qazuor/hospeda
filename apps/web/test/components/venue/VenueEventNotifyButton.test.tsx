@@ -12,6 +12,9 @@ import { VenueEventNotifyButton } from '../../../src/components/venue/VenueEvent
 import { VenueFollowButton } from '../../../src/components/venue/VenueFollowButton.client';
 import { resetVenueNotificationStore } from '../../../src/lib/venue/venue-notification-store';
 
+vi.mock('../../../src/lib/auth-cache', () => ({
+    resolveSession: vi.fn(async () => ({ isAuthenticated: true }))
+}));
 vi.mock('../../../src/lib/api/client', () => ({
     apiClient: { getProtected: vi.fn(), put: vi.fn(), delete: vi.fn() }
 }));

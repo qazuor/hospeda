@@ -26,16 +26,17 @@ function PointOfInterestCreatePage() {
     // line" `keywords` textarea value — neither matches the API's flat
     // numeric lat/long columns or `keywords: text[]` shape. This is the same
     // submit-payload builder `usePointOfInterestPage` uses for updates.
-    // Invalid coordinate input throws instead of silently persisting garbage —
-    // `EntityCreatePageBase`'s existing catch already toasts `error.message`
-    // (HOS-144 judgment-day FIX 1/FIX 3).
+    // Invalid coordinate input throws instead of silently persisting garbage;
+    // `EntityCreatePageBase` shows the tagged `fieldErrors` in its summary.
     const toPayload = (values: Record<string, unknown>): Record<string, unknown> => {
         const result = buildPointOfInterestSubmitPayload({ values, mode: 'create' });
         if (!result.ok) {
             adminLogger.error('[PointOfInterestCreatePage] Invalid coordinates on submit', {
                 error: result.error
             });
-            throw new Error(t('error.form.validation-failed'));
+            throw Object.assign(new Error(t('error.form.validation-failed')), {
+                fieldErrors: { coordinates: t('admin-entities.fields.coordinates.invalidPair') }
+            });
         }
         return result.payload;
     };

@@ -1,14 +1,24 @@
 export {
+    AccommodationCommonAreaService,
+    type CommonAreaWithPhotos,
+    MAX_COMMON_AREAS_PER_LISTING
+} from './accommodation-common-area.service';
+export {
     type CanUseAccommodationFamiliesInput,
     canUseAccommodationFamilies,
     type FlagEvaluator
 } from './accommodation-families-flag';
+export {
+    AccommodationUnitService,
+    type AccommodationUnitServiceModels
+} from './accommodation-unit.service';
 export {
     AccommodationUnitGroupService,
     type AccommodationUnitGroupServiceModels,
     type CreatedUnitGroup,
     type UnitGroupWithAmenities
 } from './accommodation-unit-group.service';
+export { AccommodationUnitReadService, type OwnedUnits } from './accommodation-unit-read.service';
 export { findAccommodationsWithReadyUnit } from './ready-unit.loader';
 export {
     type RecomputeUnitDerivedFieldsInput,
@@ -25,10 +35,15 @@ export {
     type UnitDerivedFields
 } from './unit-derived-fields';
 export {
+    AccommodationUnitGroupMediaService,
+    type AccommodationUnitGroupMediaServiceModels
+} from './unit-group-media';
+export {
     type LockedUnitListing,
     MAX_UNIT_GROUPS_PER_LISTING,
     MAX_UNITS_PER_LISTING
 } from './unit-listing-lock';
+export { UnitOccupancyService } from './unit-occupancy.service';
 export {
     hasReadyUnit,
     type ReadinessGroup,

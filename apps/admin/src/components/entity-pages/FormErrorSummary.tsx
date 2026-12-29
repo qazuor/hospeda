@@ -16,6 +16,13 @@ export interface FormErrorSummaryProps {
     readonly className?: string;
     /** Optional focus target for failed submissions. */
     readonly summaryRef?: Ref<HTMLDivElement>;
+    /**
+     * Called with the on-screen field id when the operator clicks an entry
+     * whose field is rendered somewhere on the page (HOS-3900): the page opens
+     * its section and focuses the field. Entries without an on-screen field
+     * render as plain text instead of a button.
+     */
+    readonly onGoToField?: (fieldId: string) => void;
 }
 
 /**
@@ -35,7 +42,8 @@ export function FormErrorSummary({
     errors,
     sections = [],
     className,
-    summaryRef
+    summaryRef,
+    onGoToField
 }: FormErrorSummaryProps) {
     const { t } = useTranslations();
     const entries = buildFormErrorSummaryEntries({ errors, sections });
@@ -68,6 +76,18 @@ export function FormErrorSummary({
                             </>
                         )}
                         <span>{entry.message}</span>
+                        {entry.declaredField && onGoToField && (
+                            <button
+                                type="button"
+                                data-testid={`go-to-field-${entry.field}`}
+                                className="ml-2 rounded px-1 font-medium underline underline-offset-2 hover:opacity-80"
+                                onClick={() => onGoToField(entry.declaredField as string)}
+                            >
+                                {t('error.form.go-to-field', {
+                                    field: entry.label ?? entry.field
+                                })}
+                            </button>
+                        )}
                     </li>
                 ))}
             </ul>

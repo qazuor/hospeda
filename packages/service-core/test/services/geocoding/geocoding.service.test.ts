@@ -11,6 +11,12 @@ import {
     geocodingReverse
 } from '../../../src/services/geocoding/geocoding.service';
 
+const { warn } = vi.hoisted(() => ({ warn: vi.fn() }));
+vi.mock('@repo/logger', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/logger')>()),
+    createLogger: () => ({ warn, info: vi.fn(), error: vi.fn(), debug: vi.fn() })
+}));
+
 const userAgent = 'Hospeda/1.0 (test@hospeda.com.ar)';
 
 const photonResponse = {
@@ -67,6 +73,40 @@ afterEach(() => {
 });
 
 describe('geocodingAutocomplete (Photon)', () => {
+    it.each([
+        ['es', 'default'],
+        ['pt', 'default'],
+        [undefined, 'default'],
+        ['en', 'en']
+    ])('asks Photon for a language it supports (locale %s)', async (locale, lang) => {
+        const fetchFn = vi.fn().mockResolvedValue(createOkResponse(photonResponse));
+
+        await geocodingAutocomplete(
+            { query: 'Urquiza Concordia', locale },
+            { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
+        );
+
+        const [url] = fetchFn.mock.calls[0] as [string, RequestInit];
+        expect(new URL(url).searchParams.get('lang')).toBe(lang);
+    });
+
+    it('logs a Photon rejection without the query and returns an empty list', async () => {
+        warn.mockClear();
+        const fetchFn = vi.fn().mockResolvedValue({ ok: false, status: 400 });
+
+        const result = await geocodingAutocomplete(
+            { query: 'Urquiza 600', locale: 'es' },
+            { fetchFn: fetchFn as unknown as typeof fetch, userAgent }
+        );
+
+        expect(result).toEqual([]);
+        expect(warn).toHaveBeenCalledWith(
+            { provider: 'photon', status: 400, lang: 'default' },
+            'Geocoding autocomplete rejected by the provider'
+        );
+        expect(JSON.stringify(warn.mock.calls)).not.toContain('Urquiza');
+    });
+
     it('returns mapped suggestions when Photon responds OK', async () => {
         const fetchFn = vi.fn().mockResolvedValue(createOkResponse(photonResponse));
 
@@ -88,7 +128,7 @@ describe('geocodingAutocomplete (Photon)', () => {
         const firstCall = fetchFn.mock.calls[0] as [string, RequestInit];
         const [url, options] = firstCall;
         expect(url).toContain('photon.komoot.io');
-        expect(url).toContain('lang=es');
+        expect(url).toContain('lang=default');
         expect(options.headers).toMatchObject({ 'User-Agent': userAgent });
     });
 

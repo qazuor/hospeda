@@ -636,15 +636,20 @@ are never stored. See the privacy note in `docs/guides/view-tracking-privacy.md`
 
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
-| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue, accommodation or experience page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`, `EVENT_IMPRESSION`; the valid kinds depend on the vertical, HOS-2187: accommodation phone/website/WhatsApp, experience phone/website/WhatsApp). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
+| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue, accommodation or experience page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`, `EVENT_IMPRESSION`, `UNIT_GROUP_VIEW`; the valid kinds depend on the vertical, HOS-2187: accommodation phone/website/WhatsApp/unit group view, experience phone/website/WhatsApp). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
 
-Request body: `{ entityType: 'VENUE', entityId: uuid, kind, eventId?: uuid, eventIds?: uuid[] }`. `eventId` is required
+Request body: `{ entityType: 'VENUE', entityId: uuid, kind, eventId?: uuid, eventIds?: uuid[], unitGroupId?: uuid }`. `eventId` is required
 for `TICKET_CLICK`; `EVENT_IMPRESSION` accepts either one `eventId` or a batch of `eventIds` (1..30, deduplicated,
 venue-only, HOS-2265 — the agenda section emits ONE beacon per page). `eventId` and `eventIds` are mutually
 exclusive; `eventIds` is only valid for `EVENT_IMPRESSION`. A listing that does not exist or
 is not published, an `eventId`/`eventIds` of another listing, the owner's own tap and a DB error all answer
 202 without inserting (no existence oracle). The visitor hash never uses the user id.
 Rows live in `entity_interactions`, never in `entity_views`.
+
+`unitGroupId` (HOS-4128) names a unit group of a complex or hotel, on `ACCOMMODATION` only: required by
+`UNIT_GROUP_VIEW`, optional on `WHATSAPP_CLICK`, a 400 on any other kind. A group that is not a live one of the
+listing still answers 202: the WhatsApp tap is stored without it and the view is not stored. A view counts once
+per visitor, group and Argentina day, and is never a contact (`CONTACT_INTERACTION_KINDS`).
 
 ### Protected reads
 
@@ -654,6 +659,34 @@ Rows live in `entity_interactions`, never in `entity_views`.
 | `GET` | `/api/v1/protected/views/posts?window=7d\|30d` | `POST_VIEW_ALL` | `[{ entityId, unique, total }]` for requested post ids |
 | `GET` | `/api/v1/protected/views/events?window=7d\|30d` | `EVENT_VIEW_ALL` | `[{ entityId, unique, total }]` for requested event ids |
 | `GET` | `/api/v1/protected/views/:entityType/:entityId/traffic-stats?window=7d\|30d\|90d` | See below | Umami-backed traffic stats for one owned listing (see below) |
+
+### Units of complexes and hotels (HOS-55)
+
+Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on the listing; prices travel in pesos.
+
+| Method | Path | Gate | Response |
+|--------|------|------|---------|
+| `GET` | `/units` | `READ_OWN` | `{ unitNoun, plannedUnitCount, groups, usage }`: groups in order with their units and amenities, and the published units against the plan maximum (`null` without a cap) |
+| `PUT` | `/unit-noun` | `EDIT` | `{ unitNoun }` |
+| `POST` | `/unit-groups` | `EDIT` | **201** the group with its 1 to 50 units, all in draft |
+| `PUT` | `/unit-groups/order` | `EDIT` | `{ groupIds }`; the body names every live group once |
+| `PATCH` | `/unit-groups/{groupId}` | `EDIT` | The group. `version` is required: an old one answers 409 `STALE_VERSION` |
+| `POST` | `/unit-groups/{groupId}/media` | `EDIT` + `max_photos_per_unit` | **201** `{ media }`, last in the group |
+| `PUT` | `/unit-groups/{groupId}/media/order` | `EDIT` | `{ mediaIds }`; the body names every visible photo of the group once, and the first is its cover |
+| `POST` | `/unit-groups/{groupId}/units` | `EDIT` | **201** `{ units }`, only the new ones |
+| `POST` | `/units/occupancy/batch` | `EDIT` of the calendar (`can_use_calendar`) and `ACCOMMODATION_OCCUPANCY_MANAGE` | `{ occupancy }`, what those units have in the range afterwards. Body `{ unitIds, from, to, action: 'block' \| 'free', note? }`, `to` is the check-out. All or nothing: a taken night answers 409 `UNIT_DATES_TAKEN` |
+| `PATCH` | `/units/{unitId}` | `EDIT` | The unit; `{ name?, outOfService? }` |
+| `GET` | `/common-areas` | `READ_OWN` | `{ commonAreas }` in order, each with the `mediaIds` of its visible photos |
+| `POST` | `/common-areas` | `EDIT` | **201** the area. The 31st answers 400 |
+| `PATCH` | `/common-areas/{areaId}` | `EDIT` | The area |
+| `DELETE` | `/common-areas/{areaId}` | `EDIT` | Its photos stay in the general gallery without the area |
+
+The photo of a common area is a photo of the general gallery: `POST /media` and `PATCH /media/{mediaId}` take
+`commonAreaId`, and it counts for the cap of the gallery.
+
+A common listing answers 422 `FAMILY_HAS_NO_UNITS` on all of them. Literal paths are registered before the ones with
+a parameter (`routes/accommodation/protected/units/index.ts`). The image of a group photo is uploaded with
+`POST /api/v1/protected/media/upload-entity` and `unitGroupId`, which judges it by the cap of the group.
 
 ### Contact and favorite metrics (HOS-2187, HOS-920)
 

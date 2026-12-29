@@ -14,7 +14,9 @@
  */
 
 import { InfoIcon } from '@repo/icons';
+import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
+import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PermissionOverridesCard } from '@/features/users/components/permissions/PermissionOverridesCard';
 import { UserRolesCard } from '@/features/users/components/roles/UserRolesCard';
@@ -89,7 +91,9 @@ function PermissionsBody({ userId }: { readonly userId: string }) {
             </Card>
 
             {/* Direct permission overrides (SPEC-170): live grant/deny management. */}
-            <PermissionOverridesCard userId={userId} />
+            <PermissionGate permissions={[PermissionEnum.PERMISSION_VIEW]}>
+                <PermissionOverridesCard userId={userId} />
+            </PermissionGate>
         </div>
     );
 }

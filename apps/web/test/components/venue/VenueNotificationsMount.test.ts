@@ -18,7 +18,7 @@ describe('public venue page', () => {
 
     it('mounts «Seguir» lazily and only from the public flag', () => {
         expect(page).toMatch(
-            /\{venue\.notificationsEnabled === true && \(\s*<div class="venue-detail__follow">\s*<PreviewInert>\s*<VenueFollowButton client:visible/
+            /\{venue\.notificationsEnabled === true && \(\s*<div slot="actions" class="venue-detail__follow">\s*<PreviewInert>\s*<VenueFollowButton client:visible/
         );
     });
 

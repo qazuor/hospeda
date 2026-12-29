@@ -144,6 +144,7 @@ const buildCredential = (overrides?: Partial<IcalCredential>): IcalCredential =>
     feedUrl: 'https://www.airbnb.com/calendar/ical/12345.ics?s=abc',
     isActive: true,
     hasFeedDigest: true,
+    credentialMark: { accessTokenIv: 'iv', refreshTokenIv: null },
     createdById: 'host-1',
     ...overrides
 });
@@ -162,7 +163,7 @@ describe('ical-calendar-sync.service', () => {
     // Real occurrence: PR #2817, shard 2/5, file duration 10514ms.
     beforeEach(() => {
         vi.clearAllMocks();
-        mockUpdateSyncState.mockResolvedValue(null);
+        mockUpdateSyncState.mockResolvedValue({ id: 'conn-1' });
         // Default: connection was previously OK — a fresh failure is a
         // genuine OK/PENDING → ERROR transition, so tests that don't care
         // about Fix A2 specifically still see the notification fire.
@@ -174,6 +175,45 @@ describe('ical-calendar-sync.service', () => {
     });
 
     describe('skips', () => {
+        it('discards a stale feed failure without notifying the host', async () => {
+            mockGetIcalCredential.mockResolvedValue(buildCredential());
+            mockFetchAndParseIcsFeed.mockResolvedValue({
+                ok: false,
+                kind: 'fetch_error',
+                message: 'failed'
+            });
+            mockUpdateSyncState.mockResolvedValue(null);
+
+            expect(
+                await syncAccommodationIcalCalendar({
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: null,
+                    provider: OccupancySourceEnum.AIRBNB
+                })
+            ).toEqual({ status: 'skipped', reason: 'credential-changed' });
+            expect(mockUpdateSyncState).toHaveBeenCalledWith(
+                expect.objectContaining({ credentialMark: buildCredential().credentialMark })
+            );
+            expect(mockUserFindById).not.toHaveBeenCalled();
+        });
+
+        it('discards a stale success before completing the feed digest', async () => {
+            mockGetIcalCredential.mockResolvedValue(buildCredential({ hasFeedDigest: false }));
+            mockFetchAndParseIcsFeed.mockResolvedValue({ ok: true, rows: [] });
+            mockUpdateSyncState.mockResolvedValue(null);
+
+            expect(
+                await syncAccommodationIcalCalendar({
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: null,
+                    provider: OccupancySourceEnum.AIRBNB
+                })
+            ).toEqual({ status: 'skipped', reason: 'credential-changed' });
+            expect(mockUpdateSyncState).toHaveBeenCalledWith(
+                expect.objectContaining({ credentialMark: buildCredential().credentialMark })
+            );
+            expect(mockCompleteFeedDigest).not.toHaveBeenCalled();
+        });
         it('should skip when no connection exists', async () => {
             mockGetIcalCredential.mockResolvedValue(null);
 
@@ -243,7 +283,8 @@ describe('ical-calendar-sync.service', () => {
                     },
                     { date: '2026-08-01', externalEventId: 'evt-2@airbnb.com', eventTitle: null }
                 ],
-                createdById: 'host-1'
+                createdById: 'host-1',
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: null }
             });
             expect(mockUpdateSyncState).toHaveBeenCalledWith(
                 expect.objectContaining({

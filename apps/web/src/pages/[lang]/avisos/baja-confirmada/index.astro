@@ -12,6 +12,7 @@
  * `venue.noticeUnsubscribe.*`.
  */
 
+import GradientButton from '@/components/shared/ui/GradientButton.astro';
 import StatusPage from '@/components/shared/StatusPage.astro';
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -59,7 +60,13 @@ const homeLink = t('venue.noticeUnsubscribe.homeLink');
         description={pageDescription}
         hideBlob
     >
-        <a slot="actions" href={`/${lang}/mi-cuenta/avisos-de-locales/`}>{manageLink}</a>
+        <GradientButton
+            slot="actions"
+            href={`/${lang}/mi-cuenta/avisos-de-locales/`}
+            label={manageLink}
+            variant="primary"
+            shape="rounded"
+        />
         <a slot="footer" href={`/${lang}/`}>{homeLink}</a>
     </StatusPage>
 </DefaultLayout>

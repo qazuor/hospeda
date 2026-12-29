@@ -34,6 +34,7 @@ import GradientButton from '@/components/shared/ui/GradientButton.astro';
 import { TouristPlanAction } from '@/components/billing/TouristPlanAction.client';
 import type { PricingAudience } from '@/lib/billing-i18n';
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
+import { groupPlansByFamily } from '@/lib/billing/plan-families';
 import type { TouristVipBenefitKeys } from '@/lib/billing/tourist-vip-benefits';
 import type { BillingFaqItem } from '@/lib/billing/pricing-page-content';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -114,6 +115,12 @@ const closingCtaHref = ctaMode === 'link' ? ctaHref : '#pricing-cards';
  */
 const comparisonAudience = audience === 'partner' ? null : audience;
 
+/** One table per plan family once there are several (HOS-55), each under the tab of its cards. */
+const comparisonGroups = groupPlansByFamily({ plans });
+const isGrouped = comparisonGroups.length > 1;
+/** The complex plans stay announced until one is on sale, whatever other families are (HOS-55). */
+const announcesComplex = comparisonGroups.every(({ family }) => family !== 'COMPLEX');
+
 ---
 
 {/*
@@ -168,14 +175,38 @@ const comparisonAudience = audience === 'partner' ? null : audience;
                 */}
                 {t('pricing.comparison.sectionTitle')}
             </h2>
-            <PlanComparisonTable
-                locale={locale}
-                plans={plans}
-                audience={comparisonAudience}
-                intlLocale={intlLocale}
-                ctaHref={ctaHref}
-                touristVipPlan={touristVipBenefits?.plan ?? null}
-            />
+            {isGrouped ? comparisonGroups.map(({ key, plans: familyPlans }, index) => (
+                <section
+                    class="pricing-comparison__family"
+                    id={`plan-family-comparison-${key}`}
+                    aria-labelledby={`plan-family-comparison-heading-${key}`}
+                    data-plan-family-panel={key}
+                >
+                    <h3 class="pricing-comparison__family-title" id={`plan-family-comparison-heading-${key}`}>
+                        {t(`pricing.families.${key}.title`)}
+                    </h3>
+                    <PlanComparisonTable
+                        locale={locale}
+                        plans={familyPlans}
+                        audience={comparisonAudience}
+                        intlLocale={intlLocale}
+                        ctaHref={ctaHref}
+                        touristVipPlan={touristVipBenefits?.plan ?? null}
+                        familyTitle={t(`pricing.families.${key}.title`)}
+                        showComplexTeaser={announcesComplex && index === 0}
+                    />
+                </section>
+            )) : (
+                <PlanComparisonTable
+                    locale={locale}
+                    plans={plans}
+                    audience={comparisonAudience}
+                    intlLocale={intlLocale}
+                    ctaHref={ctaHref}
+                    touristVipPlan={touristVipBenefits?.plan ?? null}
+                    showComplexTeaser={announcesComplex}
+                />
+            )}
         </div>
     </section>
 )}
@@ -193,7 +224,7 @@ const comparisonAudience = audience === 'partner' ? null : audience;
             {audience === 'tourist' ? (
                 <TouristPlanAction client:visible locale={locale} plans={plans} mode="closing" href={closingCtaHref} label={ctaLabel} />
             ) : (
-                <GradientButton href={closingCtaHref} label={ctaLabel} variant="accent" flat icon="true" />
+                <GradientButton href={closingCtaHref} label={ctaLabel} variant="accent" shape="rounded" flat icon="true" />
             )}
         </div>
     </section>
@@ -207,6 +238,19 @@ const comparisonAudience = audience === 'partner' ? null : audience;
         color: var(--core-foreground);
         text-align: center;
         margin: 0 0 var(--space-6);
+    }
+
+    .pricing-comparison__family + .pricing-comparison__family {
+        margin-top: var(--space-12);
+    }
+
+    .pricing-comparison__family-title {
+        font-family: var(--font-heading);
+        font-weight: 700;
+        font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+        color: var(--core-foreground);
+        text-align: center;
+        margin: 0 0 var(--space-5);
     }
 
     .pricing-closing__container {

@@ -121,6 +121,7 @@ export function useListingReviewRepliesQueue(
 export function useModerateListingReviewReply(vertical: ListingReplyVertical) {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (input: ModerateListingReviewReplyInput) =>
             moderateReplyRequest(vertical, input),
         onSuccess: () => {

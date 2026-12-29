@@ -22,7 +22,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExperienceCertificatePanel } from '../../../src/components/experience/ExperienceCertificatePanel.client';
 
-vi.mock('../../../src/lib/i18n', () => ({
+vi.mock('../../../src/lib/i18n', async (importOriginal) => ({
+    // The kit reads its copy through the real `createT`.
+    ...(await importOriginal<typeof import('../../../src/lib/i18n')>()),
     createTranslations: (_locale: string) => ({
         t: (_key: string, fallback?: string) => fallback ?? _key
     })
@@ -122,12 +124,9 @@ describe('ExperienceCertificatePanel (HOS-1057)', () => {
         renderPanel();
 
         await waitFor(() =>
-            expect(
-                screen.getByText(
-                    'Los certificados están disponibles desde el plan Profesional de Experiencias.'
-                )
-            ).toBeTruthy()
+            expect(screen.getByText('Tu plan actual no incluye los certificados.')).toBeTruthy()
         );
+        expect(screen.getByRole('link', { name: 'See plans' })).toBeTruthy();
         // The load-bearing half: an owner who cannot issue is not shown a form.
         expect(screen.queryByTestId('experience-certificate-submit')).toBeNull();
     });

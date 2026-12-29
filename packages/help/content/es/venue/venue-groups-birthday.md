@@ -38,7 +38,7 @@ covers:
   - "entitlement:venue_group_reservations"
 entryFor:
   - "section:venue.cumpleanos"
-reviewedAt: "2026-12-20"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -47,9 +47,9 @@ Dos cosas que se suman a las reservas de tu local. Aceptar reservas de grupo: qu
 
 ## Cómo se hace
 
-1. Para los grupos, abrí {{link:section:venue:reservas|la sección «Reservas» del editor}} y activá «Aceptar reservas de grupo». Guardá.
-2. Para el cumpleaños, abrí {{link:section:venue:cumpleanos|la sección «Cumpleaños»}}. Escribí el título y la descripción en español (en inglés y portugués son opcionales), elegí desde cuántas personas vale, los días en que vale y si querés pedir el DNI en la puerta. Guardá.
-3. Para sacar el beneficio de la ficha, tocá «Desactivar beneficio».
+1. Para los grupos, abrí {{link:section:venue:reservas|la sección «Reservas» del editor}} y activá «Aceptar reservas de grupo». Tocá «Guardar cambios».
+2. Para el cumpleaños, abrí {{link:section:venue:cumpleanos|la sección «Cumpleaños»}}. Escribí el título y la descripción en español (en inglés y portugués son opcionales), elegí desde cuántas personas vale, los días en que vale y si querés pedir el DNI en la puerta. Tocá «Guardar cambios», en la barra de guardado.
+3. Para sacar el beneficio de la ficha, tocá «Desactivar beneficio»: se aplica en el momento.
 
 ## Qué esperar
 

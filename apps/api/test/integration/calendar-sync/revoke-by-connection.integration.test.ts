@@ -36,6 +36,7 @@ import { runRemoteDeletionRetry } from '@repo/verticals';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { purgeInactiveListing } from '../../../../../packages/verticals/src/publication/purge-inactive-listing';
 import { calendarConnectionRevocationAdapter } from '../../../src/services/calendar-sync/calendar-connection-revocation.adapter';
+import { buildProviderAccountDigest } from '../../../src/services/calendar-sync/provider-account-digest';
 import {
     getGoogleCredential,
     saveGoogleConnection
@@ -120,6 +121,18 @@ async function connectGoogle({
     });
     const credential = await getGoogleCredential({ accommodationId, unitId });
     if (!credential) throw new Error('The connection was not stored');
+    // HOS-4082: these fixtures hold DIFFERENT accounts, so each gets its own digest. A
+    // connection without one is treated as an unknown account and is never revoked at Google.
+    // The random suffix keeps this file's connections (which share one owner across tests)
+    // from ever counting as siblings of a connection created by another test.
+    await getDb()
+        .update(accommodationCalendarSync)
+        .set({
+            providerAccountDigest: buildProviderAccountDigest({
+                primaryCalendarId: `${label}-${randomUUID()}@example.test`
+            })
+        })
+        .where(eq(accommodationCalendarSync.id, credential.connectionId));
     return credential.connectionId;
 }
 

@@ -24,6 +24,7 @@ import type { Context } from 'hono';
 
 import { runListingContentCall } from '../../../middlewares/listing-access';
 import { getActorFromContext } from '../../../utils/actor';
+import { readMultiUnitGalleryLimits } from '../../../utils/listing-access/photo-allowance';
 import { accommodationGalleryPhotoLimit } from '../../../utils/listing-access/photo-limit';
 import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
@@ -84,13 +85,20 @@ export const adminAddMediaRoute = createAdminRoute({
             media: body as AccommodationMediaAddPayload
         };
 
+        // HOS-55: a complex or hotel judges the cap again under the lock of the listing.
+        const limits = await readMultiUnitGalleryLimits({ listing: accommodation.data });
         const result = await runListingContentCall({
             ctx,
-            run: () => accommodationService.addMedia(actor, input)
+            run: () => accommodationService.addMedia(actor, input, undefined, limits)
         });
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
         return result.data;

@@ -92,6 +92,7 @@ describe('calendar export lifecycle (persisted)', () => {
     it('serves manual blocks only, never an imported date', async () => {
         const { token } = await issueCalendarExport({
             accommodationId: fixture.listingId,
+            unitId: null,
             ownerId: fixture.ownerId
         });
 
@@ -107,10 +108,12 @@ describe('calendar export lifecycle (persisted)', () => {
     it('rotating leaves exactly one valid token and keeps one row', async () => {
         const first = await issueCalendarExport({
             accommodationId: fixture.listingId,
+            unitId: null,
             ownerId: fixture.ownerId
         });
         const second = await issueCalendarExport({
             accommodationId: fixture.listingId,
+            unitId: null,
             ownerId: fixture.ownerId
         });
 
@@ -122,16 +125,68 @@ describe('calendar export lifecycle (persisted)', () => {
         expect((rows.rows[0] as { n: number }).n).toBe(1);
     });
 
+    it('simultaneous first issues all answer and leave one valid token (HOS-4089)', async () => {
+        for (let round = 0; round < 10; round += 1) {
+            await getDb().execute(
+                sql`DELETE FROM accommodation_calendar_export WHERE accommodation_id = ${fixture.listingId}::uuid`
+            );
+            const answers = await Promise.allSettled(
+                Array.from({ length: 6 }, () =>
+                    issueCalendarExport({
+                        accommodationId: fixture.listingId,
+                        unitId: null,
+                        ownerId: fixture.ownerId
+                    })
+                )
+            );
+            const issued = answers.flatMap((answer) =>
+                answer.status === 'fulfilled' ? [answer.value] : []
+            );
+            expect(issued).toHaveLength(6);
+            const feeds = await Promise.all(
+                issued.map(({ token }) => readCalendarExportFeed({ token }))
+            );
+            expect(feeds.filter(({ kind }) => kind === 'ok')).toHaveLength(1);
+        }
+    });
+
+    it('an issue waits for another one of the same listing (HOS-4089)', async () => {
+        let settled = false;
+        let pending: Promise<unknown> = Promise.resolve();
+        await getDb().transaction(async (tx) => {
+            await tx.execute(
+                sql`SELECT id FROM accommodations WHERE id = ${fixture.listingId}::uuid FOR NO KEY UPDATE`
+            );
+            pending = issueCalendarExport({
+                accommodationId: fixture.listingId,
+                unitId: null,
+                ownerId: fixture.ownerId
+            }).finally(() => {
+                settled = true;
+            });
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            expect(settled).toBe(false);
+        });
+
+        await pending;
+        expect(settled).toBe(true);
+    });
+
     it('revoking stops the feed, is idempotent, and issuing again revives it', async () => {
         const issued = await issueCalendarExport({
             accommodationId: fixture.listingId,
+            unitId: null,
             ownerId: fixture.ownerId
         });
 
-        expect(await revokeCalendarExport({ accommodationId: fixture.listingId })).toEqual({
+        expect(
+            await revokeCalendarExport({ accommodationId: fixture.listingId, unitId: null })
+        ).toEqual({
             revoked: true
         });
-        expect(await revokeCalendarExport({ accommodationId: fixture.listingId })).toEqual({
+        expect(
+            await revokeCalendarExport({ accommodationId: fixture.listingId, unitId: null })
+        ).toEqual({
             revoked: false
         });
         expect(await readCalendarExportFeed({ token: issued.token })).toEqual({
@@ -140,6 +195,7 @@ describe('calendar export lifecycle (persisted)', () => {
 
         const again = await issueCalendarExport({
             accommodationId: fixture.listingId,
+            unitId: null,
             ownerId: fixture.ownerId
         });
         expect((await readCalendarExportFeed({ token: again.token })).kind).toBe('ok');
@@ -148,6 +204,7 @@ describe('calendar export lifecycle (persisted)', () => {
     it('answers not_found once the owner lost the entitlement, and ok again when regained', async () => {
         const { token } = await issueCalendarExport({
             accommodationId: fixture.listingId,
+            unitId: null,
             ownerId: fixture.ownerId
         });
 
@@ -161,6 +218,7 @@ describe('calendar export lifecycle (persisted)', () => {
     it('after an ownership transfer the old link dies and the new owner sees none', async () => {
         const { token } = await issueCalendarExport({
             accommodationId: fixture.listingId,
+            unitId: null,
             ownerId: fixture.ownerId
         });
 
@@ -172,6 +230,7 @@ describe('calendar export lifecycle (persisted)', () => {
         expect(
             await getCalendarExportState({
                 accommodationId: fixture.listingId,
+                unitId: null,
                 ownerId: fixture.newOwnerId
             })
         ).toEqual({ active: false, issuedAt: null, rotatedAt: null });

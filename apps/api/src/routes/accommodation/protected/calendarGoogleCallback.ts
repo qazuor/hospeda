@@ -48,6 +48,7 @@ import { resolveReconnectCalendarId } from '../../../services/google-calendar/go
 import { syncAccommodationCalendar } from '../../../services/google-calendar/google-calendar-sync.service';
 import { exchangeAuthorizationCode } from '../../../services/google-calendar/google-oauth-client';
 import { env } from '../../../utils/env';
+import { hideQueryValues } from '../../../utils/hide-query-values';
 import { apiLogger } from '../../../utils/logger';
 import { createPublicRoute } from '../../../utils/route-factory';
 
@@ -231,7 +232,7 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
             apiLogger.warn(
                 {
                     accommodationId: consumed.accommodationId,
-                    error: error instanceof Error ? error.message : String(error)
+                    error: hideQueryValues({ error }).message
                 },
                 'calendarGoogleCallback: first sync threw unexpectedly (connection still saved)'
             );

@@ -37,9 +37,10 @@
  *
  * A `terminal` result (revoked / invalid refresh token) is counted under
  * `needsReconnect`, not `errors`: it is recorded on the connection for the host
- * UI to prompt a reconnect and cannot be fixed by retrying. The connection is
- * still visited each run (no persisted "terminal" marker exists without a
- * schema change), which is one cheap token call that fails fast.
+ * UI to prompt a reconnect and cannot be fixed by retrying. Once Google answers
+ * that the grant itself is gone (`invalid_grant`), later runs count the connection
+ * without calling Google, until the host reconnects (HOS-4082). Any other terminal
+ * failure is still visited each run, because it may recover on its own.
  *
  * ## Failure isolation
  *
@@ -54,6 +55,8 @@
 import { accommodationCalendarSyncModel } from '@repo/db';
 import { OccupancySourceEnum } from '@repo/schemas';
 import { syncAccommodationCalendar } from '../../services/google-calendar/google-calendar-sync.service.js';
+import { isGrantRejected } from '../../services/google-calendar/google-token.errors.js';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import type { CronJobDefinition } from '../types.js';
 
 /**
@@ -102,6 +105,10 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
             const failures: string[] = [];
 
             for (const connection of connections) {
+                if (isGrantRejected(connection)) {
+                    needsReconnect += 1;
+                    continue;
+                }
                 try {
                     const result = await syncAccommodationCalendar({
                         accommodationId: connection.accommodationId,
@@ -132,7 +139,7 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
                     // for operational failures, but a programmer error on one row
                     // must not abort the whole sweep.
                     errors += 1;
-                    const message = perError instanceof Error ? perError.message : String(perError);
+                    const message = hideQueryValues({ error: perError }).message;
                     failures.push(`${connection.accommodationId}: [threw] ${message}`);
                 }
             }

@@ -13,10 +13,12 @@ import { BaseModelImpl } from '../../base/base.model.ts';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
-import { DbError } from '../../utils/error.ts';
+import { DbError, toSafeDbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 import {
     type ConnectionScope,
+    type CredentialMark,
+    holdsCredential,
     selectConnectionByScope,
     type UpsertConnectionInput,
     upsertConnectionByScope
@@ -33,6 +35,9 @@ export type { ConnectionScope, UpsertConnectionInput };
  * This model never encrypts or decrypts — that is the exclusive
  * responsibility of apps/api's OAuth vault, which calls this model with
  * already-encrypted values and decrypts what it reads back.
+ *
+ * A failed query is logged and rethrown without its values (`toSafeDbError`): they are
+ * ciphertexts, digests and calendar ids.
  *
  * Extends `BaseModelImpl` for the generic CRUD surface, plus six
  * domain-specific methods:
@@ -90,7 +95,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return row;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'findByAccommodationAndProvider', logContext, err);
             } catch {}
@@ -98,7 +103,8 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                 this.entityName,
                 'findByAccommodationAndProvider',
                 logContext,
-                err.message
+                err.message,
+                err
             );
         }
     }
@@ -154,7 +160,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return row;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'upsertConnection', logContext, err);
             } catch {}
@@ -174,14 +180,17 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * @param params.lastSyncStatus - Outcome of this sync attempt (`OK` or `ERROR`).
      * @param params.lastErrorMessage - Error detail when `lastSyncStatus` is `ERROR`.
      *   Pass `null` explicitly to clear a previous error on a successful run.
+     * @param params.credentialMark - When given, writes only while the row is active and holds
+     *   that credential, so a late run says nothing about a newer one (HOS-4082).
      * @param tx - Optional transaction client.
-     * @returns The updated row, or `null` if no matching connection exists.
+     * @returns The updated row, or `null` if no row matched.
      */
     async updateSyncState(
         params: UpdateSyncStateInput,
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync | null> {
         const { connectionId, syncToken, lastSyncAt, lastSyncStatus, lastErrorMessage } = params;
+        const { credentialMark } = params;
         const db = this.getClient(tx);
         const logContext = { connectionId, lastSyncStatus };
 
@@ -195,7 +204,13 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                     ...(lastErrorMessage === undefined ? {} : { lastErrorMessage }),
                     updatedAt: new Date()
                 })
-                .where(eq(accommodationCalendarSync.id, connectionId))
+                .where(
+                    and(
+                        eq(accommodationCalendarSync.id, connectionId),
+                        credentialMark && eq(accommodationCalendarSync.isActive, true),
+                        credentialMark && holdsCredential(credentialMark)
+                    )
+                )
                 .returning();
 
             const row = (rows[0] as AccommodationCalendarSync | undefined) ?? null;
@@ -204,11 +219,11 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return row;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'updateSyncState', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'updateSyncState', logContext, err.message);
+            throw new DbError(this.entityName, 'updateSyncState', logContext, err.message, err);
         }
     }
 
@@ -226,10 +241,12 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * @param params.refreshTokenAuthTag - Refresh token encryption auth tag, if rotated.
      * @param params.tokenScope - Updated OAuth scope(s), if changed.
      * @param params.tokenExpiresAt - New access token expiry.
+     * @param params.credentialMark - When given, writes only while the row holds that
+     *   credential: the one that was refreshed (HOS-4082).
      * @param tx - Optional transaction client.
-     * @returns void.
+     * @returns Whether a row was updated.
      */
-    async updateTokens(params: UpdateTokensInput, tx?: DrizzleClient): Promise<void> {
+    async updateTokens(params: UpdateTokensInput, tx?: DrizzleClient): Promise<boolean> {
         const {
             connectionId,
             accessTokenCiphertext,
@@ -239,13 +256,14 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             refreshTokenIv,
             refreshTokenAuthTag,
             tokenScope,
-            tokenExpiresAt
+            tokenExpiresAt,
+            credentialMark
         } = params;
         const db = this.getClient(tx);
         const logContext = { connectionId };
 
         try {
-            await db
+            const rows = await db
                 .update(accommodationCalendarSync)
                 .set({
                     accessTokenCiphertext,
@@ -258,17 +276,24 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                     ...(tokenExpiresAt === undefined ? {} : { tokenExpiresAt }),
                     updatedAt: new Date()
                 })
-                .where(eq(accommodationCalendarSync.id, connectionId));
+                .where(
+                    and(
+                        eq(accommodationCalendarSync.id, connectionId),
+                        credentialMark && holdsCredential(credentialMark)
+                    )
+                )
+                .returning({ id: accommodationCalendarSync.id });
 
             try {
                 logQuery(this.entityName, 'updateTokens', logContext, null);
             } catch {}
+            return rows.length > 0;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'updateTokens', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'updateTokens', logContext, err.message);
+            throw new DbError(this.entityName, 'updateTokens', logContext, err.message, err);
         }
     }
 
@@ -294,7 +319,8 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
     ): Promise<AccommodationCalendarSync | null> {
         const { connectionId, externalCalendarId, feedDigest = null } = params;
         const db = this.getClient(tx);
-        const logContext = { connectionId, externalCalendarId };
+        // The calendar id of a Google account is its email address: it is not logged.
+        const logContext = { connectionId };
 
         try {
             const rows = await db
@@ -315,7 +341,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return row;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'updateExternalCalendarId', logContext, err);
             } catch {}
@@ -366,11 +392,11 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return row;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'deactivate', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'deactivate', logContext, err.message);
+            throw new DbError(this.entityName, 'deactivate', logContext, err.message, err);
         }
     }
 
@@ -419,11 +445,11 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return rows.length;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'deleteConnection', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'deleteConnection', logContext, err.message);
+            throw new DbError(this.entityName, 'deleteConnection', logContext, err.message, err);
         }
     }
 
@@ -484,7 +510,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return rows as AccommodationCalendarSync[];
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'deactivateAllByAccommodation', logContext, err);
             } catch {}
@@ -492,7 +518,8 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                 this.entityName,
                 'deactivateAllByAccommodation',
                 logContext,
-                err.message
+                err.message,
+                err
             );
         }
     }
@@ -531,11 +558,17 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return rows as AccommodationCalendarSync[];
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'findAllByAccommodation', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'findAllByAccommodation', logContext, err.message);
+            throw new DbError(
+                this.entityName,
+                'findAllByAccommodation',
+                logContext,
+                err.message,
+                err
+            );
         }
     }
 
@@ -580,11 +613,17 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return row;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'markRevocationFailed', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'markRevocationFailed', logContext, err.message);
+            throw new DbError(
+                this.entityName,
+                'markRevocationFailed',
+                logContext,
+                err.message,
+                err
+            );
         }
     }
 
@@ -645,11 +684,17 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return connections;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'findAllActiveByProvider', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'findAllActiveByProvider', logContext, err.message);
+            throw new DbError(
+                this.entityName,
+                'findAllActiveByProvider',
+                logContext,
+                err.message,
+                err
+            );
         }
     }
 
@@ -734,11 +779,11 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             } catch {}
             return result;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            const err = toSafeDbError(error);
             try {
                 logError(this.entityName, 'listForAdmin', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'listForAdmin', logContext, err.message);
+            throw new DbError(this.entityName, 'listForAdmin', logContext, err.message, err);
         }
     }
 }
@@ -762,6 +807,7 @@ export interface UpdateSyncStateInput {
     readonly lastSyncAt: Date;
     readonly lastSyncStatus: CalendarSyncStatusEnum;
     readonly lastErrorMessage?: string | null;
+    readonly credentialMark?: CredentialMark;
 }
 
 /** Input shape for {@link AccommodationCalendarSyncModel.updateTokens}. */
@@ -775,6 +821,7 @@ export interface UpdateTokensInput {
     readonly refreshTokenAuthTag?: string | null;
     readonly tokenScope?: string | null;
     readonly tokenExpiresAt?: Date | null;
+    readonly credentialMark?: CredentialMark;
 }
 
 /** Singleton instance of AccommodationCalendarSyncModel for use across the application. */

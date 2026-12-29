@@ -29,6 +29,7 @@
 import { type JSX, useEffect, useState } from 'react';
 import {
     Alert,
+    Button,
     ErrorState,
     LinkButton,
     LockedState,
@@ -276,6 +277,17 @@ export function PromotionForm({
                 >
                     {t('host.promotions.actions.cancel', 'Cancelar')}
                 </LinkButton>
+                {/* Visible from the start so the form never looks save-less; the
+                    sticky bar takes over once something changed, so the same
+                    action is never on screen twice. */}
+                {form.isDirty ? null : (
+                    <Button
+                        type="submit"
+                        disabled
+                    >
+                        {t('account.ui.saveBar.save')}
+                    </Button>
+                )}
             </div>
 
             <StickySaveBar

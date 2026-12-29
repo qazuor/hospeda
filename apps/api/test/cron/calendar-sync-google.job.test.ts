@@ -14,6 +14,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { calendarSyncGoogleJob } from '../../src/cron/jobs/calendar-sync-google.job.js';
 import type { CronJobContext } from '../../src/cron/types.js';
+import { expectOnlyTheCode, failedCalendarQuery } from '../helpers/calendar-secrets';
 
 const { mockFindAllActiveByProvider, mockSyncAccommodationCalendar } = vi.hoisted(() => ({
     mockFindAllActiveByProvider: vi.fn(),
@@ -69,6 +70,30 @@ describe('calendar-sync-google job', () => {
         expect(result.success).toBe(true);
         expect(result.processed).toBe(2);
         expect(result.details?.dryRun).toBe(true);
+    });
+
+    it('only skips a connection whose refresh token Google rejected (HOS-4082)', async () => {
+        const inError = (accommodationId: string, lastErrorMessage: string) => ({
+            accommodationId,
+            unitId: null,
+            lastSyncStatus: 'ERROR',
+            lastErrorMessage
+        });
+        mockFindAllActiveByProvider.mockResolvedValue([
+            inError('acc-dead', 'Google rejected the refresh token (invalid_grant) — reconnect'),
+            // Our own misconfiguration: it works again without the host doing anything.
+            inError('acc-client', 'Google rejected the refresh token (invalid_client) — reconnect'),
+            inError('acc-api', 'Google Calendar API request failed with status 403')
+        ]);
+        mockSyncAccommodationCalendar.mockResolvedValue({ status: 'skipped', reason: 'inactive' });
+
+        const result = await calendarSyncGoogleJob.handler(buildCtx());
+
+        expect(mockSyncAccommodationCalendar.mock.calls.map(([scope]) => scope)).toEqual([
+            { accommodationId: 'acc-client', unitId: null },
+            { accommodationId: 'acc-api', unitId: null }
+        ]);
+        expect(result).toMatchObject({ success: true, details: { needsReconnect: 1 } });
     });
 
     it('aggregates mixed ok / error / skipped outcomes and flags failure', async () => {
@@ -178,6 +203,18 @@ describe('calendar-sync-google job', () => {
         expect(mockSyncAccommodationCalendar).toHaveBeenCalledTimes(2);
         expect(result.errors).toBe(1);
         expect(result.processed).toBe(1);
+    });
+
+    it('reports a failed query by its code only (HOS-4082)', async () => {
+        mockFindAllActiveByProvider.mockResolvedValue([{ accommodationId: 'acc-1' }]);
+        mockSyncAccommodationCalendar.mockRejectedValue(failedCalendarQuery());
+        const ctx = buildCtx();
+
+        const result = await calendarSyncGoogleJob.handler(ctx);
+
+        expect(result.errors).toBe(1);
+        expectOnlyTheCode(result);
+        expectOnlyTheCode(vi.mocked(ctx.logger.warn).mock.calls);
     });
 
     it('succeeds trivially when there are no active connections', async () => {

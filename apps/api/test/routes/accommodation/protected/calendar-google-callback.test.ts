@@ -9,6 +9,12 @@ import { RoleEnum } from '@repo/schemas';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../../../src/types';
+import { apiLogger } from '../../../../src/utils/logger';
+import {
+    expectNoCalendarSecret,
+    expectOnlyTheCode,
+    failedCalendarQuery
+} from '../../../helpers/calendar-secrets';
 
 const {
     mockValidateState,
@@ -112,6 +118,35 @@ describe('GET /calendar-sync/google/callback', () => {
         mockSync.mockRejectedValue(new Error('boom'));
         const res = await callback();
         expect(res.headers.get('location')).toContain('calendarSync=connected');
+    });
+
+    it('logs a first sync whose query failed by its code only (HOS-4082)', async () => {
+        const warn = vi.spyOn(apiLogger, 'warn');
+        mockSync.mockRejectedValue(failedCalendarQuery());
+
+        const res = await callback();
+
+        expect(res.headers.get('location')).toContain('calendarSync=connected');
+        expectOnlyTheCode(warn.mock.calls);
+    });
+
+    it.each([
+        ['the exchange with Google', mockExchange],
+        ['the save', mockSaveConnection]
+    ])('says nothing about the error when %s fails (HOS-4082)', async (_name, step) => {
+        const logs = (['debug', 'info', 'warn', 'error'] as const).map((level) =>
+            vi.spyOn(apiLogger, level)
+        );
+        step.mockRejectedValue(failedCalendarQuery());
+
+        const res = await callback();
+
+        expect(res.headers.get('location')).toContain('calendarSync=error');
+        expectNoCalendarSecret([
+            res.headers.get('location'),
+            await res.text(),
+            logs.map(({ mock }) => mock.calls)
+        ]);
     });
 
     it('uses primary on a first connect', async () => {

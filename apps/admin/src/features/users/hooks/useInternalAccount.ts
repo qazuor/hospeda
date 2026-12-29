@@ -40,6 +40,7 @@ export interface UseSetInternalAccountMutationInput {
 export function useSetInternalAccountMutation({ userId }: UseSetInternalAccountMutationInput) {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (
             body: UserInternalAccountInput
         ): Promise<UserInternalAccountResponse> => {

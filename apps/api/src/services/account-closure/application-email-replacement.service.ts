@@ -13,16 +13,17 @@ import {
     PartnerApplicationEmailReplacementPreviewSchema,
     ServiceErrorCode
 } from '@repo/schemas';
-import { type Actor, ServiceError } from '@repo/service-core';
+import {
+    type Actor,
+    permissionsActorLacks,
+    ServiceError,
+    SUBJECT_OUTRANKS_ACTOR
+} from '@repo/service-core';
 import { getRequestCorrelationId } from '../../lib/request-context';
 import { getClock } from '../../utils/clock';
 import { apiLogger } from '../../utils/logger';
 import { assertAction24Step3 } from './account-closure-step3';
-import {
-    permissionsActorLacks,
-    readSubjectEffectivePermissions,
-    SUBJECT_OUTRANKS_ACTOR
-} from './account-closure-subject-permissions';
+import { readSubjectEffectivePermissions } from './account-closure-subject-permissions';
 
 /**
  * `error.reason` of the 409 when a live account carries the application's

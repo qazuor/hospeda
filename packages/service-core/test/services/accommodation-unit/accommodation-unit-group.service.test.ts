@@ -5,7 +5,7 @@
  */
 import type { SelectAccommodationUnit, SelectAccommodationUnitGroup } from '@repo/db';
 import { AccommodationUnitGroupModel, AccommodationUnitModel } from '@repo/db';
-import { ServiceErrorCode, type UnitGroupInput } from '@repo/schemas';
+import { PublicationStatusEnum, ServiceErrorCode, type UnitGroupInput } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccommodationUnitGroupService } from '../../../src/services/accommodation-unit/accommodation-unit-group.service';
 import { recomputeUnitDerivedFields } from '../../../src/services/accommodation-unit/recompute-unit-derived-fields';
@@ -105,8 +105,10 @@ function useFamily(family: 'COMPLEX' | 'HOTEL') {
     vi.mocked(lockUnitListing).mockResolvedValue({
         id: accommodationId,
         ownerId: actor.id,
+        name: 'Complejo',
         family,
-        unitNoun: family === 'HOTEL' ? 'ROOM' : 'CABIN'
+        unitNoun: family === 'HOTEL' ? 'ROOM' : 'CABIN',
+        publicationStatus: PublicationStatusEnum.DRAFT
     });
 }
 
@@ -208,6 +210,7 @@ describe('patch', () => {
         expect(updateGroup.mock.calls[0]?.[1]).toEqual({
             name: 'Otro',
             version: 4,
+            updatedAt: expect.any(Date),
             updatedById: actor.id
         });
     });

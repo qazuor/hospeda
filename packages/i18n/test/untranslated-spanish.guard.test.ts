@@ -44,6 +44,8 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Casas: ['pt'],
     // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.
     Métrica: ['pt'],
+    // Listing page heading: «Sobre» is the same word in Brazilian Portuguese.
+    'Sobre {{name}}': ['pt'],
     Métricas: ['pt'],
     Mínimo: ['pt'],
     Filtros: ['pt'],

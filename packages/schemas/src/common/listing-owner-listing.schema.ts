@@ -44,6 +44,13 @@ export const OwnerListingSummarySchema = z.object({
     type: z.string(),
 
     /**
+     * URL of the listing's main photo, for the owner card thumbnail. Optional:
+     * absent when the listing has no photo, the media read failed, or the
+     * response predates the field.
+     */
+    imageUrl: z.string().url().optional(),
+
+    /**
      * The listing's publication state (`PublicationStatusEnum`, HOS-1641): the
      * six states the PB publication transitions move it through. The owner
      * surfaces read this to decide which state and which actions a card shows

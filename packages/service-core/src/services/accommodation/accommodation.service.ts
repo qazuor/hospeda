@@ -98,6 +98,7 @@ import {
     httpToDomainAccommodationCreateDraft,
     type IdOrSlugParams,
     IdOrSlugParamsSchema,
+    LimitKeyEnum,
     type NearbyPoi,
     normalizeBusinessLines,
     PermissionEnum,
@@ -137,6 +138,12 @@ import { liveParentOrNull } from '../../utils/live-parent';
 import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction.js';
 import { findAccommodationsWithReadyUnit } from '../accommodation-unit';
+import { readAccommodationFamily } from '../accommodation-unit/accommodation-family';
+import {
+    lockCommonArea,
+    lockPhotoListing,
+    readPhotoUnitGroupId
+} from '../accommodation-unit/photo-owner';
 import { ConversationService } from '../conversation/conversation.service.js';
 import { DestinationService } from '../destination/destination.service';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
@@ -159,6 +166,7 @@ import {
     assertSupportEditContentOnly
 } from '../listing/listing-support-edit';
 import { addFeaturedMediaRow } from '../media/add-featured-media';
+import { assertPhotoRoom } from '../media/assert-photo-room';
 import { deleteMediaAssetOrThrow } from '../media/delete-media-asset';
 import { buildOwnedMediaFeaturedPort } from '../media/owned-media-featured-port';
 import { NEARBY_POI_DEFAULT_LIMIT } from '../point-of-interest/point-of-interest.nearby-relevance';
@@ -2899,13 +2907,17 @@ export class AccommodationService extends BaseCrudService<
                         page: validated.page ?? 1,
                         pageSize: validated.pageSize ?? 10,
                         // SPEC-167 T-026: destination list is always a public view.
-                        publishedOnly: true
+                        publishedOnly: true,
+                        // HOS-55: same family filter the public list accepts.
+                        ...(validated.family === undefined ? {} : { family: validated.family })
                     },
                     ctx?.tx
                 );
 
+                // The city projection (SPEC-095), printed by the pin on public
+                // cards, needs the full relation: normalizing keeps only name and slug.
                 const normalized = Array.isArray(result.items)
-                    ? result.items.map(
+                    ? projectAccommodationCityDestinationList(result.items as Accommodation[]).map(
                           (item) =>
                               normalizeAccommodationOutput(item, validatedActor) as Accommodation
                       )
@@ -3665,12 +3677,15 @@ export class AccommodationService extends BaseCrudService<
      * @param actor - The actor performing the action.
      * @param data  - Input containing accommodationId and the photo payload.
      * @param ctx   - Optional service context for transaction propagation.
+     * @param limits - `maxPhotos`: the owner's gallery cap, judged again under the lock in a
+     *   complex or hotel (HOS-55). Without it, only the route judges it.
      * @returns The created `AccommodationMedia` row, wrapped in a `{ media }` envelope.
      */
     public async addMedia(
         actor: Actor,
         data: AccommodationMediaAddInput,
-        ctx?: ServiceContext
+        ctx?: ServiceContext,
+        limits?: { readonly maxPhotos: number }
     ): Promise<ServiceOutput<AccommodationMediaSingleOutput>> {
         return this.runWithLoggingAndValidation({
             methodName: 'addMedia',
@@ -3694,6 +3709,33 @@ export class AccommodationService extends BaseCrudService<
                     assertSupportEditContentOnly({ data: { media: validated.media } });
 
                     const mediaModel = new AccommodationMediaModel();
+
+                    // HOS-55: in a complex or hotel the photos change under the lock of the
+                    // listing, and the cap step 7 judged is judged again, so two uploads at
+                    // once never share the last place. A common listing works as it did.
+                    const { commonAreaId } = validated.media;
+                    const hasUnits = readAccommodationFamily(accommodation) !== 'SINGLE';
+                    if (hasUnits || commonAreaId) {
+                        const { accommodationId } = validated;
+                        await lockPhotoListing({ accommodationId, tx });
+                        if (commonAreaId)
+                            await lockCommonArea({ accommodationId, areaId: commonAreaId, tx });
+                    }
+                    if (hasUnits && limits) {
+                        const { total } = await mediaModel.findByAccommodation({
+                            accommodationId: validated.accommodationId,
+                            owner: 'listing',
+                            state: 'visible',
+                            isFeatured: false,
+                            pageSize: 1,
+                            tx
+                        });
+                        assertPhotoRoom({
+                            limitKey: LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION,
+                            used: total,
+                            max: limits.maxPhotos
+                        });
+                    }
 
                     // Compute next sortOrder: max(visible sortOrder) + 1, or 0 if none yet.
                     // Using the base findAll with descending sort on sortOrder picks the
@@ -3957,13 +3999,18 @@ export class AccommodationService extends BaseCrudService<
                 });
 
                 // Soft-delete + resequence in a single transaction.
+                const unitGroupId = readPhotoUnitGroupId({ photo: mediaRow });
                 const doRemove = async (tx: DrizzleClient): Promise<void> => {
+                    // The photos of a unit group are added and ordered under this lock (HOS-55).
+                    if (unitGroupId)
+                        await lockPhotoListing({ accommodationId: validated.accommodationId, tx });
                     await mediaModel.softDelete({ id: validated.mediaId }, actor.id, tx);
 
-                    // Reload the remaining visible rows to resequence them.
+                    // Reload the remaining visible rows to resequence them: the ones of the
+                    // same gallery, which is the listing's or the unit group's (HOS-55).
                     const { items: remaining } = await mediaModel.findByAccommodation({
                         accommodationId: validated.accommodationId,
-                        owner: 'listing',
+                        owner: unitGroupId ? { unitGroupId } : 'listing',
                         state: 'visible',
                         pageSize: 200,
                         tx
@@ -4252,6 +4299,17 @@ export class AccommodationService extends BaseCrudService<
                     );
                 }
 
+                // A photo of a unit group never represents the whole complex or hotel (HOS-55).
+                // The table has a CHECK for it, which would answer 500.
+                if (readPhotoUnitGroupId({ photo: mediaRow })) {
+                    throw new ServiceError(
+                        ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER,
+                        'The photo of a unit cannot be the cover of the listing',
+                        undefined,
+                        ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER
+                    );
+                }
+
                 // Transaction: clear-then-set to avoid briefly having two featured rows
                 // which would violate the partial unique index on
                 // (accommodation_id) WHERE is_featured = true AND deleted_at IS NULL.
@@ -4356,6 +4414,9 @@ export class AccommodationService extends BaseCrudService<
                     }
                     await this._canUpdate(actor, accommodation);
 
+                    const { accommodationId, commonAreaId } = validated;
+                    if (commonAreaId !== undefined) await lockPhotoListing({ accommodationId, tx });
+
                     const mediaModel = new AccommodationMediaModel();
                     const mediaRow = await mediaModel.findById(validated.mediaId, tx);
                     if (
@@ -4369,19 +4430,31 @@ export class AccommodationService extends BaseCrudService<
                         );
                     }
 
+                    if (commonAreaId) {
+                        await lockCommonArea({ accommodationId, areaId: commonAreaId, tx });
+                        // The table has a CHECK for it, which would answer 500.
+                        if (readPhotoUnitGroupId({ photo: mediaRow })) {
+                            throw new ServiceError(
+                                ServiceErrorCode.VALIDATION_ERROR,
+                                'commonAreaId: the photo of a unit cannot be of a common area'
+                            );
+                        }
+                    }
+
                     // Only include keys the caller actually supplied. `undefined` is
                     // excluded on purpose — passing it through would SET the column to
                     // undefined instead of leaving it alone. `null` IS included — it is
                     // the caller's explicit "clear this field" signal.
                     const patch: Partial<
                         Pick<AccommodationMedia, 'caption' | 'description' | 'alt' | 'attribution'>
-                    > = {};
+                    > & { commonAreaId?: string | null } = {};
                     if (validated.caption !== undefined) patch.caption = validated.caption;
                     if (validated.description !== undefined)
                         patch.description = validated.description;
                     if (validated.alt !== undefined) patch.alt = validated.alt;
                     if (validated.attribution !== undefined)
                         patch.attribution = validated.attribution;
+                    if (commonAreaId !== undefined) patch.commonAreaId = commonAreaId;
 
                     const updated = await mediaModel.update({ id: validated.mediaId }, patch, tx);
                     if (!updated) {
@@ -4554,6 +4627,7 @@ export class AccommodationService extends BaseCrudService<
      * This mirrors how addFaq/restore works elsewhere in this service. If product
      * decides to enforce the cap on restore in the future, it must be added
      * explicitly — the handler was intentionally left without an inline cap check.
+     * The same holds for the photo of a unit group and `max_photos_per_unit` (HOS-55).
      *
      * @param actor - The actor performing the action.
      * @param data  - Input containing accommodationId and mediaId.
@@ -4604,11 +4678,12 @@ export class AccommodationService extends BaseCrudService<
                         );
                     }
 
-                    // Compute next sortOrder: append at end of current visible gallery.
+                    // Compute next sortOrder: append at end of the visible gallery the photo
+                    // belongs to, the listing's or its unit group's (HOS-55).
                     const existing = await mediaModel.findAll(
                         {
                             accommodationId: validated.accommodationId,
-                            unitGroupId: null,
+                            unitGroupId: readPhotoUnitGroupId({ photo: mediaRow }),
                             state: 'visible',
                             deletedAt: null
                         },

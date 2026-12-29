@@ -18,9 +18,11 @@ interface Props {
     readonly unit?: string;
     readonly href?: string;
     readonly listingName?: string;
+    /** `price` is a description («Precio: Moderado»), not an amount. */
+    readonly priceIsLabel?: boolean;
 }
 
-const { locale, cta, price, prefix, unit, href, listingName } = Astro.props;
+const { locale, cta, price, prefix, unit, href, listingName, priceIsLabel = false } = Astro.props;
 const { t } = createTranslations(locale);
 ---
 
@@ -29,7 +31,7 @@ const { t } = createTranslations(locale);
     <div class="card-price-footer__body">
         <p class="card-price-footer__price">
             {price && prefix && <small>{prefix}</small>}
-            <strong class:list={['card-price-footer__amount', { 'card-price-footer__amount--on-request': !price }]}>{price || t('experience.priceOnRequest')}</strong>
+            <strong class:list={['card-price-footer__amount', { 'card-price-footer__amount--on-request': !price, 'card-price-footer__amount--label': priceIsLabel && !!price }]}>{price || t('experience.priceOnRequest')}</strong>
             {price && unit && <small>{unit}</small>}
         </p>
         {href && (
@@ -81,6 +83,13 @@ const { t } = createTranslations(locale);
         font-family: var(--font-sans);
         font-size: var(--text-body);
         font-weight: 600;
+    }
+    /* A price range is secondary text: it must not outshout the card title. */
+    .card-price-footer__amount--label {
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--core-muted-foreground);
     }
     .card-price-footer__link { text-decoration: none; }
     .card-price-footer__link::after { content: ''; position: absolute; inset: 0; z-index: 1; }

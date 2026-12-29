@@ -9,6 +9,7 @@
  * ```
  */
 
+import { formatNumber, toBcp47Locale } from '@repo/i18n/web';
 import type { JSX } from 'react';
 import type { ResponseRateData } from '@/lib/api/types';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -24,6 +25,8 @@ export interface ResponseRateWidgetProps {
     readonly data: ResponseRateData | undefined;
     readonly isLoading: boolean;
     readonly error: string | null;
+    /** Drop the card box: the widget already sits inside a kit `Section`. */
+    readonly embedded?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -50,14 +53,16 @@ export function ResponseRateWidget({
     locale,
     data,
     isLoading,
-    error
+    error,
+    embedded = false
 }: ResponseRateWidgetProps): JSX.Element {
     const { t } = createTranslations(locale);
+    const rootClass = embedded ? styles.embedded : styles.widget;
 
     // ── Loading skeleton ────────────────────────────────────────────────
     if (isLoading) {
         return (
-            <div className={styles.widget}>
+            <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
                         {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
@@ -75,7 +80,7 @@ export function ResponseRateWidget({
     // ── Error state ─────────────────────────────────────────────────────
     if (error) {
         return (
-            <div className={styles.widget}>
+            <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
                         {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
@@ -97,7 +102,7 @@ export function ResponseRateWidget({
     // Say there is no data instead of drawing an empty ring beside «N/A».
     if (!data || (data.responseRatePct === 0 && data.avgResponseTimeMinutes == null)) {
         return (
-            <div className={styles.widget}>
+            <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
                         {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
@@ -117,6 +122,11 @@ export function ResponseRateWidget({
 
     // ── Circular progress ───────────────────────────────────────────────
     const pct = Math.min(100, Math.max(0, data.responseRatePct));
+    const formattedPct = formatNumber({
+        value: pct / 100,
+        locale: toBcp47Locale(locale),
+        options: { style: 'percent', maximumFractionDigits: 1 }
+    });
     const offset = CIRCUMFERENCE - (pct / 100) * CIRCUMFERENCE;
     const avgTime =
         data.avgResponseTimeMinutes == null
@@ -124,7 +134,7 @@ export function ResponseRateWidget({
             : `${data.avgResponseTimeMinutes} ${t('host.dashboard.analytics.responseRate.minutes', 'min')}`;
 
     return (
-        <div className={styles.widget}>
+        <div className={rootClass}>
             <div className={styles.header}>
                 <h3 className={styles.title}>
                     {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
@@ -152,7 +162,7 @@ export function ResponseRateWidget({
                             strokeDashoffset={offset}
                         />
                     </svg>
-                    <span className={styles.circleText}>{pct}%</span>
+                    <span className={styles.circleText}>{formattedPct}</span>
                 </div>
                 <div className={styles.meta}>
                     <span className={styles.avgLabel}>

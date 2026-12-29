@@ -119,8 +119,8 @@ export function VenueSectionLockedPanel({
 
     return (
         <div className={styles.locked}>
-            {/* HOS-2612 F-15: a plan lock with a catalog plan uses the kit LockedState. */}
-            {gate === 'plan' && planName ? (
+            {/* A plan lock is always the kit LockedState; a pre-trial one is not about plans. */}
+            {gate === 'plan' ? (
                 <div
                     id={id}
                     role="status"
@@ -132,7 +132,7 @@ export function VenueSectionLockedPanel({
                             kind: 'plan',
                             feature: sectionLabel,
                             description: message,
-                            plans: [{ name: planName }],
+                            plans: planName ? [{ name: planName }] : [],
                             plansHref: buildUrl({
                                 locale,
                                 path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
@@ -152,23 +152,7 @@ export function VenueSectionLockedPanel({
                         className={styles.icon}
                         aria-hidden="true"
                     />
-                    <p className={styles.text}>
-                        {message}
-                        {gate === 'plan' ? (
-                            <>
-                                {' '}
-                                <a
-                                    className={styles.link}
-                                    href={buildUrl({
-                                        locale,
-                                        path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
-                                    })}
-                                >
-                                    {t('venue.owner.editor.menuManager.seePlans', 'Ver planes')}
-                                </a>
-                            </>
-                        ) : null}
-                    </p>
+                    <p className={styles.text}>{message}</p>
                 </div>
             )}
 

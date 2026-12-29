@@ -40,6 +40,7 @@ import { accommodationCalendarSyncModel } from '@repo/db';
 import { OccupancySourceEnum } from '@repo/schemas';
 import { syncAccommodationIcalCalendar } from '../../services/ical-calendar/ical-calendar-sync.service.js';
 import type { IcalProvider } from '../../services/ical-calendar/ical-credential.repository.js';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import type { CronJobDefinition } from '../types.js';
 
 /** The three providers whose connections are stored as iCal feeds. */
@@ -125,8 +126,7 @@ export const calendarSyncIcalJob: CronJobDefinition = {
                         // throw for operational failures, but a programmer error on one
                         // row must not abort the whole sweep.
                         errors += 1;
-                        const message =
-                            perError instanceof Error ? perError.message : String(perError);
+                        const message = hideQueryValues({ error: perError }).message;
                         failures.push(
                             `${connection.accommodationId} [${provider}]: [threw] ${message}`
                         );

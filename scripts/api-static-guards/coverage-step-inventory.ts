@@ -71,6 +71,12 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'accommodation/protected/reorderFaqs.ts': { operation: 'EDIT' },
     'accommodation/protected/reorderMedia.ts': { operation: 'EDIT' },
     'accommodation/protected/setFeaturedMedia.ts': { operation: 'EDIT' },
+    'accommodation/protected/units/calendarExport.ts': { operation: 'EDIT' },
+    'accommodation/protected/units/commonAreas.ts': { operation: 'EDIT' },
+    'accommodation/protected/units/occupancyBatch.ts': { operation: 'EDIT' },
+    'accommodation/protected/units/unitGroupMedia.ts': { operation: 'EDIT' },
+    'accommodation/protected/units/unitGroups.ts': { operation: 'EDIT' },
+    'accommodation/protected/units/units.ts': { operation: 'EDIT' },
     'accommodation/protected/unpublish.ts': { operation: 'UNPUBLISH' },
     'accommodation/protected/update.ts': { operation: 'EDIT' },
     'accommodation/protected/updateFaq.ts': { operation: 'EDIT' },
@@ -109,6 +115,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
         exempt: 'Lectura por lote (POST que lee por ids, exige *_VIEW_ALL): no escribe.'
     },
     'experience/admin/create.ts': { operation: 'CREATE' },
+    'experience/admin/departures.ts': {
+        exempt: 'HOS-1040: cancelación de una salida por el staff con EXPERIENCE_EDIT_ALL (capacidad del actor), sin pasos 5 a 7 sobre el sujeto.'
+    },
     'experience/admin/moderate.ts': {
         exempt: 'ACC:12 (moderar): capacidad del actor, sin pasos 5 a 7 sobre el sujeto (V5.md §3.2 regla 3); la construyó V6.5 con `LISTING_MODERATE`.'
     },
@@ -136,6 +145,8 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/protected/addMedia.ts': { operation: 'EDIT' },
     'experience/protected/certificates.ts': { operation: 'EDIT' },
     'experience/protected/create.ts': { operation: 'CREATE' },
+    // HOS-1040: the three owner actions on departure reservations (EDIT with the `delete` intent, no plan key).
+    'experience/protected/reservations.ts': { operation: 'EDIT' },
     'experience/protected/departures.ts': {
         exempt: 'HOS-1040: separate owner-scoped records, with an effective-set entitlement and quota for create/reactivation; cancel and delete remain available.'
     },

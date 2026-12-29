@@ -1073,8 +1073,7 @@ describe('the repository itself', () => {
                 // `jsonb('social')`: only the `$type<SocialNetwork>` anchor sees it.
                 'eventOrganizers.contactInfo',
                 'eventOrganizers.socialNetworks',
-                // `jsonb('contact')`: only the `$type<ContactInfo>` anchor sees it.
-                'events.contact',
+                'events.contactInfo',
                 'experiences.contactInfo',
                 'experiences.socialNetworks',
                 'venues.contactInfo',

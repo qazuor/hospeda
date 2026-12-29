@@ -199,30 +199,6 @@ const switchLanguageLabel = t('venue.detail.menuCarta.switchLanguage', 'Ver la c
                                 class="venue-menu__item"
                                 data-unavailable={item.isAvailable ? undefined : 'true'}
                             >
-                                <div class="venue-menu__item-main">
-                                    <span
-                                        class="venue-menu__item-name"
-                                        {...nameLangAttrs(item.nameI18n, item.name)}
-                                    >
-                                        {localeText(item.nameI18n, item.name, locale)}
-                                    </span>
-                                    <span class="venue-menu__item-price">
-                                        {item.priceCents == null
-                                            ? consultLabel
-                                            : formatPrice({ amount: item.priceCents / 100, locale })}
-                                    </span>
-                                </div>
-                                {item.description && (
-                                    <p
-                                        class="venue-menu__item-description"
-                                        {...descLangAttrs(item.descriptionI18n, item.description)}
-                                    >
-                                        {localeText(item.descriptionI18n, item.description, locale)}
-                                    </p>
-                                )}
-                                {!item.isAvailable && (
-                                    <span class="venue-menu__item-badge">{unavailableLabel}</span>
-                                )}
                                 {resolveSafeExternalUrl(item.photoUrl) && (
                                     <img
                                         src={resolveSafeExternalUrl(item.photoUrl)}
@@ -232,6 +208,32 @@ const switchLanguageLabel = t('venue.detail.menuCarta.switchLanguage', 'Ver la c
                                         decoding="async"
                                     />
                                 )}
+                                <div class="venue-menu__item-body">
+                                    <div class="venue-menu__item-main">
+                                        <span
+                                            class="venue-menu__item-name"
+                                            {...nameLangAttrs(item.nameI18n, item.name)}
+                                        >
+                                            {localeText(item.nameI18n, item.name, locale)}
+                                        </span>
+                                        <span class="venue-menu__item-price">
+                                            {item.priceCents == null
+                                                ? consultLabel
+                                                : formatPrice({ amount: item.priceCents / 100, locale })}
+                                        </span>
+                                    </div>
+                                    {item.description && (
+                                        <p
+                                            class="venue-menu__item-description"
+                                            {...descLangAttrs(item.descriptionI18n, item.description)}
+                                        >
+                                            {localeText(item.descriptionI18n, item.description, locale)}
+                                        </p>
+                                    )}
+                                    {!item.isAvailable && (
+                                        <span class="venue-menu__item-badge">{unavailableLabel}</span>
+                                    )}
+                                </div>
                             </li>
                         ))}
                     </ul>
@@ -329,6 +331,7 @@ const switchLanguageLabel = t('venue.detail.menuCarta.switchLanguage', 'Ver la c
 
 <style>
     .venue-menu {
+        scroll-margin-top: calc(var(--listing-tabs-height, 48px) + 8px);
         display: flex;
         flex-direction: column;
         gap: var(--space-5, 20px);
@@ -416,8 +419,16 @@ const switchLanguageLabel = t('venue.detail.menuCarta.switchLanguage', 'Ver la c
     }
 
     .venue-menu__item {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-3, 12px);
         border-bottom: 1px dashed var(--border);
         padding-bottom: var(--space-2, 8px);
+    }
+
+    .venue-menu__item-body {
+        flex: 1;
+        min-width: 0;
     }
 
     .venue-menu__item:last-child {
@@ -448,6 +459,11 @@ const switchLanguageLabel = t('venue.detail.menuCarta.switchLanguage', 'Ver la c
         white-space: nowrap;
     }
 
+    .venue-menu__item[data-unavailable='true'] .venue-menu__item-price {
+        color: var(--core-muted-foreground);
+        font-weight: 400;
+    }
+
     .venue-menu__item-description {
         font-family: var(--font-sans);
         font-size: 0.85rem;
@@ -456,19 +472,15 @@ const switchLanguageLabel = t('venue.detail.menuCarta.switchLanguage', 'Ver la c
     }
 
     /*
-     * HOS-1045. Capped rather than full-bleed: the carta is a LIST and the
-     * photos are evidence for its rows, so a picture that grew to the column
-     * width would turn every dish into a card and bury the prices the list
-     * exists to show.
+     * HOS-1045. A thumbnail beside the dish: the carta is a LIST and the photos
+     * are evidence for its rows, so they never break its rhythm.
      */
     .venue-menu__item-photo {
-        display: block;
-        margin-top: var(--space-2, 8px);
-        max-width: 220px;
-        width: 100%;
-        aspect-ratio: 4 / 3;
+        flex: none;
+        width: 72px;
+        height: 72px;
         object-fit: cover;
-        border-radius: var(--radius-card, 24px);
+        border-radius: var(--radius-md, 12px);
         border: 1px solid var(--border);
     }
 

@@ -194,7 +194,7 @@ test.describe('HOS-2179 T-6 one-time addon on the payment page @p0 @billing @clo
         );
         // No notice arrives (M6): the screen's read re-reads the payment by id and activates it.
         await expect(page.getByTestId('addon-purchase-active')).toHaveText(
-            esBilling.addonPurchase.active
+            esBilling.addonPurchase.outcome.activeBody
         );
         expect(await purchaseStatus(orderRequestId)).toBe('ACTIVE');
     });
@@ -224,7 +224,7 @@ test.describe('HOS-2179 T-6 one-time addon on the payment page @p0 @billing @clo
                 url.origin === WEB_URL && url.searchParams.get('compra') === first.orderRequestId
         );
         await expect(page.getByTestId('addon-purchase-active')).toHaveText(
-            esBilling.addonPurchase.active
+            esBilling.addonPurchase.outcome.activeBody
         );
         expect(await purchaseStatus(first.orderRequestId)).toBe('ACTIVE');
         expect(await purchaseStatus(again.orderRequestId)).toBeUndefined();
@@ -254,7 +254,7 @@ test.describe('HOS-2179 T-6 one-time addon on the payment page @p0 @billing @clo
             (url) => url.origin === WEB_URL && url.searchParams.get('compra') === orderRequestId
         );
         await expect(page.getByTestId('addon-purchase-active')).toHaveText(
-            esBilling.addonPurchase.active
+            esBilling.addonPurchase.outcome.activeBody
         );
         expect(await purchaseStatus(orderRequestId)).toBe('ACTIVE');
     });

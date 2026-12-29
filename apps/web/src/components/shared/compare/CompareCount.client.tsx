@@ -9,6 +9,7 @@
  * @module components/shared/compare/CompareCount
  */
 
+import { useCompareGuard } from '@/hooks/useCompareGuard';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { MIN_TO_COMPARE } from '@/store/compare-limits';
@@ -38,11 +39,14 @@ export interface CompareCountProps {
 export function CompareCount({ locale, vertical = DEFAULT_COMPARE_VERTICAL }: CompareCountProps) {
     const { tPlural } = createTranslations(locale);
     const { ids } = useCompareStore(vertical);
+    const { canCompare } = useCompareGuard(vertical);
     const count = ids.length;
 
     // Below the minimum the matrix shows its empty state («No hay alojamientos
     // para comparar»), so a «Comparás 1 alojamiento» label would contradict it.
-    if (count < MIN_TO_COMPARE) {
+    // Without the capability (visitor, or a plan without it) nothing is being
+    // compared: the matrix shows its gate instead.
+    if (!canCompare || count < MIN_TO_COMPARE) {
         return null;
     }
 

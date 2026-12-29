@@ -17,6 +17,7 @@ import { SocialNetworkFields } from '../../common/social.schema.js';
 import { TagsFields } from '../../common/tags.schema.js';
 import { ExperiencePriceUnitEnumSchema, ExperienceTypeEnumSchema } from '../../enums/index.js';
 import { PublicationStatusEnumSchema } from '../../enums/publication-status.schema.js';
+import { ExperienceSeasonDaySchema } from './experience-season.schema.js';
 import { ExperienceFaqSchema } from './subtypes/experience.faq.schema.js';
 import { ExperiencePoliciesSchema } from './subtypes/experience.policies.schema.js';
 
@@ -331,6 +332,16 @@ export const ExperienceSchema = z.object({
             message: 'zodError.experience.durationMinutes.max'
         })
         .nullish(),
+
+    /**
+     * Yearly season the experience operates in, `MM-DD` (HOS-1040). Both bounds
+     * or neither. Ficha data, not entitlement-gated.
+     */
+    seasonStart: ExperienceSeasonDaySchema.nullish(),
+    seasonEnd: ExperienceSeasonDaySchema.nullish(),
+
+    /** Whether the owner takes departure reservation requests (HOS-1040). */
+    acceptsReservations: z.boolean().optional(),
 
     /**
      * What the traveller has to BRING — repellent, closed shoes, swimsuit

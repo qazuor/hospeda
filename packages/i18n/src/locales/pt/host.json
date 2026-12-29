@@ -982,8 +982,8 @@
         "lifecycleStates": {
             "active": "Ativa",
             "draft": "Rascunho",
-            "archived": "Arquivada",
-            "inactive": "Pausada"
+            "paused": "Pausada",
+            "expired": "Expirada"
         },
         "errors": {
             "loadFailed": "Não foi possível carregar as promoções. Tente novamente.",
@@ -1002,7 +1002,8 @@
             "pauseFailed": "Não conseguimos pausar a promoção. Tente novamente.",
             "lockedListHint": "Com seu plano atual você pode ver e pausar suas promoções, mas não criá-las nem editá-las. Melhore seu plano para fazer isso.",
             "editLocked": "Seu plano não inclui editar promoções.",
-            "editLockedHint": "Você pode ver e pausar esta promoção pela lista. Melhore seu plano para editá-la."
+            "editLockedHint": "Você pode ver e pausar esta promoção pela lista. Melhore seu plano para editá-la.",
+            "activateFailed": "Não conseguimos ativar a promoção. Tente novamente."
         },
         "success": {
             "created": "Promoção criada",
@@ -1016,7 +1017,9 @@
             "cancel": "Cancelar",
             "confirmDelete": "A promoção deixará de estar disponível para os turistas. Esta ação não pode ser desfeita.",
             "upgradePlan": "Ver planos",
-            "pause": "Pausar"
+            "pause": "Pausar",
+            "activate": "Ativar",
+            "renew": "Renovar datas"
         },
         "specialOffer": {
             "label": "Descreva a vantagem",
@@ -1035,7 +1038,9 @@
             "conditionsSection": "Condições",
             "loadFailedHint": "Volte para a lista e tente de novo.",
             "backToList": "Voltar para minhas promoções",
-            "pauseNamed": "Pausar “{{title}}”"
+            "pauseNamed": "Pausar “{{title}}”",
+            "activateNamed": "Ativar “{{title}}”",
+            "renewNamed": "Renovar as datas de “{{title}}”"
         },
         "audience": {
             "legend": "Quem vê esta promoção?",

@@ -221,7 +221,19 @@ export const AccommodationMediaAddPayloadSchema = z.object({
      * folder is accepted, and the service default then yields `APPROVED`
      * (`PENDING` inside an ACC_15 scope).
      */
-    moderationState: ModerationStatusEnumSchema.optional()
+    moderationState: ModerationStatusEnumSchema.optional(),
+    /** The common area of the complex or hotel the photo shows (HOS-55). */
+    commonAreaId: z
+        .uuid({ message: 'zodError.accommodation.media.commonAreaId.invalid' })
+        .optional()
+});
+
+/**
+ * Payload for adding a photo that is the cover from the start. It takes no common area: the
+ * photo gets one afterwards, by editing it.
+ */
+export const AccommodationCoverAddPayloadSchema = AccommodationMediaAddPayloadSchema.omit({
+    commonAreaId: true
 });
 
 /** Inferred type for the add-media payload. */
@@ -261,7 +273,7 @@ export const AccommodationFeaturedMediaAddInputSchema = z.object({
     /** UUID of the parent accommodation (from URL param `/:id`). */
     accommodationId: AccommodationIdSchema,
     /** Photo payload received from the caller — identical to add-media. */
-    media: AccommodationMediaAddPayloadSchema,
+    media: AccommodationCoverAddPayloadSchema,
     /**
      * The owner's plan photo allowance, resolved server-side by the route.
      * Never client-supplied. Omitted for actors with no plan cap (staff).
@@ -485,12 +497,12 @@ export type AccommodationMediaRestoreInput = z.infer<typeof AccommodationMediaRe
  * Lets an owner correct the text metadata of an already-uploaded photo without
  * deleting and re-uploading it (burns a second Cloudinary asset, loses the
  * photo's gallery position — previously the ONLY way to fix an `alt` typo).
- * Only these four text fields are editable — `url`, `publicId`,
+ * Only these four text fields and the common area are editable — `url`, `publicId`,
  * `moderationState`, `state`, `isFeatured`, `sortOrder`, and `accommodationId`
  * are server-controlled and intentionally absent, so extra keys in the body
  * cannot smuggle them through (Zod strips unknown keys on a plain `z.object()`).
  *
- * All four fields are NULLABLE as well as optional:
+ * All of them are NULLABLE as well as optional:
  * - omitted (`undefined`) → leave the existing column value untouched.
  * - `null` → explicitly CLEAR the column (half of "correct a mistake").
  * - a value → replace the column (same min/max as `AccommodationMediaAddPayloadSchema`).
@@ -524,7 +536,12 @@ export const AccommodationMediaUpdatePayloadSchema = z.object({
         .nullable()
         .optional(),
     /** Optional credits/source metadata. `null` clears it; omit to leave unchanged. */
-    attribution: ImageAttributionSchema.nullable().optional()
+    attribution: ImageAttributionSchema.nullable().optional(),
+    /** The common area the photo shows (HOS-55). `null` takes it off; omit to leave unchanged. */
+    commonAreaId: z
+        .uuid({ message: 'zodError.accommodation.media.commonAreaId.invalid' })
+        .nullable()
+        .optional()
 });
 
 /** Inferred type for the update-media HTTP payload. */
@@ -533,11 +550,11 @@ export type AccommodationMediaUpdatePayload = z.infer<typeof AccommodationMediaU
 /**
  * Service input schema for `AccommodationService.updateMedia`.
  *
- * Combines the URL params (`accommodationId`, `mediaId`) with the four payload
+ * Combines the URL params (`accommodationId`, `mediaId`) with the payload
  * fields spread from `AccommodationMediaUpdatePayloadSchema.shape`, then adds
  * the cross-field rule the flat payload schema cannot express alone: at least
- * one of the four text fields must be present (`!== undefined` — `null` counts
- * as present, since clearing a field is a real edit). A body with all four
+ * one of them must be present (`!== undefined` — `null` counts
+ * as present, since clearing a field is a real edit). A body with all the
  * fields omitted is a no-op PATCH, rejected as `VALIDATION_ERROR` instead of
  * silently returning 200. This is the "refined, exported separately" schema
  * referenced in the payload schema's JSDoc above — refine lives HERE so the
@@ -556,7 +573,8 @@ export const AccommodationMediaUpdateInputSchema = z
             data.caption !== undefined ||
             data.description !== undefined ||
             data.alt !== undefined ||
-            data.attribution !== undefined,
+            data.attribution !== undefined ||
+            data.commonAreaId !== undefined,
         { message: 'zodError.accommodation.media.update.atLeastOneField' }
     );
 

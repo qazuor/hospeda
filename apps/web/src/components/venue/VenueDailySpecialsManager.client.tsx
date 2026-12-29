@@ -44,6 +44,7 @@
  * filter runs server-side on the public read regardless of what this says.
  */
 
+import { VenueDailySpecialsReplacePayloadSchema } from '@repo/schemas';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
@@ -56,10 +57,12 @@ import { apiClient } from '@/lib/api/client';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { findInvalidRows } from '@/lib/venue/invalid-rows';
 import {
     type DailySpecialDraft,
     DailySpecialFields,
-    DailySpecialReadOnly
+    DailySpecialReadOnly,
+    formatDailySpecialRange
 } from './VenueDailySpecialRow.client';
 import styles from './VenueDailySpecialsManager.module.css';
 import {
@@ -162,6 +165,8 @@ export function VenueDailySpecialsManager({
     const [state, setState] = useState<PanelState>('loading');
     const [message, setMessage] = useState<string | null>(null);
     const [isLocked, setIsLocked] = useState(false);
+    /** Rows the last save refused; a new set per failure reopens the first. */
+    const [invalidRows, setInvalidRows] = useState<ReadonlySet<number>>(new Set());
     /**
      * HOS-1854. The plan gate is read for the proactive upsell's wording; the
      * section state itself comes from the page, so this panel never has to
@@ -221,10 +226,12 @@ export function VenueDailySpecialsManager({
     }, [today]);
 
     const removeSpecial = useCallback((index: number) => {
+        setInvalidRows(new Set());
         setSpecials((prev) => prev.filter((_, i) => i !== index));
     }, []);
 
     const moveSpecial = useCallback((index: number, delta: number) => {
+        setInvalidRows(new Set());
         setSpecials((prev) => movedBy(prev, index, delta));
     }, []);
 
@@ -239,11 +246,13 @@ export function VenueDailySpecialsManager({
     const discard = useCallback(() => {
         setSpecials(savedSpecials);
         setMessage(null);
+        setInvalidRows(new Set());
     }, [savedSpecials]);
 
     const save = useCallback(async (): Promise<SaveOutcome> => {
         setState('saving');
         setMessage(null);
+        setInvalidRows(new Set());
 
         // Untitled rows are DROPPED rather than rejected, matching the carta's
         // editor: an abandoned "add" click should not fail the whole save.
@@ -280,6 +289,16 @@ export function VenueDailySpecialsManager({
             );
             return { ok: false };
         }
+
+        setInvalidRows(
+            findInvalidRows({
+                schema: VenueDailySpecialsReplacePayloadSchema,
+                payload,
+                path: ['specials'],
+                drafts: specials,
+                isSent: (special) => special.title.trim().length > 0
+            })
+        );
 
         // Told by the save bar alone (owner decision 7), never repeated below.
         return {
@@ -364,6 +383,7 @@ export function VenueDailySpecialsManager({
                                     key={`locked-special-${index}`}
                                     special={special}
                                     today={today}
+                                    locale={locale}
                                     t={t}
                                 />
                             ))
@@ -377,6 +397,11 @@ export function VenueDailySpecialsManager({
                             items={specials}
                             getKey={(_special, index) => `special-${index}`}
                             getItemLabel={(special) => special.title || newSpecial}
+                            collapsible
+                            invalidRows={invalidRows}
+                            getItemSummary={(special) =>
+                                formatDailySpecialRange({ special, locale, t })
+                            }
                             disabled={isLocked || state === 'loading'}
                             onMove={moveSpecial}
                             onRemove={removeSpecial}

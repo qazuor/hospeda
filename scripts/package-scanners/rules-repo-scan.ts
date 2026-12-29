@@ -66,6 +66,14 @@ export function domainEventOrderViolations(args: {
         const offset = template.index ?? 0;
         for (const order of body.matchAll(/\bORDER\s+BY\b[^)]*/gi)) {
             if (!/occurred_at/i.test(order[0])) continue;
+            // `mail_delivery_event` has no `seq` column; its ordering carries its own
+            // `received_at` tie-break (HOS-3771). The carve-out is by the exact table
+            // the nearest `FROM` names, so a real `domain_event` ordering — or any
+            // table whose name merely starts the same — still needs `seq`.
+            const nearestFrom = [
+                ...body.slice(0, order.index ?? 0).matchAll(/\bFROM\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi)
+            ].at(-1);
+            if (nearestFrom?.[1]?.toLowerCase() === 'mail_delivery_event') continue;
             const tail = body.slice((order.index ?? 0) + order[0].length);
             const boundary = tail.search(/\bLIMIT\b|\)/i);
             const clause = `${order[0]}${boundary < 0 ? tail : tail.slice(0, boundary)}`;
@@ -83,7 +91,9 @@ export function domainEventOrderViolations(args: {
  * domain_event chronological ordering has seq tie-breaks. Scope: direct Drizzle column
  * references and sql`...` templates under package and app src directories. Aliased table
  * references, ordering performed in JavaScript, and SQL assembled outside a tagged template
- * are outside its scan and need explicit coverage if introduced.
+ * are outside its scan and need explicit coverage if introduced. The one carve-out is a
+ * raw-SQL ordering whose nearest `FROM` is exactly `mail_delivery_event`, which has no
+ * `seq` column and ties on `received_at` instead (HOS-3771).
  */
 const domainEventOrder: ScannerRule = {
     id: 'domain-event-order-tiebreak',

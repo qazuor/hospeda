@@ -432,7 +432,9 @@ export type AccommodationTopRatedParams = z.infer<typeof AccommodationTopRatedPa
 export const AccommodationByDestinationParamsSchema = z.object({
     destinationId: z.string().uuid(),
     page: z.number().int().min(1).optional(),
-    pageSize: z.number().int().min(1).max(100).optional()
+    pageSize: z.number().int().min(1).max(100).optional(),
+    /** HOS-55: common listings only, or complexes and hotels only. Absent: all. */
+    family: z.enum(ACCOMMODATION_FAMILY_FILTERS).optional()
 });
 export type AccommodationByDestinationParams = z.infer<
     typeof AccommodationByDestinationParamsSchema

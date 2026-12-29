@@ -272,6 +272,7 @@ export function useModerateHostTradeReview() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: moderateReviewRequest,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: hostTradeModerationQueryKeys.all });
@@ -288,6 +289,7 @@ export function useModerateHostTradeReply() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: moderateReplyRequest,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: hostTradeModerationQueryKeys.all });

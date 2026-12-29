@@ -39,6 +39,20 @@ describe('ListingHub.astro', () => {
         expect(SOURCE).toContain('account.hub.nothingPending');
     });
 
+    it('says why a listing is down and does not claim nothing is pending (P-062, P-050)', () => {
+        expect(SOURCE).toContain('takenDownPlansHref && (');
+        expect(SOURCE).toContain(
+            'model.toAttend.isEmpty && !takenDownPlansHref && pendingCount === 0'
+        );
+        expect(SOURCE).toContain("tPlural('account.hub.reservationsToAnswer', pendingCount)");
+    });
+
+    it('points at the preview link instead of promising a page later (P-071)', () => {
+        expect(SOURCE).toContain(
+            "hasPreviewLink ? 'account.hub.previewHint' : 'account.hub.notPublishedYet'"
+        );
+    });
+
     it('keeps big targets and readable text', () => {
         expect(CSS).toContain('min-block-size: 3.5rem');
         expect(CSS).toContain('var(--text-body-lg)');

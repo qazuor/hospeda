@@ -138,8 +138,21 @@ export type CalendarConnectionRevocationResult =
           readonly revoked: true;
       }
     | {
+          /** The provider was NOT asked to revoke: the grant may still be live there. */
+          readonly revoked: false;
+          /**
+           * Our copy of the credential was deleted on purpose, its connection row included,
+           * because revoking would (or could) cut another connection of the same account
+           * (HOS-4082). It is a clean close, not a failure: there is nothing left to retry.
+           */
+          readonly closedLocally: true;
+          /** Why the provider was not asked. Must not contain the credential. */
+          readonly reason: string;
+      }
+    | {
           /** The credential may still be valid at the provider. */
           readonly revoked: false;
+          readonly closedLocally?: false;
           /**
            * Why, in a few words, suitable for persisting on the row. Must not
            * contain the credential itself.
@@ -162,11 +175,22 @@ export interface CalendarConnectionRevocationPort {
      * Implementations MUST NOT throw for an operational failure — they return
      * `{ revoked: false, reason }` so the caller can record it. A throw is
      * treated as a failure all the same.
+     *
+     * The stored credential is deleted ONLY when the answer is `closedLocally: true`. After a
+     * failure it has to stay, because a retry needs it.
      */
     revoke(input: {
         /** The connection row whose credential to revoke. */
         readonly connectionId: string;
         readonly provider: OccupancySourceEnum;
+        /**
+         * Every connection the same operation closes. They do not count as users of the
+         * provider account, so the last ones to use it do revoke it (HOS-4082).
+         */
+        readonly closingConnectionIds?: readonly string[];
+        /** The caller's transaction. Our own reads and writes must run on it, or they miss
+         * its uncommitted deactivations and wait for the rows it holds. */
+        readonly tx?: DrizzleClient;
     }): Promise<CalendarConnectionRevocationResult>;
 }
 
@@ -199,7 +223,13 @@ export function getCalendarConnectionRevocationPort():
 export interface CascadeCalendarConnectionsInput {
     /** The accommodation that was just soft-deleted. */
     readonly accommodationId: string;
-    /** Transaction to participate in, when the caller opened one. */
+    /**
+     * The caller's transaction, if any. It covers our rows only: a rollback does NOT undo a
+     * revocation the provider confirmed (that needs an outbox, out of scope). The connection
+     * comes back active, its next sync marks it `ERROR` and the owner is asked to reconnect.
+     * Only `AccommodationService._afterSoftDelete` and `_beforeHardDelete` call this, with
+     * their caller's `ctx.tx`. Today no route, job or service gives them one.
+     */
     readonly tx?: DrizzleClient;
     /** Service logger, so failures land in the same stream as the delete. */
     readonly logger: ServiceLogger;
@@ -224,6 +254,11 @@ export interface CascadeCalendarConnectionsResult {
      * counts — an already-inactive row still holds an unrevoked credential.
      */
     readonly revoked: number;
+    /**
+     * How many were closed on our side only, their rows deleted, because another connection
+     * uses (or may use) the same provider account (HOS-4082).
+     */
+    readonly closedLocally: number;
     /**
      * How many could NOT be revoked. Every one of them is recorded on its row
      * with {@link REVOCATION_FAILURE_PREFIX}.
@@ -257,6 +292,7 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
     const empty: CascadeCalendarConnectionsResult = {
         deactivated: 0,
         revoked: 0,
+        closedLocally: 0,
         revocationFailures: 0
     };
 
@@ -306,22 +342,19 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
         return { ...empty, deactivated };
     }
 
-    // ---- 3. Revocation. OUTSIDE the caller's transaction, in parallel. ----
+    // ---- 3. Revocation, in parallel. ----
     //
-    // No `tx` is forwarded past this point, and that is a rule rather than an
-    // omission: these calls do outbound HTTP, and this repo's own "no HTTP in a
-    // transaction" rule (see `destination-weather-fetch.job.ts`, and the note
-    // in both calendar sync crons) exists because holding a Postgres
-    // transaction open across a third-party round trip pins a connection for as
-    // long as that third party feels like taking. Forwarding `tx` here reads
-    // like participation and behaves like a pin. The failure stamps skip the
-    // transaction for the same reason, and because a stamp that rolls back
-    // takes the only record of an irreversible revocation with it.
+    // The caller's `tx` IS forwarded, for our own rows only (HOS-4082). From another client the
+    // connections deactivated in step 1 would still look active, so none would be its account's
+    // last one, and writing to them would wait forever for the lock this transaction holds.
+    // A rollback restores a local close and a failure stamp, but not a confirmed revocation.
     //
-    // Parallel rather than serial: each revocation is independently bounded by
-    // its own timeout, so N connections cost one timeout, not N. This is on the
-    // synchronous path of the user's DELETE.
+    // Parallel because this is on the synchronous path of the user's DELETE: each revocation
+    // has its own timeout, so N connections cost one timeout, not N.
     const port = getCalendarConnectionRevocationPort();
+    const closingConnectionIds = connections.flatMap((connection) =>
+        connection?.id ? [connection.id] : []
+    );
 
     const outcomes = await Promise.all(
         connections.map(async (connection) => {
@@ -339,6 +372,7 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
                     stillActive: false,
                     outcome: {
                         revoked: false as const,
+                        closedLocally: false as const,
                         reason: 'connection row had no provider'
                     }
                 };
@@ -346,7 +380,9 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
             const outcome = await askPortToRevoke({
                 port,
                 connectionId: connection.id,
-                provider
+                provider,
+                closingConnectionIds,
+                tx
             });
             return {
                 provider,
@@ -358,6 +394,7 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
     );
 
     let revoked = 0;
+    let closedLocally = 0;
     let revocationFailures = 0;
 
     for (const { provider, connectionId, outcome, stillActive } of outcomes) {
@@ -366,6 +403,15 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
             logger.info(
                 { connectionId, accommodationId, provider, mode },
                 '[calendar-cascade] Revoked calendar credential for a deleted accommodation'
+            );
+            continue;
+        }
+
+        if (outcome.closedLocally) {
+            closedLocally += 1;
+            logger.info(
+                { connectionId, accommodationId, provider, mode, reason: outcome.reason },
+                '[calendar-cascade] Calendar credential of a deleted accommodation closed locally; the provider was not asked to revoke it'
             );
             continue;
         }
@@ -427,10 +473,13 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
         // Persist it. A failure that lives only in a log line is a failure
         // nobody will find when they need the list of still-live grants.
         try {
-            const stamped = await accommodationCalendarSyncModel.markRevocationFailed({
-                connectionId,
-                errorMessage: `${REVOCATION_FAILURE_PREFIX}: ${outcome.reason}`
-            });
+            const stamped = await accommodationCalendarSyncModel.markRevocationFailed(
+                {
+                    connectionId,
+                    errorMessage: `${REVOCATION_FAILURE_PREFIX}: ${outcome.reason}`
+                },
+                tx
+            );
             if (stamped === null) {
                 // The row vanished between the read and the stamp. Say so,
                 // rather than letting a silent no-op stand in for a record.
@@ -447,5 +496,5 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
         }
     }
 
-    return { deactivated, revoked, revocationFailures };
+    return { deactivated, revoked, closedLocally, revocationFailures };
 }

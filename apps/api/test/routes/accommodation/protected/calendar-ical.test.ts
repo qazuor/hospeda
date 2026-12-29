@@ -34,6 +34,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../../../src/types';
 import { env } from '../../../../src/utils/env';
 import { apiLogger } from '../../../../src/utils/logger';
+import { expectOnlyTheCode, failedCalendarQuery } from '../../../helpers/calendar-secrets';
 
 vi.mock('../../../../src/utils/listing-access/ports', () => ({
     getListingAccessPorts: () => ({
@@ -382,6 +383,25 @@ describe('POST /:id/calendar-sync/connect-ical (protected)', () => {
         expect(mockSaveIcalConnection).toHaveBeenCalled();
     });
 
+    it('logs a first sync whose query failed by its code only (HOS-4082)', async () => {
+        mockSyncAccommodationIcalCalendar.mockRejectedValue(failedCalendarQuery());
+        const warn = vi.spyOn(apiLogger, 'warn');
+        const app = buildApp(ownerActor, [protectedCalendarConnectIcalRoute]);
+        const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/connect-ical`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+                provider: 'airbnb',
+                feedUrl: 'https://www.airbnb.com/calendar/ical/1.ics?s=abc'
+            })
+        });
+
+        expect(res.status).toBe(201);
+        expect(mockSaveIcalConnection).toHaveBeenCalled();
+        expectOnlyTheCode(warn.mock.calls);
+        warn.mockRestore();
+    });
+
     it('returns 400 and never saves when the feed probe fails', async () => {
         mockFetchAndParseIcsFeed.mockResolvedValue({
             ok: false,
@@ -611,6 +631,31 @@ describe('GET /:id/calendar-sync/status (protected, widened multi-provider)', ()
                 })
             ])
         );
+    });
+
+    it('answers a Google connection whose access was lost as connected and in error (HOS-4082)', async () => {
+        const lastErrorMessage =
+            'Google rejected the refresh token (invalid_grant) — the host must reconnect the calendar';
+        mockFindByAccommodationAndProvider.mockImplementation(
+            async ({ provider }: { provider: string }) =>
+                provider === 'GOOGLE_CALENDAR'
+                    ? makeConnectionRow({ provider, lastSyncStatus: 'ERROR', lastErrorMessage })
+                    : null
+        );
+
+        const app = buildApp(ownerActor, [protectedCalendarSyncStatusRoute]);
+        const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/status`);
+
+        expect(res.status).toBe(200);
+        // `connected` with `ERROR` is what makes the panel offer "Reconectar".
+        expect((await res.json()).data.connections).toEqual([
+            expect.objectContaining({
+                provider: 'GOOGLE_CALENDAR',
+                connected: true,
+                lastSyncStatus: 'ERROR',
+                lastErrorMessage
+            })
+        ]);
     });
 
     it('returns an empty array when the host never connected anything', async () => {

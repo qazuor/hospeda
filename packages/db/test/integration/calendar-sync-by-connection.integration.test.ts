@@ -9,6 +9,7 @@ import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AccommodationCalendarSyncModel } from '../../src/models/accommodation/accommodationCalendarSync.model.ts';
+import { fillProviderAccountDigest } from '../../src/models/accommodation/calendar-sync-unit-queries.ts';
 import {
     accommodationCalendarSync,
     accommodations,
@@ -199,6 +200,46 @@ describe('calendar connections by unit (HOS-4084)', () => {
                 providerAccountDigest: null
             });
             expect(await storedRow(tx, coral.id)).toEqual(coralBefore);
+        });
+    });
+
+    it.each([
+        ['a refresh token', {}],
+        [
+            'only an access token',
+            { refreshTokenCiphertext: null, refreshTokenIv: null, refreshTokenAuthTag: null }
+        ]
+    ])('the account digest is stored only on the credential it was read with: %s', async (_label, withoutRefresh) => {
+        await withTestTransaction(async (tx) => {
+            const { accommodationId, ownerId, ceiboUnit } = await seedTwoConnections(tx);
+            const connect = (label: string) =>
+                model.upsertConnection(
+                    {
+                        ...connectionOf({ accommodationId, ownerId, unitId: ceiboUnit, label }),
+                        ...withoutRefresh
+                    },
+                    tx
+                );
+            const { id: connectionId, accessTokenIv, refreshTokenIv } = await connect('read');
+            const fill = () =>
+                fillProviderAccountDigest({
+                    db: tx,
+                    connectionId,
+                    credentialMark: { accessTokenIv, refreshTokenIv },
+                    providerAccountDigest: 'acc-read'
+                });
+
+            await connect('other');
+            expect(await fill()).toBe(false);
+            expect(await storedRow(tx, connectionId)).toMatchObject({
+                providerAccountDigest: null
+            });
+
+            await connect('read');
+            expect(await fill()).toBe(true);
+            expect(await storedRow(tx, connectionId)).toMatchObject({
+                providerAccountDigest: 'acc-read'
+            });
         });
     });
 

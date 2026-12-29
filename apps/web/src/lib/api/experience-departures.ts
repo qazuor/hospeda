@@ -37,5 +37,10 @@ export const DEPARTURE_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
 /** Component-facing projection; the public API guarantees the order. */
 export function transformExperienceDepartures({ items }: PublicExperienceDepartures) {
-    return items.map(({ id, startsAt, status }) => ({ id, startsAt, full: status === 'FULL' }));
+    return items.map(({ id, startsAt, status, remaining }) => ({
+        id,
+        startsAt,
+        full: status === 'FULL',
+        remaining
+    }));
 }

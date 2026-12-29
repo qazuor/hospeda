@@ -1,9 +1,14 @@
 import { expect, it } from 'vitest';
-import { GRACE_PLAN_CHANGE_KEY } from '../../../src/lib/billing/my-subscription-notices';
+import { totalCourtesyMonths } from '../../../src/lib/billing/my-subscription-notices';
 
-it('exposes grace plan-change keys for card and manual payments', () => {
-    expect(GRACE_PLAN_CHANGE_KEY).toEqual({
-        CARD: 'account.subscription.mine.graceChangePlan.CARD',
-        MANUAL: 'account.subscription.mine.graceChangePlan.MANUAL'
-    });
+it('adds live and deferred courtesy months of the same vertical only', () => {
+    expect(
+        totalCourtesyMonths({
+            row: { vertical: 'accommodation', liveCourtesyMonths: 1 },
+            deferredCourtesies: [
+                { vertical: 'accommodation', balanceMonths: 2 },
+                { vertical: 'venue', balanceMonths: 5 }
+            ]
+        })
+    ).toBe(3);
 });

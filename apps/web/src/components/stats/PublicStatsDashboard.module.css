@@ -125,10 +125,37 @@
     fill: var(--brand-primary);
 }
 
-.barLabel,
-.markerText {
-    font-size: 8px;
+/* SVG user units: it scales with the viewBox, and twelve months have to fit. */
+.barLabel {
+    font-size: 7px;
     fill: var(--core-muted-foreground);
+}
+
+.figure {
+    margin: 0;
+}
+
+.axis {
+    margin: 0;
+    font-size: var(--text-body-sm);
+    color: var(--core-muted-foreground);
+}
+
+.axisDates {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.legendSwatch {
+    block-size: 0.75rem;
+    border-inline-start: 1px dashed var(--brand-accent);
 }
 
 .marker {

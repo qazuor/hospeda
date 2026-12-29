@@ -13,11 +13,21 @@
  * runtime cycle, because the cascade imports this file.
  */
 
+import type { DrizzleClient } from '@repo/db';
 import type { OccupancySourceEnum } from '@repo/schemas';
+import { extractPostgresErrorCause } from '../../utils/postgres-error-cause';
 import type {
     CalendarConnectionRevocationPort,
     CalendarConnectionRevocationResult
 } from './accommodation.calendar-cascade';
+
+/** What was thrown, without the values of a failed query: the text is stored and logged. */
+function describeThrown(error: unknown): string {
+    const code = extractPostgresErrorCause(error)?.code;
+    if (code !== undefined) return `database error ${code}`;
+    const message = error instanceof Error ? error.message : String(error);
+    return message.includes('Failed query:') ? 'database error' : message;
+}
 
 /** Input for {@link askPortToRevoke}. */
 export interface AskPortToRevokeInput {
@@ -27,6 +37,10 @@ export interface AskPortToRevokeInput {
     readonly connectionId: string;
     /** The connection's provider. */
     readonly provider: OccupancySourceEnum;
+    /** Every connection the same operation closes, when it closes several. */
+    readonly closingConnectionIds?: readonly string[];
+    /** The caller's transaction, if any. */
+    readonly tx?: DrizzleClient;
 }
 
 /**
@@ -38,7 +52,7 @@ export interface AskPortToRevokeInput {
  * comes back would turn a malformed adapter into an uncaught `TypeError`
  * thrown out of a delete or disconnect whose row is already written — a 500
  * for work that already happened. Anything that is not literally
- * `{ revoked: true }` or a well-formed failure is treated as a failure, so it
+ * `{ revoked: true }`, a local close or a well-formed failure is treated as a failure, so it
  * gets recorded rather than crashing.
  *
  * @param input - Port, connection id and provider — see {@link AskPortToRevokeInput}.
@@ -56,7 +70,7 @@ export interface AskPortToRevokeInput {
 export async function askPortToRevoke(
     input: AskPortToRevokeInput
 ): Promise<CalendarConnectionRevocationResult> {
-    const { port, connectionId, provider } = input;
+    const { port, ...request } = input;
 
     if (port === undefined) {
         return { revoked: false, reason: 'no revocation adapter registered' };
@@ -64,11 +78,11 @@ export async function askPortToRevoke(
 
     let raw: unknown;
     try {
-        raw = await port.revoke({ connectionId, provider });
+        raw = await port.revoke(request);
     } catch (error) {
         return {
             revoked: false,
-            reason: `adapter threw: ${error instanceof Error ? error.message : String(error)}`
+            reason: `adapter threw: ${describeThrown(error)}`
         };
     }
 
@@ -76,15 +90,15 @@ export async function askPortToRevoke(
         return { revoked: false, reason: 'adapter returned a malformed result' };
     }
 
-    const result = raw as Partial<{ revoked: unknown; reason: unknown }>;
+    const result = raw as Partial<{ revoked: unknown; closedLocally: unknown; reason: unknown }>;
     if (result.revoked === true) {
         return { revoked: true };
     }
     if (result.revoked === false) {
-        return {
-            revoked: false,
-            reason: typeof result.reason === 'string' ? result.reason : 'adapter gave no reason'
-        };
+        const reason = typeof result.reason === 'string' ? result.reason : 'adapter gave no reason';
+        return result.closedLocally === true
+            ? { revoked: false, closedLocally: true, reason }
+            : { revoked: false, reason };
     }
     return { revoked: false, reason: 'adapter returned a malformed result' };
 }

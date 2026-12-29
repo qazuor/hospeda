@@ -1,15 +1,12 @@
 import type { TranslationKey } from '@repo/i18n';
 import { BreadcrumbsIcon } from '@repo/icons';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
+import { validatedConfig } from '@/config/ia/validate';
 import { useTranslations } from '@/hooks/use-translations';
-import {
-    breadcrumbLabels,
-    breadcrumbRoutePatternLabels,
-    breadcrumbSegmentLabels
-} from '@/lib/breadcrumb-labels';
+import { breadcrumbRoutePatternLabels, breadcrumbSegmentLabels } from '@/lib/breadcrumb-labels';
 import { getRoutePaths, isRegisteredPath, matchesRoutePattern } from '@/lib/breadcrumb-routes';
-import { menuTree } from '@/lib/menu';
 import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
+import { menuLabelIndex } from '@/lib/nav/menu-label-index';
 import { adminLogger } from '@/utils/logger';
 
 /**
@@ -27,6 +24,12 @@ export type EntityBreadcrumbContext = {
 type LabelResult = { type: 'i18n'; key: string } | { type: 'text'; value: string };
 
 /**
+ * The menu's `route → name` index, built once from the validated IA config
+ * (HOS-4241). A menu rename changes the breadcrumbs by itself.
+ */
+const MENU_LABELS = menuLabelIndex({ config: validatedConfig });
+
+/**
  * TanStack marks every link whose path is a prefix of the current location as
  * active and sets `aria-current="page"` on it by itself, after any `activeProps`.
  * Only the last crumb is the current page, so ancestor links match EXACTLY and
@@ -36,7 +39,44 @@ const ANCESTOR_LINK_ACTIVE_OPTIONS = { exact: true } as const;
 
 const warnedSegments = new Set<string>();
 
-const getLabelForPath = (path: string, entityContext?: EntityBreadcrumbContext): LabelResult => {
+/**
+ * Check if a segment looks like an entity ID (UUID-like or numeric)
+ */
+export const isEntityId = (segment: string): boolean => {
+    // Check for UUID pattern (8-4-4-4-12 characters)
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    // Check for numeric ID
+    const numericPattern = /^\d+$/;
+    // Check for MongoDB ObjectId pattern (24 hex characters)
+    const objectIdPattern = /^[0-9a-f]{24}$/i;
+
+    return (
+        uuidPattern.test(segment) || numericPattern.test(segment) || objectIdPattern.test(segment)
+    );
+};
+
+/**
+ * Resolves the label of one crumb. Order (HOS-4241):
+ *
+ * 1. the entity's own name (entity context on an id-like last segment);
+ * 2. the menu index (`route → name`: a link wins for its own route, deeper
+ *    structural prefixes read as the group they live under);
+ * 3. the first segment of a structural prefix reads as the section of the
+ *    screen being shown, so `/platform/ops/logs` reads «Plataforma» and never
+ *    the first section that registered under `/platform`;
+ * 4. the detail-route patterns (e.g. a subscription id → «Suscripción»);
+ * 5. a generic detail label for any other id-like last segment;
+ * 6. the trailing-segment dictionary (suffixes like `edit`, `gallery`).
+ *
+ * Nothing that reaches the end is shown raw to the user in production: the
+ * capitalized segment survives only as the visible last resort, and the
+ * `Breadcrumbs.real-router` test fails if any real route falls through to it.
+ */
+export const getLabelForPath = (
+    path: string,
+    entityContext?: EntityBreadcrumbContext,
+    currentPath?: string
+): LabelResult => {
     // Check if this is an entity detail path (contains an ID-like segment)
     const segments = path.split('/').filter(Boolean);
     const lastSegment = segments[segments.length - 1];
@@ -48,24 +88,23 @@ const getLabelForPath = (path: string, entityContext?: EntityBreadcrumbContext):
         if (name) return { type: 'text', value: name };
     }
 
-    // Check menu tree for predefined labels (returns titleKey for translation)
-    for (const item of menuTree) {
-        if (item.to === path && item.titleKey) return { type: 'i18n', key: item.titleKey };
-        if (item.children) {
-            for (const child of item.children) {
-                if (child.to === path && child.titleKey)
-                    return { type: 'i18n', key: child.titleKey };
-            }
-        }
+    // The menu's name for the route (or for the section prefix it lives under).
+    const menuLabel = MENU_LABELS.get(path);
+    if (menuLabel !== undefined) return { type: 'text', value: menuLabel };
+
+    // A shared first segment follows the section of the current screen (H2 of
+    // the F6.13 review): the index leaves first segments open on purpose.
+    if (
+        currentPath !== undefined &&
+        path !== currentPath &&
+        currentPath.startsWith(`${path}/`) &&
+        segments.length === 1
+    ) {
+        const sectionLabel = MENU_LABELS.sectionLabelFor(currentPath);
+        if (sectionLabel !== undefined) return { type: 'text', value: sectionLabel };
     }
 
-    // Fallback to the path-keyed breadcrumb label map for routes that are
-    // sub-pages of a section and not surfaced in the main nav.
-    if (breadcrumbLabels[path]) {
-        return { type: 'i18n', key: breadcrumbLabels[path] };
-    }
-
-    // Fallback to route patterns whose last segment is a dynamic id (e.g.
+    // Detail-route patterns whose last segment is a dynamic id (e.g.
     // `/billing/subscriptions/<uuid>` shows «Suscripción», not the uuid).
     for (const [pattern, key] of Object.entries(breadcrumbRoutePatternLabels)) {
         if (matchesRoutePattern({ path, pattern })) {
@@ -77,9 +116,9 @@ const getLabelForPath = (path: string, entityContext?: EntityBreadcrumbContext):
         return { type: 'i18n', key: 'ui.navigation.detail' };
     }
 
-    // Fallback to the trailing-segment dictionary (e.g. nested routes like
+    // Trailing-segment dictionary (e.g. nested routes like
     // `/accommodations/<id>/amenities` where only the suffix is translatable).
-    const seg = path.split('/').filter(Boolean).pop() ?? '';
+    const seg = lastSegment ?? '';
     if (breadcrumbSegmentLabels[seg]) {
         return { type: 'i18n', key: breadcrumbSegmentLabels[seg] };
     }
@@ -91,22 +130,6 @@ const getLabelForPath = (path: string, entityContext?: EntityBreadcrumbContext):
 
     // Preserve the existing fallback while making missing labels visible in development.
     return { type: 'text', value: seg.charAt(0).toUpperCase() + seg.slice(1) };
-};
-
-/**
- * Check if a segment looks like an entity ID (UUID-like or numeric)
- */
-const isEntityId = (segment: string): boolean => {
-    // Check for UUID pattern (8-4-4-4-12 characters)
-    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    // Check for numeric ID
-    const numericPattern = /^\d+$/;
-    // Check for MongoDB ObjectId pattern (24 hex characters)
-    const objectIdPattern = /^[0-9a-f]{24}$/i;
-
-    return (
-        uuidPattern.test(segment) || numericPattern.test(segment) || objectIdPattern.test(segment)
-    );
 };
 
 type BreadcrumbsProps = {
@@ -154,7 +177,7 @@ export const Breadcrumbs = ({ entityContext }: BreadcrumbsProps = {}) => {
                     )}
                 </li>
                 {paths.map((p, index) => {
-                    const label = getLabelForPath(p, entityContext);
+                    const label = getLabelForPath(p, entityContext, location.pathname);
                     const displayText =
                         label.type === 'i18n' ? t(label.key as TranslationKey) : label.value;
                     const registered = isRegisteredPath({ path: p, routePaths });

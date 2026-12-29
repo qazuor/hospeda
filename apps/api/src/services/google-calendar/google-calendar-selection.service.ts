@@ -26,6 +26,7 @@ import {
     type GoogleCalendarOption,
     OccupancySourceEnum
 } from '@repo/schemas';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
 import { saveUnlessConnected } from '../calendar-sync/calendar-duplicate-check.js';
 import { buildGoogleFeedDigest } from '../calendar-sync/calendar-feed-digest.js';
@@ -148,7 +149,7 @@ export const listGoogleCalendars = async (params: {
     } catch (error) {
         return {
             status: 'upstream_error',
-            message: error instanceof Error ? error.message : String(error)
+            message: hideQueryValues({ error }).message
         };
     }
 };
@@ -187,7 +188,7 @@ export const selectGoogleCalendar = async (params: {
     } catch (error) {
         return {
             status: 'upstream_error',
-            message: error instanceof Error ? error.message : String(error)
+            message: hideQueryValues({ error }).message
         };
     }
 

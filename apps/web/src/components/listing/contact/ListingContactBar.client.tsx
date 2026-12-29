@@ -34,7 +34,8 @@ const propsSchema = z
                 z
                     .object({
                         kind: z.literal('menu'),
-                        href: z.string().url(),
+                        /** The external menu, or the in-page anchor of the page's own carta. */
+                        href: z.union([z.string().url(), z.string().regex(/^#[\w-]+$/)]),
                         alsoInquire: z.boolean().optional(),
                         /** HOS-2607: fork and knife (`food`) or a drink (`nightlife`). */
                         glyph: venueMenuGlyphSchema.default('food')

@@ -109,6 +109,7 @@ describe('google-calendar-credential.repository', () => {
                 syncToken: 'sync-token-abc',
                 isActive: true,
                 feedDigest: 'a'.repeat(64),
+                providerAccountDigest: 'b'.repeat(64),
                 createdById: 'host-1'
             });
 
@@ -129,6 +130,8 @@ describe('google-calendar-credential.repository', () => {
                 syncToken: 'sync-token-abc',
                 isActive: true,
                 hasFeedDigest: true,
+                hasProviderAccountDigest: true,
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
                 createdById: 'host-1'
             });
         });
@@ -182,7 +185,7 @@ describe('google-calendar-credential.repository', () => {
 
             const result = await getGoogleCredentialByConnection({ connectionId: 'conn-ceibo' });
 
-            expect(mockFindById).toHaveBeenCalledWith('conn-ceibo');
+            expect(mockFindById).toHaveBeenCalledWith('conn-ceibo', undefined);
             expect(result).toMatchObject({
                 connectionId: 'conn-ceibo',
                 unitId: 'unit-ceibo',
@@ -210,6 +213,7 @@ describe('google-calendar-credential.repository', () => {
             // Act
             await saveRefreshedGoogleTokens({
                 connectionId: 'conn-1',
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
                 accessToken: 'fresh-access',
                 tokenScope: 'scope-x',
                 tokenExpiresAt
@@ -236,6 +240,7 @@ describe('google-calendar-credential.repository', () => {
             // Act
             await saveRefreshedGoogleTokens({
                 connectionId: 'conn-1',
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
                 accessToken: 'fresh-access',
                 refreshToken: 'rotated-refresh',
                 tokenExpiresAt: new Date('2030-06-01T00:00:00Z')
@@ -247,6 +252,40 @@ describe('google-calendar-credential.repository', () => {
                 refreshTokenCiphertext: 'enc:rotated-refresh',
                 refreshTokenIv: 'iv:rotated-refresh',
                 refreshTokenAuthTag: 'tag:rotated-refresh'
+            });
+        });
+
+        it.each([
+            ['keeps the refresh mark', undefined, 'iv'],
+            ['takes the rotated refresh mark', 'rotated-refresh', 'iv:rotated-refresh']
+        ])('returns the mark of what it saved: %s', async (_name, refreshToken, refreshTokenIv) => {
+            mockUpdateTokens.mockResolvedValue(true);
+
+            const mark = await saveRefreshedGoogleTokens({
+                connectionId: 'conn-1',
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
+                accessToken: 'fresh-access',
+                ...(refreshToken === undefined ? {} : { refreshToken }),
+                tokenExpiresAt: new Date('2030-06-01T00:00:00Z')
+            });
+
+            expect(mark).toEqual({ accessTokenIv: 'iv:fresh-access', refreshTokenIv });
+        });
+
+        it('returns null when the row holds another credential', async () => {
+            mockUpdateTokens.mockResolvedValue(false);
+
+            const mark = await saveRefreshedGoogleTokens({
+                connectionId: 'conn-1',
+                credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
+                accessToken: 'fresh-access',
+                tokenExpiresAt: new Date('2030-06-01T00:00:00Z')
+            });
+
+            expect(mark).toBeNull();
+            expect(mockUpdateTokens.mock.calls[0]?.[0].credentialMark).toEqual({
+                accessTokenIv: 'iv',
+                refreshTokenIv: 'iv'
             });
         });
     });

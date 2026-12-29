@@ -144,7 +144,7 @@ describe('formatEventDate — MONTH precision (HOS-280)', () => {
     });
 
     describe('mode: rangeWithTime', () => {
-        it('shows only the month abbreviation in both dateLine and monthAbbr, with no time line', () => {
+        it('shows the month once, in dateLine only, with no time line', () => {
             const result = formatEventDate({
                 start: '2027-02-01T00:00:00.000Z',
                 locale: 'es',
@@ -155,7 +155,7 @@ describe('formatEventDate — MONTH precision (HOS-280)', () => {
             expect(result.mode).toBe('rangeWithTime');
             if (result.mode === 'short') throw new Error('unreachable');
             expect(result.dateLine).toBe('FEB');
-            expect(result.monthAbbr).toBe('FEB');
+            expect(result.monthAbbr).toBeNull();
             expect(result.timeLine).toBeNull();
         });
     });

@@ -14,7 +14,11 @@ const { rows, revokeToken } = vi.hoisted(() => ({
 }));
 
 vi.mock('@repo/db', () => ({
-    accommodationCalendarSyncModel: { findById: async (id: string) => rows.get(id) ?? null }
+    accommodationCalendarSyncModel: { findById: async (id: string) => rows.get(id) ?? null },
+    // HOS-4082: this file pins the HOS-4084 contract (which credential reaches Google), so the
+    // account rule is stubbed to "last connection, no sibling" and covered by its own tests.
+    findAccountRevocationContext: async () => ({ ownDigest: 'account-1', siblingDigests: [] }),
+    getDb: () => ({})
 }));
 
 vi.mock('../../../src/utils/oauth-vault.js', () => ({

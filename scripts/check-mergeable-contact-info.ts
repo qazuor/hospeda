@@ -32,7 +32,7 @@
  *     or `.$type<SocialNetwork>()`. This is the SHAPE anchor, and it is what
  *     catches a column whose database name does not say what it holds —
  *     `event_organizers.social` (property `socialNetworks`) and
- *     `events.contact` (property `contact`) both do;
+ *     `events.contact` (property `contactInfo`) both do;
  *   - its database name is one of {@link GUARDED_DB_COLUMNS}. This is the
  *     fallback for a column declared with no `$type` at all.
  *
@@ -241,14 +241,7 @@ export const GUARDED_TYPES: readonly string[] = ['ContactInfo', 'SocialNetwork']
  * skipped by the verdict; an entry that matches nothing, or whose model already
  * declares the column mergeable, fails the run.
  */
-export const EXEMPTIONS: Readonly<Record<string, string>> = {
-    'events::contact':
-        'HOS-1262 follow-up: `events.contact` is a ContactInfo written by the admin generic ' +
-        'form and the events services, none of which send an explicit `null` for a cleared ' +
-        'field yet. Declaring it mergeable before they do would make "clear my phone" a ' +
-        'silent no-op. Remove this entry in the same change that makes those writers send `null` ' +
-        "and adds `'contact'` to `EventModel.mergeableJsonbColumns`."
-};
+export const EXEMPTIONS: Readonly<Record<string, string>> = {};
 
 /**
  * Any `jsonb('<name>')` column, anywhere in the file, at any indentation, with

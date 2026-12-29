@@ -18,8 +18,11 @@ const sources = [
         list: venueList,
         path: 'comer-y-salir',
         entityType: 'VENUE',
-        coordinates: { location: { lat: '-32.5', long: '0' } },
-        invalid: { location: { lat: '', long: '0' } }
+        // Real public API shape: the pin is nested under `location.coordinates`.
+        coordinates: {
+            location: { street: 'Urquiza', number: '1', coordinates: { lat: '-32.5', long: '0' } }
+        },
+        invalid: { location: { street: 'Urquiza', number: '1' } }
     },
     {
         vertical: 'experience',

@@ -1,7 +1,7 @@
 /**
  * HOS-2589 D-2 / AC-31: the `/promociones/` island paginates with one session seed.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PromotionsListing } from '../../../src/components/promotions/PromotionsListing.client';
 import { resetPromotionReadsForTests } from '../../../src/lib/promotions/visible-promotions-api';
@@ -68,13 +68,13 @@ describe('PromotionsListing', () => {
         expect([...seeds][0]).toBe(sessionStorage.getItem('promos:seed:listing'));
     });
 
-    it('shows zero visible promotions and account CTAs to a guest', async () => {
+    it('shows a guest one invitation with the total instead of the locked cards', async () => {
         auth.signedIn = false;
         fetchMock.mockResolvedValue(
             envelope({
                 items: [lockedItem(), lockedItem({ key: 'k2', audience: 'plus' })],
                 meta: { isVip: false, freeQuota: 0 },
-                pagination: { page: 1, pageSize: 12, total: 2, totalPages: 1 }
+                pagination: { page: 1, pageSize: 12, total: 30, totalPages: 3 }
             })
         );
 
@@ -85,23 +85,20 @@ describe('PromotionsListing', () => {
             />
         );
 
-        expect(await screen.findByText('Ves 0 de 2 promociones')).toBeVisible();
         expect(
-            screen.getByText('Creá tu cuenta gratis o iniciá sesión para ver promociones')
+            await screen.findByRole('heading', { name: 'Hay 30 promociones activas' })
         ).toBeVisible();
+        expect(screen.getByText(/ver las que incluye tu plan/)).toBeVisible();
         expect(screen.getByRole('link', { name: 'Registrarse' })).toHaveAttribute(
             'href',
             '/es/auth/signup/?returnUrl=%2Fes%2Fpromociones%2F'
         );
-        expect(screen.getAllByRole('link', { name: 'Iniciar sesión' })).toHaveLength(3);
-        const cards = screen.getAllByRole('article');
-        expect(cards).toHaveLength(2);
-        for (const card of cards) {
-            expect(within(card).getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
-                'href',
-                expect.stringContaining('/auth/signin/')
-            );
-        }
+        expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
+            'href',
+            expect.stringContaining('/auth/signin/')
+        );
+        expect(screen.queryByRole('article')).not.toBeInTheDocument();
+        expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Ver alojamiento' })).not.toBeInTheDocument();
     });
 

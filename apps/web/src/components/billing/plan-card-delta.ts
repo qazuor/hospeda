@@ -54,6 +54,10 @@ export { isUnlimitedLimit, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
  * accommodations" on an owner card.
  */
 export const LIMIT_DISPLAY_ORDER: readonly string[] = [
+    // Complex and hotel plans (HOS-55) lead with what they are bought for: the unit caps.
+    LimitKeyEnum.MAX_HOTEL_ROOMS,
+    LimitKeyEnum.MAX_COMPLEX_UNITS,
+    LimitKeyEnum.MAX_PHOTOS_PER_UNIT,
     LimitKeyEnum.MAX_ACCOMMODATIONS,
     LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION,
     LimitKeyEnum.MAX_ACTIVE_PROMOTIONS,

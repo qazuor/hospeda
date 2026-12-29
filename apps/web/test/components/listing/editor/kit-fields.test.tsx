@@ -69,7 +69,7 @@ describe('listing BasicInfoSection on the kit (HOS-2488)', () => {
         const { container } = renderSection();
 
         // Assert
-        expect(screen.getByLabelText('Nombre del comercio')).toHaveAttribute('id', 'ce-name');
+        expect(screen.getByLabelText('Nombre del local')).toHaveAttribute('id', 'ce-name');
         expect(screen.getByLabelText('Ciudad / Destino')).toHaveAttribute('id', 'ce-destinationId');
         expect(screen.getByLabelText('Categoría')).toHaveAttribute('id', 'ce-type');
         expect(screen.getByLabelText('Resumen')).toHaveAttribute('id', 'ce-summary');

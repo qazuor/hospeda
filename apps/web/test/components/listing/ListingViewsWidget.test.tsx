@@ -441,6 +441,26 @@ describe('ListingViewsWidget (HOS-734)', () => {
             expect(screen.getAllByTestId('listing-views-row')).toHaveLength(2);
         });
 
+        it('offers no traffic for an unpublished listing and shows one venue at a time', async () => {
+            mockGetViews.mockResolvedValue({ ok: true, data: [] });
+
+            render(
+                <ListingViewsWidget
+                    locale="es"
+                    listings={[
+                        { ...GASTRO_LISTING, published: true },
+                        { id: 'venue-2', vertical: 'venue', name: 'Otro', published: true },
+                        { id: 'venue-3', vertical: 'venue', name: 'Borrador', published: false }
+                    ]}
+                />
+            );
+
+            expect(await screen.findAllByTestId('traffic-stub')).toHaveLength(1);
+            const options = within(screen.getByRole('combobox')).getAllByRole('option');
+            expect(options).toHaveLength(2);
+            expect(options.map((option) => option.textContent)).not.toContain('Borrador');
+        });
+
         it('renders no traffic section when the only listing is PURGED', async () => {
             mockGetViews.mockResolvedValue({ ok: true, data: [] });
 

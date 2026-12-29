@@ -23,7 +23,7 @@
  */
 
 import type { IconProps } from '@repo/icons';
-import { EntitlementKeyEnum, LimitKeyEnum } from '@repo/schemas';
+import { type AccommodationFamily, EntitlementKeyEnum, LimitKeyEnum } from '@repo/schemas';
 import type { ComponentType } from 'react';
 import { isUnlimitedLimit } from './plan-card-delta';
 import {
@@ -53,14 +53,12 @@ export interface EntitlementCell {
      * The entitlement that makes this row a "yes". Resolved against the plan's
      * own `entitlements` array, so the cell is correct for any tier — including
      * tiers that did not exist when this row was written.
+     *
+     * HOS-3121: when the plan lacks it but the loaded catalog sells it through a priced add-on
+     * (`PlanCellSource.addonEntitlements`), the cell reads «con complemento» (`'addon'`). The
+     * catalog alone decides: a per-row opt-in here once left sold features as «no incluido».
      */
     readonly key: EntitlementKeyEnum;
-    /**
-     * HOS-3121: when the plan lacks the entitlement but the loaded catalog sells it through a
-     * priced add-on (`PlanCellSource.addonEntitlements`), the cell reads «con complemento»
-     * (`'addon'`) instead of «no incluido». Absent or `false` keeps the plain yes/no.
-     */
-    readonly addonOffered?: boolean | undefined;
 }
 /**
  * A row included in NO plan — an announced feature with no grant anywhere yet.
@@ -104,6 +102,11 @@ export interface RowConfig {
      * plan grants the key.
      */
     readonly hideUntilGranted?: boolean | undefined;
+    /**
+     * HOS-55: the row is omitted unless a rendered plan belongs to one of these families. The
+     * cap on complex units is the main row of a complex plan and a side row of a hotel plan.
+     */
+    readonly families?: readonly AccommodationFamily[] | undefined;
 }
 
 export interface GroupConfig {
@@ -123,6 +126,29 @@ export interface GroupConfig {
 
 export const OWNER_ROWS: readonly RowConfig[] = [
     {
+        id: 'hotelRooms',
+        labelKey: 'billing.comparison.row.hotelRooms',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_HOTEL_ROOMS },
+        status: 'available',
+        hideUntilGranted: true
+    },
+    {
+        id: 'complexUnits',
+        labelKey: 'billing.comparison.row.complexUnits',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_COMPLEX_UNITS },
+        status: 'available',
+        families: ['COMPLEX'],
+        hideUntilGranted: true
+    },
+    {
+        id: 'hotelComplexUnits',
+        labelKey: 'billing.comparison.row.hotelComplexUnits',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_COMPLEX_UNITS },
+        status: 'available',
+        families: ['HOTEL'],
+        hideUntilGranted: true
+    },
+    {
         id: 'publish',
         labelKey: 'billing.comparison.row.publish',
         cell: { kind: 'limit', key: LimitKeyEnum.MAX_ACCOMMODATIONS },
@@ -133,6 +159,13 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         labelKey: 'billing.comparison.row.photos',
         cell: { kind: 'limit', key: LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION },
         status: 'available'
+    },
+    {
+        id: 'photosPerUnit',
+        labelKey: 'billing.comparison.row.photosPerUnit',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_PHOTOS_PER_UNIT },
+        status: 'available',
+        hideUntilGranted: true
     },
     {
         id: 'editInfo',
@@ -151,6 +184,13 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         labelKey: 'billing.comparison.row.basicStats',
         cell: { kind: 'entitlement', key: EntitlementKeyEnum.VIEW_BASIC_STATS },
         status: 'available'
+    },
+    {
+        id: 'unitStats',
+        labelKey: 'billing.comparison.row.unitStats',
+        cell: { kind: 'entitlement', key: EntitlementKeyEnum.VIEW_UNIT_STATS },
+        status: 'available',
+        hideUntilGranted: true
     },
     {
         id: 'advancedStats',
@@ -187,8 +227,7 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         labelKey: 'billing.comparison.row.ownVideo',
         cell: {
             kind: 'entitlement',
-            key: EntitlementKeyEnum.CAN_UPLOAD_ACCOMMODATION_VIDEO,
-            addonOffered: true
+            key: EntitlementKeyEnum.CAN_UPLOAD_ACCOMMODATION_VIDEO
         },
         status: 'available'
     },
@@ -205,8 +244,7 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         labelKey: 'billing.comparison.row.vipOnlyPromotions',
         cell: {
             kind: 'entitlement',
-            key: EntitlementKeyEnum.VIP_ONLY_PROMOTIONS,
-            addonOffered: true
+            key: EntitlementKeyEnum.VIP_ONLY_PROMOTIONS
         },
         status: 'available'
     },
@@ -271,8 +309,7 @@ export const OWNER_AI_ROWS: readonly RowConfig[] = [
         id: 'aiSupport',
         labelKey: 'billing.comparison.row.aiSupport',
         cell: { kind: 'all-no' },
-        status: 'upcoming',
-        noteKey: 'billing.comparison.note.aiSupportAddon'
+        status: 'upcoming'
     }
 ];
 
@@ -290,6 +327,8 @@ export {
  */
 export interface PlanCellSource {
     readonly slug: string;
+    /** Accommodation family, for the rows that belong to one (HOS-55). */
+    readonly family?: AccommodationFamily | undefined;
     readonly limits: Readonly<Record<string, number>>;
     /** Entitlement keys the plan grants, as plain strings. */
     readonly entitlements: readonly string[];
@@ -342,9 +381,7 @@ export function resolveCell({
         }
         case 'entitlement':
             if (plan.entitlements.includes(cell.key)) return 'yes';
-            return cell.addonOffered === true && plan.addonEntitlements?.includes(cell.key)
-                ? 'addon'
-                : 'no';
+            return plan.addonEntitlements?.includes(cell.key) ? 'addon' : 'no';
         case 'all-no':
             return 'no';
     }

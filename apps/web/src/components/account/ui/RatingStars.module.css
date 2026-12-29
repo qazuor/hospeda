@@ -18,7 +18,7 @@
 }
 
 .empty {
-    color: var(--control-border);
+    color: var(--rating-star-empty, var(--control-border));
 }
 
 .fill {

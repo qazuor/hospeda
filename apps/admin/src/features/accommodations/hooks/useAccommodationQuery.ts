@@ -188,6 +188,7 @@ export const useCreateAccommodationMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (data: Partial<AccommodationCore>): Promise<AccommodationCore> => {
             const response = await fetchApi({
                 path: '/api/v1/admin/accommodations',
@@ -224,6 +225,7 @@ export const useUpdateAccommodationMutation = (id: string) => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (data: Partial<AccommodationCore>): Promise<AccommodationCore> => {
             const response = await fetchApi({
                 path: `/api/v1/admin/accommodations/${id}`,
@@ -291,6 +293,7 @@ export const useVerifyAccommodationMutation = (id: string) => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (data: { isVerified: boolean }): Promise<AccommodationCore> => {
             const response = await fetchApi({
                 path: `/api/v1/admin/accommodations/${id}/verify`,

@@ -277,17 +277,16 @@
         "applySort": "Aplicar orden",
         "unlocated_one": "{{count}} alojamiento sin ubicación",
         "unlocated_other": "{{count}} alojamientos sin ubicación",
+        "unlocatedVenues_one": "{{count}} local sin ubicación",
+        "unlocatedVenues_other": "{{count}} locales sin ubicación",
+        "unlocatedExperiences_one": "{{count}} experiencia sin ubicación",
+        "unlocatedExperiences_other": "{{count}} experiencias sin ubicación",
         "viewList": "Ver en lista",
         "allAccommodations": "Ver todos los alojamientos",
         "noAccommodationQuery": "No encontramos alojamientos para «{{query}}».",
         "nearbyAccommodations": "Ver alojamientos cercanos",
         "allEvents": "Ver todos los eventos",
         "allVenues": "Ver todos los locales",
-        "experienceGroups": {
-            "tours": "Visitas guiadas",
-            "adventure": "Aventura",
-            "rentals": "Alquileres"
-        },
         "resultsFound_one": "{{count}} resultado encontrado",
         "resultsFound_other": "{{count}} resultados encontrados"
     },

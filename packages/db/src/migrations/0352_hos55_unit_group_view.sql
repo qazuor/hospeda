@@ -1,0 +1,1 @@
+ALTER TYPE "public"."entity_interaction_kind_enum" ADD VALUE 'UNIT_GROUP_VIEW';

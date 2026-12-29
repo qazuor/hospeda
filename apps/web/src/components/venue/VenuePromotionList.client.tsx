@@ -60,7 +60,7 @@ export function VenuePromotionList({
 }: VenuePromotionListProps) {
     const { t } = createTranslations(locale);
     const text = createT(locale);
-    const actionLabel = (key: 'edit' | 'pause' | 'activate' | 'delete') =>
+    const actionLabel = (key: 'edit' | 'renew' | 'pause' | 'activate' | 'delete') =>
         t(`venue.owner.editor.promotionsManager.actions.${key}`);
 
     return (
@@ -141,9 +141,10 @@ export function VenuePromotionList({
                                     disabled={sectionState !== 'available'}
                                     onClick={() => onEdit(item)}
                                 >
-                                    {actionLabel('edit')}
+                                    {actionLabel(state === 'expired' ? 'renew' : 'edit')}
                                 </Button>
-                                {item.lifecycleState === 'ACTIVE' ? (
+                                {/* A finished one can only be renewed (new dates) or deleted. */}
+                                {state === 'expired' ? null : item.lifecycleState === 'ACTIVE' ? (
                                     <Button
                                         variant="secondary"
                                         size="sm"

@@ -30,7 +30,12 @@
  * @module services/google-calendar/google-calendar-credential.repository
  */
 
-import { accommodationCalendarSyncModel, type StoredCalendarConnection } from '@repo/db';
+import {
+    accommodationCalendarSyncModel,
+    type CredentialMark,
+    type DrizzleClient,
+    type StoredCalendarConnection
+} from '@repo/db';
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
 import { decryptSecret, encryptSecret } from '../../utils/oauth-vault.js';
 
@@ -67,6 +72,10 @@ export interface GoogleCredential {
     readonly isActive: boolean;
     /** Whether the digest of its calendar is stored (HOS-4085). */
     readonly hasFeedDigest: boolean;
+    /** Whether the digest of its Google account is stored (HOS-4082). */
+    readonly hasProviderAccountDigest: boolean;
+    /** Which stored credential this is, to write only while the row still holds it (HOS-4082). */
+    readonly credentialMark: CredentialMark;
     /** The host (or system actor) that created this connection — used to attribute sync-written occupancy rows. */
     readonly createdById: string;
 }
@@ -77,6 +86,8 @@ export interface GoogleCredential {
 export interface SaveRefreshedGoogleTokensInput {
     /** The connection whose token was refreshed. */
     readonly connectionId: string;
+    /** The credential that was refreshed: if the row holds another one, nothing is saved. */
+    readonly credentialMark: CredentialMark;
     /** The newly-issued plaintext access token to encrypt and persist. MUST NOT be logged. */
     readonly accessToken: string;
     /**
@@ -149,13 +160,15 @@ export async function getGoogleCredential(params: {
  * Reads and decrypts the Google Calendar credential of ONE connection row.
  *
  * @param params.connectionId - The connection to read.
+ * @param params.tx - The caller's transaction, if any.
  * @returns The decrypted {@link GoogleCredential}, or `null` when the row does not exist
  * or is not a Google Calendar connection.
  */
 export async function getGoogleCredentialByConnection(params: {
     connectionId: string;
+    tx?: DrizzleClient;
 }): Promise<GoogleCredential | null> {
-    const row = await accommodationCalendarSyncModel.findById(params.connectionId);
+    const row = await accommodationCalendarSyncModel.findById(params.connectionId, params.tx);
     return row === null || row.provider !== GOOGLE_PROVIDER ? null : decryptRow(row);
 }
 
@@ -190,6 +203,8 @@ function decryptRow(row: AccommodationCalendarSync): GoogleCredential {
         syncToken: row.syncToken ?? null,
         isActive: row.isActive,
         hasFeedDigest: (row as StoredCalendarConnection).feedDigest !== null,
+        hasProviderAccountDigest: (row as StoredCalendarConnection).providerAccountDigest !== null,
+        credentialMark: { accessTokenIv: row.accessTokenIv, refreshTokenIv: row.refreshTokenIv },
         createdById: row.createdById
     };
 }
@@ -202,11 +217,14 @@ function decryptRow(row: AccommodationCalendarSync): GoogleCredential {
  * is omitted, the stored refresh-token columns are left unchanged.
  *
  * @param input - The refreshed tokens + expiry to persist.
+ * @returns The mark of the stored credential, or `null` when the host reconnected or
+ * disconnected during the refresh and nothing was saved (HOS-4082).
  *
  * @example
  * ```ts
  * await saveRefreshedGoogleTokens({
  *   connectionId,
+ *   credentialMark: credential.credentialMark,
  *   accessToken: refreshed.accessToken,
  *   tokenExpiresAt: new Date(Date.now() + refreshed.expiresIn * 1000),
  * });
@@ -214,32 +232,36 @@ function decryptRow(row: AccommodationCalendarSync): GoogleCredential {
  */
 export async function saveRefreshedGoogleTokens(
     input: SaveRefreshedGoogleTokensInput
-): Promise<void> {
+): Promise<CredentialMark | null> {
     const { connectionId, accessToken, refreshToken, tokenScope, tokenExpiresAt } = input;
+    const { credentialMark } = input;
 
     const accessTokenEncrypted = encryptSecret({ plaintext: accessToken });
 
-    const refreshTokenColumns =
-        refreshToken === undefined
-            ? {}
-            : (() => {
-                  const enc = encryptSecret({ plaintext: refreshToken });
-                  return {
-                      refreshTokenCiphertext: enc.ciphertext,
-                      refreshTokenIv: enc.iv,
-                      refreshTokenAuthTag: enc.authTag
-                  };
-              })();
+    const rotated =
+        refreshToken === undefined ? undefined : encryptSecret({ plaintext: refreshToken });
 
-    await accommodationCalendarSyncModel.updateTokens({
+    const saved = await accommodationCalendarSyncModel.updateTokens({
         connectionId,
+        credentialMark,
         accessTokenCiphertext: accessTokenEncrypted.ciphertext,
         accessTokenIv: accessTokenEncrypted.iv,
         accessTokenAuthTag: accessTokenEncrypted.authTag,
-        ...refreshTokenColumns,
+        ...(rotated === undefined
+            ? {}
+            : {
+                  refreshTokenCiphertext: rotated.ciphertext,
+                  refreshTokenIv: rotated.iv,
+                  refreshTokenAuthTag: rotated.authTag
+              }),
         ...(tokenScope === undefined ? {} : { tokenScope }),
         tokenExpiresAt
     });
+    if (!saved) return null;
+    return {
+        accessTokenIv: accessTokenEncrypted.iv,
+        refreshTokenIv: rotated?.iv ?? credentialMark.refreshTokenIv
+    };
 }
 
 /**

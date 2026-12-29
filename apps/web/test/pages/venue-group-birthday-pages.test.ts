@@ -62,10 +62,11 @@ describe('/grupo/[token]/ page', () => {
         expect(page).not.toContain('ErrorLayout');
     });
 
-    it('answers the same bare 404 for every invite that does not resolve, closed ones included', () => {
-        expect(page).toMatch(
-            /error\.status === 404[\s\S]*?new Response\(null, \{ status: 404 \}\)/
-        );
+    it('answers the same 404 message for every invite that does not resolve, closed ones included', () => {
+        expect(page).toContain('if (unavailable) Astro.response.status = 404;');
+        expect(page).toContain("t('venue.group.page.unavailableTitle')");
+        expect(page).toContain("path: 'comer-y-salir'");
+        expect(page).toContain("t('venue.group.page.loadError')");
         // A closed link must stay indistinguishable from a nonexistent one (HOS-2277).
         expect(page).not.toContain('410');
         expect(page).not.toContain('venue.group.page.closed');
@@ -106,7 +107,7 @@ describe('public venue page: birthday block', () => {
 
     it('links its button to the wrapper the booking island lives in', () => {
         expect(block).toContain('href={BIRTHDAY_BOOKING_HASH}');
-        expect(page).toContain('<div id="reservar-cumple">');
+        expect(page).toContain('<div id="reservar-cumple" slot="lead">');
     });
 
     it('offers groups to the island only when reservations are on too', () => {

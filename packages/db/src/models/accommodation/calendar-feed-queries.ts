@@ -10,7 +10,11 @@ import { accommodations } from '../../schemas/accommodation/accommodation.dbsche
 import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
-import type { ConnectionScope } from './calendar-sync-unit-queries.ts';
+import {
+    type ConnectionScope,
+    type CredentialMark,
+    holdsCredential
+} from './calendar-sync-unit-queries.ts';
 import { matchesUnit } from './unit-scope.ts';
 
 /** Partial unique index: one active feed per unit inside one listing. */
@@ -22,7 +26,7 @@ export const CALENDAR_FEED_DIGEST_UNIQUE =
  * out, so that no response can carry it; the model still returns it with the row.
  */
 export type StoredCalendarConnection = AccommodationCalendarSync &
-    Pick<typeof accommodationCalendarSync.$inferSelect, 'feedDigest'>;
+    Pick<typeof accommodationCalendarSync.$inferSelect, 'feedDigest' | 'providerAccountDigest'>;
 
 /** Where a calendar is already connected. */
 export interface ConnectedFeed {
@@ -117,6 +121,8 @@ export async function findConnectedFeed({
  * @param input.provider - Its provider.
  * @param input.externalCalendarId - The calendar id that was read, or `null` for a feed.
  * @param input.feedDigest - The digest to store.
+ * @param input.credentialMark - The credential the calendar was read with, if it has an account:
+ * `primary` names another calendar once the host reconnects with a different one.
  * @returns Whether the row was completed.
  */
 export async function fillFeedDigest({
@@ -124,13 +130,15 @@ export async function fillFeedDigest({
     connectionId,
     provider,
     externalCalendarId,
-    feedDigest
+    feedDigest,
+    credentialMark
 }: {
     readonly db: DrizzleClient;
     readonly connectionId: string;
     readonly provider: OccupancySourceEnum;
     readonly externalCalendarId: string | null;
     readonly feedDigest: string;
+    readonly credentialMark?: CredentialMark;
 }): Promise<boolean> {
     const rows = await db
         .update(accommodationCalendarSync)
@@ -143,7 +151,8 @@ export async function fillFeedDigest({
                 isNull(accommodationCalendarSync.feedDigest),
                 externalCalendarId === null
                     ? undefined
-                    : eq(accommodationCalendarSync.externalCalendarId, externalCalendarId)
+                    : eq(accommodationCalendarSync.externalCalendarId, externalCalendarId),
+                credentialMark && holdsCredential(credentialMark)
             )
         )
         .returning({ id: accommodationCalendarSync.id });

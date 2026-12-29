@@ -13,6 +13,7 @@
  */
 
 import { useCallback } from 'react';
+import { HostedVideoSection } from '@/components/host/editor/HostedVideoSection.client';
 import type { VideoPayload, VideoSaveResult } from '@/components/listing/editor/use-video-section';
 import { VideoSection as SharedVideoSection } from '@/components/listing/editor/VideoSection.client';
 import type { AccommodationVideoEntry } from '@/lib/api/types';
@@ -47,6 +48,13 @@ export function VideoSection({ locale, accommodationId, initialVideos }: VideoSe
             initialVideos={initialVideos}
             save={save}
             copyScope="accommodation"
-        />
+        >
+            <HostedVideoSection
+                locale={locale}
+                vertical="accommodation"
+                listingId={accommodationId}
+                embedded
+            />
+        </SharedVideoSection>
     );
 }

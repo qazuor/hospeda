@@ -1,5 +1,5 @@
 import type { DrizzleClient } from '@repo/db';
-import { ensureAccommodationFamiliesFlag } from '../data-migrations/0262-hos55-convert-permission-and-flag.js';
+import { ensureAccommodationFamiliesFlag } from '../data-migrations/0263-hos55-convert-permission-and-flag.js';
 import { logger } from '../utils/logger.js';
 
 /**

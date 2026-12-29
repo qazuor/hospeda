@@ -62,7 +62,8 @@ export function isGroupRendered(input: {
  * is kept, so the row appears by itself once a plan gets the entitlement.
  * Visibility is decided against the same plan the cells resolve against, so a
  * group that reads an inheriting plan's cells off the Tourist VIP plan
- * (HOS-2398) also decides "granted" off that plan.
+ * (HOS-2398) also decides "granted" off that plan. A row with `families` also needs a plan of
+ * one of them (HOS-55).
  * @param input - The group's rows, the plan columns actually rendered, and
  *   optionally the group and the sellable Tourist VIP plan.
  * @returns The rows to render, in their original order.
@@ -76,10 +77,13 @@ export function getVisibleRows(input: {
     const { rows, plans, group = {}, touristVipPlan = null } = input;
     return rows.filter(
         (row) =>
-            !row.hideUntilGranted ||
-            plans.some(
-                (plan) => resolveGroupCell({ group, cell: row.cell, plan, touristVipPlan }) !== 'no'
-            )
+            (row.families === undefined ||
+                plans.some((plan) => plan.family && row.families?.includes(plan.family))) &&
+            (!row.hideUntilGranted ||
+                plans.some(
+                    (plan) =>
+                        resolveGroupCell({ group, cell: row.cell, plan, touristVipPlan }) !== 'no'
+                ))
     );
 }
 
@@ -153,7 +157,7 @@ export function getComparisonAnnualPrice({
  * 216px, two 108px plan columns. Up to this count the table drops its 600px floor and the
  * «swipe to see every plan» hint, so the tourist table (Gratis + VIP) never hides VIP.
  */
-export const MOBILE_FIT_PLAN_COLUMNS = 2;
+export const MOBILE_FIT_PLAN_COLUMNS = 3;
 
 /**
  * Whether the comparison needs to scroll sideways on a phone.

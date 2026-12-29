@@ -62,6 +62,7 @@ import type { IcalProvider } from '../../../services/ical-calendar/ical-credenti
 import { saveIcalConnection } from '../../../services/ical-calendar/ical-credential.repository';
 import { fetchAndParseIcsFeed } from '../../../services/ical-calendar/ical-parser';
 import { getActorFromContext } from '../../../utils/actor';
+import { hideQueryValues } from '../../../utils/hide-query-values';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
@@ -196,7 +197,7 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
                 {
                     accommodationId,
                     provider,
-                    error: error instanceof Error ? error.message : String(error)
+                    error: hideQueryValues({ error }).message
                 },
                 'calendarConnectIcal: immediate first sync threw unexpectedly (connection still saved)'
             );

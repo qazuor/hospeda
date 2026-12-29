@@ -11,6 +11,7 @@
 import { CheckIcon } from '@repo/icons';
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
 import { getPlanName } from '@/lib/billing/plan-name';
+import { getUnlimitedLabel } from '@/lib/billing-i18n';
 import { buildTouristPlanBenefits } from '@/lib/billing/tourist-plan-benefits';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -25,7 +26,7 @@ const { locale, plans } = Astro.props;
 const { t } = createTranslations(locale);
 
 const entries = buildTouristPlanBenefits({ plans });
-const unlimitedLabel = t('billing.comparison.unlimited', 'Ilimitado');
+const numberFormat = new Intl.NumberFormat(locale === 'es' ? 'es-AR' : locale);
 const includesLabel = t('pricing.features.label', 'Incluye');
 ---
 
@@ -47,7 +48,7 @@ const includesLabel = t('pricing.features.label', 'Incluye');
 							<CheckIcon size="sm" weight="bold" color="currentColor" />
 						</span>
 						{/* No whitespace between the parts below: Astro renders it as visible spaces ("Favoritos : 5"). */}
-						<span>{t(benefit.labelKey)}{benefit.value === 'yes' ? null : (<Fragment>{': '}<strong class="tourist-plans__value">{benefit.value === 'unlimited' ? unlimitedLabel : benefit.value}</strong></Fragment>)}</span>
+						<span>{t(benefit.labelKey)}{benefit.value === 'yes' ? null : (<Fragment>{': '}<strong class="tourist-plans__value">{benefit.value === 'unlimited' ? getUnlimitedLabel({ limitKey: benefit.unlimitedKey, t }) : numberFormat.format(Number(benefit.value))}</strong></Fragment>)}</span>
 					</li>
 				))}
 			</ul>

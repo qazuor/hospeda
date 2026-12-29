@@ -41,7 +41,8 @@ vi.mock('@/components/entity-form/fields/entity-selects/utils/destination-api.ut
         searchDestinations: vi.fn(async () => [colon]),
         loadDestinationsByIds: vi.fn(async (ids: string[]) =>
             ids.includes(colon.value) ? [colon] : []
-        )
+        ),
+        loadDestinationGeocodeContext: vi.fn(async () => ({ name: colon.label }))
     };
 });
 

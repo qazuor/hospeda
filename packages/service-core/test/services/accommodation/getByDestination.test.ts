@@ -86,6 +86,32 @@ describe('AccommodationService.getByDestination', () => {
         destinationId = getMockDestinationId();
     });
 
+    it('projects the destination into cityDestination so cards can print the city', async () => {
+        const accommodation = new AccommodationFactoryBuilder().build();
+        modelMock.searchWithRelations.mockResolvedValue({
+            items: [
+                {
+                    ...accommodation,
+                    destination: {
+                        id: destinationId,
+                        slug: 'colon',
+                        name: 'Colón',
+                        summary: 'Ciudad a orillas del río Uruguay.',
+                        destinationType: 'CITY',
+                        level: 4,
+                        path: '/ar/er/colon',
+                        pathIds: ''
+                    }
+                }
+            ],
+            total: 1
+        } as never);
+
+        const result = await service.getByDestination(actor, { destinationId });
+
+        expect(result.data?.accommodations[0]).toHaveProperty('cityDestination.name', 'Colón');
+    });
+
     // =========================================================================
     // SPEC-167 T-026 REGRESSION: visibility predicate
     // =========================================================================
@@ -136,6 +162,26 @@ describe('AccommodationService.getByDestination', () => {
             expect.objectContaining({ publishedOnly: true }),
             undefined
         );
+    });
+
+    it.each([
+        ['SINGLE', { family: 'SINGLE' }],
+        ['MULTI', { family: 'MULTI' }],
+        ['no family', {}]
+    ] as const)('asks the model for %s (HOS-55 U6.4)', async (_label, filter) => {
+        vi.spyOn(permissionHelpers, 'checkCanList').mockReturnValue();
+        modelMock.searchWithRelations.mockResolvedValue({ items: [], total: 0 });
+
+        await service.getByDestination(actor, { page: 1, pageSize: 10, destinationId, ...filter });
+
+        // Strict: an absent filter must not travel as `family: undefined`.
+        expect(modelMock.searchWithRelations.mock.calls[0]?.[0]).toStrictEqual({
+            destinationId,
+            page: 1,
+            pageSize: 10,
+            publishedOnly: true,
+            ...filter
+        });
     });
 
     // =========================================================================

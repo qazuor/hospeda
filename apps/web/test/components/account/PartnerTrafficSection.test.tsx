@@ -34,7 +34,7 @@ vi.mock('../../../src/components/listing/TrafficStatsCards.client', () => ({
 }));
 
 const PAGE_SOURCE = readFileSync(
-    resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/aliados/index.astro'),
+    resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/partner/index.astro'),
     'utf8'
 );
 

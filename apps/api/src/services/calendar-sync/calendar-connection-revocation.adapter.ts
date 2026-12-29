@@ -44,12 +44,23 @@
  * @module services/calendar-sync/calendar-connection-revocation.adapter
  */
 
+import {
+    type AccountRevocationContext,
+    type DrizzleClient,
+    deleteConnectionByCredential,
+    findAccountRevocationContext,
+    getDb
+} from '@repo/db';
 import { OccupancySourceEnum } from '@repo/schemas';
 import type {
     CalendarConnectionRevocationPort,
     CalendarConnectionRevocationResult
 } from '@repo/service-core';
-import { getGoogleCredentialByConnection } from '../google-calendar/google-calendar-credential.repository.js';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
+import {
+    type GoogleCredential,
+    getGoogleCredentialByConnection
+} from '../google-calendar/google-calendar-credential.repository.js';
 import { GoogleOAuthClientError, revokeToken } from '../google-calendar/google-oauth-client.js';
 
 /**
@@ -59,6 +70,60 @@ import { GoogleOAuthClientError, revokeToken } from '../google-calendar/google-o
 const ALREADY_INVALID_ERROR = 'invalid_token';
 
 /**
+ * Decides whether revoking would, or could, cut another connection (HOS-4082).
+ *
+ * @returns Why Google must not be asked, or `null` when this is the account's last connection.
+ */
+function reasonToSkipGoogle({
+    ownDigest,
+    siblingDigests
+}: AccountRevocationContext): string | null {
+    if (ownDigest === null) return 'the google account of this connection is not known';
+    if (siblingDigests.includes(ownDigest)) {
+        return 'another active connection uses the same google account';
+    }
+    if (siblingDigests.includes(null)) {
+        return 'another active connection may use the same google account';
+    }
+    return null;
+}
+
+/**
+ * Deletes our copy of a credential whose grant stays open at Google, by deleting its row.
+ *
+ * @returns A local close, or a failure when the credential is still stored.
+ */
+async function closeLocally({
+    db,
+    credential,
+    reason
+}: {
+    readonly db: DrizzleClient;
+    readonly credential: GoogleCredential;
+    readonly reason: string;
+}): Promise<CalendarConnectionRevocationResult> {
+    const { connectionId, credentialMark } = credential;
+    try {
+        const deleted = await deleteConnectionByCredential({
+            db,
+            connectionId,
+            credentialMark
+        });
+        return deleted
+            ? { revoked: false, closedLocally: true, reason }
+            : {
+                  revoked: false,
+                  reason: 'the stored credential changed before it could be deleted'
+              };
+    } catch (error) {
+        return {
+            revoked: false,
+            reason: `could not delete the stored credential: ${hideQueryValues({ error }).message}`
+        };
+    }
+}
+
+/**
  * Revokes the Google OAuth grant behind one calendar connection.
  *
  * Revokes the REFRESH token when there is one. Revoking a refresh token
@@ -66,20 +131,27 @@ const ALREADY_INVALID_ERROR = 'invalid_token';
  * alone would leave the refresh token free to mint new ones, which is exactly
  * the access this issue is about closing.
  *
- * @param connectionId - The connection whose grant to revoke. It names the row, never the
+ * @param input.connectionId - The connection whose grant to revoke. It names the row, never the
  * listing, because each unit may hold a grant of its own.
- * @returns Whether the grant is now closed, and why not when it is not.
+ * @param input.closingConnectionIds - The connections the same operation closes, if several.
+ * @param input.tx - The caller's transaction, if any: every read and write here runs on it.
+ * @returns Whether the grant was revoked, closed on our side only, or neither and why.
  */
-async function revokeGoogleConnection(
-    connectionId: string
-): Promise<CalendarConnectionRevocationResult> {
+async function revokeGoogleConnection({
+    connectionId,
+    closingConnectionIds,
+    tx
+}: Omit<
+    Parameters<CalendarConnectionRevocationPort['revoke']>[0],
+    'provider'
+>): Promise<CalendarConnectionRevocationResult> {
     let credential: Awaited<ReturnType<typeof getGoogleCredentialByConnection>>;
     try {
-        credential = await getGoogleCredentialByConnection({ connectionId });
+        credential = await getGoogleCredentialByConnection({ connectionId, tx });
     } catch (error) {
         return {
             revoked: false,
-            reason: `could not read the stored credential: ${error instanceof Error ? error.message : String(error)}`
+            reason: `could not read the stored credential: ${hideQueryValues({ error }).message}`
         };
     }
 
@@ -93,6 +165,29 @@ async function revokeGoogleConnection(
             reason: 'no google connection was found with that id, so its grant could not be closed'
         };
     }
+
+    // HOS-4082: revoke at Google only when no other active connection of the same account
+    // remains. Revoking the grant would cut every connection that shares it, so when a
+    // sibling is still active (or one cannot be ruled out) our credential is deleted without
+    // touching Google, and the answer says exactly that.
+    const db = tx ?? getDb();
+    let context: AccountRevocationContext | null;
+    try {
+        context = await findAccountRevocationContext({ db, connectionId, closingConnectionIds });
+    } catch (error) {
+        return {
+            revoked: false,
+            reason: `could not check for other connections of the account: ${hideQueryValues({ error }).message}`
+        };
+    }
+    if (context === null) {
+        return {
+            revoked: false,
+            reason: 'the connection row disappeared before its account could be checked'
+        };
+    }
+    const skipReason = reasonToSkipGoogle(context);
+    if (skipReason !== null) return closeLocally({ db, credential, reason: skipReason });
 
     const token = credential.refreshToken ?? credential.accessToken;
 
@@ -109,9 +204,7 @@ async function revokeGoogleConnection(
         const detail =
             error instanceof GoogleOAuthClientError
                 ? `google responded ${error.status}`
-                : error instanceof Error
-                  ? error.message
-                  : String(error);
+                : hideQueryValues({ error }).message;
         return { revoked: false, reason: `google revocation failed (${detail})` };
     }
 }
@@ -128,10 +221,10 @@ async function revokeGoogleConnection(
  * ```
  */
 export const calendarConnectionRevocationAdapter: CalendarConnectionRevocationPort = {
-    async revoke({ connectionId, provider }) {
+    async revoke({ provider, ...request }) {
         switch (provider) {
             case OccupancySourceEnum.GOOGLE_CALENDAR:
-                return revokeGoogleConnection(connectionId);
+                return revokeGoogleConnection(request);
 
             case OccupancySourceEnum.AIRBNB:
             case OccupancySourceEnum.BOOKING:

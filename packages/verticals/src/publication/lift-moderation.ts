@@ -15,6 +15,7 @@ import type {
     PublicationUnitOfWork,
     PublicationVertical
 } from './publication-types';
+import { applyUnitCoverage, readUnitSlots } from './unit-coverage';
 
 /**
  * Completed lift. A lift never lowers a published listing, so `lowered` is
@@ -43,8 +44,10 @@ export type LiftModerationResult =
  * listings therefore depends only on the quota, not on the path taken; which
  * listings fill it can still change through moderation (F-8V3A2-003).
  *
- * The quota counts common listings only (HOS-55): a complex or hotel coming back
- * through PB13 stays unpublished, and its notice does not blame a full quota.
+ * That quota counts common listings only (HOS-55). A complex or hotel coming back
+ * through PB13 gets the places its owner's other listings leave free in the cap of
+ * units: the units that do not fit are stored, and the listing is shown if one in
+ * service fits. Its notice does not blame a full quota.
  */
 export async function liftModeration(args: {
     readonly unitOfWork: PublicationUnitOfWork;
@@ -92,6 +95,8 @@ export async function liftModeration(args: {
                 actorId: args.adminId
             });
             if (!changed) return { ok: false, reason: 'STATE_CHANGED' } as const;
+            if (listing.family !== 'SINGLE')
+                await tx.recomputeDerivedFields({ listingId: listing.id });
             await tx.insertStatusChangedEvent({
                 vertical: args.vertical,
                 listingId: listing.id,
@@ -107,18 +112,43 @@ export async function liftModeration(args: {
             let publicationStatus = firstTarget;
             let quotaFull = false;
             const revalidateIds: string[] = [];
-            if (transition === 'PB13' && listing.family === 'SINGLE') {
+            if (transition === 'PB13') {
                 const coverage = await args.billing.coverage({
                     userId: args.ownerId,
                     vertical: args.vertical
                 });
-                const limit = coverage.covered
-                    ? await tx.readDeclaredPublishLimit({
-                          userId: args.ownerId,
-                          vertical: args.vertical
-                      })
-                    : null;
-                if (coverage.covered && limit !== null) {
+                const isSingle = listing.family === 'SINGLE';
+                if (coverage.covered && !isSingle) {
+                    const hidden = await tx.readListing({
+                        vertical: args.vertical,
+                        listingId: listing.id
+                    });
+                    const { restored } = await applyUnitCoverage({
+                        tx,
+                        clock: args.clock,
+                        vertical: args.vertical,
+                        listings: hidden ? [hidden] : [],
+                        slots: await readUnitSlots({
+                            tx,
+                            userId: args.ownerId,
+                            family: listing.family,
+                            exceptListingId: listing.id
+                        }),
+                        correlationId: args.correlationId
+                    });
+                    if (restored.length > 0) {
+                        publicationStatus = Status.PUBLISHED;
+                        revalidateIds.push(listing.id);
+                    }
+                }
+                const limit =
+                    coverage.covered && isSingle
+                        ? await tx.readDeclaredPublishLimit({
+                              userId: args.ownerId,
+                              vertical: args.vertical
+                          })
+                        : null;
+                if (limit !== null) {
                     const publishedCount = await tx.countPublished({
                         vertical: args.vertical,
                         ownerId: args.ownerId,

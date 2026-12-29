@@ -67,7 +67,7 @@
         "loading": "Loading…",
         "saving": "Saving…",
         "listTitle": "Digests you don't receive",
-        "empty": "You haven't opted out of any digests.",
+        "empty": "You receive every digest",
         "loadError": "We couldn't load your digests.",
         "retry": "Try again",
         "revert": "Resume delivery",

@@ -79,10 +79,10 @@ export function buildUnitPublicationPorts({
                     resolveUnitGroupMissing({ group, hasVisiblePhoto: withPhoto.has(group.id) })
                 ])
             );
-            return units.map(({ id, status, outOfService, unitGroupId }) => {
+            return units.map(({ id, status, outOfService, firstPublishedAt, unitGroupId }) => {
                 const unitMissing = missing.get(unitGroupId);
                 if (!unitMissing) throw new Error(`Unit ${id} is live and its group is not`);
-                return { id, status, outOfService, missing: unitMissing };
+                return { id, status, outOfService, firstPublishedAt, missing: unitMissing };
             });
         },
         countPublishedUnits: ({ ownerId, family, exceptListingId }) =>

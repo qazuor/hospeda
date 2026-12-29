@@ -2,14 +2,25 @@
  * GET /api/v1/public/accommodations/:id/similar
  * Returns accommodations similar to the given one, matched by type or destination.
  */
-import { accommodationMediaModel, accommodations, getDb } from '@repo/db';
-import { AccommodationPublicSchema, PublicationStatusEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    accommodationMediaModel,
+    accommodations,
+    buildUnitGroupMatchClause,
+    getDb
+} from '@repo/db';
+import {
+    ACCOMMODATION_FAMILY_FILTERS,
+    AccommodationPublicListItemSchema,
+    PublicationStatusEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { composeAccommodationMedia, ServiceError } from '@repo/service-core';
 import { and, desc, eq, isNull, ne, or, type SQL } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
+import { buildUnitFields, readUnitSummaries } from '../../../utils/accommodation-unit-fields';
 import { projectPublicAccommodations } from '../../../utils/public-accommodation-projection';
 import { createPublicRoute } from '../../../utils/route-factory';
 
@@ -27,9 +38,11 @@ export const publicGetSimilarRoute = createPublicRoute({
         id: z.string().uuid()
     },
     requestQuery: {
-        limit: z.coerce.number().int().min(1).max(12).default(6).optional()
+        limit: z.coerce.number().int().min(1).max(12).default(6).optional(),
+        // HOS-55: common listings only, or complexes and hotels only. Absent: all.
+        family: z.enum(ACCOMMODATION_FAMILY_FILTERS).optional()
     },
-    responseSchema: z.array(AccommodationPublicSchema),
+    responseSchema: z.array(AccommodationPublicListItemSchema),
     handler: async (
         ctx: Context,
         params: Record<string, unknown>,
@@ -38,6 +51,7 @@ export const publicGetSimilarRoute = createPublicRoute({
     ) => {
         const id = params.id as string;
         const limit = Math.min(Number(query?.limit) || 6, 12);
+        const family = query?.family as 'SINGLE' | 'MULTI' | undefined;
 
         /**
          * @remarks getDb() is used directly here because no service method exposes
@@ -115,7 +129,7 @@ export const publicGetSimilarRoute = createPublicRoute({
         // eager-loaded in the same round trip. Without this the consumer cards
         // (Web app) cannot show the destination name and fall back to "—".
         const orCondition = or(...similarityConditions) as SQL<unknown>;
-        const where = and(
+        const conditions: SQL<unknown>[] = [
             orCondition,
             ne(accommodations.id, id),
             // V6.9b (HOS-1641): PUBLISHED is the only public state.
@@ -126,8 +140,22 @@ export const publicGetSimilarRoute = createPublicRoute({
             // `getDb()` (see the @remarks above on why no model method fits the
             // two-step OR-similarity pattern), so the model default cannot reach
             // it and the predicate has to be written out here.
-            isNull(accommodations.deletedAt)
-        ) as SQL<unknown>;
+            isNull(accommodations.deletedAt),
+            // HOS-55: a complex or hotel only matches with at least one operative unit
+            // (published and in service). A common listing passes as before.
+            or(
+                eq(accommodations.family, 'SINGLE'),
+                buildUnitGroupMatchClause({ params: {} })
+            ) as SQL<unknown>
+        ];
+        if (family !== undefined) {
+            conditions.push(
+                family === 'SINGLE'
+                    ? eq(accommodations.family, 'SINGLE')
+                    : ne(accommodations.family, 'SINGLE')
+            );
+        }
+        const where = and(...conditions) as SQL<unknown>;
 
         const rows = await db.query.accommodations.findMany({
             where,
@@ -143,6 +171,9 @@ export const publicGetSimilarRoute = createPublicRoute({
                 summary: true,
                 description: true,
                 type: true,
+                // HOS-55: what the card says about the units of a complex or hotel.
+                family: true,
+                unitNoun: true,
                 // HOS-929: the featuring source behind the public `isFeatured`
                 // (SPEC-292, renamed SPEC-309 OQ-3). This raw query bypasses the
                 // service/model layer entirely, so nothing else selects it for this
@@ -220,6 +251,9 @@ export const publicGetSimilarRoute = createPublicRoute({
             owner: 'listing'
         });
 
+        // HOS-55: the unit summary of the complexes and hotels of this page, in one query.
+        const unitSummaries = await readUnitSummaries({ listings: rows, params: {} });
+
         // Project the loaded `destination` relation as `cityDestination` to
         // match the public API response shape used by listByOwner / list.
         // The Web transform's `deriveCityFields()` reads `cityDestination`
@@ -246,7 +280,11 @@ export const publicGetSimilarRoute = createPublicRoute({
             // (the only featuring source since HOS-1419); the raw column itself is
             // stripped by the public schema (never in its pick).
             const withMedia = { ...rest, media, isFeatured: resolvePublicIsFeatured(row) };
-            return destination ? { ...withMedia, cityDestination: destination } : withMedia;
+            const withUnits = {
+                ...withMedia,
+                ...buildUnitFields({ listing: row, summary: unitSummaries.get(row.id) })
+            };
+            return destination ? { ...withUnits, cityDestination: destination } : withUnits;
         });
 
         // The SPEC-291 isVerified owner-entitlement gate was removed with the

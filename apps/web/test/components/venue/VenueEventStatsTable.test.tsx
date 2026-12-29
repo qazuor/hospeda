@@ -126,3 +126,19 @@ describe('VenueEventStatsTable', () => {
         expect(fetchStats).not.toHaveBeenCalled();
     });
 });
+
+describe('VenueEventStatsTable readable cells (P-045)', () => {
+    it('formats the date and separates times shown from people', async () => {
+        render(
+            <VenueEventStatsTable
+                listingId={LISTING}
+                locale="es"
+                fetchStats={fetchStats as never}
+            />
+        );
+
+        expect(await screen.findAllByText(/20 dic/)).toHaveLength(2);
+        expect(screen.queryByText('2026-12-20')).toBeNull();
+        expect(screen.getByText(/· 12 personas/)).toBeInTheDocument();
+    });
+});

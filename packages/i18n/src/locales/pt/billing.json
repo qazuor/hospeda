@@ -310,6 +310,11 @@
                 "keepsOnDecline": "Se a cobrança for recusada, você continua no teste com esses dias.",
                 "unknown": "Se você está em período de teste nesta categoria: quando a primeira cobrança for aprovada ele termina e você perde os dias restantes; se a cobrança for recusada, você continua no teste com esses dias."
             },
+            "unconfirmedCharge": {
+                "title": "Algo que você cancelou ainda pode gerar cobrança",
+                "body": "O Mercado Pago ainda não nos confirmou que interrompeu a cobrança de uma assinatura ou de um complemento que você cancelou nesta categoria. Se você assinar agora, isso pode ser cobrado além deste plano. Você pode esperar a confirmação ou conferir o cancelamento no Mercado Pago.",
+                "cta": "Conferir no Mercado Pago"
+            },
             "touristVipNotice": {
                 "cancelledOnReturn": "Você tem uma assinatura suspensa cujo plano lhe dava os benefícios de Turista VIP. Se você regularizá-la, esta assinatura de Turista VIP é cancelada na hora e o que você pagou não é reembolsado, porque seu plano volta a lhe dar esses benefícios.",
                 "unknown": "Se você tem uma assinatura suspensa cujo plano lhe dava os benefícios de Turista VIP e a regulariza, uma assinatura de Turista VIP que você comprar é cancelada na hora, sem reembolso.",
@@ -643,6 +648,36 @@
             "name": "Premium",
             "description": "Anúncio em destaque, tudo do plano Profissional, identidade visual personalizada (em breve), selo de verificação e promoções ilimitadas."
         },
+        "complejo-basico": {
+            "name": "Complexo Básico",
+            "tierName": "Básico",
+            "description": "Para um complexo pequeno, com o necessário para se apresentar bem."
+        },
+        "complejo-pro": {
+            "name": "Complexo Profissional",
+            "tierName": "Profissional",
+            "description": "Calendários conectados, estatísticas por unidade e mais consultas de IA."
+        },
+        "complejo-premium": {
+            "name": "Complexo Premium",
+            "tierName": "Premium",
+            "description": "Tudo do plano Profissional, com o limite de unidades mais alto e mais consultas de IA."
+        },
+        "hotel-basico": {
+            "name": "Hotel Básico",
+            "tierName": "Básico",
+            "description": "Para um hotel ou hostel pequeno, com o necessário para se apresentar bem."
+        },
+        "hotel-pro": {
+            "name": "Hotel Profissional",
+            "tierName": "Profissional",
+            "description": "Calendários conectados, estatísticas por quarto e mais consultas de IA."
+        },
+        "hotel-premium": {
+            "name": "Hotel Premium",
+            "tierName": "Premium",
+            "description": "Tudo do plano Profissional, com o limite de quartos mais alto e mais consultas de IA."
+        },
         "tourist-free": {
             "name": "Grátis",
             "description": "Salve favoritos, leia avaliações e planeje sua próxima viagem sem custo."
@@ -657,7 +692,7 @@
         },
         "venue-pro": {
             "name": "Profissional",
-            "description": "Inclua seu cardápio ou carta de bebidas carregado na Hospeda, a sugestão do dia e os eventos do estabelecimento."
+            "description": "Inclua seu cardápio ou carta de bebidas carregado na Hospeda, a sugestão do dia e mais eventos ativos no estabelecimento."
         },
         "venue-premium": {
             "name": "Premium",
@@ -772,6 +807,10 @@
     },
     "comparison": {
         "unlimited": "Ilimitado",
+        "unlimitedMasculine": "Ilimitados",
+        "unlimitedFeminine": "Ilimitadas",
+        "unlimitedAccommodations": "Ilimitadas",
+        "unlimitedAlerts": "Ilimitados",
         "notIncluded": "Não incluído",
         "withAddon": "Com complemento",
         "withAddonDelta": "+{{amount}} com complemento",
@@ -801,6 +840,10 @@
             "catalogSections": "Seções da sua ficha"
         },
         "row": {
+            "compareItems": "Acomodações por comparação",
+            "activeAlerts": "Alertas de preço ativos",
+            "vipPromotions": "Promoções exclusivas",
+            "vipSupport": "Suporte VIP",
             "favorites": "Favoritos",
             "collections": "Coleções de viagem",
             "reviews": "Avaliações",
@@ -810,6 +853,11 @@
             "alertsOffers": "Alertas e ofertas",
             "aiSearch": "Busca inteligente com IA",
             "aiChat": "Consultas com IA sobre a hospedagem",
+            "hotelRooms": "Quartos",
+            "complexUnits": "Unidades do complexo",
+            "hotelComplexUnits": "Unidades de complexo",
+            "photosPerUnit": "Fotos por unidade",
+            "unitStats": "Estatísticas por unidade",
             "publish": "Hospedagens publicadas",
             "photos": "Fotos por hospedagem",
             "editInfo": "Editar informações da hospedagem",
@@ -866,6 +914,10 @@
             "venueGroupReservations": "Reservas de grupo e benefício de aniversário"
         },
         "rowDesc": {
+            "compareItems": "Quantas acomodações você pode comparar de uma vez.",
+            "activeAlerts": "Quantos alertas de preço você pode manter ativos ao mesmo tempo.",
+            "vipPromotions": "Acesse promoções reservadas para usuários VIP.",
+            "vipSupport": "Atendimento para usuários VIP.",
             "favorites": "Salve as hospedagens de interesse para consultar mais tarde.",
             "collections": "Organize seus favoritos em listas temáticas por viagem ou destino.",
             "reviews": "Leia avaliações de outros viajantes antes de reservar.",
@@ -875,6 +927,11 @@
             "alertsOffers": "Receba alertas quando surgirem ofertas em hospedagens de seu interesse.",
             "aiSearch": "Descreva o que procura em linguagem natural e a IA encontra opções.",
             "aiChat": "Faça perguntas sobre a hospedagem e receba respostas imediatas.",
+            "hotelRooms": "Soma de todos os que você cadastrou. Um dormitório compartilhado conta como um.",
+            "complexUnits": "Soma de todas as que você cadastrou, mesmo que sejam iguais.",
+            "hotelComplexUnits": "Se você também tem cabanas ou apartamentos em outro lugar.",
+            "photosPerUnit": "Somam-se às fotos gerais. As unidades iguais compartilham as mesmas.",
+            "unitStats": "Visitas, consultas e ocupação de cada unidade ou quarto.",
             "publish": "Quantidade de hospedagens que você pode ter publicadas simultaneamente.",
             "photos": "Quantidade de fotos que você pode enviar por hospedagem.",
             "editInfo": "Atualize dados, comodidades e detalhes da sua hospedagem quando quiser.",
@@ -940,7 +997,6 @@
             "aiSearch": "Para usuários registrados. Por mês calendário.",
             "aiChatTourist": "Total por mês calendário entre as hospedagens, locais e experiências que o habilitaram",
             "aiChatOwner": "Você o habilita para seus hóspedes",
-            "aiSupportAddon": "Disponível como complemento",
             "featuredAddon": "Também disponível como complemento em qualquer plano"
         },
         "limitLabel": {
@@ -1022,7 +1078,7 @@
     "addon": {
         "extra-accommodations-5": {
             "name": "Pacote de hospedagens extras (+5)",
-            "description": "Adiciona 5 hospedagens a mais ao seu plano. Renova todo mês."
+            "description": "Adiciona 5 hospedagens a mais ao seu plano. Renova todo mês. Não adiciona unidades em complexos nem quartos em hotéis."
         },
         "extra-photos-venue-20": {
             "name": "Pacote de fotos para estabelecimentos (+20)",
@@ -1034,7 +1090,7 @@
         },
         "extra-photos-20": {
             "name": "Pacote de fotos extras (+20 fotos)",
-            "description": "Adiciona 20 fotos a mais em cada hospedagem. Renova todo mês."
+            "description": "Adiciona 20 fotos a mais em cada hospedagem. Renova todo mês. Não adiciona fotos por unidade em complexos nem hotéis."
         },
         "extra-venues-1": {
             "name": "Anúncio extra de Comer y salir (+1)",
@@ -1098,7 +1154,7 @@
         },
         "extra-accommodations-1": {
             "name": "Hospedagem extra (+1)",
-            "description": "Adiciona mais 1 hospedagem ao seu plano. Renovação mensal."
+            "description": "Adiciona mais 1 hospedagem ao seu plano. Renovação mensal. Não adiciona unidades em complexos nem quartos em hotéis."
         },
         "extra-experiences-2": {
             "name": "Fichas extras de experiência (+2)",
@@ -1110,7 +1166,7 @@
         },
         "extra-photos-50": {
             "name": "Pacote de fotos extra (+50 fotos)",
-            "description": "Adiciona mais 50 fotos a cada hospedagem. Renovação mensal."
+            "description": "Adiciona mais 50 fotos a cada hospedagem. Renovação mensal. Não adiciona fotos por unidade em complexos nem hotéis."
         },
         "extra-photos-venue-50": {
             "name": "Pacote de fotos para estabelecimentos (+50)",
@@ -1154,7 +1210,7 @@
         },
         "solo-vip": {
             "name": "Promoções Só VIP",
-            "description": "Publique promoções reservadas aos seus hóspedes VIP em cada vertical que você tiver. Renova todo mês."
+            "description": "Publique promoções que só os turistas VIP veem, em tudo o que você tiver publicado. Renova todo mês."
         },
         "whatsapp-assistant-access": {
             "name": "Assistente pelo WhatsApp",
@@ -1216,13 +1272,21 @@
         "loadError": "Não foi possível carregar os complementos.",
         "alreadyGranted": "Seu plano já inclui este complemento.",
         "attemptExpired": "Essa tentativa não é mais válida. Tente novamente.",
-        "processing": "Sua compra está sendo processada.",
-        "waitingPayment": "Estamos confirmando seu pagamento.",
+        "outcome": {
+            "processingTitle": "Estamos confirmando sua compra",
+            "activeTitle": "Pronto, seu complemento {{name}} já está ativo",
+            "activeTitleGeneric": "Pronto, seu complemento já está ativo",
+            "activeBody": "Você já pode usá-lo.",
+            "closedTitle": "Não ativamos o complemento"
+        },
+        "processing": "Seu complemento é ativado assim que o Mercado Pago confirmar o pagamento.",
+        "waitingPayment": "Seu complemento é ativado assim que o Mercado Pago confirmar o pagamento.",
         "waitingPaymentLong": "Ainda não temos a confirmação do Mercado Pago. Volte a esta tela em alguns minutos para ver o resultado.",
         "waitingPaymentMail": "Ainda não temos a confirmação do Mercado Pago. Avisaremos você por e-mail quando for creditado.",
         "active": "Ativo",
         "closed": "A compra terminou sem ativação.",
         "returnActions": {
+            "dontRetry": "Se você já pagou, não tente de novo: a confirmação do Mercado Pago pode levar alguns minutos.",
             "retry": "Tentar o pagamento de novo",
             "useOtherEmail": "Usar outro e-mail",
             "otherEmailConfirm": "Continuar com este e-mail",
@@ -1262,7 +1326,8 @@
         "recurringAddons": {
             "title": "Seus complementos ativos",
             "loading": "Carregando complementos ativos…",
-            "processing": "Estamos confirmando sua compra. Seu complemento aparece aqui assim que for ativado.",
+            "boostsTitle": "Impulsos ativos",
+            "boostEndsAt": "Ativo até {{date}}",
             "processingSlow": "Sua compra ainda está em processamento e ainda não aparece aqui. Se não aparecer em alguns minutos, recarregue a página; também avisamos por e-mail quando for ativada.",
             "empty": "Você não tem complementos ativos.",
             "viewSubscriptions": "Ver assinaturas e complementos",
@@ -1308,7 +1373,7 @@
             "account": "Por conta"
         },
         "appliesTo": {
-            "all": "Todas as verticais"
+            "all": "Todos os seus negócios"
         },
         "autoSelected": {
             "account": "Sua conta",

@@ -482,6 +482,26 @@ describe('Accommodation gallery writes, admin and protected tiers (SPEC-204)', (
                 expect(body.error.code).toBe('VALIDATION_ERROR');
             });
 
+            it('should return 422 with its reason when the photo is of a unit group (HOS-4469)', async () => {
+                mockSetFeaturedMedia.mockResolvedValue({
+                    data: undefined,
+                    error: {
+                        code: 'UNIT_PHOTO_CANNOT_BE_COVER',
+                        message: 'service refusal',
+                        reason: 'UNIT_PHOTO_CANNOT_BE_COVER'
+                    }
+                });
+
+                const res = await send();
+
+                expect(res.status).toBe(422);
+                const body = await res.json();
+                expect(body.error).toMatchObject({
+                    code: 'UNIT_PHOTO_CANNOT_BE_COVER',
+                    reason: 'UNIT_PHOTO_CANNOT_BE_COVER'
+                });
+            });
+
             it('should return 404 NOT_FOUND when the media row is not found', async () => {
                 mockSetFeaturedMedia.mockResolvedValue({
                     data: undefined,

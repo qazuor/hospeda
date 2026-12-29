@@ -29,7 +29,11 @@
  * @module services/ical-calendar/ical-credential.repository
  */
 
-import { accommodationCalendarSyncModel, type StoredCalendarConnection } from '@repo/db';
+import {
+    accommodationCalendarSyncModel,
+    type CredentialMark,
+    type StoredCalendarConnection
+} from '@repo/db';
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
 import { decryptSecret, encryptSecret } from '../../utils/oauth-vault.js';
 import { saveUnlessConnected } from '../calendar-sync/calendar-duplicate-check.js';
@@ -60,6 +64,8 @@ export interface IcalCredential {
     readonly isActive: boolean;
     /** Whether the digest of its calendar is stored (HOS-4085). */
     readonly hasFeedDigest: boolean;
+    /** Which stored address this is, to write only while the row still holds it (HOS-4082). */
+    readonly credentialMark: CredentialMark;
     /** The host (or system actor) that created this connection — used to attribute sync-written occupancy rows. */
     readonly createdById: string;
 }
@@ -152,6 +158,7 @@ function decryptRow(row: AccommodationCalendarSync): IcalCredential {
         feedUrl,
         isActive: row.isActive,
         hasFeedDigest: (row as StoredCalendarConnection).feedDigest !== null,
+        credentialMark: { accessTokenIv: row.accessTokenIv, refreshTokenIv: row.refreshTokenIv },
         createdById: row.createdById
     };
 }

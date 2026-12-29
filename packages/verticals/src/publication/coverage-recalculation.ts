@@ -12,9 +12,15 @@ import type {
     PublicationAfterCommit,
     PublicationBilling,
     PublicationListing,
+    PublicationTransaction,
     PublicationUnitOfWork,
     PublicationVertical
 } from './publication-types';
+import { applyUnitCoverage, readUnitSlots, type UnitCoverageResult } from './unit-coverage';
+import type { UnitFamily } from './unit-publication-types';
+
+/** The families whose cap counts units, each one with its own. */
+const UNIT_FAMILIES: readonly UnitFamily[] = ['COMPLEX', 'HOTEL'];
 
 /** Coverage recalculation reports every changed listing and stamped fact. */
 export interface CoverageRecalculationResult {
@@ -36,9 +42,13 @@ export interface CoverageRecalculationResult {
  * the rows that moved would leave the paid pages cached
  * (HOS-1787 F-V1-029; HOS-1793).
  *
- * Losing coverage lowers every listing. While covered, the surplus and the
- * restoration work on common (`SINGLE`) listings only, because the listing cap
- * does not count complexes and hotels (HOS-55).
+ * Losing coverage lowers every listing, and leaves the units as they are. While
+ * covered, the surplus and the restoration of the listing cap work on common
+ * (`SINGLE`) listings only (HOS-55). Then each family with units has its own pass,
+ * under the cap of units of the plan ({@link applyUnitCoverage}).
+ *
+ * @param args.keepListingIds - The common listings the owner chose to keep
+ * @param args.keepUnitIds - The units the owner chose to keep
  */
 export async function recalculateCoverage(args: {
     readonly unitOfWork: PublicationUnitOfWork;
@@ -49,6 +59,7 @@ export async function recalculateCoverage(args: {
     readonly vertical: PublicationVertical;
     readonly correlationId: string;
     readonly keepListingIds?: ReadonlySet<string>;
+    readonly keepUnitIds?: ReadonlySet<string>;
     readonly liveLimit?: (input: {
         readonly userId: string;
         readonly vertical: PublicationVertical;
@@ -93,6 +104,9 @@ export async function recalculateCoverage(args: {
                         inactiveSince: at
                     });
                     if (!changed) continue;
+                    // What a complex or hotel shows from its units depends on being published.
+                    if (listing.family !== 'SINGLE')
+                        await tx.recomputeDerivedFields({ listingId: listing.id });
                     await tx.insertStatusChangedEvent({
                         vertical: args.vertical,
                         listingId: listing.id,
@@ -198,12 +212,18 @@ export async function recalculateCoverage(args: {
                 }
             }
 
-            const excluded = new Set(loweredBySurplus);
-            const stampIds = applicable.filter((row) => !excluded.has(row.id)).map((row) => row.id);
-            if (stampIds.length > 0)
-                await tx.stampInactiveSince({ vertical: args.vertical, listingIds: stampIds, at });
-            stamped.push(...stampIds);
+            // The coverage fact of every listing but the ones lowered by the surplus, which keep
+            // their clock. It goes after the lowering of its rows.
+            const stampCovered = async (rows: readonly PublicationListing[]) => {
+                const excluded = new Set(loweredBySurplus);
+                const listingIds = rows.map(({ id }) => id).filter((id) => !excluded.has(id));
+                if (listingIds.length > 0)
+                    await tx.stampInactiveSince({ vertical: args.vertical, listingIds, at });
+                stamped.push(...listingIds);
+            };
+            await stampCovered(singles);
 
+            const notRestored: string[] = [];
             if (limit !== null) {
                 const publishedNow = await tx.countPublished({
                     vertical: args.vertical,
@@ -256,22 +276,26 @@ export async function recalculateCoverage(args: {
                         restoredFromArchived.push(candidate.id);
                     available -= 1;
                 }
-                if (restored.length > 0) {
-                    const restoredIds = new Set(restored);
-                    await tx.enqueueRestitutionNotice({
-                        vertical: args.vertical,
-                        ownerId: args.userId,
-                        payload: buildRestitutionPayload({
-                            vertical: args.vertical,
-                            restoredListingIds: restored,
-                            notRestoredListingIds: ordered
-                                .filter((candidate) => !restoredIds.has(candidate.id))
-                                .map((candidate) => candidate.id)
-                        }),
-                        correlationId: args.correlationId
-                    });
-                }
+                const restoredIds = new Set(restored);
+                notRestored.push(
+                    ...ordered.map(({ id }) => id).filter((id) => !restoredIds.has(id))
+                );
             }
+
+            for (const family of UNIT_FAMILIES) {
+                const ofFamily = listings.filter((row) => row.family === family);
+                if (ofFamily.length === 0) continue;
+                const units = await recalculateUnitFamily({ ...args, tx, family, ofFamily });
+                lowered.push(...units.lowered);
+                loweredBySurplus.push(...units.lowered);
+                restored.push(...units.restored);
+                restoredFromArchived.push(...units.restoredFromArchived);
+                notRestored.push(...units.notRestored);
+            }
+
+            await stampCovered(applicable.filter((row) => row.family !== 'SINGLE'));
+
+            await noticeRestored({ ...args, tx, restored, notRestored });
             return {
                 publishedAtStart,
                 lowered,
@@ -282,24 +306,143 @@ export async function recalculateCoverage(args: {
             };
         }
     });
-    const revalidatedIds = [
-        ...new Set([...publishedAtStart, ...decision.lowered, ...decision.restored])
-    ];
-    const warnings = await publicationAfterCommit({
+    const warnings = await refreshAfterCommit({
+        ...args,
+        listingIds: [...publishedAtStart, ...decision.lowered, ...decision.restored]
+    });
+    return { ...decision, warnings };
+}
+
+/**
+ * The pass of one family with units, for a covered owner. Drafts and moderated listings take no
+ * part, nor does one archived from a draft.
+ */
+async function recalculateUnitFamily(args: {
+    readonly tx: PublicationTransaction;
+    readonly clock: Clock;
+    readonly userId: string;
+    readonly vertical: PublicationVertical;
+    readonly family: UnitFamily;
+    /** Every listing of the family, in any status. */
+    readonly ofFamily: readonly PublicationListing[];
+    readonly keepUnitIds?: ReadonlySet<string>;
+    readonly correlationId: string;
+}): Promise<UnitCoverageResult> {
+    const { tx, clock, vertical, userId, family, ofFamily, correlationId } = args;
+    const { PUBLISHED, UNPUBLISHED_BY_BILLING, ARCHIVED } = PublicationStatusEnum;
+    const archived = ofFamily.filter((row) => row.publicationStatus === ARCHIVED);
+    const origins =
+        archived.length > 0
+            ? await tx.readArchiveOrigins({ vertical, listingIds: archived.map(({ id }) => id) })
+            : new Map<string, PublicationStatusEnum>();
+    return applyUnitCoverage({
+        tx,
+        clock,
+        vertical,
+        listings: ofFamily.filter(
+            ({ id, publicationStatus }) =>
+                publicationStatus === PUBLISHED ||
+                publicationStatus === UNPUBLISHED_BY_BILLING ||
+                (publicationStatus === ARCHIVED &&
+                    isRestorableArchiveOrigin({ origin: origins.get(id) }))
+        ),
+        slots: await readUnitSlots({ tx, userId, family }),
+        ...(args.keepUnitIds ? { keepUnitIds: args.keepUnitIds } : {}),
+        correlationId
+    });
+}
+
+/**
+ * Shows a complex or hotel again when the repair of one of its units ends (HOS-55): the pass of the
+ * units of its family, under the same lock as {@link recalculateCoverage}, and nothing else. The
+ * end of a repair is no fact of the coverage, so the owner's common listings keep their status and
+ * no inactivity clock restarts but the one of a listing that comes back.
+ *
+ * It does nothing without coverage, or when the listing has no units.
+ *
+ * @param args.listingId - The complex or hotel of the repaired unit
+ */
+export async function recalculateCoverageAfterRepair(args: {
+    readonly unitOfWork: PublicationUnitOfWork;
+    readonly billing: PublicationBilling;
+    readonly clock: Clock;
+    readonly afterCommit: PublicationAfterCommit;
+    readonly userId: string;
+    readonly vertical: PublicationVertical;
+    readonly listingId: string;
+    readonly correlationId: string;
+}): Promise<void> {
+    const { unitOfWork, billing, userId, vertical } = args;
+    const changedIds = await withPublicationLock({
+        unitOfWork,
+        userId,
+        vertical,
+        work: async (tx) => {
+            const { covered } = await billing.coverage({ userId, vertical });
+            if (!covered) return null;
+            const listings = await tx.listByOwner({ vertical, ownerId: userId });
+            const repaired = listings.find(({ id }) => id === args.listingId);
+            const family = UNIT_FAMILIES.find((one) => one === repaired?.family);
+            if (!family) return null;
+            const ofFamily = listings.filter((row) => row.family === family);
+            const { lowered, restored, notRestored } = await recalculateUnitFamily({
+                ...args,
+                tx,
+                family,
+                ofFamily
+            });
+            await noticeRestored({ ...args, tx, restored, notRestored });
+            // A published one may show other units without changing its status.
+            const published = ofFamily
+                .filter((row) => row.publicationStatus === PublicationStatusEnum.PUBLISHED)
+                .map(({ id }) => id);
+            return [...published, ...lowered, ...restored];
+        }
+    });
+    if (changedIds) await refreshAfterCommit({ ...args, listingIds: changedIds });
+}
+
+/** One notice per change: a second one with the same correlation would be dropped. */
+async function noticeRestored(args: {
+    readonly tx: PublicationTransaction;
+    readonly userId: string;
+    readonly vertical: PublicationVertical;
+    readonly correlationId: string;
+    readonly restored: readonly string[];
+    readonly notRestored: readonly string[];
+}): Promise<void> {
+    if (args.restored.length === 0) return;
+    await args.tx.enqueueRestitutionNotice({
+        vertical: args.vertical,
+        ownerId: args.userId,
+        payload: buildRestitutionPayload({
+            vertical: args.vertical,
+            restoredListingIds: args.restored,
+            notRestoredListingIds: args.notRestored
+        }),
+        correlationId: args.correlationId
+    });
+}
+
+/** Drops what the owner's cached set and these public pages show. */
+function refreshAfterCommit(args: {
+    readonly afterCommit: PublicationAfterCommit;
+    readonly userId: string;
+    readonly vertical: PublicationVertical;
+    readonly listingIds: readonly string[];
+}): Promise<readonly PostCommitWarning[]> {
+    const { afterCommit, userId, vertical } = args;
+    const listingIds = [...new Set(args.listingIds)];
+    return publicationAfterCommit({
         tasks: [
             {
                 warning: 'CACHE_INVALIDATION_FAILED',
-                run: () => args.afterCommit.invalidateUser({ userId: args.userId })
+                run: () => afterCommit.invalidateUser({ userId })
             },
             {
                 warning: 'REVALIDATION_FAILED',
-                run: () =>
-                    args.afterCommit.revalidate({
-                        vertical: args.vertical,
-                        listingIds: revalidatedIds
-                    })
+                run: () => afterCommit.revalidate({ vertical, listingIds })
             }
         ]
     });
-    return { ...decision, warnings };
 }

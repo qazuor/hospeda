@@ -14,6 +14,7 @@ import {
 } from '@/lib/billing/subscription-return';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { PayerEmailPlusWarning } from './PayerEmailPlusWarning';
+import { PurchaseStatusPanel } from './PurchaseStatusPanel';
 import styles from './SubscriptionReturn.module.css';
 
 /** Props of the Mercado Pago return screen (HOS-1979). */
@@ -230,14 +231,13 @@ export function SubscriptionReturn({
         </button>
     );
     return (
-        <section
-            className={`${styles.panel} ${view === 'confirmed' ? styles.confirmed : ''}`}
+        <PurchaseStatusPanel
+            title={t(`billing.checkout.return.${view}.title`)}
+            confirmed={view === 'confirmed'}
             data-testid="subscription-return"
             data-subscription-id={subscriptionId}
             data-view={view}
-            aria-live="polite"
         >
-            <h2>{t(`billing.checkout.return.${view}.title`)}</h2>
             <p>{t(`billing.checkout.return.${view}.body`)}</p>
             {view === 'rejected' && attemptPlanName && (
                 <p data-testid="subscription-return-attempt-plan">
@@ -331,6 +331,6 @@ export function SubscriptionReturn({
             )}
             {retryMessageKey && <p role="alert">{t(retryMessageKey)}</p>}
             {(view === 'stillProcessing' || view === 'unknown') && recheck}
-        </section>
+        </PurchaseStatusPanel>
     );
 }

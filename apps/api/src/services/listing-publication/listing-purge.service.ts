@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { getDb } from '@repo/db';
 import { ServiceErrorCode, VENUE_RESERVATION_REASONS, VerticalEnum } from '@repo/schemas';
-import { type Actor, ServiceError, VenueReservationService } from '@repo/service-core';
+import {
+    type Actor,
+    ExperienceReservationService,
+    ServiceError,
+    VenueReservationService
+} from '@repo/service-core';
 import { sql } from 'drizzle-orm';
 import type { PublicationVertical } from '../../../../../packages/verticals/src/publication/publication-types';
 import {
@@ -35,6 +40,15 @@ const PURGE_BLOCKERS: Readonly<
         >
     >
 > = {
+    [VerticalEnum.EXPERIENCE]: async ({ id }) => {
+        const result = await new ExperienceReservationService().hasConfirmedReservations({
+            experienceId: id
+        });
+        if (result.error) throw new ServiceError(result.error.code, result.error.message);
+        return result.data?.hasConfirmed
+            ? { reason: VENUE_RESERVATION_REASONS.HAS_CONFIRMED_RESERVATIONS }
+            : null;
+    },
     [VerticalEnum.VENUE]: async ({ id }) => {
         const result = await new VenueReservationService().hasConfirmedReservations({
             venueId: id

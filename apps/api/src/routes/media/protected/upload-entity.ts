@@ -8,6 +8,7 @@
  * - `entityType` (required) one of: accommodation, destination, event, post
  * - `entityId`   (required) UUID of the target entity
  * - `role`       (required) one of: featured, gallery
+ * - `unitGroupId` (optional) the unit group a gallery photo of a complex or hotel is for
  *
  * Performs an ownership check: the entity must belong to the authenticated
  * user. Validates file size, MIME type, and image dimensions before uploading
@@ -29,6 +30,7 @@
  *   - Body wrapped via ResponseFactory as `{ success, data, metadata }`.
  *   - `data.moderationState` is always `'APPROVED'`.
  */
+import { accommodationUnitGroupModel } from '@repo/db';
 import { generateGalleryId } from '@repo/media';
 import { getGalleryCap, UploadResponseDataSchema, VerticalEnum } from '@repo/schemas';
 import {
@@ -55,7 +57,8 @@ import type { ListingAccessConfig } from '../../../types/authorization';
 import { getActorFromContext } from '../../../utils/actor';
 import {
     listingCoverPhotoLimit,
-    listingGalleryPhotoLimit
+    listingGalleryPhotoLimit,
+    unitGroupPhotoLimit
 } from '../../../utils/listing-access/photo-limit';
 import { apiLogger } from '../../../utils/logger';
 import { createErrorResponse } from '../../../utils/response-helpers';
@@ -166,6 +169,14 @@ const UPLOAD_LISTING_ACCESS = {
             limit: listingGalleryPhotoLimit({ vertical: VerticalEnum.ACCOMMODATION })
         }
     },
+    accommodationUnitGroup: {
+        listingAccess: {
+            vertical: VerticalEnum.ACCOMMODATION,
+            operation: 'EDIT',
+            idParam: 'id',
+            limit: unitGroupPhotoLimit
+        }
+    },
     accommodationFeatured: {
         listingAccess: {
             vertical: VerticalEnum.ACCOMMODATION,
@@ -214,11 +225,13 @@ const UPLOAD_LISTING_ACCESS = {
  *
  * @param input.entityType - The validated entity type; the same branch picks the service.
  * @param input.role - The validated upload role.
+ * @param input.unitGroupId - The unit group the photo is for, which has its own cap (HOS-55).
  * @returns The listing access config of that branch, or `null`.
  */
 const resolveUploadListingAccess = ({
     entityType,
-    role
+    role,
+    unitGroupId
 }: {
     readonly entityType:
         | 'accommodation'
@@ -228,9 +241,11 @@ const resolveUploadListingAccess = ({
         | 'venue'
         | 'experience';
     readonly role: 'featured' | 'gallery';
+    readonly unitGroupId?: string;
 }): ListingAccessConfig | null => {
     switch (entityType) {
         case 'accommodation':
+            if (unitGroupId) return UPLOAD_LISTING_ACCESS.accommodationUnitGroup.listingAccess;
             return role === 'gallery'
                 ? UPLOAD_LISTING_ACCESS.accommodationGallery.listingAccess
                 : UPLOAD_LISTING_ACCESS.accommodationFeatured.listingAccess;
@@ -343,6 +358,7 @@ export const protectedUploadEntityRoute = createProtectedRoute({
         const { entityType, entityId, role } = form.fields;
         const tags = form.fields.tags;
         const overwrite = form.fields.overwrite;
+        const unitGroupId = form.fields.role === 'gallery' ? form.fields.unitGroupId : undefined;
 
         // ── 3b. Verify entity exists + ownership check ────────────────────────
         const service = resolveEntityService(entityType);
@@ -401,14 +417,15 @@ export const protectedUploadEntityRoute = createProtectedRoute({
         // capability and the plan limit. Its NOT_FOUND is answered with the
         // SAME body as "no such entity" (HOS-600); every other refusal is a
         // ServiceError the route factory maps (403 gates).
-        const listingAccess = resolveUploadListingAccess({ entityType, role });
+        const listingAccess = resolveUploadListingAccess({ entityType, role, unitGroupId });
         if (listingAccess) {
             try {
                 await enforceListingAccess({
                     ctx,
                     params: { id: entityId },
                     config: listingAccess,
-                    tier: 'protected'
+                    tier: 'protected',
+                    body: { unitGroupId }
                 });
             } catch (error) {
                 if (error instanceof HTTPException && error.status === 404) {
@@ -416,6 +433,18 @@ export const protectedUploadEntityRoute = createProtectedRoute({
                 }
                 throw error;
             }
+        }
+
+        // A group of another listing, or a deleted one, does not exist (HOS-55).
+        if (
+            unitGroupId &&
+            !(await accommodationUnitGroupModel.findOne({
+                id: unitGroupId,
+                accommodationId: entityId,
+                deletedAt: null
+            }))
+        ) {
+            return mediaEntityNotFoundResponse({ ctx });
         }
 
         // ── 3d. Enforce the literal gallery cap of CONTENT entities ────────────

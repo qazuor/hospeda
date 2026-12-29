@@ -1,5 +1,6 @@
 import { accommodationMediaModel, experienceMediaModel, venueMediaModel } from '@repo/db';
-import { LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL, VerticalEnum } from '@repo/schemas';
+import { LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL, LimitKeyEnum, VerticalEnum } from '@repo/schemas';
+import type { ListingAccessConfig } from '../../types/authorization';
 
 /** The three verticals whose galleries are capped by the owner's effective photo limit. */
 export type ListingPhotoVertical =
@@ -90,3 +91,24 @@ export function listingCoverPhotoLimit({
 export const accommodationGalleryPhotoLimit = listingGalleryPhotoLimit({
     vertical: VerticalEnum.ACCOMMODATION
 });
+
+/**
+ * The step-7 limit of a photo of a unit group (HOS-55): every visible photo of that group counts,
+ * its cover included, and no photo of the listing does. The group comes from the route, or from
+ * the body in the upload, which has no such parameter. One that does not exist has no photos: the
+ * write that follows answers 404.
+ */
+export const unitGroupPhotoLimit: NonNullable<ListingAccessConfig['limit']> = async ({
+    ctx,
+    listingId,
+    body
+}) => {
+    const unitGroupId = ctx.req.param('groupId') ?? String(body?.unitGroupId);
+    const { total } = await accommodationMediaModel.findByAccommodation({
+        accommodationId: listingId,
+        owner: { unitGroupId },
+        state: 'visible',
+        pageSize: 1
+    });
+    return { key: LimitKeyEnum.MAX_PHOTOS_PER_UNIT, requested: total + 1 };
+};

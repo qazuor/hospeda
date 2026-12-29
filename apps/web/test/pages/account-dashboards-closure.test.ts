@@ -42,7 +42,7 @@ const CLOSURES: Readonly<Record<string, readonly string[]>> = {
     ],
     partner: [
         'pages/[lang]/mi-cuenta/partner/index.astro',
-        'components/account/dashboard/PartnerStatsGrid.client.tsx'
+        'components/account/PartnerStatsSection.astro'
     ]
 };
 

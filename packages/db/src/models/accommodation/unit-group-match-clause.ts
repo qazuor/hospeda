@@ -20,12 +20,15 @@
 import type { AccommodationSearchInput } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
+import { getDb } from '../../client.ts';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import { accommodationUnitGroups } from '../../schemas/accommodation/accommodation_unit_group.dbschema.ts';
 import { accommodationOccupancy } from '../../schemas/accommodation/accommodationOccupancy.dbschema.ts';
 import { rAccommodationAmenity } from '../../schemas/accommodation/r_accommodation_amenity.dbschema.ts';
 import { rAccommodationUnitGroupAmenity } from '../../schemas/accommodation/r_accommodation_unit_group_amenity.dbschema.ts';
+import type { DrizzleClient } from '../../types.ts';
+import { DbError } from '../../utils/error.ts';
 import { toUtcDay } from './accommodation-search-filter-clauses.ts';
 
 /** The search params that describe a unit instead of the whole establishment. */
@@ -187,4 +190,55 @@ export function buildUnitGroupMatchClause({
     readonly params: UnitGroupMatchParams;
 }): SQL<unknown> {
     return sql<unknown>`(${accommodations.family} <> 'SINGLE' AND ${buildMatchedPlacesExpression({ params })} >= ${params.minGuests ?? 1})`;
+}
+
+/**
+ * Counts, per unit group of one listing, the units free during the whole stay
+ * `[checkIn, checkOut)`, by the same condition the search uses.
+ *
+ * Every group with an operative unit is listed, with `freeCount: 0` when it is
+ * full; a group without operative units is not named. Ordered as the owner set
+ * the groups.
+ *
+ * @param input - Object wrapper (RO-RO).
+ * @param input.accommodationId - The complex or hotel.
+ * @param input.checkIn - First night of the stay.
+ * @param input.checkOut - Departure day; its night does not count.
+ * @param input.tx - Optional transaction client.
+ * @returns One entry per group, counting whole units (dorms, not beds).
+ * @throws DbError when the read fails. Never read a failure as "no units".
+ */
+export async function countFreeUnitsByGroup({
+    accommodationId,
+    checkIn,
+    checkOut,
+    tx
+}: {
+    readonly accommodationId: string;
+    readonly checkIn: Date;
+    readonly checkOut: Date;
+    readonly tx?: DrizzleClient;
+}): Promise<{ id: string; freeCount: number }[]> {
+    try {
+        const { rows } = await (tx ?? getDb()).execute<{ id: string; freeCount: number }>(sql`
+            SELECT g.id AS "id",
+                COUNT(*) FILTER (
+                    WHERE ${buildFreeUnitCondition({ params: { checkIn, checkOut } })}
+                )::int AS "freeCount"
+            FROM ${accommodationUnitGroups} g
+            JOIN ${accommodationUnits} u
+              ON u.unit_group_id = g.id AND ${buildFreeUnitCondition({ params: {} })}
+            WHERE g.accommodation_id = ${accommodationId} AND g.deleted_at IS NULL
+            GROUP BY g.id
+            ORDER BY g.sort_order, g.id
+        `);
+        return rows.map(({ id, freeCount }) => ({ id, freeCount }));
+    } catch (error) {
+        throw new DbError(
+            'accommodationUnitGroups',
+            'countFreeUnitsByGroup',
+            { accommodationId },
+            error instanceof Error ? error.message : String(error)
+        );
+    }
 }

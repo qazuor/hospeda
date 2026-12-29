@@ -26,7 +26,7 @@ const state = vi.hoisted(() => ({
 
 function chain(rows: () => unknown[]) {
     const builder: Record<string, unknown> = {};
-    for (const name of ['from', 'innerJoin', 'where', 'orderBy', 'limit']) {
+    for (const name of ['from', 'innerJoin', 'leftJoin', 'where', 'orderBy', 'limit', 'for']) {
         builder[name] = (arg?: unknown) => {
             if (name === 'where') state.occupancyWhere = arg;
             return builder;
@@ -43,37 +43,42 @@ const operator =
     (name: string) =>
     (...args: unknown[]) => ({ op: name, args });
 
+const fakeDb = {
+    select: () => chain(() => state.selects.shift() ?? []),
+    insert: () => ({
+        values: (values: Record<string, unknown>) => {
+            state.upsertValues = values;
+            return {
+                onConflictDoUpdate: ({ set }: { set: Record<string, unknown> }) => {
+                    state.upsertSet = set;
+                    return {
+                        returning: async () => [
+                            { issuedAt: values.issuedAt, rotatedAt: values.rotatedAt }
+                        ]
+                    };
+                }
+            };
+        }
+    }),
+    update: () => ({
+        set: () => ({ where: () => ({ returning: async () => state.updateRows }) })
+    }),
+    transaction: async (work: (tx: unknown) => unknown): Promise<unknown> => work(fakeDb)
+};
+
 vi.mock('@repo/db', () => ({
     accommodationCalendarExport: table('accommodation_calendar_export'),
     accommodationOccupancy: table('accommodation_occupancy'),
     accommodations: table('accommodations'),
+    accommodationUnits: table('accommodation_unit'),
     and: operator('and'),
     asc: operator('asc'),
     eq: operator('eq'),
     gte: operator('gte'),
     isNull: operator('isNull'),
     lt: operator('lt'),
-    getDb: () => ({
-        select: () => chain(() => state.selects.shift() ?? []),
-        insert: () => ({
-            values: (values: Record<string, unknown>) => {
-                state.upsertValues = values;
-                return {
-                    onConflictDoUpdate: ({ set }: { set: Record<string, unknown> }) => {
-                        state.upsertSet = set;
-                        return {
-                            returning: async () => [
-                                { issuedAt: values.issuedAt, rotatedAt: values.rotatedAt }
-                            ]
-                        };
-                    }
-                };
-            }
-        }),
-        update: () => ({
-            set: () => ({ where: () => ({ returning: async () => state.updateRows }) })
-        })
-    })
+    matchesUnit: operator('matchesUnit'),
+    getDb: () => fakeDb
 }));
 
 vi.mock('../../../src/utils/listing-access/ports', () => ({
@@ -99,6 +104,9 @@ const { hashCalendarExportToken } = await import(
 
 const liveRow = {
     accommodationId: ACCOMMODATION,
+    unitId: null,
+    liveUnitId: null,
+    uidScope: null,
     exportOwnerId: OWNER,
     revokedAt: null,
     currentOwnerId: OWNER,
@@ -200,6 +208,7 @@ describe('issueCalendarExport', () => {
 
         const issued = await issueCalendarExport({
             accommodationId: ACCOMMODATION,
+            unitId: null,
             ownerId: OWNER,
             now
         });
@@ -207,6 +216,7 @@ describe('issueCalendarExport', () => {
         expect(issued.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
         expect(state.upsertValues).toMatchObject({
             accommodationId: ACCOMMODATION,
+            unitId: null,
             ownerId: OWNER,
             tokenDigest: hashCalendarExportToken({ token: issued.token }).digest
         });
@@ -214,7 +224,7 @@ describe('issueCalendarExport', () => {
     });
 
     it('regenerates in one upsert that replaces the digest and clears a revocation', async () => {
-        await issueCalendarExport({ accommodationId: ACCOMMODATION, ownerId: OWNER });
+        await issueCalendarExport({ accommodationId: ACCOMMODATION, unitId: null, ownerId: OWNER });
 
         expect(state.upsertSet).toMatchObject({
             ownerId: OWNER,
@@ -224,8 +234,16 @@ describe('issueCalendarExport', () => {
     });
 
     it('mints a different token on every call', async () => {
-        const a = await issueCalendarExport({ accommodationId: ACCOMMODATION, ownerId: OWNER });
-        const b = await issueCalendarExport({ accommodationId: ACCOMMODATION, ownerId: OWNER });
+        const a = await issueCalendarExport({
+            accommodationId: ACCOMMODATION,
+            unitId: null,
+            ownerId: OWNER
+        });
+        const b = await issueCalendarExport({
+            accommodationId: ACCOMMODATION,
+            unitId: null,
+            ownerId: OWNER
+        });
 
         expect(a.token).not.toBe(b.token);
     });
@@ -233,13 +251,17 @@ describe('issueCalendarExport', () => {
 
 describe('revokeCalendarExport', () => {
     it('reports whether a live feed was revoked, and stays idempotent', async () => {
-        expect(await revokeCalendarExport({ accommodationId: ACCOMMODATION })).toEqual({
+        expect(
+            await revokeCalendarExport({ accommodationId: ACCOMMODATION, unitId: null })
+        ).toEqual({
             revoked: true
         });
 
         state.updateRows = [];
 
-        expect(await revokeCalendarExport({ accommodationId: ACCOMMODATION })).toEqual({
+        expect(
+            await revokeCalendarExport({ accommodationId: ACCOMMODATION, unitId: null })
+        ).toEqual({
             revoked: false
         });
     });
@@ -250,7 +272,11 @@ describe('getCalendarExportState', () => {
         state.selects = [[]];
 
         expect(
-            await getCalendarExportState({ accommodationId: ACCOMMODATION, ownerId: OWNER })
+            await getCalendarExportState({
+                accommodationId: ACCOMMODATION,
+                unitId: null,
+                ownerId: OWNER
+            })
         ).toEqual({
             active: false,
             issuedAt: null,
@@ -264,6 +290,7 @@ describe('getCalendarExportState', () => {
 
         const status = await getCalendarExportState({
             accommodationId: ACCOMMODATION,
+            unitId: null,
             ownerId: OWNER
         });
 
@@ -276,7 +303,11 @@ describe('getCalendarExportState', () => {
         state.selects = [[{ ownerId: OTHER_OWNER, revokedAt: null, issuedAt: at, rotatedAt: at }]];
 
         expect(
-            await getCalendarExportState({ accommodationId: ACCOMMODATION, ownerId: OWNER })
+            await getCalendarExportState({
+                accommodationId: ACCOMMODATION,
+                unitId: null,
+                ownerId: OWNER
+            })
         ).toEqual({
             active: false,
             issuedAt: null,
@@ -290,6 +321,7 @@ describe('getCalendarExportState', () => {
 
         const status = await getCalendarExportState({
             accommodationId: ACCOMMODATION,
+            unitId: null,
             ownerId: OWNER
         });
 

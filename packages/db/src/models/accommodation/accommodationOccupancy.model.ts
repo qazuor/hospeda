@@ -3,10 +3,12 @@ import { OccupancySourceEnum } from '@repo/schemas';
 import { and, asc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { withTransaction } from '../../client.ts';
+import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import { accommodationOccupancy } from '../../schemas/accommodation/accommodationOccupancy.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
+import { type CredentialMark, holdsCredential } from './calendar-sync-unit-queries.ts';
 import { matchesUnit } from './unit-scope.ts';
 
 /**
@@ -28,6 +30,30 @@ function skipOccupiedDays({ unitId }: { readonly unitId: string | null }) {
             accommodationOccupancy.source
         ]
     };
+}
+
+/**
+ * Rows per `INSERT` of {@link AccommodationOccupancyModel.insertManualForUnits}. Each row binds six
+ * parameters and Postgres takes at most 65,535 per statement.
+ */
+const MANUAL_INSERT_BATCH_ROWS = 2_000;
+
+/** Several units of one listing over a half-open range of nights. */
+interface UnitsRange {
+    readonly accommodationId: string;
+    readonly unitIds: readonly string[];
+    readonly from: string;
+    readonly to: string;
+}
+
+/** Matches the rows of {@link UnitsRange}, of any source. */
+function inUnitsRange({ accommodationId, unitIds, from, to }: UnitsRange) {
+    return and(
+        eq(accommodationOccupancy.accommodationId, accommodationId),
+        inArray(accommodationOccupancy.unitId, [...unitIds]),
+        gte(accommodationOccupancy.date, from),
+        lt(accommodationOccupancy.date, to)
+    );
 }
 
 /**
@@ -192,11 +218,8 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
     /**
      * Deletes the `MANUAL` occupancy row for a single date, if any.
      *
-     * Scoped to `source='MANUAL'` on purpose — a sync-sourced row for the
-     * same `(accommodationId, date)` is left untouched. Since HOS-162 the
-     * unique index is `(accommodationId, date, source)`, so a given day can
-     * legitimately have several rows (one per source); this method only
-     * ever removes the `MANUAL` one.
+     * Scoped to `source='MANUAL'` on purpose: a day can have one row per
+     * source (HOS-162), and the sync-sourced ones are left untouched.
      *
      * @param params.accommodationId - The accommodation to unblock a date on.
      * @param params.unitId - The unit, or `null` for a common listing (HOS-55).
@@ -226,9 +249,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
 
     /**
      * Batch variant of {@link deleteManualByDate} — deletes the `MANUAL` rows
-     * for every date in the list, leaving any sync-sourced rows for those
-     * same dates untouched. Since HOS-162 a given date may have several rows
-     * (one per source); this only ever removes the `MANUAL` one(s).
+     * for every date in the list, leaving any sync-sourced rows untouched.
      *
      * @param params.accommodationId - The accommodation to unblock dates on.
      * @param params.unitId - The unit, or `null` for a common listing (HOS-55).
@@ -294,6 +315,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
      * @param params.rows - The desired blocked dates (deduped by date), each with its provenance event id.
      * @param params.createdById - The system actor recording this sync write.
      * @param params.onlyIfCalendarId - Optional guard: abort (`aborted: true`, nothing written) unless the connection still reads this calendar (HOS-3112).
+     * @param params.credentialMark - Optional guard: abort unless the connection is active and still holds this credential. A disconnect keeps the credential, and nobody would free the days a late sync imports (HOS-4082).
      * @param tx - Optional transaction client; reused directly when present.
      * @returns `removed` (rows deleted) and `inserted` (rows actually inserted,
      *   excluding dates skipped by the conflict target). `aborted` when nothing was
@@ -322,16 +344,22 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
              * the OLD calendar's days, and past rows are never deleted again.
              */
             onlyIfCalendarId?: string;
+            credentialMark?: CredentialMark;
         },
         tx?: DrizzleClient
     ): Promise<{ removed: number; inserted: number; aborted?: true; unitDeleted?: true }> {
-        const { accommodationId, unitId, source, fromDate, rows, createdById, onlyIfCalendarId } =
-            params;
+        const { accommodationId, unitId, source, fromDate, rows, createdById } = params;
+        const { onlyIfCalendarId, credentialMark } = params;
 
         return withTransaction(async (txClient) => {
-            // The unit is locked BEFORE the connection: the manual block and the unit
-            // delete take the same order, so they cannot deadlock with a sync.
+            // Lock order: listing, unit, connection. The insert below shares the listing anyway
+            // (foreign key); taking it late deadlocks with whoever holds it and waits for the unit.
             if (unitId !== null) {
+                await txClient
+                    .select({ id: accommodations.id })
+                    .from(accommodations)
+                    .where(eq(accommodations.id, accommodationId))
+                    .for('key share');
                 const [unit] = await txClient
                     .select({ id: accommodationUnits.id })
                     .from(accommodationUnits)
@@ -352,7 +380,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                     };
                 }
             }
-            if (onlyIfCalendarId !== undefined) {
+            if (onlyIfCalendarId !== undefined || credentialMark !== undefined) {
                 const [connection] = await txClient
                     .select({ externalCalendarId: accommodationCalendarSync.externalCalendarId })
                     .from(accommodationCalendarSync)
@@ -360,13 +388,16 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                         and(
                             eq(accommodationCalendarSync.accommodationId, accommodationId),
                             matchesUnit({ column: accommodationCalendarSync.unitId, unitId }),
-                            eq(accommodationCalendarSync.provider, source)
+                            eq(accommodationCalendarSync.provider, source),
+                            credentialMark && eq(accommodationCalendarSync.isActive, true),
+                            credentialMark && holdsCredential(credentialMark)
                         )
                     )
                     .for('update');
                 if (
                     connection === undefined ||
-                    connection.externalCalendarId !== onlyIfCalendarId
+                    (onlyIfCalendarId !== undefined &&
+                        connection.externalCalendarId !== onlyIfCalendarId)
                 ) {
                     return { removed: 0, inserted: 0, aborted: true as const };
                 }
@@ -411,6 +442,62 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
 
             return { removed, inserted: insertedRows.length };
         }, tx);
+    }
+
+    /**
+     * Reads what several units have in a half-open range, of any source, by date (HOS-4083).
+     */
+    async findByUnitsAndRange(
+        params: UnitsRange,
+        tx?: DrizzleClient
+    ): Promise<AccommodationOccupancy[]> {
+        const rows = await this.getClient(tx)
+            .select()
+            .from(accommodationOccupancy)
+            .where(inUnitsRange(params))
+            .orderBy(asc(accommodationOccupancy.date), asc(accommodationOccupancy.unitId));
+        return rows as AccommodationOccupancy[];
+    }
+
+    /**
+     * Blocks by hand every date of every unit (HOS-4083). It has no `ON CONFLICT`: a night that is
+     * already there fails, because skipping it would report a block that was not made.
+     *
+     * @param tx - Required: the rows go in several statements, all or nothing.
+     */
+    async insertManualForUnits(
+        params: {
+            readonly accommodationId: string;
+            readonly unitIds: readonly string[];
+            readonly dates: readonly string[];
+            readonly createdById: string;
+            readonly note: string | null;
+        },
+        tx: DrizzleClient
+    ): Promise<void> {
+        const { unitIds, dates, ...common } = params;
+        const rows = unitIds.flatMap((unitId) => dates.map((date) => ({ unitId, date })));
+        for (let start = 0; start < rows.length; start += MANUAL_INSERT_BATCH_ROWS) {
+            await tx.insert(accommodationOccupancy).values(
+                rows.slice(start, start + MANUAL_INSERT_BATCH_ROWS).map((row) => ({
+                    ...common,
+                    ...row,
+                    source: OccupancySourceEnum.MANUAL
+                }))
+            );
+        }
+    }
+
+    /** Frees the nights of several units blocked by hand; the synced ones stay (HOS-4083). */
+    async deleteManualByUnitsAndRange(params: UnitsRange, tx?: DrizzleClient): Promise<void> {
+        await this.getClient(tx)
+            .delete(accommodationOccupancy)
+            .where(
+                and(
+                    inUnitsRange(params),
+                    eq(accommodationOccupancy.source, OccupancySourceEnum.MANUAL)
+                )
+            );
     }
 }
 

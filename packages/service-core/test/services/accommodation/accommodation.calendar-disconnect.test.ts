@@ -12,6 +12,7 @@
  */
 
 import { OccupancySourceEnum } from '@repo/schemas';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { findByAccommodationAndProvider, deactivate, markRevocationFailed } = vi.hoisted(() => ({
@@ -95,6 +96,30 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         expect(markRevocationFailed).not.toHaveBeenCalled();
     });
 
+    it('reports a credential closed only on our side as such, never as revoked (HOS-4082)', async () => {
+        // Arrange
+        deactivate.mockResolvedValue(inactiveRow(OccupancySourceEnum.GOOGLE_CALENDAR));
+        revoke.mockResolvedValue({ revoked: false, closedLocally: true, reason: 'shared account' });
+
+        // Act
+        const result = await disconnectCalendarConnection({
+            accommodationId: ACCOMMODATION_ID,
+            unitId: null,
+            provider: OccupancySourceEnum.GOOGLE_CALENDAR,
+            logger
+        });
+
+        // Assert
+        expect(result).toEqual({ disconnected: true, revocation: 'closed-locally' });
+        expect(logger.info).toHaveBeenCalledTimes(1);
+        expect(logger.info).toHaveBeenCalledWith(
+            expect.objectContaining({ connectionId: 'conn-1', reason: 'shared account' }),
+            expect.stringContaining('closed locally')
+        );
+        expect(logger.error).not.toHaveBeenCalled();
+        expect(markRevocationFailed).not.toHaveBeenCalled();
+    });
+
     it('still disconnects when Google revocation fails, and stamps + logs the failure', async () => {
         // Arrange
         deactivate.mockResolvedValue(inactiveRow(OccupancySourceEnum.GOOGLE_CALENDAR));
@@ -140,6 +165,43 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
                 errorMessage: `${REVOCATION_FAILURE_PREFIX}: adapter threw: socket hang up`
             })
         );
+    });
+
+    it('stores no value of a query that failed inside the adapter (HOS-4082)', async () => {
+        // Account fingerprint, token, calendar address and encrypted text.
+        const values = [
+            'c3'.repeat(32),
+            'ya29.synthetic-access-token',
+            'host@example.test',
+            'c3ludGhldGljLWNpcGhlcnRleHQ='
+        ];
+        deactivate.mockResolvedValue(inactiveRow(OccupancySourceEnum.GOOGLE_CALENDAR));
+        revoke.mockRejectedValue(
+            new DrizzleQueryError(
+                'select $1',
+                values,
+                Object.assign(new Error(`terminated: ${values}`), { code: '57P01' })
+            )
+        );
+
+        await disconnectCalendarConnection({
+            accommodationId: ACCOMMODATION_ID,
+            unitId: null,
+            provider: OccupancySourceEnum.GOOGLE_CALENDAR,
+            logger
+        });
+
+        expect(markRevocationFailed).toHaveBeenCalledWith(
+            expect.objectContaining({
+                errorMessage: `${REVOCATION_FAILURE_PREFIX}: adapter threw: database error 57P01`
+            })
+        );
+        const said = JSON.stringify([
+            markRevocationFailed.mock.calls,
+            vi.mocked(logger.error).mock.calls
+        ]);
+        expect(said).toContain('57P01');
+        expect(values.filter((value) => said.includes(value))).toEqual([]);
     });
 
     it('still disconnects when stamping the failure itself throws', async () => {

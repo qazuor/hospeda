@@ -3,12 +3,17 @@
  * Get accommodations filtered by destination
  */
 
-import { AccommodationPublicSchema, ServiceErrorCode } from '@repo/schemas';
+import {
+    ACCOMMODATION_FAMILY_FILTERS,
+    AccommodationPublicListItemSchema,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { AccommodationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
+import { buildUnitFields, readUnitSummaries } from '../../../utils/accommodation-unit-fields';
 import { createGuestActor } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicAccommodations } from '../../../utils/public-accommodation-projection';
@@ -24,8 +29,9 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  * @param c - Hono context
  * @returns Accommodations list data
  */
-const getByDestinationHandler = async (c: Context) => {
+const getByDestinationHandler = async (c: Context, query?: Record<string, unknown>) => {
     const { destinationId } = c.req.param();
+    const family = query?.family as 'SINGLE' | 'MULTI' | undefined;
 
     // Create guest actor for public endpoint
     const actor = createGuestActor();
@@ -39,7 +45,8 @@ const getByDestinationHandler = async (c: Context) => {
     const result = await accommodationService.getByDestination(actor, {
         destinationId,
         page: 1,
-        pageSize: 20
+        pageSize: 20,
+        ...(family === undefined ? {} : { family })
     });
 
     if (result.error) {
@@ -53,18 +60,25 @@ const getByDestinationHandler = async (c: Context) => {
         listings: pageItems,
         onEffectiveSetFailure: () => c.header('Cache-Control', 'no-store')
     });
-    const strippedAccommodations = pageItems.map((accommodation, index) => ({
+
+    // HOS-55: the unit summary of the complexes and hotels of this page, in one query.
+    // None when the page has only common listings.
+    const unitSummaries = await readUnitSummaries({ listings: pageItems, params: {} });
+
+    const accommodations = pageItems.map((accommodation, index) => ({
         ...gatedItems[index],
         // HOS-929: the public `isFeatured` is derived from `featuredByEntitlement`
         // (the only featuring source since HOS-1419); the raw column itself is
         // stripped by the public schema (never in its pick).
-        isFeatured: resolvePublicIsFeatured(accommodation)
+        isFeatured: resolvePublicIsFeatured(accommodation),
+        ...buildUnitFields({
+            listing: accommodation,
+            summary: unitSummaries.get(accommodation.id)
+        })
     }));
 
     // The SPEC-291 isVerified owner-entitlement gate was removed with the
     // legacy billing system (HOS-1416); `isVerified` is emitted as stored.
-    const accommodations = strippedAccommodations;
-
     return { accommodations };
 };
 
@@ -79,8 +93,9 @@ export const getByDestinationRoute = createPublicRoute({
     description: 'Retrieve all accommodations for a specific destination',
     tags: ['Accommodations'],
     requestParams: { destinationId: z.string().uuid() },
-    responseSchema: z.object({ accommodations: z.array(AccommodationPublicSchema) }),
-    handler: async (c: Context) => getByDestinationHandler(c)
+    requestQuery: { family: z.enum(ACCOMMODATION_FAMILY_FILTERS).optional() },
+    responseSchema: z.object({ accommodations: z.array(AccommodationPublicListItemSchema) }),
+    handler: async (c: Context, _params, _body, query) => getByDestinationHandler(c, query)
 });
 
 // Export handler for use in route registration (compatibility)

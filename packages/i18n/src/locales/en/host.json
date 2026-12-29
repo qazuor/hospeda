@@ -982,8 +982,8 @@
         "lifecycleStates": {
             "active": "Active",
             "draft": "Draft",
-            "archived": "Archived",
-            "inactive": "Paused"
+            "paused": "Paused",
+            "expired": "Expired"
         },
         "errors": {
             "loadFailed": "Could not load promotions. Please try again.",
@@ -1002,7 +1002,8 @@
             "pauseFailed": "We could not pause the promotion. Please try again.",
             "lockedListHint": "With your current plan you can view and pause your promotions, but not create or edit them. Upgrade your plan to do so.",
             "editLocked": "Your plan does not include editing promotions.",
-            "editLockedHint": "You can view and pause this promotion from the list. Upgrade your plan to edit it."
+            "editLockedHint": "You can view and pause this promotion from the list. Upgrade your plan to edit it.",
+            "activateFailed": "We could not activate the promotion. Please try again."
         },
         "success": {
             "created": "Promotion created",
@@ -1016,7 +1017,9 @@
             "cancel": "Cancel",
             "confirmDelete": "The promotion will no longer be available to tourists. This action cannot be undone.",
             "upgradePlan": "View plans",
-            "pause": "Pause"
+            "pause": "Pause",
+            "activate": "Activate",
+            "renew": "Renew dates"
         },
         "specialOffer": {
             "label": "Describe the benefit",
@@ -1035,7 +1038,9 @@
             "conditionsSection": "Conditions",
             "loadFailedHint": "Go back to the list and try again.",
             "backToList": "Back to my promotions",
-            "pauseNamed": "Pause “{{title}}”"
+            "pauseNamed": "Pause “{{title}}”",
+            "activateNamed": "Activate “{{title}}”",
+            "renewNamed": "Renew the dates of “{{title}}”"
         },
         "audience": {
             "legend": "Who sees this promotion?",

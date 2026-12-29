@@ -29,6 +29,7 @@
  * actions. Below 768px the actions are not rendered visible at all (the mobile
  * dock carries them); the compact band keeps both lines without them.
  */
+import { formatRating } from '@/lib/rating-format';
 import { FavoriteIcon, StarIcon } from '@repo/icons';
 import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
 import RatingStars from '@/components/shared/ui/RatingStars.astro';
@@ -63,9 +64,7 @@ const openNow = badges.find((badge) => badge.kind === 'openNow');
 const showsMeta = showsRating || bookmarkCount !== undefined;
 // Compact rating (star, 4,8, 12): the average in the page locale, then the count.
 const compactAverage = rating
-    ? new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
-          rating.average
-      )
+    ? formatRating({ value: rating.average, locale })
     : '';
 ---
 
@@ -108,7 +107,7 @@ const compactAverage = rating
                     <div class="listing-header__meta wh-compact-hide">
                         {showsRating && rating && (
                             <span class="listing-header__rating">
-                                <RatingStars rating={rating.average} size="sm" showValue />
+                                <RatingStars rating={rating.average} locale={locale} size="sm" showValue />
                                 <span class="listing-header__reviews-count">
                                     ({tPlural('review.list.totalReviews', rating.count, { count: rating.count })})
                                 </span>
@@ -146,6 +145,11 @@ const compactAverage = rating
                     compare={compare}
                 />
                 </PreviewInert>
+                {Astro.slots.has('actions') && (
+                    <div class="listing-header__extra">
+                        <slot name="actions" />
+                    </div>
+                )}
             </div>
         </div>
     </div>
@@ -290,6 +294,11 @@ const compactAverage = rating
         }
     }
 
+    /* Out of the box tree: its child lays out as one more item of the info line. */
+    .listing-header__extra {
+        display: contents;
+    }
+
     /* Desktop: the action cluster sits after the text of the info line, set
        apart by a hairline so it reads as a toolbar, not as more metadata. */
     @media (min-width: 768px) {
@@ -372,6 +381,12 @@ const compactAverage = rating
     }
 
     :global(.wave-header--compact) .listing-header__meta {
+        display: none;
+    }
+
+    /* The page's extra action («Seguir») has no grid area: left in, it opens a
+       third line and pushes the rating out. The band stays two lines. */
+    :global(.wave-header--compact) .listing-header__extra {
         display: none;
     }
 

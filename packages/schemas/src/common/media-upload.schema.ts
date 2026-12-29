@@ -254,6 +254,17 @@ const OrganizerLogoUploadSchema = z.object({
 });
 
 /**
+ * Gallery variant of the owner's upload. `unitGroupId` says the image is for a unit group of a
+ * complex or hotel, which has a photo cap of its own (HOS-55).
+ */
+const ProtectedGalleryUploadSchema = GalleryUploadSchema.extend({
+    unitGroupId: z.uuid({ message: 'unitGroupId must be a valid UUID' }).optional()
+}).refine(
+    ({ entityType, unitGroupId }) => unitGroupId === undefined || entityType === 'accommodation',
+    { path: ['unitGroupId'], message: 'Only an accommodation has unit groups' }
+);
+
+/**
  * Request validation for `POST /api/v1/protected/media/upload-entity` (multipart form fields).
  *
  * Subset of `AdminUploadRequestSchema` restricted to entity image roles
@@ -266,7 +277,7 @@ const OrganizerLogoUploadSchema = z.object({
  */
 export const ProtectedUploadEntityRequestSchema = z.discriminatedUnion('role', [
     FeaturedImageUploadSchema,
-    GalleryUploadSchema
+    ProtectedGalleryUploadSchema
 ]);
 
 /**

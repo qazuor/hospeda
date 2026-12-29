@@ -28,9 +28,11 @@ import { createSuperAdminActor } from '../../factories/actorFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
-/** Base center point (Concepción del Uruguay area, matches other HOS-113 fixtures). */
-const POI_LAT = -32.4825;
-const POI_LONG = -58.2372;
+/** Base center point of the POI and its listings. */
+// Open sea on purpose: other suites of this database leave listings in Concepción del
+// Uruguay, and enough of them near the POI push these ones off the first page.
+const POI_LAT = -45.4825;
+const POI_LONG = -40.2372;
 
 /**
  * Approximate km-per-degree-of-latitude at this latitude (~111.3km); used to

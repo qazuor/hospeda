@@ -256,7 +256,8 @@ function formatMonthOnlyEventDate({
         mode,
         dateLine: monthAbbr,
         timeLine: null,
-        monthAbbr: mode === 'rangeWithTime' ? monthAbbr : null
+        // `dateLine` already IS the month: a second copy printed «ENE | ENE».
+        monthAbbr: null
     };
 }
 

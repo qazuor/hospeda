@@ -59,7 +59,7 @@ const {
     mockGetGoogleCredential: vi.fn(),
     mockGetValidGoogleToken: vi.fn(),
     mockListEvents: vi.fn(),
-    mockUpdateSyncState: vi.fn().mockResolvedValue(null),
+    mockUpdateSyncState: vi.fn(),
     mockReplaceFutureSyncOccupancy: vi.fn()
 }));
 
@@ -68,7 +68,10 @@ vi.mock('../../../src/services/google-calendar/google-calendar-credential.reposi
 }));
 
 vi.mock('../../../src/services/google-calendar/google-token.service.js', () => ({
-    getValidGoogleToken: mockGetValidGoogleToken
+    getValidGoogleAccess: async (params: { connectionId: string }) => ({
+        accessToken: await mockGetValidGoogleToken(params),
+        credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' }
+    })
 }));
 
 vi.mock(
@@ -119,6 +122,8 @@ const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredentia
     syncToken: null,
     isActive: true,
     hasFeedDigest: true,
+    hasProviderAccountDigest: true,
+    credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
     createdById: 'host-1',
     ...overrides
 });
@@ -174,7 +179,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mockGetGoogleCredential.mockResolvedValue(buildCredential());
     mockGetValidGoogleToken.mockResolvedValue('access-token');
-    mockUpdateSyncState.mockResolvedValue(null);
+    mockUpdateSyncState.mockResolvedValue({ id: 'conn-1' });
     mockReplaceFutureSyncOccupancy.mockResolvedValue({ removed: 0, inserted: 0 });
 });
 

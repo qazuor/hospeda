@@ -20,6 +20,7 @@
 
 import type { TranslationKey } from '@repo/i18n';
 import { type ApiErrorShape, type TranslationFn, translateApiError } from '@repo/i18n';
+import { readApiRefusal } from './read-api-refusal';
 
 /**
  * Admin's `useTranslations()` `t` signature.
@@ -82,4 +83,31 @@ export function translateAdminApiError({
         return result.startsWith('[MISSING:') ? (fb ?? result) : result;
     };
     return translateApiError({ error, t: wrapped, fallback });
+}
+
+/**
+ * The reason the API gave for a refusal, in the panel's language, or `fallback`.
+ *
+ * Only `error.reason` is translated: a generic code (`FORBIDDEN`) says less than the text
+ * the caller already has for its own action.
+ *
+ * @param input - `{ error, t, fallback }`, the caught value and the caller's own text.
+ * @returns The translated reason, or `fallback` when there is none or nobody translated it.
+ *
+ * @example
+ * ```ts
+ * message: translateRefusalReason({ error, t, fallback: t('error.form.save-forbidden') })
+ * ```
+ */
+export function translateRefusalReason({
+    error,
+    t,
+    fallback
+}: {
+    readonly error: unknown;
+    readonly t: AdminTranslationFn;
+    readonly fallback: string;
+}): string {
+    const reason = readApiRefusal(error)?.reason;
+    return reason ? translateAdminApiError({ error: { reason }, t, fallback }) : fallback;
 }

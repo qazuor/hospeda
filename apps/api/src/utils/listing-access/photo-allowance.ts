@@ -13,8 +13,11 @@
  */
 import { accommodationMediaModel, experienceMediaModel, venueMediaModel } from '@repo/db';
 import {
+    type Accommodation,
+    type AccommodationFamily,
     isUnlimitedLimit,
     LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL,
+    LimitKeyEnum,
     type ListingPhotoAllowance,
     ModerationStatusEnum,
     PublicationStatusEnum,
@@ -121,6 +124,61 @@ async function readCap({
         if (draft !== undefined) return { raw: draft, source: 'PRE_TRIAL_DRAFT' };
     }
     return { raw: 0, source: 'EFFECTIVE_SET' };
+}
+
+/**
+ * Reads the cap of one photo key of a listing, the one step 7 uses: always its OWNER's, whoever is
+ * uploading (HOS-55). A write that judges the cap again under its lock reads it here BEFORE
+ * opening the transaction, so that several uploads at once never wait for a second connection.
+ *
+ * @param input.vertical - The listing vertical.
+ * @param input.listingId - The listing id.
+ * @param input.key - The limit key.
+ * @returns The cap; `0` when the listing does not exist or the plan does not grant the key.
+ */
+export async function readListingPhotoCap({
+    vertical,
+    listingId,
+    key
+}: {
+    readonly vertical: ListingPhotoVertical;
+    readonly listingId: string;
+    readonly key: string;
+}): Promise<number> {
+    const { facts, ownerId } = await getListingAccessPorts().loadFacts({ vertical, listingId });
+    if (!facts || !ownerId) return 0;
+    const listingGrants = await readListingGrants({ vertical, listingId, ownerId, key });
+    const { raw } = await readCap({
+        vertical,
+        ownerId,
+        publicationStatus: facts.publicationStatus,
+        key,
+        listingGrants
+    });
+    return raw;
+}
+
+/**
+ * Reads the gallery cap the service judges again under the lock of a complex or hotel (HOS-55).
+ *
+ * @param input.listing - The listing the photo is added to.
+ * @returns The cap; `undefined` for a common listing, whose cap only step 7 judges.
+ */
+export async function readMultiUnitGalleryLimits({
+    listing
+}: {
+    readonly listing: Pick<Accommodation, 'id'>;
+}): Promise<{ readonly maxPhotos: number } | undefined> {
+    // TYPE-WORKAROUND: the row carries `family`, which the entity schema does not declare yet.
+    const { family = 'SINGLE' } = listing as { readonly family?: AccommodationFamily };
+    if (family === 'SINGLE') return undefined;
+    return {
+        maxPhotos: await readListingPhotoCap({
+            vertical: VerticalEnum.ACCOMMODATION,
+            listingId: listing.id,
+            key: LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION
+        })
+    };
 }
 
 /** Whether the contributions add up to the cap step 7 reads (AC-5). */

@@ -70,8 +70,7 @@
 }
 
 .empty,
-.error,
-.locked {
+.error {
     font-family: var(--font-sans);
     color: var(--core-muted-foreground);
     margin: var(--space-4, 16px) 0;

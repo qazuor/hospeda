@@ -7,8 +7,8 @@ import { hasPermission } from '../../utils';
 /**
  * Checks if the actor can view admin audit log entries (`logType = 'audit'`).
  *
- * Gated by {@link PermissionEnum.AUDIT_LOG_VIEW} — a SUPER_ADMIN-only permission
- * (SPEC-162). Audit logs expose who-did-what across sensitive admin mutations.
+ * Gated by {@link PermissionEnum.AUDIT_LOG_VIEW} (SPEC-162), held by
+ * SUPER_ADMIN and ADMIN (HOS-4498). Audit logs expose who-did-what across sensitive admin mutations.
  *
  * @param actor - The actor performing the action.
  * @throws {ServiceError} If the actor lacks AUDIT_LOG_VIEW permission.
@@ -25,8 +25,8 @@ export const checkCanViewAuditLogs = (actor: Actor): void => {
 /**
  * Checks if the actor can view security log entries (`logType = 'security'`).
  *
- * Gated by {@link PermissionEnum.SECURITY_LOG_VIEW} — a SUPER_ADMIN-only
- * permission (SPEC-162). Security logs expose auth failures, lockouts, and
+ * Gated by {@link PermissionEnum.SECURITY_LOG_VIEW} (SPEC-162), held by
+ * SUPER_ADMIN and ADMIN (HOS-4498). Security logs expose auth failures, lockouts, and
  * access-denied events.
  *
  * @param actor - The actor performing the action.

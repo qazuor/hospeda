@@ -5,7 +5,7 @@
         "named": "Seu plano atual: {{plan}}",
         "manage": "Gerenciar meu plano",
         "upgrade": "Mude para {{plan}}",
-        "offer": "{{free}} ou {{paid}} a partir de {{price}}",
+        "offer": "{{free}} ou {{paid}} a partir de {{price}} /mês",
         "compare": "{{free}} em comparação com {{paid}}",
         "granted": "Plano cedido, sem vencimento"
     },
@@ -60,6 +60,12 @@
             "owner-basico": "quem aluga uma única propriedade e está começando a publicá-la",
             "owner-pro": "quem administra várias propriedades e já recebe reservas com frequência",
             "owner-premium": "quem vive de alugar e precisa de todas as ferramentas e do maior alcance",
+            "complejo-basico": "quem tem poucos chalés ou apartamentos no mesmo lugar",
+            "complejo-pro": "quem administra várias unidades e também anuncia no Airbnb ou no Booking",
+            "complejo-premium": "complexos grandes ou que continuam crescendo",
+            "hotel-basico": "hostels e hotéis familiares",
+            "hotel-pro": "quem também anuncia no Airbnb ou no Booking",
+            "hotel-premium": "hotéis grandes ou que continuam crescendo",
             "tourist-free": "quem está começando a procurar hospedagens e quer salvar alguns favoritos",
             "tourist-vip": "quem viaja com frequência e quer todos os benefícios",
             "venue-basico": "quem publica seu estabelecimento pela primeira vez e quer aparecer no mapa",
@@ -114,6 +120,7 @@
         "cardsHeading": "Você quer viajar ou publicar?",
         "highlightsLabel": "O que você obtém",
         "from": "A partir de {{price}}",
+        "freeOrFrom": "Grátis ou a partir de {{price}}",
         "trial_one": "{{count}} dia de teste grátis",
         "trial_other": "{{count}} dias de teste grátis",
         "cards": {
@@ -176,6 +183,21 @@
         "pageTitle": "Preços dos planos para publicar sua hospedagem",
         "pageDescription": "Veja quanto custa cada plano para publicar sua hospedagem na Hospeda e escolha o seu.",
         "ctaLabel": "Começar"
+    },
+    "families": {
+        "tabsLabel": "O que você quer publicar",
+        "single": {
+            "title": "Hospedagens",
+            "description": "Uma ou várias propriedades alugadas separadamente, mesmo que fiquem em lugares diferentes."
+        },
+        "complex": {
+            "title": "Complexos",
+            "description": "Vários chalés, apartamentos ou bangalôs no mesmo lugar, dentro de um único anúncio."
+        },
+        "hotel": {
+            "title": "Hotéis e hostels",
+            "description": "Quartos ou camas em um mesmo estabelecimento, dentro de um único anúncio."
+        }
     },
     "tourist": {
         "title": "Planos para viajantes",

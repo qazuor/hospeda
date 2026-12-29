@@ -215,10 +215,24 @@ describe('mi-cuenta/partner/index.astro (HOS-278 §8 partner self-service)', () 
             expect(source).toContain("title={t('account.partner.nextAction.title')}");
         });
 
-        it('reads the numbers from mineStats through the stats island, only for live content', () => {
-            expect(source).toContain(
-                '{!isRevoked && isContentApproved && <PartnerStatsGrid client:visible locale={locale} />}'
+        it('shows the statistics only for live content, reading both windows', () => {
+            expect(source).toContain('partnersApi.mineStats({ cookieHeader, windowDays: 30 })');
+            expect(source).toContain('partnersApi.mineStats({ cookieHeader, windowDays: 7 })');
+            const gate = source.indexOf('{!isRevoked && isContentApproved && (');
+            expect(gate).toBeGreaterThan(-1);
+            expect(source.indexOf('<PartnerStatsSection')).toBeGreaterThan(gate);
+        });
+
+        it('carries the mentions log too, gated on the listing, after the form', () => {
+            expect(source).toContain('partnersApi.mineMentions({ cookieHeader })');
+            expect(source.indexOf('<PartnerMentionsSection')).toBeGreaterThan(
+                source.indexOf('<PartnerEditForm')
             );
+        });
+
+        it('tells a listing that never had a plan apart from one that lost it', () => {
+            expect(source).toContain('resolveHasSettledPartnerSubscription(subscriptionsResult)');
+            expect(source).toContain('account.partner.presence.notYet');
         });
 
         it('mounts the edit form without wrapping it in another Section', () => {

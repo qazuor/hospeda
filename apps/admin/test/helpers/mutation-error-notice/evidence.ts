@@ -122,7 +122,7 @@ function showsError(node: ts.Node, depth = 0): boolean {
         if (ERROR_TOAST.test(name)) shows = true;
         else if (TOAST.test(name)) shows = isErrorVariant(property(first, 'variant'));
         else if (ERROR_STATE.test(name)) shows = !!first && !EMPTY.test(first.getText());
-        else if (/^set[A-Z]/.test(name)) shows = first?.getText() === "'error'";
+        else if (/^set[A-Z]/.test(name)) shows = /^'(error|failed)'$/.test(first?.getText() ?? '');
         else if (depth < 2 && ts.isIdentifier(callee)) {
             const helper = localFunction(callee);
             shows = helper !== undefined && showsError(helper, depth + 1);

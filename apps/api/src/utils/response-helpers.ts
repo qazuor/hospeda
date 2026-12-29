@@ -693,6 +693,8 @@ const buildRouteErrorResponse = (error: unknown, c: Context) => {
             case ServiceErrorCode.PARTNER_TYPE_IN_USE:
             // WhatsApp link review already resolved or superseded (HOS-2939)
             case ServiceErrorCode.LINK_REVIEW_NOT_PENDING:
+            // Calendar retry on a soft-disconnected connection (HOS-3819)
+            case ServiceErrorCode.CALENDAR_CONNECTION_INACTIVE:
                 statusCode = 409;
                 break;
             case ServiceErrorCode.DECLARATION_BLOCKED:
@@ -795,6 +797,8 @@ const buildRouteErrorResponse = (error: unknown, c: Context) => {
                     error.reason === AI_PROVIDER_URL_NOT_ALLOWED_REASON ||
                     error.reason === AI_KEY_REQUIRED_FOR_NEW_HOST_REASON ||
                     isVenueReservationReason(error.reason) ||
+                    // HOS-1040: the editor needs `details.confirmed`.
+                    error.reason === 'CAPACITY_BELOW_CONFIRMED' ||
                     (error.code === ServiceErrorCode.VALIDATION_ERROR &&
                         error.reason === NO_SOURCE_TEXT_REASON)
                         ? error.details
@@ -997,6 +1001,8 @@ const buildRouteErrorResponse = (error: unknown, c: Context) => {
                 [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409,
                 // WhatsApp link review already resolved or superseded (HOS-2939)
                 [ServiceErrorCode.LINK_REVIEW_NOT_PENDING]: 409,
+                // Calendar retry on a soft-disconnected connection (HOS-3819)
+                [ServiceErrorCode.CALENDAR_CONNECTION_INACTIVE]: 409,
                 // Sandbox (demo) account refused a write (HOS-2184)
                 [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403,
                 // Multi-unit accommodations — complexes & hotels (HOS-55)

@@ -54,9 +54,9 @@ describe('AddonScopeBadge (HOS-2988)', () => {
     });
 
     it.each([
-        ['es', 'Todas las verticales'],
-        ['en', 'All verticals'],
-        ['pt', 'Todas as verticais']
+        ['es', 'Todos tus rubros'],
+        ['en', 'All your business types'],
+        ['pt', 'Todos os seus negócios']
     ] as const)('says «all» in %s when the add-on covers every vertical', (locale, text) => {
         mount(locale, { scopeType: 'USER', verticals: [...ADDON_STORE_VERTICALS] });
         expect(screen.getByTestId('addon-scope-applies')).toHaveTextContent(text);

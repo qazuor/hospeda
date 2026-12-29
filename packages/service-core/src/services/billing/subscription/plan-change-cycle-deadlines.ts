@@ -1,11 +1,19 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import { billingDeadlineVersions, type DrizzleClient, desc, eq, subscriptions } from '@repo/db';
+import {
+    billingDeadlineVersions,
+    type DrizzleClient,
+    desc,
+    eq,
+    getDb,
+    subscriptions
+} from '@repo/db';
 import {
     type BillingDeadlineValues,
     BillingDeadlineValuesSchema,
     ServiceErrorCode
 } from '@repo/schemas';
 import { ServiceError } from '../../../types/index.js';
+import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service.js';
 import { stampRenewalNoticeClock } from './renewal-notice.js';
 
 /**
@@ -95,4 +103,38 @@ export async function readCycleDeadlines(input: {
         return { version: current.version, values, stamped: true };
     }
     return { version: current.version, values, stamped: false };
+}
+
+/**
+ * The deadlines {@link readCycleDeadlines} would answer, without locking or stamping: the version
+ * frozen for the cycle of the next charge when there is one, else the current version.
+ *
+ * @param input.subscriptionId - The subscription whose cycle is read
+ * @returns The deadline values a plan change confirmed now would use
+ */
+export async function peekCycleDeadlines(input: {
+    readonly subscriptionId: string;
+}): Promise<{ readonly values: BillingDeadlineValues }> {
+    const [row] = await getDb()
+        .select({
+            nextChargeAt: subscriptions.nextChargeAt,
+            noticeChargeAt: subscriptions.renewalNoticeChargeAt,
+            storedValues: billingDeadlineVersions.values
+        })
+        .from(subscriptions)
+        .leftJoin(
+            billingDeadlineVersions,
+            eq(billingDeadlineVersions.version, subscriptions.renewalNoticeDeadlineVersion)
+        )
+        .where(eq(subscriptions.id, input.subscriptionId))
+        .limit(1);
+    const frozen =
+        row?.nextChargeAt && row.noticeChargeAt?.getTime() === row.nextChargeAt.getTime()
+            ? row.storedValues
+            : null;
+    return {
+        values: BillingDeadlineValuesSchema.parse(
+            frozen ?? (await getCurrentBillingDeadlines()).values
+        )
+    };
 }

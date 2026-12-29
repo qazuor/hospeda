@@ -81,6 +81,30 @@ export function checkEventCanEditMedia(actor: Actor, event: Event): void {
 }
 
 /**
+ * Checks if the actor can READ an event's gallery photos.
+ *
+ * Reading is deliberately wider than {@link checkEventCanEditMedia}: the moderation
+ * lock takes the EDIT away from an author once the platform approves the
+ * content, but the photos stay theirs to see. The rule is the one of the
+ * protected `GET /events/{id}`: the author, or staff holding `EVENT_VIEW_ALL`. The
+ * broad `EVENT_UPDATE` grant also reads, since it can already rewrite the gallery.
+ *
+ * Everyone else gets NOT_FOUND, never FORBIDDEN: a 403 would confirm the id
+ * exists. A soft-deleted event is likewise gone for its author.
+ *
+ * @throws ServiceError NOT_FOUND if the actor may not read the gallery
+ */
+export function checkEventCanViewMedia(actor: Actor, event: Event): void {
+    const isStaff =
+        hasPermission(actor, PermissionEnum.EVENT_VIEW_ALL) ||
+        hasPermission(actor, PermissionEnum.EVENT_UPDATE);
+    if (isStaff) return;
+    const isAuthor = Boolean(actor?.id) && event.authorId === actor.id;
+    if (isAuthor && !event.deletedAt) return;
+    throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Event not found');
+}
+
+/**
  * Checks if the actor can delete the given event.
  *
  * `EVENT_DELETE` deletes any event; `EVENT_DELETE_OWN` deletes only the actor's

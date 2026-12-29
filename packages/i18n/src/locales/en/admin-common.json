@@ -182,7 +182,7 @@
         },
         "connectionError": {
             "title": "Connection Error",
-            "description": "Could not connect to the server."
+            "description": "No connection to the server. Check your internet and try again."
         },
         "generic": {
             "title": "Error",

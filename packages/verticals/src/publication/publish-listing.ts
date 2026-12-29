@@ -11,9 +11,14 @@ import type {
     PublicationUnitOfWork,
     PublicationVertical
 } from './publication-types';
+import {
+    planUnitPublication,
+    type UnitVisibilityDenial,
+    writeUnitVisibility
+} from './unit-publication';
 
-/** A normal PB1 rejection, distinct from infrastructure errors. */
-export type PublishDeniedReason =
+/** A PB1 rejection that is not about the units of a complex or hotel. */
+type ListingDeniedReason =
     | 'LISTING_NOT_FOUND'
     | 'NOT_OWNER'
     | 'INVALID_FROM'
@@ -23,9 +28,13 @@ export type PublishDeniedReason =
     | 'STATE_CHANGED'
     | TrialStartDeniedReason;
 
+/** A normal PB1 rejection, distinct from infrastructure errors. */
+export type PublishDeniedReason = ListingDeniedReason | UnitVisibilityDenial['reason'];
+
 /** PB1's committed result and any independent post-commit warnings. */
 export type PublishListingResult =
-    | { readonly published: false; readonly reason: PublishDeniedReason }
+    | { readonly published: false; readonly reason: ListingDeniedReason }
+    | ({ readonly published: false } & UnitVisibilityDenial)
     | {
           readonly published: true;
           readonly trialStarted: boolean;
@@ -43,7 +52,11 @@ export type PublishListingResult =
  * restoration order. PB1 only allows the owner to publish (HOS-2001).
  *
  * The listing cap counts common listings only (HOS-55): a covered complex or hotel
- * neither uses a slot nor waits for one.
+ * neither uses a slot nor waits for one. It publishes its units in the same transaction
+ * instead (`planUnitPublication`), and they have to fit in the unit cap of its family. The
+ * publication that starts the trial has no unit cap.
+ *
+ * Returning a refusal commits the transaction, so every refusal comes before the first write.
  */
 export async function publishListing(args: {
     readonly unitOfWork: PublicationUnitOfWork;
@@ -58,6 +71,8 @@ export async function publishListing(args: {
     readonly event: VerticalActivationEvent;
     readonly emailPseudonym: string;
     readonly correlationId: string;
+    /** The units of a complex or hotel to publish. A common listing ignores it. */
+    readonly unitIds?: readonly string[];
     /** Optional global signup freeze check, consulted only when PB1 would start T1. */
     readonly newSignupsFrozen?: () => Promise<boolean>;
 }): Promise<PublishListingResult> {
@@ -80,6 +95,17 @@ export async function publishListing(args: {
                 return { published: false, reason: 'INVALID_FROM' } as const;
             }
             const from = listing.publicationStatus;
+            const { family } = listing;
+            const units =
+                family === 'SINGLE'
+                    ? null
+                    : await planUnitPublication({
+                          tx,
+                          listing,
+                          family,
+                          ...(args.unitIds ? { unitIds: args.unitIds } : {})
+                      });
+            if (units && !units.ok) return { published: false, ...units.denial } as const;
             const coverage = await args.billing.coverage({
                 userId: args.userId,
                 vertical: args.vertical
@@ -87,7 +113,12 @@ export async function publishListing(args: {
             let trialStarted = false;
             let trialConsumed = false;
             if (coverage.covered) {
-                if (listing.family === 'SINGLE') {
+                if (units) {
+                    const overCap = await units.plan.refuseOverCap();
+                    if (overCap) return { published: false, ...overCap } as const;
+                    if (!units.plan.hasOperative)
+                        return { published: false, reason: 'LAST_OPERATIVE_UNIT' } as const;
+                } else {
                     const limit = await tx.readPublishLimit({
                         userId: args.userId,
                         vertical: args.vertical
@@ -138,6 +169,8 @@ export async function publishListing(args: {
                 if (await args.newSignupsFrozen?.()) {
                     return { published: false, reason: 'NEW_PAID_SIGNUPS_FROZEN' } as const;
                 }
+                if (units && !units.plan.hasOperative)
+                    return { published: false, reason: 'LAST_OPERATIVE_UNIT' } as const;
                 const trial = await startTrialInTransaction({
                     tx,
                     billing: args.billing,
@@ -157,6 +190,16 @@ export async function publishListing(args: {
                 actorId: args.userId
             });
             if (!changed) throw new Error('publication status changed inside locked transaction');
+            // After the status: what the listing shows from its units depends on it.
+            if (units) {
+                await writeUnitVisibility({
+                    tx,
+                    clock: args.clock,
+                    listingId: args.listingId,
+                    publish: units.plan.publish,
+                    hide: units.plan.hide
+                });
+            }
             await tx.insertStatusChangedEvent({
                 vertical: args.vertical,
                 listingId: args.listingId,

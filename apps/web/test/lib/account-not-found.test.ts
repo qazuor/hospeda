@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { getActiveSectionKey } from '@/lib/account-nav-section';
 import {
     ACCOUNT_NOT_FOUND_BACK_TARGETS,
     buildAccountNotFoundTarget,
@@ -56,6 +57,14 @@ describe('mi-cuenta/no-encontrado.astro', () => {
         expect(source).toContain('Astro.response.status = 404');
     });
 
+    it('highlights the section the back link leads to, receipts under the subscription', () => {
+        expect(source).toContain('activeSection={activeSection}');
+        expect(source).toContain("backKey === 'listings' ? 'mi-cuenta'");
+        expect(getActiveSectionKey({ href: ACCOUNT_NOT_FOUND_BACK_TARGETS.receipts.path })).toBe(
+            'suscripcion'
+        );
+    });
+
     it('offers a way back and uses i18n for every text', () => {
         expect(source).toContain('href={buildUrl({ locale, path: target.path })}');
         expect(source).toContain("t('account.notFound.title'");
@@ -66,6 +75,7 @@ describe('mi-cuenta/no-encontrado.astro', () => {
 describe('bare 404 producers now render inside the account layout (HOS-2434)', () => {
     it.each([
         [`${PAGES}/consultas/[conversationId].astro`, "back: 'messages'"],
+        [`${PAGES}/recibos/[receiptId].astro`, "back: 'receipts'"],
         [`${PAGES}/consultas-propietario/[conversationId].astro`, "back: 'ownerMessages'"],
         ['src/lib/editor/resolve-listing-editor-page.ts', "back: 'listings'"]
     ])('%s rewrites instead of returning an empty Response', (rel, backArg) => {

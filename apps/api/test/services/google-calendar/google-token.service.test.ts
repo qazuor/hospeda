@@ -67,6 +67,8 @@ const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredentia
     syncToken: null,
     isActive: true,
     hasFeedDigest: true,
+    hasProviderAccountDigest: true,
+    credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
     createdById: 'host-1',
     ...overrides
 });
@@ -266,8 +268,9 @@ describe('google-token.service', () => {
 
         it('should refresh independently for two DIFFERENT connections overlapping', async () => {
             // Arrange
-            mockGetGoogleCredential.mockResolvedValue(
-                buildCredential({ expiresAt: new Date(Date.now() - 1000) })
+            mockGetGoogleCredential.mockImplementation(
+                async ({ connectionId }: { connectionId: string }) =>
+                    buildCredential({ connectionId, expiresAt: new Date(Date.now() - 1000) })
             );
             mockRefreshAccessToken.mockImplementation(
                 () =>

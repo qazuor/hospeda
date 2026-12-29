@@ -22,6 +22,7 @@
  */
 
 import { GradientButton } from '@/components/ui/GradientButtonReact';
+import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { useListingWhatsapp } from '@/hooks/use-listing-whatsapp';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -84,6 +85,9 @@ export function VenueWhatsAppButton({
 }: VenueWhatsAppButtonProps) {
     const { t } = createTranslations(locale);
     const lookup = useListingWhatsapp({ vertical, listingId: venueId });
+    // Until the session is known a signed-in visitor still reads as `guest`.
+    const { isResolved } = useAccountPermissions();
+    const status = lookup.status === 'guest' && !isResolved ? 'loading' : lookup.status;
 
     const cta = t('venue.detail.whatsapp.cta', 'Escribir por WhatsApp');
     const message = t(
@@ -127,7 +131,7 @@ export function VenueWhatsAppButton({
         );
     };
 
-    if (lookup.status === 'guest') {
+    if (status === 'guest') {
         // Not a contact attempt: no `data-interaction-kind`, so it is not counted.
         return (
             <GradientButton
@@ -144,7 +148,7 @@ export function VenueWhatsAppButton({
             />
         );
     }
-    if (lookup.status === 'loading') {
+    if (status === 'loading') {
         return (
             <span
                 className={

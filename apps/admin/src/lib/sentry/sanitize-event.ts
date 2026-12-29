@@ -28,6 +28,7 @@ const ERROR_CODES: Readonly<Record<ApiErrorCode | `${ServiceErrorCode}`, true>> 
     BAD_REQUEST: true,
     BED_SALE_REQUIRES_HOTEL: true,
     CALENDAR_ALREADY_CONNECTED: true,
+    CALENDAR_CONNECTION_INACTIVE: true,
     CALENDAR_SELF_IMPORT: true,
     CATEGORY_IN_USE: true,
     CONFIGURATION_ERROR: true,

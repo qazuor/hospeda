@@ -54,7 +54,7 @@ export const captureInteractionRoute = createSimpleRoute({
     path: '/interactions',
     summary: 'Capture listing interaction',
     description:
-        'Records a tap on a venue, accommodation or experience page element (phone, map, website, Instagram, ticket, WhatsApp; the valid pairs depend on the vertical). Fire-and-forget: always 202 unless the body is invalid.',
+        'Records a tap on a venue, accommodation or experience page element (phone, map, website, Instagram, ticket, WhatsApp, or the opening of a unit group; the valid pairs depend on the vertical). Fire-and-forget: always 202 unless the body is invalid.',
     tags: ['Analytics'],
     responseSchema: CaptureInteractionResponseSchema,
     handler: async (ctx: Context) => {
@@ -95,7 +95,7 @@ export const captureInteractionRoute = createSimpleRoute({
             );
         }
 
-        const { entityType, entityId, kind, eventId, eventIds } = parsed.data;
+        const { entityType, entityId, kind, eventId, eventIds, unitGroupId } = parsed.data;
 
         // 3. Visitor hash, server-side. NO userId: see the file header.
         const visitorHash = computeVisitorHash({
@@ -114,6 +114,7 @@ export const captureInteractionRoute = createSimpleRoute({
             kind,
             eventId,
             eventIds,
+            unitGroupId,
             visitorHash,
             actorUserId
         });

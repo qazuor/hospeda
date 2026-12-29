@@ -30,6 +30,7 @@
     "form": {
         "validation-failed": "La validación del formulario falló. Por favor, corrige los errores e intenta nuevamente.",
         "error-summary-title": "Revisá los siguientes campos",
+        "go-to-field": "Ir a {{field}}",
         "save-failed": "Error al guardar",
         "save-success": "Guardado exitoso",
         "save-success-message": "Los cambios se guardaron correctamente",

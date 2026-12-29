@@ -198,6 +198,7 @@ export const useProvisionAllianceLeadMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (payload: { readonly id: string }) => provisionAllianceLead(payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: allianceLeadKeys.lists() });

@@ -1,7 +1,7 @@
 /**
  * Google Calendar OAuth token service (HOS-157 Phase 2 — Layer 2).
  *
- * Exposes {@link getValidGoogleToken}, the single entry point callers (the
+ * Exposes {@link getValidGoogleAccess}, the single entry point callers (the
  * sync service, the manual-sync route) use to obtain a usable Google Calendar
  * access token for one connection. It reads the stored, decrypted credential
  * via {@link getGoogleCredentialByConnection} and decides, based on how close the token is
@@ -33,11 +33,13 @@
  * guards against that with a per-connection single-flight map
  * ({@link inFlightRefresh}): the first caller to reach the near-expiry branch
  * for a given connection starts the refresh and stores its promise keyed by
- * `connectionId`; any caller that arrives for the same connection while
+ * `connectionId` and credential; any caller that arrives for the same connection while
  * that promise is pending awaits and returns the SAME promise. Refreshes for
  * DIFFERENT connections proceed independently: two units of one listing may
  * hold different Google accounts, so sharing a refresh between them would give
- * one the token of the other (HOS-4084). Once an in-flight refresh settles, its map entry
+ * one the token of the other (HOS-4084). For the same reason a caller that arrives after
+ * the host reconnected does not share the refresh of the credential that was replaced, and
+ * that late refresh is not saved over the new one (HOS-4082). Once an in-flight refresh settles, its map entry
  * is cleared.
  *
  * **Staggered callers**: a caller that arrives after a prior refresh cycle for
@@ -56,7 +58,9 @@
  * @module services/google-calendar/google-token.service
  */
 
+import type { CredentialMark } from '@repo/db';
 import {
+    type GoogleCredential,
     getGoogleCredentialByConnection,
     saveRefreshedGoogleTokens
 } from './google-calendar-credential.repository.js';
@@ -99,16 +103,24 @@ export function needsRefresh(expiresAt: Date | null): boolean {
     return remainingMs <= REFRESH_MARGIN_MS;
 }
 
+/** A valid access token and the stored credential it belongs to. */
+export interface GoogleAccess {
+    /** The plaintext access token. MUST NOT be logged. */
+    readonly accessToken: string;
+    /** Lets the caller write only while the connection still holds this credential. */
+    readonly credentialMark: CredentialMark;
+}
+
 /**
  * Module-level per-connection single-flight guard for
- * {@link handleNearExpiryToken}. Keyed by `connectionId`; each value is the
- * in-flight refresh promise for that connection. An entry is removed once
+ * {@link handleNearExpiryToken}. Keyed by `connectionId` and the credential the
+ * caller read; each value is the in-flight refresh promise for it. An entry is removed once
  * its promise settles.
  *
  * **Process-local only** — see the module doc's concurrency section for the
  * accepted scope limitation.
  */
-const inFlightRefresh = new Map<string, Promise<string>>();
+const inFlightRefresh = new Map<string, Promise<GoogleAccess>>();
 
 /**
  * Redeems the given refresh token for a new access token via
@@ -119,26 +131,37 @@ const inFlightRefresh = new Map<string, Promise<string>>();
  * `result.refreshToken` is usually `undefined` and the stored one is preserved;
  * on the rare occasion Google rotates it, the new one is persisted.
  *
- * @param connectionId - The connection whose token is being refreshed.
- * @param refreshToken - The currently-stored refresh token to redeem.
- * @returns The newly-issued access token.
+ * @param credential - The stored credential to refresh.
+ * @param refreshToken - Its refresh token.
+ * @returns The newly-issued access token and the mark of the credential as it was saved.
  * @throws {GoogleTokenRefreshError} Classified via {@link classifyGoogleRefreshFailure}
  * when the Google token endpoint rejects the refresh. No persistence happens on
- * failure.
+ * failure. Also `transient` when the credential was replaced meanwhile: the new token
+ * belongs to one the connection no longer holds, so it is neither saved nor returned.
  */
-async function performRefresh(connectionId: string, refreshToken: string): Promise<string> {
+async function performRefresh(
+    { connectionId, credentialMark }: GoogleCredential,
+    refreshToken: string
+): Promise<GoogleAccess> {
     try {
         const result = await refreshAccessToken({ refreshToken });
 
-        await saveRefreshedGoogleTokens({
+        const savedMark = await saveRefreshedGoogleTokens({
             connectionId,
+            credentialMark,
             accessToken: result.accessToken,
             ...(result.refreshToken === undefined ? {} : { refreshToken: result.refreshToken }),
             ...(result.scope === undefined ? {} : { tokenScope: result.scope }),
             tokenExpiresAt: new Date(Date.now() + result.expiresIn * 1000)
         });
 
-        return result.accessToken;
+        if (savedMark === null) {
+            throw new GoogleTokenRefreshError(
+                'The Google Calendar connection was replaced while its token was being refreshed',
+                'transient'
+            );
+        }
+        return { accessToken: result.accessToken, credentialMark: savedMark };
     } catch (error) {
         throw classifyGoogleRefreshFailure(error);
     }
@@ -153,16 +176,19 @@ async function performRefresh(connectionId: string, refreshToken: string): Promi
  * Re-reads the credential fresh inside its own critical section (staggered
  * caller safety) before deciding whether a real refresh is still needed.
  *
- * @param connectionId - The connection to refresh.
- * @returns The valid access token — either a freshly-confirmed cached one (if
+ * @param staleCredential - The credential the caller read, which needs a refresh.
+ * @returns The valid access — either a freshly-confirmed cached one (if
  * another caller already refreshed since the original read), a newly refreshed
  * one, or the shared result of an already-in-flight refresh.
  * @throws {GoogleTokenRefreshError} With `kind: 'terminal'` if the connection
  * was removed between the original read and this re-check, or has no stored
  * refresh token, or — see {@link performRefresh} — when the refresh itself fails.
  */
-function handleNearExpiryToken(connectionId: string): Promise<string> {
-    const existing = inFlightRefresh.get(connectionId);
+function handleNearExpiryToken(staleCredential: GoogleCredential): Promise<GoogleAccess> {
+    const { connectionId, credentialMark } = staleCredential;
+    const { accessTokenIv, refreshTokenIv } = credentialMark;
+    const flightKey = `${connectionId}:${refreshTokenIv ?? accessTokenIv}`;
+    const existing = inFlightRefresh.get(flightKey);
     if (existing !== undefined) {
         return existing;
     }
@@ -179,7 +205,10 @@ function handleNearExpiryToken(connectionId: string): Promise<string> {
             }
 
             if (!needsRefresh(freshCredential.expiresAt)) {
-                return freshCredential.accessToken;
+                return {
+                    accessToken: freshCredential.accessToken,
+                    credentialMark: freshCredential.credentialMark
+                };
             }
 
             if (freshCredential.refreshToken === null) {
@@ -189,13 +218,13 @@ function handleNearExpiryToken(connectionId: string): Promise<string> {
                 );
             }
 
-            return await performRefresh(connectionId, freshCredential.refreshToken);
+            return await performRefresh(freshCredential, freshCredential.refreshToken);
         } finally {
-            inFlightRefresh.delete(connectionId);
+            inFlightRefresh.delete(flightKey);
         }
     })();
 
-    inFlightRefresh.set(connectionId, refreshPromise);
+    inFlightRefresh.set(flightKey, refreshPromise);
     return refreshPromise;
 }
 
@@ -213,7 +242,7 @@ function handleNearExpiryToken(connectionId: string): Promise<string> {
  *
  * @param params.connectionId - The connection to obtain a token for.
  * @returns A valid Google Calendar access token — cached if still valid,
- * freshly refreshed otherwise.
+ * freshly refreshed otherwise — with the mark of the credential it belongs to.
  * @throws {GoogleTokenRefreshError} With `kind: 'terminal'` when no connection
  * exists, the connection has no refresh token, or the refresh is classified as
  * terminal (e.g. `invalid_grant`) — all of which require the host to reconnect.
@@ -222,11 +251,13 @@ function handleNearExpiryToken(connectionId: string): Promise<string> {
  *
  * @example
  * ```ts
- * const accessToken = await getValidGoogleToken({ connectionId });
+ * const { accessToken, credentialMark } = await getValidGoogleAccess({ connectionId });
  * // Use accessToken to call the Google Calendar API.
  * ```
  */
-export async function getValidGoogleToken(params: { connectionId: string }): Promise<string> {
+export async function getValidGoogleAccess(params: {
+    connectionId: string;
+}): Promise<GoogleAccess> {
     const { connectionId } = params;
 
     const credential = await getGoogleCredentialByConnection({ connectionId });
@@ -239,8 +270,19 @@ export async function getValidGoogleToken(params: { connectionId: string }): Pro
     }
 
     if (!needsRefresh(credential.expiresAt)) {
-        return credential.accessToken;
+        return { accessToken: credential.accessToken, credentialMark: credential.credentialMark };
     }
 
-    return handleNearExpiryToken(connectionId);
+    return handleNearExpiryToken(credential);
+}
+
+/**
+ * The access token of {@link getValidGoogleAccess}, for callers that only read from Google.
+ *
+ * @param params.connectionId - The connection to obtain a token for.
+ * @returns A valid Google Calendar access token.
+ * @throws {GoogleTokenRefreshError} As {@link getValidGoogleAccess}.
+ */
+export async function getValidGoogleToken(params: { connectionId: string }): Promise<string> {
+    return (await getValidGoogleAccess(params)).accessToken;
 }

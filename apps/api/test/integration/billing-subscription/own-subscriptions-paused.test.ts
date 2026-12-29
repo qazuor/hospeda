@@ -192,7 +192,8 @@ describe('TEST:B8b:25 Mi Suscripción pause, promo and succession reads', () => 
             checkoutOpen: true,
             checkoutDeadline: checkoutDeadline.toISOString(),
             successorId: successor.id,
-            checkoutUrl: null
+            checkoutUrl: null,
+            target: expect.objectContaining({ currency: 'ARS', cycle: expect.any(String) })
         });
         // HOS-2344: an applied creation key and its provider link make the checkout resumable.
         const checkoutUrl =
@@ -233,7 +234,8 @@ describe('TEST:B8b:25 Mi Suscripción pause, promo and succession reads', () => 
             checkoutOpen: true,
             checkoutDeadline: null,
             successorId: successor.id,
-            checkoutUrl
+            checkoutUrl,
+            target: expect.objectContaining({ currency: 'ARS', cycle: expect.any(String) })
         });
         await getDb()
             .update(subscriptions)

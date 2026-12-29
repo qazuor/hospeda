@@ -15,23 +15,30 @@
  * an `account.closed`. The flag is always explicit: nothing infers it from the email.
  *
  * Gated by `MANAGE_USERS`, the permission of the admin user update itself: whoever
- * may edit the account in the admin may mark it. `UserService.setInternalAccount`
+ * may edit the account in the admin may mark it, under the same privileged-target rule
+ * (HOS-4498). `UserService.setInternalAccount`
  * wraps {@link executeSetInternalAccount} with `runWithLoggingAndValidation`.
  */
 
 import type { UserModel } from '@repo/db';
 import type { UserInternalAccountResponse } from '@repo/schemas';
 import { PermissionEnum, ServiceErrorCode, UserInternalAccountInputSchema } from '@repo/schemas';
-import { z } from 'zod';
+import type { z } from 'zod';
 import type { Actor, ServiceContext } from '../../types';
 import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
 import { USER_ENTITY_NAME } from '../entity-names';
+import {
+    assertCanEditAccount,
+    assertLiveUser,
+    type ReadTargetPermissions,
+    TargetUserIdSchema
+} from './user.privileged-target';
 
 /** Validation schema of `UserService.setInternalAccount` (route params + body). */
 export const UserInternalAccountServiceInputSchema = UserInternalAccountInputSchema.extend({
-    userId: z.string().uuid()
+    userId: TargetUserIdSchema
 });
 
 /** Validated input of {@link executeSetInternalAccount}. */
@@ -58,6 +65,8 @@ export interface ExecuteSetInternalAccountInput {
     readonly model: UserModel;
     readonly actor: Actor;
     readonly input: UserInternalAccountServiceInput;
+    /** Reads the target's effective permissions; without it only the own account is marked. */
+    readonly readTargetPermissions?: ReadTargetPermissions;
     readonly ctx?: ServiceContext;
 }
 
@@ -68,16 +77,21 @@ export interface ExecuteSetInternalAccountInput {
  *
  * @param params - {@link ExecuteSetInternalAccountInput}
  * @returns The state after the call, and `changed: false` when it was a no-op.
- * @throws ServiceError NOT_FOUND for a missing or soft-deleted user.
+ * @throws ServiceError NOT_FOUND for a missing or soft-deleted user, then FORBIDDEN with the
+ *   reason of the privileged-target rule.
  */
 export const executeSetInternalAccount = async ({
     model,
     actor,
     input,
+    readTargetPermissions,
     ctx
 }: ExecuteSetInternalAccountInput): Promise<UserInternalAccountResponse> => {
+    const { userId } = input;
+    await assertLiveUser({ model, userId, ctx });
+    await assertCanEditAccount({ actor, userId, readTargetPermissions });
     const result = await model.setInternalAccount({
-        userId: input.userId,
+        userId,
         internal: input.internal,
         markedById: actor.id,
         tx: ctx?.tx
@@ -85,5 +99,5 @@ export const executeSetInternalAccount = async ({
     if (!result) {
         throw entityNotFoundError({ entityName: USER_ENTITY_NAME });
     }
-    return { userId: input.userId, ...result.marker, changed: result.changed };
+    return { userId, ...result.marker, changed: result.changed };
 };

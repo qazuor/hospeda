@@ -1856,6 +1856,17 @@ export function createDbMock() {
             hardDelete: vi.fn().mockResolvedValue(undefined)
         },
 
+        // HOS-4469: the unit services of the protected accommodation router read these
+        // singletons when they are built, at module scope.
+        accommodationUnitGroupModel: { findByAccommodation: vi.fn().mockResolvedValue([]) },
+        accommodationCommonAreaModel: { findByAccommodation: vi.fn().mockResolvedValue([]) },
+        accommodationUnitModel: {
+            findByAccommodation: vi.fn().mockResolvedValue([]),
+            countUsingCap: vi.fn().mockResolvedValue(0)
+        },
+        // HOS-4049: the conversion service reads this singleton when it is built, at module scope.
+        accommodationConversionModel: {},
+
         // HOS-390: relational content media singletons (post_media / event_media).
         postMediaModel: {
             findByPost: vi.fn().mockResolvedValue({ items: [], total: 0 }),
@@ -1917,7 +1928,9 @@ export function createDbMock() {
         // of a venue promotion; the CLASS has to be here or the route tree throws
         // "not a constructor" while it loads.
         VenueModel: GenericMockModel,
-        ownerPromotionModel: new GenericMockModel(),
+        ownerPromotionModel: Object.assign(new GenericMockModel(), {
+            countActiveForAccommodationOwner: async () => 0
+        }),
         // HOS-2589: the tourist-facing promotion reads (per-actor `visible` and
         // `listing`, search-badge presence, the weekly digest and the VIP pause).
         OwnerPromotionTouristModel: GenericMockModel,
@@ -1999,6 +2012,8 @@ export function createDbMock() {
         // the whole route tree throws while it loads.
         ExperienceModel: GenericMockModel,
         ExperienceDepartureModel: GenericMockModel,
+        ExperienceGuideModel: GenericMockModel,
+        ExperienceReservationModel: GenericMockModel,
 
         // HOS-1985: content-moderation term/threshold models (constructed by the
         // services' constructors, so the CLASSES must be in this inventory).
@@ -2011,6 +2026,23 @@ export function createDbMock() {
         // helpers which accept an ExperienceModel instance and internally call a new
         // ExperienceFaqModel for FAQ CRUD). Expose both the class and singleton.
         ExperienceFaqModel: GenericMockModel,
-        experienceFaqModel: new GenericMockModel()
+        experienceFaqModel: new GenericMockModel(),
+
+        // HOS-3775: the notifications chain reads this constant of the outbox
+        // `last_error` vocabulary at module scope. Keep the values in sync with
+        // `packages/db/src/schemas/email-outbox/email_outbox.dbschema.ts`.
+        OUTBOX_LAST_ERROR_MARKERS: {
+            HARD_BOUNCE: 'undeliverable:hard_bounce',
+            RETRIES_EXHAUSTED: 'undeliverable:retries_exhausted',
+            ACCOUNT_DELETED: 'suppressed:account_deleted',
+            OPT_OUT: 'suppressed:opt_out',
+            DAILY_CAP: 'suppressed:daily_cap',
+            RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
+        },
+        // HOS-3775 / HOS-3783 / HOS-3771: the mail delivery notice model, bound
+        // at module scope by the webhook route and its job.
+        mailDeliveryEventModel: new GenericMockModel(),
+        // HOS-3771: the outgoing-mail list model.
+        outgoingMailModel: new GenericMockModel()
     };
 }

@@ -6,8 +6,8 @@
  * `sortOrder ASC`. Supports an optional `state` query filter (defaults to
  * `'visible'`).
  *
- * Gated on the same permission as editing the event itself — enforced inside
- * `getEventMedia` via `checkEventCanEditMedia`. There is no separate public read
+ * Readable by the author (also once approval locks the edit) and by staff,
+ * enforced inside `getEventMedia` via `checkEventCanViewMedia`; anyone else gets 404. There is no separate public read
  * path for media management: public consumers read the composed `media` field
  * on the event.
  */
@@ -31,7 +31,7 @@ export const protectedGetEventMediaRoute = createProtectedRoute({
     description:
         'Retrieves all media rows for an event, ordered by sortOrder ASC. ' +
         'Supports an optional `state` query filter (default: visible). ' +
-        'Requires the same permission as updating the event.',
+        'Requires authorship, EVENT_VIEW_ALL or EVENT_UPDATE.',
     tags: ['Event', 'Event Media'],
     protectedTag: false,
     requestParams: {

@@ -3,14 +3,15 @@
  * @file DestinationRating.astro
  * @description Reusable star-rating row for destination contexts.
  *
- * Renders 5 StarIcon glyphs (filled vs empty), the numeric rating value,
+ * Renders the shared star row (half stars), the numeric rating value,
  * and the optional reviews count in parentheses. The `onDark` prop adapts
  * empty-star and value colors so it remains legible over an image overlay.
  *
  * Used by DestinationCard.astro (both grid content and carousel overlay).
  */
 
-import { StarIcon } from '@repo/icons';
+import RatingStars from '@/components/shared/ui/RatingStars.astro';
+import { formatRating } from '@/lib/rating-format';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 
@@ -32,22 +33,17 @@ interface Props {
 }
 
 const { averageRating, reviewsCount, locale, onDark = false, size = 14 } = Astro.props;
-const { t } = createTranslations(locale);
+const { t, tPlural } = createTranslations(locale);
 
-const fullStars = Math.floor(averageRating);
-const ariaLabel = `${t('destinations.card.rating.label', 'Calificación')}: ${averageRating.toFixed(1)} ${t('destinations.card.rating.of5', 'de 5')}`;
+const ariaLabel = `${t('destinations.card.rating.label', 'Calificación')}: ${formatRating({ value: averageRating, locale })} ${t('destinations.card.rating.of5', 'de 5')}`;
 ---
 
 <div class:list={['dest-rating', onDark && 'dest-rating--on-dark']} aria-label={ariaLabel}>
-	{Array.from({ length: 5 }).map((_, i) => (
-		<span class={i < fullStars ? 'dest-rating__star--filled' : 'dest-rating__star--empty'}>
-			<StarIcon size={size} weight={i < fullStars ? 'fill' : 'regular'} aria-hidden="true" />
-		</span>
-	))}
-	<span class="dest-rating__value">{averageRating.toFixed(1)}</span>
+	<RatingStars rating={averageRating} locale={locale} size={size <= 14 ? 'xs' : size <= 16 ? 'sm' : 'md'} />
+	<span class="dest-rating__value">{formatRating({ value: averageRating, locale })}</span>
 	{reviewsCount > 0 && (
 		<span class="dest-rating__reviews">
-			({reviewsCount} {t('common.reviews', 'reseñas')})
+			({tPlural('common.reviewsCount', reviewsCount)})
 		</span>
 	)}
 </div>
@@ -59,20 +55,8 @@ const ariaLabel = `${t('destinations.card.rating.label', 'Calificación')}: ${av
 		gap: 4px;
 	}
 
-	.dest-rating__star--filled {
-		display: inline-flex;
-		color: var(--rating-star);
-	}
-
-	.dest-rating__star--empty {
-		display: inline-flex;
-		color: var(--core-muted-foreground);
-		opacity: 0.4;
-	}
-
-	.dest-rating--on-dark .dest-rating__star--empty {
-		color: var(--primary-foreground);
-		opacity: 0.5;
+	.dest-rating--on-dark {
+		--rating-star-empty: var(--primary-foreground-a75);
 	}
 
 	.dest-rating__value {
