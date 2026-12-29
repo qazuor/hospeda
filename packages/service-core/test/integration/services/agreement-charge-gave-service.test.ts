@@ -90,7 +90,7 @@ const setup = async (input: Parameters<typeof endableAgreement>[0] = {}) =>
 
 /** Credits a charge and stops there: the process died before any act decided on it. */
 async function creditOnly(
-    f: Pick<Agreement, 'payerId' | 'amount' | 'clock'>,
+    f: { readonly payerId: string } & Pick<Agreement, 'amount' | 'clock'>,
     factAt = f.clock.now(),
     coverage = 'WRITTEN'
 ) {
@@ -306,6 +306,7 @@ describe('a charge that gave service opens nothing when its notice is repeated',
         a.later(0.01);
         await a.schedule();
         expect(await a.notice(chargeId)).toMatchObject({ crossing: { outcome: 'EXTENDED' } });
+        expect(await servedBy(await paymentOf(chargeId))).toEqual(['S50']);
         expect(await a.notice(chargeId)).toMatchObject({ crossing: { outcome: 'NOT_EXTENDED' } });
         await a.serviceEnds();
 
@@ -368,6 +369,22 @@ describe('a charge that gave no service and S36 already returns', () => {
         await changeRefund(paymentId, set);
         expect(await a.settle(paymentId)).toMatchObject({ outcome: 'MARKED' });
         expect(await marksOf(paymentId)).toEqual(TO_REFUND);
+    });
+});
+
+describe('a duplicate charge of a period already paid', () => {
+    it('keeps its own mark after the scheduled end, and never counts as service', async () => {
+        const a = await setup();
+        await creditOnly(a.f);
+        const duplicate = await creditOnly(a.f, a.f.clock.now(), 'DUPLICATE_MARKED');
+        expect(await servedBy(duplicate)).toEqual([]);
+        expect(await marksOf(duplicate)).toEqual(['COBRO_DUPLICADO']);
+        a.later();
+        await a.schedule();
+        await a.serviceEnds();
+        expect(await a.settle(duplicate)).toMatchObject({ outcome: 'ALREADY_MARKED' });
+        expect(await servedBy(duplicate)).toEqual([]);
+        expect(await marksOf(duplicate)).toEqual(['COBRO_DUPLICADO']);
     });
 });
 
