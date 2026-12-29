@@ -299,7 +299,9 @@
                 "seoDescription": "Escolha como sua propriedade aparece quando alguém a encontra no Google. Os dois campos são opcionais: se ficarem vazios, publicamos o nome e o resumo da sua propriedade.",
                 "listingSeoDescription": "Escolha como seu anúncio aparece quando alguém o encontra no Google. Deixe os campos em branco para usar o nome e o resumo do anúncio.",
                 "aiQuestions": "Perguntas à IA",
-                "policies": "Políticas"
+                "policies": "Políticas",
+                "units": "Unidades",
+                "commonAreas": "Áreas comuns"
             },
             "sectionNav": {
                 "ariaLabel": "Navegação de seções do formulário"

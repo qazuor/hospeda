@@ -420,6 +420,7 @@ export async function enforceListingAccess(args: {
             subjectId: result.subjectId,
             evaluatedSteps: result.evaluatedSteps,
             businessLines: facts?.businessLines ?? [],
+            family: facts?.family,
             administrativeAction: authorizedAction
         });
         return;

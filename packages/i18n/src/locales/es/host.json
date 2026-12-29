@@ -299,7 +299,9 @@
                 "seoDescription": "Elegí cómo se muestra tu alojamiento cuando alguien lo encuentra en Google. Los dos campos son opcionales: si los dejás vacíos, publicamos el nombre y el resumen de tu propiedad.",
                 "listingSeoDescription": "Elegí cómo se muestra tu ficha cuando alguien la encuentra en Google. Si dejás los campos vacíos, usamos el nombre y el resumen de la ficha.",
                 "aiQuestions": "Preguntas a la IA",
-                "policies": "Políticas"
+                "policies": "Políticas",
+                "units": "Unidades",
+                "commonAreas": "Áreas comunes"
             },
             "sectionNav": {
                 "ariaLabel": "Navegación de secciones del formulario"

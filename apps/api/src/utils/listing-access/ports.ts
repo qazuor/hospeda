@@ -9,7 +9,7 @@ import {
     planCatalogModel,
     venues
 } from '@repo/db';
-import { VerticalEnum } from '@repo/schemas';
+import { type AccommodationFamily, VerticalEnum } from '@repo/schemas';
 import type { CoverageNoticeRegistry } from '@repo/service-core';
 import {
     type BootstrapCoverageReader,
@@ -114,7 +114,13 @@ export interface ListingAccessPorts {
         readonly vertical: ListingVertical;
         readonly listingId: string;
     }) => Promise<{
-        readonly facts: (ListingAccessFacts & { readonly type?: string | null }) | null;
+        readonly facts:
+            | (ListingAccessFacts & {
+                  readonly type?: string | null;
+                  /** Only an accommodation has one (HOS-55). */
+                  readonly family?: AccommodationFamily;
+              })
+            | null;
         readonly ownerId: string | null;
     }>;
 }
@@ -237,13 +243,15 @@ export function getListingAccessPorts(): ListingAccessPorts {
     const loadFacts: ListingAccessPorts['loadFacts'] = async ({ vertical, listingId }) => {
         const db = getDb();
         let entity: unknown;
+        let accommodation: typeof accommodations.$inferSelect | undefined;
         switch (vertical) {
             case VerticalEnum.ACCOMMODATION:
-                [entity] = await db
+                [accommodation] = await db
                     .select()
                     .from(accommodations)
                     .where(and(eq(accommodations.id, listingId), isNull(accommodations.deletedAt)))
                     .limit(1);
+                entity = accommodation;
                 break;
             case VerticalEnum.VENUE:
                 [entity] = await db
@@ -261,6 +269,7 @@ export function getListingAccessPorts(): ListingAccessPorts {
                 break;
         }
         const facts = readListingAccessFacts({ entity });
+        const family = accommodation?.family;
         // The row was already selected with `select()`, so the vertical's `type`
         // comes for free: no second query. `readListingAccessFacts` keeps its
         // narrow contract; the persisted type rides alongside it only for the
@@ -272,7 +281,10 @@ export function getListingAccessPorts(): ListingAccessPorts {
             typeof entity.type === 'string'
                 ? entity.type
                 : null;
-        return { facts: facts ? { ...facts, type } : null, ownerId: facts?.ownerId ?? null };
+        return {
+            facts: facts ? { ...facts, type, ...(family && { family }) } : null,
+            ownerId: facts?.ownerId ?? null
+        };
     };
     ports = {
         billing,

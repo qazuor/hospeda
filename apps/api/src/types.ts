@@ -1,7 +1,7 @@
 import type { OpenAPIHono, RouteConfig, RouteHandler } from '@hono/zod-openapi';
 import type { AuthSurface } from '@repo/config';
 import type { SelectIntegrationClient } from '@repo/db';
-import type { BusinessLine, RoleEnum } from '@repo/schemas';
+import type { AccommodationFamily, BusinessLine, RoleEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import type { MiddlewareHandler, Schema } from 'hono';
 import type { ActAsContext } from './types/act-as';
@@ -96,6 +96,8 @@ export interface AppBindings {
             subjectId: string | null;
             evaluatedSteps: readonly (3 | '4b' | 4 | 5 | 6 | 7)[];
             businessLines: readonly BusinessLine[];
+            /** The family of an accommodation (HOS-55). */
+            family?: AccommodationFamily;
             /**
              * The administrative action step 3 permitted, when it is one whose
              * scope `runListingContentCall` can open (ACC:15, ACC:27). `null`

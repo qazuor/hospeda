@@ -568,6 +568,26 @@ export const LISTING_SECTIONS = {
             fields: [],
             order: 11,
             group: 'management'
+        },
+        // HOS-55: what only a complex or hotel has. Neither owns a field of the listing: the
+        // units and the areas are rows of their own.
+        {
+            id: 'units',
+            vertical: 'accommodation',
+            common: true,
+            families: ['COMPLEX', 'HOTEL'],
+            fields: [],
+            order: 12,
+            group: 'property'
+        },
+        {
+            id: 'commonAreas',
+            vertical: 'accommodation',
+            common: true,
+            families: ['COMPLEX', 'HOTEL'],
+            fields: [],
+            order: 13,
+            group: 'property'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'accommodation'>[]
 };

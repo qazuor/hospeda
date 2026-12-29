@@ -298,6 +298,19 @@ const ACCOMMODATION_SECTION_PRESENTATION = {
         slug: 'reputacion',
         saveModel: 'auto',
         labelKey: 'host.properties.editor.section.externalReputation'
+    },
+    // HOS-55: the pages of a complex or hotel are not written yet.
+    units: {
+        slug: 'unidades',
+        saveModel: 'auto',
+        labelKey: 'host.properties.editor.section.units',
+        unreleased: true
+    },
+    commonAreas: {
+        slug: 'areas-comunes',
+        saveModel: 'auto',
+        labelKey: 'host.properties.editor.section.commonAreas',
+        unreleased: true
     }
 } satisfies Record<ListingSectionId<'accommodation'>, ListingSectionPresentation>;
 
