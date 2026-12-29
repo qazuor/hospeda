@@ -1,0 +1,63 @@
+import type { Clock } from '@repo/billing-verticals-contract';
+import type { DrizzleClient } from '@repo/db';
+import { getLocalMonthWindow } from '@repo/utils';
+import type { Actor } from '../../../types/index.js';
+import { assertAdminSubscriptionReadPermitted } from '../subscription/admin-subscription-read-authorization.js';
+import { projectCharges } from './charge-projection.js';
+import { priceSubscriptions } from './price-subscriptions.js';
+import { readMoneySubscriptions } from './read-money-subscriptions.js';
+
+const PROJECTION_MONTHS = 6;
+const EMPTY_TOTAL = 0;
+
+/** Projects the next six local months for the current charging population. */
+export async function readChargeProjection(
+    { actor, executor }: { readonly actor: Actor; readonly executor?: DrizzleClient },
+    { clock }: { readonly clock: Clock }
+) {
+    assertAdminSubscriptionReadPermitted({ actor });
+    const now = clock.now();
+    const months = new Map<string, { month: string; amountMinor: number; charges: number }>();
+    let until = now;
+    for (let index = 0; index < PROJECTION_MONTHS; index++) {
+        const window = getLocalMonthWindow({ instant: until });
+        const month = window.monthLabel.slice(0, 7);
+        months.set(month, { month, amountMinor: EMPTY_TOTAL, charges: 0 });
+        until = window.nextMonthStart;
+    }
+    const rows = (
+        await readMoneySubscriptions({ statuses: ['ACTIVE', 'GRACE_PERIOD'], executor })
+    ).flatMap((row) =>
+        row.nextChargeAt && row.nextChargeAt < until
+            ? [{ ...row, nextChargeAt: row.nextChargeAt }]
+            : []
+    );
+    const prices = await priceSubscriptions({ rows, executor });
+    let unpricedCount = EMPTY_TOTAL;
+    for (const row of rows) {
+        const priced = prices.get(row.id);
+        const price =
+            priced?.kind === 'PRICED'
+                ? {
+                      listAmountMinor: priced.listAmountMinor,
+                      everyMonths: priced.everyMonths,
+                      promos: priced.promos.map((promo) => ({
+                          ...promo,
+                          charges: promo.remainingCharges
+                      }))
+                  }
+                : null;
+        const projected = projectCharges({ price, nextChargeAt: row.nextChargeAt, now, until });
+        unpricedCount += projected.unpricedCount;
+        for (const charge of projected.charges) {
+            const month = months.get(charge.month);
+            if (!month) throw new Error('Projected charge outside its horizon');
+            const amount = month.amountMinor + charge.amountMinor;
+            if (!Number.isSafeInteger(amount))
+                throw new RangeError('Projected amount exceeds safe integer range');
+            month.amountMinor = amount;
+            month.charges++;
+        }
+    }
+    return { months: [...months.values()], unpricedCount };
+}
