@@ -19,6 +19,8 @@ import { Route as AiPromptsRoute } from '@/routes/_authed/ai/prompts';
 import { Route as AiSettingsRoute } from '@/routes/_authed/ai/settings';
 import { Route as AiUsageRoute } from '@/routes/_authed/ai/usage';
 import { Route as WhatsappSpendRoute } from '@/routes/_authed/ai/whatsapp-spend';
+import { Route as AnalyticsBusinessRoute } from '@/routes/_authed/analytics/business';
+import { Route as AnalyticsUsageRoute } from '@/routes/_authed/analytics/usage';
 import { Route as PlanCatalogRoute } from '@/routes/_authed/billing/plan-catalog';
 import { Route as BillingSettingsRoute } from '@/routes/_authed/billing/settings';
 import { Route as SubscriptionsRoute } from '@/routes/_authed/billing/subscriptions/index';
@@ -190,5 +192,14 @@ describe('an address typed by hand (HOS-4497)', () => {
     ])('%s says «sin permiso» to an ADMIN and opens for SUPER_ADMIN', (_address, route) => {
         expect(sentTo(route, ADMIN)).toBe('/auth/forbidden');
         expect(sentTo(route, SUPER_ADMIN)).toBeNull();
+    });
+
+    it.each([
+        ['/analytics/usage', AnalyticsUsageRoute],
+        ['/analytics/business', AnalyticsBusinessRoute]
+    ])('%s opens with ANALYTICS_VIEW and nothing else', (_address, route) => {
+        const without = SUPER_ADMIN.filter((held) => held !== PermissionEnum.ANALYTICS_VIEW);
+        expect(sentTo(route, without)).toBe('/auth/forbidden');
+        expect(sentTo(route, ADMIN)).toBeNull();
     });
 });
