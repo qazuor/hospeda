@@ -3128,6 +3128,9 @@
             "title": "You have no referrals yet",
             "description": "Share your link: when someone signs up with it, you will see them here."
         },
+        "agreementOnly": {
+            "notice": "The referral program is not available with an agreed plan, but you can still see your referrals and your months here."
+        },
         "locked": {
             "feature": "Referral program",
             "description": "The referral program is for customers with an active subscription or a running trial."

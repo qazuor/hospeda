@@ -1,5 +1,6 @@
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
+import type { AgreementBlockingRow } from './find-agreement-blockers.ts';
 
 /** Closed refusal vocabulary for agreement-managed commercial acts. */
 export type AgreementRefusalReason =
@@ -9,13 +10,24 @@ export type AgreementRefusalReason =
     | 'AGREEMENT_MANAGED'
     | 'AGREEMENT_ADDONS_NOT_AVAILABLE'
     | 'AGREEMENT_NOT_CARD'
+    | 'AGREEMENT_NOT_LIVE'
+    | 'AGREEMENT_VERSION_NOT_OFFERED'
+    | 'AGREEMENT_ALREADY_OFFERED'
+    | 'AGREEMENT_ALREADY_LIVE'
     | 'VERTICAL_IN_AGREEMENT'
     | 'PERMANENT_GRANT_VERTICAL_IN_AGREEMENT'
-    | 'AGREEMENT_TOURIST_VIP_REDUNDANT';
+    | 'AGREEMENT_TOURIST_VIP_REDUNDANT'
+    | 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
+    | 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT'
+    | 'AGREEMENT_NO_PAYER'
+    | 'AGREEMENT_PAYER_STATE_UNSUPPORTED';
 
 function conflict(
     reason: AgreementRefusalReason,
-    details?: { readonly payerSubscriptionId: string }
+    details?:
+        | { readonly payerSubscriptionId: string }
+        | { readonly existingAgreementId: string }
+        | { readonly blocking: readonly AgreementBlockingRow[] }
 ): ServiceError {
     return new ServiceError(ServiceErrorCode.ALREADY_EXISTS, reason, details, reason);
 }
@@ -39,19 +51,71 @@ export const agreementAddonsNotAvailable = (): ServiceError =>
     conflict('AGREEMENT_ADDONS_NOT_AVAILABLE');
 /** Provider authorization is unavailable for a manual agreement. */
 export const agreementNotCard = (): ServiceError => conflict('AGREEMENT_NOT_CARD');
+/** The agreement is no longer an open offer. */
+export const agreementNotLive = (): ServiceError => conflict('AGREEMENT_NOT_LIVE');
+/** The version is not the first terms of an open offer. */
+export const agreementVersionNotOffered = (): ServiceError =>
+    conflict('AGREEMENT_VERSION_NOT_OFFERED');
+/**
+ * The customer already has an agreement waiting to be accepted (AC-1.4). Without details when the
+ * offer that got there first is no longer open to be named.
+ */
+export const agreementAlreadyOffered = (input?: {
+    readonly existingAgreementId: string;
+}): ServiceError => conflict('AGREEMENT_ALREADY_OFFERED', input);
+/** The customer already has a live agreement that is not ending (AC-1.4). */
+export const agreementAlreadyLive = (input: {
+    readonly existingAgreementId: string;
+}): ServiceError => conflict('AGREEMENT_ALREADY_LIVE', input);
+/** The chosen account is closed, banned or a system account (AC-18.9). */
+export const agreementCustomerUnavailable = (): ServiceError =>
+    new ServiceError(
+        ServiceErrorCode.VALIDATION_ERROR,
+        'AGREEMENT_CUSTOMER_UNAVAILABLE',
+        undefined,
+        'AGREEMENT_CUSTOMER_UNAVAILABLE'
+    );
 /** An ordinary commitment cannot overlap an agreement vertical. */
 export const verticalInAgreement = (): ServiceError => conflict('VERTICAL_IN_AGREEMENT');
 /** Permanent grants cannot overlap an agreement vertical (D8). */
 export const permanentGrantVerticalInAgreement = (): ServiceError =>
     conflict('PERMANENT_GRANT_VERTICAL_IN_AGREEMENT');
-/** An explicit tourist line cannot duplicate inherited VIP benefits. */
-export const agreementTouristVipRedundant = (): ServiceError =>
+/**
+ * An explicit tourist line cannot duplicate inherited VIP benefits. `details` names the plan the
+ * customer already holds when it is that plan that makes the line redundant (AC-1.9).
+ */
+export const agreementTouristVipRedundant = (details?: {
+    readonly inheritingSubscriptionId: string;
+}): ServiceError =>
     new ServiceError(
         ServiceErrorCode.VALIDATION_ERROR,
         'AGREEMENT_TOURIST_VIP_REDUNDANT',
-        undefined,
+        details,
         'AGREEMENT_TOURIST_VIP_REDUNDANT'
     );
+
+/**
+ * The customer already covers a vertical of the agreement by other means (AC-1.7). The rows name
+ * what blocks; a permanent grant names the reason only when nothing else blocks.
+ */
+export const agreementVerticalBlocked = (blocking: readonly AgreementBlockingRow[]): ServiceError =>
+    conflict(
+        blocking.some((row) => row.kind === 'SUBSCRIPTION')
+            ? 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
+            : 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
+        { blocking }
+    );
+
+/** No agreement has that id: an unknown `:id` answers 404. */
+export const agreementNotFound = (): ServiceError =>
+    new ServiceError(ServiceErrorCode.NOT_FOUND, 'Agreement does not exist');
+
+/** The realign act ran on an agreement that never had a payer (AC-6.12). */
+export const agreementNoPayer = (): ServiceError => conflict('AGREEMENT_NO_PAYER');
+
+/** The realign act cannot map the payer's status (PAUSED, unreachable in V1) (AC-6.12). */
+export const agreementPayerStateUnsupported = (): ServiceError =>
+    conflict('AGREEMENT_PAYER_STATE_UNSUPPORTED');
 
 /** A staff act on an agreement row without the agreements permission (D25). No details. */
 export const agreementStaffForbidden = (): ServiceError =>

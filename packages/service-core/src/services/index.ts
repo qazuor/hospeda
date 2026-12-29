@@ -118,7 +118,11 @@ export {
     type AgreementConsistencyCheckInput,
     type AgreementConsistencyCheckPorts,
     type AgreementConsistencyCheckResult,
+    type AgreementCreateKey,
     type AgreementListingReader,
+    type AgreementPayerReuseDecision,
+    type AgreementPayerRow,
+    type AgreementProviderLink,
     type AgreementRefusalReason,
     type AgreementScopeLock,
     type AgreementStaffSubject,
@@ -140,12 +144,17 @@ export {
     childDisagrees,
     childStepFor,
     emitAgreementCoverageChanges,
+    findLiveAgreementChildTerms,
     findLiveAgreementVerticals,
     isAgreementChildRow,
+    isCheckoutPending,
+    issueAgreementLink,
     isTerminalAgreementStatus,
+    type LiveAgreementChildTerms,
     lockAgreementScope,
     lockAgreementScopeForPayer,
     mapPayerStatus,
+    maskPayerEmail,
     type PayerPropagationResult,
     type PayerStatusMapping,
     type PayerTransition,
@@ -153,8 +162,12 @@ export {
     permanentGrantVerticalInAgreement,
     propagatePayerTransition,
     readAgreementNoticeSubject,
+    requiresPayerEmail,
+    resolveAgreementPayerReuse,
     resolveAuthorizationTerms,
     resolveGraceDays,
+    revokeAgreementLinks,
+    revokeAgreementLinksByStaff,
     runAgreementConsistencyCheck,
     terminalTargetFor,
     verticalInAgreement
@@ -299,6 +312,7 @@ export * from './billing/reconciliation/sweep/terminal-return.js';
 export * from './billing/reconciliation/sweep/unresolved-period-charge.port.js';
 export * from './billing/reconciliation/sweep/zero-call-checks.service.js';
 export * from './billing/reconciliation/sweep/zero-call-ports.js';
+export * from './billing/referral/agreement-only-referrer.js';
 export * from './billing/referral/mask-first-name.js';
 export * from './billing/referral/my-referrals.service.js';
 export * from './billing/referral/referee-discount.service.js';

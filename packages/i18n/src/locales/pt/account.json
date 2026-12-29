@@ -3128,6 +3128,9 @@
             "title": "Você ainda não tem indicados",
             "description": "Compartilhe seu link: quando alguém se cadastrar com ele, você verá aqui."
         },
+        "agreementOnly": {
+            "notice": "O programa de indicações não está disponível com um plano acordado, mas aqui você continua vendo seus indicados e seus meses."
+        },
         "locked": {
             "feature": "Programa de indicações",
             "description": "O programa de indicações é para clientes com uma assinatura ativa ou um teste em andamento."

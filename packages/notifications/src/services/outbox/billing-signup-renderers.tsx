@@ -162,7 +162,11 @@ function closedSubscriptionAuthorizationCancel(row: EmailOutboxRow) {
         );
     return {
         subject: CLOSED_SUBSCRIPTION_AUTHORIZATION_CANCEL_SUBJECT,
-        react: <ClosedSubscriptionAuthorizationCancel />
+        react: (
+            <ClosedSubscriptionAuthorizationCancel
+                accountUnclaimed={data.accountUnclaimed === true}
+            />
+        )
     };
 }
 
@@ -371,23 +375,34 @@ async function paymentCredited(
             : null;
     // Only a subscription receipt invites: an add-on payment belongs to a subscriber too,
     // but the invitation is about the plan, and one line per mail keeps the receipt a receipt.
-    const referralCta = hasSubscription
-        ? await readReferralCta({ siteUrl, readReferralProgram })
-        : null;
+    // Nor does it invite somebody who cannot enter My account yet (AC-18.10). Rows queued before
+    // the flag existed carry none and keep their mail.
+    const accountUnclaimed = data.accountUnclaimed === true;
+    const referralCta =
+        hasSubscription && !accountUnclaimed
+            ? await readReferralCta({ siteUrl, readReferralProgram })
+            : null;
     return {
         subject: PAYMENT_CREDITED_SUBJECT,
         react: (
             <PaymentCredited
                 referralCta={referralCta}
+                accountUnclaimed={accountUnclaimed}
                 amount={formatCurrency({ amount: data.amountMinor, currency: data.currency })}
                 receiptNumber={data.receiptNumber}
                 creditedDate={creditedDate}
                 planName={typeof data.planName === 'string' ? data.planName : null}
-                receiptUrl={buildReceiptUrl({
-                    siteUrl,
-                    receiptId: data.receiptId,
-                    token: issued?.token ?? null
-                })}
+                // Only the token opens the receipt without a session: with no token, the link would
+                // ask an unclaimed customer for a login they do not have.
+                receiptUrl={
+                    accountUnclaimed && !issued
+                        ? null
+                        : buildReceiptUrl({
+                              siteUrl,
+                              receiptId: data.receiptId,
+                              token: issued?.token ?? null
+                          })
+                }
             />
         )
     };

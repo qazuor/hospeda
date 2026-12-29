@@ -10,18 +10,17 @@ import {
     sanitizeApprovalUrl
 } from '@repo/payments';
 import { extractPostgresErrorCause } from '../../../../utils/postgres-error-cause.js';
-import { buildProviderReason } from '../../plan-display-name.js';
 import {
     type AppliedAuthorizationResult,
     appliedAuthorizationResult,
     isRejectedCreationResult
 } from '../../subscription/resolve-live-commitment.js';
-import { authorizePendingSubscription } from '../../subscription/start-subscription.service.js';
 import {
     creationLookupEmails,
     type SearchesByEmail,
     searchCreationCandidates
 } from './creation-lookup.js';
+import { authorizeRecreation, claimRecreation } from './recreate-creation.js';
 
 /** One row's backoff write, recorded only once its action succeeded (HOS-1999). */
 type CreationSweepAttemptWrite = Parameters<typeof creationSweepModel.upsertAttempt>[0];
@@ -50,6 +49,8 @@ export interface CreationsSweepSummary {
     readonly skippedRaced: number;
     /** Unlinked rows not recreated because their newest creation was rejected (HOS-2726). */
     readonly skippedRejected: number;
+    /** Agreement payers abandoned, not re-created: their offer is no longer open (HOS-3361). */
+    readonly abandonedClosedOffer: number;
     readonly rowsFailed: number;
     readonly failures: readonly { subscriptionId: string; message: string }[];
     readonly startedAt: Date;
@@ -75,6 +76,7 @@ export async function runCreationsSweep(
         skippedLiveElsewhere = 0,
         skippedRaced = 0,
         skippedRejected = 0,
+        abandonedClosedOffer = 0,
         rowsFailed = 0;
     let afterSubscriptionId: string | undefined;
     let stoppedOnBudget = false;
@@ -256,28 +258,29 @@ export async function runCreationsSweep(
                         skippedRejected++;
                         continue;
                     }
-                    const minted = await creationSweepModel.mintCreateKeyIfUnlinked({
-                        subscriptionId: subscription.id,
-                        createdAt: ports.clock.now(),
+                    const claim = await claimRecreation({
+                        subscription,
                         // HOS-2726: refuse when S1 minted a newer key after this page was read.
-                        expectedNewestKey: newestCreateKey?.key ?? null
+                        expectedNewestKey: newestCreateKey?.key ?? null,
+                        now: ports.clock.now()
                     });
-                    if (!minted) {
+                    if (claim.status === 'OFFER_CLOSED') {
+                        abandonedClosedOffer++;
+                        continue;
+                    }
+                    if (claim.status === 'RACED') {
                         skippedRaced++;
                         continue;
                     }
-                    recreationKey = minted.key;
-                    await authorizePendingSubscription({
-                        pending: { subscription, idempotencyKey: minted.key },
+                    recreationKey = claim.key;
+                    await authorizeRecreation({
+                        subscription,
+                        plan: { slug: planSlug, name: planName },
+                        idempotencyKey: claim.key,
+                        payerEmail,
                         provider: ports.provider,
                         clock: ports.clock,
-                        reason: await buildProviderReason({
-                            vertical: subscription.vertical ?? '',
-                            plan: { slug: planSlug, name: planName }
-                        }),
-                        returnUrl: ports.returnUrl,
-                        payerEmail,
-                        firstChargeAt: subscription.firstChargeAt?.toISOString()
+                        siteUrl: ports.returnUrl
                     });
                     recreated++;
                 }
@@ -336,6 +339,7 @@ export async function runCreationsSweep(
         skippedLiveElsewhere,
         skippedRaced,
         skippedRejected,
+        abandonedClosedOffer,
         rowsFailed,
         failures,
         startedAt,

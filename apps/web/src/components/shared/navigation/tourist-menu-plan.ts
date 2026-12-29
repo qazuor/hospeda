@@ -94,6 +94,8 @@ function resolveTouristPlan({
             upgrade: null
         };
     }
+    // HOS-3443: a live agreement has no menu line yet; the agreed plan name arrives in A5.10.
+    if (state.situation === 'AGREEMENT') return null;
     if (state.situation !== 'CHECKOUT' && state.situation !== 'NO_PLANS') return null;
     const upgrade =
         state.situation === 'CHECKOUT'

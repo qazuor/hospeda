@@ -113,7 +113,7 @@ describe('agreement courtesy and plan-change refusals (AC-7.3, AC-7.4)', () => {
         }
     });
 
-    it('the referral reward engine receives the courtesy refusal as a durable no', async () => {
+    it('the referral reward engine never aims a month at an agreement child', async () => {
         const f = await seedActiveAgreement();
         const result = await selectReferralRewardTarget({
             tx: getServiceTestDb(),
@@ -122,7 +122,7 @@ describe('agreement courtesy and plan-change refusals (AC-7.3, AC-7.4)', () => {
         });
         expect(result).toEqual({
             kind: 'NONE',
-            reason: 'COURTESY_REFUSED:AGREEMENT_COURTESY_NOT_AVAILABLE'
+            reason: 'AGREEMENT_ONLY'
         });
     });
 });

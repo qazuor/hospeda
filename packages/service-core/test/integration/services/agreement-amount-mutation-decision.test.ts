@@ -52,6 +52,25 @@ describe('recorded amount decisions of agreements (AC-8.12)', () => {
         });
     });
 
+    it('reads inside the transaction it is given', async () => {
+        const subscriptionId = randomUUID();
+        await getServiceTestDb().transaction(async (tx) => {
+            await recordAmountMutationDecided({
+                subscriptionId,
+                transition: 'S30',
+                decidedAt: DECIDED_AT,
+                actor: { type: 'admin', id: randomUUID() },
+                correlationId: randomUUID(),
+                tx
+            });
+            const decisions = createRecordedAmountMutationDecisions();
+            expect(await decisions.findLatest({ subscriptionId, tx })).toMatchObject({
+                transition: 'S30'
+            });
+            expect(await findLatest(subscriptionId)).toBeNull();
+        });
+    });
+
     it.each([
         'S30',
         'S37',

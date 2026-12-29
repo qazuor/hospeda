@@ -3128,6 +3128,9 @@
             "title": "Todavía no tenés referidos",
             "description": "Compartí tu enlace: cuando alguien se registre con él, lo vas a ver acá."
         },
+        "agreementOnly": {
+            "notice": "El programa de referidos no está disponible con un plan acordado, pero acá seguís viendo tus referidos y tus meses."
+        },
         "locked": {
             "feature": "Programa de referidos",
             "description": "El programa de referidos es para clientes con una suscripción activa o una prueba en curso."

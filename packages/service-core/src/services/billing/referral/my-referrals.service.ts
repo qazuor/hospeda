@@ -10,6 +10,10 @@
  * (plus `enabled`, so a client can tell a disabled program from an ineligible
  * user, HOS-3101) and nothing else: no code is ever minted for them.
  *
+ * A user whose ONLY title is a commercial agreement (HOS-3437, D33) gets
+ * `eligible: false` with `reason: 'AGREEMENT_ONLY'` plus their past referrals
+ * and month totals, without `code` or `link`: no code is minted for them either.
+ *
  * One addition applies to this view only: a referrer whose `PRINCIPAL` is
  * `PAUSED` by an open courtesy (the referral reward month itself) stays
  * eligible here, so the `referral.reward-earned` email's CTA does not land on
@@ -153,7 +157,8 @@ export function buildReferralLink(input: { readonly siteUrl: string; readonly co
  * Reads the referrer's view of the program.
  *
  * Reads the program and the eligibility facts first; only an eligible user
- * reaches {@link getOrCreateReferralCode}.
+ * reaches {@link getOrCreateReferralCode}. An agreement-only user gets the same
+ * referrals and summary, without a code or a link (AC-13.9).
  *
  * @param input.userId - The authenticated, non-guest user
  * @param input.siteUrl - The public site origin the link points at
@@ -184,7 +189,8 @@ export async function getMyReferrals(input: {
     if (access.status === 'INELIGIBLE') return { eligible: false, enabled: true };
     const { program } = access;
 
-    const { code } = await deps.getOrCreateCode({ userId });
+    // An agreement-only referrer keeps the history, but no code is minted for them.
+    const share = access.status === 'ELIGIBLE' ? await deps.getOrCreateCode({ userId }) : null;
     const { rows } = await deps.referralModel.listForReferrer({ referrerUserId: userId });
     // Read only: the page island moves the marker afterwards (POST .../me/seen
     // with this answer's `readAt`), so this answer still flags what changed
@@ -213,11 +219,7 @@ export async function getMyReferrals(input: {
             : []
     );
 
-    return {
-        eligible: true,
-        enabled: true,
-        code,
-        link: buildReferralLink({ siteUrl, code }).link,
+    const history = {
         program: {
             rewardMonths: program.rewardMonths,
             annualCapMonths: program.annualCapMonths
@@ -229,5 +231,15 @@ export async function getMyReferrals(input: {
             annualCapMonths: program.annualCapMonths,
             now
         })
+    };
+    if (!share) {
+        return { eligible: false, enabled: true, reason: 'AGREEMENT_ONLY', ...history };
+    }
+    return {
+        eligible: true,
+        enabled: true,
+        code: share.code,
+        link: buildReferralLink({ siteUrl, code: share.code }).link,
+        ...history
     };
 }

@@ -13,6 +13,7 @@ import { ServiceErrorCode } from '@repo/schemas';
 import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
 import { type Actor, ServiceError } from '../../../types';
 import { isSystemActor } from '../../../utils/system-actor.js';
+import { assertAgreementStaffAccessForSubscription } from '../agreement/assert-agreement-staff-access';
 import { createPaymentReconciliationMarkPayments } from '../payment/payment-ledger.js';
 import { isHeldChargeMark } from './held-charge-mark.js';
 import { resolveHungPaymentsWithoutRefund } from './hung-payment-resolution.js';
@@ -122,6 +123,12 @@ export async function liftReconciliationMarkByAdmin(
                 'MARK_NOT_FOUND'
             );
         const subjectId = await readSubject(tx, mark);
+        // D25 / AC-10.3: the agreement staff gate runs after the 404 and before any other rule.
+        await assertAgreementStaffAccessForSubscription({
+            actor: input.actor,
+            subscriptionId: mark.subscriptionId,
+            tx
+        });
         authorize(input.actor, subjectId);
         // HOS-2780 D-6: the outcome rule is answered before any payment is resolved.
         assertChargebackOutcome({ mark, outcome: input.chargebackOutcome });

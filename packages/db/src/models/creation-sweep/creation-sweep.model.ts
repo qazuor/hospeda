@@ -35,8 +35,9 @@ export interface PendingCreationRow {
     readonly newestCreateKey: SelectIdempotencyKey | null;
     readonly userEmail: string | null;
     readonly payerEmail: string | null;
-    readonly planName: string;
-    readonly planSlug: string;
+    /** `null` for an agreement payer (`ACUERDO`), whose terms come from its version. */
+    readonly planName: string | null;
+    readonly planSlug: string | null;
 }
 
 /** Input for minting a persisted key before retrying an external creation. */
@@ -103,7 +104,7 @@ export class CreationSweepModel {
     }
 
     /**
-     * Lists pending PRINCIPAL/CARD rows whose authorization window is still open.
+     * Lists pending CARD rows, PRINCIPAL or agreement payer, whose authorization window is still open.
      * Linked rows remain candidates because duplicate creations can arrive while
      * the local row is pending; ACTIVE rows belong to the portfolio sweep (B11.1),
      * which reads them by provider id.
@@ -142,12 +143,12 @@ export class CreationSweepModel {
                 )
             )
             .leftJoin(users, eq(users.id, subscriptions.userId))
-            .innerJoin(billingOptions, eq(billingOptions.id, subscriptions.billingOptionId))
-            .innerJoin(planVersions, eq(planVersions.id, billingOptions.planVersionId))
-            .innerJoin(plans, eq(plans.id, planVersions.planId))
+            .leftJoin(billingOptions, eq(billingOptions.id, subscriptions.billingOptionId))
+            .leftJoin(planVersions, eq(planVersions.id, billingOptions.planVersionId))
+            .leftJoin(plans, eq(plans.id, planVersions.planId))
             .where(
                 and(
-                    eq(subscriptions.class, 'PRINCIPAL'),
+                    inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
                     eq(subscriptions.status, 'PENDING_AUTHORIZATION'),
                     eq(subscriptions.paymentMethod, 'CARD'),
                     or(
@@ -164,6 +165,44 @@ export class CreationSweepModel {
     }
 
     /**
+     * Locks a pending creation and rechecks what the caller decided on: the row is still
+     * `PENDING_AUTHORIZATION`, still has no provider link and its newest creation key is still
+     * `expectedNewestKey`. The lock is held until the caller's transaction ends.
+     *
+     * @returns `false` when another writer changed any of the three since the caller read them
+     */
+    async lockUnlinkedCreation(input: {
+        readonly subscriptionId: string;
+        readonly expectedNewestKey: string | null;
+        readonly tx: DrizzleClient;
+    }): Promise<boolean> {
+        const { subscriptionId, tx } = input;
+        const locked = await reconciliationInventoryModel.lockSubscriptionForLink({
+            subscriptionId,
+            tx
+        });
+        if (
+            locked?.subscription.status !== 'PENDING_AUTHORIZATION' ||
+            locked.providerLink !== null
+        ) {
+            return false;
+        }
+        // HOS-2726: same ordering as `findLiveCommitment` and the sweep's page read.
+        const [newest] = await tx
+            .select({ key: idempotencyKeys.key })
+            .from(idempotencyKeys)
+            .where(
+                and(
+                    eq(idempotencyKeys.subjectId, subscriptionId),
+                    eq(idempotencyKeys.operation, 'PREAPPROVAL_CREATE')
+                )
+            )
+            .orderBy(desc(idempotencyKeys.createdAt), desc(idempotencyKeys.key))
+            .limit(1);
+        return (newest?.key ?? null) === input.expectedNewestKey;
+    }
+
+    /**
      * Locks and rechecks a pending unlinked row whose newest creation key is still
      * `expectedNewestKey`, then persists a fresh creation key.
      * The caller's transaction is reused or a local one commits before the provider call.
@@ -175,29 +214,7 @@ export class CreationSweepModel {
         input: MintCreateKeyIfUnlinkedInput
     ): Promise<{ readonly key: string } | null> {
         const write = async (tx: DrizzleClient): Promise<{ readonly key: string } | null> => {
-            const locked = await reconciliationInventoryModel.lockSubscriptionForLink({
-                subscriptionId: input.subscriptionId,
-                tx
-            });
-            if (
-                locked?.subscription.status !== 'PENDING_AUTHORIZATION' ||
-                locked.providerLink !== null
-            ) {
-                return null;
-            }
-            // HOS-2726: same ordering as `findLiveCommitment` and the sweep's page read.
-            const [newest] = await tx
-                .select({ key: idempotencyKeys.key })
-                .from(idempotencyKeys)
-                .where(
-                    and(
-                        eq(idempotencyKeys.subjectId, input.subscriptionId),
-                        eq(idempotencyKeys.operation, 'PREAPPROVAL_CREATE')
-                    )
-                )
-                .orderBy(desc(idempotencyKeys.createdAt), desc(idempotencyKeys.key))
-                .limit(1);
-            if ((newest?.key ?? null) !== input.expectedNewestKey) return null;
+            if (!(await this.lockUnlinkedCreation({ ...input, tx }))) return null;
             const key = randomUUID();
             await tx.insert(idempotencyKeys).values({
                 key,

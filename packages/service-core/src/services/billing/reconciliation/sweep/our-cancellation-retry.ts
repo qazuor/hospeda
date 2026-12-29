@@ -74,7 +74,9 @@ export const BEFORE_CANCEL_KIND_BY_TRANSITION: Readonly<
     // A8: the owner replaced the pending purchase on screen; nobody is notified (HOS-2668).
     A8: 'RECIPIENTLESS',
     S39: 'ATTEMPT_REPLACED',
-    S40: 'ATTEMPT_CANCELLED'
+    S40: 'ATTEMPT_CANCELLED',
+    // S51: staff ends an agreement and its service ends today, like S23 and S24 (HOS-3386).
+    S51: 'DIRECT_CANCELLATION'
 };
 
 /** The retry map's value for a transition read from the database; an unknown one is undeclared. */

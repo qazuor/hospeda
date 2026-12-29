@@ -63,4 +63,49 @@ describe('HOS-2687 ReceiptSnapshotSchema', () => {
             }).success
         ).toBe(false);
     });
+
+    describe('HOS-3558 the agreement a payment was made on', () => {
+        const agreement = {
+            tradeName: 'Costa Verde',
+            lines: [
+                {
+                    vertical: 'venue',
+                    planName: 'Salón a medida',
+                    complements: [{ slug: 'fotos', name: 'Fotos', quantity: 2 }]
+                },
+                { vertical: 'accommodation', planName: 'Cabañas a medida', complements: [] }
+            ]
+        };
+        const ofAgreement = { ...valid, plan: null, vertical: null, agreement };
+
+        it('keeps the trade name and every line', () => {
+            expect(ReceiptSnapshotSchema.parse(ofAgreement).agreement).toEqual(agreement);
+        });
+
+        it('a snapshot stored before it parses unchanged, without the key', () => {
+            expect(ReceiptSnapshotSchema.parse(valid)).toEqual(valid);
+            expect(Object.keys(ReceiptSnapshotSchema.parse(valid))).not.toContain('agreement');
+        });
+
+        it.each([
+            ['no line', { ...agreement, lines: [] }],
+            ['an empty trade name', { ...agreement, tradeName: '' }],
+            [
+                'a complement without quantity',
+                {
+                    ...agreement,
+                    lines: [
+                        {
+                            ...agreement.lines[0],
+                            complements: [{ slug: 'fotos', name: 'Fotos', quantity: 0 }]
+                        }
+                    ]
+                }
+            ]
+        ])('rejects %s', (_name, broken) => {
+            expect(
+                ReceiptSnapshotSchema.safeParse({ ...ofAgreement, agreement: broken }).success
+            ).toBe(false);
+        });
+    });
 });

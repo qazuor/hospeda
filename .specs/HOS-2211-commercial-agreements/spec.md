@@ -139,7 +139,7 @@ smoke:
 | D46 | (approved 2026-12-26) Access is decided by the permission `BILLING_MANAGE_AGREEMENTS`, never by role. It is seeded to SUPER_ADMIN only. Granting it later to another role or user is a data change and needs no code. Detail in AC-10.5 and AC-10.6. |
 | D47 | (decided by the team on the owner's delegation, 2026-12-26) The customer is never asked to create an account. A proposal needs none. An agreement needs a `users` row: staff picks an existing account or, when that email has none, the offer creates an unclaimed one (HOS-354) in its own transaction. The customer can pay without ever claiming it. Detail in US-18. |
 | D48 | (approved 2026-12-26) Partner is an ordinary child, listed wherever the children are. The wizard starts with a Partner line that staff can remove. It is a UX default, not a rule of the server. |
-| D49 | (approved 2026-12-26) A private plan's own limit of 0 is a value staff chose, not a missing one. When a public launch raises that limit, the 0 is kept, like any own value below the old public one. Detail in US-17. |
+| D49 | (approved 2026-12-26) A private plan's own limit of 0 is a value staff chose, not a missing one. When a public launch raises that limit, the 0 is kept, like any own value below the old public one. If the old public value was also 0, staff lowered nothing, and the 0 rises to the new value. Detail in US-17. |
 
 ### User Stories & Acceptance Criteria
 
@@ -1666,6 +1666,20 @@ Rules: "Referrals (D33)". The hold is today's: a second payment, or `referral_pr
   is applied to a child or the payer and the months stay banked. **When** the customer later has an
   ordinary subscription or a running trial, **Then** link, attribution and rewards work again with no
   staff act.
+  The first sweep that keeps a month banked for them sends the `MONTH_BANKED` mail, once per referral
+  as today, with its own reason (owner decision, 2026-12-27; engine and mail reason
+  `AGREEMENT_ONLY`, copy key `notifications.referralProgress.bankReasonAgreementOnly`):
+  - es: "Por qué: tu acuerdo comercial no usa los meses gratis por recomendaciones."
+  - en: "Why: your commercial agreement does not use free months from referrals."
+  - pt: "Por quê: seu acordo comercial não usa os meses grátis por indicações."
+
+  It applies only when the agreement is their only title, by the same predicate as AC-13.9. A
+  customer with no title keeps the "no active subscription" reason, and one whose ordinary
+  subscription still gives them a title, with or without an agreement, keeps the reason of that
+  subscription. An ordinary subscription that is suspended, not authorized yet or paused by the
+  customer is not a title, so next to an agreement the reason is `AGREEMENT_ONLY`, as "Referidos"
+  shows. A month paused by a courtesy is not agreement-only (AC-13.12). The reason is
+  durable and is retried on every run, exactly like `NO_SUBSCRIPTION`.
 - **AC-13.12** **Given** a customer with an agreement and also an ordinary paying subscription in
   another vertical, or a running trial, **When** they open the referral screen or somebody uses their
   code, **Then** nothing in AC-13.9 to AC-13.11 applies: the
@@ -1817,7 +1831,8 @@ Rules: "Public launches reach private plans (D45)".
 - **AC-17.5** (raise) **Given** private plans based on X with 5, 10, 15, 30 and unlimited, **When** X
   raises that limit from 10 to 20, **Then** those with 10 and 15 get 20, the one with 30 keeps 30, the
   one with 5 keeps 5, and the unlimited one stays unlimited. **Given** one whose own value is 0,
-  **When** the same raise runs, **Then** its own value stays 0 (D49).
+  **When** the same raise runs, **Then** its own value stays 0 (D49). **Given** an own value of 0 and an
+  old public value of 0, **When** X raises that limit from 0 to 20, **Then** the own value is 20.
 - **AC-17.6** (complements) **Given** a private plan with 10 of its own plus a complement of 40 (stored
   50) and a `SUM` limit, **When** X goes from 10 to 20, **Then** the stored value is 60, and its own
   value reads 20.
@@ -3015,7 +3030,9 @@ Rules:
    - `complement-s11-rule.ts:121,151`, `complement-pause-s32.ts:75`,
      `complement-resume-s33.ts:81`: add-on rules; the payer is skipped at the call sites (see
      class gates) and children hold no add-on (D20); S32/S33 already return `null` for a
-     non-PRINCIPAL; inventoried.
+     non-PRINCIPAL; inventoried. One read changes: the service end that S11 gives a `USER` add-on
+     (the anchors query of `cancelComplementsByS11Rule`) leaves agreement children out, because a
+     private plan never extends the customer's own add-on (D20 P7b).
    - `grant-fan-out-check.ts:141`: a PRINCIPAL source with a grant diverges; children never
      hold a permanent grant (D8), the payer has no vertical; inventoried. Unchanged on purpose: its
      query (`reconciliation-zero-call.model.ts:108-162`) selects a live child under a live grant
@@ -3130,8 +3147,8 @@ a new payer is inserted only after the previous one is no longer live), else the
 payer of any version, ordered by `subscription.created_at DESC, id DESC`; none -> 409
 `AGREEMENT_NO_PAYER` (the agreement never had a payer). So an `ENDED` agreement resolves its
 terminal payer and its stuck live children are repairable. In ONE transaction, locked in the
-global order ("Lock order": agreement, payer, then children `FOR UPDATE` in id order): each
-disagreeing child is written to `mapPayerStatus(payer)` (or `terminalTargetFor`, above) with a
+global order ("Lock order": customer `users` row, agreement, payer, then children `FOR UPDATE` in
+id order): each disagreeing child is written to `mapPayerStatus(payer)` (or `terminalTargetFor`, above) with a
 guarded UPDATE on its read status; a child that loses coverage gets
 `recordCoverageLossIfUncovered` for its vertical; its open MOT:25 (if any) is lifted through
 S15 with `liftedBy` = the actor. After commit, one `CoverageChangedEvent` per changed vertical;
@@ -3409,13 +3426,24 @@ What the MANUAL writers need besides the propagation call:
 
 Every transaction that touches agreement rows takes its row locks (`FOR UPDATE`) in ONE order
 and skips the levels it does not need: **customer `users` row -> agreement -> its versions (id
-order) -> payer -> open installment -> children (id order) -> links (id order)**. Three acts take the
-`users` row: authorize (first explicit lock of its transaction), every offer, CARD or MANUAL, plus
-the MANUAL replacement (whose children are born there), and S13 (first explicit lock of
-`runS13InTransaction`, `permanent-grant-s13.ts:179`, before its subscription locks at `:107`). It
-serializes the D8 check of each against
-the other's write (seventh review minor 3, AC-9.4). They take it `SELECT ... FOR NO KEY UPDATE`,
-never `FOR UPDATE`: two `NO KEY UPDATE` locks conflict, so the acts serialize, while the `KEY
+order) -> payer -> open installment -> children (id order) -> links (id order)**. These acts take the
+`users` row, always as their first explicit lock:
+
+- authorize;
+- every offer, CARD or MANUAL, plus the MANUAL replacement (whose children are born there);
+- S13 (first explicit lock of `runS13InTransaction`, `permanent-grant-s13.ts`, before its
+  subscription locks);
+- the realign act (`lockAgreementScopeWithCustomer`), because it may turn a closed child live again;
+- the purchase (CARD or MANUAL) of, or the plan change to, a version that inherits Tourist VIP
+  (`lockCustomerForVipPlanPurchase`), before the predecessor subscription. A purchase of any other
+  version does not take it;
+- the credit of a subscription's charge (`lockCreditedSubscription`), before the subscription and
+  its payment. It writes the last payer email on that row while it holds the subscription, so the opposite order
+  would deadlock with the plan change above.
+
+The first four and the VIP purchase serialize their checks (D8, D18, AC-1.7, AC-1.9) against each
+other's write (seventh review minor 3, AC-9.4); the credit takes it only for the order. They take
+it `SELECT ... FOR NO KEY UPDATE`, never `FOR UPDATE`: two `NO KEY UPDATE` locks conflict, so the acts serialize, while the `KEY
 SHARE` lock an FK insert takes on the referenced user (for example
 `permanent_grant.beneficiary_user_id`, `permanent-grant.dbschema.ts:27-29`) does not conflict
 with it. "Explicit" matters for S13: the grant insert (`permanent-grant.service.ts:93-120`)
@@ -3429,12 +3457,12 @@ account is already closed and the offer, which checks its availability after the
 `AGREEMENT_CUSTOMER_UNAVAILABLE` (AC-18.6). An account created by the offer itself is a row of its
 own transaction and needs no lock. Users of the rest: activation (both methods), AG4 (inside the
 propagation its payer writer calls, rule 8), DECREASE publish, `apply`, `abandon`, withdraw,
-replace, `endAgreement` (S51), realign, the consistency job's (c) and (d), link `issue`/`revoke`
-(agreement -> version -> links, "Agreement link") and authorize (steps 1 to 5, "Authorization flow").
+replace, `endAgreement` (S51), realign (after the `users` row), the consistency job's (c) and (d),
+link `issue`/`revoke` (agreement -> version -> links, "Agreement link") and authorize (steps 1 to 5, "Authorization flow").
 
 The installment level (`manual_payment`) exists for MANUAL payers only and keeps today's order
 "subscription, then installment" (`register-manual-payment.service.ts:102`). The full order for a
-MANUAL act is: customer `users` row (offer and replacement only) -> agreement -> versions -> payer
+MANUAL act is: customer `users` row (offer, replacement and realign only) -> agreement -> versions -> payer
 -> open installment -> children -> links -> referral. Every act on an installment calls
 `lockAgreementScopeForPayer` before it locks the payer: register (first or recurring), late,
 unallocated, declare unpaid and the grace expiry job. Only a first registration needs the agreement
@@ -4238,7 +4266,8 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
    anchor check, no `assertPlanAcceptsPaymentMethod` (`:198-201`; `plan_version.payment_methods`
    is never read inside an agreement, D27), no billing choice, no promo composition
    (`resolveAuthorizationAmount`), and `buildAgreementReturnUrl` (step 7). Amount, currency, cycle
-   and reason come from the version. Everything after `provider.authorize` (`:226-324`) is reused
+   and reason come from the version. The `reason`, the text the customer sees in MercadoPago, is
+   `Hospeda · <trade_name>`. Everything after `provider.authorize` (`:226-324`) is reused
    unchanged. The agreement path never goes through `createPendingWithPromos` and accepts no
    `promoCode`, so it gets no referee discount either (D33). The request is `everyMonths` 1 or 12,
    agreement `reason` and **no `firstChargeAt`** (EX-38, M9, G11).
@@ -5155,8 +5184,8 @@ propagateAdditionsToPrivatePlans({
 | Entitlement absent | added, with the public plan's `plan_quota`; `trial_quota` is 0 when metered |
 | Entitlement present | unchanged, except a quota raise (below) |
 | Limit absent | added with the public value, plus its complements if the strategy is `SUM`, or the greater one if it is `MAX` |
-| Limit or quota raised in the public plan, own value equal to or above the old public value and below the new one | raised to the new value |
-| Limit or quota raised, own value below the old public value, 0 included | unchanged: staff lowered it on purpose (D49) |
+| Limit or quota raised in the public plan, own value equal to or above the old public value and below the new one, both at 0 included | raised to the new value |
+| Limit or quota raised, own value below the old public value, an own 0 under a public value above 0 included | unchanged: staff lowered it on purpose (D49) |
 | Key new in the public plan, which the private plan already had | unchanged: staff set it |
 | Own value already equal or higher, or unlimited | unchanged |
 | Key removed or lowered in the public plan | unchanged, always |
@@ -6180,6 +6209,14 @@ All new codes go to `apps/api/docs/error-contract.md`; a 4xx is never `INTERNAL_
   `apps/api/test/routes/administrative-action-route-permissions.guard.fixtures.ts` in the PR that
   adds it, from the first private-plan endpoints on; the private-plan options, the customer lookup and
   the claim link included.
+- **Never on their own agreement.** An administrative action never has its actor as its subject
+  (rule 5 of `.specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/17-autorizacion.md`), so a
+  staff member cannot offer, change or end an agreement of their own account: another holder of the
+  permission does it. One service-core helper, `assertNotOwnAgreement({ actor, customerUserId })` in
+  `agreement/assert-agreement-staff-access.ts`, throws the same 403
+  `ADMINISTRATIVE_ACTION_FORBIDDEN`, through `resolveAdministrativeActionStep`. Every `ACC_28` act
+  calls it as soon as it knows the customer, before any write and before answering anything about
+  that account; an offer to a new customer calls it when the email resolves to an account.
 - **Agreement staff gate (D25, AC-10.3).** One service-core helper,
   `assertAgreementStaffAccess({ actor, subject })` in `agreement/agreement-errors.ts` (subject: a
   subscription, payment or reconciliation mark id already loaded by the act), throws 403
@@ -6526,7 +6563,7 @@ errors. The hourly consistency job reads tens of payers and at most a handful of
 | Unclaimed customer, 60 days or "I did not ask for this" | the account stays while it has an agreement that is not `WITHDRAWN` (AC-18.6) |
 | Partner line and no Partner profile | the agreement covers Partner, but nothing shows until the profile exists; the wizard and the detail say so (AC-1.13) |
 | Private plan version retired while anchored | children keep their anchor; an offered version stays authorizable; new offers need current versions |
-| Customer asks to close the account | action 24 is refused while the account can still be charged (`ACCOUNT_CAN_STILL_BE_CHARGED`, `apps/api/src/services/account-closure/account-closure-rejection.ts:30`); the customer cancels the agreement first (or staff ends it IMMEDIATE), then closes the account |
+| Customer asks to close the account | action 24 is refused while the account can still be charged (`ACCOUNT_CAN_STILL_BE_CHARGED`, `apps/api/src/services/account-closure/account-closure-rejection.ts:30`); the customer cancels the agreement first (or staff ends it IMMEDIATE), then closes the account. A MANUAL agreement already cancelled (`CANCEL_SCHEDULED`) keeps blocking the closure until its service ends, like any subscription without a provider link (rule I-4, `can-charge.ts`) |
 | Trial in a line's vertical | converts on the payer's first credit, or on its first registered manual payment (`charged` via payer) |
 
 ## Implementation Approach
@@ -7812,3 +7849,4 @@ Four fixes from a scoped review of the seventh pass:
 | 2026-12-26 | owner decisions D44-D48 (epic HOS-3258) | New US-16 (automatic notices), US-17 (public launches reach private plans, replaces D38) and US-18 (customer without an account), AC-1.12, AC-1.13 and AC-10.6. AC-2.11 and AC-10.5 changed: access goes by `BILLING_MANAGE_AGREEMENTS`, in no SUPER_ADMIN-exclusive list. New Phase 6b, plan options, customer lookup and claim link endpoints. Phases merge into the umbrella `epic/HOS-3258-acuerdos-comerciales`. ACs without a Given or a When were completed, with no change of meaning. |
 | 2026-12-27 | owner decision D49 and third integration batch | D49: a private plan's own limit of 0 is kept when a public launch raises that limit (AC-17.5, rule table). `end_reason`: no V1 transition writes `ARREARS`. The AC-11.1 test row says that the S48 mirror emits its fact, as the criterion does. The permission numbers are the landed ones. |
 | 2026-12-27 | third merge of staging | Staging took schema 0340 and seed 0260, so ours moved up by one: schema 0343 to 0345 and seed 0263. The extras are cited as landed: 071 private plan complements, 072 agreement version, 073 subscription and `provider_link`. |
+| 2026-12-27 | fifth integration batch | D49 and AC-17.5: an own 0 rises when the old public value was also 0. The MercadoPago `reason` is `Hospeda · <trade_name>`. A cancelled MANUAL agreement blocks the account closure until its service ends (I-4). |

@@ -5,6 +5,7 @@ import {
     findPendingAttemptById,
     getDb,
     inArray,
+    ne,
     plans,
     planVersions,
     subscriptions
@@ -63,6 +64,8 @@ export async function readOpenSuccessors(input: {
             and(
                 inArray(subscriptions.succeedsId, [...input.predecessorIds]),
                 eq(subscriptions.class, 'PRINCIPAL'),
+                // AC-3.14: a child of an agreement is never one of the owner's own subscriptions.
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 // The only live successor state with an open checkout (S1).
                 eq(subscriptions.status, 'PENDING_AUTHORIZATION')
             )

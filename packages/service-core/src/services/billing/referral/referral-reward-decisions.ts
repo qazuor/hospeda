@@ -135,9 +135,13 @@ export type ReferralRewardTarget =
  * 1. the first PRINCIPAL the courtesy preflight accepts (a monthly `ACTIVE`
  *    one, or one already paused by a courtesy, S34);
  * 2. the running trial;
- * 3. nothing: the month stays banked. When the referrer has PRINCIPALs but the
- *    preflight refused them all, the reason is the first one's refusal
- *    (`COURTESY_REFUSED:<reason>`), else `NO_SUBSCRIPTION`.
+ * 3. nothing: the month stays banked. The reason is `AGREEMENT_ONLY` when a
+ *    commercial agreement is their only title (HOS-2211), so the mail and the
+ *    "Referidos" screen say the same; it wins over the refusal of a PRINCIPAL
+ *    the customer paused, which is no title. Else, when the preflight refused
+ *    every PRINCIPAL, the first one's refusal (`COURTESY_REFUSED:<reason>`);
+ *    else `NO_SUBSCRIPTION`. All are durable and retried on every run: only the
+ *    mail text differs.
  *
  * So an annual PRINCIPAL never hides a monthly one in another vertical, and a
  * PRINCIPAL in grace never hides a running trial.
@@ -146,6 +150,7 @@ export type ReferralRewardTarget =
  * @param input.courtesy - The first PRINCIPAL the preflight accepted, or `null`
  * @param input.courtesyRefusal - The preflight's refusal of the first PRINCIPAL, when none was accepted
  * @param input.trialVertical - The vertical of the referrer's running trial
+ * @param input.agreementOnly - Whether an agreement is the referrer's only title (`isAgreementOnlyReferrer`)
  * @returns The target
  */
 export function pickReferralRewardTarget(input: {
@@ -153,10 +158,12 @@ export function pickReferralRewardTarget(input: {
     readonly courtesy: ReferralCourtesyCandidate | null;
     readonly courtesyRefusal: string | null;
     readonly trialVertical: string | null;
+    readonly agreementOnly: boolean;
 }): ReferralRewardTarget {
     if (!input.active) return { kind: 'NONE', reason: 'REFERRER_INACTIVE' };
     if (input.courtesy) return { kind: 'COURTESY', ...input.courtesy };
     if (input.trialVertical) return { kind: 'TRIAL', vertical: input.trialVertical };
+    if (input.agreementOnly) return { kind: 'NONE', reason: 'AGREEMENT_ONLY' };
     if (input.courtesyRefusal)
         return { kind: 'NONE', reason: `COURTESY_REFUSED:${input.courtesyRefusal}` };
     return { kind: 'NONE', reason: 'NO_SUBSCRIPTION' };

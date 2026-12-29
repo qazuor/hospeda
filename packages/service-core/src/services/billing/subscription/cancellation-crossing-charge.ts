@@ -61,7 +61,8 @@ export type CancellationCrossingResult =
           readonly subscriptionId: string;
           readonly markId: string;
           readonly markOutcome: 'OPENED' | 'ACCUMULATED';
-          readonly transition: CrossingMarkTransition;
+          /** Transition of the cancellation decision; `null` when a closed agreement has none. */
+          readonly transition: string | null;
       }
     | { readonly outcome: 'ALREADY_MARKED'; readonly subscriptionId: string }
     | {
@@ -83,7 +84,9 @@ const MARK_PAYMENT_ALREADY_HUNG = 'MARK_PAYMENT_ALREADY_HUNG';
  * payment, is hung on a human reconciliation mark. A charge credited after S13/S20
  * cancelled the row is hung on COBRO_POSTERIOR_AL_GRANT; the grant never waits for it,
  * and no refund is requested. B5.9 and Coord-8 also call this exported rule for action 14.
- * On an agreement payer the extension moves the children to the same date (S50, HOS-3577).
+ * On an agreement payer the extension moves the children to the same date (S50, HOS-3577). A charge
+ * on a CLOSED agreement payer is always hung on COBRO_POSTERIOR_A_LA_BAJA, with or without a
+ * decision (HOS-3571): the credit stays on the payer, its children gain nothing.
  */
 export async function settleChargeAcrossCancellation(
     input: { readonly paymentId: string },
@@ -224,9 +227,14 @@ export async function settleChargeAcrossCancellation(
                 serviceEndsAt: end.serviceEndsAt
             };
         }
-        if (!decision) return { outcome: 'NOT_APPLICABLE', reason: 'OUT_OF_SCOPE' };
-        const transition = decision.transition as CrossingMarkTransition;
-        const reason: ReconciliationMarkReason = crossingMarkReason({ transition });
+        // Only a closed agreement reaches here without a decision; other classes need one.
+        if (!decision && subscription.class !== 'ACUERDO')
+            return { outcome: 'NOT_APPLICABLE', reason: 'OUT_OF_SCOPE' };
+        const transition = decision?.transition ?? null;
+        const reason: ReconciliationMarkReason =
+            subscription.class === 'ACUERDO'
+                ? 'COBRO_POSTERIOR_A_LA_BAJA'
+                : crossingMarkReason({ transition: transition as CrossingMarkTransition });
         const alreadyHung = await tx
             .select({ id: reconciliationMarkPayments.id })
             .from(reconciliationMarkPayments)

@@ -10,6 +10,7 @@ import { ServiceErrorCode, type SettleExternalChargeRejection } from '@repo/sche
 import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
 import { type Actor, ServiceError } from '../../../types';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
 import type { CancellationCrossingResult } from '../subscription/cancellation-crossing-charge';
 import type { ExitGraceResult } from '../subscription/exit-grace.service';
 import type { ReactivateSuspendedResult } from '../subscription/reactivate-suspended.service';
@@ -127,6 +128,33 @@ function receptionFrom(input: {
     return 'P1';
 }
 
+/**
+ * The subscription the charge's authorization hangs from, or `null` when nothing links it.
+ *
+ * D25 / AC-10.3: the agreement staff gate is the first business rule, so it runs here, as soon as
+ * the subscription is known and before the state of the charge is judged.
+ */
+async function readLinkedSubscriptionForStaff(input: {
+    readonly actor: Actor;
+    readonly authorizationId: string | null;
+}) {
+    if (input.authorizationId === null) return null;
+    const [linked] = await getDb()
+        .select({
+            userId: subscriptions.userId,
+            class: subscriptions.class,
+            payerSubscriptionId: subscriptions.payerSubscriptionId,
+            provider: providerLinks.provider
+        })
+        .from(providerLinks)
+        .innerJoin(subscriptions, eq(subscriptions.id, providerLinks.subscriptionId))
+        .where(eq(providerLinks.providerId, input.authorizationId))
+        .limit(1);
+    if (!linked) return null;
+    assertAgreementStaffAccess({ actor: input.actor, subject: linked });
+    return linked;
+}
+
 /** Settles one approved, linked external provider charge through administrative action 14. */
 export async function settleExternalCharge(
     input: { readonly actor: Actor; readonly chargeId: string },
@@ -151,6 +179,10 @@ export async function settleExternalCharge(
         throw error;
     }
     const { snapshot: charge } = assertFreshForAct({ read, act });
+    const linked = await readLinkedSubscriptionForStaff({
+        actor: input.actor,
+        authorizationId: charge.authorizationId
+    });
     if (
         charge.purpose === 'cardValidation' ||
         charge.chargedBack ||
@@ -168,19 +200,6 @@ export async function settleExternalCharge(
             'Provider charge is not approved',
             'CHARGE_NOT_APPROVED'
         );
-    if (charge.authorizationId === null)
-        throw reject(
-            ServiceErrorCode.NOT_FOUND,
-            'Provider charge is not linked',
-            'CHARGE_NOT_LINKED'
-        );
-
-    const [linked] = await getDb()
-        .select({ userId: subscriptions.userId, provider: providerLinks.provider })
-        .from(providerLinks)
-        .innerJoin(subscriptions, eq(subscriptions.id, providerLinks.subscriptionId))
-        .where(eq(providerLinks.providerId, charge.authorizationId))
-        .limit(1);
     if (!linked)
         throw reject(
             ServiceErrorCode.NOT_FOUND,

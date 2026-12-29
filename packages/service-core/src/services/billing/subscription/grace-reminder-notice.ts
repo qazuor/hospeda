@@ -4,6 +4,7 @@ import { BillingDeadlineValuesSchema, ServiceErrorCode } from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
 import { and, desc, eq, lte } from 'drizzle-orm';
 import { ServiceError } from '../../../types/index.js';
+import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject.js';
 import { readGraceNoticeScheduledChange } from './grace-notice-scheduled-change.js';
 import { SUCCESSION_CHECKOUT_OPEN_STATUS } from './succession-in-progress.js';
 
@@ -45,6 +46,22 @@ function subtractDays(day: string, days: number): string {
     return `${instant.getUTCFullYear().toString().padStart(4, '0')}-${(instant.getUTCMonth() + 1).toString().padStart(2, '0')}-${instant.getUTCDate().toString().padStart(2, '0')}`;
 }
 
+/**
+ * Whether this kind of row gets the grace reminder. A MANUAL agreement payer does not yet: its
+ * reminder names the last payable day, which arrives with the manual installments (HOS-2211,
+ * phase 4b). An agreement child (`AGREEMENT`) never does.
+ */
+function hasGraceNotice(row: {
+    readonly class: string;
+    readonly paymentMethod: string | null;
+}): boolean {
+    if (row.class === 'ACUERDO') return row.paymentMethod === 'CARD';
+    return (
+        row.class === 'PRINCIPAL' &&
+        (row.paymentMethod === 'CARD' || row.paymentMethod === 'MANUAL')
+    );
+}
+
 /** A row outcome from applying one grace reminder within its caller's transaction. */
 export type GraceReminderOutcome =
     | 'SKIPPED'
@@ -80,7 +97,7 @@ export async function applyGraceReminder(input: {
         .for('update', { of: db.subscriptions });
     if (
         row?.status !== 'GRACE_PERIOD' ||
-        row.class !== 'PRINCIPAL' ||
+        !hasGraceNotice(row) ||
         !row.startedAt ||
         !row.endsAt ||
         row.endsAt <= input.now
@@ -122,6 +139,53 @@ export async function applyGraceReminder(input: {
         daysBefore: config.daysBefore
     });
     if (!milestone) return { outcome: 'NOT_DUE', milestone: null };
+    const occurrence = db.buildScheduleOccurrence({
+        subjectKind: 'sub',
+        subjectId: row.id,
+        milestone: `grace:-${milestone.daysBefore}d`,
+        targetDate: milestone.targetDate
+    });
+    const milestoneName = `grace:-${milestone.daysBefore}d`;
+    if (row.class === 'ACUERDO') {
+        const notice = await readAgreementNoticeSubject({
+            tx: input.tx,
+            payerSubscriptionId: row.id
+        });
+        if (!notice) {
+            logger.warn({ subscriptionId: row.id }, 'No recipient for agreement grace reminder');
+            return { outcome: 'SKIPPED', milestone: null };
+        }
+        const queued = await db.emailOutboxModel.enqueue(
+            {
+                recipientUserId: notice.recipient.userId,
+                recipientEmail: notice.recipient.email,
+                template: GRACE_REMINDER_TEMPLATE,
+                payload: {
+                    subscriptionId: row.id,
+                    graceEndsAt: row.endsAt.toISOString(),
+                    daysBefore: milestone.daysBefore,
+                    deadlinesVersion: version.version,
+                    paymentMethod: row.paymentMethod,
+                    locale: notice.locale,
+                    ...notice.subject
+                },
+                dedupKey: db.buildEmailDedupKey({
+                    recipient: notice.recipient.userId,
+                    template: GRACE_REMINDER_TEMPLATE,
+                    occurrence
+                })
+            },
+            input.tx
+        );
+        logger.info(
+            { subscriptionId: row.id, enqueued: queued.enqueued },
+            'Grace reminder evaluated'
+        );
+        return {
+            outcome: queued.enqueued ? 'ENQUEUED' : 'ALREADY_ENQUEUED',
+            milestone: milestoneName
+        };
+    }
     const recipientEmail = row.userId
         ? await (input.readRecipientEmail?.(row.userId) ?? Promise.resolve(row.email))
         : null;
@@ -134,12 +198,6 @@ export async function applyGraceReminder(input: {
             ServiceErrorCode.CONFIGURATION_ERROR,
             'Grace reminder recipient is incomplete'
         );
-    const occurrence = db.buildScheduleOccurrence({
-        subjectKind: 'sub',
-        subjectId: row.id,
-        milestone: `grace:-${milestone.daysBefore}d`,
-        targetDate: milestone.targetDate
-    });
     const successors = await input.tx
         .select({ id: db.subscriptions.id })
         .from(db.subscriptions)
@@ -182,6 +240,6 @@ export async function applyGraceReminder(input: {
     logger.info({ subscriptionId: row.id, enqueued: queued.enqueued }, 'Grace reminder evaluated');
     return {
         outcome: queued.enqueued ? 'ENQUEUED' : 'ALREADY_ENQUEUED',
-        milestone: `grace:-${milestone.daysBefore}d`
+        milestone: milestoneName
     };
 }

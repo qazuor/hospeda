@@ -247,6 +247,54 @@ describe('translateCoveredPeriodFact — payment.credited', () => {
         };
         expect((await credit({ next: period(), world })).drafts).toEqual([]);
     });
+
+    it('an ACUERDO MANUAL credit ends its period on the calendar day (May 1, not Apr 20)', async () => {
+        const entry = '2027-03-20T15:00:00.000Z';
+        const mayFirst = '2027-05-01T03:00:00.000Z';
+        const world: FakeBillingWorld = {
+            subscriptions: {
+                [SUBSCRIPTION_ID]: {
+                    ...PRINCIPAL,
+                    class: 'ACUERDO',
+                    paymentMethod: 'MANUAL',
+                    planVersionId: null,
+                    billingOptionId: null,
+                    agreementVersionId: 'f5a6b7c8-d9e0-4f1a-8b3c-4d5e6f708192'
+                }
+            },
+            agreementVersionTerms: {
+                [SUBSCRIPTION_ID]: {
+                    paymentMethod: 'MANUAL',
+                    cycle: 'monthly',
+                    amountMinor: 50000,
+                    currency: 'ARS'
+                }
+            },
+            periodStarts: { [SUBSCRIPTION_ID]: [entry] }
+        };
+
+        const { drafts, calls } = await credit({
+            next: period({
+                subscription_id: SUBSCRIPTION_ID,
+                period_start: '2027-03-20T15:00:00+00:00',
+                payment_id: null,
+                manual_payment_id: MANUAL_PAYMENT_ID,
+                credited_at: '2027-03-20T15:04:05+00:00'
+            }),
+            world
+        });
+
+        expect(expectContractValid(drafts[0]).data).toMatchObject({
+            subscriptionClass: 'ACUERDO',
+            source: 'manual',
+            plan: null,
+            addonInstanceId: null,
+            periodStart: entry,
+            periodEnd: mayFirst,
+            chargedAmountMinor: 50000
+        });
+        expect(calls).toContain(`readAgreementVersionTerms:${SUBSCRIPTION_ID}`);
+    });
 });
 
 describe('translateCoveredPeriodFact — sequence (AC-11, spec 7.5)', () => {

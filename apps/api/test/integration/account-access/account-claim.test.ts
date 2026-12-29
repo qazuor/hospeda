@@ -9,6 +9,7 @@ import {
     accountClaimListings,
     accountClaimModel,
     accounts,
+    agreements,
     emailOutbox,
     eq,
     getDb,
@@ -154,6 +155,32 @@ async function operator() {
     const jar = new Jar();
     expect((await harness.signIn({ jar, surface: 'web', email: op.email })).status).toBe(200);
     return { op, jar };
+}
+
+/** Seeds a bare agreement for an unclaimed account (HOS-3347, AC-18.6). */
+async function seedAgreement(input: {
+    readonly userId: string;
+    readonly createdBy: string;
+    readonly status: 'OFFERED' | 'ACTIVE' | 'ENDED' | 'WITHDRAWN';
+}): Promise<void> {
+    const now = new Date();
+    const closed = input.status === 'ENDED' || input.status === 'WITHDRAWN';
+    await getDb()
+        .insert(agreements)
+        .values({
+            id: crypto.randomUUID(),
+            customerUserId: input.userId,
+            tradeName: 'Test agreement',
+            status: input.status,
+            createdBy: input.createdBy,
+            endedAt: closed ? now : null,
+            endReason:
+                input.status === 'WITHDRAWN'
+                    ? 'WITHDRAWN'
+                    : input.status === 'ENDED'
+                      ? 'STAFF_CANCELLED'
+                      : null
+        });
 }
 
 /** An account just created, with one draft. */
@@ -746,7 +773,7 @@ describe('nobody claims it', () => {
             spareLiveInvite: true
         });
 
-        expect(removed).toBe(false);
+        expect(removed).toEqual({ removed: false, blockedBy: null });
         expect((await accountOf(accountId))?.deletedAt).toBeNull();
     });
 
@@ -902,5 +929,133 @@ describe('nobody claims it', () => {
         for (const { op } of [told, untold]) {
             expect(await templatesOf(op.userId)).toEqual(['account.claim-operator']);
         }
+    });
+});
+
+describe('an account with an agreement is a paying customer (HOS-3347, AC-18.6)', () => {
+    it('is not removed at day 61 for OFFERED, ACTIVE or ENDED, and is removed for WITHDRAWN', async () => {
+        const statuses = ['OFFERED', 'ACTIVE', 'ENDED', 'WITHDRAWN'] as const;
+        const accounts = [];
+        for (const status of statuses) {
+            const account = await prepared();
+            await seedAgreement({
+                userId: account.accountId,
+                createdBy: account.op.userId,
+                status
+            });
+            accounts.push({ ...account, status });
+        }
+        const now = new Date();
+        for (const account of accounts) {
+            await getDb()
+                .update(users)
+                .set({ provisionedAt: new Date(now.getTime() - 61 * DAY) })
+                .where(eq(users.id, account.accountId));
+        }
+
+        await sweepUnclaimedAccounts({ now, dryRun: false });
+
+        for (const account of accounts) {
+            const row = await accountOf(account.accountId);
+            if (account.status === 'WITHDRAWN') {
+                expect(row?.deletedAt).toBeInstanceOf(Date);
+            } else {
+                expect(row?.deletedAt).toBeNull();
+                expect((await listingOf(account.listingId))?.deletedAt).toBeNull();
+            }
+        }
+    });
+
+    it('«I did not ask for this» answers 409, keeps the link and tells the operator', async () => {
+        const { op, email, accountId, listingId, token } = await invited();
+        await seedAgreement({ userId: accountId, createdBy: op.userId, status: 'OFFERED' });
+
+        const rejected = await call({ path: `${CLAIM}/reject`, body: { token } });
+
+        expect(rejected.status).toBe(409);
+        expect(rejected.body.error.reason).toBe('ACCOUNT_HAS_AGREEMENT');
+        expect((await accountOf(accountId))?.deletedAt).toBeNull();
+        expect((await accountOf(accountId))?.email).toBe(email);
+        expect((await listingOf(listingId))?.deletedAt).toBeNull();
+        // The link stays usable.
+        expect((await call({ path: `${CLAIM}/view`, body: { token } })).status).toBe(200);
+        // The operator is told, with the agreement kind.
+        const operatorMails = await getDb()
+            .select()
+            .from(emailOutbox)
+            .where(eq(emailOutbox.recipientUserId, op.userId));
+        expect(
+            operatorMails.some(
+                (mail) => (mail.payload as { kind?: string }).kind === 'REJECTED_WITH_AGREEMENT'
+            )
+        ).toBe(true);
+    });
+
+    it('gets the 30-day reminder once, and the operator is not told it expires', async () => {
+        const { op, accountId } = await invited();
+        await seedAgreement({ userId: accountId, createdBy: op.userId, status: 'ACTIVE' });
+        const now = new Date();
+        await getDb()
+            .update(users)
+            .set({ provisionedAt: new Date(now.getTime() - 31 * DAY) })
+            .where(eq(users.id, accountId));
+        await getDb()
+            .update(accountClaimInvites)
+            .set({
+                createdAt: new Date(now.getTime() - 20 * DAY),
+                expiresAt: new Date(now.getTime() - 6 * DAY)
+            })
+            .where(eq(accountClaimInvites.userId, accountId));
+
+        await sweepUnclaimedAccounts({ now, dryRun: false });
+        await sweepUnclaimedAccounts({ now, dryRun: false });
+
+        const reminders = (await mailsOf(accountId)).map(
+            ({ payload }) => (payload as { reminder?: boolean }).reminder
+        );
+        expect(reminders.filter(Boolean)).toHaveLength(1);
+        const operatorMails = await getDb()
+            .select()
+            .from(emailOutbox)
+            .where(eq(emailOutbox.recipientUserId, op.userId));
+        expect(
+            operatorMails.some((mail) => (mail.payload as { kind?: string }).kind === 'EXPIRING')
+        ).toBe(false);
+    });
+
+    it('does not take a place in the batch once past day 60, from its exact instant', async () => {
+        const now = new Date();
+        const removalDeadline = new Date(now.getTime() - 60 * DAY);
+        const agreed = await prepared();
+        const plain = await prepared();
+        await seedAgreement({
+            userId: agreed.accountId,
+            createdBy: agreed.op.userId,
+            status: 'ACTIVE'
+        });
+        const provisionedAt = (accountId: string, at: number) =>
+            getDb()
+                .update(users)
+                .set({ provisionedAt: new Date(at) })
+                .where(eq(users.id, accountId));
+        const list = async (limit: number) =>
+            (
+                await accountClaimModel.listUnclaimed({
+                    provisionedUntil: new Date(now.getTime() - 30 * DAY),
+                    removalDeadline,
+                    now,
+                    limit
+                })
+            ).map(({ userId }) => userId);
+
+        // Far older than any other row in this database, so both lead the batch.
+        await provisionedAt(agreed.accountId, now.getTime() - 9000 * DAY);
+        await provisionedAt(plain.accountId, now.getTime() - 8999 * DAY);
+        expect(await list(1)).toEqual([plain.accountId]);
+
+        await provisionedAt(agreed.accountId, removalDeadline.getTime());
+        expect(await list(10_000)).not.toContain(agreed.accountId);
+        await provisionedAt(agreed.accountId, removalDeadline.getTime() + 1);
+        expect(await list(10_000)).toContain(agreed.accountId);
     });
 });

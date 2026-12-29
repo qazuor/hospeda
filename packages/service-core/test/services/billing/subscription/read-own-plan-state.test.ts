@@ -4,8 +4,8 @@
  * suite pins the pure predicate it carries and the export the assistant reuses.
  */
 
-import type { LiveCommitment } from '@repo/db';
-import { describe, expect, it } from 'vitest';
+import { type LiveCommitment, subscriptions } from '@repo/db';
+import { describe, expect, it, vi } from 'vitest';
 import * as serviceCore from '../../../../src';
 import {
     buildPendingAuthorization,
@@ -14,6 +14,74 @@ import {
     readOwnSubscriptions
 } from '../../../../src/services/billing/subscription/read-own-plan-state';
 import { resolvePendingAttemptCancellability } from '../../../../src/services/billing/subscription/resolve-live-commitment';
+
+const agreementMock = vi.hoisted(() => {
+    const wheres: unknown[] = [];
+    return { wheres, candidateRows: [] as unknown[] };
+});
+
+vi.mock('@repo/db', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@repo/db')>();
+    const chain = (resolveTo: unknown) => {
+        const query: Record<string, unknown> = {};
+        // A thenable, so the awaited query chain resolves to the canned rows.
+        Object.defineProperty(query, 'then', {
+            value: (resolve: (value: unknown) => unknown) => resolve(resolveTo)
+        });
+        query.select = () => query;
+        query.from = () => query;
+        query.innerJoin = () => query;
+        query.leftJoin = () => query;
+        query.where = (where: unknown) => {
+            agreementMock.wheres.push(where);
+            return query;
+        };
+        query.orderBy = () => query;
+        return query;
+    };
+    let selects = 0;
+    return {
+        ...actual,
+        getDb: () => ({
+            select: () => {
+                selects += 1;
+                return chain(selects === 1 ? agreementMock.candidateRows : []);
+            }
+        })
+    };
+});
+
+/** Flattens a Drizzle `SQL` object into its concatenated text and leaf params. */
+function flattenSql(node: unknown): { readonly text: string; readonly params: unknown[] } {
+    const params: unknown[] = [];
+    let text = '';
+    function walk(n: unknown): void {
+        if (n && typeof n === 'object' && Array.isArray((n as { value?: unknown }).value)) {
+            text += (n as { value: string[] }).value.join('');
+            return;
+        }
+        if (
+            n &&
+            typeof n === 'object' &&
+            Array.isArray((n as { queryChunks?: unknown }).queryChunks)
+        ) {
+            for (const chunk of (n as { queryChunks: unknown[] }).queryChunks) walk(chunk);
+            return;
+        }
+        params.push(n);
+    }
+    walk(node);
+    return { text, params };
+}
+
+/** Unwraps the `.value` of Drizzle `Param` leaves so literals can be matched directly. */
+function leafValues(params: unknown[]): unknown[] {
+    return params.map((param) =>
+        param && typeof param === 'object' && 'value' in (param as object)
+            ? (param as { value: unknown }).value
+            : param
+    );
+}
 
 const NOW = new Date('2026-11-19T12:00:00.000Z');
 const LATER = new Date('2026-12-19T12:00:00.000Z');
@@ -391,5 +459,53 @@ describe('resolvePendingAttemptCancellability (the predicate S40 runs)', () => {
             cancellable: true,
             providerLink: { providerId: 'pre-1' }
         });
+    });
+});
+
+describe('readOwnSubscriptions agreement exclusion (HOS-3365)', () => {
+    const candidate = () => ({
+        subscription: {
+            status: 'ACTIVE',
+            paymentMethod: 'CARD',
+            nextChargeAt: null,
+            succeedsId: null,
+            authorizationWindowEndsAt: null
+        },
+        id: '00000000-0000-4000-8000-000000000001',
+        vertical: 'accommodation',
+        status: 'ACTIVE',
+        paymentMethod: 'CARD',
+        serviceEndsAt: null,
+        graceEndsAt: null,
+        createdAt: new Date('2026-12-01T00:00:00.000Z'),
+        planVersionId: '00000000-0000-4000-8000-000000000002',
+        planSlug: 'basic',
+        planName: 'Basic',
+        optionAmount: 1500,
+        optionCurrency: 'ARS',
+        optionCycle: 'monthly'
+    });
+
+    it('carries an explicit AGREEMENT exclusion in both PRINCIPAL filters', async () => {
+        // Arrange: one settled principal so both the candidate query and the
+        // successor query (which only runs for a non-empty id set) are built.
+        agreementMock.candidateRows = [candidate()];
+        agreementMock.wheres.length = 0;
+
+        // Act
+        await readOwnSubscriptions({ userId: 'owner', now: new Date('2026-12-01T00:00:00.000Z') });
+
+        // Assert: exactly the candidate query and the successor query read
+        // `payment_method`, and both exclude AGREEMENT next to class PRINCIPAL.
+        const principalWheres = agreementMock.wheres
+            .map((where) => flattenSql(where))
+            .filter(({ params }) => params.includes(subscriptions.paymentMethod));
+        expect(principalWheres).toHaveLength(2);
+        for (const { text, params } of principalWheres) {
+            expect(text).toContain('<>');
+            const values = leafValues(params);
+            expect(values).toContain('PRINCIPAL');
+            expect(values).toContain('AGREEMENT');
+        }
     });
 });

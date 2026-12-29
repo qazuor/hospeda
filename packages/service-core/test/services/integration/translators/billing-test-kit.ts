@@ -5,6 +5,7 @@
  */
 import type {
     IntegrationAddonInstanceSubject,
+    IntegrationAgreementVersionTerms,
     IntegrationBillingReadPort,
     IntegrationChain,
     IntegrationComplementAddon,
@@ -29,6 +30,8 @@ export interface FakeBillingWorld {
     /** Billing options by id, amount already "as of" the fact. */
     readonly options?: Readonly<Record<string, IntegrationPlanOption>>;
     readonly complements?: Readonly<Record<string, IntegrationComplementAddon>>;
+    /** Agreement version terms per subscription (ACUERDO). */
+    readonly agreementVersionTerms?: Readonly<Record<string, IntegrationAgreementVersionTerms>>;
     readonly payments?: Readonly<Record<string, IntegrationPaymentRow>>;
     readonly manualPayments?: Readonly<Record<string, IntegrationManualPaymentRow>>;
     /** Owner and vertical per addon instance id. */
@@ -92,6 +95,10 @@ export function fakeBillingReadPort(
         readComplementAddon: async ({ subscriptionId, asOfFactId }) => {
             calls.push(`readComplementAddon:${subscriptionId}@${asOfFactId}`);
             return world.complements?.[subscriptionId] ?? null;
+        },
+        readAgreementVersionTerms: async ({ subscriptionId }) => {
+            calls.push(`readAgreementVersionTerms:${subscriptionId}`);
+            return world.agreementVersionTerms?.[subscriptionId] ?? null;
         },
         readPayment: async ({ paymentId }) => world.payments?.[paymentId] ?? null,
         readManualPayment: async ({ manualPaymentId }) =>
@@ -157,7 +164,8 @@ export const PRINCIPAL: IntegrationSubscriptionRow = {
     class: 'PRINCIPAL',
     paymentMethod: 'CARD',
     planVersionId: PLAN_VERSION_ID,
-    billingOptionId: OPTION_ID
+    billingOptionId: OPTION_ID,
+    agreementVersionId: null
 };
 
 /** The basic plan's monthly option, list price 250 000 centavos. */

@@ -37,6 +37,7 @@ export async function sweepUnclaimedAccounts(input: {
     const at = (from: Date, days: number) => new Date(from.getTime() + days * DAY_MS);
     const accounts = await accountClaimModel.listUnclaimed({
         provisionedUntil: at(now, -ACCOUNT_CLAIM_REMINDER_DAYS),
+        removalDeadline: at(now, -ACCOUNT_CLAIM_REMOVAL_DAYS),
         now,
         limit: BATCH
     });
@@ -45,14 +46,21 @@ export async function sweepUnclaimedAccounts(input: {
     let failed = 0;
     for (const account of accounts) {
         if (signal?.aborted) break;
-        const { userId, provisionedAt, provisionedById, lastInvitedAt, hasLiveInvite } = account;
+        const {
+            userId,
+            provisionedAt,
+            provisionedById,
+            lastInvitedAt,
+            hasLiveInvite,
+            hasBindingAgreement
+        } = account;
         const remindAt = at(provisionedAt, ACCOUNT_CLAIM_REMINDER_DAYS);
         try {
             if (at(provisionedAt, ACCOUNT_CLAIM_REMOVAL_DAYS) <= now) {
                 if (hasLiveInvite) continue;
                 if (
                     dryRun ||
-                    (await removeUnclaimedAccount({ userId, now, spareLiveInvite: true }))
+                    (await removeUnclaimedAccount({ userId, now, spareLiveInvite: true })).removed
                 ) {
                     removed += 1;
                 }
@@ -63,7 +71,9 @@ export async function sweepUnclaimedAccounts(input: {
                 if (!dryRun) await resendClaimLink({ userId, reminder: true, now });
                 reminded += 1;
             }
-            if (provisionedById && !dryRun) {
+            // An account with an agreement never expires, so there is no EXPIRING to tell
+            // the operator about (HOS-3347, AC-18.6).
+            if (provisionedById && !dryRun && !hasBindingAgreement) {
                 // The mail queue drops the repeated ones.
                 await notifyClaimOperator({
                     operatorId: provisionedById,

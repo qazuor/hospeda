@@ -23,7 +23,11 @@
  *   one in force the paid amount cannot be proven.
  * - The listing or business is never recorded: a subscription covers a whole
  *   vertical of an account and names no listing.
- * - Only PRINCIPAL subscriptions get a snapshot. An add-on is anchored to its
+ * - An agreement (`ACUERDO`, HOS-3558) has no plan: its snapshot carries the trade
+ *   name, the lines and the cycle of the payer's version, and the version's amount
+ *   under the same rule: only when it equals what was charged. Agreements take no
+ *   promo. A manual payment freezes only its period, from the agreement calendar.
+ * - Otherwise only PRINCIPAL subscriptions get a snapshot. An add-on is anchored to its
  *   product at purchase and does not drift; a COMPLEMENTO or a LAPIDA has no
  *   plan anchor to freeze.
  *
@@ -39,6 +43,7 @@
  */
 
 import {
+    agreementModel,
     and,
     asc,
     billingOptions,
@@ -59,6 +64,9 @@ import {
     type ReceiptSnapshotAmounts,
     ReceiptSnapshotSchema
 } from '@repo/schemas';
+import { agreementPeriodEnd } from '../agreement/manual-agreement-calendar.ts';
+import { readAgreementAmount } from '../agreement/read-agreement-amount.ts';
+import { readAgreementPeriodTerms } from '../agreement/read-agreement-period-terms.ts';
 import { resolvePlanDisplayName } from '../plan-display-name.js';
 import { readPromosInForceAt } from '../promo/live-promos.js';
 import { readChargeAnchorAt } from '../promo/promo-charge-policy.js';
@@ -77,6 +85,8 @@ export interface ReceiptSnapshotSubscription {
     readonly vertical: string | null;
     readonly planVersionId: string | null;
     readonly billingOptionId: string | null;
+    /** The version an agreement payer is anchored to; `null` for every other class. */
+    readonly agreementVersionId: string | null;
 }
 
 /** The billing option and plan in force at one instant. */
@@ -155,6 +165,20 @@ function periodOf(input: {
     return { start: input.start.toISOString(), end: periodEnd.toISOString() };
 }
 
+/** The period an agreement payer's payment covers, from the version's calendar (D29). */
+function agreementPeriodOf(input: {
+    readonly start: Date;
+    readonly paymentMethod: 'CARD' | 'MANUAL';
+    readonly cycleMonths: number;
+}): NonNullable<ReceiptSnapshot['period']> {
+    const { periodEnd } = agreementPeriodEnd({
+        paymentMethod: input.paymentMethod,
+        cycleMonths: input.cycleMonths,
+        periodStart: input.start
+    });
+    return { start: input.start.toISOString(), end: periodEnd.toISOString() };
+}
+
 /** The discount promos that spent a charge on this payment, in redemption order. */
 async function readAppliedPromos(input: {
     readonly tx: DrizzleClient;
@@ -216,8 +240,102 @@ export function chargedReceiptAmounts(input: {
 }
 
 /**
- * Snapshot of an automatic (Mercado Pago) payment of a PRINCIPAL subscription.
- * Call it after the payment's promo ledger rows and covered period were written.
+ * Snapshot of a card payment of an agreement: the trade name, the lines and the cycle of the
+ * payer's version, and the amount in force when the charge was made. A later decrease writes
+ * another version, so it never moves a receipt already issued.
+ */
+async function buildAgreementChargedSnapshot(input: {
+    readonly tx: DrizzleClient;
+    readonly payment: { readonly id: string; readonly amount: number; readonly currency: string };
+    readonly subscription: ReceiptSnapshotSubscription;
+    readonly chargeCreatedAt: Date;
+    readonly coverageWritten: boolean;
+}): Promise<ReceiptSnapshot | null> {
+    const { tx, payment, subscription, chargeCreatedAt } = input;
+    if (!subscription.agreementVersionId) return null;
+    const terms = await agreementModel.findVersionWithLines({
+        versionId: subscription.agreementVersionId,
+        tx
+    });
+    if (!terms) return null;
+    const complements = await agreementModel.findComplements({
+        planVersionIds: terms.lines.map((line) => line.planVersionId),
+        tx
+    });
+    const expected = await readAgreementAmount({
+        tx,
+        payerSubscriptionId: subscription.id,
+        purpose: { kind: 'PERIOD', chargeCreatedAt }
+    });
+    const amounts =
+        expected.kind === 'COMPARABLE'
+            ? chargedReceiptAmounts({
+                  listAmountMinor: expected.amountMinor,
+                  listCurrency: expected.currency,
+                  promos: [],
+                  chargedMinor: payment.amount,
+                  chargedCurrency: payment.currency
+              })
+            : null;
+    if (!amounts)
+        logger.info(
+            { paymentId: payment.id },
+            'Receipt snapshot left the amounts out: the agreement version does not prove the charge'
+        );
+    const cycle = isBillingCycle(terms.version.cycle) ? terms.version.cycle : null;
+    return {
+        schemaVersion: 1,
+        amounts,
+        plan: null,
+        vertical: null,
+        cycle,
+        period:
+            input.coverageWritten && cycle
+                ? agreementPeriodOf({
+                      start: chargeCreatedAt,
+                      paymentMethod: 'CARD',
+                      cycleMonths: BILLING_CYCLE_MONTHS[cycle]
+                  })
+                : null,
+        agreement: {
+            tradeName: terms.agreement.tradeName,
+            lines: terms.lines.map((line) => ({
+                vertical: line.vertical,
+                planName: line.planName,
+                complements: complements
+                    .filter((complement) => complement.planVersionId === line.planVersionId)
+                    .map(({ slug, name, quantity }) => ({ slug, name, quantity }))
+            }))
+        }
+    };
+}
+
+/**
+ * The period a manual payment of an agreement covers, read from its version (AC-12.52):
+ * the payer has no plan nor billing option, so the cycle and method come from the
+ * anchored version and the end from the agreement calendar (D29). The lines and the
+ * amount of a manual receipt belong to AC-12.36.
+ */
+async function buildAgreementReceiptPeriod(input: {
+    readonly tx: DrizzleClient;
+    readonly subscription: ReceiptSnapshotSubscription;
+    readonly start: Date;
+}): Promise<ReceiptSnapshot['period']> {
+    if (!input.subscription.agreementVersionId) return null;
+    const terms = await readAgreementPeriodTerms({
+        tx: input.tx,
+        agreementVersionId: input.subscription.agreementVersionId
+    });
+    return agreementPeriodOf({
+        start: input.start,
+        paymentMethod: terms.paymentMethod,
+        cycleMonths: terms.cycleMonths
+    });
+}
+
+/**
+ * Snapshot of an automatic (Mercado Pago) payment of a PRINCIPAL subscription or of an
+ * agreement payer. Call it after the payment's promo ledger rows and covered period were written.
  *
  * @param input.tx - The crediting transaction (or a savepoint of it).
  * @param input.payment - The credited payment.
@@ -240,6 +358,8 @@ export async function buildChargedReceiptSnapshot(input: {
 }): Promise<ReceiptSnapshot | null> {
     const { tx, payment, subscription } = input;
     if (!subscription || payment.addonInstanceId) return null;
+    if (subscription.class === 'ACUERDO')
+        return buildAgreementChargedSnapshot({ ...input, subscription });
     const planAt = await readPlanAt({ tx, subscription, at: input.chargeCreatedAt });
     if (!planAt) return null;
     const promos = await readAppliedPromos({ tx, paymentId: payment.id });
@@ -291,6 +411,20 @@ export async function buildManualReceiptSnapshot(input: {
     readonly periodStart: Date;
 }): Promise<ReceiptSnapshot | null> {
     const { tx, subscription } = input;
+    if (subscription.class === 'ACUERDO') {
+        return {
+            schemaVersion: 1,
+            amounts: null,
+            plan: null,
+            vertical: null,
+            cycle: null,
+            period: await buildAgreementReceiptPeriod({
+                tx,
+                subscription,
+                start: input.periodStart
+            })
+        };
+    }
     const planAt = await readPlanAt({ tx, subscription, at: input.priceAt });
     if (!planAt) return null;
     const promosInForce = await readPromosInForceAt({

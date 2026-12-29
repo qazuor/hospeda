@@ -45,12 +45,20 @@ export async function linkedAgreement(
         readonly approved?: boolean;
         /** Delivers each provider notice once and at once, for the tests that consume one. */
         readonly promptNotices?: boolean;
+        /** Rows a published plan version only takes in the transaction that creates it. */
+        readonly alsoSeed?: (
+            input: Parameters<typeof seedAgreement>[0] & { readonly versionId: string }
+        ) => Promise<void>;
     } = {}
 ) {
-    const { start, approved, promptNotices = false, ...seed } = input;
+    const { start, approved, promptNotices = false, alsoSeed, ...seed } = input;
     const db = getServiceTestDb();
     const clock = agreementClock(start);
-    const agreement = await db.transaction((tx) => seedAgreement({ tx, ...seed }));
+    const agreement = await db.transaction(async (tx) => {
+        const seeded = await seedAgreement({ tx, ...seed });
+        await alsoSeed?.({ tx, versionId: seeded.versionId });
+        return seeded;
+    });
     seededUsers.push(agreement.userId);
     // Two literals: the guard of the fake only accepts lies named in place.
     const provider = promptNotices

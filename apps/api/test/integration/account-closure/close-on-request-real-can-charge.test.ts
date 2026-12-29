@@ -24,6 +24,7 @@ import {
 } from '@repo/db';
 import { PermissionEnum, RoleEnum, VerticalEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { seedAgreement } from '../../../../../packages/service-core/test/integration/services/agreement-fixtures';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
@@ -302,6 +303,38 @@ describe('AC:B4:5 AC:B4:6 US:B4:3 action 24 waits on the real canCharge (HOS-153
 
         // Act / Assert
         await expectRefusedForCharge(juan);
+    });
+
+    it.each([
+        { confirmed: false, name: 'refuses while Mercado Pago has not confirmed it' },
+        { confirmed: true, name: 'closes once confirmed, though its children still cover' }
+    ])('(e) an agreement its customer cancelled: $name (HOS-2211)', async ({ confirmed }) => {
+        // Arrange: the agreement outlives the test (its history is immutable), so the account does.
+        const juan = await account();
+        createdUsers.splice(createdUsers.indexOf(juan), 1);
+        const agreement = await getDb().transaction((tx) =>
+            seedAgreement({
+                tx,
+                userId: juan,
+                state: 'CANCEL_SCHEDULED',
+                lines: [{ vertical: 'venue' }, { vertical: 'partner' }]
+            })
+        );
+        await getDb()
+            .insert(providerLinks)
+            .values({
+                subscriptionId: agreement.payerId,
+                provider: 'mercadopago',
+                providerId: `agreement-close-${crypto.randomUUID()}`,
+                cancelledSeenAt: confirmed ? new Date(NOW.getTime() - DAY_MS) : null
+            });
+
+        // Act / Assert
+        await (confirmed ? expectClosed(juan) : expectRefusedForCharge(juan));
+        await getDb()
+            .update(subscriptions)
+            .set({ status: 'CANCELLED', serviceEndsAt: null })
+            .where(eq(subscriptions.userId, juan));
     });
 
     it('closes an account with no subscription at all', async () => {

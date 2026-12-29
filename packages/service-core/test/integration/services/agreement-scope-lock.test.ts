@@ -159,7 +159,7 @@ describe('agreement scope lock', () => {
                 expect(spy).not.toHaveBeenCalled();
                 await expect(
                     lockAgreementScope({ tx, agreementId: crypto.randomUUID() })
-                ).rejects.toThrow('does not exist');
+                ).rejects.toMatchObject({ name: 'ServiceError', code: 'NOT_FOUND' });
             } finally {
                 spy.mockRestore();
             }

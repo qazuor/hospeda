@@ -25,20 +25,26 @@ export function PaymentCredited({
     creditedDate,
     planName,
     receiptUrl,
-    referralCta
+    referralCta,
+    accountUnclaimed = false
 }: {
     readonly amount: string;
     /** User-facing plan the payment belongs to (HOS-1993); absent for add-ons and legacy rows. */
     readonly planName?: string | null;
     readonly receiptNumber: number;
     readonly creditedDate: string;
-    /** Authenticated page that opens the receipt (HOS-2566); the button is omitted without it. */
+    /** Page that opens the receipt, with its token (HOS-2765); the button is omitted without it. */
     readonly receiptUrl?: string | null;
     /** One line inviting the payer to the referral program (HOS-3101); omitted when the program is off. */
     readonly referralCta?: PaymentCreditedReferralCta | null;
+    /** The customer never activated the account: the footer offers no way into it (AC-18.10). */
+    readonly accountUnclaimed?: boolean;
 }) {
     return (
-        <EmailLayout previewText={PAYMENT_CREDITED_SUBJECT}>
+        <EmailLayout
+            previewText={PAYMENT_CREDITED_SUBJECT}
+            footerLink={accountUnclaimed ? 'none' : 'preferences'}
+        >
             <Heading>{PAYMENT_CREDITED_SUBJECT}</Heading>
             <Text>
                 Acreditamos tu pago de {amount}
