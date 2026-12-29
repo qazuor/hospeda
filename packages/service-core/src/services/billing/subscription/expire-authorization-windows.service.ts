@@ -11,6 +11,7 @@ import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
 import type { AgreementCustomerActivationPorts } from '../agreement/activate-agreement-payer.js';
+import { lockAgreementScopeForPayer } from '../agreement/agreement-scope-lock.ts';
 import { propagatePayerTransition } from '../agreement/propagate-payer-transition.ts';
 import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
@@ -325,6 +326,12 @@ export async function expireAuthorizationWindows(
 
             const abandonedAt = ports.clock.now();
             const result = await getDb().transaction(async (tx) => {
+                // Lock order: agreement and versions before the payer (no lock for other rows).
+                if (subscription.class === 'ACUERDO')
+                    await lockAgreementScopeForPayer({
+                        tx,
+                        payerSubscriptionId: subscription.id
+                    });
                 const wrote = await subscriptionModel.abandonPendingAuthorization({
                     subscriptionId: subscription.id,
                     now: abandonedAt,
