@@ -100,6 +100,10 @@ const NOTICE_FILE_BY_TRANSITION: Readonly<Record<string, string>> = {
     A5: 'addon/addon-provider-cancellation.ts',
     A6: 'addon/addon-instance-a6-provider.ts'
 };
+/** Agreement S39 commits in the claim and sends its notice from the authorization service. */
+const NOTICE_FILE_BY_WRITER: Readonly<Record<string, string>> = {
+    'agreement/claim-agreement-authorization.ts': 'agreement/authorize-agreement.service.ts'
+};
 const recordings = sources.flatMap(({ path, code }) =>
     recordedTransitions(code).map((transition) => ({ path, code, transition }))
 );
@@ -149,9 +153,10 @@ describe('TEST:1683:1 AC:1683:1 AC:1683:3 every cancellation declares its notice
                 kind: declaredKind(transition)
             }))
             .filter(({ kind }) => kind !== 'RECIPIENTLESS' && kind !== 'UNDECLARED')
-            .filter(({ code, transition, kind }) => {
+            .filter(({ path, code, transition, kind }) => {
                 if (transition === 'S31') return false;
-                const noticePath = NOTICE_FILE_BY_TRANSITION[transition];
+                const noticePath =
+                    NOTICE_FILE_BY_WRITER[path] ?? NOTICE_FILE_BY_TRANSITION[transition];
                 const noticeCode = noticePath
                     ? sources.find(({ path }) => path === noticePath)?.code
                     : code;

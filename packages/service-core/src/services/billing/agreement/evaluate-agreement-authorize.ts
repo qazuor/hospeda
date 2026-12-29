@@ -1,4 +1,4 @@
-import { agreementModel, type DrizzleClient, getDb } from '@repo/db';
+import { agreementModel, agreementVersions, and, type DrizzleClient, eq, getDb } from '@repo/db';
 import {
     type AgreementAuthorizeBlockReason,
     AgreementVersionTermsSchema,
@@ -42,6 +42,23 @@ type OfferedAgreementTerms = NonNullable<
     Awaited<ReturnType<typeof agreementModel.findVersionWithLines>>
 >;
 
+/** The version the customer can authorize today, named by the refusal of another (AC-3.4). */
+async function readOfferedVersionId(input: {
+    readonly tx: DrizzleClient;
+    readonly agreementId: string;
+}): Promise<string | null> {
+    const [offered] = await input.tx
+        .select({ id: agreementVersions.id })
+        .from(agreementVersions)
+        .where(
+            and(
+                eq(agreementVersions.agreementId, input.agreementId),
+                eq(agreementVersions.status, 'OFFERED')
+            )
+        );
+    return offered?.id ?? null;
+}
+
 /** Reads the version of that agreement and refuses anything but an open CARD offer (step 1). */
 async function readOfferedCardTerms(input: {
     readonly tx: DrizzleClient;
@@ -54,7 +71,10 @@ async function readOfferedCardTerms(input: {
         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Agreement version not found');
     if (terms.agreement.status !== 'OFFERED') throw agreementNotLive();
     // The database only lets an INITIAL version be OFFERED, so the status alone proves both.
-    if (terms.version.status !== 'OFFERED') throw agreementVersionNotOffered();
+    if (terms.version.status !== 'OFFERED') {
+        const offered = await readOfferedVersionId({ tx, agreementId });
+        throw agreementVersionNotOffered({ offeredVersionId: offered });
+    }
     if (terms.version.paymentMethod !== 'CARD') throw agreementNotCard();
     return terms;
 }

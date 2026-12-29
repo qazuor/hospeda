@@ -138,6 +138,8 @@ export async function readOwnSubscriptions(input: {
             and(
                 eq(subscriptions.userId, userId),
                 eq(subscriptions.class, 'PRINCIPAL'),
+                // AC-3.14: explicit even though children have no option. The identity CHECK
+                // forbids NULL payment methods on PRINCIPAL, including courtesy/paused rows.
                 ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 inArray(subscriptions.status, statuses),
                 or(

@@ -163,3 +163,31 @@ describe('respondToAuthorizeProviderError', () => {
         });
     });
 });
+
+describe('transient read failures (HOS-3363)', () => {
+    const read = () =>
+        new PaymentProviderError({
+            code: 'UNAVAILABLE',
+            capability: 'read',
+            message: 'Mercado Pago request failed',
+            transient: { kind: 'RATE_LIMITED', retryAfterSeconds: 20 }
+        });
+
+    it('leaves S1 as it was: a read failure is not translated', () => {
+        const ctx = {} as Parameters<typeof respondToAuthorizeProviderError>[0]['ctx'];
+        expect(respondToAuthorizeProviderError({ error: read(), ctx })).toBeNull();
+    });
+
+    it('answers the retryable 503 when the caller asks for reads', async () => {
+        const app = new Hono<AppBindings>();
+        app.get(
+            '/',
+            (c) =>
+                respondToAuthorizeProviderError({ error: read(), ctx: c, includeReads: true }) ??
+                c.json(null, 200)
+        );
+        const response = await app.request('/');
+        expect(response.status).toBe(503);
+        expect(response.headers.get('Retry-After')).toBe('20');
+    });
+});

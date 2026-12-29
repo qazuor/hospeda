@@ -133,7 +133,10 @@ const UNPROCESSABLE_VALIDATION_REASONS: ReadonlySet<string> = new Set([
     'PRIVATE_PLAN_BASE_HAS_ROLE',
     'PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE',
     'PRIVATE_PLAN_INVALID_VALUES',
-    'AGREEMENT_TOURIST_VIP_REDUNDANT'
+    'AGREEMENT_TOURIST_VIP_REDUNDANT',
+    // The other two refusals of an agreement authorization that are not a malformed request.
+    'AGREEMENT_AMOUNT_OUT_OF_RANGE',
+    'PAYER_EMAIL_REQUIRED'
 ]);
 
 /** Resolve transport overrides for specific typed service refusals in either error handler. */

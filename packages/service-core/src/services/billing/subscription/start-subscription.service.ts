@@ -278,7 +278,7 @@ async function buildAgreementPayerAuthorizeInput(input: {
 }
 
 /** Routes the provider authorize input by the row's class. */
-function resolveProviderAuthorizeInput(input: {
+export function resolveProviderAuthorizeInput(input: {
     readonly pending: PendingAuthorizationRow;
     readonly reason?: string;
     readonly returnUrl: string;

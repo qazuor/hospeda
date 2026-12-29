@@ -161,13 +161,14 @@ export async function authorizeRecreation(input: {
 }): Promise<void> {
     const { subscription, plan } = input;
     if (subscription.class === 'ACUERDO') return authorizeAgreementRecreation(input);
+    if (!plan.slug || !plan.name) throw new Error('Principal creation has no plan identity');
     await authorizePendingSubscription({
         pending: { subscription, idempotencyKey: input.idempotencyKey },
         provider: input.provider,
         clock: input.clock,
         reason: await buildProviderReason({
             vertical: subscription.vertical ?? '',
-            plan: { slug: plan.slug ?? '', name: plan.name ?? '' }
+            plan: { slug: plan.slug, name: plan.name }
         }),
         returnUrl: input.siteUrl,
         payerEmail: input.payerEmail,
