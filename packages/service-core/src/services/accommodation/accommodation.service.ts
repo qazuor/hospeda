@@ -139,6 +139,7 @@ import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction.js';
 import { findAccommodationsWithReadyUnit } from '../accommodation-unit';
 import { readAccommodationFamily } from '../accommodation-unit/accommodation-family';
+import { dropDerivedFields } from '../accommodation-unit/derived-fields-guard';
 import {
     lockCommonArea,
     lockPhotoListing,
@@ -174,6 +175,7 @@ import { PointOfInterestService } from '../point-of-interest/point-of-interest.s
 import { grantRole } from '../user-role/user-role.service.js';
 import { cascadeCalendarConnectionsOnAccommodationDelete } from './accommodation.calendar-cascade';
 import { checkCanEditContent } from './accommodation.content-permission';
+import { lockListingForEdit } from './accommodation.edit-lock';
 import { assertFamilyOnCreate, assertTypeOnUpdate } from './accommodation.family-rules';
 import {
     flattenAccommodationJoinRelations,
@@ -215,7 +217,11 @@ import {
     projectAccommodationOwnerAvatarList
 } from './accommodation.projections';
 import { buildAccommodationPublishReadinessInput } from './accommodation.publish-readiness';
-import type { AccommodationHookState, HostOnboardingResult } from './accommodation.types';
+import {
+    type AccommodationHookState,
+    type HostOnboardingResult,
+    UNIT_ONLY_VALUES_REASON
+} from './accommodation.types';
 
 /** Entity-specific filter fields for accommodation admin search. */
 type AccommodationEntityFilters = EntityFilters<typeof AccommodationAdminSearchSchema>;
@@ -1162,17 +1168,17 @@ export class AccommodationService extends BaseCrudService<
      * write-only junction sync inputs, not columns in the `accommodations` table) and stores
      * them in `ctx.hookState` for `_afterUpdate` to execute the transactional sync.
      *
-     * @param data - The normalized update payload.
+     * @param input - The normalized update payload.
      * @param _actor - The actor performing the update.
      * @param ctx - Service execution context carrying transaction and hookState.
      * @returns The update data with junction sync fields removed (this hook also writes to hookState as a side effect).
      */
     protected async _beforeUpdate(
-        data: AccommodationUpdateInput,
+        input: AccommodationUpdateInput,
         _actor: Actor,
         ctx: ServiceContext<AccommodationHookState>
     ): Promise<Partial<Accommodation>> {
-        const payload = data as Record<string, unknown>;
+        let data = input;
         // ACC:15 (HOS-1493): an action-15 update writes content and nothing else.
         assertSupportEditContentOnly({ data: data as Record<string, unknown> });
         const slugWasProvided = Object.hasOwn(data as Record<string, unknown>, 'slug');
@@ -1198,11 +1204,38 @@ export class AccommodationService extends BaseCrudService<
         if (ctx.hookState) {
             const entityId = ctx.hookState.updateId;
             if (entityId) {
+                // HOS-55: the family and the derived values below are decided on this row.
+                if (ctx.tx) await lockListingForEdit({ id: entityId, tx: ctx.tx });
                 current = await this.model.findById(entityId, ctx.tx);
                 // HOS-1499: the row before the edit, for the owner-act event's old values.
                 ctx.hookState.ownerActBefore = (current ?? null) as Record<string, unknown> | null;
 
-                if (current) assertTypeOnUpdate({ current, nextType: data.type });
+                if (current) {
+                    const family = readAccommodationFamily(current);
+                    if (family === 'SINGLE' && ctx.hookState.hasUnitOnlyValues) {
+                        throw new ServiceError(
+                            ServiceErrorCode.VALIDATION_ERROR,
+                            'A common listing cannot have that price or those rooms',
+                            undefined,
+                            UNIT_ONLY_VALUES_REASON
+                        );
+                    }
+
+                    const { change, error } = dropDerivedFields({
+                        stored: {
+                            id: current.id,
+                            family,
+                            price: current.price,
+                            extraInfo: current.extraInfo
+                        },
+                        change: data,
+                        isCurrencyDefaulted: ctx.hookState.isPriceCurrencyDefaulted
+                    });
+                    if (error) throw error;
+                    data = change;
+
+                    assertTypeOnUpdate({ current, nextType: data.type });
+                }
 
                 if (
                     current &&
@@ -1245,6 +1278,7 @@ export class AccommodationService extends BaseCrudService<
             }
         }
 
+        const payload = data as Record<string, unknown>;
         if (Object.hasOwn(payload, 'businessLines') || Object.hasOwn(payload, 'type')) {
             const resultingType = String(payload.type ?? current?.type ?? '');
             // TYPE-WORKAROUND: the model hook exposes a generic entity without the catalog-owned businessLines field.

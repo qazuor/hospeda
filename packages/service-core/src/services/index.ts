@@ -48,7 +48,8 @@ export {
     FIRST_PUBLISH_PAUSED_REASON,
     PUBLISH_ELIGIBILITY_VALUES,
     publishEligibilityAllowsPublish,
-    publishEligibilityStartsLocalTrial
+    publishEligibilityStartsLocalTrial,
+    UNIT_ONLY_VALUES_REASON
 } from './accommodation/accommodation.types';
 export * from './accommodation-conversion/index';
 export * from './accommodation-external-reputation/index.js';

@@ -86,7 +86,12 @@ vi.mock('../../src/utils/transaction', () => ({
             fn: (ctx: { tx: object; hookState: Record<string, unknown> }) => Promise<unknown>,
             baseCtx?: { hookState?: Record<string, unknown> }
         ) => {
-            const ctx = { ...baseCtx, tx: {}, hookState: baseCtx?.hookState ?? {} };
+            const ctx = {
+                ...baseCtx,
+                // The update locks its row first (HOS-55).
+                tx: { execute: async () => ({ rows: [] }) },
+                hookState: baseCtx?.hookState ?? {}
+            };
             try {
                 return await fn(ctx as never);
             } catch (err) {

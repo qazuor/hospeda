@@ -70,7 +70,12 @@ vi.mock('../../../src/utils/transaction', () => ({
         ) => {
             // Provide a truthy tx stub so the !ctx.tx guards in _afterUpdate
             // don't fire. The injected AccommodationMediaModel stub swallows all DB calls.
-            const ctx = { ...baseCtx, tx: {}, hookState: baseCtx?.hookState ?? {} };
+            const ctx = {
+                ...baseCtx,
+                // The update locks its row first (HOS-55).
+                tx: { execute: async () => ({ rows: [] }) },
+                hookState: baseCtx?.hookState ?? {}
+            };
             try {
                 return await fn(ctx as never);
             } catch (err) {
