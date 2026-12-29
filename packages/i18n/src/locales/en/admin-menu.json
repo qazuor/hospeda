@@ -83,7 +83,10 @@
         "subscriptionPlanChange": "Plan change",
         "subscriptionCourtesy": "Courtesy",
         "subscriptionRefunds": "Refunds",
-        "cloudinaryUsage": "Cloudinary Usage"
+        "cloudinaryUsage": "Cloudinary Usage",
+        "proposalSettings": "Proposal settings",
+        "proposals": "Proposals",
+        "proposal": "Proposal"
     },
     "notifications": "Notifications",
     "access": {

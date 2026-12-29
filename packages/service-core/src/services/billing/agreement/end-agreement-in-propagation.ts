@@ -1,4 +1,5 @@
 import {
+    agreementLinkModel,
     agreementModel,
     agreements,
     agreementVersions,
@@ -13,12 +14,15 @@ import type { PayerTransition } from './payer-transition.ts';
 
 type EndingTransition = Extract<PayerTransition, { kind: 'CANCELLED' | 'CHARGE_DECLINED' }>;
 
-/** Phase-three link revocation extension; phase two owns no issued agreement links. */
-async function closeAgreementLinksInPropagation(_input: {
+/** An ended agreement authorizes nothing: every link still alive, on any version, is revoked. */
+async function closeAgreementLinksInPropagation(input: {
     readonly tx: DrizzleClient;
     readonly agreementId: string;
     readonly now: Date;
-}): Promise<void> {}
+}): Promise<void> {
+    const { tx, agreementId, now } = input;
+    await agreementLinkModel.revokeByAgreement({ agreementId, reason: 'VERSION_CLOSED', now }, tx);
+}
 
 /** AG4's sole implementation: called only by propagation while the aggregate lock is held. */
 export async function endAgreementInPropagation(input: {

@@ -102,7 +102,7 @@ async function seedLink(input: {
 
 describe('issueAgreementLink (HOS-3351)', () => {
     it('stores only the SHA-256 of the token, and returns the URL exactly once', async () => {
-        const { agreementId, versionId, staffId } = await seedOffered();
+        const { agreementId, versionId, userId, staffId } = await seedOffered();
 
         const { url } = await issueAgreementLink({
             actor: actorOf(staffId),
@@ -118,6 +118,11 @@ describe('issueAgreementLink (HOS-3351)', () => {
         expect(row?.tokenHash).toMatch(/^[0-9a-f]{64}$/);
         // The plaintext token never reaches the row.
         expect(JSON.stringify(row)).not.toContain(token);
+        // 32 random bytes, base64url without padding: a shorter token could be guessed.
+        expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        expect(Buffer.from(token, 'base64url')).toHaveLength(32);
+        // The link is bound to the agreement's customer and names the staff member who made it.
+        expect(row).toMatchObject({ customerUserId: userId, createdBy: staffId });
     });
 
     it('expires after the configured linkExpiryDays, not the default', async () => {
@@ -304,6 +309,19 @@ describe('issueAgreementLink guards (HOS-3351)', () => {
 
         expect((await issue('fr')).locale).toBe('es');
         expect((await issue()).locale).toBe('pt');
+    });
+
+    it('the customer of the agreement neither issues nor revokes its links as staff', async () => {
+        const { agreementId, versionId, userId, staffId } = await seedOffered();
+        const own = { actor: actorOf(userId), agreementId, now: NOW };
+        const refused = { code: 'FORBIDDEN', reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' };
+        await expect(issueAgreementLink({ ...own, siteUrl: SITE_URL })).rejects.toMatchObject(
+            refused
+        );
+        expect(await linkRowsOf(versionId)).toEqual([]);
+        await issueAgreementLink({ ...own, actor: actorOf(staffId), siteUrl: SITE_URL });
+        await expect(revokeAgreementLinksByStaff(own)).rejects.toMatchObject(refused);
+        expect((await linkRowsOf(versionId)).map((row) => row.revokedAt)).toEqual([null]);
     });
 
     it('refuses an agreement that does not exist', async () => {

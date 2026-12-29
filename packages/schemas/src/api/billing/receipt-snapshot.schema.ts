@@ -35,7 +35,8 @@ export type ReceiptSnapshotDiscount = z.infer<typeof ReceiptSnapshotDiscountSche
  * - `CHARGED`: the amount the provider actually charged (`payment.amount`).
  * - `INSTALLMENT_PRICE`: a manual installment, which stores no amount; the total
  *   is the price of the billing option in force for the installment's period,
- *   recorded only when no promo was in force (manual payers cannot redeem one).
+ *   recorded only when no promo was in force (manual payers cannot redeem one);
+ *   for an agreement, the amount of its version in force at that period's start.
  */
 export const ReceiptSnapshotTotalSourceSchema = z.enum(['CHARGED', 'INSTALLMENT_PRICE']);
 /** Source of a snapshot total. */

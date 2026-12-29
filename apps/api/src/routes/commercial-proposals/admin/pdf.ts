@@ -40,6 +40,9 @@ export const adminGetProposalPdfRoute = createAdminRoute({
                 versionNumber: Number(params.number)
             })
         );
+        // Another origin (the admin) can only read the file name when it is exposed. On the
+        // context, because the CORS headers replace the ones of a raw `Response`.
+        ctx.header('Access-Control-Expose-Headers', 'Content-Disposition', { append: true });
         return buildProposalPdfResponse({
             bytes: pdf.bytes,
             fileName: buildProposalFileName({

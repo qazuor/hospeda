@@ -28,6 +28,7 @@ import {
     normalizeAgreementLocale
 } from '../subscription/authorization-return-url';
 import type { AgreementRevokeReason } from './agreement-link-precedence';
+import { assertNotOwnAgreement } from './assert-agreement-staff-access';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -35,7 +36,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const OPEN_LINK_CONSTRAINT = 'uq_agreement_link_open_agreement_version';
 
 /** Hex SHA-256 of a link token; the only form of the token that is ever persisted. */
-const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+export const hashAgreementLinkToken = (token: string): string =>
+    createHash('sha256').update(token).digest('hex');
 
 /** A fresh 32-byte token, base64url-encoded. */
 const mintToken = (): string => randomBytes(32).toString('base64url');
@@ -73,17 +75,20 @@ interface LockedOfferedVersion {
 
 /**
  * Locks the agreement then its versions ("Lock order") and returns the single `OFFERED` version,
- * or `null` when the agreement has none.
+ * or `null` when the agreement has none. The staff member may not be its customer.
  *
+ * @throws {@link ServiceError} `ADMINISTRATIVE_ACTION_FORBIDDEN` when actor and customer are the same
  * @throws {@link ServiceError} `AGREEMENT_VERSION_NOT_OFFERED` when the agreement does not exist
  */
 async function lockOfferedVersion(input: {
+    readonly actor: Actor;
     readonly agreementId: string;
     readonly tx: DrizzleClient;
 }): Promise<LockedOfferedVersion | null> {
-    const { agreementId, tx } = input;
+    const { actor, agreementId, tx } = input;
     const agreement = await agreementModel.lockAgreement({ agreementId, tx });
     if (!agreement) throw versionNotOffered();
+    assertNotOwnAgreement({ actor, customerUserId: agreement.customerUserId });
     await agreementModel.lockVersions({ agreementId, tx });
     const [version] = await tx
         .select()
@@ -132,9 +137,9 @@ export async function issueAgreementLink(input: {
         throw missingPermission();
     }
     const token = mintToken();
-    const tokenHash = hashToken(token);
+    const tokenHash = hashAgreementLinkToken(token);
     return withTransaction(async (tx) => {
-        const offered = await lockOfferedVersion({ agreementId, tx });
+        const offered = await lockOfferedVersion({ actor, agreementId, tx });
         if (!offered) throw versionNotOffered();
         const { customerUserId, versionId } = offered;
         const locale = input.locale
@@ -213,7 +218,7 @@ export async function revokeAgreementLinksByStaff(input: {
         throw missingPermission();
     }
     return withTransaction(async (tx) => {
-        const offered = await lockOfferedVersion({ agreementId, tx });
+        const offered = await lockOfferedVersion({ actor, agreementId, tx });
         // AC-4.16: with nothing left to revoke the call is a no-op, never a refusal.
         if (!offered) return { revoked: 0 };
         const revoked = await agreementLinkModel.revokeByVersion(

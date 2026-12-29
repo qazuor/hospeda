@@ -65,6 +65,22 @@ describe('resolveAgreementPayerReuse (HOS-3353)', () => {
         }
     });
 
+    it('answers PREVIOUS_ATTEMPT_IN_PROGRESS first when the key is open and the window expired', () => {
+        // The order of the two refusals: an unanswered creation is never told as a taken one.
+        for (const newestCreateKey of [null, key({ completedAt: null, result: null })]) {
+            for (const windowEndsAt of [WINDOW_CLOSED, null]) {
+                expect(() =>
+                    resolveAgreementPayerReuse({
+                        payer: payer({ authorizationWindowEndsAt: windowEndsAt }),
+                        newestCreateKey,
+                        providerLink: null,
+                        now: NOW
+                    })
+                ).toThrowError(expect.objectContaining({ reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS' }));
+            }
+        }
+    });
+
     it('reuses an applied creation with no email or the same email', () => {
         for (const payerEmail of [undefined, 'john.doe@gmail.com']) {
             expect(

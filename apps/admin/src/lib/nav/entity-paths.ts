@@ -156,6 +156,11 @@ export const ADMIN_ROUTES = {
     promoCodes: {
         list: '/billing/promo-codes'
     },
+    proposals: {
+        list: '/billing/proposals',
+        detail: '/billing/proposals/$id',
+        settings: '/billing/proposals/settings'
+    },
     publicStats: {
         list: '/platform/public-stats'
     },

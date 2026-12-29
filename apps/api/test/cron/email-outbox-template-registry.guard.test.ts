@@ -152,6 +152,9 @@ const ENQUEUE_SITES: Readonly<
     'packages/service-core/src/services/billing/agreement/activate-agreement-payer.ts': [
         'billing.agreement-confirmed'
     ],
+    'packages/service-core/src/services/billing/agreement/agreement-price-decreased-notice.ts': [
+        'billing.agreement-price-decreased'
+    ],
     'packages/service-core/src/services/billing/agreement/cancel-agreement-payer.ts':
         'BEFORE_CANCEL_TEMPLATE_BY_KIND',
     'packages/service-core/src/services/billing/reconciliation/summary/run-summary-tick.service.ts':

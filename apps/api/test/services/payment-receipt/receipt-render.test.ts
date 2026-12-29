@@ -325,5 +325,12 @@ describe('refunded receipt (HOS-3027)', () => {
                 .map(([, options]) => options?.y ?? Number.NaN)
         );
         expect(lastNoticeLine).toBeGreaterThan(yOf((text) => text.startsWith('Gracias')));
+        // The row grows with the lines: the total is drawn below the last one, never over it.
+        const total = yOf((text) => text === 'Total pagado');
+        const lineYs = spy.mock.calls
+            .filter(([text]) => /^(\S.*: )?Plan |Fotos adicionales/.test(text))
+            .map(([, options]) => options?.y ?? Number.NaN);
+        expect(lineYs.length).toBeGreaterThanOrEqual(verticals.length);
+        expect(total).toBeLessThan(Math.min(...lineYs));
     });
 });

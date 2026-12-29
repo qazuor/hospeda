@@ -73,6 +73,58 @@ describe('HOS-3571 a charge on a closed agreement payer', () => {
         ).toBe('MARK');
     });
 
+    describe('what is known of the charge', () => {
+        const classify = (
+            status: string,
+            agreementCharge: {
+                readonly gaveService: boolean;
+                readonly alreadyReturned: boolean;
+            } | null,
+            transition: string | null = 'S36',
+            rowClass = 'ACUERDO'
+        ) =>
+            classifyCancellationCrossing({
+                status,
+                class: rowClass,
+                decision: transition ? decision(transition) : null,
+                factAt: t2,
+                agreementCharge
+            });
+        const served = { gaveService: true, alreadyReturned: false };
+        const returned = { gaveService: false, alreadyReturned: true };
+
+        it.each([
+            null,
+            'S11',
+            'S12',
+            'S23',
+            'S24',
+            'S36',
+            'S51'
+        ])('cancelled with decision %s: only the charge that gave no service goes back', (transition) => {
+            expect(classify('CANCELLED', served, transition)).toBe('NONE');
+            expect(
+                classify('CANCELLED', { gaveService: false, alreadyReturned: false }, transition)
+            ).toBe('MARK');
+            expect(classify('CANCELLED', null, transition)).toBe('MARK');
+        });
+
+        it.each([
+            'ABANDONED',
+            'CHARGE_DECLINED'
+        ])('%s never gave service, whatever the record says', (status) =>
+            expect(classify(status, served)).toBe('MARK'));
+
+        it.each(closed)('%s: a charge already being returned is not marked', (status) => {
+            expect(classify(status, returned)).toBe('NONE');
+        });
+
+        it('any other class ignores it', () => {
+            for (const facts of [served, returned])
+                expect(classify('CANCELLED', facts, 'S23', 'PRINCIPAL')).toBe('MARK');
+        });
+    });
+
     it('while it is not closed it answers as any other class', () => {
         for (const row of cases.filter((item) => item.status !== 'CANCELLED'))
             expect(classifyCancellationCrossing({ ...row, class: 'ACUERDO' })).toBe(row.expected);

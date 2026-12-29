@@ -107,7 +107,8 @@ const getEnvVar = (key: string): string | undefined => {
     return value;
 };
 
-const getBaseUrl = (): string => {
+/** The origin of the API, without a trailing slash. */
+export const getApiBaseUrl = (): string => {
     const url = getEnvVar('VITE_API_URL');
     if (!url) {
         throw new Error('[admin] VITE_API_URL is not configured. Set it in your .env.local file.');
@@ -140,7 +141,7 @@ export async function fetchApi<T>({
 }: FetchApiInput & Partial<Pick<FetchApiSchemaInput<T>, 'schema' | 'route'>>): Promise<
     FetchApiOutput<T>
 > {
-    const base = getBaseUrl();
+    const base = getApiBaseUrl();
     const url =
         path.startsWith('http://') || path.startsWith('https://')
             ? path

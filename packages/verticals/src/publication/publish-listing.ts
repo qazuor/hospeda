@@ -20,6 +20,7 @@ export type PublishDeniedReason =
     | 'LIMIT_REACHED'
     | 'TRIAL_LIMIT_REACHED'
     | 'NEW_PAID_SIGNUPS_FROZEN'
+    | 'TRIAL_START_BLOCKED'
     | 'STATE_CHANGED'
     | TrialStartDeniedReason;
 
@@ -57,6 +58,8 @@ export async function publishListing(args: {
     readonly correlationId: string;
     /** Optional global signup freeze check, consulted only when PB1 would start T1. */
     readonly newSignupsFrozen?: () => Promise<boolean>;
+    /** Caller-specific trial prohibition, read under the lock only when coverage is absent. */
+    readonly trialStartBlocked?: () => Promise<boolean>;
 }): Promise<PublishListingResult> {
     const decision = await withPublicationLock({
         unitOfWork: args.unitOfWork,
@@ -109,6 +112,9 @@ export async function publishListing(args: {
                     trialConsumed = consumed.consumed;
                 }
             } else {
+                if (await args.trialStartBlocked?.()) {
+                    return { published: false, reason: 'TRIAL_START_BLOCKED' } as const;
+                }
                 const count = await tx.countPublished({
                     vertical: args.vertical,
                     ownerId: args.userId

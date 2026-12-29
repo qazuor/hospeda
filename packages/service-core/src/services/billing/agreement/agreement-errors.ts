@@ -10,6 +10,7 @@ export type AgreementRefusalReason =
     | 'AGREEMENT_MANAGED'
     | 'AGREEMENT_ADDONS_NOT_AVAILABLE'
     | 'AGREEMENT_NOT_CARD'
+    | 'AGREEMENT_PAYER_AUTHORIZING'
     | 'AGREEMENT_NOT_LIVE'
     | 'AGREEMENT_VERSION_NOT_OFFERED'
     | 'AGREEMENT_ALREADY_OFFERED'
@@ -51,6 +52,9 @@ export const agreementAddonsNotAvailable = (): ServiceError =>
     conflict('AGREEMENT_ADDONS_NOT_AVAILABLE');
 /** Provider authorization is unavailable for a manual agreement. */
 export const agreementNotCard = (): ServiceError => conflict('AGREEMENT_NOT_CARD');
+/** The payer moved, or is about to: staff reloads and decides again (AC-8.6). */
+export const agreementPayerAuthorizing = (): ServiceError =>
+    conflict('AGREEMENT_PAYER_AUTHORIZING');
 /** The agreement is no longer an open offer. */
 export const agreementNotLive = (): ServiceError => conflict('AGREEMENT_NOT_LIVE');
 /** The version is not the first terms of an open offer. */

@@ -3,7 +3,9 @@
  * the same service as the «Publish» button, so every control runs again.
  *
  * It is idempotent. What an interruption leaves undone stays pending and is done the next
- * time the customer signs in.
+ * time the customer signs in. So does a listing whose vertical has an agreement that gives no
+ * service yet: publishing it would start the free trial the claim page did not announce
+ * (HOS-3373, AC-18.8).
  *
  * @module services/account-claim/account-claim-publication
  */
@@ -15,7 +17,7 @@ import {
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
-import { ServiceError } from '@repo/service-core';
+import { findLiveAgreementVerticals, ServiceError } from '@repo/service-core';
 import { findActiveUserForActor } from '../../middlewares/active-user-lookup';
 import { buildActorForUser } from '../../middlewares/actor';
 import { apiLogger } from '../../utils/logger';
@@ -57,10 +59,23 @@ export async function publishClaimedListings(input: {
     if (actor.id !== userId) return settled;
     const service = new ListingPublicationService();
 
-    const publish = async ({ id, vertical, listingId }: ClaimListing) => {
+    const publish = async ({
+        id,
+        vertical,
+        listingId
+    }: ClaimListing): Promise<Pick<SettledListing, 'state' | 'reason'>> => {
         let reason: string | null = null;
         try {
-            const data = await service.publish({ actor, id: listingId, vertical });
+            const data = await service.publish({
+                actor,
+                id: listingId,
+                vertical,
+                // The claim preview uses this same live-child predicate. Re-read it inside
+                // PB1's lock, after coverage: ACTIVE -> SUSPENDED stays live, so it cannot
+                // turn missing coverage into an unannounced trial. Existing coverage wins.
+                trialStartBlocked: async () =>
+                    (await findLiveAgreementVerticals({ userId })).includes(vertical)
+            });
             if (vertical === VerticalEnum.ACCOMMODATION) {
                 captureAccommodationPublished({
                     actorId: userId,
@@ -73,11 +88,13 @@ export async function publishClaimedListings(input: {
             // Another request of the same customer may have published it meanwhile.
             if ((await statusOf(userId, listingId)) !== PublicationStatusEnum.PUBLISHED) {
                 if (!(error instanceof ServiceError) || TRANSIENT.has(error.code)) throw error;
+                if (error.reason === 'TRIAL_START_BLOCKED')
+                    return { state: 'PENDING', reason: null };
                 reason = claimRefusalReason(error);
             }
         }
         await accountClaimModel.settleListing({ id, now: new Date(), failureReason: reason });
-        return reason;
+        return { state: reason ? 'FAILED' : 'PUBLISHED', reason };
     };
 
     for (const item of pending) {
@@ -89,8 +106,9 @@ export async function publishClaimedListings(input: {
             name: listing?.name ?? ''
         };
         try {
-            const reason = await publish(item);
-            settled.push({ ...base, state: reason ? 'FAILED' : 'PUBLISHED', reason });
+            const result = await publish(item);
+            const { reason } = result;
+            settled.push({ ...base, ...result });
             if (reason && item.preparedById) {
                 const names = failedBy.get(item.preparedById) ?? [];
                 failedBy.set(item.preparedById, [...names, base.name]);

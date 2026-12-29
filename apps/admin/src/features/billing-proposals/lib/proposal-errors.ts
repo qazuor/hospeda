@@ -46,11 +46,24 @@ export const COMMERCIAL_PROPOSAL_ERROR_KEYS = {
         'admin-commercial-proposals.errors.proposalErased'
 } as const satisfies Readonly<Record<CommercialProposalReason, TranslationKey>>;
 
+/** The reason the API gave for a refusal, when there is one. */
+function readReason({ error }: { readonly error: unknown }): unknown {
+    if (!isApiError(error)) return undefined;
+    const body = error.body as { error?: { reason?: unknown } } | null | undefined;
+    return body?.error?.reason;
+}
+
+/** Whether the error says that what the screen shows, personal data included, no longer exists. */
+export function isProposalGone({ error }: { readonly error: unknown }): boolean {
+    return (
+        (isApiError(error) && error.status === 404) ||
+        readReason({ error }) === COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_ERASED
+    );
+}
+
 /** Resolves any proposal API failure to localized copy, never to the raw reason. */
 export function getProposalErrorKey({ error }: { readonly error: unknown }): TranslationKey {
-    if (!isApiError(error)) return 'admin-commercial-proposals.errors.generic';
-    const body = error.body as { error?: { reason?: unknown } } | null | undefined;
-    const reason = body?.error?.reason;
+    const reason = readReason({ error });
     if (reason === 'DIRECT_EMAIL_SENDER_EMAIL_MISSING')
         return 'admin-commercial-proposals.errors.senderEmailMissing';
     if (reason === 'DIRECT_EMAIL_NOT_CONFIGURED')
