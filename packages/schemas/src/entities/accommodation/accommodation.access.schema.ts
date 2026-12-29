@@ -11,6 +11,10 @@ import {
     FeatureCategoryEnumSchema,
     PreferredContactEnumSchema
 } from '../../enums/index.js';
+import {
+    PublicCommonAreaSchema,
+    PublicUnitGroupSchema
+} from '../accommodation-unit/public-unit.schema.js';
 import { AmenityAdminSchema, AmenityProtectedSchema } from '../amenity/amenity.access.schema.js';
 import { CityDestinationRefSchema } from '../destination/destination.refs.schema.js';
 import { FeatureAdminSchema, FeatureProtectedSchema } from '../feature/feature.access.schema.js';
@@ -506,6 +510,36 @@ export const AccommodationPublicListItemSchema = AccommodationPublicSchema.exten
 });
 
 export type AccommodationPublicListItem = z.infer<typeof AccommodationPublicListItemSchema>;
+
+/**
+ * What the detail of a listing says about its units (HOS-55). A common listing carries the
+ * same fields, empty: `SINGLE`, `null`, 0 and two empty lists.
+ */
+export const AccommodationPublicUnitFieldsSchema = z.object({
+    family: z.enum(ACCOMMODATION_FAMILIES),
+    unitNoun: z.enum(UNIT_NOUNS).nullable(),
+    /** Operative units: published and in service. */
+    unitCount: z.number().int(),
+    /** The groups with an operative unit, in the owner's order. */
+    unitGroups: z.array(PublicUnitGroupSchema),
+    commonAreas: z.array(PublicCommonAreaSchema)
+});
+
+export type AccommodationPublicUnitFields = z.infer<typeof AccommodationPublicUnitFieldsSchema>;
+
+/**
+ * PUBLIC DETAIL SCHEMA (HOS-55): the page of one listing and its preview.
+ *
+ * The unit fields are here and not in {@link AccommodationPublicSchema} for the reason given in
+ * {@link AccommodationPublicListItemSchema}. That also keeps them out of every list and of the
+ * nested card, {@link AccommodationPublicCardSchema}. They are required: a detail that forgets
+ * them fails instead of showing a complex as a common listing.
+ */
+export const AccommodationPublicDetailSchema = AccommodationPublicSchema.extend(
+    AccommodationPublicUnitFieldsSchema.shape
+);
+
+export type AccommodationPublicDetail = z.infer<typeof AccommodationPublicDetailSchema>;
 
 /**
  * PUBLIC ACCOMMODATION — CARD TIER, for NESTED embeds.
