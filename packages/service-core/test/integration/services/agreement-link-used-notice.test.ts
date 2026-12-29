@@ -1,5 +1,5 @@
 /** HOS-3372 (A3.35: AC-4.8): one mail to the account when the link drove the activated payer. */
-import { emailOutbox, eq, subscriptions } from '@repo/db';
+import { emailOutbox, eq, subscriptions, users } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { activateAgreementPayer } from '../../../src/services/billing/agreement/activate-agreement-payer';
 import { closeServiceTestPool } from './helpers';
@@ -8,7 +8,7 @@ import {
     type LinkAuthorizeFixture,
     linkAuthorizeFixture
 } from './support/agreement-link-authorize-fixtures';
-import { abandonPayer } from './support/agreement-link-fixtures';
+import { abandonPayer, HOUR_MS } from './support/agreement-link-fixtures';
 
 afterAll(closeServiceTestPool);
 afterEach(() => vi.restoreAllMocks());
@@ -33,6 +33,10 @@ const linkUsedMails = async (f: LinkAuthorizeFixture) =>
 describe('AC-4.8 the link drove the payment', () => {
     it('queues one mail to the account, in its own language, naming nobody who paid', async () => {
         const f = await linkAuthorizeFixture();
+        await f.db
+            .update(users)
+            .set({ settings: { languageWeb: 'en' } as never })
+            .where(eq(users.id, f.userId));
         await f.viaLink();
         const payerId = await livePayerId(f);
         expect(await linkUsedMails(f)).toEqual([]);
@@ -44,8 +48,8 @@ describe('AC-4.8 the link drove the payment', () => {
         expect(mails[0]?.dedupKey).toContain(f.versionId);
         expect(mails[0]?.payload).toEqual({
             subscriptionId: payerId,
-            // The link speaks Portuguese; the account does not.
-            locale: 'es',
+            // The link speaks Portuguese; the account, English.
+            locale: 'en',
             agreement: expect.objectContaining({ tradeName: 'Costa Group' }),
             accountUnclaimed: false,
             authorizedOn: '2026-12-26'
@@ -53,6 +57,17 @@ describe('AC-4.8 the link drove the payment', () => {
         const text = JSON.stringify(mails[0]);
         expect(text).not.toContain(EMAIL);
         expect(text).not.toContain(f.link.token);
+    });
+
+    it('states the Argentine day of an activation made late in the evening', async () => {
+        const f = await linkAuthorizeFixture();
+        await f.viaLink();
+        const payerId = await livePayerId(f);
+        // 2026-12-27T01:30Z is still the 26th at 22:30 in Argentina.
+        f.clock.advance({ ms: 13.5 * HOUR_MS });
+        await activate(f, payerId);
+        const [mail] = await linkUsedMails(f);
+        expect(mail?.payload).toMatchObject({ authorizedOn: '2026-12-26' });
     });
 
     it('follows a replacement made through the link', async () => {
