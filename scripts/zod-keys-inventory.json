@@ -739,6 +739,7 @@
         "zodError.common.social.youtube.invalid",
         "zodError.common.social.youtube.pattern",
         "zodError.common.sort.maxFields",
+        "zodError.common.text.unstorable",
         "zodError.common.updatedAt.required",
         "zodError.common.url.invalid",
         "zodError.common.uuid.invalid",
@@ -2019,7 +2020,7 @@
         "zodError.whatsappLinkReview.reason.min",
         "zodError.whatsappLinkReview.reason.required"
     ],
-    "total": 2018,
+    "total": 2019,
     "byNamespace": {
         "accommodation": 65,
         "accommodationAmenity": 5,
@@ -2038,7 +2039,7 @@
         "amenity": 46,
         "attraction": 26,
         "billing": 225,
-        "common": 243,
+        "common": 244,
         "contact": 7,
         "conversation": 12,
         "dateRange": 11,

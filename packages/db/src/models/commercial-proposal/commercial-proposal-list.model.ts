@@ -64,17 +64,21 @@ export interface FindProposalPageInput {
     readonly tx?: DrizzleClient;
 }
 
-/** The SQL form of each derived status. `CONVERTED` arrives with agreements. */
+/**
+ * The SQL form of each derived status, with the precedence of
+ * `resolveProposalStatus`: a converted proposal matches `CONVERTED` alone.
+ */
 function statusCondition(status: CommercialProposalStatus, today: string): SQL | undefined {
-    const live = and(isNull(commercialProposals.erasedAt), ne(latest.status, 'DRAFT'));
+    const open = and(isNull(commercialProposals.agreementId), isNull(commercialProposals.erasedAt));
+    const live = and(open, ne(latest.status, 'DRAFT'));
     const unanswered = and(live, isNull(commercialProposals.outcome));
     switch (status) {
         case 'CONVERTED':
-            return sql`false`;
+            return isNotNull(commercialProposals.agreementId);
         case 'ERASED':
             return isNotNull(commercialProposals.erasedAt);
         case 'DRAFT':
-            return and(isNull(commercialProposals.erasedAt), eq(latest.status, 'DRAFT'));
+            return and(open, eq(latest.status, 'DRAFT'));
         case 'ACCEPTED':
         case 'REJECTED':
             return and(live, eq(commercialProposals.outcome, status));
@@ -137,6 +141,7 @@ export class CommercialProposalListModel {
                         number: commercialProposals.number,
                         outcome: commercialProposals.outcome,
                         erasedAt: commercialProposals.erasedAt,
+                        agreementId: commercialProposals.agreementId,
                         updatedAt: commercialProposals.updatedAt,
                         versionNumber: latest.versionNumber,
                         versionStatus: latest.status,

@@ -8,6 +8,7 @@
 
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
+import { storableText } from '../../common/storable-text.js';
 import { DirectEmailSuppressionReasonEnumSchema } from '../../enums/direct-email-suppression-reason.schema.js';
 import { TiptapDocumentSchema } from '../newsletter/newsletter-campaign.schema.js';
 import {
@@ -149,9 +150,8 @@ export type CheckDirectEmailRecipientsResponse = z.infer<
 // Templates
 // ----------------------------------------------------------------------------
 
-/** Template name: 1..120 characters, trimmed. */
-export const DirectEmailTemplateNameSchema = z
-    .string()
+/** Template name: 1..120 storable characters, trimmed. */
+export const DirectEmailTemplateNameSchema = storableText(z.string())
     .trim()
     .min(1, { message: 'zodError.entity.directEmailTemplate.name.min' })
     .max(120, { message: 'zodError.entity.directEmailTemplate.name.max' });

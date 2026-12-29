@@ -1,0 +1,8 @@
+ALTER TABLE "commercial_proposal" ADD COLUMN "agreement_id" uuid;--> statement-breakpoint
+ALTER TABLE "commercial_proposal" ADD COLUMN "converted_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "commercial_proposal" ADD COLUMN "converted_by" uuid;--> statement-breakpoint
+ALTER TABLE "commercial_proposal" ADD CONSTRAINT "commercial_proposal_agreement_id_agreement_id_fk" FOREIGN KEY ("agreement_id") REFERENCES "public"."agreement"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "commercial_proposal" ADD CONSTRAINT "commercial_proposal_converted_by_users_id_fk" FOREIGN KEY ("converted_by") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "commercial_proposal" ADD CONSTRAINT "commercial_proposal_agreement_id_unique" UNIQUE("agreement_id");--> statement-breakpoint
+ALTER TABLE "commercial_proposal" ADD CONSTRAINT "ck_commercial_proposal_converted_complete" CHECK (("commercial_proposal"."agreement_id" IS NULL AND "commercial_proposal"."converted_at" IS NULL AND "commercial_proposal"."converted_by" IS NULL) OR ("commercial_proposal"."agreement_id" IS NOT NULL AND "commercial_proposal"."converted_at" IS NOT NULL AND "commercial_proposal"."converted_by" IS NOT NULL));--> statement-breakpoint
+ALTER TABLE "commercial_proposal" ADD CONSTRAINT "ck_commercial_proposal_converted_erased" CHECK ("commercial_proposal"."agreement_id" IS NULL OR "commercial_proposal"."erased_at" IS NULL);

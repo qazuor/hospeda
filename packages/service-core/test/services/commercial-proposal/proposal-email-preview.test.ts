@@ -67,6 +67,22 @@ describe('CommercialProposalService.previewEmail', () => {
         expect(renderHtml).not.toHaveBeenCalled();
     });
 
+    it('refuses a version number past int4 as invalid, before reading', async () => {
+        const { service, findById } = world();
+
+        const largest = await service.previewEmail({
+            actor,
+            ...input,
+            versionNumber: 2_147_483_647
+        });
+        findById.mockClear();
+        const past = await service.previewEmail({ actor, ...input, versionNumber: 2_147_483_648 });
+
+        expect(largest.error).toBeUndefined();
+        expect(past.error?.code).toBe('VALIDATION_ERROR');
+        expect(findById).not.toHaveBeenCalled();
+    });
+
     it('asks the permission before reading', async () => {
         const { service, renderHtml, findById } = world();
 

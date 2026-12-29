@@ -11,6 +11,43 @@ import type { StoredProposalDraft } from './proposal-draft-content.js';
 
 type DraftLine = CommercialProposalContent['lines'][number];
 
+/** What a stored line names that the catalog no longer offers. */
+export interface RetiredCatalogEntry {
+    readonly code: 'PLAN_RETIRED' | 'COMPLEMENT_RETIRED';
+    /** `lines.0` or `lines.0.complements.1`. */
+    readonly path: string;
+}
+
+/**
+ * The plan and the complements of a line that today's catalog does not offer:
+ * retired, or no longer eligible for the line's vertical.
+ *
+ * @param input.line - The stored line
+ * @param input.path - Where the line is, for example `lines.0`
+ * @param input.catalog - Today's quotable catalog
+ * @returns One entry per missing plan or complement, the plan first
+ */
+export function findRetiredCatalogEntries({
+    line,
+    path,
+    catalog
+}: {
+    readonly line: DraftLine;
+    readonly path: string;
+    readonly catalog: ProposalCatalog;
+}): RetiredCatalogEntry[] {
+    const offered = catalog[line.vertical];
+    const retired: RetiredCatalogEntry[] = [];
+    if (!offered.plans.some((entry) => entry.planId === line.planId)) {
+        retired.push({ code: 'PLAN_RETIRED', path });
+    }
+    for (const [index, { addonVersionId }] of line.complements.entries()) {
+        if (offered.complements.some((entry) => entry.addonVersionId === addonVersionId)) continue;
+        retired.push({ code: 'COMPLEMENT_RETIRED', path: `${path}.complements.${index}` });
+    }
+    return retired;
+}
+
 /** The warnings of one line. */
 function lineWarnings({
     line,
@@ -25,23 +62,16 @@ function lineWarnings({
     readonly catalog: ProposalCatalog;
     readonly labels: ProposalLabelResolverPort;
 }): CommercialProposalWarning[] {
-    const offered = catalog[line.vertical];
     const warnings: CommercialProposalWarning[] = [];
-    const plan = offered.plans.find((entry) => entry.planId === line.planId);
+    const plan = catalog[line.vertical].plans.find((entry) => entry.planId === line.planId);
     if (plan) {
         if (plan.planVersionId !== line.planVersionId) {
             warnings.push({ code: 'PLAN_REPUBLISHED', path });
         }
         const name = labels.planName({ slug: plan.slug, fallback: plan.name, locale });
         if (name !== line.planName) warnings.push({ code: 'PLAN_RENAMED', path });
-    } else {
-        warnings.push({ code: 'PLAN_RETIRED', path });
     }
-    for (const [index, { addonVersionId }] of line.complements.entries()) {
-        if (offered.complements.some((entry) => entry.addonVersionId === addonVersionId)) continue;
-        warnings.push({ code: 'COMPLEMENT_RETIRED', path: `${path}.complements.${index}` });
-    }
-    return warnings;
+    return [...warnings, ...findRetiredCatalogEntries({ line, path, catalog })];
 }
 
 /**

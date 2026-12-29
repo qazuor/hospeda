@@ -146,9 +146,9 @@ export class DirectEmailMessageService extends BaseService {
         return email;
     }
 
-    /** Opt-out URL carrying `token`. */
-    private optOutUrlFor(token: string): string {
-        return buildDirectEmailOptOutUrl({ siteUrl: this.siteUrl, token });
+    /** Opt-out URL carrying `token`, in the language of the email. */
+    private optOutUrlFor(token: string, locale?: string): string {
+        return buildDirectEmailOptOutUrl({ siteUrl: this.siteUrl, token, locale });
     }
 
     /**
@@ -341,7 +341,9 @@ export class DirectEmailMessageService extends BaseService {
         actor: Actor,
         input: z.input<typeof SendProposalEmailSchema>
     ): Promise<ServiceOutput<CommercialProposalSendResult>> {
-        return this.runWithLoggingAndValidation({
+        // Leaves through a closure: the provider's text may quote the address.
+        let sent: CommercialProposalSendResult | undefined;
+        const result = await this.runWithLoggingAndValidation({
             methodName: 'sendWithAttachment',
             input: { actor, ...input },
             schema: SendProposalEmailSchema,
@@ -356,7 +358,7 @@ export class DirectEmailMessageService extends BaseService {
                 // No external transaction: the provider is called during the
                 // send, and it must never run inside a caller's transaction
                 // (HOS-3315, spec section 11).
-                return sendProposalEmail(
+                sent = await sendProposalEmail(
                     {
                         messageModel: this.messageModel,
                         recipientModel: this.recipientModel,
@@ -365,12 +367,15 @@ export class DirectEmailMessageService extends BaseService {
                         mailer,
                         logger: this.logger,
                         resolveFromEmail: this.resolveFromEmail,
-                        buildOptOutUrl: (token) => this.optOutUrlFor(token)
+                        buildOptOutUrl: (token) => this.optOutUrlFor(token, validated.locale)
                     },
                     { actor, input: validated, replyTo, tx: undefined }
                 );
+                return { status: sent.status };
             }
         });
+        if (result.error) return { error: result.error };
+        return { data: sent as CommercialProposalSendResult };
     }
 
     /**

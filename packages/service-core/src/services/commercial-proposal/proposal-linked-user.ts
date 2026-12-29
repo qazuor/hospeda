@@ -13,8 +13,8 @@ import { assertLinkableUser } from './proposal-drafts.js';
 import { withLockedProposal } from './proposal-transaction.js';
 
 /**
- * Links an account, or unlinks it with `null`. The proposal keeps working in
- * every state; an erased proposal is refused by the lock. Only the account id is
+ * Links an account, or unlinks it with `null`, in every state but erased and
+ * converted, which refuse this like any other change. Only the account id is
  * stored, and linking never writes `last_activity_at`.
  *
  * @param input.deps - The service's collaborators
@@ -22,8 +22,8 @@ import { withLockedProposal } from './proposal-transaction.js';
  * @param input.userId - The account, or `null` to unlink
  * @param input.tx - Optional outer transaction
  * @returns The proposal, by id and number
- * @throws {ServiceError} `PROPOSAL_NOT_FOUND`, `PROPOSAL_ERASED` or
- *   `PROPOSAL_USER_NOT_FOUND`
+ * @throws {ServiceError} `PROPOSAL_NOT_FOUND`, `PROPOSAL_ERASED`,
+ *   `PROPOSAL_ALREADY_CONVERTED` or `PROPOSAL_USER_NOT_FOUND`
  */
 export async function setProposalLinkedUser({
     deps,
@@ -40,6 +40,7 @@ export async function setProposalLinkedUser({
         deps,
         id,
         tx,
+        refuseConverted: true,
         run: async ({ proposal, tx: client }) => {
             if (userId !== null) {
                 // Lock the account row: a delete between the check and the

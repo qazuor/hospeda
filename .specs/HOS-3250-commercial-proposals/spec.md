@@ -442,8 +442,9 @@ Rules:
 Migration numbers are taken at implementation: structural, permission enum value and seed
 data-migration alike. `0334` is already taken (`0334_hos3253_whatsapp_assistant_addons.sql`), and
 whichever of this spec and HOS-2211 lands first takes the next free ones. As landed: the permission value in
-`0341`, the tables in `0342`, the grant in seed `0261`, the default terms in seed `0262` and the
-immutability triggers in extras `074`. Objects Drizzle cannot express go to `migrations/extras/`.
+`0341`, the tables in `0342`, the grant in seed `0261`, the default terms in seed `0262`, the
+immutability triggers in extras `074` and the conversion columns in `0346`. Objects Drizzle cannot
+express go to `migrations/extras/`.
 
 ### 10.1 `commercial_proposal` (new)
 
@@ -614,6 +615,7 @@ one pure function, `resolveProposalStatus` (new), with an injected clock. In ord
 | Accept | `ISSUED` | Stores the outcome |
 | Reject | `ISSUED`, `EXPIRED` | Stores the outcome |
 | Undo answer | `ACCEPTED`, `REJECTED` | Clears the outcome |
+| Link or unlink the account | Any except `CONVERTED` and `ERASED` | Changes only the link. Does not count as activity |
 | Convert (phase 5) | `ACCEPTED`, whatever the date | Opens the prefilled wizard |
 | Erase (job only) | Any except `CONVERTED` and `ERASED`, after 24 months without activity | Section 17.1 |
 
@@ -654,7 +656,7 @@ Base path `/api/v1/admin/commercial-proposals` (new), in
 | `GET /{id}` | Detail, versions, sends, catalog warnings. From phase 4a, the default subject and message in the version's language | |
 | `PUT /{id}/draft` | Save the draft (`expectedUpdatedAt`) | Content reasons, `PROPOSAL_NO_DRAFT`, `PROPOSAL_DRAFT_CHANGED` |
 | `DELETE /{id}/draft` | Discard the draft | `PROPOSAL_NO_DRAFT` |
-| `PUT /{id}/linked-user` | Link or unlink an account | `PROPOSAL_USER_NOT_FOUND` |
+| `PUT /{id}/linked-user` | Link or unlink an account. Not on a converted proposal | `PROPOSAL_ALREADY_CONVERTED`, `PROPOSAL_USER_NOT_FOUND` |
 | `POST /{id}/issue` | Issue (`expectedUpdatedAt`) | `PROPOSAL_NO_DRAFT`, `PROPOSAL_DRAFT_CHANGED`, `PROPOSAL_PDF_TOO_LARGE` |
 | `POST /{id}/versions` | New version or renewal | `PROPOSAL_DRAFT_EXISTS`, `PROPOSAL_ALREADY_CONVERTED` |
 | `GET /{id}/versions/{number}/pdf` | Stored PDF, or a watermarked draft | |
@@ -784,6 +786,9 @@ proposal, and it must stay shared so that nobody writes to that person again.
   `create`, `update` or `delete`, `resourceType: 'commercial_proposal'`, the proposal id, the actor,
   and in `metadata` the operation and the version number. Names,
   emails, amounts and message text are left out.
+- The register of panel changes (HOS-3792) also records every mutation by itself, sends included: the
+  intent, the result and the names of the fields sent, never a value. Reading the conversion is a `GET`
+  and leaves no row in either.
 - The retention job has no actor and writes no audit entry: `erased_at` is its record.
 
 ## 15. Settings
@@ -834,6 +839,8 @@ Text in Portuguese:
   text node.
 - **Header injection**: reply-to and sender come from the session, and email goes out as JSON, not
   raw headers. The subject rejects line breaks and control characters.
+- Subject and message reject text the database cannot store, a NUL or a lone surrogate, with 400 and
+  before any write.
 - **Price leaks**: the catalog reader selects no prices, and the content schema has no field that
   could hold a list price or a price per vertical.
 - **Personal data**: a prospect's name and email may belong to someone with no account. They appear
@@ -1014,3 +1021,5 @@ emails, reused). Only the PR that completes the issue carries `Closes HOS-3250`.
 | 2026-12-25 | First version. |
 | 2026-12-26 | Parent epic HOS-3258 and its umbrella branch. Access by permission, not by role (P16, AC-5.4). Customer resolved at conversion, account created only by the agreement's offer (P17, AC-6.1, AC-6.7, AC-6.8). Suggested Partner line in a new proposal (P18, AC-1.11). V2 items listed. Migration numbers taken at implementation. |
 | 2026-12-26 | AC-5.4 split by target: a user grant works from the next request; a role grant works after the role-permissions cache is refreshed, and any future role-grant screen or endpoint must invalidate it. |
+| 2026-12-27 | The conversion columns land in migration `0346`, after the permission and agreement migrations. Section 14 names the register of panel changes. |
+| 2026-12-27 | The account of a converted proposal cannot be linked or unlinked (section 11, section 12): it is refused like every other change to a converted proposal. The subject and the message of an email reject text the database cannot store. |

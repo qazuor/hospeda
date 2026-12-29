@@ -23,19 +23,24 @@ export interface LockedProposal {
  * @param input.deps - The service's collaborators
  * @param input.id - The proposal
  * @param input.tx - Optional outer transaction
+ * @param input.refuseConverted - When `true`, a proposal already converted into
+ *   an agreement is refused with `PROPOSAL_ALREADY_CONVERTED` (phase 5)
  * @param input.run - The transition
  * @returns What `run` returns
- * @throws {ServiceError} `PROPOSAL_NOT_FOUND` or `PROPOSAL_ERASED`
+ * @throws {ServiceError} `PROPOSAL_NOT_FOUND`, `PROPOSAL_ERASED` or
+ *   `PROPOSAL_ALREADY_CONVERTED`
  */
 export async function withLockedProposal<T>({
     deps,
     id,
     tx,
+    refuseConverted = false,
     run
 }: {
     readonly deps: CommercialProposalServiceDeps;
     readonly id: string;
     readonly tx?: DrizzleClient;
+    readonly refuseConverted?: boolean;
     readonly run: (locked: LockedProposal) => Promise<T>;
 }): Promise<T> {
     return withTransaction(async (client) => {
@@ -44,7 +49,12 @@ export async function withLockedProposal<T>({
             throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_FOUND });
         }
         assertNotErased(proposal);
-        // Phase 5 refuses a converted proposal here (PROPOSAL_ALREADY_CONVERTED).
+        // A converted proposal cannot be renewed, answered, undone or relinked.
+        if (refuseConverted && proposal.agreementId) {
+            throw proposalError({
+                reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_ALREADY_CONVERTED
+            });
+        }
         return run({ proposal, tx: client });
     }, tx);
 }

@@ -91,6 +91,7 @@ const PROVIDER_EVENT_MAX_ATTEMPTS = 3;
  * A Drizzle error message embeds the bound params, which here include the opt-out token
  * and the address. So the methods that bind the token (`create`, `update` and
  * `findByOptOutToken`) log and rethrow only the SQLSTATE and the constraint (HOS-3315).
+ * A successful write logs neither: only the message id and the status.
  */
 export class DirectEmailRecipientModel extends BaseModelImpl<DirectEmailRecipient> {
     protected table = directEmailRecipients;
@@ -130,7 +131,13 @@ export class DirectEmailRecipientModel extends BaseModelImpl<DirectEmailRecipien
                 .values(data as unknown as typeof directEmailRecipients.$inferInsert)
                 .returning();
             try {
-                logQuery(this.entityName, 'create', data, rows);
+                // Never `data`: it holds the address and the opt-out token.
+                logQuery(
+                    this.entityName,
+                    'create',
+                    { messageId: data.messageId, status: data.status },
+                    rows
+                );
             } catch {}
             if (!rows[0]) throw new Error('insert returned no row');
             // DRIZZLE-LIMITATION: the returned row carries the branded pgEnum column; cast to the canonical schema type.
@@ -167,7 +174,8 @@ export class DirectEmailRecipientModel extends BaseModelImpl<DirectEmailRecipien
                 .where(buildWhereClause(where, directEmailRecipients))
                 .returning();
             try {
-                logQuery(this.entityName, 'update', { where, data }, rows);
+                // Never `where` nor `data`: the token and the provider's text travel in them.
+                logQuery(this.entityName, 'update', { status: data.status }, rows);
             } catch {}
             // DRIZZLE-LIMITATION: the returned row carries the branded pgEnum column; cast to the canonical schema type.
             return (rows[0] as unknown as DirectEmailRecipient) ?? null;

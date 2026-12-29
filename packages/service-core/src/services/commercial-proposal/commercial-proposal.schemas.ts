@@ -10,7 +10,8 @@ import {
     CommercialProposalEmailPreviewInputSchema,
     CommercialProposalIssueInputSchema,
     CommercialProposalLinkedUserInputSchema,
-    CommercialProposalOutcomeInputSchema
+    CommercialProposalOutcomeInputSchema,
+    CommercialProposalSendInputSchema
 } from '@repo/schemas';
 import { z } from 'zod';
 
@@ -45,6 +46,15 @@ export const versionPdfSchema = z
 /** Input of the account link. */
 export const linkedUserSchema = CommercialProposalLinkedUserInputSchema.extend({
     id: z.string().uuid()
+});
+
+/** Input of a proposal email send. The subject schema already rejects line
+ * breaks and control characters (P1.3, spec section 17). */
+export const sendSchema = CommercialProposalSendInputSchema.extend({
+    id: z.string().uuid(),
+    // `version_number` is int4: bound it so an out-of-range number is a
+    // validation refusal, never a Postgres overflow into a 500.
+    versionNumber: z.number().int().positive().max(2147483647)
 });
 
 /** Input of the email preview of a version. */

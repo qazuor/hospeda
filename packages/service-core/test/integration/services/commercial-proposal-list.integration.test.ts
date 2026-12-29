@@ -54,7 +54,10 @@ async function seedCases(tx: DrizzleClient, userId: string) {
         accepted: { versions: [issued('2026-01-01')], outcome: 'ACCEPTED' },
         rejected: { versions: [issued('2026-03-16')], outcome: 'REJECTED' },
         erased: { versions: [issued('2026-03-16')], outcome: 'ACCEPTED', erased: true },
-        erasedDraft: { versions: [draft], erased: true }
+        erasedDraft: { versions: [draft], erased: true },
+        converted: { versions: [issued('2026-03-16')], outcome: 'ACCEPTED', converted: true },
+        convertedDraft: { versions: [issued('2026-03-16'), draft], converted: true },
+        convertedLive: { versions: [issued('2026-03-16')], converted: true }
     } as const satisfies Record<string, ProposalSeed>;
 
     const ids = new Map<string, string>();
@@ -73,7 +76,10 @@ const EXPECTED_AT_LAST_SECOND = {
     accepted: 'ACCEPTED',
     rejected: 'REJECTED',
     erased: 'ERASED',
-    erasedDraft: 'ERASED'
+    erasedDraft: 'ERASED',
+    converted: 'CONVERTED',
+    convertedDraft: 'CONVERTED',
+    convertedLive: 'CONVERTED'
 };
 
 describe('commercial proposal list - status filter', () => {

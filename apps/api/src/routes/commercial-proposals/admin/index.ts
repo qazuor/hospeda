@@ -7,6 +7,7 @@
  */
 
 import { createRouter } from '../../../utils/create-app';
+import { adminGetProposalConversionRoute } from './conversion';
 import { adminProposalDetailRoute } from './detail';
 import {
     adminCreateProposalRoute,
@@ -20,6 +21,7 @@ import { adminListProposalsRoute } from './list';
 import { adminProposalOptionsRoute } from './options';
 import { adminClearProposalOutcomeRoute, adminSetProposalOutcomeRoute } from './outcome';
 import { adminGetProposalPdfRoute } from './pdf';
+import { adminSendProposalRoute } from './send';
 import { adminCreateProposalVersionRoute } from './versions';
 
 /** `/api/v1/admin/commercial-proposals`. */
@@ -36,4 +38,6 @@ export const commercialProposalAdminRoutes = createRouter()
     .route('/', adminSetProposalLinkedUserRoute)
     .route('/', adminGetProposalPdfRoute)
     .route('/', adminPreviewProposalEmailRoute)
+    .route('/', adminSendProposalRoute)
+    .route('/', adminGetProposalConversionRoute)
     .route('/', adminProposalDetailRoute);

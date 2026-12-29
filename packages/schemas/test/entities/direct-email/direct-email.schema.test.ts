@@ -128,6 +128,28 @@ describe('TestSendDirectEmailRequestSchema', () => {
     });
 });
 
+describe('text that cannot be stored', () => {
+    it.each([
+        ['a NUL', '\u0000'],
+        ['a lone surrogate', '\ud800']
+    ])('is refused in every text of a send and of a template (%s)', (_case, bad) => {
+        const bodyJson = {
+            type: 'doc',
+            content: [{ type: 'paragraph', content: [{ type: 'text', text: `Hola${bad}` }] }]
+        };
+        const valid = { name: 'n', subject: 's', bodyJson: BODY };
+
+        for (const invalid of [{ name: `n${bad}` }, { subject: `s${bad}` }, { bodyJson }]) {
+            const { error } = CreateDirectEmailTemplateSchema.safeParse({ ...valid, ...invalid });
+            expect(error?.issues).toMatchObject([{ message: 'zodError.common.text.unstorable' }]);
+        }
+        for (const invalid of [{ subject: `s${bad}` }, { bodyJson }]) {
+            const input = { subject: 's', bodyJson: BODY, ...invalid };
+            expect(TestSendDirectEmailRequestSchema.safeParse(input).success).toBe(false);
+        }
+    });
+});
+
 describe('template and suppression schemas', () => {
     it('requires a name on create', () => {
         expect(

@@ -48,7 +48,7 @@ function toListItem({
         });
     }
     const { status, showsOutcome } = resolveProposalStatus({
-        proposal: { erasedAt: row.erasedAt, outcome: row.outcome },
+        proposal: { agreementId: row.agreementId, erasedAt: row.erasedAt, outcome: row.outcome },
         versions,
         now
     });

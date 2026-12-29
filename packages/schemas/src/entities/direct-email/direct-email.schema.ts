@@ -6,6 +6,7 @@
  */
 
 import { z } from 'zod';
+import { storableText } from '../../common/storable-text.js';
 import { DirectEmailRecipientStatusEnumSchema } from '../../enums/direct-email-recipient-status.schema.js';
 import { DirectEmailSuppressionReasonEnumSchema } from '../../enums/direct-email-suppression-reason.schema.js';
 import { TiptapDocumentSchema } from '../newsletter/newsletter-campaign.schema.js';
@@ -42,15 +43,14 @@ export function hasTiptapContent(doc: unknown): boolean {
     return Array.isArray(node.content) && node.content.some((child) => hasTiptapContent(child));
 }
 
-/** Email subject: 1..200 characters, trimmed. */
-export const DirectEmailSubjectSchema = z
-    .string()
+/** Email subject: 1..200 storable characters, trimmed. */
+export const DirectEmailSubjectSchema = storableText(z.string())
     .trim()
     .min(1, { message: 'zodError.entity.directEmail.subject.min' })
     .max(DIRECT_EMAIL_SUBJECT_MAX_LENGTH, { message: 'zodError.entity.directEmail.subject.max' });
 
-/** TipTap body with at least one visible node. */
-export const DirectEmailBodySchema = TiptapDocumentSchema.refine(hasTiptapContent, {
+/** TipTap body of storable text, with at least one visible node. */
+export const DirectEmailBodySchema = storableText(TiptapDocumentSchema).refine(hasTiptapContent, {
     message: 'zodError.entity.directEmail.body.empty'
 });
 
