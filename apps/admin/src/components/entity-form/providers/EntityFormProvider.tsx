@@ -1,7 +1,8 @@
 import { useTranslations } from '@repo/i18n';
-import { useForm, useStore } from '@tanstack/react-form';
+import { useForm } from '@tanstack/react-form';
 import * as React from 'react';
 import { reportError } from '@/lib/errors/error-reporter';
+import { useFormValues } from '@/lib/forms';
 import { adminLogger } from '@/utils/logger';
 import { validateFieldWithZod, validateFormWithZod } from '../../../lib/validation/validate-form';
 import {
@@ -78,17 +79,10 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
     // panel applying a draft) updates the store but does NOT re-render this
     // provider, so the controlled inputs keep showing the stale value.
     //
-    // Subscribing here via `useStore` makes `values` track every store write —
+    // Subscribing here via `useFormValues` makes `values` track every store write —
     // external programmatic writes AND user typing — without relying on the
     // incidental `setDirtyFields` re-render that previously masked the gap.
-    //
-    // TYPE-WORKAROUND: `ReactFormApi` (the public `form` type) does not expose
-    // `.store` even though the runtime `FormApi` from `useForm` always has it.
-    // Same cast pattern used in PostQualityScore / AccommodationQualityScore.
-    type FormStore = Parameters<typeof useStore>[0];
-    type FormStoreState = { readonly values: Record<string, unknown> };
-    const formStore = (form as unknown as { readonly store: FormStore }).store;
-    const values = useStore(formStore, (state) => (state as FormStoreState).values);
+    const values = useFormValues({ form });
 
     // Autosave timer ref
     const autosaveTimerRef = React.useRef<NodeJS.Timeout | null>(null);
