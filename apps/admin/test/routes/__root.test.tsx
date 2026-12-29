@@ -5,10 +5,19 @@
  * and component re-renders.
  */
 
+import { readFileSync } from 'node:fs';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+
+it('wires the screen feedback boundary to the component reporter', () => {
+    const root = readFileSync('src/routes/__root.tsx', 'utf8');
+    expect(root).toMatch(
+        /<GlobalErrorBoundary>\s*<FeedbackErrorBoundary[\s\S]*?onError=\{reportScreenError\}[\s\S]*?\{children\}/
+    );
+    expect(root).toMatch(/reportComponentError\(error, info\.componentStack \?\? undefined\)/);
+});
 
 /**
  * Helper to create QueryClient with same config as __root.tsx

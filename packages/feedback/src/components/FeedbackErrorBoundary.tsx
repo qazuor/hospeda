@@ -40,6 +40,8 @@ const ERROR_REPORT_TYPE: ReportTypeId = 'bug-js';
  * Props for the FeedbackErrorBoundary component.
  */
 export interface FeedbackErrorBoundaryProps {
+    /** Optional observer for caught render errors; must not affect the fallback. */
+    readonly onError?: (error: Error, errorInfo: ErrorInfo) => void;
     /** Child components to wrap and protect from unhandled errors. */
     readonly children: ReactNode;
     /** Application source identifier (e.g. 'web', 'admin'). */
@@ -192,8 +194,13 @@ export class FeedbackErrorBoundary extends Component<
      * @param _error - The error that was thrown
      * @param info - React diagnostic info including `componentStack`
      */
-    componentDidCatch(_error: Error, info: ErrorInfo): void {
+    componentDidCatch(error: Error, info: ErrorInfo): void {
         this.setState({ errorInfo: info });
+        try {
+            this.props.onError?.(error, info);
+        } catch {
+            // Reporting must not prevent users from reaching the feedback fallback.
+        }
     }
 
     // -----------------------------------------------------------------------
