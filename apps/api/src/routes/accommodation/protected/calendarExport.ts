@@ -15,6 +15,9 @@
  * status and revoke. Responses are `private, no-store`: the POST body carries
  * the secret URL.
  *
+ * They serve common listings only. A complex or hotel answers 422 `UNIT_REQUIRED`: each of
+ * its units has its own link (`units/calendarExport.ts`).
+ *
  * The public feed itself lives in `routes/calendar-export/public/feed.ts`.
  *
  * @module routes/accommodation/protected/calendarExport
@@ -28,45 +31,29 @@ import {
     CalendarExportRevokeResponseSchema,
     type CalendarExportStatusResponse,
     CalendarExportStatusResponseSchema,
-    PermissionEnum,
-    PublicationStatusEnum,
     VerticalEnum
 } from '@repo/schemas';
-import { assertOccupancyReadAccess, entityNotFoundError } from '@repo/service-core';
+import { assertUnitNotRequired } from '@repo/service-core';
 import type { Context } from 'hono';
 import {
     getCalendarExportState,
     issueCalendarExport,
     revokeCalendarExport
 } from '../../../services/calendar-export/calendar-export.service';
-import { getActorFromContext } from '../../../utils/actor';
-import { env } from '../../../utils/env';
 import { createProtectedRoute } from '../../../utils/route-factory';
-
-/** The secret URL and the state must never be stored by any cache. */
-const NO_STORE = 'private, no-store';
-const requiredPermissions = [PermissionEnum.ACCOMMODATION_OCCUPANCY_MANAGE];
-
-async function requireExportOwner(ctx: Context, accommodationId: string) {
-    const actor = getActorFromContext(ctx);
-    const accommodation = await assertOccupancyReadAccess({ actor, accommodationId });
-    // The calendar read helper admits inspection staff; export management is owner-only.
-    if (accommodation.ownerId !== actor.id) {
-        throw entityNotFoundError({ entityName: 'Accommodation' });
-    }
-    return accommodation;
-}
-
-/** Builds the complete public feed URL for a raw token. */
-function buildFeedUrl({ token }: { readonly token: string }): string {
-    return `${env.HOSPEDA_API_URL.replace(/\/$/, '')}/api/v1/public/calendar-exports/${token}.ics`;
-}
+import {
+    assertExportableListing,
+    CALENDAR_EXPORT_PERMISSIONS,
+    NO_STORE,
+    requireExportOwner,
+    toIssueResponse
+} from './calendarExport.shared';
 
 /** GET status of the export (never the URL). */
 export const protectedCalendarExportStatusRoute = createProtectedRoute({
     method: 'get',
     path: '/{id}/calendar-sync/export',
-    requiredPermissions,
+    requiredPermissions: CALENDAR_EXPORT_PERMISSIONS,
     summary: 'Get the iCal export status of an accommodation (owner)',
     description:
         'Tells whether a live export feed exists and when it was issued. Never returns the URL: a ' +
@@ -82,7 +69,12 @@ export const protectedCalendarExportStatusRoute = createProtectedRoute({
         ctx.header('Cache-Control', NO_STORE);
         const accommodationId = params.id as string;
         const accommodation = await requireExportOwner(ctx, accommodationId);
-        return getCalendarExportState({ accommodationId, ownerId: accommodation.ownerId });
+        assertUnitNotRequired({ accommodation });
+        return getCalendarExportState({
+            accommodationId,
+            unitId: null,
+            ownerId: accommodation.ownerId
+        });
     }
 });
 
@@ -91,7 +83,7 @@ export const protectedCalendarExportIssueRoute = createProtectedRoute({
     method: 'post',
     actAs: 'DENY',
     path: '/{id}/calendar-sync/export',
-    requiredPermissions,
+    requiredPermissions: CALENDAR_EXPORT_PERMISSIONS,
     listingAccess: {
         vertical: VerticalEnum.ACCOMMODATION,
         operation: 'EDIT',
@@ -116,21 +108,15 @@ export const protectedCalendarExportIssueRoute = createProtectedRoute({
         ctx.header('Cache-Control', NO_STORE);
         const accommodationId = params.id as string;
         const accommodation = await requireExportOwner(ctx, accommodationId);
-        if (
-            accommodation.publicationStatus === PublicationStatusEnum.ARCHIVED ||
-            accommodation.publicationStatus === PublicationStatusEnum.PURGED
-        ) {
-            throw entityNotFoundError({ entityName: 'Accommodation' });
-        }
-        const issued = await issueCalendarExport({
-            accommodationId,
-            ownerId: accommodation.ownerId
-        });
-        return {
-            url: buildFeedUrl({ token: issued.token }),
-            issuedAt: issued.issuedAt,
-            rotatedAt: issued.rotatedAt
-        };
+        assertExportableListing({ accommodation });
+        assertUnitNotRequired({ accommodation });
+        return toIssueResponse(
+            await issueCalendarExport({
+                accommodationId,
+                unitId: null,
+                ownerId: accommodation.ownerId
+            })
+        );
     }
 });
 
@@ -139,7 +125,7 @@ export const protectedCalendarExportRevokeRoute = createProtectedRoute({
     method: 'delete',
     actAs: 'DENY',
     path: '/{id}/calendar-sync/export',
-    requiredPermissions,
+    requiredPermissions: CALENDAR_EXPORT_PERMISSIONS,
     summary: 'Revoke the iCal export URL (owner)',
     description:
         'Revokes the live export feed. Idempotent: revoking when there is none answers ' +
@@ -154,7 +140,8 @@ export const protectedCalendarExportRevokeRoute = createProtectedRoute({
     ): Promise<CalendarExportRevokeResponse> => {
         ctx.header('Cache-Control', NO_STORE);
         const accommodationId = params.id as string;
-        await requireExportOwner(ctx, accommodationId);
-        return revokeCalendarExport({ accommodationId });
+        const accommodation = await requireExportOwner(ctx, accommodationId);
+        assertUnitNotRequired({ accommodation });
+        return revokeCalendarExport({ accommodationId, unitId: null });
     }
 });

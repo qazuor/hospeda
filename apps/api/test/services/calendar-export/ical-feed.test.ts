@@ -21,7 +21,7 @@ const STAMP = new Date('2026-12-01T10:20:30.000Z');
 describe('serializeIcalFeed', () => {
     it('writes one all-day event per blocked date with an exclusive next-day DTEND', () => {
         const body = serializeIcalFeed({
-            accommodationId: ACCOMMODATION,
+            scopeId: ACCOMMODATION,
             blocks: [{ date: '2026-03-05', updatedAt: STAMP }]
         });
 
@@ -34,7 +34,7 @@ describe('serializeIcalFeed', () => {
 
     it('rolls the exclusive end over month, year and leap-day boundaries', () => {
         const body = serializeIcalFeed({
-            accommodationId: ACCOMMODATION,
+            scopeId: ACCOMMODATION,
             blocks: [
                 { date: '2027-12-31', updatedAt: STAMP },
                 { date: '2028-02-28', updatedAt: STAMP },
@@ -48,7 +48,7 @@ describe('serializeIcalFeed', () => {
     });
 
     it('is a valid empty calendar when there are no blocks', () => {
-        const body = serializeIcalFeed({ accommodationId: ACCOMMODATION, blocks: [] });
+        const body = serializeIcalFeed({ scopeId: ACCOMMODATION, blocks: [] });
 
         expect(body).not.toContain('BEGIN:VEVENT');
         expect(body).toContain('BEGIN:VCALENDAR');
@@ -57,7 +57,7 @@ describe('serializeIcalFeed', () => {
 
     it('drops invalid dates and collapses duplicates instead of emitting a broken feed', () => {
         const body = serializeIcalFeed({
-            accommodationId: ACCOMMODATION,
+            scopeId: ACCOMMODATION,
             blocks: [
                 { date: '2026-13-45', updatedAt: STAMP },
                 { date: 'garbage', updatedAt: STAMP },
@@ -72,10 +72,10 @@ describe('serializeIcalFeed', () => {
     it('is byte-identical for an unchanged calendar and changes when a block is added or removed', () => {
         const one = { date: '2026-03-05', updatedAt: STAMP };
         const two = { date: '2026-03-06', updatedAt: STAMP };
-        const base = serializeIcalFeed({ accommodationId: ACCOMMODATION, blocks: [one] });
-        const same = serializeIcalFeed({ accommodationId: ACCOMMODATION, blocks: [one] });
-        const added = serializeIcalFeed({ accommodationId: ACCOMMODATION, blocks: [one, two] });
-        const removed = serializeIcalFeed({ accommodationId: ACCOMMODATION, blocks: [] });
+        const base = serializeIcalFeed({ scopeId: ACCOMMODATION, blocks: [one] });
+        const same = serializeIcalFeed({ scopeId: ACCOMMODATION, blocks: [one] });
+        const added = serializeIcalFeed({ scopeId: ACCOMMODATION, blocks: [one, two] });
+        const removed = serializeIcalFeed({ scopeId: ACCOMMODATION, blocks: [] });
 
         expect(same).toBe(base);
         expect(buildFeedEtag({ body: same })).toBe(buildFeedEtag({ body: base }));
@@ -85,7 +85,7 @@ describe('serializeIcalFeed', () => {
 
     it('carries no owner, guest, booking or listing identifiers', () => {
         const body = serializeIcalFeed({
-            accommodationId: ACCOMMODATION,
+            scopeId: ACCOMMODATION,
             blocks: [{ date: '2026-03-05', updatedAt: STAMP }]
         });
 
@@ -96,10 +96,10 @@ describe('serializeIcalFeed', () => {
 
 describe('buildEventUid', () => {
     it('is deterministic per listing and date, opaque and distinct across dates', () => {
-        const a = buildEventUid({ accommodationId: ACCOMMODATION, date: '2026-03-05' });
+        const a = buildEventUid({ scopeId: ACCOMMODATION, date: '2026-03-05' });
 
-        expect(buildEventUid({ accommodationId: ACCOMMODATION, date: '2026-03-05' })).toBe(a);
-        expect(buildEventUid({ accommodationId: ACCOMMODATION, date: '2026-03-06' })).not.toBe(a);
+        expect(buildEventUid({ scopeId: ACCOMMODATION, date: '2026-03-05' })).toBe(a);
+        expect(buildEventUid({ scopeId: ACCOMMODATION, date: '2026-03-06' })).not.toBe(a);
         expect(a).toMatch(/^[0-9a-f]{32}@hospeda\.com\.ar$/);
     });
 });

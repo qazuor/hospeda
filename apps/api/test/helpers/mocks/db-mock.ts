@@ -1867,9 +1867,6 @@ export function createDbMock() {
         // HOS-4049: the conversion service reads this singleton when it is built, at module scope.
         accommodationConversionModel: {},
 
-        // HOS-4046: its service is a singleton built when service-core loads.
-        accommodationConversionModel: {},
-
         // HOS-390: relational content media singletons (post_media / event_media).
         postMediaModel: {
             findByPost: vi.fn().mockResolvedValue({ items: [], total: 0 }),

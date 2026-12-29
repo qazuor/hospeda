@@ -33,6 +33,7 @@ const MUST_DENY: readonly RegExp[] = [
     /\/ai-connections/,
     /\/whatsapp-assistant\//,
     /\/calendar-sync\/(?!sync$)/,
+    /\/calendar-export$/,
     /\/newsletter\//,
     /\/reviews$/,
     /\/comments/,

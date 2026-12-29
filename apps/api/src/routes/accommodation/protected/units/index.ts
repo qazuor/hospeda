@@ -5,6 +5,7 @@
  * `/unit-groups/:groupId`, and any `/units/<word>` before `/units/:unitId`.
  */
 import { createRouter } from '../../../../utils/create-app';
+import { protectedUnitCalendarExportRoutes } from './calendarExport';
 import {
     protectedCreateCommonAreaRoute,
     protectedDeleteCommonAreaRoute,
@@ -41,5 +42,6 @@ app.route('/', protectedGetCommonAreasRoute);
 app.route('/', protectedCreateCommonAreaRoute);
 app.route('/', protectedPatchCommonAreaRoute);
 app.route('/', protectedDeleteCommonAreaRoute);
+for (const route of protectedUnitCalendarExportRoutes) app.route('/', route);
 
 export { app as protectedAccommodationUnitRoutes };

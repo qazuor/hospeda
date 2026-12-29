@@ -1,12 +1,13 @@
 /**
  * Owner iCal export: token lifecycle and feed read (HOS-2588).
  *
- * One row per accommodation in `accommodation_calendar_export`. Issuing is a
+ * One row per unit in `accommodation_calendar_export`, or per listing when it is a
+ * common one (`unitId: null`, HOS-4089): every query says which. Issuing is a
  * single upsert, so concurrent regenerations leave exactly one valid digest
  * (the last write). The public read resolves the token by digest and then
  * re-checks everything that can invalidate it on EVERY request: the row is not
- * revoked, the listing still exists and is not archived/purged, the issuing
- * owner is still the listing's owner, and the owner's effective set still
+ * revoked, its unit (if any) is not deleted, the listing still exists and is not
+ * archived/purged, the issuing owner is still the listing's owner, and the owner's effective set still
  * grants `CAN_SYNC_EXTERNAL_CALENDAR`. Every miss is the same `not_found`.
  *
  * @module services/calendar-export/calendar-export.service
@@ -16,13 +17,15 @@ import {
     accommodationCalendarExport,
     accommodationOccupancy,
     accommodations,
+    accommodationUnits,
     and,
     asc,
     eq,
     getDb,
     gte,
     isNull,
-    lt
+    lt,
+    matchesUnit
 } from '@repo/db';
 import {
     CalendarExportTokenSchema,
@@ -39,7 +42,46 @@ import { addDaysToDate, buildFeedEtag, serializeIcalFeed } from './ical-feed';
 /** Calendar days after today that the feed covers (today is also included). */
 export const EXPORT_WINDOW_DAYS = 365;
 
-/** Stored state of one accommodation's export, without the digest. */
+/** Identifies one export link: the one of a unit, or the one of a common listing. */
+export interface CalendarExportScope {
+    readonly accommodationId: string;
+    /** The unit, or `null` for a common listing. */
+    readonly unitId: string | null;
+}
+
+/** The export row of one scope, and of no other. */
+const matchesScope = ({ accommodationId, unitId }: CalendarExportScope) =>
+    and(
+        eq(accommodationCalendarExport.accommodationId, accommodationId),
+        matchesUnit({ column: accommodationCalendarExport.unitId, unitId })
+    );
+
+/**
+ * Whether a unit exists in that listing and is not deleted. Its status does not matter: a
+ * hidden, stored or out-of-service unit still exports.
+ *
+ * @param input.accommodationId - The listing, already authorized.
+ * @param input.unitId - The unit.
+ */
+export async function isLiveUnitOfListing(input: {
+    readonly accommodationId: string;
+    readonly unitId: string;
+}): Promise<boolean> {
+    const rows = await getDb()
+        .select({ id: accommodationUnits.id })
+        .from(accommodationUnits)
+        .where(
+            and(
+                eq(accommodationUnits.id, input.unitId),
+                eq(accommodationUnits.accommodationId, input.accommodationId),
+                isNull(accommodationUnits.deletedAt)
+            )
+        )
+        .limit(1);
+    return rows.length > 0;
+}
+
+/** Stored state of one export link, without the digest. */
 export interface CalendarExportState {
     readonly active: boolean;
     readonly issuedAt: Date | null;
@@ -47,18 +89,18 @@ export interface CalendarExportState {
 }
 
 /**
- * Reads the export state of an accommodation. Never returns the token or digest.
+ * Reads the export state of a unit or common listing. Never returns the token or digest.
  *
  * A link issued by a previous owner is reported as none: the feed itself
  * refuses it after a transfer, so the status must not claim it is live.
  *
  * @param input.accommodationId - The accommodation.
+ * @param input.unitId - The unit, or `null` for a common listing.
  * @param input.ownerId - The listing's current owner.
  */
-export async function getCalendarExportState(input: {
-    readonly accommodationId: string;
-    readonly ownerId: string;
-}): Promise<CalendarExportState> {
+export async function getCalendarExportState(
+    input: CalendarExportScope & { readonly ownerId: string }
+): Promise<CalendarExportState> {
     const [row] = await getDb()
         .select({
             ownerId: accommodationCalendarExport.ownerId,
@@ -67,7 +109,7 @@ export async function getCalendarExportState(input: {
             rotatedAt: accommodationCalendarExport.rotatedAt
         })
         .from(accommodationCalendarExport)
-        .where(eq(accommodationCalendarExport.accommodationId, input.accommodationId))
+        .where(matchesScope(input))
         .limit(1);
     if (!row || row.ownerId !== input.ownerId) {
         return { active: false, issuedAt: null, rotatedAt: null };
@@ -81,68 +123,79 @@ export async function getCalendarExportState(input: {
 
 /**
  * Issues or regenerates the feed token in one atomic upsert. A previous token
- * stops working the instant this commits. A revoked feed is revived.
+ * stops working the instant this commits. A revoked feed is revived. `uid_scope` is left
+ * alone, so the subscribers of a converted listing do not see every event replaced.
+ *
+ * Issues of one listing run one at a time, behind a lock on its row: while the old index on the
+ * listing alone coexists with the per-unit one (until U14.9), simultaneous first issues would
+ * collide or deadlock on the index that the `ON CONFLICT` does not name. The lock does not
+ * block writes of rows that reference the listing.
  *
  * @param input.accommodationId - The accommodation.
+ * @param input.unitId - The unit, or `null` for a common listing.
  * @param input.ownerId - The listing's current owner; pins the token to them.
  * @param input.now - Issue instant (injected for tests).
  * @returns The raw token (show once) and the row timestamps.
  */
-export async function issueCalendarExport(input: {
-    readonly accommodationId: string;
-    readonly ownerId: string;
-    readonly now?: Date;
-}): Promise<{ readonly token: string; readonly issuedAt: Date; readonly rotatedAt: Date }> {
+export async function issueCalendarExport(
+    input: CalendarExportScope & { readonly ownerId: string; readonly now?: Date }
+): Promise<{ readonly token: string; readonly issuedAt: Date; readonly rotatedAt: Date }> {
     const { token, digest } = generateCalendarExportToken();
     const now = input.now ?? new Date();
-    const [row] = await getDb()
-        .insert(accommodationCalendarExport)
-        .values({
-            accommodationId: input.accommodationId,
-            ownerId: input.ownerId,
-            tokenDigest: digest,
-            issuedAt: now,
-            rotatedAt: now
-        })
-        .onConflictDoUpdate({
-            target: accommodationCalendarExport.accommodationId,
-            set: {
+    const [row] = await getDb().transaction(async (tx) => {
+        await tx
+            .select({ id: accommodations.id })
+            .from(accommodations)
+            .where(eq(accommodations.id, input.accommodationId))
+            .for('no key update');
+        return tx
+            .insert(accommodationCalendarExport)
+            .values({
+                accommodationId: input.accommodationId,
+                unitId: input.unitId,
                 ownerId: input.ownerId,
                 tokenDigest: digest,
-                revokedAt: null,
-                rotatedAt: now,
-                updatedAt: now
-            }
-        })
-        .returning({
-            issuedAt: accommodationCalendarExport.issuedAt,
-            rotatedAt: accommodationCalendarExport.rotatedAt
-        });
+                issuedAt: now,
+                rotatedAt: now
+            })
+            .onConflictDoUpdate({
+                target: [
+                    accommodationCalendarExport.accommodationId,
+                    accommodationCalendarExport.unitId
+                ],
+                set: {
+                    ownerId: input.ownerId,
+                    tokenDigest: digest,
+                    revokedAt: null,
+                    rotatedAt: now,
+                    updatedAt: now
+                }
+            })
+            .returning({
+                issuedAt: accommodationCalendarExport.issuedAt,
+                rotatedAt: accommodationCalendarExport.rotatedAt
+            });
+    });
     if (!row) throw new Error('calendar export upsert returned no row');
     return { token, issuedAt: row.issuedAt, rotatedAt: row.rotatedAt };
 }
 
 /**
- * Revokes the live feed. Idempotent: revoking a missing or already revoked
- * feed changes nothing and reports `revoked: false`.
+ * Revokes the live feed of a unit or common listing, and no other. Idempotent: revoking a
+ * missing or already revoked feed changes nothing and reports `revoked: false`.
  *
  * @param input.accommodationId - The accommodation.
+ * @param input.unitId - The unit, or `null` for a common listing.
  * @param input.now - Revoke instant (injected for tests).
  */
-export async function revokeCalendarExport(input: {
-    readonly accommodationId: string;
-    readonly now?: Date;
-}): Promise<{ readonly revoked: boolean }> {
+export async function revokeCalendarExport(
+    input: CalendarExportScope & { readonly now?: Date }
+): Promise<{ readonly revoked: boolean }> {
     const now = input.now ?? new Date();
     const rows = await getDb()
         .update(accommodationCalendarExport)
         .set({ revokedAt: now, updatedAt: now })
-        .where(
-            and(
-                eq(accommodationCalendarExport.accommodationId, input.accommodationId),
-                isNull(accommodationCalendarExport.revokedAt)
-            )
-        )
+        .where(and(matchesScope(input), isNull(accommodationCalendarExport.revokedAt)))
         .returning({ id: accommodationCalendarExport.id });
     return { revoked: rows.length > 0 };
 }
@@ -179,6 +232,9 @@ export async function readCalendarExportFeed(input: {
     const [row] = await getDb()
         .select({
             accommodationId: accommodationCalendarExport.accommodationId,
+            unitId: accommodationCalendarExport.unitId,
+            liveUnitId: accommodationUnits.id,
+            uidScope: accommodationCalendarExport.uidScope,
             exportOwnerId: accommodationCalendarExport.ownerId,
             revokedAt: accommodationCalendarExport.revokedAt,
             currentOwnerId: accommodations.ownerId,
@@ -189,6 +245,13 @@ export async function readCalendarExportFeed(input: {
         .innerJoin(
             accommodations,
             eq(accommodations.id, accommodationCalendarExport.accommodationId)
+        )
+        .leftJoin(
+            accommodationUnits,
+            and(
+                eq(accommodationUnits.id, accommodationCalendarExport.unitId),
+                isNull(accommodationUnits.deletedAt)
+            )
         )
         .where(
             eq(
@@ -201,6 +264,7 @@ export async function readCalendarExportFeed(input: {
     if (
         !row ||
         row.revokedAt !== null ||
+        (row.unitId !== null && row.liveUnitId === null) ||
         row.deletedAt !== null ||
         RETIRED_PUBLICATION_STATUSES.includes(row.publicationStatus) ||
         row.currentOwnerId !== row.exportOwnerId
@@ -232,6 +296,7 @@ export async function readCalendarExportFeed(input: {
         .where(
             and(
                 eq(accommodationOccupancy.accommodationId, row.accommodationId),
+                matchesUnit({ column: accommodationOccupancy.unitId, unitId: row.unitId }),
                 eq(accommodationOccupancy.source, OccupancySourceEnum.MANUAL),
                 eq(accommodationOccupancy.isBlocked, true),
                 gte(accommodationOccupancy.date, from),
@@ -240,6 +305,9 @@ export async function readCalendarExportFeed(input: {
         )
         .orderBy(asc(accommodationOccupancy.date));
 
-    const body = serializeIcalFeed({ accommodationId: row.accommodationId, blocks });
+    const body = serializeIcalFeed({
+        scopeId: row.uidScope ?? row.unitId ?? row.accommodationId,
+        blocks
+    });
     return { kind: 'ok', body, etag: buildFeedEtag({ body }) };
 }

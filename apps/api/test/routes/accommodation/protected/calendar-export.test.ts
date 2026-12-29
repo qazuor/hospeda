@@ -139,6 +139,7 @@ beforeEach(() => {
     mocks.readAccommodation.mockResolvedValue({
         id: ACCOMMODATION_ID,
         ownerId: OWNER_ID,
+        family: 'SINGLE',
         publicationStatus: PublicationStatusEnum.PUBLISHED
     });
     mocks.getState.mockResolvedValue({ active: false, issuedAt: null, rotatedAt: null });
@@ -186,6 +187,7 @@ describe('POST /:id/calendar-sync/export', () => {
         );
         expect(mocks.issue).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             ownerId: OWNER_ID
         });
     });
@@ -247,6 +249,7 @@ describe('GET /:id/calendar-sync/export', () => {
         expect(res.status).toBe(200);
         expect(mocks.getState).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             ownerId: OWNER_ID
         });
         expect(res.headers.get('Cache-Control')).toBe('private, no-store');
@@ -273,7 +276,10 @@ describe('DELETE /:id/calendar-sync/export', () => {
 
         expect(res.status).toBe(200);
         expect((await res.json()).data).toEqual({ revoked: true });
-        expect(mocks.revoke).toHaveBeenCalledWith({ accommodationId: ACCOMMODATION_ID });
+        expect(mocks.revoke).toHaveBeenCalledWith({
+            accommodationId: ACCOMMODATION_ID,
+            unitId: null
+        });
     });
 
     it('is idempotent: revoking again answers revoked false', async () => {
@@ -290,5 +296,45 @@ describe('DELETE /:id/calendar-sync/export', () => {
 
         expect(res.status).toBe(404);
         expect(mocks.revoke).not.toHaveBeenCalled();
+    });
+});
+
+describe('a complex or hotel (HOS-4089)', () => {
+    const complex = {
+        id: ACCOMMODATION_ID,
+        ownerId: OWNER_ID,
+        family: 'COMPLEX',
+        publicationStatus: PublicationStatusEnum.PUBLISHED
+    };
+    const noServiceRan = () => {
+        for (const spy of [mocks.getState, mocks.issue, mocks.revoke]) {
+            expect(spy).not.toHaveBeenCalled();
+        }
+    };
+
+    it.each(['GET', 'POST', 'DELETE'])('%s answers 422: say which unit', async (method) => {
+        mocks.readAccommodation.mockResolvedValue(complex);
+
+        const res = await buildApp(owner).request(url, { method });
+
+        expect(res.status).toBe(422);
+        expect((await res.json()).error.code).toBe(ServiceErrorCode.UNIT_REQUIRED);
+        noServiceRan();
+    });
+
+    it.each(['GET', 'POST', 'DELETE'])('%s answers 404 to a stranger, not 422', async (method) => {
+        mocks.readAccommodation.mockResolvedValue(complex);
+
+        expect((await buildApp(foreign).request(url, { method })).status).toBe(404);
+        noServiceRan();
+    });
+
+    it('an archived one answers 404 before 422', async () => {
+        mocks.readAccommodation.mockResolvedValue({
+            ...complex,
+            publicationStatus: PublicationStatusEnum.ARCHIVED
+        });
+
+        expect((await buildApp(owner).request(url, { method: 'POST' })).status).toBe(404);
     });
 });
