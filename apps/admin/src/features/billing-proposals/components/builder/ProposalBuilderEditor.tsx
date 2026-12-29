@@ -404,7 +404,6 @@ export function ProposalBuilderEditor({
                     setError(failure);
                     await onReload?.();
                 }}
-                onConflictFocus={() => alert.current?.focus()}
                 busy={busy}
                 blocked={
                     draftUnavailable

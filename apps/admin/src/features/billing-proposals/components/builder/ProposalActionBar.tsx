@@ -18,8 +18,7 @@ export function ProposalActionBar({
     onPrepare,
     onIssued,
     onBusyChange,
-    onConflict,
-    onConflictFocus
+    onConflict
 }: {
     readonly busy: boolean;
     readonly blocked: 'optionsLoading' | 'optionsError' | 'incomplete' | 'draftUnavailable' | null;
@@ -29,13 +28,11 @@ export function ProposalActionBar({
     readonly onIssued?: (id: string, sending?: boolean) => Promise<void>;
     readonly onBusyChange?: (busy: boolean) => void;
     readonly onConflict?: (error: unknown) => Promise<unknown>;
-    readonly onConflictFocus?: () => void;
 }) {
     const { t } = useTranslations();
     const pdf = useProposalPdf();
     const issue = useIssueProposal();
     const running = useRef(false);
-    const focusConflict = useRef(false);
     const [working, setWorking] = useState(false);
     const [confirm, setConfirm] = useState(false);
     const [sendAfterIssue, setSendAfterIssue] = useState(false);
@@ -47,7 +44,6 @@ export function ProposalActionBar({
             return;
         }
         running.current = true;
-        focusConflict.current = false;
         setWorking(true);
         onBusyChange?.(true);
         setError(undefined);
@@ -82,7 +78,6 @@ export function ProposalActionBar({
                 key === 'admin-commercial-proposals.errors.proposalDraftChanged' ||
                 key === 'admin-commercial-proposals.errors.proposalNoDraft'
             ) {
-                focusConflict.current = true;
                 setConfirm(false);
                 await onConflict?.(failure);
             }
@@ -163,13 +158,6 @@ export function ProposalActionBar({
                 busy={working}
                 onOpenChange={setConfirm}
                 onConfirm={() => void execute('issue')}
-                onCloseAutoFocus={(event) => {
-                    if (focusConflict.current && onConflictFocus) {
-                        event.preventDefault();
-                        onConflictFocus();
-                        focusConflict.current = false;
-                    }
-                }}
             />
             {blocked && (
                 <p

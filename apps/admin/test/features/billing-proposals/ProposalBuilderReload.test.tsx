@@ -166,6 +166,8 @@ it('offers explicit draft reload after an issuance conflict', async () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar' }));
     expect(await screen.findByRole('button', { name: 'Recargar borrador' })).toBeVisible();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    // Let the dialog's deferred focus restoration complete before checking ownership.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
     await waitFor(() => expect(document.activeElement).toHaveAttribute('role', 'alert'));
     expect(document.activeElement?.parentElement).toContainElement(
         screen.getByRole('button', { name: 'Recargar borrador' })
