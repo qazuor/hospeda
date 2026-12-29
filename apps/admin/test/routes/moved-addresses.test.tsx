@@ -68,7 +68,7 @@ const families = [
         'puntos-de-interes',
         [...crud, '/$id/categories', '/$id/destinations']
     ],
-    ['experiences', '/catalogo/experiencias', 'experience-list', listings]
+    ['experiences', '/catalogo/experiencias', 'experience-list', [...listings, '/$id/departures']]
 ] as const;
 
 const cases = families.flatMap(([old, base, itemId, suffixes]) =>

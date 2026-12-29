@@ -341,12 +341,13 @@ describe('PageTabs', () => {
 
         it('should export experienceTabs', () => {
             expect(experienceTabs).toBeDefined();
-            expect(experienceTabs).toHaveLength(4);
+            expect(experienceTabs).toHaveLength(5);
             expect(experienceTabs.map((t) => t.id)).toEqual([
                 'overview',
                 'gallery',
                 'seo',
-                'reviews'
+                'reviews',
+                'departures'
             ]);
         });
 

@@ -3,8 +3,9 @@
  * @file mi-cuenta/reservas/index.astro
  * @description "Mis reservas": the signed-in user's reservations, in two sections.
  * The guest-list sign-ups with cancel (HOS-2274, the `MyGuestListEntries` island, which
- * reads `GET /protected/me/guest-list-entries`) and the table and VIP reservations
- * (HOS-2275, the `MyReservationsList` island). Any signed-in account may open it: a
+ * reads `GET /protected/me/guest-list-entries`), the table and VIP reservations
+ * (HOS-2275, the `MyReservationsList` island) and the experience departure
+ * reservations (HOS-1040, the `MyExperienceReservations` island). Any signed-in account may open it: a
  * reservation needs no role and no plan, only a verified email at the moment of asking.
  *
  * The table and VIP list is read here with the visitor's cookie, so it is complete
@@ -20,12 +21,14 @@
  */
 
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { MyExperienceReservations } from '@/components/account/reservations/MyExperienceReservations.client';
 import { MyGuestListEntries } from '@/components/account/MyGuestListEntries.client';
 import { MyGroupMemberships } from '@/components/account/reservations/MyGroupMemberships.client';
 import { MyReservationsList } from '@/components/account/reservations/MyReservationsList.client';
 import { PageHeader } from '@/components/account/ui';
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import type { SupportedLocale } from '@/lib/i18n';
+import { experienceReservationsApi } from '@/lib/api/experience-reservations';
 import { createTranslations } from '@/lib/i18n';
 import { webLogger as logger } from '@/lib/logger';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
@@ -44,9 +47,12 @@ if (!user) {
     );
 }
 
-const result = await listMyReservations({
-    cookieHeader: Astro.request.headers.get('cookie') ?? undefined
-});
+const [result, departures] = await Promise.all([
+    listMyReservations({ cookieHeader: Astro.request.headers.get('cookie') ?? undefined }),
+    experienceReservationsApi.listMine({
+        cookieHeader: Astro.request.headers.get('cookie') ?? undefined
+    })
+]);
 
 let items: readonly GuestReservation[] = [];
 let loadFailed = false;
@@ -86,6 +92,12 @@ const description = t(
         locale={locale}
         initialItems={items}
         loadFailed={loadFailed}
+    />
+    <MyExperienceReservations
+        client:load
+        locale={locale}
+        initialItems={departures.ok ? departures.data.items : []}
+        loadFailed={!departures.ok}
     />
     <MyGroupMemberships client:load locale={locale} />
 </AccountLayout>

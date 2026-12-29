@@ -35,6 +35,7 @@ import { resolveSeoDescription } from '@/lib/seo';
 import ExperienceDescription from '@/components/experience/ExperienceDescription.astro';
 import ExperienceDepartures from '@/components/experience/ExperienceDepartures.astro';
 import { experienceDeparturesApi, transformExperienceDepartures } from '@/lib/api/experience-departures';
+import { areAllDeparturesFull } from '@/lib/experience/departure-state';
 import OpeningHoursSection from '@/components/venue/OpeningHoursSection.astro';
 // Reused, not duplicated (HOS-1072): experiences read the SAME `amenities` /
 // `features` catalog as accommodations, so they share the i18n namespace
@@ -196,6 +197,8 @@ const upcomingDepartures = previewDepartures
     : departures.ok
       ? transformExperienceDepartures(departures.data)
       : [];
+// HOS-1040 / P-183: with every upcoming departure full, the page asks for new dates.
+const soldOut = areAllDeparturesFull({ departures: upcomingDepartures, now: Date.now() });
 const { reviews, totalReviews } = secondary;
 const reputation = await reputationPromise;
 // HOS-3081: only the FAQs translated into the page language are shown or marked up.
@@ -453,7 +456,7 @@ const headerProps = {
         <!-- Sticky section tabs (HOS-2579 §6.2). Outside every slot on purpose:
              a sticky element sticks inside its parent. -->
         <ListingSectionTabs
-            client:idle
+            client:load
             tabs={sectionTabs}
             locale={locale}
             vertical="experience"
@@ -462,6 +465,7 @@ const headerProps = {
             price={contactPrice}
             panelId={panelId}
             primaryLabelKey="accommodations.detail.listingContact.bar.contact"
+            soldOut={soldOut}
             galleryId={galleryImages.length > 0 ? LISTING_SECTION_IDS.photos : undefined}
             fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
             hasContactAction={hasContactAction && !preview}
@@ -481,6 +485,7 @@ const headerProps = {
                 hasContactChannel={hasContactAction}
                 panelId={panelId}
                 fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
+                soldOut={soldOut}
             />
             </PreviewInert>
         </ListingDetailSlot>
@@ -497,7 +502,13 @@ const headerProps = {
                     blockLang={blockLang}
                 />
                 <PreviewInert>
-                <ExperienceDepartures items={upcomingDepartures} locale={locale} panelId={hasContactAction ? panelId : null} />
+                <ExperienceDepartures
+                    items={upcomingDepartures}
+                    locale={locale}
+                    panelId={hasContactAction ? panelId : null}
+                    season={experience.season}
+                    signInHref={buildLoginRedirect({ locale, currentUrl: canonicalPath })}
+                />
                 </PreviewInert>
             </ListingDetailSlot>
         )}
@@ -692,7 +703,7 @@ const headerProps = {
          it renders nothing until a selection exists, and is fixed-position. */}
     {!preview && (<CompareBar locale={locale} vertical="experience" client:idle />)}
     <ListingContactBar
-        client:idle
+        client:load
         inert={preview !== undefined}
         vertical="experience"
         listingId={experience.id}
@@ -700,6 +711,7 @@ const headerProps = {
         locale={locale}
         price={contactPrice}
         primary={hasContactAction ? { kind: 'inquire' } : null}
+        soldOut={soldOut}
         hasWhatsapp={false}
         whatsapp={experienceWhatsApp}
         phoneHref={barPhoneHref}

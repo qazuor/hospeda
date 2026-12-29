@@ -40,7 +40,7 @@
  *
  * TWO PIECES OF COPY ARE FROZEN BY TESTS. Both were rewritten away once already, on 2026-09-05.
  *  - THE CONTACT PARAGRAPHS, in "Hoy no se vende el cupo por acá" (title qualified with "hoy" on
- *    2026-10-31 because reservations are listed as a future, optional add-on):"El WhatsApp lo ve el turista que entra
+ *    2026-10-31; paid bookings do not exist, seat requests do since HOS-1040):"El WhatsApp lo ve el turista que entra
  *    con su cuenta" (HOS-2709: shown to signed-in tourists, not to anonymous visitors) and "el sistema no te va a dejar publicar" are asserted verbatim by
  *    `test/pages/presentacion-experiencias-contact-copy.test.ts` (HOS-924), which also EXECUTES
  *    `resolveListingCompleteness`, so the claim cannot pass by being merely well-worded. They moved
@@ -204,7 +204,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <p class="eyebrow">Antes de que preguntes</p>
       <h2>Hoy no se vende el cupo por acá</h2>
     </div>
-    <p>Hoy Hospeda <strong>no es una plataforma de reservas</strong>. No hay carrito, el turista no paga por el sitio, y no tomamos lugares por vos: la agenda de salidas es informativa. Cuando sumemos reservas, va a ser <strong>un complemento opcional</strong>: si no lo activás, todo sigue como ahora. Tampoco hay mensajero interno: el que se interesa <strong>te llama o te escribe</strong> al teléfono o al correo que publicaste, y de ahí en adelante &mdash; el precio, la seña, el día &mdash; es entre esa persona y vos.</p>
+    <p>Hoy Hospeda <strong>no cobra reservas</strong>. No hay carrito y el turista no paga por el sitio. Con un plan que incluya salidas podés activar <strong>Recibir reservas</strong>: el turista pide lugar en una fecha, vos confirmás o rechazás, y el cupo se descuenta solo. Es una solicitud sin pago; si no lo activás, la agenda solo informa. Tampoco hay mensajero interno: el que se interesa <strong>te llama o te escribe</strong> al teléfono o al correo que publicaste, y de ahí en adelante &mdash; el precio, la seña &mdash; es entre esa persona y vos.</p>
     <p>Por eso el dato de contacto es la parte que no se puede dejar a medias. En la ficha <strong>se muestran el teléfono, el celular, el correo de trabajo y tu sitio web</strong>. Cualquiera de los tres primeros alcanza para publicar, y el que cargues es el que va a aparecer.</p>
     <p>El WhatsApp lo ve el turista que entra con su cuenta de Hospeda; el que entra sin cuenta no lo ve. Pero <strong>no cuenta</strong> como tu dato de contacto para publicar: si es lo único que cargaste, el sistema no te va a dejar publicar y te lo va a pedir en la lista de lo que falta. Es a propósito, y te evita la peor versión de este problema: estar publicado, pagando, y que el que no tiene cuenta no tenga cómo llamarte.</p>
     <p>Si buscabas algo que le cobre la salida al turista y te la deposite, no somos eso. Si buscabas que te llamen para salir, sin dejar una comisión en el camino, sí.</p>
@@ -292,7 +292,6 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <li><span class="tick">&rarr;</span><span><strong>Material gráfico con IA.</strong> Piezas generadas con inteligencia artificial, listas para imprimir.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Destacar una salida con fecha.</strong> Tu salida de un día puntual arriba de la agenda.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Recomendado junto a alojamientos cercanos.</strong> Tu experiencia aparece en las fichas de los alojamientos de la zona.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Reservas o turnos.</strong> Que quien se interesa deje pedido su lugar en una salida.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Galerías de fotos por fecha.</strong> Las fotos de cada salida, para que se las lleve quien la hizo.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Tarjeta turista.</strong> Podés formar parte de un grupo de comercios que brindan beneficios al turista que visita tu ciudad.</span></li>
     </ul>

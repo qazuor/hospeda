@@ -80,15 +80,17 @@ export function buildListingReviewsPagePath({
 }
 
 /**
- * Where the owner answers the table and VIP reservations of one venue (HOS-2275):
- * `mi-cuenta/comercio/venue/{id}/reservas`, next to that listing's editor.
+ * Where the owner answers the reservations of one venue (HOS-2275) or one
+ * experience (HOS-1040): `mi-cuenta/comercio/{vertical}/{id}/reservas`.
  */
 export function buildListingReservationsPagePath({
+    vertical,
     listingId
 }: {
+    readonly vertical: Exclude<ListingHubVertical, 'accommodation'>;
     readonly listingId: string;
 }): string {
-    return `mi-cuenta/comercio/venue/${listingId}/reservas`;
+    return `mi-cuenta/comercio/${vertical}/${listingId}/reservas`;
 }
 
 /** How one vertical's hub differs: its promotions, reservations and dashboard. */
@@ -103,7 +105,7 @@ interface ListingHubVerticalConfig {
         | null;
     /**
      * Catalog section whose presence in the registry shows the «Reservas» tool, or
-     * `null` when the vertical has no reservations (HOS-2275).
+     * `null` when the vertical has no reservations (HOS-2275, HOS-1040).
      */
     readonly reservationsSectionId: string | null;
     /** The area dashboard. */
@@ -136,7 +138,7 @@ export const LISTING_HUB_CONFIG: Readonly<Record<ListingHubVertical, ListingHubV
     },
     experience: {
         promotions: { kind: 'section', sectionId: 'promotions' },
-        reservationsSectionId: null,
+        reservationsSectionId: 'departures',
         dashboard: {
             path: 'mi-cuenta/tablero-experiencias',
             area: 'experience',
@@ -331,6 +333,7 @@ export function buildListingHubModel({
     if (
         viewerOwnsListing &&
         config.reservationsSectionId !== null &&
+        vertical !== 'accommodation' &&
         visible.some((entry) => entry.id === config.reservationsSectionId)
     ) {
         tools.push({
@@ -338,7 +341,7 @@ export function buildListingHubModel({
             labelKey: 'account.hub.tool.reservations',
             href: buildUrl({
                 locale,
-                path: buildListingReservationsPagePath({ listingId: entityId })
+                path: buildListingReservationsPagePath({ vertical, listingId: entityId })
             }),
             icon: CalendarIcon
         });
