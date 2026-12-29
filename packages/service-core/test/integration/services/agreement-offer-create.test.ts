@@ -168,16 +168,6 @@ describe('AC-1.1 the offer of a CARD agreement', () => {
         });
         expect((await written(userId)).agreements).toEqual([]);
     });
-
-    it('answers an internal error for a manual offer, which another step adds', async () => {
-        const { userId, actor } = await people();
-        const lines = [await lineOf(V.VENUE)];
-
-        await expect(
-            offer(actor, offerRequest({ userId, lines, paymentMethod: 'MANUAL', graceDays: null }))
-        ).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
-        expect((await written(userId)).agreements).toEqual([]);
-    });
 });
 
 describe('AC-1.4 and AC-8.7 another agreement of the customer', () => {

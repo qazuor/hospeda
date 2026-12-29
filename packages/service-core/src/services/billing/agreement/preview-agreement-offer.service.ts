@@ -1,4 +1,10 @@
-import { accountAccessGrantModel, agreementModel, type DrizzleClient, getDb } from '@repo/db';
+import {
+    accountAccessGrantModel,
+    accountClosureModel,
+    agreementModel,
+    type DrizzleClient,
+    getDb
+} from '@repo/db';
 import type {
     AdminAgreementPreviewResponse,
     AgreementCustomer,
@@ -9,6 +15,7 @@ import type {
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { isAccountUsable } from '../../accountAccess/account-access.policy';
+import { openAgreementRefusals } from './open-agreement-refusals';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements';
 import { type AgreementValidationResult, validateAgreementTerms } from './validate-agreement-terms';
 
@@ -19,52 +26,22 @@ interface PreviewProblem {
     readonly params?: Readonly<Record<string, string | number>>;
 }
 
-/** Maps the customer's open agreements into their refusal problems (AC-1.4, D14). */
-function openAgreementProblems(input: {
+/** The refusals of the customer's open agreements, as the offer orders them (AC-1.4, D34). */
+async function openAgreementProblems(input: {
     readonly terms: AgreementVersionTerms;
     readonly customerUserId: string | null;
     readonly tx: DrizzleClient;
     readonly replacingAgreementId: string | null;
 }): Promise<readonly PreviewProblem[]> {
     const { terms, customerUserId, tx, replacingAgreementId } = input;
-    if (customerUserId === null) return Promise.resolve([]);
-    return readCustomerOpenAgreements({ tx, customerUserId }).then((agreements) =>
-        agreements.flatMap((agreement): PreviewProblem[] => {
-            // A replacement never reports the agreement it is replacing (AC-8.15);
-            // every other open agreement of the customer still does.
-            if (agreement.agreementId === replacingAgreementId) return [];
-            if (agreement.status === 'OFFERED') {
-                return [
-                    {
-                        code: 'AGREEMENT_ALREADY_OFFERED',
-                        vertical: null,
-                        params: { existingAgreementId: agreement.agreementId }
-                    }
-                ];
-            }
-            if (agreement.status === 'ACTIVE') {
-                if (agreement.payerStatus === 'CANCEL_SCHEDULED') {
-                    return terms.paymentMethod === 'MANUAL'
-                        ? [
-                              {
-                                  code: 'AGREEMENT_PREVIOUS_NOT_ENDED',
-                                  vertical: null,
-                                  params: { previousAgreementId: agreement.agreementId }
-                              }
-                          ]
-                        : [];
-                }
-                return [
-                    {
-                        code: 'AGREEMENT_ALREADY_LIVE',
-                        vertical: null,
-                        params: { existingAgreementId: agreement.agreementId }
-                    }
-                ];
-            }
-            return [];
-        })
-    );
+    if (customerUserId === null) return [];
+    const agreements = await readCustomerOpenAgreements({ tx, customerUserId });
+    return openAgreementRefusals({
+        // A replacement never reports the agreement it is replacing (AC-8.15);
+        // every other open agreement of the customer still does.
+        open: agreements.filter(({ agreementId }) => agreementId !== replacingAgreementId),
+        paymentMethod: terms.paymentMethod
+    }).map(({ code, params }) => ({ code, vertical: null, params }));
 }
 
 /**
@@ -106,15 +83,19 @@ export async function previewAgreementOffer(input: {
         }
         customerUserId = input.customer.userId;
     } else {
-        const account = await accountAccessGrantModel.findAccountByEmail(
-            { email: input.customer.email },
-            db
-        );
-        if (account) {
+        // Any letter case, as the offer's account creation looks for it (AC-18.3).
+        const userId =
+            (await accountClosureModel.findLiveAccountIdByEmail({
+                tx: db,
+                email: input.customer.email
+            })) ??
+            (await accountAccessGrantModel.findAccountByEmail({ email: input.customer.email }, db))
+                ?.id;
+        if (userId !== undefined) {
             customerProblems.push({
                 code: 'AGREEMENT_CUSTOMER_EXISTS',
                 vertical: null,
-                params: { userId: account.id }
+                params: { userId }
             });
         }
     }
@@ -127,13 +108,16 @@ export async function previewAgreementOffer(input: {
         replacingVersionId: input.replacingVersionId
     });
 
-    const blockingProblems: PreviewProblem[] = validated.blocking.map((row) => ({
-        code:
-            row.kind === 'SUBSCRIPTION'
-                ? 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
-                : 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
-        vertical: row.vertical as VerticalEnum
-    }));
+    // Subscriptions before grants, as the offer names its single reason.
+    const blockingProblems: PreviewProblem[] = [...validated.blocking]
+        .sort((a, b) => Number(a.kind !== 'SUBSCRIPTION') - Number(b.kind !== 'SUBSCRIPTION'))
+        .map((row) => ({
+            code:
+                row.kind === 'SUBSCRIPTION'
+                    ? 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
+                    : 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
+            vertical: row.vertical as VerticalEnum
+        }));
 
     const replacingAgreementId =
         input.replacingVersionId === undefined
@@ -150,14 +134,15 @@ export async function previewAgreementOffer(input: {
         replacingAgreementId
     });
 
+    // In the order the offer refuses: customer, other agreements, terms, blockers.
     const problems: PreviewProblem[] = [
+        ...customerProblems,
+        ...openProblems,
         ...validated.problems.map((problem) => ({
             ...problem,
             vertical: problem.vertical as VerticalEnum
         })),
-        ...blockingProblems,
-        ...openProblems,
-        ...customerProblems
+        ...blockingProblems
     ];
 
     return {

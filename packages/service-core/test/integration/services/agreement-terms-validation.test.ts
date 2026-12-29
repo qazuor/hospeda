@@ -901,7 +901,7 @@ describe('reviewer gaps (HOS-3366)', () => {
                 expect(codes(preview)).toEqual(
                     state === 'CANCEL_SCHEDULED'
                         ? []
-                        : ['AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION', 'AGREEMENT_ALREADY_LIVE']
+                        : ['AGREEMENT_ALREADY_LIVE', 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION']
                 );
             }
         });

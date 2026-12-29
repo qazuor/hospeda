@@ -1,5 +1,11 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import { accountAccessGrantModel, agreementModel, type DrizzleClient, getDb } from '@repo/db';
+import {
+    accountAccessGrantModel,
+    agreementModel,
+    type DrizzleClient,
+    getDb,
+    subscriptionModel
+} from '@repo/db';
 import {
     type AgreementCreateRequest,
     AgreementCreateRequestSchema,
@@ -12,15 +18,20 @@ import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { isSystemActor } from '../../../utils/system-actor';
 import { isAccountUsable } from '../../accountAccess/account-access.policy';
+import { closeDeclinedAttempts } from '../subscription/close-declined-attempts';
+import type { StartSubscriptionPorts } from '../subscription/start-subscription.service';
 import {
     agreementAlreadyLive,
     agreementAlreadyOffered,
     agreementCustomerExists,
     agreementCustomerUnavailable,
+    agreementPreviousNotEnded,
     agreementStaffForbidden
 } from './agreement-errors.ts';
 import { assertNotOwnAgreement } from './assert-agreement-staff-access.ts';
+import { issueManualAgreementPayer } from './issue-manual-agreement-payer.ts';
 import { lockCustomerRow } from './lock-customer-row.ts';
+import { openAgreementRefusals } from './open-agreement-refusals.ts';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements.ts';
 import { assertAgreementTermsValid, validateAgreementTerms } from './validate-agreement-terms.ts';
 
@@ -48,8 +59,12 @@ export type CreateAgreementCustomerAccount = (input: {
     | { readonly conflict: 'ACCOUNT_EXISTS'; readonly userId: string | null }
 >;
 
-/** What the offer needs from outside. */
-export interface AgreementOfferPorts {
+/**
+ * What the offer needs from outside. The provider and the notice close the declined card attempts
+ * of a MANUAL offer's customer; the offer itself never creates anything at the provider.
+ */
+export interface AgreementOfferPorts
+    extends Pick<StartSubscriptionPorts, 'provider' | 'beforeCancelNotice'> {
     readonly clock: Clock;
     readonly createCustomerAccount: CreateAgreementCustomerAccount;
 }
@@ -81,19 +96,39 @@ async function assertCustomerAvailable(input: {
     if (!isAccountUsable({ account, now: input.now })) throw agreementCustomerUnavailable();
 }
 
-/**
- * Refuses a second agreement (AC-1.4). An `ACTIVE` one whose payer is already ending does not
- * refuse a CARD offer: the customer authorizes it once the old one is over (D14, AC-8.7).
- */
+/** Refuses a second agreement (AC-1.4, D34) with the first reason the preview lists. */
 async function assertNoAgreementInTheWay(input: {
     readonly tx: DrizzleClient;
     readonly customerUserId: string;
+    readonly paymentMethod: 'CARD' | 'MANUAL';
 }): Promise<void> {
     const open = await readCustomerOpenAgreements(input);
-    const offered = open.find(({ status }) => status === 'OFFERED');
-    if (offered) throw agreementAlreadyOffered({ existingAgreementId: offered.agreementId });
-    const live = open.find(({ payerStatus }) => payerStatus !== 'CANCEL_SCHEDULED');
-    if (live) throw agreementAlreadyLive({ existingAgreementId: live.agreementId });
+    const [refusal] = openAgreementRefusals({ open, paymentMethod: input.paymentMethod });
+    if (!refusal) return;
+    if (refusal.code === 'AGREEMENT_PREVIOUS_NOT_ENDED')
+        throw agreementPreviousNotEnded(refusal.params);
+    if (refusal.code === 'AGREEMENT_ALREADY_OFFERED') throw agreementAlreadyOffered(refusal.params);
+    throw agreementAlreadyLive(refusal.params);
+}
+
+/**
+ * Re-reads the declined attempts under the offer's lock: one that appeared after the provider was
+ * asked may still charge, so the offer waits (as the card authorize does).
+ */
+async function assertNoUnclosedAttempt(input: {
+    readonly tx: DrizzleClient;
+    readonly userId: string;
+    readonly verticals: readonly string[];
+    readonly confirmedDeclinedIds: readonly string[];
+}): Promise<void> {
+    const declined = await subscriptionModel.findDeclinedWithProviderLinks(input);
+    if (declined.some(({ subscription }) => !input.confirmedDeclinedIds.includes(subscription.id)))
+        throw new ServiceError(
+            ServiceErrorCode.ALREADY_EXISTS,
+            'Previous attempt is closing; try again in a few minutes',
+            undefined,
+            'PREVIOUS_ATTEMPT_CLOSING'
+        );
 }
 
 /**
@@ -138,24 +173,28 @@ async function mapOfferWriteError(input: {
 }
 
 /**
- * Offers a CARD agreement (AG1, AV1; US-1): one transaction writes the agreement, its `INITIAL`
- * version, its lines and its free items, or nothing at all. For a `NEW` customer the same
- * transaction first creates the unclaimed account (D47), and no account mail leaves.
+ * Offers an agreement (AG1, AV1; US-1, US-12): one transaction writes the agreement, its
+ * `INITIAL` version, its lines and its free items, or nothing at all. For a `NEW` customer the
+ * same transaction first creates the unclaimed account (D47), and no account mail leaves.
  *
- * It writes no subscription (the customer's authorization does, AC-3.2) and sends no mail. It
- * never reads the paid-signups freeze (D36) nor the payment methods of a plan version (D27).
+ * A CARD offer writes no subscription (the customer's authorization does, AC-3.2) and sends no
+ * mail. A MANUAL one also writes the payer, its children and the first installment, with the
+ * staff and customer mails, through {@link issueManualAgreementPayer} (D28): it runs here the
+ * checks CARD runs at authorize, and creates nothing at the provider.
+ *
+ * It never reads the paid-signups freeze (D36) nor the payment methods of a plan version (D27).
  * The route that exposes it audits the act as {@link AGREEMENT_OFFER_ACTION}, like every other
  * administrative action.
  *
  * @param input.actor - The staff member; needs `BILLING_MANAGE_AGREEMENTS`
  * @param input.request - Body of `POST /`
- * @param ports - Clock and the account creation of a new customer
+ * @param ports - Clock, account creation of a new customer, and the declined-attempt closing
  * @returns The new agreement and version ids
  * @throws ServiceError 403 without the permission or for the actor's own account; 404 for an
- *   unknown customer; 422 `AGREEMENT_CUSTOMER_UNAVAILABLE` or a term problem; 409 `AGREEMENT_ALREADY_OFFERED`,
- *   `AGREEMENT_ALREADY_LIVE`, `AGREEMENT_CUSTOMER_EXISTS` or a blocked vertical;
- *   `CONFIGURATION_ERROR` for a new customer without the account port; `INTERNAL_ERROR` for a
- *   MANUAL offer, which no route reaches yet
+ *   unknown customer; 422 `AGREEMENT_CUSTOMER_UNAVAILABLE` or a term problem; 409
+ *   `AGREEMENT_ALREADY_OFFERED`, `AGREEMENT_ALREADY_LIVE`, `AGREEMENT_CUSTOMER_EXISTS` or a
+ *   blocked vertical; MANUAL also 409 `AGREEMENT_PREVIOUS_NOT_ENDED` or
+ *   `PREVIOUS_ATTEMPT_CLOSING`; `CONFIGURATION_ERROR` for a new customer without the account port
  */
 export async function createAgreementOffer(
     input: { readonly actor: Actor; readonly request: AgreementCreateRequest },
@@ -171,11 +210,6 @@ export async function createAgreementOffer(
             parsed.error.issues
         );
     const { customer, tradeName, internalNotes, ...terms } = parsed.data;
-    if (terms.paymentMethod !== 'CARD')
-        throw new ServiceError(
-            ServiceErrorCode.INTERNAL_ERROR,
-            'MANUAL agreement offers are not available yet'
-        );
     const existingUserId = customer.kind === 'EXISTING' ? customer.userId : null;
     if (existingUserId !== null) assertNotOwnAgreement({ actor, customerUserId: existingUserId });
     else if (typeof ports.createCustomerAccount !== 'function')
@@ -183,6 +217,13 @@ export async function createAgreementOffer(
             ServiceErrorCode.CONFIGURATION_ERROR,
             'Offering to a new customer needs the account creation port'
         );
+    const manual = terms.paymentMethod === 'MANUAL';
+    const verticals = terms.lines.map(({ vertical }) => vertical);
+    // It calls the provider, so it runs before the transaction: never under a lock.
+    const confirmedDeclinedIds =
+        manual && existingUserId !== null
+            ? await closeDeclinedAttempts({ userId: existingUserId, verticals }, ports)
+            : [];
     try {
         return await getDb().transaction(async (tx) => {
             if (existingUserId !== null) await lockCustomerRow({ tx, userId: existingUserId });
@@ -200,11 +241,22 @@ export async function createAgreementOffer(
                       })
                     : customer.userId;
             await assertCustomerAvailable({ tx, userId: customerUserId, now });
-            await assertNoAgreementInTheWay({ tx, customerUserId });
+            await assertNoAgreementInTheWay({
+                tx,
+                customerUserId,
+                paymentMethod: terms.paymentMethod
+            });
             assertAgreementTermsValid(
                 await validateAgreementTerms({ tx, customerUserId, terms, at: 'OFFER' })
             );
-            return agreementModel.insertOffer({
+            if (manual)
+                await assertNoUnclosedAttempt({
+                    tx,
+                    userId: customerUserId,
+                    verticals,
+                    confirmedDeclinedIds
+                });
+            const offer = await agreementModel.insertOffer({
                 tx,
                 customerUserId,
                 tradeName,
@@ -213,6 +265,15 @@ export async function createAgreementOffer(
                 now,
                 terms
             });
+            if (manual)
+                await issueManualAgreementPayer({
+                    tx,
+                    agreement: { id: offer.agreementId, customerUserId },
+                    version: { id: offer.versionId },
+                    lines: terms.lines,
+                    now
+                });
+            return offer;
         });
     } catch (error) {
         return await mapOfferWriteError({ error, customerUserId: existingUserId });

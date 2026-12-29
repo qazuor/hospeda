@@ -6,13 +6,17 @@
  */
 
 import type { AgreementOfferPorts } from '@repo/service-core';
+import { beforeCancelNotice } from '../../routes/billing-subscription/before-cancel-notice';
 import { getClock } from '../../utils/clock';
+import { getPaymentProvider } from '../../utils/payment-provider';
 import { createAgreementCustomerAccount } from './create-customer-account';
 
 /** Builds the ports of one offer. */
 export function buildAgreementOfferPorts(): AgreementOfferPorts {
     return {
+        provider: getPaymentProvider(),
         clock: getClock().clock,
+        beforeCancelNotice,
         createCustomerAccount: createAgreementCustomerAccount
     };
 }
