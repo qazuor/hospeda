@@ -1912,8 +1912,13 @@
             "file": "packages/service-core/src/services/billing/subscription/complement-s11-rule.ts",
             "symbol": "cancelComplementsByS11Rule",
             "sites": 2,
-            "decision": "PER_USER_VERTICAL_READ",
-            "reason": "The trigger is the principal S11 just cancelled, never a child. The anchors of a USER add-on do include a CANCEL_SCHEDULED child: only the date written is later, since the orphanhood that ends the add-on leaves children out."
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "D20: the end of a USER add-on is read from the customer's ordinary principals only. The other site is the trigger, the principal S11 just cancelled, never a child.",
+            "evidence": [
+                {
+                    "code": "sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'AGREEMENT'`"
+                }
+            ]
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/complement-s21.ts",

@@ -3030,7 +3030,9 @@ Rules:
    - `complement-s11-rule.ts:121,151`, `complement-pause-s32.ts:75`,
      `complement-resume-s33.ts:81`: add-on rules; the payer is skipped at the call sites (see
      class gates) and children hold no add-on (D20); S32/S33 already return `null` for a
-     non-PRINCIPAL; inventoried.
+     non-PRINCIPAL; inventoried. One read changes: the service end that S11 gives a `USER` add-on
+     (the anchors query of `cancelComplementsByS11Rule`) leaves agreement children out, because a
+     private plan never extends the customer's own add-on (D20 P7b).
    - `grant-fan-out-check.ts:141`: a PRINCIPAL source with a grant diverges; children never
      hold a permanent grant (D8), the payer has no vertical; inventoried. Unchanged on purpose: its
      query (`reconciliation-zero-call.model.ts:108-162`) selects a live child under a live grant
