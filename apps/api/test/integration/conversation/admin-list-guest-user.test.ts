@@ -2,9 +2,9 @@
  * HOS-4169 / AC-F2-7.1 over real rows: the conversation list narrowed to one registered guest
  * shows that guest only, and never widens what the operator may see.
  */
-import { conversations, getDb } from '@repo/db';
+import { accommodations, conversations, getDb } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
 import { clearCache } from '../../../src/middlewares/cache';
 import { validateApiEnv } from '../../../src/utils/env';
@@ -116,5 +116,40 @@ describe('HOS-4169 conversations of one registered guest', () => {
 
     it('answers 400 to something that is not an id', async () => {
         expect((await list('guestUserId=guest@example.test')).status).toBe(400);
+    });
+
+    it.each([
+        2, 20
+    ])('enriches a page of %i rows with one accommodation-name select', async (pageSize) => {
+        const db = getDb();
+        const extra = Array.from({ length: 14 }, (_, i) => ({
+            accommodationId: mine.id,
+            anonymousName: `Guest ${i}`,
+            anonymousEmail: `batch-guest-${i}@example.test`,
+            status: 'OPEN' as const,
+            lastActivityAt: new Date()
+        }));
+        await db.insert(conversations).values(extra);
+        const select = vi.spyOn(db, 'select');
+        try {
+            const res = await list(`pageSize=${pageSize}`);
+            expect(res.status).toBe(200);
+            const { data } = await res.json();
+            expect(data.items).toHaveLength(pageSize);
+            expect(data.items[0]).toMatchObject({
+                accommodation: { id: mine.id, vertical: 'accommodation', name: expect.any(String) },
+                guest: {
+                    anonName: expect.any(String),
+                    name: null,
+                    email: expect.stringContaining('@example.test')
+                },
+                unreadCountByOwner: 0
+            });
+            expect(
+                select.mock.calls.filter(([fields]) => fields?.name === accommodations.name)
+            ).toHaveLength(1);
+        } finally {
+            select.mockRestore();
+        }
     });
 });

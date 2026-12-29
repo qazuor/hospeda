@@ -128,6 +128,9 @@ export const ADMIN_ROUTES = {
     ownerPromotions: {
         list: '/billing/owner-promotions'
     },
+    permanentGrants: {
+        list: '/billing/permanent-grants'
+    },
     partners: {
         list: '/partners',
         detail: '/partners/$id',

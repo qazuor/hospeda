@@ -25,7 +25,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupMsw } from '../../helpers/setup-msw';
 
 // ---------------------------------------------------------------------------
@@ -33,6 +33,17 @@ import { setupMsw } from '../../helpers/setup-msw';
 // ---------------------------------------------------------------------------
 
 const mockSetFieldValue = vi.fn();
+vi.mock('@/hooks/use-translations', () => ({
+    useTranslations: () => ({
+        t: (key: string, params?: Record<string, unknown>) =>
+            [key, ...Object.values(params ?? {})].join(' ')
+    })
+}));
+let formValues: Record<string, unknown> = {};
+beforeEach(() => {
+    formValues = {};
+    mockSetFieldValue.mockClear();
+});
 
 vi.mock('@/components/entity-form/context/EntityFormContext', () => ({
     useEntityFormContext: () => ({
@@ -51,7 +62,7 @@ vi.mock('@/components/entity-form/context/EntityFormContext', () => ({
         isSectionDirty: vi.fn(() => false),
         hasUnsavedChanges: vi.fn(() => false),
         setErrors: vi.fn(),
-        values: {},
+        values: formValues,
         errors: {},
         dirtyFields: {},
         mode: 'edit',
@@ -88,6 +99,8 @@ interface ImportFixture {
         readonly name?: DraftField;
         readonly summary?: DraftField;
         readonly type?: DraftField;
+        readonly description?: DraftField;
+        readonly contactInfo?: { readonly website?: DraftField };
     };
     readonly source: string;
     readonly methodsUsed: string[];
@@ -96,6 +109,7 @@ interface ImportFixture {
     readonly destinationHint?: {
         readonly scrapedLocality?: string;
         readonly candidates: Array<{ readonly id: string; readonly name: string }>;
+        readonly confident?: boolean;
     };
 }
 
@@ -128,13 +142,15 @@ function makeQueryClient() {
     });
 }
 
-function renderSection(): ReturnType<typeof render> {
+function renderSection() {
     const qc = makeQueryClient();
-    return render(
+    const ui = () => (
         <QueryClientProvider client={qc}>
             <ImportFromUrlSection />
         </QueryClientProvider>
     );
+    const view = render(ui());
+    return { refresh: () => view.rerender(ui()) };
 }
 
 function makeSuccessHandler(fixture: ImportFixture) {
@@ -173,6 +189,74 @@ function fillForm(urlValue = 'https://booking.com/hotel/ar/sol.html'): {
 // ---------------------------------------------------------------------------
 
 describe('ImportFromUrlSection (SPEC-222 T-026)', () => {
+    it('prefills description and a single confident destination and reports additional data', async () => {
+        const candidate = { id: crypto.randomUUID(), name: 'Colón' };
+        const description = {
+            value: 'A waterfront cabin with a private garden.',
+            confidence: 90,
+            source: 'jsonld'
+        };
+        server.use(
+            makeSuccessHandler({
+                ...FULL_FIXTURE,
+                draft: {
+                    ...FULL_FIXTURE.draft,
+                    description,
+                    contactInfo: { website: { ...description, value: 'https://example.test' } }
+                },
+                destinationHint: { candidates: [candidate], confident: true }
+            })
+        );
+        renderSection();
+        fireEvent.click(fillForm().button);
+        await screen.findByTestId('import-review-notice');
+        expect(mockSetFieldValue).toHaveBeenCalledWith('description', description.value);
+        expect(mockSetFieldValue).toHaveBeenCalledWith('destinationId', candidate.id);
+        expect(screen.getByTestId('import-additional-data')).toHaveTextContent('foundContact');
+    });
+
+    it.each([
+        [false, 1],
+        [true, 2]
+    ] as const)('suggests only with confidence %s and %i candidates', async (confident, count) => {
+        const candidates = Array.from({ length: count }, (_, i) => ({
+            id: crypto.randomUUID(),
+            name: `Place ${i}`
+        }));
+        server.use(
+            makeSuccessHandler({ ...FULL_FIXTURE, destinationHint: { candidates, confident } })
+        );
+        renderSection();
+        fireEvent.click(fillForm().button);
+        const hint = await screen.findByTestId('import-destination-hint');
+        for (const candidate of candidates) expect(hint).toHaveTextContent(candidate.name);
+        expect(mockSetFieldValue).not.toHaveBeenCalledWith('destinationId', expect.anything());
+    });
+
+    it('does not overwrite an operator value, even if it was typed during import', async () => {
+        let finish = () => {};
+        const pending = new Promise<void>((resolve) => {
+            finish = resolve;
+        });
+        server.use(
+            http.post(IMPORT_URL, async () => {
+                await pending;
+                return HttpResponse.json({ success: true, data: FULL_FIXTURE });
+            })
+        );
+        const { refresh } = renderSection();
+        fireEvent.click(fillForm().button);
+        formValues = { name: 'Operator text' };
+        refresh();
+        finish();
+        await screen.findByTestId('import-review-notice');
+        expect(mockSetFieldValue).not.toHaveBeenCalledWith('name', expect.anything());
+        expect(mockSetFieldValue).toHaveBeenCalledWith(
+            'summary',
+            FULL_FIXTURE.draft.summary?.value
+        );
+    });
+
     it('1. Importar button is disabled until the legal checkbox is ticked', () => {
         renderSection();
 

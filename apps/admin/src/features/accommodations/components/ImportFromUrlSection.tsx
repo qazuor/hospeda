@@ -2,7 +2,7 @@
  * ImportFromUrlSection — admin accommodation form section.
  *
  * Renders a URL input + legal-confirmation checkbox + "Importar" button.
- * On success it prefills `name`, `summary`, and `type` in the entity form
+ * On success it prefills empty fields in the entity form
  * context WITHOUT saving. Each prefilled field shows a confidence badge.
  *
  * Integration notes:
@@ -51,14 +51,15 @@ interface FieldMeta {
 }
 
 /** Local state tracking which fields were prefilled and their metadata. */
-type ImportedFieldsMap = Partial<Record<'name' | 'summary' | 'type', FieldMeta>>;
+const draftFields = ['name', 'summary', 'description', 'type'] as const;
+type ImportedFieldsMap = Partial<Record<(typeof draftFields)[number], FieldMeta>>;
 
 // ---------------------------------------------------------------------------
 // Sub-component: ConfidenceBadge
 // ---------------------------------------------------------------------------
 
 interface ConfidenceBadgeProps {
-    readonly fieldKey: 'name' | 'summary' | 'type';
+    readonly fieldKey: keyof ImportedFieldsMap;
     readonly importedFields: ImportedFieldsMap;
     readonly t: ReturnType<typeof useTranslations>['t'];
 }
@@ -100,7 +101,11 @@ function ConfidenceBadge({ fieldKey, importedFields, t }: ConfidenceBadgeProps) 
  */
 export function ImportFromUrlSection() {
     const { t } = useTranslations();
-    const { setFieldValue } = useEntityFormContext();
+    const { values, setFieldValue } = useEntityFormContext();
+    const latestValues = useRef(values);
+    useEffect(() => {
+        latestValues.current = values;
+    }, [values]);
     const mutation = useAccommodationImportMutation();
 
     // Local state
@@ -111,6 +116,7 @@ export function ImportFromUrlSection() {
     const [reviewNotice, setReviewNotice] = useState(false);
     const [serverMessage, setServerMessage] = useState<string | null>(null);
     const [destinationHintText, setDestinationHintText] = useState<string | null>(null);
+    const [additionalData, setAdditionalData] = useState<string[]>([]);
     /** Machine-readable failure message from a 200 response that carries failureCode (SPEC-258 C.1). */
     const [failureError, setFailureError] = useState<string | null>(null);
     /** HOS-50 T-015: non-null while an async Apify run is being polled. */
@@ -145,29 +151,27 @@ export function ImportFromUrlSection() {
         (response: AccommodationImportResponse) => {
             const newImportedFields: ImportedFieldsMap = {};
 
-            if (typeof response.draft.name?.value === 'string') {
-                setFieldValue('name', response.draft.name.value);
-                newImportedFields.name = {
-                    confidence: response.draft.name.confidence,
-                    source: response.draft.name.source
-                };
+            // Read live values at settlement: the operator can keep editing during the request.
+            const current = latestValues.current;
+            const isEmpty = (key: string) => current[key] == null || current[key] === '';
+            const { draft, destinationHint: hint } = response;
+            for (const key of draftFields) {
+                const field = draft[key];
+                if (!isEmpty(key) || !field?.value) continue;
+                setFieldValue(key, field.value);
+                newImportedFields[key] = field;
             }
 
-            if (typeof response.draft.summary?.value === 'string') {
-                setFieldValue('summary', response.draft.summary.value);
-                newImportedFields.summary = {
-                    confidence: response.draft.summary.confidence,
-                    source: response.draft.summary.source
-                };
+            const found: string[] = [];
+            if (draft.contactInfo?.mobilePhone || draft.contactInfo?.website) {
+                found.push(t('admin-pages.accommodations.importFromUrl.foundContact'));
             }
-
-            if (typeof response.draft.type?.value === 'string') {
-                setFieldValue('type', response.draft.type.value);
-                newImportedFields.type = {
-                    confidence: response.draft.type.confidence,
-                    source: response.draft.type.source
-                };
+            if (draft.price?.price)
+                found.push(t('admin-pages.accommodations.importFromUrl.foundPrice'));
+            if (draft.extraInfo && Object.values(draft.extraInfo).some(Boolean)) {
+                found.push(t('admin-pages.accommodations.importFromUrl.foundCapacity'));
             }
+            setAdditionalData(found);
 
             setImportedFields(newImportedFields);
             setReviewNotice(true);
@@ -177,9 +181,15 @@ export function ImportFromUrlSection() {
                 setServerMessage(response.message);
             }
 
-            // Advisory destination hint — never sets any form field
-            if (response.destinationHint) {
-                const hint = response.destinationHint;
+            const candidate = hint?.candidates[0];
+            if (
+                hint?.confident === true &&
+                hint.candidates.length === 1 &&
+                candidate &&
+                isEmpty('destinationId')
+            ) {
+                setFieldValue('destinationId', candidate.id);
+            } else if (hint) {
                 const parts: string[] = [];
                 if (hint.scrapedLocality) {
                     parts.push(
@@ -215,6 +225,7 @@ export function ImportFromUrlSection() {
         setValidationError(null);
         setServerMessage(null);
         setDestinationHintText(null);
+        setAdditionalData([]);
         setFailureError(null);
 
         const parseResult = AccommodationImportRequestSchema.safeParse({
@@ -410,7 +421,7 @@ export function ImportFromUrlSection() {
                     data-testid="import-confidence-badges"
                     className="space-y-1"
                 >
-                    {(['name', 'summary', 'type'] as const).map(
+                    {draftFields.map(
                         (fieldKey) =>
                             importedFields[fieldKey] && (
                                 <div
@@ -440,6 +451,17 @@ export function ImportFromUrlSection() {
                     <InfoIcon className="mt-0.5 h-4 w-4 shrink-0" />
                     {serverMessage}
                 </p>
+            )}
+
+            {additionalData.length > 0 && (
+                <output
+                    data-testid="import-additional-data"
+                    className="block text-muted-foreground text-sm"
+                >
+                    {t('admin-pages.accommodations.importFromUrl.additionalData', {
+                        fields: additionalData.join(', ')
+                    })}
+                </output>
             )}
 
             {/* Advisory destination hint */}
