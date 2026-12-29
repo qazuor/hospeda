@@ -7,14 +7,49 @@
 import {
     AccommodationIdSchema,
     isUnlimitedLimit,
+    type OwnerUnits,
     OwnerUnitsSchema,
     VerticalEnum
 } from '@repo/schemas';
+import type { Actor } from '@repo/service-core';
 import { UNIT_LIMIT_KEY_BY_FAMILY } from '../../../../../../../packages/verticals/src/publication/publication-types';
 import { getActorFromContext } from '../../../../utils/actor';
 import { readEffectiveLimit } from '../../../../utils/listing-access/user-gate';
 import { createProtectedRoute } from '../../../../utils/route-factory';
 import { toOwnerUnitGroupWithUnits, unitReadService, unitResult } from './unit-routes.shared';
+
+/**
+ * Reads what the owner is told about the units of a complex or hotel.
+ *
+ * @param input.actor - Who asks
+ * @param input.accommodationId - The complex or hotel
+ * @throws {ServiceError} The refusal of the read
+ */
+export async function readOwnerUnits(input: {
+    readonly actor: Actor;
+    readonly accommodationId: string;
+}): Promise<OwnerUnits> {
+    const { ownerId, family, unitNoun, plannedUnitCount, groups, publishedUnits } = unitResult(
+        await unitReadService.list(input)
+    );
+    const limitKey = UNIT_LIMIT_KEY_BY_FAMILY[family];
+    // The cap is the owner's, whoever reads.
+    const max = await readEffectiveLimit({
+        userId: ownerId,
+        vertical: VerticalEnum.ACCOMMODATION,
+        key: limitKey
+    });
+    return {
+        unitNoun,
+        plannedUnitCount,
+        groups: groups.map(toOwnerUnitGroupWithUnits),
+        usage: {
+            limitKey,
+            published: publishedUnits,
+            max: isUnlimitedLimit({ value: max }) ? null : max
+        }
+    };
+}
 
 /** Reads the units of an owned complex or hotel. */
 export const protectedGetUnitsRoute = createProtectedRoute({
@@ -30,29 +65,6 @@ export const protectedGetUnitsRoute = createProtectedRoute({
     tags: ['Accommodations'],
     requestParams: { id: AccommodationIdSchema },
     responseSchema: OwnerUnitsSchema,
-    handler: async (ctx, params) => {
-        const { ownerId, family, unitNoun, plannedUnitCount, groups, publishedUnits } = unitResult(
-            await unitReadService.list({
-                actor: getActorFromContext(ctx),
-                accommodationId: params.id as string
-            })
-        );
-        const limitKey = UNIT_LIMIT_KEY_BY_FAMILY[family];
-        // The cap is the owner's, whoever reads.
-        const max = await readEffectiveLimit({
-            userId: ownerId,
-            vertical: VerticalEnum.ACCOMMODATION,
-            key: limitKey
-        });
-        return {
-            unitNoun,
-            plannedUnitCount,
-            groups: groups.map(toOwnerUnitGroupWithUnits),
-            usage: {
-                limitKey,
-                published: publishedUnits,
-                max: isUnlimitedLimit({ value: max }) ? null : max
-            }
-        };
-    }
+    handler: async (ctx, params) =>
+        readOwnerUnits({ actor: getActorFromContext(ctx), accommodationId: params.id as string })
 });

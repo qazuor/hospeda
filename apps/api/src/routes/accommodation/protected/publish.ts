@@ -5,6 +5,8 @@
 import {
     AccommodationIdSchema,
     AccommodationProtectedSchema,
+    type AccommodationPublishHttpBody,
+    AccommodationPublishHttpBodySchema,
     PermissionEnum,
     VerticalEnum
 } from '@repo/schemas';
@@ -31,11 +33,14 @@ export const protectedPublishAccommodationRoute = createProtectedRoute({
     path: '/{id}/publish',
     summary: 'Publish accommodation',
     description:
-        'Transitions an accommodation from DRAFT (or INACTIVE) to ACTIVE. Requires either an active owner subscription or an unused free trial for this vertical (which this endpoint starts), plus ownership or ACCOMMODATION_UPDATE_ANY permission.',
+        'Transitions an accommodation from DRAFT (or INACTIVE) to ACTIVE. Requires either an active owner subscription or an unused free trial for this vertical (which this endpoint starts), plus ownership or ACCOMMODATION_UPDATE_ANY permission. A complex or hotel may choose its units with `unitIds`, and a published unit left out of it is hidden; without it, the units that were already published go out, or every complete one. All or nothing: a unit that is missing something answers 422 UNIT_INCOMPLETE and more units than the plan allows 403 LIMIT_REACHED. A common listing takes no `unitIds`.',
     tags: ['Accommodations'],
     requestParams: {
         id: AccommodationIdSchema
     },
+    requestBody: AccommodationPublishHttpBodySchema,
+    // The web publishes without a body.
+    requestBodyRequired: false,
     responseSchema: AccommodationProtectedSchema,
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'PUBLISH', idParam: 'id' },
     ownership: {
@@ -43,10 +48,19 @@ export const protectedPublishAccommodationRoute = createProtectedRoute({
         ownershipFields: ['ownerId', 'createdById'],
         bypassPermission: PermissionEnum.ACCOMMODATION_UPDATE_ANY
     },
-    handler: async (ctx: Context, params: Record<string, unknown>) => {
+    handler: async (
+        ctx: Context,
+        params: Record<string, unknown>,
+        body?: Record<string, unknown>
+    ) => {
         const actor = getActorFromContext(ctx);
         const visitor = getVisitorContext(ctx);
-        const data = await listingPublicationService.publish({ actor, id: params.id as string });
+        const unitIds = (body as AccommodationPublishHttpBody | undefined)?.unitIds;
+        const data = await listingPublicationService.publish({
+            actor,
+            id: params.id as string,
+            ...(unitIds ? { unitIds } : {})
+        });
 
         captureAccommodationPublished({
             actorId: actor.id,

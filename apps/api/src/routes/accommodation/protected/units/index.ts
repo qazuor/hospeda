@@ -32,6 +32,7 @@ import {
     protectedSetUnitNounRoute
 } from './unitGroups';
 import { protectedAddUnitsRoute, protectedPatchUnitRoute } from './units';
+import { protectedUnitVisibilityRoute } from './visibility';
 
 const app = createRouter();
 
@@ -45,6 +46,7 @@ app.route('/', protectedAddUnitGroupPhotoRoute);
 app.route('/', protectedReorderUnitGroupPhotosRoute);
 app.route('/', protectedAddUnitsRoute);
 app.route('/', protectedUnitOccupancyBatchRoute);
+app.route('/', protectedUnitVisibilityRoute);
 app.route('/', protectedUnitCalendarSyncStatusRoute);
 app.route('/', protectedPatchUnitRoute);
 app.route('/', protectedGetCommonAreasRoute);

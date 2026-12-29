@@ -3179,6 +3179,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/visibility"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/unpublish"
         },
         {
