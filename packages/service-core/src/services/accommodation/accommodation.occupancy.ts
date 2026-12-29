@@ -31,7 +31,12 @@
  * @module services/accommodation/accommodation-occupancy
  */
 
-import { AccommodationModel, accommodationOccupancyModel, findFullyOccupiedDates } from '@repo/db';
+import {
+    AccommodationModel,
+    accommodationOccupancyModel,
+    findFullyOccupiedDates,
+    shareListingForCalendarWrite
+} from '@repo/db';
 import type {
     Accommodation,
     AccommodationFamily,
@@ -661,6 +666,8 @@ export async function updateOccupancyEvent(
     await withServiceTransaction(async (txCtx) => {
         // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
         const tx = txCtx.tx!;
+        // Before the days, like every write that touches both.
+        await shareListingForCalendarWrite({ tx, accommodationId });
         await accommodationOccupancyModel.deleteManualByDates(
             { accommodationId, unitId: null, dates: unionDates },
             tx
