@@ -60,6 +60,7 @@ import {
     hasUmamiCacheToken
 } from '@repo/analytics';
 import { env } from '@/env';
+import { UMAMI_BEFORE_SEND_GLOBAL, umamiBeforeSend } from '@/lib/analytics/umami-before-send';
 import { getCspNonceOnClient } from '@/lib/csp-nonce';
 import { adminLogger } from '@/utils/logger';
 
@@ -273,6 +274,9 @@ export function initUmami(): void {
         script.nonce = nonce;
     }
     script.setAttribute('data-auto-pageview', 'false');
+    // Published before the script loads, which is when the tracker can look it up.
+    Reflect.set(window, UMAMI_BEFORE_SEND_GLOBAL, umamiBeforeSend);
+    script.setAttribute('data-before-send', UMAMI_BEFORE_SEND_GLOBAL);
     script.addEventListener('load', onTrackerLoaded);
     script.addEventListener('error', dropPageviews);
     document.head.appendChild(script);
