@@ -3,6 +3,7 @@
  * page draws and that the file is a stable, real PDF.
  */
 
+import type { ReceiptSnapshot } from '@repo/schemas';
 import { PDFDocument, PDFPage } from 'pdf-lib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RECEIPT_NON_FISCAL_NOTICE } from '../../../src/services/payment-receipt/receipt-copy.js';
@@ -283,5 +284,46 @@ describe('refunded receipt (HOS-3027)', () => {
         const texts = await drawnTexts({ receipt, details });
 
         expect(texts.some((t) => t.startsWith('Devuelto') || t.includes('devuelto'))).toBe(false);
+    });
+
+    it('draws the five lines of an agreement and still fits the notice above the footer', async () => {
+        // Arrange
+        const verticals = ['accommodation', 'venue', 'experience', 'tourist', 'partner'];
+        const snapshot: ReceiptSnapshot = {
+            schemaVersion: 1,
+            amounts: null,
+            plan: null,
+            vertical: null,
+            cycle: 'annual',
+            period: null,
+            agreement: {
+                tradeName: 'Costa Verde',
+                lines: verticals.map((vertical) => ({
+                    vertical,
+                    planName: `Plan ${vertical}`,
+                    complements: [
+                        { slug: 'fotos', name: 'Fotos adicionales por publicación', quantity: 3 }
+                    ]
+                }))
+            }
+        };
+        const spy = vi.spyOn(PDFPage.prototype, 'drawText');
+
+        // Act
+        await renderReceiptPdf({ receipt: { ...receipt, snapshot }, details });
+
+        // Assert
+        const texts = spy.mock.calls.map(([text]) => text);
+        expect(texts).toContain('Suscripción · Costa Verde');
+        for (const vertical of verticals)
+            expect(texts.some((text) => text.includes(`Plan ${vertical}`))).toBe(true);
+        const yOf = (match: (text: string) => boolean) =>
+            spy.mock.calls.find(([text]) => match(text))?.[1]?.y ?? Number.NaN;
+        const lastNoticeLine = Math.min(
+            ...spy.mock.calls
+                .filter(([text]) => RECEIPT_NON_FISCAL_NOTICE.includes(text) && text.length > 10)
+                .map(([, options]) => options?.y ?? Number.NaN)
+        );
+        expect(lastNoticeLine).toBeGreaterThan(yOf((text) => text.startsWith('Gracias')));
     });
 });

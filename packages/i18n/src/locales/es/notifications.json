@@ -123,6 +123,7 @@
         "bankReasonPermanentGrant": "Por qué: tu cuenta ya tiene un beneficio sin cargo vigente.",
         "bankReasonManualPayment": "Por qué: tu suscripción no se cobra automáticamente con tarjeta.",
         "bankReasonNoSubscription": "Por qué: hoy no tenés una suscripción activa ni una prueba en curso.",
+        "bankReasonAgreementOnly": "Por qué: tu acuerdo comercial no usa los meses gratis por recomendaciones.",
         "bankReasonTrialNotExtendable": "Por qué: no pudimos sumar días a tu prueba.",
         "bankReasonOther": "Por qué: tu suscripción no puede recibirlo en este momento.",
         "monthBankedLater": "Se aplica solo apenas tu suscripción pueda recibirlo, y ahí te avisamos.",
@@ -401,6 +402,12 @@
         "paymentCard": "Medio de pago: tarjeta. Se cobra automáticamente con la que autorizaste en Mercado Pago.",
         "paymentManual": "Medio de pago: transferencia o efectivo.",
         "nextInstallment": "La próxima cuota se abre el {{opensOn}} y se puede pagar hasta el {{lastPayableDay}}."
+    },
+    "agreementLinkUsed": {
+        "subject": "Se usó el link de tu acuerdo {{tradeName}}",
+        "heading": "Se usó el link de tu acuerdo",
+        "intro": "El {{date}} se usó el link de tu acuerdo {{tradeName}} para autorizar el pago.",
+        "notRecognized": "Si no reconocés esta acción, escribinos."
     },
     "agreementFeaturesAdded": {
         "subject": "Tu acuerdo de {{tradeName}} sumó funciones",

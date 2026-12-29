@@ -122,7 +122,8 @@ export const CONTENT_CRUD_ENTRIES: readonly CrudContractInput[] = [
             view: [PermissionEnum.POST_SPONSOR_MANAGE],
             list: [PermissionEnum.POST_SPONSOR_MANAGE],
             softDelete: [PermissionEnum.POST_SPONSOR_MANAGE],
-            restore: [PermissionEnum.POST_SPONSOR_MANAGE]
+            // HOS-3810: restore has its own POST_SPONSOR_RESTORE permission.
+            restore: [PermissionEnum.POST_SPONSOR_RESTORE]
         },
         getByIdRelations: null,
         listRelations: null

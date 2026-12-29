@@ -255,9 +255,15 @@ describe('ExternalReviews', () => {
                 locale="es"
             />
         );
-        // 4 filled + 1 regular
-        expect(screen.getAllByTestId('star-fill')).toHaveLength(4);
-        expect(screen.getAllByTestId('star-regular')).toHaveLength(1);
+        // 4 full stars, the fifth empty
+        const fills = Array.from(document.querySelectorAll<HTMLElement>('.fill'));
+        expect(fills.map((node) => node.style.inlineSize)).toEqual([
+            '100%',
+            '100%',
+            '100%',
+            '100%',
+            '0%'
+        ]);
         expect(screen.getByRole('img', { name: '4 de 5 estrellas' })).toBeDefined();
     });
 

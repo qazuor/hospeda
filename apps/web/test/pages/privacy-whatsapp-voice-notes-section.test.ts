@@ -25,6 +25,6 @@ describe('privacy page, WhatsApp voice notes section (HOS-2923)', () => {
     });
 
     it('shows the date of the policy update', () => {
-        expect(src).toContain('lastUpdated="2026-12-09"');
+        expect(src).toContain('lastUpdated="2026-12-27"');
     });
 });

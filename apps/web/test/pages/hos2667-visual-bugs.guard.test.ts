@@ -100,13 +100,19 @@ describe('HOS-2667 cards', () => {
         );
     });
 
-    it('keeps a promotion pill at its natural width and lets its row wrap', () => {
+    it('keeps a promotion pill at its natural width, on the photo and off the type row', () => {
         expect(source('components/shared/cards/CardPromotionPills.astro')).toMatch(
             /promotion-pill\) \{[^}]*flex-shrink: 0/
         );
-        expect(source('components/venue/VenueCard.css')).toMatch(
-            /\.venue-card__category-row \{[^}]*flex-wrap: wrap/
-        );
+        for (const card of ['venue/VenueCard', 'experience/ExperienceCard']) {
+            const markup = source(`components/${card}.astro`);
+            const photoRow = markup.indexOf('class="card-photo-badges"');
+            expect(photoRow).toBeGreaterThan(-1);
+            expect(markup.indexOf('<CardPromotionPills')).toBeGreaterThan(photoRow);
+            expect(markup.indexOf('<CardPromotionPills')).toBeLessThan(
+                markup.indexOf('__category-row')
+            );
+        }
     });
 
     it('hangs the vertical event card content from the photo', () => {

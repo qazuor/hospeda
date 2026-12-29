@@ -15,7 +15,7 @@ import {
     users
 } from '@repo/db';
 import { AGREEMENT_DEFAULTS, PermissionEnum } from '@repo/schemas';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import {
     issueAgreementLink,
     revokeAgreementLinks,
@@ -24,6 +24,12 @@ import {
 import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 
+// The setting is committed, and other files of this worker insert it or read the default.
+afterEach(async () => {
+    await getServiceTestDb()
+        .delete(platformSettings)
+        .where(eq(platformSettings.key, 'billing.agreementDefaults'));
+});
 afterAll(closeServiceTestPool);
 
 const SITE_URL = 'https://hospeda.com.ar';

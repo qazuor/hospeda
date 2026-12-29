@@ -574,6 +574,11 @@
             "entityId": {
                 "invalidUuid": "The entity ID must be a valid UUID"
             }
+        },
+        "credential": {
+            "baseURL": {
+                "invalid": "The provider address must be an http or https URL, without a user or password"
+            }
         }
     },
     "allianceLead": {
@@ -2063,6 +2068,9 @@
                 "required": "Write the reason for the deletion.",
                 "max": "The reason cannot exceed 2000 characters."
             }
+        },
+        "text": {
+            "unstorable": "The text contains characters that cannot be saved."
         }
     },
     "contact": {
@@ -2983,6 +2991,7 @@
             "required": "El inverse rate es obligatorio"
         },
         "isManualOverride": {
+            "invalid": "The manual rate flag must be true or false",
             "required": "El is manual override es obligatorio"
         },
         "rate": {
@@ -4489,6 +4498,9 @@
         "moderate": {
             "decision": {
                 "invalid": "Decision must be APPROVED or REJECTED"
+            },
+            "reason": {
+                "requiredOnReject": "Write the reason for the rejection"
             }
         },
         "dimension": {

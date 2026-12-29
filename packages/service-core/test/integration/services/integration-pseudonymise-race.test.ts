@@ -10,7 +10,7 @@
  * the personal event survives the closure. With the fix, B waits on the relay lock
  * until A commits and its UPDATE then rewrites A's row.
  */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
     accountClosureModel,
     type DrizzleClient,
@@ -128,7 +128,9 @@ describe('AC-22 closure racing an in-flight relay run', () => {
                     tx: closureTx,
                     userId,
                     actorId: userId,
-                    at: new Date()
+                    at: new Date(),
+                    fingerprintAddress: ({ address }) =>
+                        createHash('sha256').update(address).digest('hex')
                 });
                 await pseudonymiseIntegrationDataOfUser({ tx: closureTx, userId });
             })().finally(() => {

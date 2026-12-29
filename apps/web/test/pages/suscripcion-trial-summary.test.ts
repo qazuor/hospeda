@@ -39,17 +39,31 @@ describe('mi-cuenta/suscripcion — row 4 trial summary (HOS-1492)', () => {
         // Below the header as one block; HOS-1617 mounts the own-subscriptions
         // list between them.
         const header = source.indexOf('<PageHeader locale={locale} title={title}>');
-        const summary = source.indexOf('<TrialSummary locale={locale} entries={trialSummaries}');
+        const summary = source.indexOf('<TrialSummary {...trialProps} />');
         expect(header).toBeGreaterThan(-1);
         expect(summary).toBeGreaterThan(header);
     });
 
+    it('P-121: a running trial goes before the subscriptions and replaces their empty state', () => {
+        const trial = source.indexOf(
+            '{activeTrials.length > 0 && <TrialSummary {...trialProps} />}'
+        );
+        const subscriptions = source.indexOf('{showSubscriptions && <MySubscriptions');
+        const ended = source.indexOf('{activeTrials.length === 0 && <TrialSummary');
+        expect(trial).toBeGreaterThan(-1);
+        expect(subscriptions).toBeGreaterThan(trial);
+        expect(ended).toBeGreaterThan(subscriptions);
+        expect(source).toContain(
+            'activeTrials.length === 0 || !shownSubscriptions || hasOwnSubscriptionContent({ result: shownSubscriptions })'
+        );
+    });
+
     it('TEST:1772:7 — hands TrialSummary the verticals of the live own subscriptions and permanent grants (HOS-3022)', () => {
         expect(source).toContain(
-            '...(ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? [])'
+            '...(shownSubscriptions?.subscriptions.map((row) => row.vertical) ?? [])'
         );
         expect(source).toContain(
-            '...(ownSubscriptions?.permanentGrants?.map((grant) => grant.vertical) ?? [])'
+            '...(shownSubscriptions?.permanentGrants?.map((grant) => grant.vertical) ?? [])'
         );
     });
 
@@ -58,7 +72,7 @@ describe('mi-cuenta/suscripcion — row 4 trial summary (HOS-1492)', () => {
         expect(source).toContain(
             'trialSummaries.filter(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE)'
         );
-        const summary = source.indexOf('<TrialSummary locale={locale} entries={trialSummaries}');
+        const summary = source.indexOf('<TrialSummary {...trialProps} />');
         const offer = source.indexOf('data-testid="trial-promo-redeem"');
         expect(summary).toBeGreaterThan(-1);
         expect(offer).toBeGreaterThan(summary);

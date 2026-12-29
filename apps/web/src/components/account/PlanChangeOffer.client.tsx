@@ -12,6 +12,7 @@ import {
 import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PlanChangeOffer.module.css';
+import { PlanChangePreview } from './PlanChangePreview.client';
 import { Alert, Button, Disclosure, Field, StatusPill, Tabs, TextInput } from './ui';
 
 /** Props for the owner-facing plan-change offer. */
@@ -82,6 +83,10 @@ export function PlanChangeOffer({
         setState('done');
     }
 
+    const reductions =
+        view?.plans.find((plan) =>
+            Object.values(plan.options).some((option) => option?.id === selected?.id)
+        )?.reductions ?? [];
     return (
         <section
             className={styles.root}
@@ -152,8 +157,13 @@ export function PlanChangeOffer({
                         tone="info"
                         locale={locale}
                     >
-                        <p>{t('account.subscription.mine.planChange.confirmCheckout')}</p>
-                        <p>{t('account.subscription.mine.planChange.confirmScheduled')}</p>
+                        <PlanChangePreview
+                            subscriptionId={subscriptionId}
+                            billingOptionId={selected.id}
+                            planName={selected.planName}
+                            cycleLabel={t(SIGNUP_CYCLE_LABEL_KEY[selected.cycle])}
+                            locale={locale}
+                        />
                         {selected.action === 'changePeriod' && (
                             <p data-testid="plan-change-period-notice">
                                 {t(
@@ -169,6 +179,22 @@ export function PlanChangeOffer({
                             </p>
                         )}
                     </Alert>
+                    {reductions.length > 0 && (
+                        <div data-testid="plan-change-reductions">
+                            <p>
+                                {t(
+                                    'account.subscription.mine.planChange.preview.reductionsHeading',
+                                    undefined,
+                                    { plan: selected.planName }
+                                )}
+                            </p>
+                            <ul className={styles.items}>
+                                {reductions.map((line) => (
+                                    <li key={line}>{line}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     {usingRememberedEmail ? (
                         <RememberedPayerEmailNote
                             locale={locale}

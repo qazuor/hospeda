@@ -91,6 +91,12 @@
     white-space: nowrap;
 }
 
+/* An empty card explains why there is no number: that sentence is read, never cut. */
+.card[data-state="empty"] .hint {
+    overflow: visible;
+    white-space: normal;
+}
+
 .error {
     display: flex;
     flex-wrap: wrap;
@@ -108,7 +114,13 @@
 @container (width >= 30rem) {
     .card[data-state="ready"],
     .card[data-state="empty"] {
-        block-size: calc(var(--space-10) * 4);
+        min-block-size: calc(var(--space-10) * 4);
+    }
+
+    /* A long explanation grows the empty card instead of spilling out of it. */
+    .card[data-state="empty"] {
+        block-size: auto;
+        min-block-size: calc(var(--space-10) * 4);
     }
 }
 

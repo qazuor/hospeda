@@ -43,6 +43,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     };
 });
 
+import { DirectEmailMessageService } from '@repo/service-core';
 import { _brevoWebhookHandler, _resetBrevoWebhookCache } from '../../../src/routes/webhooks/brevo';
 import { recordDirectEmailEvent } from '../../../src/routes/webhooks/brevo-direct-email';
 
@@ -159,5 +160,84 @@ describe('Brevo webhook handler with direct emails', () => {
         const res = await post([event('spam')]);
         expect(res.status).toBe(200);
         expect(mocks.applyProviderEvent).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * HOS-3250 AC-3.7: a proposal email is a direct email with a version id, so the
+ * webhook needs no change. The real service and the real transition rule run over
+ * an in-memory recipient row.
+ */
+describe('Brevo webhook with the send of a commercial proposal', () => {
+    const setup = async (status: string) => {
+        const { resolveProviderEventUpdate } =
+            await vi.importActual<typeof import('@repo/db')>('@repo/db');
+        const row = {
+            email: 'a@example.com',
+            providerMessageId: '<msg-1@brevo>',
+            status,
+            deliveredAt: null,
+            openedAt: null,
+            bouncedAt: null
+        };
+        const suppressed: unknown[] = [];
+        const service = new DirectEmailMessageService(
+            {},
+            {
+                messageModel: {} as never,
+                sendsModel: {} as never,
+                recipientModel: {
+                    findOne: async (where: { providerMessageId: string }) =>
+                        where.providerMessageId === row.providerMessageId ? row : null,
+                    applyProviderEvent: async (input: { event: never; at: Date }) =>
+                        Object.assign(
+                            row,
+                            resolveProviderEventUpdate({ row: row as never, ...input })
+                        )
+                } as never,
+                suppressionModel: {
+                    insertIfAbsent: async (input: unknown) => suppressed.push(input)
+                } as never
+            }
+        );
+        mocks.applyProviderEvent.mockReset();
+        mocks.applyProviderEvent.mockImplementation((input) => service.applyProviderEvent(input));
+        return { row, suppressed };
+    };
+
+    beforeEach(() => {
+        _resetBrevoWebhookCache();
+        mocks.processBrevoWebhookEvent.mockResolvedValue({ data: {} });
+        mocks.recordBounce.mockResolvedValue({ inserted: true });
+    });
+
+    it('moves the send through delivered and opened', async () => {
+        const { row, suppressed } = await setup('sent');
+
+        expect((await post([event('delivered')])).status).toBe(200);
+        expect(row.status).toBe('delivered');
+        expect((await post([event('opened')])).status).toBe(200);
+        expect(row.status).toBe('opened');
+        expect(suppressed).toEqual([]);
+    });
+
+    it('marks a bounced send and suppresses the address', async () => {
+        const { row, suppressed } = await setup('sent');
+
+        expect((await post([event('hard_bounce')])).status).toBe(200);
+
+        expect(row.status).toBe('bounced');
+        expect(suppressed).toEqual([
+            { email: 'a@example.com', reason: 'hard_bounce', createdBy: null }
+        ]);
+    });
+
+    it.each(['failed', 'suppressed'])('never moves a %s send', async (status) => {
+        const { row } = await setup(status);
+
+        await post([event('delivered')]);
+        await post([event('opened')]);
+
+        expect(row).toMatchObject({ status, deliveredAt: null, openedAt: null });
     });
 });

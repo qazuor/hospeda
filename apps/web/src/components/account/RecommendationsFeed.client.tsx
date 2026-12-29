@@ -45,6 +45,7 @@ import { formatPrice } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { formatRating } from '@/lib/rating-format';
 import { buildUrl } from '@/lib/urls';
 import styles from './RecommendationsFeed.module.css';
 import {
@@ -153,6 +154,7 @@ function RecommendationCard({ scored, locale, t }: RecommendationCardProps) {
                   locale
               });
 
+    const city = accommodation.cityDestination?.name;
     const rating = accommodation.averageRating;
     const hasRating = typeof rating === 'number' && rating > 0;
 
@@ -163,14 +165,19 @@ function RecommendationCard({ scored, locale, t }: RecommendationCardProps) {
             href={detailHref}
             image={thumbnail ? { src: thumbnail, alt: '' } : undefined}
             meta={
-                hasRating ? (
-                    <span
-                        className={styles.rating}
-                        aria-hidden="true"
-                    >
-                        <StarIcon size="sm" />
-                        {rating?.toFixed(1)}
-                    </span>
+                city || hasRating ? (
+                    <>
+                        {city && <span className={styles.city}>{city}</span>}
+                        {hasRating && rating != null && (
+                            <span
+                                className={styles.rating}
+                                aria-hidden="true"
+                            >
+                                <StarIcon size="sm" />
+                                {formatRating({ value: rating, locale })}
+                            </span>
+                        )}
+                    </>
                 ) : undefined
             }
             actions={
@@ -184,7 +191,11 @@ function RecommendationCard({ scored, locale, t }: RecommendationCardProps) {
                 </LinkButton>
             }
         >
-            {formattedPrice && <p className={styles.price}>{formattedPrice}</p>}
+            {formattedPrice && (
+                <p className={styles.price}>
+                    {formattedPrice} {t('account.recommendations.perNight')}
+                </p>
+            )}
         </EntityCard>
     );
 }

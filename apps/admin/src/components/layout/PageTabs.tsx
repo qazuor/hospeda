@@ -123,19 +123,6 @@ export const accommodationTabs: TabConfig[] = [
 
 export const destinationTabs: TabConfig[] = [
     { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' },
-    {
-        id: 'attractions',
-        label: 'Atracciones',
-        labelKey: 'admin-tabs.attractions',
-        href: '/attractions'
-    },
-    {
-        id: 'accommodations',
-        label: 'Alojamientos',
-        labelKey: 'admin-tabs.accommodations',
-        href: '/accommodations'
-    },
-    { id: 'events', label: 'Eventos', labelKey: 'admin-tabs.events', href: '/events' },
     { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' },
     {
         id: 'faqs',
@@ -152,8 +139,7 @@ export const userTabs: TabConfig[] = [
         label: 'Permisos',
         labelKey: 'admin-tabs.permissions',
         href: '/permissions'
-    },
-    { id: 'activity', label: 'Actividad', labelKey: 'admin-tabs.activity', href: '/activity' }
+    }
 ];
 
 export const eventTabs: TabConfig[] = [

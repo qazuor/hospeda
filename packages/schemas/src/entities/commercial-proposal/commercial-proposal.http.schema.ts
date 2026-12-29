@@ -12,9 +12,11 @@
 
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
+import { storableText } from '../../common/storable-text.js';
 import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
-import { DirectEmailAddressSchema, DirectEmailBodySchema } from '../direct-email/index.js';
+import { DirectEmailAddressSchema, hasTiptapContent } from '../direct-email/index.js';
 import { TiptapDocumentSchema } from '../newsletter/newsletter-campaign.schema.js';
+import { NewsletterDocumentSchema } from '../newsletter/newsletter-resolved-content.schema.js';
 import {
     COMMERCIAL_PROPOSAL_CYCLES,
     COMMERCIAL_PROPOSAL_LOCALES,
@@ -169,17 +171,22 @@ export type CommercialProposalOutcomeInput = z.infer<typeof CommercialProposalOu
 
 const singleLineMessage = { message: 'zodError.entity.commercialProposal.subject.singleLine' };
 
-/** Body of `POST /{id}/versions/{number}/send`. */
+/**
+ * Body of `POST /{id}/versions/{number}/send`. The message is validated node by
+ * node, as in the preview: a malformed one, or one with text that cannot be
+ * stored, is a 400, not a failed send.
+ */
 export const CommercialProposalSendInputSchema = z
     .object({
         to: DirectEmailAddressSchema,
-        subject: z
-            .string()
+        subject: storableText(z.string())
             .refine(isProposalSingleLine, singleLineMessage)
             .trim()
             .min(1)
             .max(SUBJECT_MAX_LENGTH),
-        bodyJson: DirectEmailBodySchema,
+        bodyJson: storableText(NewsletterDocumentSchema).refine(hasTiptapContent, {
+            message: 'zodError.entity.directEmail.body.empty'
+        }),
         idempotencyKey: z.string().uuid()
     })
     .strict();
@@ -187,15 +194,18 @@ export const CommercialProposalSendInputSchema = z
 /** TypeScript type inferred from {@link CommercialProposalSendInputSchema}. */
 export type CommercialProposalSendInput = z.infer<typeof CommercialProposalSendInputSchema>;
 
-/** Body of `POST /{id}/versions/{number}/email-preview`. Both may still be empty. */
+/**
+ * Body of `POST /{id}/versions/{number}/email-preview`. Both may still be empty.
+ * The body is validated node by node, so a malformed document is refused instead
+ * of breaking the renderer.
+ */
 export const CommercialProposalEmailPreviewInputSchema = z
     .object({
-        subject: z
-            .string()
+        subject: storableText(z.string())
             .refine(isProposalSingleLine, singleLineMessage)
             .trim()
             .max(SUBJECT_MAX_LENGTH),
-        bodyJson: TiptapDocumentSchema
+        bodyJson: storableText(NewsletterDocumentSchema)
     })
     .strict();
 
@@ -373,6 +383,17 @@ export const CommercialProposalDetailSchema = z.object({
 
 /** TypeScript type inferred from {@link CommercialProposalDetailSchema}. */
 export type CommercialProposalDetail = z.infer<typeof CommercialProposalDetailSchema>;
+
+/** Response of `POST /{id}/versions/{number}/email-preview`. */
+export const CommercialProposalEmailPreviewResponseSchema = z.object({
+    subject: z.string(),
+    html: z.string()
+});
+
+/** TypeScript type inferred from {@link CommercialProposalEmailPreviewResponseSchema}. */
+export type CommercialProposalEmailPreviewResponse = z.infer<
+    typeof CommercialProposalEmailPreviewResponseSchema
+>;
 
 /** Response of `POST /{id}/versions/{number}/send`. */
 export const CommercialProposalSendResultSchema = z.object({

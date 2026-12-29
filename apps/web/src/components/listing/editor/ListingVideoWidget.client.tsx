@@ -10,6 +10,7 @@
  */
 
 import { useCallback } from 'react';
+import { HostedVideoSection } from '@/components/host/editor/HostedVideoSection.client';
 import { apiClient } from '@/lib/api/client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { LISTING_VERTICAL_FORM_CONFIG } from '@/lib/listing/listing-vertical-form-config';
@@ -55,6 +56,13 @@ export function ListingVideoWidget({
             save={save}
             copyScope="listing"
             maxVideos={MAX_VIDEOS}
-        />
+        >
+            <HostedVideoSection
+                locale={locale}
+                vertical={vertical}
+                listingId={listingId}
+                embedded
+            />
+        </VideoSection>
     );
 }

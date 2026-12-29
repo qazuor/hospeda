@@ -144,13 +144,18 @@ VALUES ($1, $2, $3, $4, $5)`;
 
 describe('TEST:B5:16 — B5 schema migration from empty', () => {
     it('TEST:B5:16 a: creates billing and agreement tables and preserves B3 tables', async () => {
-        const names = [
+        const billingTables = [
             'payment',
             'covered_period',
             'refund',
             'refund_call',
             'reconciliation_mark_payment',
-            'receipt',
+            'receipt'
+        ];
+        // Suites that share this worker's database commit agreements, and their immutability
+        // triggers refuse the cleanup: only the tables are asserted, never their row count.
+        const names = [
+            ...billingTables,
             'private_plan_complement',
             'agreement',
             'agreement_version',
@@ -165,7 +170,7 @@ describe('TEST:B5:16 — B5 schema migration from empty', () => {
         expect(tables.rows.map((row) => row.tablename).sort()).toEqual(
             [...names, 'manual_payment', 'idempotency_key'].sort()
         );
-        for (const name of names) {
+        for (const name of billingTables) {
             const count = await getTestPool().query<{ n: string }>(
                 `SELECT count(*)::text AS n FROM "${name}"`
             );

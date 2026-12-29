@@ -249,6 +249,8 @@ export function planChangeErrorMessage({
                         : reason === 'SCHEDULED_CHANGE_EXISTS' ||
                             reason === 'MIGRATION_CHANGE_QUEUED'
                           ? 'scheduled'
-                          : 'other';
+                          : reason === 'SCHEDULED_CHANGE_DUE'
+                            ? 'scheduledDue'
+                            : 'other';
     return t(`account.subscription.mine.planChange.reason.${key}`);
 }

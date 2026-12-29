@@ -21,13 +21,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import {
-    type DomainEventModel,
-    domainEventModel,
-    emailOutboxModel,
-    notificationLogModel,
-    userModel
-} from '@repo/db';
+import { type DomainEventModel, domainEventModel, emailOutboxModel, userModel } from '@repo/db';
 import {
     BrevoEmailTransport,
     createEmailClient,
@@ -38,6 +32,7 @@ import {
     PreferenceService,
     processEmailOutboxBatch
 } from '@repo/notifications';
+import { bouncedAddressLog } from '../../services/email-outbox/bounced-address-log.js';
 import {
     type BuildOutboxRendererRegistryInput,
     buildOutboxRendererRegistry
@@ -151,7 +146,7 @@ function buildDefaultDeps(): EmailOutboxSenderDeps | null {
     });
     return {
         outbox: emailOutboxModel,
-        log: notificationLogModel,
+        log: bouncedAddressLog,
         isOptedOut: createOutboxOptOutReader({ preferenceService }),
         render: buildOutboxSenderRender({
             siteUrl: env.HOSPEDA_SITE_URL,

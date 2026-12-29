@@ -28,6 +28,10 @@ export interface ProposalCopy {
     readonly unlimited: string;
     readonly draftWatermark: string;
     readonly verticals: Readonly<Record<`${VerticalEnum}`, string>>;
+    /** Group subtitles inside one vertical. */
+    readonly groupFeatures: string;
+    readonly groupLimits: string;
+    readonly groupComplements: string;
 }
 
 /** Fixed copy of the proposal PDF by language. */
@@ -53,7 +57,10 @@ export const PROPOSAL_COPY: Readonly<Record<CommercialProposalLocale, ProposalCo
             experience: 'Experiencias',
             tourist: 'Turista VIP',
             partner: 'Aliados'
-        }
+        },
+        groupFeatures: 'Funciones',
+        groupLimits: 'Límites',
+        groupComplements: 'Complementos'
     },
     en: {
         title: 'Commercial proposal',
@@ -76,7 +83,10 @@ export const PROPOSAL_COPY: Readonly<Record<CommercialProposalLocale, ProposalCo
             experience: 'Experiences',
             tourist: 'Tourist VIP',
             partner: 'Partners'
-        }
+        },
+        groupFeatures: 'Features',
+        groupLimits: 'Limits',
+        groupComplements: 'Add-ons'
     },
     pt: {
         title: 'Proposta comercial',
@@ -99,6 +109,9 @@ export const PROPOSAL_COPY: Readonly<Record<CommercialProposalLocale, ProposalCo
             experience: 'Experiências',
             tourist: 'Turista VIP',
             partner: 'Parceiros'
-        }
+        },
+        groupFeatures: 'Funcionalidades',
+        groupLimits: 'Limites',
+        groupComplements: 'Complementos'
     }
 };

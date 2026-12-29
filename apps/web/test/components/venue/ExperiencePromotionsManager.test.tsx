@@ -41,6 +41,15 @@ vi.mock('../../../src/lib/i18n', async (importOriginal) => ({
                 'venue.owner.editor.promotionsManager.actions.edit': 'Editar',
                 'venue.owner.editor.promotionsManager.actions.pause': 'Pausar',
                 'venue.owner.editor.promotionsManager.actions.delete': 'Borrar',
+                'venue.owner.editor.promotionsManager.actions.renew': 'Renovar fechas',
+                'venue.owner.editor.promotionsManager.count':
+                    'Activas en todos tus locales: {{count}} de {{max}}',
+                'venue.owner.editor.promotionsManager.unlimitedCount':
+                    'Activas en todos tus locales: {{count}} (sin tope)',
+                'venue.owner.editor.promotionsManager.countExperience':
+                    'Activas en todas tus experiencias: {{count}} de {{max}}',
+                'venue.owner.editor.promotionsManager.unlimitedCountExperience':
+                    'Activas en todas tus experiencias: {{count}} (sin tope)',
                 'venue.owner.editor.menuManager.seePlans': 'Ver planes'
             };
             return (fallback ?? messages[key] ?? key).replace(
@@ -96,7 +105,7 @@ describe('VenuePromotionsManager with vertical="experience"', () => {
         expect(experience.list).toHaveBeenCalledWith({ id: 'exp-id' });
         expect(venue.list).not.toHaveBeenCalled();
         expect(entitlements.read).toHaveBeenCalledWith({ vertical: 'experience' });
-        expect(screen.getByText('Promociones activas: 1 / 2')).toBeInTheDocument();
+        expect(screen.getByText('Activas en todas tus experiencias: 1 de 2')).toBeInTheDocument();
     });
 
     it('offers no weekly window fields in the form', async () => {
@@ -214,7 +223,9 @@ describe('VenuePromotionsManager with vertical="experience"', () => {
         );
 
         // Assert
-        expect(await screen.findByText('Promociones activas: 3 · sin tope')).toBeInTheDocument();
+        expect(
+            await screen.findByText('Activas en todas tus experiencias: 3 (sin tope)')
+        ).toBeInTheDocument();
         expect(screen.queryByText('2147483647')).not.toBeInTheDocument();
     });
 

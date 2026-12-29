@@ -29,6 +29,7 @@ import {
     varchar
 } from 'drizzle-orm/pg-core';
 import { users } from '../user/user.dbschema.ts';
+import { agreements } from '../vertical/agreement.dbschema.ts';
 
 /** PostgreSQL `bytea`, read and written as a Node `Buffer`. */
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -70,6 +71,14 @@ export const commercialProposals = pgTable(
         /** Drives retention; set with the injected clock. */
         lastActivityAt: timestamp('last_activity_at', { withTimezone: true }).notNull(),
 
+        /** The agreement this proposal was converted into (phase 5). */
+        agreementId: uuid('agreement_id')
+            .unique()
+            .references(() => agreements.id, { onDelete: 'restrict' }),
+        /** When and by whom it was converted; all three conversion fields or none. */
+        convertedAt: timestamp('converted_at', { withTimezone: true }),
+        convertedBy: uuid('converted_by').references(() => users.id, { onDelete: 'restrict' }),
+
         /** Set only by the retention job. */
         erasedAt: timestamp('erased_at', { withTimezone: true }),
 
@@ -98,6 +107,14 @@ export const commercialProposals = pgTable(
         erasedIsClean: check(
             'ck_commercial_proposal_erased',
             sql`${table.erasedAt} IS NULL OR (${table.linkedUserId} IS NULL AND ${table.outcomeNote} IS NULL)`
+        ),
+        conversionComplete: check(
+            'ck_commercial_proposal_converted_complete',
+            sql`(${table.agreementId} IS NULL AND ${table.convertedAt} IS NULL AND ${table.convertedBy} IS NULL) OR (${table.agreementId} IS NOT NULL AND ${table.convertedAt} IS NOT NULL AND ${table.convertedBy} IS NOT NULL)`
+        ),
+        conversionNeverErased: check(
+            'ck_commercial_proposal_converted_erased',
+            sql`${table.agreementId} IS NULL OR ${table.erasedAt} IS NULL`
         )
     })
 );

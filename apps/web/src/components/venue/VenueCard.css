@@ -84,13 +84,6 @@
     white-space: nowrap;
 }
 
-/* Featured badge */
-.venue-card__featured-badge {
-    position: absolute;
-    bottom: 48px;
-    right: 12px;
-}
-
 /* Top-right actions overlay (FavoriteButton) */
 .venue-card__actions {
     position: absolute;
@@ -129,14 +122,11 @@
     flex: 1;
 }
 
-/* Category + promo pills + location row. It wraps (HOS-2667): with a «Promo
- * Turista VIP» pill the locality dropped to its own line instead of the pill
- * breaking in two and the locality being truncated. */
+/* Type + locality: always one row, the locality truncates (P-186). */
 .venue-card__category-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 10px;
     min-width: 0;
 }
 
@@ -168,7 +158,6 @@
 
 .venue-card__location-bar {
     display: flex;
-    flex: 1 1 8rem;
     align-items: center;
     gap: 6px;
     min-width: 0;
@@ -188,17 +177,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     min-width: 0;
-}
-
-@media (max-width: 390px) {
-    .venue-card__category-row {
-        flex-wrap: wrap;
-        min-width: 0;
-    }
-    .venue-card__location-bar {
-        flex-basis: 100%;
-        min-width: 0;
-    }
 }
 
 /* Name */
@@ -233,17 +211,6 @@
     display: flex;
     align-items: center;
     gap: 4px;
-}
-
-.venue-card__star--filled {
-    color: var(--rating-star);
-    display: inline-flex;
-}
-
-.venue-card__star--empty {
-    color: var(--core-muted-foreground);
-    opacity: 0.4;
-    display: inline-flex;
 }
 
 .venue-card__rating-value {
@@ -326,11 +293,9 @@
     .venue-card__reviews-count {
         display: none;
     }
+}
 
-    .venue-card__featured-badge {
-        bottom: 48px;
-        left: 12px;
-        right: auto;
-        top: auto;
-    }
+/* Compare mode puts its «Comparar» label in this corner: hide the ribbon. */
+.venue-card__link:has(:global([role="checkbox"])) .venue-card__status-corner {
+    display: none;
 }

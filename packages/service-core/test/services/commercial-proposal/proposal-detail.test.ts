@@ -65,12 +65,23 @@ const send = (id: string, status: DirectEmailRecipientStatusEnum, errorMessage: 
 
 function service({
     erasedAt = null,
+    agreementId = null,
     versions = [version(V2, 2, 'DRAFT'), version(V1, 1, 'ISSUED')],
-    found = true
+    found = true,
+    emailCopy
 }: {
     erasedAt?: Date | null;
+    agreementId?: string | null;
     versions?: ReturnType<typeof version>[];
     found?: boolean;
+    emailCopy?: {
+        buildDefaultEmail: (input: {
+            locale: string;
+            recipientName: string;
+            number: number;
+            validUntil: string;
+        }) => { subject: string; bodyJson: unknown };
+    };
 } = {}) {
     const readCatalog = vi.fn(async () => catalog({ plans: [] }));
     const built = new CommercialProposalService(
@@ -85,6 +96,7 @@ function service({
             },
             settingsReader: { getProposalDefaults: async () => COMMERCIAL_PROPOSAL_DEFAULTS },
             clock: () => new Date('2026-03-20T12:00:00.000Z'),
+            ...(emailCopy ? { emailCopy: emailCopy as never } : {}),
             proposalModel: {
                 findById: async () =>
                     found
@@ -98,6 +110,7 @@ function service({
                               outcomeAt: null,
                               outcomeBy: null,
                               erasedAt,
+                              agreementId,
                               createdAt: AT,
                               updatedAt: AT
                           }
@@ -165,6 +178,15 @@ describe('CommercialProposalService.getDetail', () => {
         expect(readCatalog).not.toHaveBeenCalled();
     });
 
+    it('shows a proposal with an agreement as CONVERTED, even with a draft', async () => {
+        const result = await service({ agreementId: OTHER }).service.getDetail({
+            actor,
+            id: PROPOSAL
+        });
+
+        expect(result.data?.status).toBe('CONVERTED');
+    });
+
     it('returns an erased proposal with every personal field empty', async () => {
         const erasedAt = new Date('2028-04-01T00:00:00.000Z');
 
@@ -191,6 +213,60 @@ describe('CommercialProposalService.getDetail', () => {
         const result = await service({ found: false }).service.getDetail({ actor, id: PROPOSAL });
 
         expect(result.error?.reason).toBe('PROPOSAL_NOT_FOUND');
+    });
+
+    it('builds the default email from the latest issued version', async () => {
+        const buildDefaultEmail = vi.fn(() => ({
+            subject: 'Propuesta P-0007',
+            bodyJson: { type: 'doc', content: [] }
+        }));
+        const built = service({ emailCopy: { buildDefaultEmail } }).service;
+
+        const result = await built.getDetail({ actor, id: PROPOSAL });
+
+        expect(result.data?.defaultEmail).toEqual({
+            subject: 'Propuesta P-0007',
+            bodyJson: { type: 'doc', content: [] }
+        });
+        // The issued version is v1, with the recipient and its validity date.
+        expect(buildDefaultEmail).toHaveBeenCalledExactlyOnceWith({
+            locale: 'es',
+            recipientName: 'Zulema Quiroga',
+            number: 7,
+            validUntil: '2026-03-16'
+        });
+    });
+
+    it('leaves the default email null on an erased proposal', async () => {
+        const buildDefaultEmail = vi.fn(() => ({
+            subject: 'x',
+            bodyJson: { type: 'doc', content: [] }
+        }));
+        const built = service({
+            erasedAt: new Date('2026-03-18T00:00:00.000Z'),
+            emailCopy: { buildDefaultEmail }
+        }).service;
+
+        const result = await built.getDetail({ actor, id: PROPOSAL });
+
+        expect(result.data?.defaultEmail).toBeNull();
+        expect(buildDefaultEmail).not.toHaveBeenCalled();
+    });
+
+    it('leaves the default email null without an issued version', async () => {
+        const buildDefaultEmail = vi.fn(() => ({
+            subject: 'x',
+            bodyJson: { type: 'doc', content: [] }
+        }));
+        const built = service({
+            versions: [version(V2, 2, 'DRAFT')],
+            emailCopy: { buildDefaultEmail }
+        }).service;
+
+        const result = await built.getDetail({ actor, id: PROPOSAL });
+
+        expect(result.data?.defaultEmail).toBeNull();
+        expect(buildDefaultEmail).not.toHaveBeenCalled();
     });
 
     it('logs only the id, never a name, an email, an amount or the PDF', async () => {

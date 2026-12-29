@@ -1,0 +1,55 @@
+/* VenueSectionForm.module.css — spacing of the venue editor's own-endpoint forms
+   (capacity and birthday benefit): the kit Section draws the card. */
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.intro,
+.help {
+    margin: 0;
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+.switchRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.switchRow .help {
+    flex-basis: 100%;
+}
+
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+}
+
+.blockTitle {
+    margin: 0;
+    font: var(--app-card-title);
+    color: var(--core-foreground);
+}
+
+/* The weekdays sit in a row instead of one long column. */
+.days > div {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: var(--space-5);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}

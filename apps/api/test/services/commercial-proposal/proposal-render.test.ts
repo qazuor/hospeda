@@ -17,7 +17,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildProposalContent } from '../../../src/services/commercial-proposal/proposal-content';
 import { PROPOSAL_COPY } from '../../../src/services/commercial-proposal/proposal-copy';
 import { renderProposalPdf } from '../../../src/services/commercial-proposal/proposal-render';
-import { FOOTER_RESERVE } from '../../../src/services/commercial-proposal/proposal-render.sections';
+import {
+    CONDITIONS_COLOR,
+    FOOTER_RESERVE
+} from '../../../src/services/commercial-proposal/proposal-render.sections';
 import { MARGIN, PAGE_HEIGHT, PAGE_WIDTH } from '../../../src/services/pdf-kit';
 
 type Line = ProposalRenderInput['content']['lines'][number];
@@ -355,5 +358,46 @@ describe('renderProposalPdf - determinism and privacy', () => {
             doc.getProducer()
         ].join(' ');
         expect(metadata).not.toMatch(/Ana|Pérez|Hotel|25[.,]?000|2500000/);
+    });
+});
+
+describe('renderProposalPdf - group subtitles and conditions gray', () => {
+    it.each([
+        ['es', 'Funciones', 'Límites', 'Complementos'],
+        ['en', 'Features', 'Limits', 'Add-ons'],
+        ['pt', 'Funcionalidades', 'Limites', 'Complementos']
+    ] as const)('prints the group subtitles in %s', async (locale, features, limits, complements) => {
+        const { text } = await read(renderInput({ locale }));
+
+        expect(text).toContain(features);
+        expect(text).toContain(limits);
+        expect(text).toContain(complements);
+    });
+
+    it('omits the subtitle of an empty group', async () => {
+        const input = renderInput({
+            content: {
+                schemaVersion: 1,
+                lines: [{ ...line(VerticalEnum.ACCOMMODATION, 2, 0), complements: [] }],
+                items: []
+            }
+        });
+
+        const { text } = await read(input);
+
+        expect(text).toContain('Funciones');
+        expect(text).not.toContain('Límites');
+        expect(text).not.toContain('Complementos');
+    });
+
+    it('draws the conditions in a gray of at least 4.5:1 on white', () => {
+        const relative = (channel: number): number =>
+            channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        const luminance = (c: { red: number; green: number; blue: number }): number =>
+            0.2126 * relative(c.red) + 0.7152 * relative(c.green) + 0.0722 * relative(c.blue);
+        const white = { red: 1, green: 1, blue: 1 };
+        const ratio = (luminance(white) + 0.05) / (luminance(CONDITIONS_COLOR) + 0.05);
+
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
     });
 });

@@ -1,5 +1,5 @@
 import { CACHE_TAG_HOME, CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
-import { type PlatformSettingRecord, PlatformSettingsModel } from '@repo/db';
+import { type DrizzleClient, type PlatformSettingRecord, PlatformSettingsModel } from '@repo/db';
 import {
     AddonPurchasesFreezeValueSchema,
     AgreementDefaultsValueSchema,
@@ -327,10 +327,12 @@ export class PlatformSettingsService extends BaseService {
      * swallowed: it propagates, so the checkout or the publish fails as it would on
      * any other database error instead of silently opening or closing signups.
      *
+     * @param input.tx - The caller's transaction, when the read must not open a second
+     *   connection while that one holds locks
      * @returns Whether new paid signups are frozen.
      */
-    async isNewPaidSignupsFrozen(): Promise<boolean> {
-        const row = await this.model.findByKey('billing.paidSignupsFreeze');
+    async isNewPaidSignupsFrozen(input: { readonly tx?: DrizzleClient } = {}): Promise<boolean> {
+        const row = await this.model.findByKey('billing.paidSignupsFreeze', input.tx);
         if (!row) return false;
         const parsed = PaidSignupsFreezeValueSchema.safeParse(row.value);
         if (!parsed.success) {

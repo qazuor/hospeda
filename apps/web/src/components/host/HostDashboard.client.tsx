@@ -166,6 +166,26 @@ export function HostDashboard({
 
     return (
         <>
+            {/* Nothing to measure yet: the first steps come before any number or upsell. */}
+            {isEmpty ? (
+                <Section
+                    title={t('host.dashboard.onboarding.sectionTitle')}
+                    helpId="section:host.dashboard"
+                >
+                    <EmptyState
+                        variant="compact"
+                        icon={<BuildingIcon size={32} />}
+                        title={t('host.dashboard.onboarding.title')}
+                        description={t('host.dashboard.onboarding.description')}
+                        action={
+                            <LinkButton href={buildUrl({ locale, path: 'mi-cuenta/propiedades' })}>
+                                {t('host.dashboard.onboarding.action')}
+                            </LinkButton>
+                        }
+                    />
+                </Section>
+            ) : null}
+
             <StatGrid helpId="section:host.dashboard">
                 <StatCard
                     id="hostProperties"
@@ -207,25 +227,6 @@ export function HostDashboard({
                     plansHref={plansHref}
                 />
             </StatGrid>
-
-            {isEmpty ? (
-                <Section
-                    title={t('host.dashboard.onboarding.sectionTitle')}
-                    helpId="section:host.dashboard"
-                >
-                    <EmptyState
-                        variant="compact"
-                        icon={<BuildingIcon size={32} />}
-                        title={t('host.dashboard.onboarding.title')}
-                        description={t('host.dashboard.onboarding.description')}
-                        action={
-                            <LinkButton href={buildUrl({ locale, path: 'mi-cuenta/propiedades' })}>
-                                {t('host.dashboard.onboarding.action')}
-                            </LinkButton>
-                        }
-                    />
-                </Section>
-            ) : null}
 
             {state.kind === 'ready' && !isEmpty ? <AnalyticsSection locale={locale} /> : null}
         </>

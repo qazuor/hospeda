@@ -160,7 +160,8 @@ describe('pickReferralRewardTarget (spec §7.4 step 3, review M3)', () => {
                 active: true,
                 courtesy,
                 courtesyRefusal: null,
-                trialVertical: 'venue'
+                trialVertical: 'venue',
+                agreementOnly: false
             })
         ).toEqual({ kind: 'COURTESY', ...courtesy });
     });
@@ -171,7 +172,8 @@ describe('pickReferralRewardTarget (spec §7.4 step 3, review M3)', () => {
                 active: true,
                 courtesy: null,
                 courtesyRefusal: 'NOT_ELIGIBLE',
-                trialVertical: 'venue'
+                trialVertical: 'venue',
+                agreementOnly: false
             })
         ).toEqual({ kind: 'TRIAL', vertical: 'venue' });
     });
@@ -182,7 +184,8 @@ describe('pickReferralRewardTarget (spec §7.4 step 3, review M3)', () => {
                 active: true,
                 courtesy: null,
                 courtesyRefusal: 'NOT_MONTHLY',
-                trialVertical: null
+                trialVertical: null,
+                agreementOnly: false
             })
         ).toEqual({ kind: 'NONE', reason: 'COURTESY_REFUSED:NOT_MONTHLY' });
     });
@@ -193,9 +196,44 @@ describe('pickReferralRewardTarget (spec §7.4 step 3, review M3)', () => {
                 active: true,
                 courtesy: null,
                 courtesyRefusal: null,
-                trialVertical: null
+                trialVertical: null,
+                agreementOnly: false
             })
         ).toEqual({ kind: 'NONE', reason: 'NO_SUBSCRIPTION' });
+    });
+
+    it('banks as agreement-only when an agreement is the only title (HOS-2211)', () => {
+        expect(
+            pickReferralRewardTarget({
+                active: true,
+                courtesy: null,
+                courtesyRefusal: null,
+                trialVertical: null,
+                agreementOnly: true
+            })
+        ).toEqual({ kind: 'NONE', reason: 'AGREEMENT_ONLY' });
+    });
+
+    it('says agreement-only, like the page, next to a subscription the customer paused', () => {
+        expect(
+            pickReferralRewardTarget({
+                active: true,
+                courtesy: null,
+                courtesyRefusal: 'SUBSCRIPTION_PAUSED',
+                trialVertical: null,
+                agreementOnly: true
+            })
+        ).toEqual({ kind: 'NONE', reason: 'AGREEMENT_ONLY' });
+    });
+
+    it.each([
+        { label: 'an accepted PRINCIPAL', courtesy, trialVertical: null },
+        { label: 'a running trial', courtesy: null, trialVertical: 'venue' }
+    ])('never lets the agreement hide $label', ({ courtesy, trialVertical }) => {
+        const facts = { active: true, courtesy, courtesyRefusal: null, trialVertical };
+        expect(pickReferralRewardTarget({ ...facts, agreementOnly: true })).toEqual(
+            pickReferralRewardTarget({ ...facts, agreementOnly: false })
+        );
     });
 
     it('banks for a deleted or banned referrer without aiming anywhere', () => {
@@ -204,7 +242,8 @@ describe('pickReferralRewardTarget (spec §7.4 step 3, review M3)', () => {
                 active: false,
                 courtesy,
                 courtesyRefusal: null,
-                trialVertical: 'venue'
+                trialVertical: 'venue',
+                agreementOnly: false
             })
         ).toEqual({ kind: 'NONE', reason: 'REFERRER_INACTIVE' });
     });
@@ -218,7 +257,8 @@ describe('isDurableBankReason (review L2)', () => {
     it.each([
         'COURTESY_REFUSED:NOT_MONTHLY',
         'TRIAL_REJECTED:TRIAL_NOT_ACTIVE',
-        'NO_SUBSCRIPTION'
+        'NO_SUBSCRIPTION',
+        'AGREEMENT_ONLY'
     ])('%s is durable', (reason) => {
         expect(isDurableBankReason(reason)).toBe(true);
     });

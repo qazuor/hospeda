@@ -62,6 +62,8 @@ export function getActionStatusKey(input: {
 export interface DashboardSubscriptionRow {
     /** Plan name, read from the catalog (translated when the slug has a name). */
     readonly label: string;
+    /** Vertical of the subscription: two plans of different verticals can share a name. */
+    readonly vertical: string;
     /** Exact status label key. */
     readonly statusKey: DashboardStatusKey;
 }
@@ -101,6 +103,7 @@ export function resolveDashboardPlanStat(input: {
             kind: 'list',
             rows: subscriptions.slice(0, MAX_CARD_SUBSCRIPTIONS).map((item) => ({
                 label: labelFor(item),
+                vertical: item.vertical,
                 statusKey: STATUS_KEY_BY_STATUS[item.status]
             })),
             total: subscriptions.length,

@@ -11,12 +11,14 @@
  */
 
 import {
+    CommercialProposalSendsModel,
     DirectEmailMessageModel,
     DirectEmailRecipientModel,
     DirectEmailSuppressionModel
 } from '@repo/db';
 import type {
     CheckDirectEmailRecipientsResponse,
+    CommercialProposalSendResult,
     DirectEmailMessageDetail,
     DirectEmailMessageListItem,
     PreviewDirectEmailResponse,
@@ -36,8 +38,10 @@ import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
+import { assertCanManageProposals } from '../commercial-proposal/commercial-proposal.permissions.js';
 import { checkCanSendDirectEmail, checkCanViewDirectEmail } from './direct-email.permissions.js';
 import type { DirectEmailMailerPort } from './direct-email.ports.js';
+import { SendProposalEmailSchema, sendProposalEmail } from './direct-email-attachment-send.js';
 import { deliverDirectEmail } from './direct-email-deliver.js';
 import { buildDirectEmailFromName } from './direct-email-send.helpers.js';
 import {
@@ -71,6 +75,8 @@ export interface DirectEmailMessageServiceOptions {
     readonly messageModel?: DirectEmailMessageModel;
     readonly recipientModel?: DirectEmailRecipientModel;
     readonly suppressionModel?: DirectEmailSuppressionModel;
+    /** Writes proposal emails; only `sendWithAttachment` uses it. */
+    readonly sendsModel?: CommercialProposalSendsModel;
 }
 
 /** Page of history rows. */
@@ -99,6 +105,7 @@ export class DirectEmailMessageService extends BaseService {
     private readonly messageModel: DirectEmailMessageModel;
     private readonly recipientModel: DirectEmailRecipientModel;
     private readonly suppressionModel: DirectEmailSuppressionModel;
+    private readonly sendsModel: CommercialProposalSendsModel;
 
     constructor(config: ServiceConfig, options: DirectEmailMessageServiceOptions = {}) {
         super(config, DirectEmailMessageService.ENTITY_NAME);
@@ -109,6 +116,7 @@ export class DirectEmailMessageService extends BaseService {
         this.messageModel = options.messageModel ?? new DirectEmailMessageModel();
         this.recipientModel = options.recipientModel ?? new DirectEmailRecipientModel();
         this.suppressionModel = options.suppressionModel ?? new DirectEmailSuppressionModel();
+        this.sendsModel = options.sendsModel ?? new CommercialProposalSendsModel();
     }
 
     /** Returns the mailer or throws SERVICE_UNAVAILABLE. */
@@ -138,9 +146,9 @@ export class DirectEmailMessageService extends BaseService {
         return email;
     }
 
-    /** Opt-out URL carrying `token`. */
-    private optOutUrlFor(token: string): string {
-        return buildDirectEmailOptOutUrl({ siteUrl: this.siteUrl, token });
+    /** Opt-out URL carrying `token`, in the language of the email. */
+    private optOutUrlFor(token: string, locale?: string): string {
+        return buildDirectEmailOptOutUrl({ siteUrl: this.siteUrl, token, locale });
     }
 
     /**
@@ -313,6 +321,61 @@ export class DirectEmailMessageService extends BaseService {
                 );
             }
         });
+    }
+
+    /**
+     * Sends one commercial proposal email with its stored PDF attached (HOS-3250,
+     * spec section 13.2). Requires `COMMERCIAL_PROPOSAL_MANAGE`, never
+     * `DIRECT_EMAIL_SEND`. Idempotent per proposal: the same key with a different
+     * version, recipient, subject, message or admin is refused, and a repeated
+     * key returns the stored result without sending again (AC-3.2).
+     *
+     * Internal only: no direct email route exposes it, and it never enters the
+     * direct email history (the message row is linked to its version).
+     *
+     * @param actor - The admin actor (its email becomes Reply-To, its name the From name)
+     * @param input - Recipient, subject, body, language, attachment and the key
+     * @returns The send result: `sent`, `failed`, `suppressed`, `skipped` or `unknown`
+     */
+    public async sendWithAttachment(
+        actor: Actor,
+        input: z.input<typeof SendProposalEmailSchema>
+    ): Promise<ServiceOutput<CommercialProposalSendResult>> {
+        // Leaves through a closure: the provider's text may quote the address.
+        let sent: CommercialProposalSendResult | undefined;
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'sendWithAttachment',
+            input: { actor, ...input },
+            schema: SendProposalEmailSchema,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: {
+                versionId: input.commercialProposalVersionId,
+                idempotencyKey: input.idempotencyKey
+            },
+            execute: async (validated) => {
+                const mailer = this.requireMailer();
+                const replyTo = this.requireSenderEmail(actor);
+                // No external transaction: the provider is called during the
+                // send, and it must never run inside a caller's transaction
+                // (HOS-3315, spec section 11).
+                sent = await sendProposalEmail(
+                    {
+                        messageModel: this.messageModel,
+                        recipientModel: this.recipientModel,
+                        suppressionModel: this.suppressionModel,
+                        sendsModel: this.sendsModel,
+                        mailer,
+                        logger: this.logger,
+                        resolveFromEmail: this.resolveFromEmail,
+                        buildOptOutUrl: (token) => this.optOutUrlFor(token, validated.locale)
+                    },
+                    { actor, input: validated, replyTo, tx: undefined }
+                );
+                return { status: sent.status };
+            }
+        });
+        if (result.error) return { error: result.error };
+        return { data: sent as CommercialProposalSendResult };
     }
 
     /**

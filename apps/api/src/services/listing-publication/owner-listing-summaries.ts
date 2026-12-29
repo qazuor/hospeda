@@ -23,6 +23,7 @@ import {
     VerticalEnum
 } from '@repo/schemas';
 import { apiLogger } from '../../utils/logger';
+import { loadListingMediaMany } from '../listing-media';
 import { evaluateListingsPublishCompleteness } from './listing-publish-completeness-batch';
 
 /** The owner's stored listings of one vertical. */
@@ -72,6 +73,33 @@ async function readMissingRequirements(
 }
 
 /**
+ * Main photo URL of each listing, from one media query. A failed read yields no
+ * photos (the cards fall back to the vertical icon) and never breaks the list.
+ */
+async function readImageUrls(input: OwnerListingRows): Promise<ReadonlyMap<string, string>> {
+    try {
+        const media = await loadListingMediaMany({
+            entityType: input.vertical === VerticalEnum.VENUE ? 'venue' : 'experience',
+            entityIds: input.listings.map((listing) => listing.id)
+        });
+        return new Map(
+            [...media].flatMap(([id, entry]) =>
+                entry.featuredImage?.url ? [[id, entry.featuredImage.url] as const] : []
+            )
+        );
+    } catch (error) {
+        apiLogger.warn(
+            {
+                vertical: input.vertical,
+                error: error instanceof Error ? error.message : String(error)
+            },
+            'owner listing summaries: media read failed'
+        );
+        return new Map();
+    }
+}
+
+/**
  * Maps the owner's stored listings of one vertical to index summaries.
  *
  * @param input - The vertical and its stored listings
@@ -82,7 +110,10 @@ async function readMissingRequirements(
 export async function buildOwnerListingSummaries(
     input: OwnerListingRows
 ): Promise<OwnerListingSummary[]> {
-    const missing = await readMissingRequirements(input);
+    const [missing, imageUrls] = await Promise.all([
+        readMissingRequirements(input),
+        readImageUrls(input)
+    ]);
     const vertical =
         input.vertical === VerticalEnum.VENUE
             ? ProductDomainEnum.VENUE
@@ -93,12 +124,14 @@ export async function buildOwnerListingSummaries(
         // route that prints something for a listing answers 404 for any other
         // state, so a card must not offer those downloads.
         const published = listing.publicationStatus === PublicationStatusEnum.PUBLISHED;
+        const imageUrl = imageUrls.get(listing.id);
         const summary: OwnerListingSummary = {
             id: listing.id,
             vertical,
             name: listing.name,
             slug: listing.slug,
             type: listing.type,
+            ...(imageUrl ? { imageUrl } : {}),
             isPublic: published,
             hasPublicPage: published,
             publicationStatus: listing.publicationStatus

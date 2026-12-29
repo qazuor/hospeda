@@ -18,7 +18,7 @@
  * @module components/shared/compare/ListingComparisonMatrix
  */
 
-import { type FC, useEffect, useState } from 'react';
+import { type CSSProperties, type FC, useEffect, useState } from 'react';
 import { useCompareGuard } from '@/hooks/useCompareGuard';
 import { protectedExperiencesApi, protectedVenuesApi } from '@/lib/api/endpoints-protected';
 import { buildCompareLimitMessage } from '@/lib/billing/compare-limit-message';
@@ -49,12 +49,13 @@ import {
     buildVenueRows,
     type ListingMatrixRow
 } from './listing-comparison-rows';
+import { buildSignInHref } from './sign-in-href';
 
 /** Verticals this matrix renders (accommodation has its own matrix). */
 export type ListingMatrixVertical = Exclude<CompareVertical, 'accommodation'>;
 
 /** Why a comparison request failed, mapped to user-facing messaging. */
-type CompareErrorReason = 'upsell' | 'limit' | 'generic';
+type CompareErrorReason = 'signin' | 'upsell' | 'limit' | 'generic';
 
 /** A compared listing of either vertical. */
 type ComparedListing = ComparedVenue | ComparedExperience;
@@ -95,7 +96,7 @@ function classifyError(error: {
     readonly status?: number;
     readonly code?: string;
 }): CompareErrorReason {
-    if (error.status === 401) return 'upsell';
+    if (error.status === 401) return 'signin';
     if (error.status === 403) return error.code === 'LIMIT_REACHED' ? 'limit' : 'upsell';
     return 'generic';
 }
@@ -241,7 +242,8 @@ export const ListingComparisonMatrix: FC<ListingComparisonMatrixProps> = ({
     }
 
     if (status.kind === 'error') {
-        const isUpsell = status.reason === 'upsell';
+        const isSignIn = status.reason === 'signin';
+        const isUpsell = status.reason === 'upsell' || isSignIn;
         const isLimit = status.reason === 'limit';
         const title = isUpsell
             ? t(k('upsell.title'))
@@ -281,7 +283,14 @@ export const ListingComparisonMatrix: FC<ListingComparisonMatrixProps> = ({
             >
                 <h2 className={styles.panelTitle}>{title}</h2>
                 <p className={styles.panelMessage}>{message}</p>
-                {isUpsell || limit?.action ? (
+                {isSignIn ? (
+                    <a
+                        href={buildSignInHref({ locale })}
+                        className={styles.panelCta}
+                    >
+                        {t('accommodations.comparison.upsell.signInCta')}
+                    </a>
+                ) : isUpsell || limit?.action ? (
                     <a
                         href={limit?.action?.href ?? pricingHref}
                         className={styles.panelCta}
@@ -334,7 +343,10 @@ export const ListingComparisonMatrix: FC<ListingComparisonMatrixProps> = ({
                 className={cn(styles.tableWrap, styles.scrollSnapContainer)}
                 data-testid="comparison-scroll-container"
             >
-                <table className={styles.table}>
+                <table
+                    className={styles.table}
+                    style={{ '--compare-cols': items.length } as CSSProperties}
+                >
                     <thead>
                         <tr>
                             <th

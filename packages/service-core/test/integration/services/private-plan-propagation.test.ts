@@ -177,6 +177,23 @@ describe('propagateAdditionsToPrivatePlans — every version', () => {
         expect(result.affectedPlanIds).toEqual([]);
     });
 
+    // D49: with the old public value also at 0, staff lowered nothing.
+    it('AC-17.5: raises an own limit of 0 when the old public value was also 0', async () => {
+        const base = await seedBasePlan({ limits: [{ key: PHOTOS, value: 0 }] });
+        const created = await createPrivatePlan({
+            actor,
+            input: { ...createInput(base.versionId), limits: [{ key: PHOTOS, value: 0 }] }
+        });
+        expect(await limitOf(created.planVersionId)).toBe(0);
+
+        const result = await launch([
+            change(base.planId, { limits: [{ key: PHOTOS, value: 20, previousValue: 0 }] })
+        ]);
+
+        expect(await limitOf(created.planVersionId)).toBe(20);
+        expect(result.affectedPlanIds).toEqual([created.planId]);
+    });
+
     it('AC-17.11: running the same launch again changes nothing and reaches nobody', async () => {
         const plan = await seedPlan();
         const changes = [

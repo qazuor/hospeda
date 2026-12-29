@@ -55,6 +55,30 @@ export const TOURIST_EXPERIENCE_ROWS: readonly RowConfig[] = [
         labelKey: 'billing.comparison.row.alertsOffers',
         cell: { kind: 'entitlement', key: EntitlementKeyEnum.PRICE_ALERTS },
         status: 'available'
+    },
+    {
+        id: 'compareItems',
+        labelKey: 'billing.comparison.row.compareItems',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_COMPARE_ITEMS },
+        status: 'available'
+    },
+    {
+        id: 'activeAlerts',
+        labelKey: 'billing.comparison.row.activeAlerts',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_ACTIVE_ALERTS },
+        status: 'available'
+    },
+    {
+        id: 'vipPromotions',
+        labelKey: 'billing.comparison.row.vipPromotions',
+        cell: { kind: 'entitlement', key: EntitlementKeyEnum.VIP_PROMOTIONS_ACCESS },
+        status: 'available'
+    },
+    {
+        id: 'vipSupport',
+        labelKey: 'billing.comparison.row.vipSupport',
+        cell: { kind: 'entitlement', key: EntitlementKeyEnum.VIP_SUPPORT },
+        status: 'available'
     }
 ];
 

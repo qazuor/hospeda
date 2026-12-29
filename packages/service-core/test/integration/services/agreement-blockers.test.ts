@@ -1,4 +1,4 @@
-import { addonInstances, type DrizzleClient, eq, subscriptions, venues } from '@repo/db';
+import { type DrizzleClient, eq, venues } from '@repo/db';
 import { afterAll, describe, expect, it } from 'vitest';
 import { findAgreementBlockers } from '../../../src/services/billing/agreement/find-agreement-blockers.ts';
 import { driftChild, seedAgreement } from './agreement-fixtures.ts';
@@ -10,13 +10,12 @@ import {
     withServiceTestTransaction
 } from './helpers.ts';
 import {
-    seedCoverageAddon,
-    seedCoverageAddonProduct,
     seedCoveragePlanVersion,
     seedCoverageSubscription,
     seedCoverageUser
 } from './support/coverage-fixtures.ts';
 import { seedPermanentGrant } from './support/permanent-grant-fixtures.ts';
+import { seedComplement, seedScopedAddon } from './support/scoped-complement-fixtures.ts';
 
 afterAll(closeServiceTestPool);
 
@@ -57,60 +56,6 @@ async function seedOrdinarySubscription(
         status: input.status
     });
     return subscriptionId;
-}
-
-/** A live `COMPLEMENTO` subscription, without anchoring it to an addon product. */
-async function seedComplement(
-    tx: DrizzleClient,
-    input: { readonly userId: string; readonly status?: string }
-) {
-    const [row] = await tx
-        .insert(subscriptions)
-        .values({
-            userId: input.userId,
-            class: 'COMPLEMENTO',
-            vertical: VENUE,
-            paymentMethod: 'CARD',
-            status: input.status ?? 'ACTIVE',
-            createdAt: new Date('2026-10-01T10:00:00.000Z')
-        })
-        .returning({ id: subscriptions.id });
-    if (!row) throw new Error('complement fixture missing');
-    return row.id;
-}
-
-async function seedScopedAddon(
-    tx: DrizzleClient,
-    input: {
-        readonly ownerId: string;
-        readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
-        readonly complementSubscriptionId: string;
-        readonly targetId: string | null;
-        readonly status?: string;
-    }
-) {
-    const { addonId, versionIds } = await seedCoverageAddon(tx, {
-        versions: [{ validity: 'WHILE_SUBSCRIPTION_ALIVE', scopeType: input.scopeType }]
-    });
-    const versionId = versionIds[0];
-    if (!versionId) throw new Error('addon version fixture missing');
-    const { productId } = await seedCoverageAddonProduct(tx, {
-        addonId,
-        versionId,
-        compatibleVerticals: [VENUE]
-    });
-    await tx.insert(addonInstances).values({
-        productId,
-        addonVersionId: versionId,
-        ownerId: input.ownerId,
-        targetId: input.targetId,
-        status: input.status ?? 'ACTIVE',
-        startsAt: new Date('2026-10-03T10:00:00.000Z'),
-        endsAt: null,
-        complementSubscriptionId: input.complementSubscriptionId,
-        createdAt: new Date('2026-10-03T09:00:00.000Z')
-    });
-    return versionId;
 }
 
 describe('findAgreementBlockers (HOS-3397)', () => {

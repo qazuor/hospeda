@@ -6,6 +6,8 @@
  * favorite + photo count, category pill, location bar, amenities, stars, price + CTA.
  */
 
+import { formatRating } from '@/lib/rating-format';
+import RatingStars from '@/components/shared/ui/RatingStars.astro';
 import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.client';
 import { CompareCardSelect } from '@/components/shared/compare/CompareCardSelect.client';
 import {
@@ -67,8 +69,6 @@ const formattedPrice = data.price
 const MAX_AMENITIES = 4;
 const visibleAmenities = (data.amenities ?? []).slice(0, MAX_AMENITIES);
 const extraAmenities = Math.max(0, (data.amenities?.length ?? 0) - MAX_AMENITIES);
-const fullStars = Math.floor(data.averageRating);
-const hasHalfStar = data.averageRating - fullStars >= 0.5;
 
 const photoBadge = selectCardPhotoBadge(data);
 
@@ -191,7 +191,7 @@ const compareUpgrades = staticCard ? undefined : (await readComparePlan()).upgra
 				<AccommodationTypeBadge type={data.type} locale={locale} size="xs" />
 				<div class="acc-card__location-bar">
 					<LocationIcon size={12} weight="fill" aria-hidden="true" />
-					<span>{data.cityName ?? data.location.city}</span>
+					<span title={data.cityName ?? data.location.city}>{data.cityName ?? data.location.city}</span>
 				</div>
 			</div>
 
@@ -221,14 +221,10 @@ const compareUpgrades = staticCard ? undefined : (await readComparePlan()).upgra
 			<!-- Stars + rating row -->
 			{data.averageRating > 0 && (
 				<div class="acc-card__stars">
-					{Array.from({ length: 5 }).map((_, i) => (
-						<span class={i < fullStars ? 'acc-card__star--filled' : 'acc-card__star--empty'}>
-							<StarIcon size={14} weight={i < fullStars ? 'fill' : 'regular'} aria-hidden="true" />
-						</span>
-					))}
-					<span class="acc-card__rating-value">{data.averageRating.toFixed(1)}</span>
+					<RatingStars rating={data.averageRating} locale={locale} size="xs" />
+					<span class="acc-card__rating-value">{formatRating({ value: data.averageRating, locale })}</span>
 					{data.reviewsCount > 0 && (
-						<span class="acc-card__reviews-count">({data.reviewsCount} {t('common.reviews', 'reseñas')})</span>
+						<span class="acc-card__reviews-count">({tPlural('common.reviewsCount', data.reviewsCount)})</span>
 					)}
 				</div>
 			)}

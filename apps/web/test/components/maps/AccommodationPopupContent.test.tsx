@@ -24,9 +24,9 @@ const baseItem = {
 
 describe('AccommodationPopupContent', () => {
     it.each([
-        ['es', 'Cerrar', '4.5 estrellas'],
+        ['es', 'Cerrar', '4,5 estrellas'],
         ['en', 'Close', '4.5 stars'],
-        ['pt', 'Fechar', '4.5 estrelas']
+        ['pt', 'Fechar', '4,5 estrelas']
     ] as const)('renders the close and rating accessible names in %s', (locale, close, rating) => {
         const root = document.createElement('div');
         const canvas = root.appendChild(document.createElement('div'));

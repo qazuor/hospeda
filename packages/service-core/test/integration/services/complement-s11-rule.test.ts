@@ -16,6 +16,7 @@ import {
     cancelDecidedComplementsAtProvider
 } from '../../../src/services/billing/subscription/complement-s11-rule.js';
 import { selectComplementTargets } from '../../../src/services/billing/subscription/complement-selection.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     complementNow,
@@ -132,6 +133,54 @@ describe('HOS-1562 TEST:B7:8 AC:B7:14 la regla de S11 sobre los complementos', (
             .from(subscriptions)
             .where(eq(subscriptions.id, seeded.complementId));
         expect(row).toEqual({ status: 'CANCEL_SCHEDULED', end: later });
+    });
+
+    it('USER ends with the ordinary principal, never with a later agreement child (HOS-2211, D20)', async () => {
+        // Arrange: an ordinary principal and an agreement child, the child ending later.
+        const harness = providerHarness();
+        const seeded = await seedCommittedComplement({
+            fake: harness.fake,
+            principalStatus: 'ACTIVE',
+            scopeType: 'USER'
+        });
+        const db = getServiceTestDb();
+        const ordinaryEnd = new Date('2026-11-01T00:00:00.000Z');
+        const childEnd = new Date('2027-01-01T00:00:00.000Z');
+        await db
+            .update(subscriptions)
+            .set({ status: 'CANCEL_SCHEDULED', serviceEndsAt: ordinaryEnd })
+            .where(eq(subscriptions.id, seeded.principalId));
+        const agreement = await seedAgreement({
+            tx: db,
+            userId: seeded.userId,
+            state: 'CANCEL_SCHEDULED',
+            lines: [{ vertical: 'venue' }]
+        });
+        const [child] = await db
+            .update(subscriptions)
+            .set({ serviceEndsAt: childEnd })
+            .where(eq(subscriptions.id, agreement.childIds[0]!))
+            .returning({
+                status: subscriptions.status,
+                vertical: subscriptions.vertical,
+                end: subscriptions.serviceEndsAt
+            });
+        expect(child).toEqual({ status: 'CANCEL_SCHEDULED', vertical: 'venue', end: childEnd });
+
+        // Act
+        await db.transaction(async (tx) =>
+            cancelComplementsByS11Rule(
+                { tx, principalSubscriptionId: seeded.principalId, now: complementNow },
+                seeded.policy
+            )
+        );
+
+        // Assert
+        const [row] = await db
+            .select({ status: subscriptions.status, end: subscriptions.serviceEndsAt })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, seeded.complementId));
+        expect(row).toEqual({ status: 'CANCEL_SCHEDULED', end: ordinaryEnd });
     });
 
     it('excluye complementos PAUSED y CANCELLED y falla cerrado si la principal no está programada', async () => {

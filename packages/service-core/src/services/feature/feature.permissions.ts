@@ -41,6 +41,21 @@ export const checkCanDeleteFeature = (actor: Actor, _feature: Feature): void => 
 };
 
 /**
+ * Checks if the actor can restore a deleted feature (HOS-3812).
+ * The admin restore route gates on FEATURE_DELETE (there is no FEATURE_RESTORE), so the
+ * service asks for the very same permission.
+ * Throws ServiceError(FORBIDDEN) if not allowed.
+ */
+export const checkCanRestoreFeature = (actor: Actor, _feature: Feature): void => {
+    if (!hasPermission(actor, PermissionEnum.FEATURE_DELETE)) {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'Forbidden: missing FEATURE_DELETE permission'
+        );
+    }
+};
+
+/**
  * Checks if the actor can view a feature. All users can view features (public).
  */
 export const checkCanViewFeature = (_actor: Actor, _feature: Feature): void => {

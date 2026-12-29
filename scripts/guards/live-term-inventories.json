@@ -15,6 +15,27 @@
             "why": "AC-7.3: the 'this vertical has a live AGREEMENT child' predicate reads LIVE_SUBSCRIPTION_STATUSES once; reused by A2.48-A2.52."
         },
         {
+            "file": "packages/service-core/src/services/billing/agreement/read-customer-open-agreements.ts",
+            "symbol": "readCustomerOpenAgreements",
+            "row": null,
+            "subject": "subscription",
+            "why": "AC-1.4: the customer's OFFERED/ACTIVE agreements read their live ACUERDO payer status once, to list AGREEMENT_ALREADY_OFFERED/ALREADY_LIVE/PREVIOUS_NOT_ENDED."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/validate-agreement-terms.ts",
+            "symbol": "findOutsideVipPrincipal",
+            "row": null,
+            "subject": "subscription",
+            "why": "D18: the live PRINCIPAL outside the agreement whose plan version inherits Tourist VIP is read once, for AGREEMENT_TOURIST_VIP_REDUNDANT."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/assert-agreement-children-can-return.ts",
+            "symbol": "findOwnVipInheritingSubscription",
+            "row": null,
+            "subject": "subscription",
+            "why": "AC-1.9 applied to the realign: a live own plan that inherits Tourist VIP, checkout included, refuses to bring a closed tourist child back."
+        },
+        {
             "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-cohort.ts",
             "symbol": "readPlanMigrationCohort",
             "row": null,
@@ -200,7 +221,7 @@
             "file": "packages/service-core/src/services/billing/coverage/can-charge.ts",
             "symbol": "rowCanCharge",
             "row": 27,
-            "why": "AC:B4:5 (HOS-1534): la respuesta de puedeCobrarle cuenta toda suscripción de la cuenta en una fila viva menos CANCEL_SCHEDULED; la CANCEL_SCHEDULED y la terminal con provider_link cuentan mientras cancelled_seen_at esté vacío, y la CHARGE_DECLINED hasta que pase el plazo 16 desde esa columna; desde HOS-1676 también la CANCELLED del espejo tras un rechazo (CANCELLED_ON_GRACE, con el evento subscription.provider_cancelled_after_rejection), con la misma ventana.",
+            "why": "AC:B4:5 (HOS-1534): la respuesta de puedeCobrarle cuenta toda suscripción de la cuenta en una fila viva menos CANCEL_SCHEDULED; la CANCEL_SCHEDULED y la terminal con provider_link cuentan mientras cancelled_seen_at esté vacío, y la CHARGE_DECLINED hasta que pase el plazo 16 desde esa columna; desde HOS-1676 también la CANCELLED del espejo tras un rechazo (CANCELLED_ON_GRACE, con el evento subscription.provider_cancelled_after_rejection), con la misma ventana; desde HOS-2211 las hijas de un acuerdo no se leen: contesta su pagador.",
             "subject": "subscription"
         },
         {
@@ -344,6 +365,13 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/subscription/read-own-ended-subscriptions.ts",
+            "symbol": "readOwnEndedSubscriptions",
+            "row": null,
+            "why": "Mi Suscripción shows the last ended subscription of each vertical only when no live one occupies it; read-only, it never writes a subscription.",
+            "subject": "subscription"
+        },
+        {
             "file": "packages/service-core/src/services/billing/payment/charge-credited-effects.ts",
             "symbol": "readChargeCreditedEffects",
             "row": null,
@@ -426,6 +454,20 @@
             "row": null,
             "subject": "addon_instance",
             "why": "HOS-3397: findAgreementBlockers reads the customer live complement addon instances to block by their addon scope, never by subscription.vertical."
+        },
+        {
+            "file": "packages/db/src/models/referral/referral-eligibility.reads.ts",
+            "symbol": "readFacts",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3434: readFacts reports hasAgreement from a live AGREEMENT child (LIVE_SUBSCRIPTION_STATUSES); an agreement child alone never makes the referrer eligible."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/resolve-agreement-payer.ts",
+            "symbol": "resolveAgreementPayer",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3387 realign act: resolves the live payer of any version (else the newest) that the realign writes its children to."
         }
     ],
     "grant_vivo_ancla_viva": [
@@ -611,6 +653,12 @@
             "symbol": "adminListProposedRefundsRoute",
             "row": null,
             "why": "HOS-2400: serializes the lifted_at of each mark returned by listProposedRefunds to ISO text for the admin screen; it only formats it, it never decides from it."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/realign-agreement-children.service.ts",
+            "symbol": "realignAgreementChildren",
+            "row": null,
+            "why": "The realign act lifts the open MOT:25 (HIJA_DE_ACUERDO_DESALINEADA) of each drifted child it writes (AC-6.12)."
         }
     ],
     "cortesia_diferida": [

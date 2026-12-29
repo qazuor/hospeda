@@ -4,52 +4,60 @@
  * CommercialProposalService (HOS-3250): drafts, issues, sends and tracks the
  * commercial proposals staff quotes to a customer.
  *
- * Each operation lives in its own file of this folder and the class only
- * delegates to it, after {@link assertCanManageProposals}.
+ * Each operation lives in its own file of this folder; the class only checks
+ * {@link assertCanManageProposals} and delegates.
  *
  * ## Logging rule, for every operation (spec section 17)
  *
- * The logger redacts emails but not names, amounts or messages, and
- * `runWithLoggingAndValidation` serializes both the input and the result. So
- * every operation MUST:
- *
- * - pass `privateLogInput` (ids only) to `runWithLoggingAndValidation`, which
- *   also hides raw error text;
- * - return ids from the callback and hand the detail or the PDF bytes out
- *   through a closure variable, as `PublicStatsAccessLinkService.create` does
- *   with its token.
+ * The logger redacts emails but not names, amounts or messages. So every
+ * operation MUST pass `privateLogInput` (ids only, which also hides raw error
+ * text), return ids from its callback and hand anything else out through
+ * {@link createPrivateResult}.
  */
 
 import {
-    CommercialProposalDocumentModel,
-    CommercialProposalListModel,
-    CommercialProposalModel,
-    CommercialProposalSendsModel,
-    CommercialProposalVersionModel
-} from '@repo/db';
-import {
     type CommercialProposalAdminSearch,
     CommercialProposalAdminSearchSchema,
+    type CommercialProposalConversion,
     type CommercialProposalCreateInput,
     CommercialProposalCreateInputSchema,
     type CommercialProposalDetail,
     type CommercialProposalDraftUpdateInput,
-    CommercialProposalDraftUpdateInputSchema,
+    type CommercialProposalEmailPreviewInput,
+    type CommercialProposalIssueInput,
+    type CommercialProposalLinkedUserInput,
     type CommercialProposalOptions,
     type CommercialProposalOptionsQuery,
-    CommercialProposalOptionsQuerySchema
+    CommercialProposalOptionsQuerySchema,
+    type CommercialProposalOutcomeInput,
+    type CommercialProposalSendInput,
+    type CommercialProposalSendResult
 } from '@repo/schemas';
-import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
-import { assertCanManageProposals } from './commercial-proposal.permissions.js';
-import type {
-    ProposalCatalogReaderPort,
-    ProposalLabelResolverPort,
-    ProposalPdfRendererPort,
-    ProposalSettingsReaderPort
-} from './commercial-proposal.ports.js';
+import {
+    type CommercialProposalServiceDeps,
+    type CommercialProposalServiceOptions,
+    resolveProposalServiceDeps
+} from './commercial-proposal.deps.js';
+import {
+    assertCanConvertProposals,
+    assertCanManageProposals
+} from './commercial-proposal.permissions.js';
+import {
+    emailPreviewSchema,
+    issueSchema,
+    linkedUserSchema,
+    outcomeSchema,
+    proposalIdSchema,
+    saveDraftSchema,
+    sendSchema,
+    versionPdfSchema
+} from './commercial-proposal.schemas.js';
+import { createPrivateResult } from './private-result.js';
+import { readProposalConversion } from './proposal-conversion.js';
 import { readProposalDetail } from './proposal-detail.js';
+import { type ProposalPdf, readProposalPdf } from './proposal-documents.js';
 import {
     createProposal,
     type DiscardedProposalDraft,
@@ -57,37 +65,28 @@ import {
     type SavedProposalDraft,
     saveProposalDraft
 } from './proposal-drafts.js';
+import { type ProposalEmailPreview, previewProposalEmail } from './proposal-email-preview.js';
+import { type EraseOverdueResult, eraseOverdue } from './proposal-erasure.js';
+import { type IssuedProposal, issueProposal } from './proposal-issue.js';
+import { setProposalLinkedUser } from './proposal-linked-user.js';
 import { type CommercialProposalListPage, readProposalPage } from './proposal-list.js';
 import { readProposalOptions } from './proposal-options.js';
+import {
+    clearProposalOutcome,
+    type ProposalOutcomeResult,
+    setProposalOutcome
+} from './proposal-outcome.js';
+import { sendProposal } from './proposal-send.js';
+import { createVersion, type OpenedProposalVersion } from './proposal-versions.js';
 
-/** Constructor options of {@link CommercialProposalService}. */
-export interface CommercialProposalServiceOptions {
-    /** Draws the PDFs; only the operations that render need it. */
-    readonly renderer?: ProposalPdfRendererPort;
-    readonly catalogReader: ProposalCatalogReaderPort;
-    readonly labelResolver: ProposalLabelResolverPort;
-    readonly settingsReader: ProposalSettingsReaderPort;
-    /** Clock; injectable so tests do not depend on the system time. */
-    readonly clock?: () => Date;
-    readonly proposalModel?: CommercialProposalModel;
-    readonly versionModel?: CommercialProposalVersionModel;
-    readonly documentModel?: CommercialProposalDocumentModel;
-    readonly listModel?: CommercialProposalListModel;
-    readonly sendsModel?: CommercialProposalSendsModel;
+export type { CommercialProposalServiceDeps, CommercialProposalServiceOptions };
+
+/** The version an operation works on, and who asks. */
+interface ProposalVersionTarget {
+    readonly actor: Actor;
+    readonly id: string;
+    readonly versionNumber: number;
 }
-
-/** What every operation of the service works with. */
-export type CommercialProposalServiceDeps = Required<
-    Omit<CommercialProposalServiceOptions, 'renderer'>
-> &
-    Pick<CommercialProposalServiceOptions, 'renderer'>;
-
-/** Input of the operations that only name a proposal. */
-const proposalIdSchema = z.object({ id: z.string().uuid() }).strict();
-
-const saveDraftSchema = CommercialProposalDraftUpdateInputSchema.extend({
-    id: z.string().uuid()
-});
 
 /** Commercial proposals of the admin panel. */
 export class CommercialProposalService extends BaseService {
@@ -98,21 +97,11 @@ export class CommercialProposalService extends BaseService {
 
     constructor(config: ServiceConfig, options: CommercialProposalServiceOptions) {
         super(config, CommercialProposalService.ENTITY_NAME);
-        this.deps = {
-            ...options,
-            clock: options.clock ?? (() => new Date()),
-            proposalModel: options.proposalModel ?? new CommercialProposalModel(),
-            versionModel: options.versionModel ?? new CommercialProposalVersionModel(),
-            documentModel: options.documentModel ?? new CommercialProposalDocumentModel(),
-            listModel: options.listModel ?? new CommercialProposalListModel(),
-            sendsModel: options.sendsModel ?? new CommercialProposalSendsModel()
-        };
+        this.deps = resolveProposalServiceDeps(options);
     }
 
     /**
      * Lists proposals, newest first (HOS-3291).
-     *
-     * The search text and the rows hold personal data, so neither is logged.
      *
      * @param input - The actor, the page and the optional filters
      * @param ctx - Optional service context
@@ -122,7 +111,7 @@ export class CommercialProposalService extends BaseService {
         input: { readonly actor: Actor } & Partial<CommercialProposalAdminSearch>,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<CommercialProposalListPage>> {
-        let found: CommercialProposalListPage | undefined;
+        const kept = createPrivateResult<CommercialProposalListPage>();
         const result = await this.runWithLoggingAndValidation({
             methodName: 'list',
             input: { ...input },
@@ -131,13 +120,11 @@ export class CommercialProposalService extends BaseService {
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { page: input.page, pageSize: input.pageSize, status: input.status },
             execute: async (query, _actor, context) => {
-                found = await readProposalPage({ deps: this.deps, query, tx: context.tx });
-                return { total: found.total };
+                const page = await readProposalPage({ deps: this.deps, query, tx: context.tx });
+                return kept.keep(page, { total: page.total });
             }
         });
-        if (result.error) return { error: result.error };
-        // A successful run always went through `execute`, which assigns it.
-        return { data: found as CommercialProposalListPage };
+        return kept.output(result);
     }
 
     /**
@@ -152,7 +139,7 @@ export class CommercialProposalService extends BaseService {
         input: { readonly actor: Actor } & CommercialProposalOptionsQuery,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<CommercialProposalOptions>> {
-        let found: CommercialProposalOptions | undefined;
+        const kept = createPrivateResult<CommercialProposalOptions>();
         const result = await this.runWithLoggingAndValidation({
             methodName: 'getOptions',
             input: { ...input },
@@ -161,12 +148,11 @@ export class CommercialProposalService extends BaseService {
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { locale: input.locale },
             execute: async ({ locale }) => {
-                found = await readProposalOptions({ deps: this.deps, locale });
-                return { verticals: found.verticals.length };
+                const options = await readProposalOptions({ deps: this.deps, locale });
+                return kept.keep(options, { verticals: options.verticals.length });
             }
         });
-        if (result.error) return { error: result.error };
-        return { data: found as CommercialProposalOptions };
+        return kept.output(result);
     }
 
     /**
@@ -244,9 +230,6 @@ export class CommercialProposalService extends BaseService {
      * One proposal with its versions, emails and catalog warnings (HOS-3290).
      * The only operation that also answers for an erased proposal.
      *
-     * The detail holds personal data: it leaves through a closure, so the log
-     * only sees the id.
-     *
      * @param input - The actor and the proposal
      * @param ctx - Optional service context
      * @returns The detail, or `PROPOSAL_NOT_FOUND`
@@ -255,7 +238,7 @@ export class CommercialProposalService extends BaseService {
         input: { readonly actor: Actor; readonly id: string },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<CommercialProposalDetail>> {
-        let found: CommercialProposalDetail | undefined;
+        const kept = createPrivateResult<CommercialProposalDetail>();
         const result = await this.runWithLoggingAndValidation({
             methodName: 'getDetail',
             input: { ...input },
@@ -263,12 +246,254 @@ export class CommercialProposalService extends BaseService {
             ctx,
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { id: input.id },
-            execute: async ({ id }, _actor, context) => {
-                found = await readProposalDetail({ deps: this.deps, id, tx: context.tx });
-                return { id };
+            execute: async ({ id }, _actor, { tx }) =>
+                kept.keep(await readProposalDetail({ deps: this.deps, id, tx }), { id })
+        });
+        return kept.output(result);
+    }
+
+    /**
+     * Freezes the draft as an issued version with its PDF (HOS-3288).
+     *
+     * @param input - The actor, the proposal and the draft's expected date
+     * @param ctx - Optional service context
+     * @returns The issued version, or a refusal
+     */
+    async issue(
+        input: { readonly actor: Actor; readonly id: string } & CommercialProposalIssueInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<IssuedProposal>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'issue',
+            input: { ...input },
+            schema: issueSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: (data, actor, context) =>
+                issueProposal({ deps: this.deps, actorId: actor.id, ...data, tx: context.tx })
+        });
+    }
+
+    /**
+     * Opens a new version: a draft copy of the latest issued version (HOS-3289).
+     * "Renew" and "New version" are the same operation.
+     *
+     * @param input - The actor and the proposal
+     * @param ctx - Optional service context
+     * @returns The new draft, or a refusal
+     */
+    async createVersion(
+        input: { readonly actor: Actor; readonly id: string },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<OpenedProposalVersion>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'createVersion',
+            input: { ...input },
+            schema: proposalIdSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: ({ id }, actor, context) =>
+                createVersion({ deps: this.deps, actorId: actor.id, id, tx: context.tx })
+        });
+    }
+
+    /**
+     * Records the customer's answer on the latest issued version (HOS-3289).
+     *
+     * @param input - The actor, the proposal, the version and the answer
+     * @param ctx - Optional service context
+     * @returns The recorded answer, or a refusal
+     */
+    async setOutcome(
+        input: { readonly actor: Actor; readonly id: string } & CommercialProposalOutcomeInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<ProposalOutcomeResult>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'setOutcome',
+            input: { ...input },
+            schema: outcomeSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id, versionNumber: input.versionNumber },
+            execute: (data, actor, context) =>
+                setProposalOutcome({ deps: this.deps, actorId: actor.id, ...data, tx: context.tx })
+        });
+    }
+
+    /**
+     * Undoes the recorded answer (HOS-3289).
+     *
+     * @param input - The actor and the proposal
+     * @param ctx - Optional service context
+     * @returns The proposal and the version whose answer was undone, or a refusal
+     */
+    async clearOutcome(
+        input: { readonly actor: Actor; readonly id: string },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<ProposalOutcomeResult>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'clearOutcome',
+            input: { ...input },
+            schema: proposalIdSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: ({ id }, _actor, context) =>
+                clearProposalOutcome({ deps: this.deps, id, tx: context.tx })
+        });
+    }
+
+    /**
+     * Sends the latest issued version by email with its stored PDF attached
+     * (HOS-3318). Idempotent per key; the send result is `sent`, `failed`,
+     * `suppressed`, `skipped` or `unknown`. The send is synchronous and holds no
+     * transaction while the provider is called.
+     *
+     * The subject, message and address never reach the log, nor does the text of
+     * the provider, which may quote them: only the ids and the status do.
+     *
+     * @param input - The actor, the proposal, the version and the email
+     * @param ctx - Optional service context; its transaction is never joined
+     * @returns The send result, or a refusal
+     */
+    async send(
+        input: ProposalVersionTarget & CommercialProposalSendInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<CommercialProposalSendResult>> {
+        const kept = createPrivateResult<CommercialProposalSendResult>();
+        const { id, versionNumber, idempotencyKey } = input;
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'send',
+            input: { ...input },
+            schema: sendSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id, versionNumber, idempotencyKey },
+            execute: async (data, actor) => {
+                const sent = await sendProposal({ deps: this.deps, actor, ...data });
+                return kept.keep(sent, { id, versionNumber, status: sent.status });
             }
         });
-        if (result.error) return { error: result.error };
-        return { data: found as CommercialProposalDetail };
+        return kept.output(result);
+    }
+
+    /**
+     * Reads the PDF of a version: stored and hash-checked for an issued one, a
+     * watermarked render for a draft (HOS-3293). Nothing is stored.
+     *
+     * @param input - The actor, the proposal and the version
+     * @param ctx - Optional service context
+     * @returns The PDF and the fields its file name is built from
+     */
+    async getVersionPdf(
+        input: ProposalVersionTarget,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<ProposalPdf>> {
+        const kept = createPrivateResult<ProposalPdf>();
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'getVersionPdf',
+            input: { ...input },
+            schema: versionPdfSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id, versionNumber: input.versionNumber },
+            execute: async (target, _actor, { tx }) =>
+                kept.keep(await readProposalPdf({ deps: this.deps, ...target, tx }), target)
+        });
+        return kept.output(result);
+    }
+
+    /**
+     * Renders the HTML a proposal email would show (HOS-3317). It only reads and
+     * never counts as activity. The subject and body may still be empty.
+     *
+     * @param input - The actor, the proposal, the version and the email
+     * @param ctx - Optional service context
+     * @returns The subject and the full HTML, or a refusal
+     */
+    async previewEmail(
+        input: ProposalVersionTarget & CommercialProposalEmailPreviewInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<ProposalEmailPreview>> {
+        const kept = createPrivateResult<ProposalEmailPreview>();
+        const target = { id: input.id, versionNumber: input.versionNumber };
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'previewEmail',
+            input: { ...input },
+            schema: emailPreviewSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: target,
+            execute: async (data, _actor, { tx }) =>
+                kept.keep(await previewProposalEmail({ deps: this.deps, ...data, tx }), target)
+        });
+        return kept.output(result);
+    }
+
+    /**
+     * What an accepted proposal hands to the agreement wizard (HOS-3328). It only
+     * reads: no plan, account or agreement is created.
+     *
+     * @param input - The actor, with both permissions, and the proposal
+     * @param ctx - Optional service context
+     * @returns The accepted version and its customer, or a refusal
+     */
+    async getConversion(
+        input: { readonly actor: Actor; readonly id: string },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<CommercialProposalConversion>> {
+        const kept = createPrivateResult<CommercialProposalConversion>();
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'getConversion',
+            input: { ...input },
+            schema: proposalIdSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanConvertProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: async ({ id }, _actor, { tx }) =>
+                kept.keep(await readProposalConversion({ deps: this.deps, id, tx }), { id })
+        });
+        return kept.output(result);
+    }
+
+    /**
+     * Links or unlinks the account of a proposal (HOS-3298). Never creates an
+     * account and never counts as activity.
+     *
+     * @param input - The actor, the proposal and the account (`null` unlinks)
+     * @param ctx - Optional service context
+     * @returns The proposal, by id and number
+     */
+    async setLinkedUser(
+        input: { readonly actor: Actor; readonly id: string } & CommercialProposalLinkedUserInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ readonly id: string; readonly number: number }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'setLinkedUser',
+            input: { ...input },
+            schema: linkedUserSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: ({ id, userId }, _actor, context) =>
+                setProposalLinkedUser({ deps: this.deps, id, userId, tx: context.tx })
+        });
+    }
+
+    /**
+     * Erases the personal data of proposals with no activity in the retention
+     * window (HOS-3322, spec section 17.1). System call: no actor, and
+     * `erased_at` is the record. One transaction per proposal; a failure rolls
+     * back that proposal alone and is counted.
+     *
+     * @param input - The clock instant, the batch size and the mode
+     * @returns The candidate, erased and error counts
+     */
+    async eraseOverdue(
+        input: Omit<Parameters<typeof eraseOverdue>[0], 'deps' | 'logger'>
+    ): Promise<EraseOverdueResult> {
+        return eraseOverdue({ ...input, deps: this.deps, logger: this.logger });
     }
 }

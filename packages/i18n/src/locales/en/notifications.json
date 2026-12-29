@@ -123,6 +123,7 @@
         "bankReasonPermanentGrant": "Why: your account already has a free benefit in place.",
         "bankReasonManualPayment": "Why: your subscription is not charged automatically to a card.",
         "bankReasonNoSubscription": "Why: you do not have an active subscription or a running trial today.",
+        "bankReasonAgreementOnly": "Why: your commercial agreement does not use free months from referrals.",
         "bankReasonTrialNotExtendable": "Why: we could not add days to your trial.",
         "bankReasonOther": "Why: your subscription cannot receive it right now.",
         "monthBankedLater": "It applies on its own as soon as your subscription can receive it, and we will let you know then.",
@@ -401,6 +402,12 @@
         "paymentCard": "Payment method: card. It is charged automatically to the one you authorized in Mercado Pago.",
         "paymentManual": "Payment method: bank transfer or cash.",
         "nextInstallment": "Your next installment opens on {{opensOn}} and can be paid through {{lastPayableDay}}."
+    },
+    "agreementLinkUsed": {
+        "subject": "The link of your {{tradeName}} agreement was used",
+        "heading": "The link of your agreement was used",
+        "intro": "On {{date}} the link of your {{tradeName}} agreement was used to authorize the payment.",
+        "notRecognized": "If you don't recognize this, contact us."
     },
     "agreementFeaturesAdded": {
         "subject": "Your {{tradeName}} agreement has new features",

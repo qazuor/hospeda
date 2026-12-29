@@ -164,17 +164,9 @@ test.describe('TEST:B8b:26 AC:B8b:26 plan changes end to end @p0 @billing @clock
             `TEST:B8b:26 ${args.worldName}: selected plan and cycle.`
         ).toHaveText(selectedLabel);
         await expect(
-            confirmation.locator('p').nth(1),
-            `TEST:B8b:26 ${args.worldName}: checkout consequence.`
-        ).toHaveText(
-            'Si el cambio requiere autorización, vas a ir a hacer el pago en Mercado Pago; tu plan actual sigue hasta que autorices.'
-        );
-        await expect(
-            confirmation.locator('p').nth(2),
-            `TEST:B8b:26 ${args.worldName}: scheduled change consequence.`
-        ).toHaveText(
-            'Si el cambio se programa, vas a ver la fecha exacta desde la que rige el plan nuevo.'
-        );
+            confirmation.getByTestId('plan-change-preview'),
+            `TEST:B8b:26 ${args.worldName}: the consequence that applies, with its amount.`
+        ).toContainText(priceText);
         return confirmation;
     }
 

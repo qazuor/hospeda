@@ -251,9 +251,8 @@
             "title": "What to do here"
         },
         "relatedPosts": {
-            "title": "{{name}}",
+            "title": "Articles and guides about {{name}}",
             "emptyTitle": "About {{name}}",
-            "subtitle": "Related articles and guides",
             "seeAll": "View all posts",
             "empty": "There are no articles about this destination yet",
             "emptyMessage": "We're preparing content so you can learn more about this destination."

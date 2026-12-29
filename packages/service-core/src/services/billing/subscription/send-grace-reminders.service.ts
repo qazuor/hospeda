@@ -49,9 +49,21 @@ export async function sendGraceReminders(
         .from(dbPkg.subscriptions)
         .where(
             dbPkg.and(
-                dbPkg.eq(dbPkg.subscriptions.class, 'PRINCIPAL'),
                 dbPkg.eq(dbPkg.subscriptions.status, 'GRACE_PERIOD'),
-                dbPkg.gt(dbPkg.subscriptions.graceEndsAt, now)
+                dbPkg.gt(dbPkg.subscriptions.graceEndsAt, now),
+                dbPkg.or(
+                    // An agreement child is paid by its payer (`AGREEMENT`): never one reminder each.
+                    dbPkg.and(
+                        dbPkg.eq(dbPkg.subscriptions.class, 'PRINCIPAL'),
+                        dbPkg.ne(dbPkg.subscriptions.paymentMethod, 'AGREEMENT')
+                    ),
+                    // A MANUAL payer is left out: its reminder names the last payable day, which
+                    // arrives with the manual installments (HOS-2211, phase 4b).
+                    dbPkg.and(
+                        dbPkg.eq(dbPkg.subscriptions.class, 'ACUERDO'),
+                        dbPkg.eq(dbPkg.subscriptions.paymentMethod, 'CARD')
+                    )
+                )
             )
         )
         .orderBy(dbPkg.asc(dbPkg.subscriptions.graceEndsAt), dbPkg.asc(dbPkg.subscriptions.id))

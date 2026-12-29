@@ -44,8 +44,23 @@ export const normalizeCreateInput = (
 };
 
 /**
+ * Normalizes one optional postal-address text for an update payload.
+ * HOS-4493: an absent field (`undefined`) does not travel and is left untouched, while an
+ * explicit `null` — or a text that is empty once trimmed — clears the datum by storing `null`.
+ *
+ * @param value The raw value of the field in the update payload.
+ * @returns `undefined` when the field must not change, otherwise the trimmed text or `null`.
+ */
+const trimClearedOrNull = (value: string | null | undefined): string | null | undefined => {
+    if (value == null) return value === undefined ? undefined : null;
+    const trimmed = value.trim();
+    return trimmed === '' ? null : trimmed;
+};
+
+/**
  * Normalizes the input data for updating an event location.
- * Trims and cleans postal-address strings.
+ * Trims and cleans postal-address strings. `null` (or a blank text) clears the field, an
+ * absent field leaves it untouched (HOS-4493).
  *
  * @param data The original input data for update.
  * @param _actor The actor performing the action (unused in this normalization).
@@ -61,22 +76,30 @@ export const normalizeUpdateInput = (
         ...(adminInfo ? { adminInfo } : {})
     };
 
-    // Identifiers / FKs
+    // Identifiers / FKs: both are required fields, they cannot be cleared.
     if (data.slug) result.slug = data.slug.trim().toLowerCase();
     if (data.destinationId) result.destinationId = data.destinationId;
 
-    // Postal address fields
-    if (data.street) result.street = data.street.trim();
-    if (data.number) result.number = data.number.trim();
-    if (data.floor) result.floor = data.floor.trim();
-    if (data.apartment) result.apartment = data.apartment.trim();
-    if (data.placeName) result.placeName = data.placeName.trim();
+    // Postal address fields: absent = untouched, null/blank = cleared.
+    const street = trimClearedOrNull(data.street);
+    if (street !== undefined) result.street = street;
+    const number = trimClearedOrNull(data.number);
+    if (number !== undefined) result.number = number;
+    const floor = trimClearedOrNull(data.floor);
+    if (floor !== undefined) result.floor = floor;
+    const apartment = trimClearedOrNull(data.apartment);
+    if (apartment !== undefined) result.apartment = apartment;
+    const placeName = trimClearedOrNull(data.placeName);
+    if (placeName !== undefined) result.placeName = placeName;
 
     // Lifecycle fields
     if (data.lifecycleState) result.lifecycleState = data.lifecycleState;
 
-    // Coordinates validation
-    if (data.coordinates) {
+    // Coordinates: absent = untouched, null = cleared, otherwise only a fully valid
+    // pair is kept (a partial payload leaves the stored value untouched).
+    if (data.coordinates === null) {
+        result.coordinates = null;
+    } else if (data.coordinates) {
         const { lat, long } = data.coordinates;
         if (
             typeof lat === 'string' &&

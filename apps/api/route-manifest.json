@@ -802,12 +802,48 @@
             "path": "/api/v1/admin/commercial-proposals/:id"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/commercial-proposals/:id/conversion"
+        },
+        {
             "method": "DELETE",
             "path": "/api/v1/admin/commercial-proposals/:id/draft"
         },
         {
             "method": "PUT",
             "path": "/api/v1/admin/commercial-proposals/:id/draft"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/commercial-proposals/:id/issue"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/admin/commercial-proposals/:id/linked-user"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/commercial-proposals/:id/outcome"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/commercial-proposals/:id/outcome"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/commercial-proposals/:id/versions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/commercial-proposals/:id/versions/:number/email-preview"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/commercial-proposals/:id/versions/:number/pdf"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/commercial-proposals/:id/versions/:number/send"
         },
         {
             "method": "GET",
@@ -1244,6 +1280,10 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/events/options"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/exchange-rates"
         },
         {
             "method": "POST",
@@ -3344,6 +3384,10 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/billing-subscription/:subscriptionId/plan-change"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing-subscription/:subscriptionId/plan-change-preview"
         },
         {
             "method": "POST",

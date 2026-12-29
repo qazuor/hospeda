@@ -49,6 +49,27 @@ describe('createPageFlow', () => {
         expect(flow.cursor.y).toBeLessThanOrEqual(100);
     });
 
+    it('keeps a bullet whole when keepTogether moves it instead of splitting it', async () => {
+        const { doc, flow } = await createFlow({
+            topMargin: 40,
+            bottomReserve: PAGE_HEIGHT - 200
+        });
+        flow.spacer({ height: 150 });
+        const firstPage = vi.spyOn(doc.getPage(0), 'drawText');
+
+        flow.list({
+            items: ['alpha beta gamma delta epsilon zeta eta'],
+            width: 40,
+            size: 10,
+            lineHeight: 20,
+            keepTogether: true
+        });
+
+        expect(doc.getPageCount()).toBe(2);
+        const firstPageText = firstPage.mock.calls.map(([text]) => text as string).join(' ');
+        expect(firstPageText).not.toMatch(/alpha|beta|gamma|delta|epsilon|zeta|eta/);
+    });
+
     it('moves a heading before it would be left without the following line', async () => {
         const { doc, flow } = await createFlow({
             topMargin: 40,

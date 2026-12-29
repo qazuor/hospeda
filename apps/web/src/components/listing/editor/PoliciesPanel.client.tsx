@@ -370,6 +370,7 @@ export function PoliciesPanel({
                 'deposit',
                 <DepositPolicyField
                     t={t}
+                    locale={locale}
                     idPrefix={idPrefix}
                     errors={errors}
                     deposit={policies.deposit}
@@ -394,6 +395,7 @@ export function PoliciesPanel({
                 'eventsDetails',
                 <EventsDetailsField
                     t={t}
+                    locale={locale}
                     idPrefix={idPrefix}
                     errors={errors}
                     eventsAllowed={policies.eventsAllowed}

@@ -6,8 +6,9 @@
  *
  * @module referral-reward-resume
  */
-import type { DrizzleClient } from '@repo/db';
+import { type DrizzleClient, referralEligibilityReader } from '@repo/db';
 import { preflightTemporaryCourtesy } from '../subscription/temporary-courtesy-preflight.js';
+import { isAgreementOnlyReferrer } from './agreement-only-referrer';
 import type { ReferralRewardClaim } from './referral-reward-claim';
 import {
     pickReferralRewardTarget,
@@ -45,6 +46,20 @@ async function courtesySnapshot(input: {
 }
 
 /**
+ * Whether an agreement is the referrer's only title, from the same facts and
+ * predicate as the "Referidos" screen (`resolveReferrerViewAccess`).
+ */
+async function readAgreementOnly(input: {
+    readonly tx: DrizzleClient;
+    readonly userId: string;
+    readonly now: Date;
+}): Promise<boolean> {
+    const facts = await referralEligibilityReader.readFacts(input);
+    const pause = await referralEligibilityReader.readCourtesyPauseFact(input);
+    return isAgreementOnlyReferrer({ ...facts, ...pause });
+}
+
+/**
  * Picks where a pending reward goes: the first PRINCIPAL the courtesy preflight
  * accepts, else the running trial, else nothing (see `pickReferralRewardTarget`).
  *
@@ -65,7 +80,8 @@ export async function selectReferralRewardTarget(input: {
             active,
             courtesy: null,
             courtesyRefusal: null,
-            trialVertical: null
+            trialVertical: null,
+            agreementOnly: false
         });
     let courtesy: ReferralCourtesyCandidate | null = null;
     let courtesyRefusal: string | null = null;
@@ -82,7 +98,8 @@ export async function selectReferralRewardTarget(input: {
         active,
         courtesy,
         courtesyRefusal,
-        trialVertical: trial?.vertical ?? null
+        trialVertical: trial?.vertical ?? null,
+        agreementOnly: await readAgreementOnly({ tx, userId, now })
     });
 }
 

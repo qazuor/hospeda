@@ -1,0 +1,74 @@
+---
+/**
+ * @file DestinationMobileAccess.astro
+ * @description The destination's counts and quick links, shown near the top of
+ * the page up to 1024px. `DetailLayout` drops the sidebar below the whole
+ * content at that width, which left these shortcuts at the very end; the page
+ * hides the sidebar copies there, so only one of each is ever exposed.
+ *
+ * The report row is left out: the page has an inline report link after the
+ * description.
+ */
+import type { ComponentProps } from 'astro/types';
+import DestinationSidebarCtas from '@/components/destination/DestinationSidebarCtas.astro';
+import DestinationStatsCard from '@/components/destination/DestinationStatsCard.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+	readonly slug: string;
+	readonly stats: ComponentProps<typeof DestinationStatsCard>['stats'];
+	readonly showStats: boolean;
+	readonly isProvince: boolean;
+	readonly hasCities: boolean;
+	readonly locale: SupportedLocale;
+}
+
+const { slug, stats, showStats, isProvince, hasCities, locale } = Astro.props;
+---
+
+<div class="dest-mobile-access">
+	{showStats && <DestinationStatsCard stats={stats} locale={locale} headingTag="h2" />}
+	<DestinationSidebarCtas
+		isProvince={isProvince}
+		hasCities={hasCities}
+		slug={slug}
+		accommodationsCount={stats.accommodationsCount}
+		eventsCount={stats.eventsCount}
+		locale={locale}
+		showReport={false}
+	/>
+</div>
+
+<style>
+	.dest-mobile-access {
+		display: none;
+	}
+
+	@media (max-width: 1024px) {
+		.dest-mobile-access {
+			display: flex;
+			flex-direction: column;
+			gap: 1rem;
+			margin-bottom: 2rem;
+		}
+
+		/* The counts wrap in a line instead of one per row, to keep the content close. */
+		.dest-mobile-access :global(.dest-stats-card) {
+			gap: 0.75rem;
+			padding: 1rem;
+		}
+
+		.dest-mobile-access :global(.dest-stats-card__list) {
+			flex-flow: row wrap;
+			gap: 0.5rem 1.25rem;
+		}
+
+		.dest-mobile-access :global(.dest-stats-card__row) {
+			gap: 0.375rem;
+		}
+
+		.dest-mobile-access :global(.dest-stats-card__value) {
+			min-width: 0;
+		}
+	}
+</style>

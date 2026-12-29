@@ -78,7 +78,7 @@ describe('MyReservationsList: what a row says', () => {
         ['REQUESTED', 'Pendiente'],
         ['REJECTED', 'Rechazada'],
         ['EXPIRED', 'Vencida sin respuesta'],
-        ['CANCELLED_BY_GUEST', 'Cancelada por el cliente'],
+        ['CANCELLED_BY_GUEST', 'Cancelada por vos'],
         ['CANCELLED_BY_VENUE', 'Cancelada por el local'],
         ['CHECKED_IN', 'Asistió'],
         ['NO_SHOW', 'No se presentó']
@@ -147,11 +147,12 @@ describe('MyReservationsList: the 2 hour cancel cutoff', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Cancelar reserva' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar cancelación' }));
 
-        // Assert
-        await waitFor(() =>
-            expect(screen.queryByRole('button', { name: 'Cancelar reserva' })).toBeNull()
-        );
-        expect(screen.getAllByText(/Ya no se puede cancelar desde acá/).length).toBeGreaterThan(0);
+        // Assert: wait for the explanation. «Cancelar reserva» is already gone while the
+        // confirmation is open, so its absence does not prove that the answer arrived.
+        expect(
+            (await screen.findAllByText(/Ya no se puede cancelar desde acá/)).length
+        ).toBeGreaterThan(0);
+        expect(screen.queryByRole('button', { name: 'Cancelar reserva' })).toBeNull();
         expect(screen.getByText('Confirmada')).toBeInTheDocument();
     });
 });
@@ -172,7 +173,7 @@ describe('MyReservationsList: cancelling', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar cancelación' }));
 
         // Assert
-        expect(await screen.findByText('Cancelada por el cliente')).toBeInTheDocument();
+        expect(await screen.findByText('Cancelada por vos')).toBeInTheDocument();
         expect(api.cancelMyReservation).toHaveBeenCalledWith({ id: 'r-1' });
         const live = screen.getByText('Cancelamos tu reserva.').closest('[aria-live]');
         expect(live).toHaveAttribute('aria-live', 'polite');

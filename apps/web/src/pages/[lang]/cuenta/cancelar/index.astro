@@ -15,7 +15,7 @@ const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
 ---
 
-<ErrorLayout locale={locale} title={t('account.claim.reject.title')} description={t('account.claim.reject.text')}>
+<ErrorLayout brandOnly locale={locale} title={t('account.claim.reject.title')} description={t('account.claim.reject.text')}>
     <div class="account-claim-page">
         <AccountClaimReject client:load locale={locale} />
     </div>

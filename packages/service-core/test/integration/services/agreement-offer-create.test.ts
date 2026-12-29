@@ -1,0 +1,356 @@
+/** HOS-3350 (A3.11): staff leaves a CARD agreement offered to a customer who has an account. */
+import {
+    agreementModel,
+    agreements,
+    agreementVersionItems,
+    agreementVersionLines,
+    asc,
+    emailOutbox,
+    eq,
+    platformSettings,
+    subscriptions
+} from '@repo/db';
+import { RoleEnum, VerticalEnum as V } from '@repo/schemas';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { ServiceError } from '../../../src/types/index.js';
+import {
+    type AgreementFixtureState,
+    agreementFixtureNow,
+    seedAgreement
+} from './agreement-fixtures.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import {
+    agreementStaff,
+    offerRequest,
+    seedPrivatePlanVersion
+} from './support/agreement-offer-fixtures.js';
+import {
+    cleanOffers,
+    createCustomerAccount,
+    lineOf,
+    offer,
+    people,
+    written
+} from './support/agreement-offer-harness.js';
+import { waitForBlockedBackends } from './support/lock-waiters.js';
+
+afterEach(cleanOffers);
+afterAll(closeServiceTestPool);
+
+describe('AC-1.1 the offer of a CARD agreement', () => {
+    it('writes the agreement, its first version, three lines and two items in order', async () => {
+        const { userId, actor } = await people();
+        const db = getServiceTestDb();
+        const partner = await seedPrivatePlanVersion(db, {
+            vertical: 'partner',
+            // AC-1.10: the plan only lists the other method, and nobody asks it.
+            paymentMethods: ['MANUAL']
+        });
+        const lines = [
+            await lineOf(V.VENUE),
+            { vertical: V.PARTNER, planVersionId: partner },
+            await lineOf(V.ACCOMMODATION)
+        ];
+
+        const result = await offer(
+            actor,
+            offerRequest({
+                userId,
+                lines,
+                cycle: 'annual',
+                amountMinor: 900_000,
+                graceDays: 12,
+                items: ['Photo session', 'Banner in the July newsletter'],
+                internalNotes: 'Agreed by phone'
+            })
+        );
+
+        const state = await written(userId);
+        expect(state.agreements).toEqual([
+            {
+                id: result.agreementId,
+                customerUserId: userId,
+                tradeName: 'Costa Group',
+                status: 'OFFERED',
+                endReason: null,
+                endedAt: null,
+                internalNotes: 'Agreed by phone',
+                createdBy: actor.id,
+                createdAt: agreementFixtureNow,
+                updatedAt: agreementFixtureNow
+            }
+        ]);
+        expect(state.versions).toEqual([
+            {
+                id: result.versionId,
+                agreementId: result.agreementId,
+                versionNumber: 1,
+                paymentMethod: 'CARD',
+                amountMinor: 900_000,
+                currency: 'ARS',
+                cycle: 'annual',
+                graceDays: 12,
+                changeKind: 'INITIAL',
+                status: 'OFFERED',
+                activatedAt: null,
+                closedAt: null,
+                createdBy: actor.id,
+                createdAt: agreementFixtureNow,
+                updatedAt: agreementFixtureNow
+            }
+        ]);
+        const storedLines = await db
+            .select()
+            .from(agreementVersionLines)
+            .where(eq(agreementVersionLines.agreementVersionId, result.versionId));
+        expect(
+            storedLines
+                .map(({ vertical, planVersionId }) => ({ vertical, planVersionId }))
+                .sort((a, b) => a.vertical.localeCompare(b.vertical))
+        ).toEqual([...lines].sort((a, b) => a.vertical.localeCompare(b.vertical)));
+        const items = await db
+            .select()
+            .from(agreementVersionItems)
+            .where(eq(agreementVersionItems.agreementVersionId, result.versionId))
+            .orderBy(asc(agreementVersionItems.position));
+        expect(items.map(({ position, text }) => [position, text])).toEqual([
+            [1, 'Photo session'],
+            [2, 'Banner in the July newsletter']
+        ]);
+        // CARD: no payer or child until the customer authorizes, and no mail at all.
+        expect(
+            await db.select().from(subscriptions).where(eq(subscriptions.userId, userId))
+        ).toEqual([]);
+        expect(
+            await db.select().from(emailOutbox).where(eq(emailOutbox.recipientUserId, userId))
+        ).toEqual([]);
+    });
+
+    it('is offered while new paid signups are frozen (D36)', async () => {
+        const { userId, actor } = await people();
+        await getServiceTestDb()
+            .insert(platformSettings)
+            .values({
+                key: 'billing.paidSignupsFreeze',
+                value: { frozen: true },
+                updatedBy: actor.id
+            });
+
+        await expect(
+            offer(actor, offerRequest({ userId, lines: [await lineOf(V.VENUE)] }))
+        ).resolves.toHaveProperty('agreementId');
+    });
+
+    it('decides by permission, never by role', async () => {
+        const { userId, actor } = await people();
+        const request = offerRequest({ userId, lines: [await lineOf(V.VENUE)] });
+        const refusal = { code: 'FORBIDDEN', reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' };
+
+        await expect(offer(agreementStaff(actor.id, []), request)).rejects.toMatchObject(refusal);
+        await expect(
+            offer({ ...agreementStaff(actor.id, []), roles: [RoleEnum.SUPER_ADMIN] }, request)
+        ).rejects.toMatchObject(refusal);
+        await expect(offer({ ...actor, _isSystemActor: true }, request)).rejects.toMatchObject(
+            refusal
+        );
+        // A caller that forgot the actor, or one without its permissions, is refused too.
+        await expect(offer(undefined as never, request)).rejects.toMatchObject(refusal);
+        await expect(
+            offer({ ...actor, permissions: undefined } as never, request)
+        ).rejects.toMatchObject(refusal);
+        expect((await written(userId)).agreements).toEqual([]);
+
+        await expect(offer(actor, request)).resolves.toHaveProperty('versionId');
+    });
+
+    it('refuses a body without a payment method and writes nothing', async () => {
+        const { userId, actor } = await people();
+        const { paymentMethod: _method, ...request } = offerRequest({
+            userId,
+            lines: [await lineOf(V.VENUE)]
+        });
+
+        await expect(offer(actor, request as never)).rejects.toMatchObject({
+            code: 'VALIDATION_ERROR'
+        });
+        expect((await written(userId)).agreements).toEqual([]);
+    });
+
+    it('answers an internal error for the offers that other steps add', async () => {
+        const { userId, actor } = await people();
+        const lines = [await lineOf(V.VENUE)];
+
+        await expect(
+            offer(actor, offerRequest({ userId, lines, paymentMethod: 'MANUAL', graceDays: null }))
+        ).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
+        await expect(
+            offer(
+                actor,
+                offerRequest({
+                    userId,
+                    lines,
+                    customer: {
+                        kind: 'NEW',
+                        email: 'new@example.test',
+                        name: 'New Customer',
+                        customerAsked: true
+                    }
+                })
+            )
+        ).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
+        expect(createCustomerAccount).not.toHaveBeenCalled();
+        expect((await written(userId)).agreements).toEqual([]);
+    });
+});
+
+describe('AC-1.4 and AC-8.7 another agreement of the customer', () => {
+    it('refuses while one is offered, naming it, with the rows unchanged', async () => {
+        const { userId, actor } = await people();
+        const first = await offer(actor, offerRequest({ userId, lines: [await lineOf(V.VENUE)] }));
+        const before = await written(userId);
+
+        await expect(
+            offer(actor, offerRequest({ userId, lines: [await lineOf(V.PARTNER)] }))
+        ).rejects.toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'AGREEMENT_ALREADY_OFFERED',
+            details: { existingAgreementId: first.agreementId }
+        });
+        expect(await written(userId)).toEqual(before);
+    });
+
+    it.each<AgreementFixtureState>([
+        'ACTIVE',
+        'GRACE',
+        'SUSPENDED'
+    ])('refuses while one is live with its payer in %s', async (state) => {
+        const { userId, actor } = await people();
+        const live = await getServiceTestDb().transaction((tx) =>
+            seedAgreement({ tx, userId, state, lines: [{ vertical: 'venue' }] })
+        );
+        const before = await written(userId);
+
+        await expect(
+            offer(actor, offerRequest({ userId, lines: [await lineOf(V.PARTNER)] }))
+        ).rejects.toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'AGREEMENT_ALREADY_LIVE',
+            details: { existingAgreementId: live.agreementId }
+        });
+        expect(await written(userId)).toEqual(before);
+    });
+
+    it.each([
+        ['the same vertical', V.VENUE],
+        ['another vertical', V.PARTNER]
+    ])('accepts a CARD offer over %s when the live one is ending', async (_name, vertical) => {
+        const { userId, actor } = await people();
+        const ending = await getServiceTestDb().transaction((tx) =>
+            seedAgreement({ tx, userId, state: 'CANCEL_SCHEDULED', lines: [{ vertical: 'venue' }] })
+        );
+        const lines = [await lineOf(vertical)];
+
+        const next = await offer(actor, offerRequest({ userId, lines }));
+
+        const statuses = (await written(userId)).agreements.map(({ id, status }) => [id, status]);
+        expect(new Map(statuses as [string, string][])).toEqual(
+            new Map([
+                [ending.agreementId, 'ACTIVE'],
+                [next.agreementId, 'OFFERED']
+            ])
+        );
+        // With both open, the offered one is the answer.
+        await expect(offer(actor, offerRequest({ userId, lines }))).rejects.toMatchObject({
+            reason: 'AGREEMENT_ALREADY_OFFERED',
+            details: { existingAgreementId: next.agreementId }
+        });
+    });
+
+    it('lets exactly one of two simultaneous offers through', async () => {
+        const { userId, actor } = await people();
+        const requests = [
+            offerRequest({ userId, lines: [await lineOf(V.VENUE)] }),
+            offerRequest({ userId, lines: [await lineOf(V.PARTNER)] })
+        ];
+
+        const results = await Promise.allSettled(requests.map((request) => offer(actor, request)));
+
+        const won = results.filter((result) => result.status === 'fulfilled');
+        const lost = results.filter((result) => result.status === 'rejected');
+        expect(won).toHaveLength(1);
+        expect(lost).toHaveLength(1);
+        expect(lost[0]?.reason).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'AGREEMENT_ALREADY_OFFERED',
+            details: { existingAgreementId: won[0]?.value.agreementId }
+        });
+        expect((await written(userId)).agreements).toHaveLength(1);
+    });
+
+    it('answers the same 409 when only the index saw the other offer', async () => {
+        const { userId, actor } = await people();
+        const request = offerRequest({ userId, lines: [await lineOf(V.VENUE)] });
+        const winnerId = crypto.randomUUID();
+        let racing: Promise<unknown> = Promise.resolve();
+
+        // A writer that skipped the customer lock: the offer cannot see it before it inserts.
+        await getServiceTestDb().transaction(async (tx) => {
+            await tx.insert(agreements).values({
+                id: winnerId,
+                customerUserId: userId,
+                tradeName: 'Winner',
+                status: 'OFFERED',
+                createdBy: userId
+            });
+            racing = offer(actor, request).catch((error: unknown) => error);
+            await waitForBlockedBackends(1);
+        });
+
+        expect(await racing).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'AGREEMENT_ALREADY_OFFERED',
+            details: { existingAgreementId: winnerId }
+        });
+        expect((await written(userId)).agreements).toHaveLength(1);
+    });
+
+    it('answers a 409 that names nothing when the offer that won is gone by then', async () => {
+        const { userId, actor } = await people();
+        const request = offerRequest({ userId, lines: [await lineOf(V.VENUE)] });
+        vi.spyOn(agreementModel, 'insertOffer').mockRejectedValueOnce(
+            Object.assign(new Error('duplicate key'), {
+                code: '23505',
+                constraint: 'uq_agreement_one_offered_per_customer'
+            })
+        );
+
+        const refusal = await offer(actor, request).catch((error: unknown) => error);
+
+        expect(refusal).toBeInstanceOf(ServiceError);
+        expect(refusal).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'AGREEMENT_ALREADY_OFFERED',
+            details: undefined
+        });
+    });
+
+    it('keeps the original error when another index failed', async () => {
+        const { userId, actor } = await people();
+        const request = offerRequest({ userId, lines: [await lineOf(V.VENUE)] });
+        const failure = Object.assign(new Error('duplicate key'), {
+            code: '23505',
+            constraint: 'uq_other'
+        });
+        vi.spyOn(agreementModel, 'insertOffer').mockImplementationOnce(async () => {
+            await getServiceTestDb().insert(agreements).values({
+                customerUserId: userId,
+                tradeName: 'Winner',
+                status: 'OFFERED',
+                createdBy: userId
+            });
+            throw failure;
+        });
+
+        await expect(offer(actor, request)).rejects.toBe(failure);
+    });
+});

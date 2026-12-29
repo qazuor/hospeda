@@ -10,15 +10,17 @@
  * - Mobile: Only the carousel column (map is hidden via CSS)
  */
 
-import { ArrowLeftIcon, ArrowRightIcon, LocationIcon, StarIcon } from '@repo/icons';
+import { ArrowLeftIcon, ArrowRightIcon, LocationIcon } from '@repo/icons';
 import useEmblaCarousel from 'embla-carousel-react';
-import { type ReactElement, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { RatingStars } from '@/components/account/ui/RatingStars';
 import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.client';
 import { ErrorBoundary } from '@/components/shared/ui/ErrorBoundary';
 import type { DestinationCardData } from '@/data/types';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import { buildUrl } from '@/lib/urls';
 import styles from './DestinationsIsland.module.css';
 import { DestinationsMap } from './DestinationsMap';
@@ -67,30 +69,6 @@ interface DestinationsIslandProps {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-/**
- * Renders star icons (filled/empty) for a given numeric rating.
- * Uses StarIcon from @repo/icons to stay consistent with grid card variant.
- */
-function renderStars(rating: number): ReactElement[] {
-    const fullStars = Math.round(rating);
-    return Array.from({ length: 5 }, (_, i) => {
-        const isFilled = i < fullStars;
-        return (
-            <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: static fixed-length star array, order never changes
-                key={i}
-                className={cn(styles.cardStar, !isFilled && styles.cardStarEmpty)}
-                aria-hidden="true"
-            >
-                <StarIcon
-                    size={14}
-                    weight={isFilled ? 'fill' : 'regular'}
-                />
-            </span>
-        );
-    });
-}
 
 // ---------------------------------------------------------------------------
 // Component
@@ -211,7 +189,7 @@ function DestinationsIslandInner({ destinations, locale }: DestinationsIslandPro
                     <p className={styles.subtitle}>
                         {t(
                             'home.featuredDestinations.description',
-                            'Explora los lugares más atractivos de la costa del río Uruguay en Entre Ríos.'
+                            'Explorá los lugares más atractivos de la costa del río Uruguay en Entre Ríos.'
                         )}
                     </p>
                 </header>
@@ -249,7 +227,7 @@ function DestinationsIslandInner({ destinations, locale }: DestinationsIslandPro
                                 const ratingAriaLabel = `${t(
                                     'destinations.card.rating.label',
                                     'Calificación'
-                                )}: ${destination.averageRating.toFixed(1)} ${t(
+                                )}: ${formatRating({ value: destination.averageRating, locale })} ${t(
                                     'destinations.card.rating.of5',
                                     'de 5'
                                 )}`;
@@ -359,11 +337,18 @@ function DestinationsIslandInner({ destinations, locale }: DestinationsIslandPro
                                                         role="img"
                                                         aria-label={ratingAriaLabel}
                                                     >
-                                                        <div className={styles.cardStars}>
-                                                            {renderStars(destination.averageRating)}
-                                                        </div>
+                                                        <RatingStars
+                                                            value={destination.averageRating}
+                                                            size={14}
+                                                            locale={locale}
+                                                            label={ratingAriaLabel}
+                                                            className={styles.cardStars}
+                                                        />
                                                         <span className={styles.cardRatingValue}>
-                                                            {destination.averageRating.toFixed(1)}
+                                                            {formatRating({
+                                                                value: destination.averageRating,
+                                                                locale
+                                                            })}
                                                         </span>
                                                         {destination.reviewsCount > 0 && (
                                                             <span

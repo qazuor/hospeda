@@ -5,6 +5,8 @@
  * - A guest answers 401. The guest actor carries a real UUID, so the gate asks
  *   `isGuestActor`, never `!actor.id` (error contract, H-165).
  * - An ineligible user answers 200 `{ eligible: false, enabled }` and no code is minted.
+ *   When a commercial agreement is their only title, the answer also carries `reason:
+ *   'AGREEMENT_ONLY'`, the referrals and the summary, still without a code (HOS-3437).
  * - Never cached: the answer is per user (`private, no-store`), and the
  *   `/protected/` prefix is outside every API cache list.
  */

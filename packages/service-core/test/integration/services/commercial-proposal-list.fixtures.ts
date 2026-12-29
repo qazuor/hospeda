@@ -1,5 +1,6 @@
 /** Seeds shared by the commercial proposal list integration files (HOS-3291). */
 import {
+    agreements,
     commercialProposals,
     commercialProposalVersions,
     type DrizzleClient,
@@ -20,7 +21,7 @@ export const ACTOR: Actor = {
 /** 23:59:59 of 16 March in Argentina. */
 export const LAST_SECOND = new Date('2026-03-17T02:59:59.000Z');
 
-const AT = new Date('2026-03-01T12:00:00.000Z');
+export const AT = new Date('2026-03-01T12:00:00.000Z');
 
 function serviceAt(now: Date): CommercialProposalService {
     const unused = {} as never;
@@ -47,6 +48,23 @@ export interface ProposalSeed {
     readonly versions: readonly VersionSeed[];
     readonly outcome?: 'ACCEPTED' | 'REJECTED';
     readonly erased?: boolean;
+    /** Points it at a new agreement. */
+    readonly converted?: boolean;
+}
+
+/** Inserts an active agreement of a new customer (one active each) and returns its id. */
+async function seedAgreement(tx: DrizzleClient, userId: string): Promise<string> {
+    const [agreement] = await tx
+        .insert(agreements)
+        .values({
+            customerUserId: await seedUser(tx),
+            tradeName: 'Acuerdo convertido',
+            status: 'ACTIVE',
+            createdBy: userId
+        })
+        .returning({ id: agreements.id });
+    if (!agreement) throw new Error('agreement fixture missing');
+    return agreement.id;
 }
 
 /** Inserts one proposal; a version without `validUntil` is the draft. */
@@ -102,6 +120,7 @@ export async function seedProposal(tx: DrizzleClient, userId: string, seed: Prop
         if (!row) throw new Error('version fixture missing');
         versionIds.push(row.id);
     }
+    const agreementId = seed.converted ? await seedAgreement(tx, userId) : null;
     const patch = {
         ...(seed.outcome
             ? {
@@ -111,7 +130,8 @@ export async function seedProposal(tx: DrizzleClient, userId: string, seed: Prop
                   outcomeBy: userId
               }
             : {}),
-        ...(seed.erased ? { erasedAt: AT } : {})
+        ...(seed.erased ? { erasedAt: AT } : {}),
+        ...(agreementId ? { agreementId, convertedAt: AT, convertedBy: userId } : {})
     };
     if (Object.keys(patch).length > 0) {
         await tx

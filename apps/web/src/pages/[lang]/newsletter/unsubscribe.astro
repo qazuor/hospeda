@@ -44,11 +44,10 @@ const keepLink = t('newsletter.unsubscribeConfirm.keepLink');
         variant="info"
         Icon={MailIcon}
         title={pageTitle}
-        description={pageDescription}
         hideBlob
     >
         <div slot="actions">
-            <NewsletterUnsubscribeConfirm client:load token={token} locale={lang} />
+            <NewsletterUnsubscribeConfirm client:load token={token} locale={lang} description={pageDescription} />
         </div>
         <a slot="footer" href={`/${lang}/`}>{keepLink}</a>
     </StatusPage>

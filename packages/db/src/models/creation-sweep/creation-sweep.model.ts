@@ -104,7 +104,7 @@ export class CreationSweepModel {
     }
 
     /**
-     * Lists pending PRINCIPAL/CARD rows whose authorization window is still open.
+     * Lists pending CARD rows, PRINCIPAL or agreement payer, whose authorization window is still open.
      * Linked rows remain candidates because duplicate creations can arrive while
      * the local row is pending; ACTIVE rows belong to the portfolio sweep (B11.1),
      * which reads them by provider id.

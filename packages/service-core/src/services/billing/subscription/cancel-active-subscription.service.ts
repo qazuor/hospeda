@@ -6,6 +6,8 @@ import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/
 import {
     CancellationReasonSchema,
     PermissionEnum,
+    type SelfCancellationExpectedStatus,
+    SelfCancellationExpectedStatusSchema,
     ServiceErrorCode,
     VerticalEnumSchema
 } from '@repo/schemas';
@@ -27,6 +29,7 @@ import {
 } from '../reconciliation/cancel-our-authorization.js';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision.js';
 import { resolveCancellationAuthority } from './cancellation-authorization.js';
+import { assertExpectedCancellationStatus } from './cancellation-expected-status.js';
 import type { ComplementPolicyPorts } from './complement-ports.js';
 import {
     cancelComplementsByS11Rule,
@@ -56,7 +59,8 @@ const actorSchema = z.custom<Actor>((value) => {
 const inputSchema = z.strictObject({
     actor: actorSchema,
     subscriptionId: z.string(),
-    reason: CancellationReasonSchema.optional()
+    reason: CancellationReasonSchema.optional(),
+    expectedStatus: SelfCancellationExpectedStatusSchema.optional()
 });
 /** Stable machine-readable rejection reasons for the S11 act. */
 export const CANCEL_ACTIVE_REJECTIONS = [
@@ -190,6 +194,8 @@ export async function cancelActiveSubscription(
         readonly actor: Actor;
         readonly subscriptionId: string;
         readonly reason?: z.infer<typeof CancellationReasonSchema>;
+        /** The status the person confirmed over; any other one under the lock is refused. */
+        readonly expectedStatus?: SelfCancellationExpectedStatus;
     },
     ports: CancelActiveSubscriptionPorts
 ): Promise<CancelActiveSubscriptionResult> {
@@ -222,6 +228,10 @@ export async function cancelActiveSubscription(
                 'CANCELLATION_NOT_PRINCIPAL',
                 'Only principal subscriptions can be cancelled'
             );
+        assertExpectedCancellationStatus({
+            expected: parsed.expectedStatus,
+            current: subscription.status
+        });
         if (subscription.status === 'CANCEL_SCHEDULED') {
             if (!subscription.serviceEndsAt)
                 throw new ServiceError(

@@ -325,17 +325,36 @@
                 "repeat": "Repeat",
                 "campaigns": "Campaigns by language",
                 "noCampaigns": "No campaigns were created.",
-                "tab": { "editor": "Template", "preview": "Simulation", "history": "History" },
-                "state": { "paused": "Paused", "active": "Active", "ended": "Ended" },
-                "frequency": { "daily": "Daily", "weekly": "Weekly", "monthly": "Monthly" },
+                "tab": {
+                    "editor": "Template",
+                    "preview": "Simulation",
+                    "history": "History"
+                },
+                "state": {
+                    "paused": "Paused",
+                    "active": "Active",
+                    "ended": "Ended"
+                },
+                "frequency": {
+                    "daily": "Daily",
+                    "weekly": "Weekly",
+                    "monthly": "Monthly"
+                },
                 "contentType": {
                     "offers": "Offers",
                     "events": "Events",
                     "guides": "Guides",
                     "productNews": "Product news"
                 },
-                "policy": { "respect": "Respect the limit", "ignore": "Ignore the limit" },
-                "locale": { "es": "Spanish", "en": "English", "pt": "Portuguese" },
+                "policy": {
+                    "respect": "Respect the limit",
+                    "ignore": "Ignore the limit"
+                },
+                "locale": {
+                    "es": "Spanish",
+                    "en": "English",
+                    "pt": "Portuguese"
+                },
                 "runStatus": {
                     "claimed": "Claimed",
                     "generated": "Generated",
@@ -391,17 +410,10 @@
             "dbStatus": "Database Status",
             "dbConnectionPool": "Connection pool",
             "uptime": "Uptime:",
-            "environment": "Environment:",
             "systemInfo": "System Info",
             "nodeVersion": "Node Version",
             "platform": "Platform",
-            "userAgent": "User Agent",
-            "cacheManagement": "Cache Management",
-            "cacheClearDesc": "Clear API metrics cache (development only)",
-            "clearCache": "Clear Cache",
-            "clearing": "Clearing...",
-            "cacheCleared": "Cache cleared successfully",
-            "cacheClearError": "Failed to clear cache"
+            "userAgent": "User Agent"
         },
         "usage": {
             "title": "API Usage Metrics",
@@ -994,18 +1006,6 @@
                 "eventsError": "We couldn't load this user's events.",
                 "postsError": "We couldn't load this user's posts."
             },
-            "activity": {
-                "accountCreated": "Account Created",
-                "accountCreatedDesc": "When the user registered",
-                "lastUpdated": "Last Updated",
-                "lastUpdatedDesc": "Most recent profile change",
-                "activityHistory": "Activity History",
-                "activityHistoryDesc": "Recent user actions and events",
-                "noActivity": "No activity history available",
-                "noActivityDesc": "Activity tracking is not yet implemented. When available, this section will display login history, content interactions, and administrative actions performed by this user.",
-                "comingSoon": "Coming Soon:",
-                "comingSoonDesc": "Activity history tracking will include login history, IP addresses, device information, content creation/editing events, permission changes, and administrative actions. This will provide a complete audit trail for user activities."
-            },
             "permissions": {
                 "currentRole": "Current Role",
                 "currentRoleDesc": "Role assigned to this user",
@@ -1356,12 +1356,6 @@
             "globalAnnouncements": "Global Announcements",
             "globalAnnouncementsDesc": "Display site-wide announcements to all users",
             "noAnnouncements": "No active announcements",
-            "cacheManagement": "Cache Management",
-            "cacheManagementDesc": "Clear API metrics cache (development only)",
-            "clearCache": "Clear Cache",
-            "clearing": "Clearing...",
-            "cacheCleared": "Cache cleared successfully",
-            "cacheClearError": "Failed to clear cache",
             "dangerZone": "Danger Zone",
             "dangerZoneDesc": "Database reset and other dangerous operations",
             "dangerZoneDevOnly": "Only available in development environment",
@@ -1504,35 +1498,6 @@
         "changePassword": {
             "title": "Change password",
             "subtitle": "Update your password to keep your account secure"
-        },
-        "stubs": {
-            "twoFactorAuth": {
-                "title": "Two-factor authentication",
-                "subtitle": "An extra layer of security at sign-in"
-            },
-            "activeSessions": {
-                "title": "Active sessions",
-                "subtitle": "View and close sessions open on other devices"
-            },
-            "loginHistory": {
-                "title": "Login history",
-                "subtitle": "Record of recent access to your account"
-            },
-            "changeEmail": {
-                "title": "Change email",
-                "subtitle": "Update the address associated with your account"
-            }
-        }
-    },
-    "data": {
-        "title": "My data",
-        "comingSoon": {
-            "title": "You'll soon be able to manage your data from here",
-            "description": "We're preparing the section to export your information, pause your account, and request data deletion in accordance with current regulations."
-        },
-        "supportContact": {
-            "label": "In the meantime, write to us at:",
-            "email": "soporte@hospeda.com.ar"
         }
     },
     "announcements": {

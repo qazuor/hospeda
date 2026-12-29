@@ -23,7 +23,7 @@ destinations:
     label: "Agenda de tu comercio"
   - kind: ownerListings
     vertical: venue
-    label: "Mi comercio"
+    label: "Mis locales"
   - kind: plans
     vertical: venue
     label: "Planes para comercios"
@@ -38,7 +38,7 @@ covers:
   - "file:apps/web/src/components/venue/VenueFollowButton.client.tsx"
   - "file:apps/web/src/components/venue/VenueEventNotifyButton.client.tsx"
 entryFor: []
-reviewedAt: "2026-12-23"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer

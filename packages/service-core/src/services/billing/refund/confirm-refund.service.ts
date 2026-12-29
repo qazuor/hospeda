@@ -1,11 +1,12 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import type { SelectPayment, SelectRefund } from '@repo/db';
-import { and, eq, getDb, refunds } from '@repo/db';
+import { and, eq, getDb, manualPayments, refunds } from '@repo/db';
 import type { PaymentProvider } from '@repo/payments';
 import { actStartInstant, assertFreshForAct, PaymentProviderError } from '@repo/payments';
 import { ServiceErrorCode } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
+import { assertAgreementStaffAccessForSubscription } from '../agreement/assert-agreement-staff-access';
 import type { ChargebackDetection } from '../reconciliation/chargeback/chargeback-detection';
 import type { ReconciliationMarkPayments } from '../reconciliation/reconciliation-mark-payments.port';
 import { authorizeRefundAction, readRefundSubject } from './refund-action-authorization';
@@ -92,12 +93,26 @@ async function confirmInTransaction(
             .limit(1);
         if (!candidate)
             throw reject(ServiceErrorCode.NOT_FOUND, 'Refund not found', 'REFUND_NOT_FOUND');
-        if (!candidate.paymentId || candidate.manualPaymentId)
+        if (!candidate.paymentId || candidate.manualPaymentId) {
+            // D25 / AC-10.3: this refusal is a business rule too, so the staff gate answers first.
+            const [manual] = candidate.manualPaymentId
+                ? await tx
+                      .select({ subscriptionId: manualPayments.subscriptionId })
+                      .from(manualPayments)
+                      .where(eq(manualPayments.id, candidate.manualPaymentId))
+                      .limit(1)
+                : [];
+            await assertAgreementStaffAccessForSubscription({
+                actor: input.actor,
+                subscriptionId: manual?.subscriptionId ?? null,
+                tx
+            });
             throw reject(
                 ServiceErrorCode.ALREADY_EXISTS,
                 'Refund source is not provider refundable',
                 'REFUND_SOURCE_NOT_PROVIDER_REFUNDABLE'
             );
+        }
         const locked = await lockRefundSource({
             tx,
             source: { kind: 'PAYMENT', id: candidate.paymentId }
@@ -116,6 +131,12 @@ async function confirmInTransaction(
             .for('update');
         if (!refund)
             throw reject(ServiceErrorCode.NOT_FOUND, 'Refund not found', 'REFUND_NOT_FOUND');
+        // D25 / AC-10.3: the agreement staff gate runs after the 404 and before any other rule.
+        await assertAgreementStaffAccessForSubscription({
+            actor: input.actor,
+            subscriptionId: locked.payment.subscriptionId,
+            tx
+        });
         if (refund.paymentId !== candidate.paymentId)
             throw reject(
                 ServiceErrorCode.ALREADY_EXISTS,

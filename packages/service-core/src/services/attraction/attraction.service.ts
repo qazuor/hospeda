@@ -59,6 +59,7 @@ import {
     checkCanCreateAttraction,
     checkCanDeleteAttraction,
     checkCanListAttractions,
+    checkCanRestoreAttraction,
     checkCanUpdateAttraction,
     checkCanViewAttraction
 } from './attraction.permissions';
@@ -300,7 +301,7 @@ export class AttractionService extends BaseCrudRelatedService<
         checkCanDeleteAttraction(actor);
     }
     protected _canRestore(actor: Actor): void {
-        checkCanUpdateAttraction(actor);
+        checkCanRestoreAttraction(actor);
     }
     protected _canUpdateVisibility(
         actor: Actor,

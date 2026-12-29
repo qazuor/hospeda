@@ -85,6 +85,30 @@ export function checkPostCanEditMedia(actor: Actor, post: Post): void {
 }
 
 /**
+ * Checks if the actor can READ a post's gallery photos.
+ *
+ * Reading is deliberately wider than {@link checkPostCanEditMedia}: the moderation
+ * lock takes the EDIT away from an author once the platform approves the
+ * content, but the photos stay theirs to see. The rule is the one of the
+ * protected `GET /posts/{id}`: the author, or staff holding `POST_VIEW_ALL`. The
+ * broad `POST_UPDATE` grant also reads, since it can already rewrite the gallery.
+ *
+ * Everyone else gets NOT_FOUND, never FORBIDDEN: a 403 would confirm the id
+ * exists. A soft-deleted post is likewise gone for its author.
+ *
+ * @throws ServiceError NOT_FOUND if the actor may not read the gallery
+ */
+export function checkPostCanViewMedia(actor: Actor, post: Post): void {
+    const isStaff =
+        hasPermission(actor, PermissionEnum.POST_VIEW_ALL) ||
+        hasPermission(actor, PermissionEnum.POST_UPDATE);
+    if (isStaff) return;
+    const isAuthor = Boolean(actor?.id) && post.authorId === actor.id;
+    if (isAuthor && !post.deletedAt) return;
+    throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Post not found');
+}
+
+/**
  * Checks if the actor can delete a post.
  *
  * `POST_DELETE` deletes any post; `POST_DELETE_OWN` deletes only the actor's

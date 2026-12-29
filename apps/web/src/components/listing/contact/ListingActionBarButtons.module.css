@@ -13,6 +13,13 @@
     flex: none;
 }
 
+/* A crowded row takes the whole bar and spreads its 44px targets, so the
+   captions under them do not run into each other. */
+.row:has(> :nth-child(6)) {
+    align-self: stretch;
+    justify-content: space-between;
+}
+
 .row > a {
     position: relative;
     margin-block-end: var(--listing-bar-label-room, var(--space-4));
@@ -32,20 +39,27 @@
     margin-block-start: var(--space-1);
 }
 
-/* Keep direct touch targets when the dock also has to reserve room for AI chat. */
-.menuAndInquiry {
-    flex-wrap: wrap;
-    max-inline-size: 100%;
+/* «Más»: the panel opens above the dock, anchored to its toggle. */
+.more {
+    position: relative;
+    inline-size: 44px;
 }
 
-.menuAndInquiry > :is([data-action="primary"], [data-action="inquire"]) {
-    inline-size: 4rem;
-    margin-block-end: var(--space-7);
+.moreMenu {
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-2));
+    inset-inline-end: 0;
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--core-card);
+    box-shadow: var(--shadow-dock);
 }
 
-.menuAndInquiry > :is([data-action="primary"], [data-action="inquire"]) > .label {
-    max-inline-size: 100%;
-    white-space: normal;
+.moreMenu[hidden] {
+    display: none;
 }
 
 .primary,

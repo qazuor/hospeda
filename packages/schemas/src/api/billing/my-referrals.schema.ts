@@ -54,32 +54,53 @@ export const MyReferralsProgramSchema = z.strictObject({
 });
 export type MyReferralsProgram = z.infer<typeof MyReferralsProgramSchema>;
 
+/** What every answer that shows the referrals list carries. */
+const myReferralsHistoryShape = {
+    program: MyReferralsProgramSchema,
+    /**
+     * The server instant this answer was read at (HOS-3144). The referrals
+     * island sends it back to `POST /me/seen`, so a change committed after
+     * this read is never marked seen without having been shown.
+     */
+    readAt: z.iso.datetime(),
+    referrals: z.array(MyReferralItemSchema),
+    summary: MyReferralsSummarySchema
+} as const;
+
+/**
+ * The answer for a user whose only title is a commercial agreement (HOS-3437,
+ * D33): the past referrals and month totals, never a `code` or a `link`.
+ */
+export const MyReferralsAgreementOnlySchema = z.strictObject({
+    eligible: z.literal(false),
+    enabled: z.literal(true),
+    reason: z.literal('AGREEMENT_ONLY'),
+    ...myReferralsHistoryShape
+});
+export type MyReferralsAgreementOnly = z.infer<typeof MyReferralsAgreementOnlySchema>;
+
 /**
  * Response of `GET /api/v1/protected/referrals/me`. An ineligible user gets
  * `eligible: false` and nothing else but `enabled`: no code is generated for
- * them (AC-19).
+ * them (AC-19). The one ineligible answer with content is
+ * {@link MyReferralsAgreementOnlySchema}, told apart by its `reason`.
  *
  * `enabled` is `referral_program.enabled` (HOS-3101): the visibility surfaces
  * (Mi Cuenta card, post-payment call to action) show nothing when it is
  * `false`. An eligible answer is always `enabled: true`, since a disabled
  * program has no eligible users.
+ *
+ * A plain union: a discriminated one needs a distinct `eligible` per option.
  */
-export const MyReferralsResponseSchema = z.discriminatedUnion('eligible', [
+export const MyReferralsResponseSchema = z.union([
     z.strictObject({ eligible: z.literal(false), enabled: z.boolean() }),
+    MyReferralsAgreementOnlySchema,
     z.strictObject({
         eligible: z.literal(true),
         enabled: z.literal(true),
         code: ReferralCodeValueSchema,
         link: z.url(),
-        program: MyReferralsProgramSchema,
-        /**
-         * The server instant this answer was read at (HOS-3144). The referrals
-         * island sends it back to `POST /me/seen`, so a change committed after
-         * this read is never marked seen without having been shown.
-         */
-        readAt: z.iso.datetime(),
-        referrals: z.array(MyReferralItemSchema),
-        summary: MyReferralsSummarySchema
+        ...myReferralsHistoryShape
     })
 ]);
 export type MyReferralsResponse = z.infer<typeof MyReferralsResponseSchema>;

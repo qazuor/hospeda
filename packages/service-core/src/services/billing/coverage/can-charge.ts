@@ -9,6 +9,9 @@
  * provider cancelled after a rejected charge keeps counting for the 16th deadline, the re-read
  * window of that cancellation (PLAZO:16; DEC-ARCH-006📌11).
  *
+ * An agreement (HOS-2211) is answered by its PAYER: the children never charge and never have a
+ * provider link, so their covered time left does not keep the account open.
+ *
  * It answers the whole account, in two halves: the «fila viva» half (glossary «fila viva»
  * inventory, row 27, counted by G-R1-E) and the «marca abierta» half (glossary «marca abierta»
  * inventory, row 12, counted by G-R1-F).
@@ -118,7 +121,8 @@ function rowCanCharge(input: {
  * or when a `CANCELACION_SIN_CONFIRMAR` mark is open on one of its subscriptions; no otherwise,
  * including an account with no subscriptions.
  *
- * @param input.rows - Every non-tombstone subscription of the account, with its provider link
+ * @param input.rows - Every non-tombstone subscription of the account that is not the child of an
+ *   agreement, with its provider link
  * @param input.openUnconfirmedCancellationMarks - Open `CANCELACION_SIN_CONFIRMAR` marks on them
  * @param input.now - The instant of the question
  * @param input.rereadWindowDays - The 16th deadline's `days`
@@ -153,7 +157,10 @@ const currentBillingDeadlines: CanChargeDeadlines = {
     current: getCurrentBillingDeadlines
 };
 
-/** Every non-tombstone subscription of the account with its provider link (row 27's half). */
+/**
+ * Every non-tombstone subscription of the account with its provider link (row 27's half), but the
+ * children of an agreement: only their payer charges, and it is a row of this same account.
+ */
 async function readAccountSubscriptions(input: {
     readonly db: DrizzleClient;
     readonly userId: string;
@@ -168,7 +175,13 @@ async function readAccountSubscriptions(input: {
         })
         .from(subscriptions)
         .leftJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
-        .where(and(eq(subscriptions.userId, input.userId), ne(subscriptions.class, 'LAPIDA')));
+        .where(
+            and(
+                eq(subscriptions.userId, input.userId),
+                ne(subscriptions.class, 'LAPIDA'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT')
+            )
+        );
     return rows.map((row) => ({
         status: row.status,
         hasProviderLink: row.providerLinkId !== null,
@@ -200,9 +213,10 @@ async function countOpenUnconfirmedCancellationMarks(input: {
  * Builds billing's real `canCharge()` (contract §4.1).
  *
  * Reads, without locking (action 24 calls it while holding rows of its own), every subscription
- * of the account with its provider link, the open `CANCELACION_SIN_CONFIRMAR` marks on them and
- * the 16th deadline in force, then applies `decideCanCharge`. A failed read throws: it never
- * answers no for an account it could not read (fails closed).
+ * of the account but the children of an agreement (their payer answers), with its provider link,
+ * the open `CANCELACION_SIN_CONFIRMAR` marks on the account and the 16th deadline in force, then
+ * applies `decideCanCharge`. A failed read throws: it never answers no for an account it could
+ * not read (fails closed).
  *
  * @param args.ports - Clock and, optionally, the billing deadlines
  * @returns `{ canCharge }`

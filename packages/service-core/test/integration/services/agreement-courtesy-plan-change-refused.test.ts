@@ -10,6 +10,7 @@ import { agreementFixtureNow, seedAgreement } from './agreement-fixtures.ts';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.ts';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice.js';
 import { pausePlanPolicy } from './support/pause-fixtures.js';
+import { planOnlyLimit } from './support/plan-change-fixtures.js';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
 
 afterAll(closeServiceTestPool);
@@ -57,7 +58,8 @@ function planChangePorts(fake: FakePaymentProvider) {
         planPolicy: pausePlanPolicy(false),
         beforeCancelNotice: outboxBeforeCancelNotice(),
         touristVipInheritance: { inherits: async () => false },
-        changeDirection: async () => ({ direction: 'UP' as const })
+        changeDirection: async () => ({ direction: 'UP' as const }),
+        limitAfterPlanChange: planOnlyLimit
     };
 }
 
@@ -111,7 +113,7 @@ describe('agreement courtesy and plan-change refusals (AC-7.3, AC-7.4)', () => {
         }
     });
 
-    it('the referral reward engine receives the courtesy refusal as a durable no', async () => {
+    it('the referral reward engine never aims a month at an agreement child', async () => {
         const f = await seedActiveAgreement();
         const result = await selectReferralRewardTarget({
             tx: getServiceTestDb(),
@@ -120,7 +122,7 @@ describe('agreement courtesy and plan-change refusals (AC-7.3, AC-7.4)', () => {
         });
         expect(result).toEqual({
             kind: 'NONE',
-            reason: 'COURTESY_REFUSED:AGREEMENT_COURTESY_NOT_AVAILABLE'
+            reason: 'AGREEMENT_ONLY'
         });
     });
 });

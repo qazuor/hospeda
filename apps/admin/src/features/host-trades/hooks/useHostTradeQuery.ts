@@ -128,6 +128,7 @@ export const useRestoreHostTradeMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restoreHostTrade(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (restoredData) => {
             queryClient.setQueryData(hostTradeQueryKeys.detail(restoredData.id), restoredData);
             queryClient.invalidateQueries({ queryKey: hostTradeQueryKeys.lists() });

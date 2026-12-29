@@ -26,6 +26,7 @@ import { ConversationLoadError } from '@/components/account/conversations/Conver
 import { OwnerInboxLocked } from '@/components/account/conversations/OwnerInboxLocked';
 import ListingGoneNotice from '@/components/account/ListingGoneNotice.astro';
 import { formatInquirySummary } from '@/lib/format-inquiry-summary';
+import { ownerInboxTitleKey } from '@/lib/account/owner-inbox-title';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
@@ -73,7 +74,9 @@ if (gate.action === 'continue') {
     thread = result.ok ? result.data : null;
 }
 
-let pageTitle = t('conversations.inbox.ownerInboxTitle');
+let pageTitle = t(
+    ownerInboxTitleKey({ permissions: Astro.locals.user?.permissions ?? [] })
+);
 let subtitle: string | undefined;
 let headerDescription: string | undefined;
 let canReply = false;

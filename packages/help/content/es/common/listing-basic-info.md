@@ -39,7 +39,7 @@ destinations:
     label: "Información básica"
   - kind: ownerListings
     vertical: venue
-    label: "Mi comercio"
+    label: "Mis locales"
 public: false
 related:
   - accommodation-basic-info
@@ -52,7 +52,7 @@ covers:
 entryFor:
   - "section:venue.datos"
   - "section:experience.datos"
-reviewedAt: "2026-12-20"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -61,7 +61,7 @@ Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio 
 
 ## Cómo se hace
 
-1. Entrá a {{link:list:venue|Mi comercio}} y tocá «Editar» en la tarjeta de tu comercio o experiencia.
+1. Entrá a {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}} y tocá «Editar» en la tarjeta.
 2. Abrí «Información básica».
 3. Cambiá el nombre, la «Ciudad / Destino», la «Categoría», el «Resumen», la «Descripción» o, si tu plan lo incluye, la «Descripción ampliada».
 4. En un comercio, elegí también sus «Rubros».

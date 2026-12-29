@@ -143,6 +143,39 @@ it('shows the catalog add-on and secondary plan action after a create limit erro
     expect(screen.getByRole('link', { name: 'View my subscription' })).toBeInTheDocument();
 });
 
+it('shows a past departure as completed, without the cancel action', async () => {
+    vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
+        ok: true,
+        data: {
+            enabled: true,
+            count: 0,
+            limit: null,
+            items: [
+                {
+                    id: 'past',
+                    startsAt: '2020-01-01T12:00:00Z',
+                    capacity: null,
+                    notes: null,
+                    status: 'SCHEDULED' as const
+                }
+            ]
+        }
+    });
+    render(
+        <ExperienceDeparturesEditor
+            id="listing"
+            locale="en"
+            plans={[]}
+        />
+    );
+
+    expect(await screen.findByText('Completed')).toBeInTheDocument();
+    expect(screen.getByText('0 departures · no limit')).toBeInTheDocument();
+    expect(screen.queryByText('Scheduled')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel departure' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete departure' })).toBeInTheDocument();
+});
+
 it('builds the departure form from kit fields with associated labels', async () => {
     // Arrange
     vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
@@ -182,4 +215,14 @@ it('renders only a nonempty public block and marks full departures without a cli
     expect(source).toContain("document.addEventListener('astro:page-load', hidePastDepartures)");
     expect(source).toContain("full && <span class={styles.badge}>{t('listing.departures.full')}");
     expect(source).not.toContain('client:');
+});
+
+it('offers «Consultar» only on departures that are not full and only with a contact panel', () => {
+    const source = readFileSync('src/components/experience/ExperienceDepartures.astro', 'utf8');
+    expect(source).toContain('{!full && panelId && <a');
+    expect(source).not.toContain('data-contact-channel');
+    const page = readFileSync('src/pages/[lang]/experiencias/[slug].astro', 'utf8');
+    expect(page).toMatch(
+        /<PreviewInert>\s*<ExperienceDepartures [^>]*panelId=\{hasContactAction \? panelId : null\}/
+    );
 });

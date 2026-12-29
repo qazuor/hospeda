@@ -178,6 +178,53 @@ export class CommercialProposalModel {
     }
 
     /**
+     * Marks a proposal as converted into an agreement (phase 5). It only writes
+     * when `agreement_id` is still NULL, so a second conversion is a no-op, and
+     * reports whether it did.
+     *
+     * Call it only from a transition of `withLockedProposal` (service-core),
+     * which locks the row and refuses an erased or converted proposal. This
+     * method checks neither: on an erased one only the table's CHECK stops the
+     * write, and that failure reaches the client as a 500.
+     *
+     * @param input - The id, the agreement, the instant and who, with an
+     *   optional transaction
+     * @returns `true` when this call stored the conversion
+     * @throws DbError if the update fails
+     */
+    async markConverted(input: {
+        readonly id: string;
+        readonly agreementId: string;
+        readonly at: Date;
+        readonly by: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<boolean> {
+        return runSafely({
+            entity: ENTITY_NAME,
+            method: 'markConverted',
+            ids: { id: input.id, agreementId: input.agreementId },
+            tx: input.tx,
+            query: async (client) => {
+                const rows = await client
+                    .update(commercialProposals)
+                    .set({
+                        agreementId: input.agreementId,
+                        convertedAt: input.at,
+                        convertedBy: input.by
+                    })
+                    .where(
+                        and(
+                            eq(commercialProposals.id, input.id),
+                            isNull(commercialProposals.agreementId)
+                        )
+                    )
+                    .returning({ id: commercialProposals.id });
+                return rows.length > 0;
+            }
+        });
+    }
+
+    /**
      * Deletes a proposal that was never issued, with its draft.
      *
      * @param input - The id and an optional transaction
@@ -204,22 +251,27 @@ export class CommercialProposalModel {
      * Whether an account can be linked to a proposal: it exists and is not
      * deleted. Only its id is read.
      *
-     * @param input - The account id and an optional transaction
+     * @param input - The account id, an optional transaction and `forUpdate` to
+     *   lock the row for the duration of the transaction (so a concurrent
+     *   delete cannot slip between this check and the write that links it)
      * @returns `false` for an unknown or deleted account
      * @throws DbError if the query fails
      */
-    async isLinkableUser(input: ProposalRowInput): Promise<boolean> {
+    async isLinkableUser(
+        input: ProposalRowInput & { readonly forUpdate?: boolean }
+    ): Promise<boolean> {
         return runSafely({
             entity: ENTITY_NAME,
             method: 'isLinkableUser',
             ids: { userId: input.id },
             tx: input.tx,
             query: async (client) => {
-                const rows = await client
+                const query = client
                     .select({ id: users.id })
                     .from(users)
                     .where(and(eq(users.id, input.id), isNull(users.deletedAt)))
                     .limit(1);
+                const rows = await (input.forUpdate ? query.for('update') : query);
                 return rows.length > 0;
             }
         });

@@ -56,7 +56,7 @@ describe('RatingStars', () => {
                 label="x"
             />
         );
-        expect(screen.queryByText('4')).not.toBeInTheDocument();
+        expect(screen.queryByText('4,0')).not.toBeInTheDocument();
         rerender(
             <RatingStars
                 value={4}
@@ -64,7 +64,7 @@ describe('RatingStars', () => {
                 showValue
             />
         );
-        expect(screen.getByText('4')).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByText('4,0')).toHaveAttribute('aria-hidden', 'true');
     });
 
     it('clamps an out-of-range or non-finite value instead of overflowing', () => {
@@ -293,5 +293,22 @@ describe('ListRow wrapDescription', () => {
             </ul>
         );
         expect(screen.getByText('long text').className).toContain('descriptionWrap');
+    });
+});
+
+describe('RatingStars half stars', () => {
+    it.each([
+        [4.8, ['100%', '100%', '100%', '100%', '100%']],
+        [4.7, ['100%', '100%', '100%', '100%', '50%']],
+        [4.2, ['100%', '100%', '100%', '100%', '0%']]
+    ])('draws %s rounded to the nearest half star', (value, widths) => {
+        const { container } = render(
+            <RatingStars
+                value={value}
+                label="x"
+            />
+        );
+        const fills = Array.from(container.querySelectorAll<HTMLElement>('.fill'));
+        expect(fills.map((node) => node.style.inlineSize)).toEqual(widths);
     });
 });

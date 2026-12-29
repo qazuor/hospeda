@@ -214,8 +214,8 @@ vi.mock('@repo/ai-core', () => ({
  * `@repo/service-core`, `@repo/content-moderation`). The route only needs
  * `createRouter` — stub it with a minimal `OpenAPIHono` instance.
  */
-vi.mock('../../../../src/utils/create-app', () => {
-    const { OpenAPIHono } = require('@hono/zod-openapi');
+vi.mock('../../../../src/utils/create-app', async () => {
+    const { OpenAPIHono } = await import('@hono/zod-openapi');
     return {
         createRouter: () => new OpenAPIHono()
     };

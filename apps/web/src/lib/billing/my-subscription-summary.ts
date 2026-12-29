@@ -53,6 +53,30 @@ export function resolveMySubscriptionVerticalLabelKey({
         : MY_SUBSCRIPTION_VERTICAL_UNKNOWN_KEY;
 }
 
+/**
+ * A subscription named in one phrase, for surfaces that list several (the account home card,
+ * the user menu): «Alojamiento Premium». The tourist plan already carries its vertical in the
+ * display name («Turista VIP»), so it is not prefixed again.
+ *
+ * @param input.vertical - The subscription's vertical id.
+ * @param input.planName - The plan name already resolved from the catalog.
+ * @param input.t - Translator.
+ * @returns The vertical and plan as one phrase.
+ */
+export function resolveVerticalPlanName({
+    vertical,
+    planName,
+    t
+}: {
+    readonly vertical: string;
+    readonly planName: string;
+    readonly t: TranslationFn;
+}): string {
+    if (vertical === 'tourist')
+        return getPlanDisplayName({ plan: { slug: '', name: planName }, vertical, t });
+    return `${t(resolveMySubscriptionVerticalLabelKey({ vertical }))} ${planName}`;
+}
+
 /** States whose subscription cards show the anchored list price. */
 export const MY_SUBSCRIPTION_PRICE_SHOWN: Record<OwnSubscriptionStatus, boolean> = {
     ACTIVE: true,
@@ -193,7 +217,12 @@ export function resolveMySubscriptionSummary({
     };
 }
 
-function formatMinor({
+/**
+ * Formats a catalog amount in minor units, with decimals only when it has cents.
+ *
+ * @returns The localized price.
+ */
+export function formatMinor({
     amount,
     currency,
     locale,

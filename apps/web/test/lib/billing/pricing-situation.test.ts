@@ -199,7 +199,8 @@ describe('TEST:1758:2 HOS-1967 pricing card trial offer', () => {
             COVERED: false,
             GRANTED: false,
             NO_PLANS: false,
-            TOURIST_VIP_INHERITED: false
+            TOURIST_VIP_INHERITED: false,
+            AGREEMENT: false
         };
 
         for (const [situation, eligible] of Object.entries(expected)) {
@@ -327,5 +328,44 @@ describe('HOS-1977 FIRST_USE republish CTA', () => {
                 result: { ok: false, error: { status: 500, code: 'X', message: 'x' } } as never
             })
         ).toBe(false);
+    });
+});
+
+describe('HOS-3443 AGREEMENT pricing card CTA', () => {
+    const cta = (
+        agreementState: 'PENDING_AUTHORIZATION' | 'INCLUDED',
+        paymentMethod: 'CARD' | 'MANUAL'
+    ) =>
+        resolvePlanCardCta({
+            locale: 'es',
+            vertical: 'accommodation',
+            plan,
+            result: {
+                ok: true,
+                data: {
+                    situation: 'AGREEMENT',
+                    agreementId: '11111111-1111-4111-8111-111111111111',
+                    agreementState,
+                    paymentMethod
+                }
+            }
+        });
+
+    it('renders no checkout, trial or plan change for an agreement', () => {
+        expect(cta('PENDING_AUTHORIZATION', 'CARD')).toEqual({
+            kind: 'agreement',
+            agreementState: 'PENDING_AUTHORIZATION',
+            paymentMethod: 'CARD'
+        });
+        expect(cta('INCLUDED', 'CARD')).toEqual({
+            kind: 'agreement',
+            agreementState: 'INCLUDED',
+            paymentMethod: 'CARD'
+        });
+        expect(cta('PENDING_AUTHORIZATION', 'MANUAL')).toEqual({
+            kind: 'agreement',
+            agreementState: 'PENDING_AUTHORIZATION',
+            paymentMethod: 'MANUAL'
+        });
     });
 });

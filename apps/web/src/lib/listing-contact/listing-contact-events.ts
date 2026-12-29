@@ -10,7 +10,9 @@ export type ContactOrigin = z.infer<typeof ContactOriginSchema>;
 const eventName = 'hospeda:listing-contact:open';
 const payloadSchema = z.object({
     origin: ContactOriginSchema,
-    focus: z.enum(['whatsapp', 'form']).optional()
+    focus: z.enum(['whatsapp', 'form']).optional(),
+    /** Draft the inquiry form opens with (the visitor can rewrite it). */
+    message: z.string().min(1).max(500).optional()
 });
 
 /** Request to open the panel, optionally focusing a specific section. */

@@ -28,6 +28,8 @@ export interface ProfileEditSocialSectionProps {
      * links are published on the owner's public author page.
      */
     readonly showOnPublicProfile: boolean;
+    /** Hides the publishing consent: inside another account it is not ours to give (P-151). */
+    readonly hideConsent?: boolean;
     readonly fieldErrors: ProfileEditFieldErrors;
     readonly submitting: boolean;
     readonly onShowOnPublicProfileChange: (value: boolean) => void;
@@ -59,7 +61,8 @@ export function ProfileEditSocialSection({
     onInstagramChange,
     onTwitterChange,
     onLinkedinChange,
-    onYoutubeChange
+    onYoutubeChange,
+    hideConsent = false
 }: ProfileEditSocialSectionProps) {
     const networks = [
         {
@@ -130,28 +133,30 @@ export function ProfileEditSocialSection({
               the author page only exists for someone with a published note or
               event.
             */}
-            <div className={styles.consent}>
-                <Checkbox
-                    id="publicProfileShowSocialNetworks"
-                    label={t(
-                        'account.editProfile.social.showOnPublicProfile',
-                        'Mostrar mis redes en mi página pública de autor'
-                    )}
-                    checked={showOnPublicProfile}
-                    onChange={(event) => onShowOnPublicProfileChange(event.target.checked)}
-                    aria-describedby={CONSENT_HELP_ID}
-                    disabled={submitting}
-                />
-                <p
-                    className={styles.consentHelp}
-                    id={CONSENT_HELP_ID}
-                >
-                    {t(
-                        'account.editProfile.social.showOnPublicProfileHelp',
-                        'Si publicás notas o eventos, tenés una página de autor visible para cualquiera en internet. Al activar esto, los enlaces de arriba se muestran ahí. Está desactivado salvo que vos lo actives, y podés desactivarlo cuando quieras.'
-                    )}
-                </p>
-            </div>
+            {!hideConsent && (
+                <div className={styles.consent}>
+                    <Checkbox
+                        id="publicProfileShowSocialNetworks"
+                        label={t(
+                            'account.editProfile.social.showOnPublicProfile',
+                            'Mostrar mis redes en mi página pública de autor'
+                        )}
+                        checked={showOnPublicProfile}
+                        onChange={(event) => onShowOnPublicProfileChange(event.target.checked)}
+                        aria-describedby={CONSENT_HELP_ID}
+                        disabled={submitting}
+                    />
+                    <p
+                        className={styles.consentHelp}
+                        id={CONSENT_HELP_ID}
+                    >
+                        {t(
+                            'account.editProfile.social.showOnPublicProfileHelp',
+                            'Si publicás notas o eventos, tenés una página de autor visible para cualquiera en internet. Al activar esto, los enlaces de arriba se muestran ahí. Está desactivado salvo que vos lo actives, y podés desactivarlo cuando quieras.'
+                        )}
+                    </p>
+                </div>
+            )}
         </Section>
     );
 }

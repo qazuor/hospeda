@@ -725,5 +725,13 @@
         "effect": "turns-off",
         "via": "notice",
         "reason": "The third S10 event ends the live courtesy grant while resuming the principal; the existing S10 path emits coverage change after commit (AC:B9b:13)."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/agreement/realign-agreement-children.service.ts",
+        "symbol": "realignAgreementChildren",
+        "table": "subscriptions",
+        "effect": "turns-off",
+        "via": "recordCoverageLossIfUncovered",
+        "reason": "The realign act writes each drifted child to mapPayerStatus/terminalTargetFor (HOS-3387, AC-6.12/6.14), records the coverage loss of a vertical it turns off and emits the coverage notice after commit."
     }
 ]
