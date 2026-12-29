@@ -39,6 +39,7 @@ import {
     type PhotoTextValues,
     toFormValues
 } from '@/features/accommodations/utils/gallery-photo-text';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 
 // ---------------------------------------------------------------------------
@@ -64,7 +65,8 @@ export interface GalleryPhotoTextDialogProps {
  *
  * @param accommodationId - UUID of the owning accommodation.
  * @param photo - The photo to edit; `null` keeps the dialog closed.
- * @param onClose - Called on cancel and after a successful save.
+ * @param onClose - Called after a successful save and on cancel, once any
+ *   unsaved text is confirmed as discarded.
  */
 export function GalleryPhotoTextDialog({
     accommodationId,
@@ -112,12 +114,25 @@ export function GalleryPhotoTextDialog({
         }
     };
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: photo !== null,
+        isDirty: () => {
+            const stored = toFormValues(photo ?? {});
+            return (
+                values.alt !== stored.alt ||
+                values.caption !== stored.caption ||
+                values.description !== stored.description
+            );
+        },
+        onOpenChange: (open) => {
+            if (!open) onClose();
+        }
+    });
+
     return (
         <Dialog
             open={photo !== null}
-            onOpenChange={(open) => {
-                if (!open) onClose();
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent>
                 <DialogHeader>
@@ -183,7 +198,7 @@ export function GalleryPhotoTextDialog({
                     <Button
                         type="button"
                         variant="outline"
-                        onClick={onClose}
+                        onClick={() => handleOpenChange(false)}
                         disabled={updateText.isPending}
                     >
                         {t('admin-pages.gallery.photoText.actions.cancel')}
@@ -197,6 +212,7 @@ export function GalleryPhotoTextDialog({
                     </Button>
                 </DialogFooter>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

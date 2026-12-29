@@ -175,6 +175,9 @@ describe('EditCredentialDialog — API key change (HOS-94 owner adjustment)', ()
         fireEvent.change(key(), { target: { value: 'invented-key' } });
         expect(key()).toHaveValue('invented-key');
         fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'admin-common.unsavedChanges.leave', hidden: true })
+        );
         // The dialog stub keeps its contents mounted so this detects a missed close reset,
         // even if a later edit of the server would also clear the key.
         expect(key()).toHaveValue('');
