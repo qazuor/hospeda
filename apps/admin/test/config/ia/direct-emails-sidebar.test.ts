@@ -27,10 +27,10 @@ describe('direct emails sidebar group', () => {
         );
 
         expect(links).toEqual({
-            '/direct-emails': ['DIRECT_EMAIL_VIEW'],
-            '/direct-emails/new': ['DIRECT_EMAIL_SEND'],
-            '/direct-emails/templates': ['DIRECT_EMAIL_VIEW'],
-            '/direct-emails/suppressions': ['DIRECT_EMAIL_VIEW']
+            '/comunicacion/correos': ['DIRECT_EMAIL_VIEW'],
+            '/comunicacion/correos/new': ['DIRECT_EMAIL_SEND'],
+            '/comunicacion/correos/plantillas': ['DIRECT_EMAIL_VIEW'],
+            '/comunicacion/correos/bajas': ['DIRECT_EMAIL_VIEW']
         });
     });
 
@@ -44,7 +44,7 @@ describe('direct emails sidebar group', () => {
 
     it('registers a quick-create action gated by DIRECT_EMAIL_SEND', () => {
         expect(createActions.newDirectEmail).toMatchObject({
-            route: '/direct-emails/new',
+            route: '/comunicacion/correos/new',
             permissions: ['DIRECT_EMAIL_SEND']
         });
     });

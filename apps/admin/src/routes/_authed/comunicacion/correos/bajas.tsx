@@ -1,5 +1,5 @@
 /**
- * @file _authed/direct-emails/suppressions.tsx
+ * @file _authed/comunicacion/correos/bajas.tsx
  * @description Suppression list of the direct email module (HOS-2685): list with
  * a reason filter, manual add and remove. Viewing needs DIRECT_EMAIL_VIEW;
  * adding and removing need DIRECT_EMAIL_SEND.
@@ -30,7 +30,7 @@ import { useHasPermission } from '@/hooks/use-user-permissions';
 import { requireDirectEmailPermission } from './-components/direct-email-route-guard';
 import { formatDateTime } from './-components/format-date';
 
-export const Route = createFileRoute('/_authed/direct-emails/suppressions')({
+export const Route = createFileRoute('/_authed/comunicacion/correos/bajas')({
     beforeLoad: requireDirectEmailPermission({ permission: PermissionEnum.DIRECT_EMAIL_VIEW }),
     component: DirectEmailSuppressionsPage
 });
@@ -99,7 +99,7 @@ function DirectEmailSuppressionsPage() {
                     asChild
                     variant="outline"
                 >
-                    <Link to="/direct-emails">
+                    <Link to="/comunicacion/correos">
                         {t('admin-direct-email.suppressions.backToList')}
                     </Link>
                 </Button>

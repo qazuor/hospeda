@@ -1,5 +1,5 @@
 /**
- * @file _authed/direct-emails/$messageId.tsx
+ * @file _authed/comunicacion/correos/$messageId.tsx
  * @description Detail of one sent direct email (HOS-2685): metadata, the message
  * body and the status of every recipient. Permission: DIRECT_EMAIL_VIEW.
  */
@@ -16,7 +16,7 @@ import { formatDateTime } from './-components/format-date';
 import { MessageBody } from './-components/MessageBody';
 import { RecipientStatusBadge } from './-components/RecipientStatusBadge';
 
-export const Route = createFileRoute('/_authed/direct-emails/$messageId')({
+export const Route = createFileRoute('/_authed/comunicacion/correos/$messageId')({
     beforeLoad: requireDirectEmailPermission({ permission: PermissionEnum.DIRECT_EMAIL_VIEW }),
     component: DirectEmailDetailPage
 });
@@ -36,7 +36,9 @@ function DirectEmailDetailPage() {
                     asChild
                     variant="outline"
                 >
-                    <Link to="/direct-emails">{t('admin-direct-email.detail.backToList')}</Link>
+                    <Link to="/comunicacion/correos">
+                        {t('admin-direct-email.detail.backToList')}
+                    </Link>
                 </Button>
             }
         >

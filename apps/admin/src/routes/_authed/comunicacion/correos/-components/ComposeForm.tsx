@@ -177,7 +177,7 @@ export function ComposeForm() {
     function handleContinue(): void {
         if (!results) return;
         void navigate({
-            to: '/direct-emails/$messageId',
+            to: '/comunicacion/correos/$messageId',
             params: { messageId: results.messageId }
         });
     }

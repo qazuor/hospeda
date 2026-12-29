@@ -80,6 +80,7 @@ export const NAMED_GATES: readonly string[] = [
     'requireAdminApiAccess',
     'requireAiAccess',
     'requireAiConversationsAccess',
+    'requireDirectEmailPermission',
     'requireAnalyticsViewAccess'
 ];
 

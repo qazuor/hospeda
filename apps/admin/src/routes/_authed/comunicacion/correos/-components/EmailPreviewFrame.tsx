@@ -1,7 +1,7 @@
 /**
  * @file EmailPreviewFrame.tsx
  * @description Real-layout preview of a direct email (HOS-2685): an iframe whose
- * `srcDoc` is the HTML rendered by `POST /direct-emails/preview`, the same
+ * `srcDoc` is the HTML rendered by `POST /comunicacion/correos/preview`, the same
  * render the recipient gets. Requests are debounced and out-of-order replies
  * are dropped.
  */

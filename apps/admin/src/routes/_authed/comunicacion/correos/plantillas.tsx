@@ -1,5 +1,5 @@
 /**
- * @file _authed/direct-emails/templates.tsx
+ * @file _authed/comunicacion/correos/plantillas.tsx
  * @description Direct email templates (HOS-2685): list, create, edit and delete.
  * Viewing needs DIRECT_EMAIL_VIEW; writing needs DIRECT_EMAIL_TEMPLATE_WRITE.
  */
@@ -25,7 +25,7 @@ import { requireDirectEmailPermission } from './-components/direct-email-route-g
 import { formatDateTime } from './-components/format-date';
 import { TemplateForm } from './-components/TemplateForm';
 
-export const Route = createFileRoute('/_authed/direct-emails/templates')({
+export const Route = createFileRoute('/_authed/comunicacion/correos/plantillas')({
     beforeLoad: requireDirectEmailPermission({ permission: PermissionEnum.DIRECT_EMAIL_VIEW }),
     component: DirectEmailTemplatesPage
 });
@@ -94,7 +94,7 @@ function DirectEmailTemplatesPage() {
                         asChild
                         variant="outline"
                     >
-                        <Link to="/direct-emails">
+                        <Link to="/comunicacion/correos">
                             {t('admin-direct-email.templates.backToList')}
                         </Link>
                     </Button>

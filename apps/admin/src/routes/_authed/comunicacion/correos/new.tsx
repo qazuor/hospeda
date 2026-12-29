@@ -1,5 +1,5 @@
 /**
- * @file _authed/direct-emails/new.tsx
+ * @file _authed/comunicacion/correos/new.tsx
  * @description Compose screen for a new direct email (HOS-2685).
  * Permission: DIRECT_EMAIL_SEND.
  */
@@ -12,7 +12,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { ComposeForm } from './-components/ComposeForm';
 import { requireDirectEmailPermission } from './-components/direct-email-route-guard';
 
-export const Route = createFileRoute('/_authed/direct-emails/new')({
+export const Route = createFileRoute('/_authed/comunicacion/correos/new')({
     beforeLoad: requireDirectEmailPermission({ permission: PermissionEnum.DIRECT_EMAIL_SEND }),
     component: NewDirectEmailPage
 });
@@ -27,7 +27,9 @@ function NewDirectEmailPage() {
                     asChild
                     variant="outline"
                 >
-                    <Link to="/direct-emails">{t('admin-direct-email.compose.backToList')}</Link>
+                    <Link to="/comunicacion/correos">
+                        {t('admin-direct-email.compose.backToList')}
+                    </Link>
                 </Button>
             }
         >

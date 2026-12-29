@@ -1,5 +1,5 @@
 /**
- * @file _authed/direct-emails/index.tsx
+ * @file _authed/comunicacion/correos/index.tsx
  * @description History of sent direct emails (HOS-2685): paginated, searchable
  * by subject. Permission: DIRECT_EMAIL_VIEW.
  */
@@ -18,7 +18,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { requireDirectEmailPermission } from './-components/direct-email-route-guard';
 import { formatDateTime } from './-components/format-date';
 
-export const Route = createFileRoute('/_authed/direct-emails/')({
+export const Route = createFileRoute('/_authed/comunicacion/correos/')({
     beforeLoad: requireDirectEmailPermission({ permission: PermissionEnum.DIRECT_EMAIL_VIEW }),
     component: DirectEmailsListPage,
     errorComponent: createErrorComponent('DirectEmails'),
@@ -60,7 +60,7 @@ function DirectEmailsListPage() {
                         asChild
                         variant="outline"
                     >
-                        <Link to="/direct-emails/templates">
+                        <Link to="/comunicacion/correos/plantillas">
                             {t('admin-direct-email.list.templatesLink')}
                         </Link>
                     </Button>
@@ -68,13 +68,13 @@ function DirectEmailsListPage() {
                         asChild
                         variant="outline"
                     >
-                        <Link to="/direct-emails/suppressions">
+                        <Link to="/comunicacion/correos/bajas">
                             {t('admin-direct-email.list.suppressionsLink')}
                         </Link>
                     </Button>
                     {canSend && (
                         <Button asChild>
-                            <Link to="/direct-emails/new">
+                            <Link to="/comunicacion/correos/new">
                                 {t('admin-direct-email.list.newMessage')}
                             </Link>
                         </Button>
@@ -166,7 +166,7 @@ function DirectEmailsListPage() {
                                                 size="sm"
                                             >
                                                 <Link
-                                                    to="/direct-emails/$messageId"
+                                                    to="/comunicacion/correos/$messageId"
                                                     params={{ messageId: message.id }}
                                                 >
                                                     {t('admin-direct-email.list.view')}
