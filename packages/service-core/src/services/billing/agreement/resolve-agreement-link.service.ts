@@ -18,7 +18,7 @@ const logger = createLogger('agreement-link-resolve');
 
 /**
  * Resolve a bearer link in the shared precedence order. No locks, writes or provider calls.
- * Dead and blocked links expose no agreement data; infrastructure errors are never BLOCKED.
+ * Dead links expose no terms; blocked links expose no reasons. Infrastructure errors propagate.
  */
 export async function resolveAgreementLink(input: {
     readonly token: string;
@@ -48,7 +48,6 @@ export async function resolveAgreementLink(input: {
             { cause: state.gone },
             AGREEMENT_LINK_NO_LONGER_VALID
         );
-    if (state === 'BLOCKED') return { state };
     // A4b.18 supplies installment data; do not invent payment instructions before that leaf.
     if (state === 'MANUAL_PAYMENT_DUE')
         throw new Error('Manual agreement payment data is unavailable');

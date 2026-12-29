@@ -174,7 +174,7 @@ describe('public agreement link resolve', () => {
             expect(JSON.stringify(json)).not.toContain(value);
     });
 
-    it('AC-4.12/4.14 BLOCKED wins over a pending checkout and hides all agreement data', async () => {
+    it('AC-4.12/4.14 BLOCKED wins over checkout and preserves only the offered terms', async () => {
         const f = await fixture();
         await pending(f);
         const first = await call({ token: f.token });
@@ -183,11 +183,21 @@ describe('public agreement link resolve', () => {
         await ordinary(f.db, { userId: f.userId, vertical: 'venue' });
         const blocked = await call({ token: f.token });
         expect(blocked.response.status).toBe(200);
-        expect(blocked.json.data).toEqual({ state: 'BLOCKED' });
+        expect(blocked.json.data).toEqual({ ...first.json.data, state: 'BLOCKED' });
         expect(AgreementLinkResolveResponseSchema.parse(blocked.json.data)).toEqual({
+            ...first.json.data,
             state: 'BLOCKED'
         });
-        privateBody(blocked.json, f);
+        for (const value of [
+            f.token,
+            f.userId,
+            f.agreementId,
+            f.versionId,
+            'blocking',
+            'reason',
+            'private@example.test'
+        ])
+            expect(JSON.stringify(blocked.json)).not.toContain(value);
     });
 
     it.each([
@@ -329,7 +339,7 @@ describe('public agreement link resolve', () => {
         ];
         expect((await call({ token: f.token })).response.status).toBe(200);
         await ordinary(f.db, { userId: f.userId, vertical: 'venue' });
-        expect((await call({ token: f.token })).json.data).toEqual({ state: 'BLOCKED' });
+        expect((await call({ token: f.token })).json.data).toMatchObject({ state: 'BLOCKED' });
         await f.db
             .update(agreementLinks)
             .set({ expiresAt: now })

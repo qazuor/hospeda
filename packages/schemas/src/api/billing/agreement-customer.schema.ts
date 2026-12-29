@@ -137,8 +137,8 @@ const AgreementLinkSummarySchema = z.strictObject({
 export const AgreementLinkResolveResponseSchema = z.discriminatedUnion('state', [
     z.strictObject({ state: z.literal('AUTHORIZABLE'), ...AgreementLinkSummarySchema.shape }),
     z.strictObject({ state: z.literal('CHECKOUT_PENDING'), ...AgreementLinkSummarySchema.shape }),
-    // A blocked bearer link exposes neither billing reasons nor the offered terms (HOS-3364).
-    z.strictObject({ state: z.literal('BLOCKED') }),
+    // Offered terms remain visible; reasons would expose the customer's other billing.
+    z.strictObject({ state: z.literal('BLOCKED'), ...AgreementLinkSummarySchema.shape }),
     z.strictObject({
         state: z.literal('MANUAL_PAYMENT_DUE'),
         ...AgreementLinkSummarySchema.shape,

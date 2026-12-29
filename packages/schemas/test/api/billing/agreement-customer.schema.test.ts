@@ -159,7 +159,7 @@ describe('agreement customer schemas', () => {
 
     it('rejects an extra key at every level of the resolve variants', () => {
         for (const state of ['AUTHORIZABLE', 'CHECKOUT_PENDING', 'BLOCKED']) {
-            const summary = state === 'BLOCKED' ? {} : validResolveSummary();
+            const summary = validResolveSummary();
             expect(
                 AgreementLinkResolveResponseSchema.safeParse({ state, ...summary }).success
             ).toBe(true);
@@ -192,7 +192,7 @@ describe('agreement customer schemas', () => {
             expect(
                 AgreementLinkResolveResponseSchema.safeParse({
                     state,
-                    ...(state === 'BLOCKED' ? {} : validResolveSummary())
+                    ...validResolveSummary()
                 }).success
             ).toBe(true);
         }
@@ -366,7 +366,7 @@ describe('agreement customer schemas', () => {
         ).toBe(false);
     });
 
-    it('BLOCKED carries no reason or agreement terms', () => {
+    it('BLOCKED requires offered terms but rejects billing reasons', () => {
         const summary = validResolveSummary();
         expect(
             AgreementLinkResolveResponseSchema.safeParse({
@@ -377,9 +377,9 @@ describe('agreement customer schemas', () => {
         ).toBe(false);
         expect(
             AgreementLinkResolveResponseSchema.safeParse({ state: 'BLOCKED', ...summary }).success
-        ).toBe(false);
+        ).toBe(true);
         expect(AgreementLinkResolveResponseSchema.safeParse({ state: 'BLOCKED' }).success).toBe(
-            true
+            false
         );
     });
 
