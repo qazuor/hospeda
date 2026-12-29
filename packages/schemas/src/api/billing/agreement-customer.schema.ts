@@ -137,10 +137,8 @@ const AgreementLinkSummarySchema = z.strictObject({
 export const AgreementLinkResolveResponseSchema = z.discriminatedUnion('state', [
     z.strictObject({ state: z.literal('AUTHORIZABLE'), ...AgreementLinkSummarySchema.shape }),
     z.strictObject({ state: z.literal('CHECKOUT_PENDING'), ...AgreementLinkSummarySchema.shape }),
-    z.strictObject({
-        state: z.literal('BLOCKED'),
-        ...AgreementLinkSummarySchema.shape // no reason: it would describe the customer's other billing (AC-4.12)
-    }),
+    // Offered terms remain visible; reasons would expose the customer's other billing.
+    z.strictObject({ state: z.literal('BLOCKED'), ...AgreementLinkSummarySchema.shape }),
     z.strictObject({
         state: z.literal('MANUAL_PAYMENT_DUE'),
         ...AgreementLinkSummarySchema.shape,

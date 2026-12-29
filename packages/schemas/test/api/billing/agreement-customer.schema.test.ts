@@ -190,8 +190,10 @@ describe('agreement customer schemas', () => {
     it('accepts exactly the four resolve states and rejects any other', () => {
         for (const state of ['AUTHORIZABLE', 'CHECKOUT_PENDING', 'BLOCKED']) {
             expect(
-                AgreementLinkResolveResponseSchema.safeParse({ state, ...validResolveSummary() })
-                    .success
+                AgreementLinkResolveResponseSchema.safeParse({
+                    state,
+                    ...validResolveSummary()
+                }).success
             ).toBe(true);
         }
         expect(
@@ -364,7 +366,7 @@ describe('agreement customer schemas', () => {
         ).toBe(false);
     });
 
-    it('BLOCKED carries no reason', () => {
+    it('BLOCKED requires offered terms but rejects billing reasons', () => {
         const summary = validResolveSummary();
         expect(
             AgreementLinkResolveResponseSchema.safeParse({
@@ -376,6 +378,9 @@ describe('agreement customer schemas', () => {
         expect(
             AgreementLinkResolveResponseSchema.safeParse({ state: 'BLOCKED', ...summary }).success
         ).toBe(true);
+        expect(AgreementLinkResolveResponseSchema.safeParse({ state: 'BLOCKED' }).success).toBe(
+            false
+        );
     });
 
     it('rejects an extra key in AgreementAuthorizeResponseSchema', () => {
