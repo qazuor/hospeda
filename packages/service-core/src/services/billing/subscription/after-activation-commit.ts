@@ -1,5 +1,5 @@
 import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contract';
-import { billingOptions, eq, getDb, type SelectSubscription, subscriptions } from '@repo/db';
+import { billingOptions, eq, getDb, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
 import { type VerticalEnum, VerticalEnumSchema } from '@repo/schemas';
@@ -34,17 +34,18 @@ export interface AfterSubscriptionActivatedPorts {
 
 /**
  * Keeps published what the owner chose when the successor just authorized is a lower plan with
- * another cycle (HOS-55, AC-16.8). The choice is read again here: `subscription` was read before the
- * activation. Runs once, because only the write that activated the row gets here, and never throws.
+ * another cycle (HOS-55, AC-16.8). Only a successor stores a choice, and it stands even when the
+ * predecessor ended before the authorization and the link between them is gone. The choice is read
+ * again here: the caller read the row before the activation. Runs once, because only the write that
+ * activated the row gets here, and never throws.
  */
 async function applySuccessorKeepSelection(input: {
-    readonly subscription: Pick<SelectSubscription, 'id' | 'succeedsId'>;
+    readonly subscriptionId: string;
     readonly userId: string;
     readonly vertical: VerticalEnum;
     readonly surplusStep?: SurplusStep;
 }): Promise<void> {
-    const { subscription, userId, vertical, surplusStep } = input;
-    const subscriptionId = subscription.id;
+    const { subscriptionId, userId, vertical, surplusStep } = input;
     try {
         const [row] = await getDb()
             .select({ keepSelection: subscriptions.keepSelection })
@@ -52,13 +53,6 @@ async function applySuccessorKeepSelection(input: {
             .where(eq(subscriptions.id, subscriptionId))
             .limit(1);
         if (!row?.keepSelection) return;
-        if (!subscription.succeedsId) {
-            logger.warn(
-                { subscriptionId },
-                'Successor activated after its succession closed; its choice is not applied'
-            );
-            return;
-        }
         const { keepSelection } = row;
         await applyKeepSelection({ subscriptionId, userId, vertical, keepSelection, surplusStep });
     } catch (error) {
@@ -179,7 +173,7 @@ export async function afterSubscriptionActivated(
     const vertical = VerticalEnumSchema.safeParse(subscription.vertical);
     if (subscription.userId && vertical.success) {
         await applySuccessorKeepSelection({
-            subscription,
+            subscriptionId: subscription.id,
             userId: subscription.userId,
             vertical: vertical.data,
             surplusStep: ports.surplusStep

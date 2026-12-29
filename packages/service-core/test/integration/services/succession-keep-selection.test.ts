@@ -318,7 +318,7 @@ describe('when the successor is authorized', () => {
         expect((await crossing.successors())[0]?.status).toBe('ACTIVE');
     });
 
-    it('does not run when the succession had closed before the authorization', async () => {
+    it('runs too when the predecessor ended before the authorization and the link is gone', async () => {
         const { crossing, subscriptionId } = await authorized((ids) => ({ [COMPLEX]: [ids[3]!] }));
         const { predecessor } = crossing.seeded;
         const db = getServiceTestDb();
@@ -337,7 +337,8 @@ describe('when the successor is authorized', () => {
 
         await activateSubscription(subscriptionId, { ...crossing.seeded.ports, ...ports });
 
-        expect(calls.map(({ name }) => name)).toEqual(['notice']);
+        expect(calls.map(({ name }) => name)).toEqual(['step', 'notice']);
+        expect(calls[0]?.input).toMatchObject({ keepUnitIds: [crossing.ids[3]] });
         // The fixtures find the successor by its link.
         await db
             .update(subscriptions)

@@ -18,7 +18,7 @@ import {
 import { MercadoPagoPaymentProvider } from '@repo/payments';
 import { FAKE_NOTICE_DELAY_MS, FakePaymentProvider } from '@repo/payments/fake';
 import { type FakeProviderServer, startFakeProviderServer } from '@repo/payments/fake-server';
-import { LimitKeyEnum, PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
+import { LimitKeyEnum, PermissionEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { activateSubscription, type SurplusStep, startSubscription } from '@repo/service-core';
 import { createAdjustableClock } from '@repo/test-clock';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +26,7 @@ import { initApp } from '../../../src/app';
 import { subscriptionWindowExpiryJob } from '../../../src/cron/jobs/subscription-window-expiry.job';
 import { injectClock } from '../../../src/utils/clock';
 import { validateApiEnv } from '../../../src/utils/env';
+import { getCoverageNotices } from '../../../src/utils/listing-access/coverage-notices';
 import {
     drainListingCoverageRecalculations,
     subscribeListingCoverageRecalculation
@@ -289,6 +290,38 @@ describe('a lower plan with another cycle', () => {
 
         expect(await statusOf(subscriptionId)).toBe('ACTIVE');
         expect(step.runs).toBe(1);
+        expect(await inState(ownerId, 'PUBLISHED')).toEqual(sorted(chosen));
+        await expectStable(ownerId, advance);
+    });
+
+    it('keeps the chosen ones when the old plan ended before the checkout was authorized', async () => {
+        const { ownerId, predecessorId, ask } = await ownerWithCrossing({ [COMPLEX]: 2 });
+        const { listingId, published } = await agedUnits({ ownerId, published: 5, complete: true });
+        const chosen = published.slice(3);
+        const { subscriptionId, authorizationId } = await ask({ [COMPLEX]: chosen });
+        // As the close of a predecessor leaves them: it is over and nothing links the two.
+        await getDb()
+            .update(subscriptions)
+            .set({ status: 'CANCELLED' })
+            .where(eq(subscriptions.id, predecessorId));
+        await getDb()
+            .update(subscriptions)
+            .set({ succeedsId: null })
+            .where(eq(subscriptions.id, subscriptionId));
+        await getCoverageNotices().emitCoverageChanged({
+            userId: ownerId,
+            vertical: VerticalEnum.ACCOMMODATION,
+            sourceType: 'SUBSCRIPTION',
+            change: 'REMOVED'
+        });
+        await drainListingCoverageRecalculations();
+        expect(await listingStatus(listingId)).toBe(UNPUBLISHED_BY_BILLING);
+
+        await authorize(authorizationId);
+
+        expect(await statusOf(subscriptionId)).toBe('ACTIVE');
+        expect(step.runs).toBe(1);
+        expect(await listingStatus(listingId)).toBe(PUBLISHED);
         expect(await inState(ownerId, 'PUBLISHED')).toEqual(sorted(chosen));
         await expectStable(ownerId, advance);
     });
