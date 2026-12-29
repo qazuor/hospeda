@@ -16,7 +16,6 @@ import {
     eq,
     getDb,
     inArray,
-    listingPublicationModel,
     plans,
     planVersionEntitlements,
     planVersionLimits,
@@ -39,13 +38,15 @@ import {
 import { apiLogger } from '../../../src/utils/logger';
 import { testDb } from '../../e2e/setup/test-database';
 import {
-    createListing,
     createOwner,
     createTrial,
-    createVerticalDestination,
     ensureAccommodationCatalog
 } from '../listing-publication/publication-routes.helpers';
-import { seedTrialUnitCaps, seedUnits } from '../listing-publication/unit-publication.helpers';
+import {
+    commonListings,
+    seedTrialUnitCaps,
+    seedUnits
+} from '../listing-publication/unit-publication.helpers';
 
 const vertical: VerticalEnum.ACCOMMODATION = VerticalEnum.ACCOMMODATION;
 const START = new Date('2026-10-10T12:00:00.000Z');
@@ -248,33 +249,6 @@ async function agedUnits(input: Parameters<typeof seedUnits>[0]) {
     return seeded;
 }
 
-/** Common listings published on consecutive days, the first one the oldest. */
-async function commonListings(ownerId: string, count: number): Promise<string[]> {
-    const ids: string[] = [];
-    for (let index = 0; index < count; index += 1) {
-        const id = await createListing({
-            ownerId,
-            destinationId: await createVerticalDestination(),
-            status: PUBLISHED
-        });
-        await getDb().transaction((tx) =>
-            listingPublicationModel.insertStatusChangedEvent({
-                tx: tx as never,
-                vertical,
-                listingId: id,
-                from: DRAFT,
-                to: PUBLISHED,
-                actorType: 'owner',
-                actorId: ownerId,
-                correlationId: randomUUID(),
-                occurredAt: new Date(Date.UTC(2026, 0, index + 1))
-            })
-        );
-        ids.push(id);
-    }
-    return ids;
-}
-
 describe('a downgrade with a choice', () => {
     it('keeps the 2 chosen, and stores the rest with photos and calendar (AC-16.3)', async () => {
         const { ownerId, apply } = await ownerWithDowngrade({ [COMPLEX]: 2 });
@@ -386,6 +360,22 @@ describe('a downgrade with a choice', () => {
         expect(rows.get(deletedUnit)?.deletedAt).toEqual(START);
         expect(await listingStatus(hiddenListing.listingId)).toBe(DRAFT);
         expect(await unitsOf(stranger.ownerId)).toEqual(foreignBefore);
+        await expectStable(ownerId);
+    });
+
+    it('brings back the chosen ones another recalculation had stored', async () => {
+        const { ownerId, apply } = await ownerWithDowngrade({ [COMPLEX]: 2 });
+        const { published } = await agedUnits({ ownerId, published: 4 });
+        const chosen = published.slice(2);
+        await getDb()
+            .update(accommodationUnits)
+            .set({ status: 'STORED', storedAt: START })
+            .where(inArray(accommodationUnits.id, chosen));
+
+        await apply({ [COMPLEX]: chosen });
+
+        expect(await inState(ownerId, 'PUBLISHED')).toEqual(sorted(chosen));
+        expect(await inState(ownerId, 'STORED')).toEqual(sorted(published.slice(0, 2)));
         await expectStable(ownerId);
     });
 

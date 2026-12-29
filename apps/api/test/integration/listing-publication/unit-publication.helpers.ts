@@ -8,6 +8,7 @@ import {
     and,
     eq,
     getDb,
+    listingPublicationModel,
     plans,
     planVersionEntitlements,
     planVersionLimits,
@@ -202,4 +203,31 @@ export async function seedUnits(input: {
         published: idsIn('PUBLISHED'),
         drafts: idsIn('DRAFT')
     };
+}
+
+/** Common listings published on consecutive days, the first one the oldest. */
+export async function commonListings(ownerId: string, count: number): Promise<string[]> {
+    const ids: string[] = [];
+    for (let index = 0; index < count; index += 1) {
+        const id = await createListing({
+            ownerId,
+            destinationId: await createVerticalDestination(),
+            status: PublicationStatusEnum.PUBLISHED
+        });
+        await getDb().transaction((tx) =>
+            listingPublicationModel.insertStatusChangedEvent({
+                tx: tx as never,
+                vertical,
+                listingId: id,
+                from: PublicationStatusEnum.DRAFT,
+                to: PublicationStatusEnum.PUBLISHED,
+                actorType: 'owner',
+                actorId: ownerId,
+                correlationId: randomUUID(),
+                occurredAt: new Date(Date.UTC(2026, 0, index + 1))
+            })
+        );
+        ids.push(id);
+    }
+    return ids;
 }
