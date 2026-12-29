@@ -1208,6 +1208,14 @@
             "evidence": [{ "code": "eq(subscriptions.class, 'ACUERDO')" }]
         },
         {
+            "file": "packages/db/src/models/agreement/agreement-own.reads.ts",
+            "symbol": "readOwnAgreementRows",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "My account reads the live payer of the displayed agreement version, never a child.",
+            "evidence": [{ "code": "eq(subscriptions.class, 'ACUERDO')" }]
+        },
+        {
             "file": "packages/service-core/src/services/billing/agreement/resolve-authorization-terms.ts",
             "symbol": "resolveAuthorizationTerms",
             "sites": 1,

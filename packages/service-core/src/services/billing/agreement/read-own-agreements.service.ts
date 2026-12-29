@@ -1,0 +1,91 @@
+import { type DrizzleClient, getDb, readOwnAgreementRows } from '@repo/db';
+import { type AgreementsMineResponse, AgreementsMineResponseSchema } from '@repo/schemas';
+import { readCreationRejectionCause } from '../subscription/resolve-live-commitment';
+import { evaluateAgreementAuthorize } from './evaluate-agreement-authorize';
+import { isCheckoutPending, maskPayerEmail } from './resolve-agreement-payer-reuse';
+
+/**
+ * Read the customer's agreed-plan cards without writes, locks or provider calls.
+ * Current charged terms stay separate from an APPLYING decrease. Declared emails are masked
+ * before entering the response; neither the raw rows nor the email are logged.
+ */
+export async function readOwnAgreements(input: {
+    readonly userId: string;
+    readonly now: Date;
+    readonly tx?: DrizzleClient;
+}): Promise<AgreementsMineResponse> {
+    const tx = input.tx ?? getDb();
+    const rows = await readOwnAgreementRows({ userId: input.userId, tx });
+    const entries = [];
+    for (const { agreement, version, payer } of rows.entries) {
+        const key = payer
+            ? (rows.keys.find(({ subjectId }) => subjectId === payer.id) ?? null)
+            : null;
+        const applying =
+            agreement.status === 'ACTIVE' && version.paymentMethod === 'CARD'
+                ? rows.pending.find(({ agreementId }) => agreementId === agreement.id)
+                : null;
+        let authorize = null;
+        if (agreement.status === 'OFFERED' && version.paymentMethod === 'CARD') {
+            const verdict = await evaluateAgreementAuthorize({
+                tx,
+                agreementId: agreement.id,
+                versionId: version.id
+            });
+            if (verdict.allowed) authorize = { allowed: true as const };
+            else {
+                const { blocking: _, ...publicVerdict } = verdict;
+                authorize = publicVerdict;
+            }
+        }
+        entries.push({
+            agreementId: agreement.id,
+            status: agreement.status,
+            tradeName: agreement.tradeName,
+            version: {
+                versionId: version.id,
+                paymentMethod: version.paymentMethod,
+                amountMinor: version.amountMinor,
+                currency: version.currency,
+                cycle: version.cycle,
+                lines: rows.lines
+                    .filter(({ versionId }) => versionId === version.id)
+                    .map((line) => ({
+                        vertical: line.vertical,
+                        planName: line.planName,
+                        complements: rows.complements
+                            .filter(({ planVersionId }) => planVersionId === line.planVersionId)
+                            .map(({ slug, name, quantity }) => ({ slug, name, quantity }))
+                    })),
+                items: rows.items
+                    .filter(({ agreementVersionId }) => agreementVersionId === version.id)
+                    .map(({ text }) => text)
+            },
+            pendingVersion: applying
+                ? { amountMinor: applying.amountMinor, status: 'APPLYING' }
+                : null,
+            payer: payer
+                ? {
+                      subscriptionId: payer.id,
+                      status: payer.status,
+                      nextChargeAt: payer.nextChargeAt?.toISOString() ?? null,
+                      graceEndsAt: payer.graceEndsAt?.toISOString() ?? null,
+                      serviceEndsAt: payer.serviceEndsAt?.toISOString() ?? null,
+                      declaredPayerEmailMasked:
+                          payer.paymentMethod === 'CARD' && payer.declaredPayerEmail
+                              ? maskPayerEmail(payer.declaredPayerEmail)
+                              : null,
+                      checkoutPending: isCheckoutPending({ payer, key, now: input.now }),
+                      rejectionCause:
+                          payer.paymentMethod === 'CARD' && payer.status === 'PENDING_AUTHORIZATION'
+                              ? readCreationRejectionCause({ result: key?.result })
+                              : null
+                  }
+                : null,
+            authorize,
+            openInstallment: null,
+            howToPay: null
+        });
+    }
+    return AgreementsMineResponseSchema.parse({ agreements: entries });
+}

@@ -1,6 +1,13 @@
 {
     "fila_viva": [
         {
+            "file": "packages/db/src/models/agreement/agreement-own.reads.ts",
+            "symbol": "readOwnAgreementRows",
+            "row": null,
+            "subject": "subscription",
+            "why": "My account displays offered agreements and active agreements with a live payer of their charged version."
+        },
+        {
             "file": "packages/service-core/src/services/billing/agreement/claim-agreement-authorization.ts",
             "symbol": "claim",
             "row": null,
