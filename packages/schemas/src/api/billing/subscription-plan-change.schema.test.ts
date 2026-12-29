@@ -21,6 +21,22 @@ describe('subscription plan change contract', () => {
             amountMinor: 1200,
             surplus: { applicable: false }
         },
+        {
+            outcome: 'DOWNGRADE',
+            effectiveAt: '2026-12-01T00:00:00.000Z',
+            amountMinor: 1200,
+            surplus: { applicable: false },
+            surpluses: [
+                {
+                    limitKey: 'max_hotel_rooms',
+                    targetLimit: 0,
+                    publishedCount: 1,
+                    surplusCount: 1,
+                    willLower: [{ id }],
+                    criterion: 'OLDEST_PUBLISHED_STAY'
+                }
+            ]
+        },
         { outcome: 'REGRET', amountMinor: 1500 }
     ])('parses $outcome', (result) => {
         expect(SubscriptionPlanChangeResponseSchema.parse(result)).toMatchObject(result);
