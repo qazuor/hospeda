@@ -1,4 +1,34 @@
 {
+    "send": {
+        "title": "Enviar propuesta",
+        "submit": "Enviar",
+        "issueAndSend": "Emitir y enviar",
+        "to": "Para",
+        "subject": "Asunto",
+        "message": "Mensaje",
+        "help": "El PDF se adjunta automáticamente. No escribas el nombre del plan ni comparaciones de precio en el mensaje.",
+        "attachment": "Adjunto: {{name}} ({{size}} bytes)",
+        "replyTo": "Las respuestas van a llegar a {{email}}",
+        "preview": "Vista previa del email",
+        "previewLoading": "Preparando la vista previa…",
+        "issuedLoading": "La propuesta ya se emitió. Estamos cargando sus datos para enviarla.",
+        "invalid": "Revisá el destinatario, el asunto y el mensaje antes de enviar.",
+        "retry": "Reintentar",
+        "checkAgain": "Volver a consultar",
+        "sendAgain": "Enviar de nuevo de todos modos",
+        "close": "Cerrar",
+        "uncertainTitle": "El email puede haber salido",
+        "closeConfirmation": "El envío está en curso o no pudimos confirmar el resultado. Al volver a abrir, podés consultar el mismo intento. ¿Querés cerrar?",
+        "againConfirmation": "La persona puede recibir el email dos veces. Verificá el envío anterior antes de continuar. ¿Querés preparar otro envío?",
+        "result": {
+            "sending": "Enviando…",
+            "sent": "Propuesta enviada.",
+            "failed": "No se pudo enviar. Podés revisar el motivo y reintentar.",
+            "suppressed": "No se envió porque esta dirección no recibe nuestros emails. Podés descargar el PDF.",
+            "skipped": "No se envió: dirección no permitida en este entorno.",
+            "unknown": "Puede haber salido. Verificá antes de enviar de nuevo."
+        }
+    },
     "actions": {
         "preview": "Vista previa del PDF",
         "issue": "Emitir",
@@ -76,7 +106,7 @@
         "sent": "Enviado",
         "failed": "Falló",
         "suppressed": "Omitido",
-        "skipped": "No enviado",
+        "skipped": "No enviado: dirección no permitida en este entorno",
         "unknown": "Sin confirmar",
         "delivered": "Entregado",
         "opened": "Abierto",
@@ -242,7 +272,6 @@
         "erasedNeverIssued": "Nunca se emitió ninguna versión.",
         "erasedSends": "Los envíos se borran junto con los datos personales."
     },
-    "send": {},
     "settings": {
         "title": "Ajustes de propuestas",
         "help": "Los cambios valen para las propuestas nuevas. Las que ya existen conservan su validez y su texto.",

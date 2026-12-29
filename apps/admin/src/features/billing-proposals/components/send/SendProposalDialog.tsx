@@ -1,0 +1,320 @@
+import {
+    type CommercialProposalDetail,
+    type CommercialProposalEmailPreviewInput,
+    CommercialProposalEmailPreviewInputSchema,
+    CommercialProposalSendInputSchema,
+    type CommercialProposalVersion,
+    PermissionEnum
+} from '@repo/schemas';
+import { getLocalDateString, type TiptapDocument } from '@repo/utils';
+import { useForm, useStore } from '@tanstack/react-form';
+import { useEffect, useRef, useState } from 'react';
+import { RichTextEditor, type RichTextEditorHandle } from '@/components/newsletter/RichTextEditor';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { useTranslations } from '@/hooks/use-translations';
+import { useProposalPdf } from '../../hooks/use-proposal-pdf';
+import { useSendProposal } from '../../hooks/use-send-proposal';
+import { openPdfBlob } from '../../lib/open-pdf-blob';
+import { getProposalErrorKey, isProposalGone } from '../../lib/proposal-errors';
+import { ProposalEmailPreview } from './ProposalEmailPreview';
+import { SendProposalResult } from './SendProposalResult';
+
+/** Keep mounted when closed: an uncertain request and its key belong to the page session. */
+export function SendProposalDialog({
+    proposal,
+    version,
+    open,
+    onOpenChange,
+    onGone,
+    onRenew
+}: {
+    readonly proposal: CommercialProposalDetail;
+    readonly version: CommercialProposalVersion;
+    readonly open: boolean;
+    readonly onOpenChange: (open: boolean, uncertain?: boolean) => void;
+    readonly onGone: () => void;
+    readonly onRenew: () => void;
+}) {
+    const { t } = useTranslations();
+    const { user } = useAuthContext();
+    const send = useSendProposal({ id: proposal.id, versionNumber: version.versionNumber });
+    const pdf = useProposalPdf();
+    const editor = useRef<RichTextEditorHandle>(null);
+    const [confirm, setConfirm] = useState<'close' | 'sendAgain' | null>(null);
+    const [preview, setPreview] = useState<CommercialProposalEmailPreviewInput | null>(null);
+    const [error, setError] = useState<unknown>();
+    const [invalid, setInvalid] = useState(false);
+    const [gone, setGone] = useState(false);
+    const defaults = CommercialProposalEmailPreviewInputSchema.safeParse(proposal.defaultEmail);
+    const form = useForm({
+        defaultValues: {
+            to: version.recipientEmail,
+            subject: proposal.defaultEmail?.subject ?? '',
+            // Keep the recursive document opaque to TanStack Form's deep field-path types.
+            body: JSON.stringify(
+                defaults.success ? defaults.data.bodyJson : { type: 'doc', content: [] }
+            )
+        },
+        onSubmit: async ({ value }) => {
+            if (unavailable || send.isLocked) return;
+            const parsed = CommercialProposalSendInputSchema.safeParse({
+                to: value.to,
+                subject: value.subject,
+                bodyJson: JSON.parse(value.body),
+                idempotencyKey: send.session.idempotencyKey
+            });
+            setInvalid(!parsed.success);
+            if (!parsed.success) return;
+            setError(undefined);
+            setPreview(null);
+            try {
+                await send.send({ fields: parsed.data });
+            } catch (failure) {
+                setError(failure);
+            }
+        }
+    });
+    // TYPE-WORKAROUND: Form and Store resolve different workspace store versions.
+    const store = form.store as unknown as Parameters<typeof useStore>[0];
+    const state = useStore(store, (value) => value as typeof form.state);
+    const failure = error ?? send.error;
+    const expired =
+        Boolean(
+            version.validUntil && getLocalDateString({ instant: new Date() }) > version.validUntil
+        ) ||
+        Boolean(
+            failure &&
+                getProposalErrorKey({ error: failure }) ===
+                    'admin-commercial-proposals.errors.proposalExpired'
+        );
+    const allowed = user?.permissions?.includes(PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE) ?? false;
+    const unavailable =
+        expired || !allowed || gone || Boolean(proposal.erasedAt) || version.status !== 'ISSUED';
+    const erased = isProposalGone({ error: failure }) || gone || Boolean(proposal.erasedAt);
+    useEffect(() => {
+        if (erased) onGone();
+    }, [erased, onGone]);
+    const close = () => {
+        editor.current?.flush();
+        if (send.session.status === 'sending' || send.mayHaveLeft) setConfirm('close');
+        else onOpenChange(false);
+    };
+    const download = async () => {
+        try {
+            openPdfBlob({
+                pdf: await pdf.mutateAsync({
+                    id: proposal.id,
+                    number: proposal.number,
+                    versionNumber: version.versionNumber
+                }),
+                tab: null
+            });
+        } catch (failure) {
+            setError(failure);
+        }
+    };
+    if (erased || !allowed) return null;
+    return (
+        <>
+            <Dialog
+                open={open}
+                onOpenChange={(next) => {
+                    if (!next) close();
+                }}
+            >
+                <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
+                    <DialogHeader>
+                        <DialogTitle>{t('admin-commercial-proposals.send.title')}</DialogTitle>
+                        <DialogDescription>
+                            {t('admin-commercial-proposals.send.help')}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form
+                        className="space-y-4"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            editor.current?.flush();
+                            void form.handleSubmit();
+                        }}
+                    >
+                        <fieldset
+                            disabled={send.isLocked || unavailable}
+                            className="space-y-4"
+                        >
+                            <div>
+                                <Label htmlFor="proposal-email-to">
+                                    {t('admin-commercial-proposals.send.to')}
+                                </Label>
+                                <Input
+                                    id="proposal-email-to"
+                                    type="email"
+                                    value={state.values.to}
+                                    onChange={(event) =>
+                                        form.setFieldValue('to', event.target.value)
+                                    }
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="proposal-email-subject">
+                                    {t('admin-commercial-proposals.send.subject')}
+                                </Label>
+                                <Input
+                                    id="proposal-email-subject"
+                                    value={state.values.subject}
+                                    onChange={(event) =>
+                                        form.setFieldValue('subject', event.target.value)
+                                    }
+                                />
+                            </div>
+                            <RichTextEditor
+                                ref={editor}
+                                value={JSON.parse(state.values.body) as TiptapDocument}
+                                onChange={(value) =>
+                                    form.setFieldValue('body', JSON.stringify(value))
+                                }
+                                enableDynamicBlocks={false}
+                                disabled={send.isLocked || unavailable}
+                                ariaLabel={t('admin-commercial-proposals.send.message')}
+                            />
+                        </fieldset>
+                        <p>
+                            {t('admin-commercial-proposals.send.attachment', {
+                                name: `hospeda-${String(proposal.number).padStart(4, '0')}-v${version.versionNumber}.pdf`,
+                                size: version.document?.byteSize ?? 0
+                            })}
+                        </p>
+                        <p>
+                            {t('admin-commercial-proposals.send.replyTo', {
+                                email: user?.email ?? ''
+                            })}
+                        </p>
+                        {invalid && (
+                            <p role="alert">{t('admin-commercial-proposals.send.invalid')}</p>
+                        )}
+                        {Boolean(failure) && (
+                            <p role="alert">{t(getProposalErrorKey({ error: failure }))}</p>
+                        )}
+                        {expired && (
+                            <Button
+                                type="button"
+                                onClick={onRenew}
+                            >
+                                {t('admin-commercial-proposals.answer.renew')}
+                            </Button>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                type="button"
+                                disabled={unavailable || send.session.status === 'sending'}
+                                onClick={() => {
+                                    editor.current?.flush();
+                                    const { subject, body } = form.state.values;
+                                    const parsed =
+                                        CommercialProposalEmailPreviewInputSchema.safeParse({
+                                            subject,
+                                            bodyJson: JSON.parse(body)
+                                        });
+                                    setInvalid(!parsed.success);
+                                    if (parsed.success) setPreview(parsed.data);
+                                }}
+                            >
+                                {t('admin-commercial-proposals.send.preview')}
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={send.isLocked || unavailable || !user?.email}
+                            >
+                                {t('admin-commercial-proposals.send.submit')}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={close}
+                            >
+                                {t('admin-commercial-proposals.send.close')}
+                            </Button>
+                        </div>
+                        {!unavailable && (
+                            <SendProposalResult
+                                session={send.session}
+                                onRetry={() => {
+                                    setError(undefined);
+                                    send.retry();
+                                }}
+                                onCheck={() => {
+                                    setError(undefined);
+                                    void send.checkAgain();
+                                }}
+                                onSendAgain={() => setConfirm('sendAgain')}
+                                onDownload={() => void download()}
+                            />
+                        )}
+                        {preview && !unavailable && (
+                            <ProposalEmailPreview
+                                id={proposal.id}
+                                versionNumber={version.versionNumber}
+                                body={preview}
+                                onGone={() => setGone(true)}
+                            />
+                        )}
+                    </form>
+                </DialogContent>
+            </Dialog>
+            <AlertDialog
+                open={confirm !== null}
+                onOpenChange={(next) => {
+                    if (!next) setConfirm(null);
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            {t('admin-commercial-proposals.send.uncertainTitle')}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {t(
+                                confirm === 'close'
+                                    ? 'admin-commercial-proposals.send.closeConfirmation'
+                                    : 'admin-commercial-proposals.send.againConfirmation'
+                            )}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>
+                            {t('admin-commercial-proposals.common.cancel')}
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={() => {
+                                if (confirm === 'close') onOpenChange(false, true);
+                                else send.sendAgain({ confirmed: true });
+                                setConfirm(null);
+                            }}
+                        >
+                            {t('admin-commercial-proposals.common.confirm')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
+    );
+}

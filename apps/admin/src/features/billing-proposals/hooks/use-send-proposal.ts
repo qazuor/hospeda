@@ -56,6 +56,7 @@ export function useSendProposal({
         const next = dispatch(event);
         if (next === previous || next.status !== 'sending' || !next.request) return;
         const key = next.idempotencyKey;
+        mutation.reset();
         try {
             const result = await mutation.mutateAsync(next.request);
             dispatch({ type: 'result', key, result });
@@ -94,8 +95,13 @@ export function useSendProposal({
             await execute({ type: 'send', ...target.current, fields: validated });
         },
         checkAgain: () => execute({ type: 'checkAgain' }),
-        retry: () => dispatch({ type: 'retry', newKey: crypto.randomUUID() }),
-        sendAgain: ({ confirmed }: { readonly confirmed: boolean }) =>
-            dispatch({ type: 'sendAgain', newKey: crypto.randomUUID(), confirmed })
+        retry: () => {
+            mutation.reset();
+            return dispatch({ type: 'retry', newKey: crypto.randomUUID() });
+        },
+        sendAgain: ({ confirmed }: { readonly confirmed: boolean }) => {
+            if (confirmed) mutation.reset();
+            return dispatch({ type: 'sendAgain', newKey: crypto.randomUUID(), confirmed });
+        }
     };
 }

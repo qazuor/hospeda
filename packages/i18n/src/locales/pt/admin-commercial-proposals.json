@@ -1,4 +1,34 @@
 {
+    "send": {
+        "title": "Enviar proposta",
+        "submit": "Enviar",
+        "issueAndSend": "Emitir e enviar",
+        "to": "Para",
+        "subject": "Assunto",
+        "message": "Mensagem",
+        "help": "O PDF é anexado automaticamente. Não inclua o nome do plano nem comparações de preço na mensagem.",
+        "attachment": "Anexo: {{name}} ({{size}} bytes)",
+        "replyTo": "As respostas serão enviadas para {{email}}",
+        "preview": "Prévia do email",
+        "previewLoading": "Preparando a prévia…",
+        "issuedLoading": "A proposta já foi emitida. Carregando os dados para enviá-la.",
+        "invalid": "Confira o destinatário, o assunto e a mensagem antes de enviar.",
+        "retry": "Tentar novamente",
+        "checkAgain": "Consultar novamente",
+        "sendAgain": "Enviar novamente mesmo assim",
+        "close": "Fechar",
+        "uncertainTitle": "O email pode ter sido enviado",
+        "closeConfirmation": "O envio está em andamento ou o resultado não foi confirmado. Ao reabrir, você pode consultar a mesma tentativa. Fechar?",
+        "againConfirmation": "O destinatário pode receber o email duas vezes. Confira a tentativa anterior antes de continuar. Preparar outro envio?",
+        "result": {
+            "sending": "Enviando…",
+            "sent": "Proposta enviada.",
+            "failed": "Não foi possível enviar. Confira o motivo e tente novamente.",
+            "suppressed": "Não enviado porque este endereço não recebe nossos emails. Você pode baixar o PDF.",
+            "skipped": "Não enviado: endereço não permitido neste ambiente.",
+            "unknown": "Pode ter sido enviado. Confira antes de enviar novamente."
+        }
+    },
     "actions": {
         "preview": "Prévia do PDF",
         "issue": "Emitir",
@@ -76,7 +106,7 @@
         "sent": "Enviado",
         "failed": "Falhou",
         "suppressed": "Suprimido",
-        "skipped": "Não enviado",
+        "skipped": "Não enviado: endereço não permitido neste ambiente",
         "unknown": "Não confirmado",
         "delivered": "Entregue",
         "opened": "Aberto",
@@ -242,7 +272,6 @@
         "erasedNeverIssued": "Nenhuma versão chegou a ser emitida.",
         "erasedSends": "Os envios são apagados junto com os dados pessoais."
     },
-    "send": {},
     "settings": {
         "title": "Configurações de propostas",
         "help": "As mudanças valem para as propostas novas. As que já existem mantêm a validade e o texto.",

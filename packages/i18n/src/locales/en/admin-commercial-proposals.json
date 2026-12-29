@@ -1,4 +1,34 @@
 {
+    "send": {
+        "title": "Send proposal",
+        "submit": "Send",
+        "issueAndSend": "Issue and send",
+        "to": "To",
+        "subject": "Subject",
+        "message": "Message",
+        "help": "The PDF is attached automatically. Do not include the plan name or price comparisons in the message.",
+        "attachment": "Attachment: {{name}} ({{size}} bytes)",
+        "replyTo": "Replies will go to {{email}}",
+        "preview": "Preview email",
+        "previewLoading": "Preparing preview…",
+        "issuedLoading": "The proposal has been issued. Loading its details for sending.",
+        "invalid": "Check the recipient, subject and message before sending.",
+        "retry": "Try again",
+        "checkAgain": "Check again",
+        "sendAgain": "Send again anyway",
+        "close": "Close",
+        "uncertainTitle": "The email may have been sent",
+        "closeConfirmation": "Sending is in progress or the result is unconfirmed. You can check the same attempt when you reopen. Close?",
+        "againConfirmation": "The recipient may receive this email twice. Check the previous attempt first. Prepare another send?",
+        "result": {
+            "sending": "Sending…",
+            "sent": "Proposal sent.",
+            "failed": "Sending failed. Review the reason and try again.",
+            "suppressed": "Not sent because this address does not receive our emails. You can download the PDF.",
+            "skipped": "Not sent: this address is not allowed in this environment.",
+            "unknown": "It may have been sent. Check before sending again."
+        }
+    },
     "actions": {
         "preview": "Preview PDF",
         "issue": "Issue",
@@ -76,7 +106,7 @@
         "sent": "Sent",
         "failed": "Failed",
         "suppressed": "Suppressed",
-        "skipped": "Skipped",
+        "skipped": "Not sent: address not allowed in this environment",
         "unknown": "Unconfirmed",
         "delivered": "Delivered",
         "opened": "Opened",
@@ -242,7 +272,6 @@
         "erasedNeverIssued": "No version was ever issued.",
         "erasedSends": "The emails are erased together with the personal data."
     },
-    "send": {},
     "settings": {
         "title": "Proposal settings",
         "help": "Changes apply to new proposals. Existing ones keep their validity and their text.",

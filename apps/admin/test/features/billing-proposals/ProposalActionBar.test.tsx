@@ -131,7 +131,7 @@ it.each([
     mocks.issue.mockRejectedValue(
         new ApiError('conflict', {
             status: 409,
-            body: { error: { code: 'CONFLICT', details: { reason } } }
+            body: { error: { code: 'CONFLICT', reason } }
         })
     );
     const { reload } = setup();

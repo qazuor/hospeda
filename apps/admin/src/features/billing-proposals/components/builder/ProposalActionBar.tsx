@@ -7,6 +7,7 @@ import { useProposalPdf } from '../../hooks/use-proposal-pdf';
 import { openPdfBlob, reservePdfTab } from '../../lib/open-pdf-blob';
 import { getProposalErrorKey } from '../../lib/proposal-errors';
 import { IssueProposalDialog } from '../IssueProposalDialog';
+import { IssuedProposalSend } from '../send/IssuedProposalSend';
 
 /** Sticky draft actions; the editor owns confirmation and persistence. */
 export function ProposalActionBar({
@@ -24,7 +25,7 @@ export function ProposalActionBar({
     readonly onRetryOptions: () => void;
     readonly onDiscard: () => void;
     readonly onPrepare?: () => Promise<CommercialProposalDraftSaved | undefined>;
-    readonly onIssued?: (id: string) => Promise<void>;
+    readonly onIssued?: (id: string, sending?: boolean) => Promise<void>;
     readonly onBusyChange?: (busy: boolean) => void;
     readonly onConflict?: () => Promise<unknown>;
 }) {
@@ -34,6 +35,8 @@ export function ProposalActionBar({
     const running = useRef(false);
     const [working, setWorking] = useState(false);
     const [confirm, setConfirm] = useState(false);
+    const [sendAfterIssue, setSendAfterIssue] = useState(false);
+    const [issuedId, setIssuedId] = useState<string>();
     const [error, setError] = useState<unknown>();
     const execute = async (action: 'preview' | 'issue' | 'download', tab: Window | null = null) => {
         if (running.current || busy || blocked) {
@@ -61,7 +64,9 @@ export function ProposalActionBar({
                     }
                 });
                 setConfirm(false);
-                await onIssued?.(issued.id);
+                if (sendAfterIssue) setIssuedId(issued.id);
+                if (sendAfterIssue) await onIssued?.(issued.id, true);
+                else await onIssued?.(issued.id);
             } else {
                 openPdfBlob({ pdf: await pdf.mutateAsync(saved), tab });
             }
@@ -80,6 +85,13 @@ export function ProposalActionBar({
             onBusyChange?.(false);
         }
     };
+    if (issuedId)
+        return (
+            <IssuedProposalSend
+                id={issuedId}
+                onClose={() => void onIssued?.(issuedId)}
+            />
+        );
     return (
         <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t bg-background p-4">
             <Button
@@ -119,9 +131,22 @@ export function ProposalActionBar({
                     <Button
                         type="button"
                         disabled={busy || working || Boolean(blocked)}
-                        onClick={() => setConfirm(true)}
+                        onClick={() => {
+                            setSendAfterIssue(false);
+                            setConfirm(true);
+                        }}
                     >
                         {t('admin-commercial-proposals.actions.issue')}
+                    </Button>
+                    <Button
+                        type="button"
+                        disabled={busy || working || Boolean(blocked)}
+                        onClick={() => {
+                            setSendAfterIssue(true);
+                            setConfirm(true);
+                        }}
+                    >
+                        {t('admin-commercial-proposals.send.issueAndSend')}
                     </Button>
                 </>
             )}

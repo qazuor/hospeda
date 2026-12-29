@@ -13,6 +13,7 @@ import { useProposalDetail } from '../../hooks';
 import { isProposalGone } from '../../lib/proposal-errors';
 import { formatProposalInstant, formatProposalNumber } from '../../lib/proposal-format';
 import { ProposalStatusBadge } from '../ProposalStatusBadge';
+import { ProposalSendControl } from '../send/ProposalSendControl';
 import { ProposalAnswerPanel } from './ProposalAnswerPanel';
 import { ProposalPdfButton } from './ProposalPdfButton';
 import { ProposalSummary } from './ProposalSummary';
@@ -80,6 +81,10 @@ function ProposalContent({
                 lastIssued={lastIssued}
             />
             <ProposalAnswerPanel
+                proposal={proposal}
+                onGone={onGone}
+            />
+            <ProposalSendControl
                 proposal={proposal}
                 onGone={onGone}
             />

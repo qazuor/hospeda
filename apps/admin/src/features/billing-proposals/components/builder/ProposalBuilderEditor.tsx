@@ -93,6 +93,7 @@ export function ProposalBuilderEditor({
     const [errorPath, setErrorPath] = useState<string>();
     const [confirm, setConfirm] = useState<'discard' | 'reload' | null>(null);
     const [working, setWorking] = useState(false);
+    const [issued, setIssued] = useState(false);
     const alert = useRef<HTMLParagraphElement>(null);
     const root = useRef<HTMLFormElement>(null);
     const opener = useRef<HTMLElement | null>(null);
@@ -184,7 +185,7 @@ export function ProposalBuilderEditor({
     );
     const catalog = useProposalOptions({ locale: values.locale });
     const options = catalog.data ?? initialOptions;
-    const busy = state.isSubmitting || working;
+    const busy = state.isSubmitting || working || issued;
     const hasIssued = detail?.versions.some((version) => version.status === 'ISSUED');
     const discardDescription = detail
         ? hasIssued
@@ -357,16 +358,14 @@ export function ProposalBuilderEditor({
                     const dirty =
                         JSON.stringify(form.state.values.proposal) !==
                         JSON.stringify(form.options.defaultValues?.proposal);
-                    if (!dirty && (detail || savedTarget.current)) {
-                        return (
-                            savedTarget.current ?? {
-                                id: detail!.id,
-                                number: detail!.number,
-                                versionNumber: remoteDraft!.versionNumber,
-                                updatedAt: new Date(expected.current)
-                            }
-                        );
-                    }
+                    if (!dirty && savedTarget.current) return savedTarget.current;
+                    if (!dirty && detail && remoteDraft)
+                        return {
+                            id: detail.id,
+                            number: detail.number,
+                            versionNumber: remoteDraft.versionNumber,
+                            updatedAt: new Date(expected.current)
+                        };
                     actionSave.current = true;
                     try {
                         await form.handleSubmit();
@@ -376,8 +375,10 @@ export function ProposalBuilderEditor({
                         actionSave.current = false;
                     }
                 }}
-                onIssued={async (id) => {
+                onIssued={async (id, sending) => {
                     leaving.current = true;
+                    setIssued(true);
+                    if (sending) return;
                     await navigate({ to: '/billing/proposals/$id', params: { id } });
                 }}
                 onBusyChange={setWorking}
