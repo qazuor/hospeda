@@ -4,7 +4,14 @@
  * the refresh of the page is replaced.
  */
 import { randomUUID } from 'node:crypto';
-import { accommodations, accommodationUnitGroups, accommodationUnits, eq, getDb } from '@repo/db';
+import {
+    accommodationMedia,
+    accommodations,
+    accommodationUnitGroups,
+    accommodationUnits,
+    eq,
+    getDb
+} from '@repo/db';
 import { LimitKeyEnum, PublicationStatusEnum } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -97,7 +104,7 @@ async function incompleteUnit(listingId: string): Promise<string> {
 }
 
 describe('POST /publish with unitIds', () => {
-    it('publishes those units and no other (AC-4.3)', async () => {
+    it('publishes those units and no other', async () => {
         const { listingId, drafts } = await seedUnits({
             ownerId,
             status: DRAFT,
@@ -113,7 +120,7 @@ describe('POST /publish with unitIds', () => {
         expect((await publishedOf(listingId)).sort()).toEqual([...chosen].sort());
     });
 
-    it('names every unit that is not ready, and publishes nothing (AC-4.9)', async () => {
+    it('names every unit that is not ready, and publishes nothing (AC-4.10)', async () => {
         const { listingId, drafts } = await seedUnits({
             ownerId,
             status: DRAFT,
@@ -231,7 +238,7 @@ describe('POST /units/visibility', () => {
         });
     });
 
-    it('one more than the cap changes nothing, not even what it hides (AC-5.2)', async () => {
+    it('one more than the cap changes nothing, not even what it hides', async () => {
         const seeded = await seedUnits({ ownerId, published: UNIT_LIMIT, drafts: 2 });
 
         const { status, error } = await setVisibility(seeded.listingId, {
@@ -252,7 +259,60 @@ describe('POST /units/visibility', () => {
         expect(doubles.revalidate).not.toHaveBeenCalled();
     });
 
-    it('an incomplete unit stops the complete one that goes with it (AC-4.9)', async () => {
+    it('hiding one frees its place and keeps its photos (AC-5.1)', async () => {
+        const seeded = await seedUnits({ ownerId, published: UNIT_LIMIT, drafts: 1 });
+
+        const { status, data } = await setVisibility(seeded.listingId, {
+            hide: seeded.published.slice(0, 1)
+        });
+
+        expect(status).toBe(200);
+        expect(data?.usage).toMatchObject({ published: UNIT_LIMIT - 1 });
+        expect((await setVisibility(seeded.listingId, { publish: seeded.drafts })).status).toBe(
+            200
+        );
+        const photos = await getDb()
+            .select()
+            .from(accommodationMedia)
+            .where(eq(accommodationMedia.unitGroupId, seeded.groupId));
+        expect(photos).toMatchObject([{ state: 'visible', deletedAt: null }]);
+    });
+
+    it('a new unit of a published listing waits in draft (AC-4.9)', async () => {
+        const seeded = await seedUnits({ ownerId, published: 1 });
+
+        const added = await call(
+            'POST',
+            `${seeded.listingId}/unit-groups/${seeded.groupId}/units`,
+            { count: 1 }
+        );
+        const [unit] = added.data?.units as { id: string; status: string }[];
+
+        expect(unit?.status).toBe('DRAFT');
+        expect(await publishedOf(seeded.listingId)).toEqual(seeded.published);
+        await setVisibility(seeded.listingId, { publish: [unit?.id ?? ''] });
+        expect(await publishedOf(seeded.listingId)).toContain(unit?.id);
+    });
+
+    it('a stored unit comes back only when there is room (AC-5.10)', async () => {
+        const seeded = await seedUnits({ ownerId, published: UNIT_LIMIT, drafts: 1 });
+        await getDb()
+            .update(accommodationUnits)
+            .set({ status: 'STORED', storedAt: new Date() })
+            .where(eq(accommodationUnits.id, seeded.drafts[0] ?? ''));
+
+        const full = await setVisibility(seeded.listingId, { publish: seeded.drafts });
+        const swapped = await setVisibility(seeded.listingId, {
+            publish: seeded.drafts,
+            hide: seeded.published.slice(0, 1)
+        });
+
+        expect(full).toMatchObject({ status: 403, error: { code: 'LIMIT_REACHED' } });
+        expect(swapped.status).toBe(200);
+        expect(await publishedOf(seeded.listingId)).toContain(seeded.drafts[0]);
+    });
+
+    it('an incomplete unit stops the complete one that goes with it (AC-4.10)', async () => {
         const seeded = await seedUnits({ ownerId, published: 1, drafts: 1 });
         const broken = await incompleteUnit(seeded.listingId);
 
@@ -269,7 +329,7 @@ describe('POST /units/visibility', () => {
         expect(doubles.revalidate).not.toHaveBeenCalled();
     });
 
-    it('a published listing keeps a unit in service (AC-5.1)', async () => {
+    it('a published listing keeps a unit in service (AC-5.2)', async () => {
         const seeded = await seedUnits({ ownerId, published: 2, broken: 1 });
 
         const { status, error } = await setVisibility(seeded.listingId, {
@@ -295,7 +355,7 @@ describe('POST /units/visibility', () => {
     it.each([
         DRAFT,
         PublicationStatusEnum.MODERATED
-    ])('publishes nothing in a listing that is %s, and does not tell a foreign unit apart', async (listingStatus) => {
+    ])('publishes nothing in a listing that is %s, and does not tell a foreign unit apart (AC-4.13)', async (listingStatus) => {
         const seeded = await seedUnits({ ownerId, status: listingStatus, drafts: 1 });
 
         const own = await setVisibility(seeded.listingId, { publish: seeded.drafts });
