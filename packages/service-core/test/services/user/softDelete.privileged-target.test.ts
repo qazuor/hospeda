@@ -8,7 +8,12 @@
  */
 
 import { UserModel } from '@repo/db';
-import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    PermissionEnum,
+    RoleEnum,
+    ServiceErrorCode,
+    SUPER_ADMIN_ONLY_PERMISSIONS
+} from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 const { lockedRows, revokeUserSessionsMock, savepoint, fakeTx } = vi.hoisted(() => {
@@ -57,7 +62,7 @@ describe('UserService.softDeleteAccount (HOS-4437)', () => {
     });
     const superAdmin = createActor({
         roles: [RoleEnum.SUPER_ADMIN],
-        permissions: [PermissionEnum.USER_DELETE, PermissionEnum.USER_BLOCK_PRIVILEGED]
+        permissions: [PermissionEnum.USER_DELETE, ...SUPER_ADMIN_ONLY_PERMISSIONS]
     });
     const readTargetPermissions = vi.fn();
     let service: UserService;
@@ -104,7 +109,19 @@ describe('UserService.softDeleteAccount (HOS-4437)', () => {
         expect(asMock(model.softDelete)).not.toHaveBeenCalled();
     });
 
-    it('lets an actor with USER_BLOCK_PRIVILEGED delete a privileged target', async () => {
+    it('refuses a target granted a reserved permission the actor lacks (HOS-4498)', async () => {
+        readTargetPermissions.mockResolvedValue({
+            permissions: new Set([PermissionEnum.ACCOUNT_ACT_AS])
+        });
+
+        const result = await remove();
+
+        expectForbiddenError(result);
+        expect(result.error?.reason).toBe('SUBJECT_OUTRANKS_ACTOR');
+        expect(asMock(model.softDelete)).not.toHaveBeenCalled();
+    });
+
+    it('lets an actor with every reserved permission delete a privileged target', async () => {
         lockedRows.mockResolvedValue([{ id: otherSuperAdminId }, { id: targetId }]);
 
         expectSuccess(await remove(superAdmin));

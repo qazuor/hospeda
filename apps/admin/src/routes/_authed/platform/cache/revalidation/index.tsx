@@ -144,6 +144,7 @@ function ConfigTab() {
     });
 
     const updateMutation = useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: ({
             id,
             input
@@ -325,6 +326,7 @@ function ManualTab() {
     });
 
     const mutation = useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: manualRevalidate,
         onSuccess: (result) => {
             queryClient.invalidateQueries({ queryKey: REVALIDATION_QUERY_KEYS.logs });
@@ -474,6 +476,7 @@ function EntityTypeRevalidationSection() {
     const [showConfirm, setShowConfirm] = useState(false);
 
     const byTypeMutation = useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: revalidateByType,
         onSuccess: (result) => {
             queryClient.invalidateQueries({ queryKey: REVALIDATION_QUERY_KEYS.logs });

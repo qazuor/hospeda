@@ -136,9 +136,19 @@ export * from './billing/grant/permanent-grant-preview.js';
 export * from './billing/grant/permanent-grant-revoke.js';
 export * from './billing/grant/permanent-grant-s13.js';
 export * from './billing/grant/permanent-grant-s20.js';
+export * from './billing/insights/business-mrr.service.js';
+export * from './billing/insights/insights-month.js';
+export * from './billing/insights/list-trials.service.js';
 export * from './billing/insights/manual-installment-due-at.js';
+export * from './billing/insights/money-events.js';
+export type { MovementGap } from './billing/insights/movement-coverage.js';
+export * from './billing/insights/mrr.js';
 export * from './billing/insights/price-subscriptions.js';
+export * from './billing/insights/read-money-subscriptions.js';
 export * from './billing/insights/resolve-manual-payment-amounts.js';
+export * from './billing/insights/subscriber-population.js';
+export * from './billing/insights/subscription-movement.service.js';
+export * from './billing/insights/trial-conversion.service.js';
 export * from './billing/notice/complement-authorized.js';
 export * from './billing/notice/live-preapproval-on-closed-row.js';
 export * from './billing/notice/mirror-cancelled-on-grace.js';
@@ -320,8 +330,10 @@ export * from './billing/subscription/cancel-succession-predecessor.service.js';
 export * from './billing/subscription/cancellation-authorization.js';
 export * from './billing/subscription/cancellation-crossing-charge.js';
 export * from './billing/subscription/cancellation-crossing-rule.js';
+export * from './billing/subscription/cancellation-expected-status.js';
 export * from './billing/subscription/cancellation-preview.js';
 export * from './billing/subscription/chargeback-suspension-notice.js';
+export * from './billing/subscription/charges-stopped.js';
 export * from './billing/subscription/complement-pause-s32.js';
 export * from './billing/subscription/complement-ports.js';
 export * from './billing/subscription/complement-resume-s33.js';
@@ -360,10 +372,12 @@ export * from './billing/subscription/pause-preview.js';
 export * from './billing/subscription/pause-quota.js';
 export * from './billing/subscription/pause-subscription.service.js';
 export * from './billing/subscription/paying-predecessor-successor.js';
+export * from './billing/subscription/preview-plan-change.service.js';
 export * from './billing/subscription/price-increase-after-pause.js';
 export * from './billing/subscription/provider-link-cancellation-seen.js';
 export * from './billing/subscription/reactivate-suspended.service.js';
 export * from './billing/subscription/reactivate-suspended-after-commit.js';
+export * from './billing/subscription/read-own-ended-subscriptions.js';
 export * from './billing/subscription/read-own-plan-state.js';
 export * from './billing/subscription/reevaluate-succession-predecessors.service.js';
 export * from './billing/subscription/refuse-undeclared-transition.js';
@@ -444,6 +458,7 @@ export * from './eventOrganizer/eventOrganizer.service';
 export * from './exchange-rate';
 export * from './experience';
 export type { ExperienceHookState } from './experience/experience.types';
+export * from './experience-reservation';
 export * from './feature/feature.normalizers';
 export * from './feature/feature.service';
 export * from './feature-flags';
@@ -528,9 +543,11 @@ export {
     CANNOT_DELETE_LAST_SUPER_ADMIN,
     lockActiveSuperAdminIds
 } from './user/user.last-super-admin';
-export type { ReadTargetPermissions } from './user/user.privileged-target';
+export type { ReadTargetPermissions, UserServiceConfig } from './user/user.privileged-target';
 export {
     CANNOT_DELETE_SELF,
+    permissionsActorLacks,
+    SUBJECT_OUTRANKS_ACTOR,
     TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
 } from './user/user.privileged-target';
 export * from './user/user.service';

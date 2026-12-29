@@ -216,7 +216,7 @@ export function KitGalleryListings({ locale }: GalleryGroupProps) {
                             />
                             <OptionCard
                                 title="Pack de fotos extra (+20 fotos)"
-                                description="Suma 20 fotos más a cada alojamiento."
+                                description="Sumá 20 fotos más a cada alojamiento."
                                 icon={
                                     <ImageIcon
                                         size={20}

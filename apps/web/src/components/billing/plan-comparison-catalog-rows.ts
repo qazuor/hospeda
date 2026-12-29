@@ -336,7 +336,7 @@ function buildRow({
         labelKey: presentation?.labelKey ?? `billing.comparison.row.${rowId}`,
         // HOS-3196: every catalog row may be sold as an add-on; the cell says so only when the
         // loaded catalog lists the key (`PlanCellSource.addonEntitlements`).
-        cell: { kind: 'entitlement', key: entitlementKey, addonOffered: true },
+        cell: { kind: 'entitlement', key: entitlementKey },
         status: 'available',
         icon: presentation?.icon,
         ...(presentation?.hideUntilGranted ? { hideUntilGranted: true } : {}),

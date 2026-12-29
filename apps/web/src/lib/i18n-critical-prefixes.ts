@@ -117,6 +117,8 @@ export const CRITICAL_I18N_KEY_PREFIXES = [
     // UserMenu plan line (HOS-2649).
     'common.card.currentPlan',
     'common.card.planUntil',
+    'common.card.plansWithIncluded',
+    'common.card.verticalPlan',
     'common.card.upgradePlan',
     // Reached through the lazily imported protected API client of the menu
     // plan line (tourist-menu-plan.ts); the graph scan counts dynamic imports.
@@ -128,6 +130,7 @@ export const CRITICAL_I18N_KEY_PREFIXES = [
     'cookieConsent.buttons',
     'cookieConsent.categories',
     'cookieConsent.description',
+    'cookieConsent.descriptionAllMode',
     'cookieConsent.learnMore',
     'cookieConsent.title',
     // Permission values UserMenu compares against, not translation keys — kept

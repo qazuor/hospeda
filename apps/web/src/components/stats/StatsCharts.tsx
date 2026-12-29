@@ -24,18 +24,27 @@ const PAD = 6;
  * @param props.points - Points, oldest first (two or more are needed to draw a line)
  * @param props.title - Accessible name
  * @param props.jumpIndex - Index of a point where the measurement criterion changed
- * @param props.jumpLabel - Text of the jump marker
+ * @param props.jumpLabel - Legend of the jump marker (below the chart, so it is never clipped)
  */
 export function LineChart({
     points,
     title,
     jumpIndex,
-    jumpLabel
+    jumpLabel,
+    startLabel,
+    endLabel,
+    maxLabel
 }: {
     readonly points: readonly ChartPoint[];
     readonly title: string;
     readonly jumpIndex?: number;
     readonly jumpLabel?: string;
+    /** First date of the series, printed under the left end. */
+    readonly startLabel: string;
+    /** Last date of the series, printed under the right end. */
+    readonly endLabel: string;
+    /** Highest value of the series: the only scale the chart needs. */
+    readonly maxLabel: string;
 }) {
     if (points.length < 2) return null;
     const max = Math.max(...points.map((p) => p.value), 1);
@@ -46,40 +55,51 @@ export function LineChart({
         .join(' ');
     const jumpX = jumpIndex !== undefined && jumpIndex > 0 ? x(jumpIndex) : null;
     return (
-        <svg
-            className={styles.chart}
-            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            role="img"
-            aria-label={title}
-            data-testid="stats-line-chart"
-        >
-            <title>{title}</title>
-            <path
-                d={path}
-                className={styles.line}
-                fill="none"
-            />
-            {jumpX !== null && (
-                <g data-testid="stats-jump-marker">
+        <figure className={styles.figure}>
+            <p className={styles.axis}>{maxLabel}</p>
+            <svg
+                className={styles.chart}
+                viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+                role="img"
+                aria-label={title}
+                data-testid="stats-line-chart"
+            >
+                <title>{title}</title>
+                <path
+                    d={path}
+                    className={styles.line}
+                    fill="none"
+                />
+                {jumpX !== null && (
                     <line
+                        data-testid="stats-jump-marker"
                         x1={jumpX}
                         x2={jumpX}
                         y1={PAD}
                         y2={HEIGHT - PAD}
                         className={styles.marker}
                     />
-                    <text
-                        x={Math.min(jumpX + 4, WIDTH - 60)}
-                        y={PAD + 8}
-                        className={styles.markerText}
-                    >
-                        {jumpLabel}
-                    </text>
-                </g>
+                )}
+            </svg>
+            <p className={`${styles.axis} ${styles.axisDates}`}>
+                <span>{startLabel}</span>
+                <span>{endLabel}</span>
+            </p>
+            {jumpX !== null && (
+                <p className={`${styles.axis} ${styles.legend}`}>
+                    <span
+                        className={styles.legendSwatch}
+                        aria-hidden="true"
+                    />
+                    {jumpLabel}
+                </p>
             )}
-        </svg>
+        </figure>
     );
 }
+
+/** Most month labels that fit under the bars without touching. */
+const MAX_BAR_LABELS = 7;
 
 /**
  * Vertical bar chart (seasonality).
@@ -97,6 +117,8 @@ export function BarChart({
     if (points.length === 0) return null;
     const max = Math.max(...points.map((p) => p.value), 1);
     const slot = (WIDTH - PAD * 2) / points.length;
+    // Labels carry month and year, so past a handful of bars they run into each other.
+    const labelStep = Math.ceil(points.length / MAX_BAR_LABELS);
     return (
         <svg
             className={styles.chart}
@@ -117,14 +139,16 @@ export function BarChart({
                             height={h}
                             className={styles.bar}
                         />
-                        <text
-                            x={PAD + i * slot + slot / 2}
-                            y={HEIGHT + 10}
-                            textAnchor="middle"
-                            className={styles.barLabel}
-                        >
-                            {p.label}
-                        </text>
+                        {i % labelStep === 0 && (
+                            <text
+                                x={PAD + i * slot + slot / 2}
+                                y={HEIGHT + 10}
+                                textAnchor="middle"
+                                className={styles.barLabel}
+                            >
+                                {p.label}
+                            </text>
+                        )}
                     </g>
                 );
             })}

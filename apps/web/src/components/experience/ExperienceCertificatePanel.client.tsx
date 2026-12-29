@@ -8,7 +8,7 @@
  * The certificate is a paid capability and the listing summary the owner index
  * renders carries no entitlement information — the same situation
  * `BrochureDownloadButton` is in. So the panel mounts, asks for the list, and
- * lets the API decide: a 403 renders the upsell sentence and NOTHING else, so
+ * lets the API decide: a 403 renders the kit `LockedState` and NOTHING else, so
  * an owner on the entry plan is never shown a form whose submit could only
  * refuse. A 403 is a state, never an error.
  *
@@ -22,10 +22,16 @@
 
 import type { FormEvent, JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from '@/components/account/ui/Button';
+import { Dialog } from '@/components/account/ui/Dialog';
+import { LockedState } from '@/components/account/ui/LockedState';
 import { fetchActAs } from '@/lib/act-as/act-as-refusal';
 import { getApiUrl } from '@/lib/env';
+import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { buildUrl } from '@/lib/urls';
 import styles from './ExperienceCertificatePanel.module.css';
 
 /** Longest recipient name the API accepts. Mirrors the schema's own bound. */
@@ -67,6 +73,45 @@ function saveBlob(input: { blob: Blob; filename: string }): void {
     // Freed on the next tick rather than immediately: revoking before the
     // browser has started the save aborts it in Safari.
     setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+}
+
+/**
+ * The card's single «Certificados» button: the form and the issued list open in
+ * a dialog, so a narrow card never has to hold them (and nothing is fetched
+ * until the owner asks).
+ */
+export function ExperienceCertificatesButton({
+    listingId,
+    locale
+}: ExperienceCertificatePanelProps): JSX.Element {
+    const { t } = createTranslations(locale);
+    const [open, setOpen] = useState(false);
+    const title = t('experience.certificate.heading', 'Certificados');
+
+    return (
+        <>
+            <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setOpen(true)}
+            >
+                {title}
+            </Button>
+            <Dialog
+                open={open}
+                onOpenChange={setOpen}
+                title={title}
+                locale={locale}
+            >
+                {open ? (
+                    <ExperienceCertificatePanel
+                        listingId={listingId}
+                        locale={locale}
+                    />
+                ) : null}
+            </Dialog>
+        </>
+    );
 }
 
 /**
@@ -215,26 +260,30 @@ export function ExperienceCertificatePanel({
 
     if (state === 'locked') {
         return (
-            <section className={styles.panel}>
-                <h3 className={styles.heading}>
-                    {t('experience.certificate.heading', 'Certificados')}
-                </h3>
-                <p className={styles.hint}>
-                    {t(
-                        'experience.certificate.locked',
-                        'Los certificados están disponibles desde el plan Profesional de Experiencias.'
-                    )}
-                </p>
-            </section>
+            <div className={styles.panel}>
+                <LockedState
+                    locale={locale}
+                    reason={{
+                        kind: 'plan',
+                        feature: t('experience.certificate.heading', 'Certificados'),
+                        description: t(
+                            'experience.certificate.locked',
+                            'Tu plan actual no incluye los certificados.'
+                        ),
+                        plans: [],
+                        plansHref: buildUrl({
+                            locale,
+                            path: PRICING_PAGE_PATH_BY_AUDIENCE.experience
+                        })
+                    }}
+                />
+            </div>
         );
     }
 
     if (state === 'error') {
         return (
             <section className={styles.panel}>
-                <h3 className={styles.heading}>
-                    {t('experience.certificate.heading', 'Certificados')}
-                </h3>
                 <p
                     className={styles.error}
                     role="alert"
@@ -253,9 +302,6 @@ export function ExperienceCertificatePanel({
 
     return (
         <section className={styles.panel}>
-            <h3 className={styles.heading}>
-                {t('experience.certificate.heading', 'Certificados')}
-            </h3>
             <p className={styles.hint}>
                 {t(
                     'experience.certificate.intro',
@@ -338,7 +384,18 @@ export function ExperienceCertificatePanel({
                             key={certificate.id}
                         >
                             <span className={styles.itemName}>{certificate.recipientName}</span>
-                            <span className={styles.itemDate}>{certificate.completedAt}</span>
+                            <span className={styles.itemDate}>
+                                {formatDate({
+                                    date: certificate.completedAt,
+                                    locale,
+                                    options: {
+                                        day: 'numeric',
+                                        month: 'long',
+                                        year: 'numeric',
+                                        timeZone: 'UTC'
+                                    }
+                                })}
+                            </span>
                             <button
                                 type="button"
                                 className={styles.link}

@@ -73,6 +73,7 @@ export function useLocationDuplicatesQuery({
 export function useGrantLocationExceptionMutation() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: {
             readonly vertical: LocationDuplicatesVertical;
             readonly id: string;

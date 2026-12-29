@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { LimitKeyEnum } from '../../catalog/key-enums.js';
 import { PriceCurrencyEnumSchema, UNIT_NOUNS } from '../../enums/index.js';
+import { OccupancyDateSchema } from '../accommodation-occupancy/accommodation-occupancy-date.schema.js';
 import { UnitCountSchema, UnitStatusSchema } from './unit.schema.js';
 import {
     UnitGroupBedSchema,
@@ -135,3 +136,28 @@ export const OwnerUnitsSchema = z.object({
     usage: OwnerUnitUsageSchema
 });
 export type OwnerUnits = z.infer<typeof OwnerUnitsSchema>;
+
+/** Longest stay the public availability read accepts, in nights. */
+export const MAX_UNIT_AVAILABILITY_NIGHTS = 366;
+
+/** Stay of `GET /public/accommodations/:id/unit-availability`: half-open `[checkIn, checkOut)`. */
+export const UnitAvailabilityQuerySchema = z
+    .object({ checkIn: OccupancyDateSchema, checkOut: OccupancyDateSchema })
+    .superRefine(({ checkIn, checkOut }, ctx) => {
+        const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000;
+        if (nights < 1 || nights > MAX_UNIT_AVAILABILITY_NIGHTS) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['checkOut'],
+                message: `checkOut must be 1 to ${MAX_UNIT_AVAILABILITY_NIGHTS} nights after checkIn`
+            });
+        }
+    });
+
+/** Public availability reveals only the group identifier and its free unit count. */
+export const PublicUnitAvailabilitySchema = z
+    .object({
+        groups: z.array(z.object({ id: z.uuid(), freeCount: z.number().int().min(0) }).strict())
+    })
+    .strict();
+export type PublicUnitAvailability = z.infer<typeof PublicUnitAvailabilitySchema>;

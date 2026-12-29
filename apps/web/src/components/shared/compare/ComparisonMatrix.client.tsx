@@ -35,7 +35,7 @@
  */
 
 import { StarIcon } from '@repo/icons';
-import { type FC, type ReactNode, useEffect, useState } from 'react';
+import { type CSSProperties, type FC, type ReactNode, useEffect, useState } from 'react';
 import type { AccommodationCardData } from '@/data/types';
 import { useCompareGuard } from '@/hooks/useCompareGuard';
 import { protectedAccommodationsApi } from '@/lib/api/endpoints-protected';
@@ -49,14 +49,16 @@ import { formatPrice } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { formatRating } from '@/lib/rating-format';
 import { MIN_TO_COMPARE } from '@/store/compare-limits';
 import { useCompareStore } from '@/store/compare-store';
 import { ComparisonEmpty, type ComparisonSuggestion } from './ComparisonEmpty';
 import styles from './ComparisonMatrix.module.css';
 import { computeBestValue } from './computeBestValue';
+import { buildSignInHref } from './sign-in-href';
 
 /** Why a comparison request failed, mapped to user-facing messaging. */
-type CompareErrorReason = 'upsell' | 'limit' | 'generic';
+type CompareErrorReason = 'signin' | 'upsell' | 'limit' | 'generic';
 
 /** Internal view state of the matrix island. */
 type MatrixStatus =
@@ -137,7 +139,7 @@ function classifyError(error: {
     readonly code?: string;
 }): CompareErrorReason {
     if (error.status === 401) {
-        return 'upsell';
+        return 'signin';
     }
     if (error.status === 403) {
         return error.code === 'LIMIT_REACHED' ? 'limit' : 'upsell';
@@ -244,7 +246,8 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
     }
 
     if (status.kind === 'error') {
-        const isUpsell = status.reason === 'upsell';
+        const isSignIn = status.reason === 'signin';
+        const isUpsell = status.reason === 'upsell' || isSignIn;
         const isLimit = status.reason === 'limit';
         const title = isUpsell
             ? t('accommodations.comparison.upsell.title', 'Comparación de alojamientos')
@@ -283,7 +286,14 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
             >
                 <h2 className={styles.panelTitle}>{title}</h2>
                 <p className={styles.panelMessage}>{message}</p>
-                {isUpsell || limit?.action ? (
+                {isSignIn ? (
+                    <a
+                        href={buildSignInHref({ locale })}
+                        className={styles.panelCta}
+                    >
+                        {t('accommodations.comparison.upsell.signInCta')}
+                    </a>
+                ) : isUpsell || limit?.action ? (
                     <a
                         href={limit?.action?.href ?? pricingHref}
                         className={styles.panelCta}
@@ -345,7 +355,7 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
                             weight="fill"
                             aria-hidden="true"
                         />
-                        {a.averageRating.toFixed(1)}
+                        {formatRating({ value: a.averageRating, locale })}
                     </span>
                 ) : (
                     na
@@ -414,7 +424,10 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
                 className={cn(styles.tableWrap, styles.scrollSnapContainer)}
                 data-testid="comparison-scroll-container"
             >
-                <table className={styles.table}>
+                <table
+                    className={styles.table}
+                    style={{ '--compare-cols': items.length } as CSSProperties}
+                >
                     <thead>
                         <tr>
                             <th

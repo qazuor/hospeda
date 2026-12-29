@@ -28,6 +28,7 @@ import {
     LAST_ROLE_REVOKE_REASON,
     LAST_SUPER_ADMIN_REVOKE_REASON,
     NON_ASSIGNABLE_ROLES,
+    PermissionEnum,
     RoleEnum
 } from '@repo/schemas';
 import { useMemo, useState } from 'react';
@@ -61,6 +62,7 @@ import {
 } from '@/features/users/hooks/useUserRoles';
 import { buildRoleLabelKey } from '@/features/users/utils/role-label';
 import { useTranslations } from '@/hooks/use-translations';
+import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { isApiError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import { SuperAdminRoleDialog, SuperAdminRoleTrigger } from './SuperAdminRoleDialog';
@@ -160,13 +162,15 @@ function RevokeRoleDialog({ role, disabled, isLastRole, onConfirm }: RevokeRoleD
 
 /**
  * Multi-role management card: shows every hat with its provenance and lets an
- * operator grant or revoke one.
+ * operator grant or revoke one. Without `USER_UPDATE_ROLES`, which the API demands for
+ * both changes, it only shows the hats (HOS-4498).
  *
  * @param props.userId - User whose hats are being administered.
  */
 export function UserRolesCard({ userId }: UserRolesCardProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
+    const canChangeRoles = useUserPermissions().includes(PermissionEnum.USER_UPDATE_ROLES);
 
     const { data, isLoading, isError } = useUserRoles(userId);
     const grant = useGrantUserRole(userId);
@@ -366,20 +370,26 @@ export function UserRolesCard({ userId }: UserRolesCardProps) {
                                         )}
                                     </div>
 
-                                    {ROLE_CONFIRMATION[entry.role] ? (
-                                        <SuperAdminRoleTrigger
-                                            disabled={revoke.isPending || isLastRole}
-                                            onClick={() => setSuperAdminChange('REMOVE')}
-                                            label={t('admin-pages.access.users.roles.revokeRole')}
-                                        />
-                                    ) : (
-                                        <RevokeRoleDialog
-                                            role={entry.role}
-                                            disabled={revoke.isPending || isLastRole}
-                                            isLastRole={isLastRole}
-                                            onConfirm={(confirmed) => void handleRevoke(confirmed)}
-                                        />
-                                    )}
+                                    {canChangeRoles ? (
+                                        ROLE_CONFIRMATION[entry.role] ? (
+                                            <SuperAdminRoleTrigger
+                                                disabled={revoke.isPending || isLastRole}
+                                                onClick={() => setSuperAdminChange('REMOVE')}
+                                                label={t(
+                                                    'admin-pages.access.users.roles.revokeRole'
+                                                )}
+                                            />
+                                        ) : (
+                                            <RevokeRoleDialog
+                                                role={entry.role}
+                                                disabled={revoke.isPending || isLastRole}
+                                                isLastRole={isLastRole}
+                                                onConfirm={(confirmed) =>
+                                                    void handleRevoke(confirmed)
+                                                }
+                                            />
+                                        )
+                                    ) : null}
                                 </div>
                             ))}
                         </div>
@@ -394,55 +404,61 @@ export function UserRolesCard({ userId }: UserRolesCardProps) {
                             onConfirm={handleSuperAdminConfirm}
                         />
 
-                        {isLastRole && (
+                        {canChangeRoles && isLastRole && (
                             <p className="text-muted-foreground text-xs">
                                 {t('admin-pages.access.users.roles.cannotRevokeLast')}
                             </p>
                         )}
 
-                        <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center">
-                            <Select
-                                value={roleToGrant}
-                                onValueChange={(value) => setRoleToGrant(value as RoleEnum)}
-                                disabled={grantableRoles.length === 0 || grant.isPending}
-                            >
-                                <SelectTrigger className="sm:w-56">
-                                    <SelectValue
-                                        placeholder={t(
-                                            'admin-pages.access.users.roles.selectRolePlaceholder'
-                                        )}
-                                    />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {grantableRoles.map((role) => (
-                                        <SelectItem
-                                            key={role}
-                                            value={role}
-                                        >
-                                            {roleLabel(role)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                        {canChangeRoles && (
+                            <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center">
+                                <Select
+                                    value={roleToGrant}
+                                    onValueChange={(value) => setRoleToGrant(value as RoleEnum)}
+                                    disabled={grantableRoles.length === 0 || grant.isPending}
+                                >
+                                    <SelectTrigger className="sm:w-56">
+                                        <SelectValue
+                                            placeholder={t(
+                                                'admin-pages.access.users.roles.selectRolePlaceholder'
+                                            )}
+                                        />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {grantableRoles.map((role) => (
+                                            <SelectItem
+                                                key={role}
+                                                value={role}
+                                            >
+                                                {roleLabel(role)}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
 
-                            <Input
-                                value={grantReason}
-                                onChange={(event) => setGrantReason(event.target.value)}
-                                maxLength={500}
-                                placeholder={t('admin-pages.access.users.roles.reasonPlaceholder')}
-                                aria-label={t('admin-pages.access.users.roles.reasonPlaceholder')}
-                                className="sm:flex-1"
-                            />
+                                <Input
+                                    value={grantReason}
+                                    onChange={(event) => setGrantReason(event.target.value)}
+                                    maxLength={500}
+                                    placeholder={t(
+                                        'admin-pages.access.users.roles.reasonPlaceholder'
+                                    )}
+                                    aria-label={t(
+                                        'admin-pages.access.users.roles.reasonPlaceholder'
+                                    )}
+                                    className="sm:flex-1"
+                                />
 
-                            <Button
-                                type="button"
-                                onClick={() => void handleGrant()}
-                                disabled={!roleToGrant || grant.isPending}
-                            >
-                                <AddIcon className="mr-2 h-4 w-4" />
-                                {t('admin-pages.access.users.roles.grantRole')}
-                            </Button>
-                        </div>
+                                <Button
+                                    type="button"
+                                    onClick={() => void handleGrant()}
+                                    disabled={!roleToGrant || grant.isPending}
+                                >
+                                    <AddIcon className="mr-2 h-4 w-4" />
+                                    {t('admin-pages.access.users.roles.grantRole')}
+                                </Button>
+                            </div>
+                        )}
                     </>
                 )}
             </CardContent>

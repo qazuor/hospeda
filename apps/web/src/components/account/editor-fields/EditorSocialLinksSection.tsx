@@ -4,10 +4,9 @@
  * on the kit (HOS-2488 / HOS-2497, spec HOS-2415 §6.3).
  *
  * Each link is a kit {@link Field} with a VISIBLE platform label (G-5: no
- * placeholder or `aria-label` as the only name). The accommodation editor types
- * a handle after a fixed domain addon (`facebook.com/` + `tu-pagina`), so its
- * links pass a `prefix`; the listing editor stores whole URLs and passes none.
- * How a value is parsed or composed stays with each engine: this section only
+ * placeholder or `aria-label` as the only name). Both editors type a handle
+ * after a fixed domain addon (`facebook.com/` + `tu-pagina`) through `prefix`;
+ * a whole pasted link is accepted too. How a value is parsed or composed stays with each engine: this section only
  * draws what it is given.
  */
 

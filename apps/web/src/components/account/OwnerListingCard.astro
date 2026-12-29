@@ -128,7 +128,7 @@ const unpublishNotes = buildUnpublishConfirmNotes({ locale, t, tPlural, trialRun
  * of reusing the preset's own 400x300 crop verbatim.
  */
 const rawThumbnailUrl: string | undefined =
-    property?.media?.gallery?.[0]?.url ?? property?.media?.featuredImage?.url;
+    property?.media?.gallery?.[0]?.url ?? property?.media?.featuredImage?.url ?? listing?.imageUrl;
 // HOS-2483: without a photo the kit card shows the vertical's icon tile
 // instead of a placeholder image.
 const thumbnailUrl = rawThumbnailUrl

@@ -6,11 +6,13 @@
  * `GET /public/owner-promotions/listing` per page with the session cookie and the
  * session-stable `listing` seed, so a free reader keeps the same pick on every page
  * for the whole browser session (AC-31). States: loading, error with retry, empty,
- * and the cards with previous/next pagination.
+ * the cards with previous/next pagination, and one invitation for a guest: the API
+ * locks every item for them (D07), so a grid of identical locked cards says nothing.
  *
  * Hydration: `client:load`.
  */
 
+import { LockIcon } from '@repo/icons';
 import type { PromotionListingResponse } from '@repo/schemas';
 import { useCallback, useEffect, useState } from 'react';
 import { useSession } from '@/lib/auth-client';
@@ -92,7 +94,7 @@ export function PromotionsListing({ locale, apiUrl }: PromotionsListingProps) {
                 role="alert"
             >
                 <p className={styles.status}>{t('common.promotions.loadError')}</p>
-                <div>
+                <div className={styles.statusActions}>
                     <button
                         type="button"
                         className={styles.pageButton}
@@ -112,6 +114,47 @@ export function PromotionsListing({ locale, apiUrl }: PromotionsListingProps) {
 
     const guest = !session?.user && !meta.isVip;
     const currentUrl = buildUrl({ locale, path: 'promociones' });
+    if (guest) {
+        return (
+            <section
+                className={styles.invite}
+                aria-labelledby="promotions-guest-invite"
+                data-testid="promotions-guest-invite"
+            >
+                <LockIcon
+                    size="lg"
+                    aria-hidden="true"
+                />
+                <h2
+                    id="promotions-guest-invite"
+                    className={styles.sectionTitle}
+                >
+                    {tPlural('common.promotions.guestInviteTitle', pagination.total, {
+                        total: pagination.total
+                    })}
+                </h2>
+                <p>{t('common.promotions.guestInviteBody')}</p>
+                {vipPlanName ? (
+                    <p>{t('common.promotions.dialog.plan', undefined, { plan: vipPlanName })}</p>
+                ) : null}
+                <div className={styles.statusActions}>
+                    <a
+                        className={styles.dialogCta}
+                        href={`${buildUrl({ locale, path: 'auth/signup' })}?returnUrl=${encodeURIComponent(currentUrl)}`}
+                    >
+                        {t('common.auth.signUp')}
+                    </a>
+                    <a
+                        className={styles.placeLink}
+                        href={buildLoginRedirect({ locale, currentUrl })}
+                    >
+                        {t('common.auth.signIn')}
+                    </a>
+                </div>
+            </section>
+        );
+    }
+
     const visible = items.filter((item) => item.kind === 'visible').length;
     return (
         <div
@@ -129,25 +172,7 @@ export function PromotionsListing({ locale, apiUrl }: PromotionsListingProps) {
                               total: items.length
                           })}
                 </p>
-                {guest ? (
-                    <>
-                        <p>{t('common.promotions.guestPrompt')}</p>
-                        <div className={styles.statusActions}>
-                            <a
-                                className={styles.placeLink}
-                                href={`${buildUrl({ locale, path: 'auth/signup' })}?returnUrl=${encodeURIComponent(currentUrl)}`}
-                            >
-                                {t('common.auth.signUp')}
-                            </a>
-                            <a
-                                className={styles.placeLink}
-                                href={buildLoginRedirect({ locale, currentUrl })}
-                            >
-                                {t('common.auth.signIn')}
-                            </a>
-                        </div>
-                    </>
-                ) : meta.isVip ? (
+                {meta.isVip ? (
                     vipPlanName && (
                         <label>
                             <input

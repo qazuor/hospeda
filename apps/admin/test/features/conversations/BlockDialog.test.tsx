@@ -106,7 +106,8 @@ describe('BlockDialog', () => {
         render(<BlockDialog conversationId="conv-001" />);
         fireEvent.click(screen.getByRole('button', { name: /conversations.actions.block/i }));
 
-        expect(screen.getByText('Permission denied')).toBeInTheDocument();
+        expect(screen.getByText('conversations.errors.blockFailed')).toBeInTheDocument();
+        expect(screen.queryByText(/Permission denied/)).not.toBeInTheDocument();
     });
 
     it('blockReason textarea has maxLength of 1000', () => {

@@ -262,3 +262,15 @@ describe('per-listing reviews page honours the hub link (P-007)', () => {
         expect(page).toContain('initialFilter={initialFilter}');
     });
 });
+
+describe('buildListingHubModel: the inbox row names who writes', () => {
+    it.each([
+        ['accommodation', accommodation, 'account.hub.messages'],
+        ['venue', venue, 'listing.owner.messages.title.venue'],
+        ['experience', experience, 'listing.owner.messages.title.experience']
+    ] as const)('%s', (_vertical, build, labelKey) => {
+        const keys = build().toAttend.rows.map((row) => row.labelKey);
+
+        expect(keys).toContain(labelKey);
+    });
+});

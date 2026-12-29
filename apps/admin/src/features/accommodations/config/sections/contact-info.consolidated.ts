@@ -23,7 +23,7 @@ export const createContactInfoConsolidatedSection = (
     },
     fields: [
         {
-            id: 'phone',
+            id: 'contactInfo.mobilePhone',
             type: FieldTypeEnum.TEXT,
             required: false,
             modes: ['view', 'edit', 'create'],
@@ -37,7 +37,7 @@ export const createContactInfoConsolidatedSection = (
             typeConfig: {}
         },
         {
-            id: 'email',
+            id: 'contactInfo.personalEmail',
             type: FieldTypeEnum.TEXT,
             required: false,
             modes: ['view', 'edit', 'create'],
@@ -51,7 +51,7 @@ export const createContactInfoConsolidatedSection = (
             typeConfig: {}
         },
         {
-            id: 'website',
+            id: 'contactInfo.website',
             type: FieldTypeEnum.TEXT,
             required: false,
             modes: ['view', 'edit', 'create'],
@@ -65,7 +65,7 @@ export const createContactInfoConsolidatedSection = (
             typeConfig: {}
         },
         {
-            id: 'whatsapp',
+            id: 'contactInfo.whatsapp',
             type: FieldTypeEnum.TEXT,
             required: false,
             modes: ['view', 'edit', 'create'],
@@ -79,7 +79,7 @@ export const createContactInfoConsolidatedSection = (
             typeConfig: {}
         },
         {
-            id: 'facebookUrl',
+            id: 'socialNetworks.facebook',
             type: FieldTypeEnum.TEXT,
             required: false,
             modes: ['view', 'edit', 'create'],
@@ -93,7 +93,7 @@ export const createContactInfoConsolidatedSection = (
             typeConfig: {}
         },
         {
-            id: 'instagramUrl',
+            id: 'socialNetworks.instagram',
             type: FieldTypeEnum.TEXT,
             required: false,
             modes: ['view', 'edit', 'create'],
@@ -107,7 +107,7 @@ export const createContactInfoConsolidatedSection = (
             typeConfig: {}
         },
         {
-            id: 'twitterUrl',
+            id: 'socialNetworks.twitter',
             type: FieldTypeEnum.TEXT,
             required: false,
             modes: ['view', 'edit', 'create'],

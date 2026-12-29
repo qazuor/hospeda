@@ -83,6 +83,8 @@
         "RATE_LIMIT_EXCEEDED": "Too many requests. Please wait a few seconds and try again.",
         "VALIDATION_ERROR": "The data you sent is invalid.",
         "ADMIN_AUDIT_UNAVAILABLE": "The action could not be recorded, so it was not done. Try again.",
+        "TARGET_REQUIRES_USER_BLOCK_PRIVILEGED": "This account can block users: only a super administrator can change it.",
+        "SUBJECT_OUTRANKS_ACTOR": "This account holds a reserved permission that you don't have, so you can't change it. Ask a super administrator.",
         "ICAL_FEED_UNREACHABLE": "We couldn't read that calendar. Check that the link is correct and still active, then try again.",
         "ICAL_FEED_NOT_CALENDAR": "That link responded, but it is not a valid iCal (.ics) calendar.",
         "UNAUTHORIZED": "You need to sign in to do this.",
@@ -119,6 +121,7 @@
         "LIMIT_REACHED": "You've reached your plan's limit. Upgrade to continue.",
         "BAD_REQUEST": "That request isn't valid.",
         "CONFLICT": "The resource conflicts with the current state.",
+        "CALENDAR_CONNECTION_INACTIVE": "The calendar connection is inactive. Reconnect the calendar before syncing again.",
         "CATEGORY_IN_USE": "This category is used by providers. Deactivate it instead of deleting it.",
         "PARTNER_TYPE_IN_USE": "This type is used by partners. Assign them another type before deactivating or deleting it.",
         "LINK_REVIEW_NOT_PENDING": "This review request was already resolved or is no longer applicable.",
@@ -187,6 +190,7 @@
         "PURCHASE_IDENTITY_BUSY": "Another purchase of this add-on was being updated just now. Please try again in a few seconds.",
         "NO_AVAILABILITY": "There is no longer room that night for that many people.",
         "INVALID_TRANSITION": "That booking already changed status. Refresh the list.",
+        "DEPARTURE_STARTED": "This departure already started: it can no longer be cancelled, moved or resized.",
         "TOO_LATE_TO_CANCEL": "It can no longer be cancelled: arrival is less than 2 hours away.",
         "TOO_EARLY_TO_MARK": "Attendance cannot be marked yet: it opens on the day of the booking.",
         "KIND_NOT_ALLOWED_FOR_BUSINESS_LINE": "This venue does not offer that type of booking.",
@@ -272,7 +276,8 @@
     "pricePerNight": "per night",
     "readMore": "Read more",
     "required": "Required",
-    "reviews": "reviews",
+    "reviewsCount_one": "{{count}} review",
+    "reviewsCount_other": "{{count}} reviews",
     "search": "Search",
     "seeAll": "See all →",
     "sort": "Sort",
@@ -426,6 +431,9 @@
     "close": "Close",
     "deleting": "Deleting...",
     "anonymous": "User",
+    "ratingStars": {
+        "label": "Rating: {{value}} out of {{max}}"
+    },
     "qrSheet": {
         "pillHeadline": "Scan to discover",
         "help": "An A4 sheet with your listing’s sticker (19 cm, with cut marks) to print, cut out and put on your door or counter.",
@@ -452,6 +460,13 @@
         "favoriteUsage": "Favorites: {{count}} of {{max}}",
         "favoritesUnlimited": "Unlimited favorites",
         "planUntil": "{{plan}} until {{date}}",
+        "plansWithIncluded": "{{plans}} · Includes {{included}}",
+        "verticalPlan": {
+            "accommodation": "Accommodation {{plan}}",
+            "venue": "Food & nightlife {{plan}}",
+            "experience": "Experiences {{plan}}",
+            "partner": "Partners {{plan}}"
+        },
         "upgradePlan": "Upgrade to {{plan}}"
     },
     "promotions": {
@@ -470,7 +485,9 @@
         "viewVenue": "View venue",
         "viewAccommodation": "View accommodation",
         "viewExperience": "View experience",
-        "guestPrompt": "Create a free account or sign in to see promotions",
+        "guestInviteTitle_one": "There is {{total}} active promotion",
+        "guestInviteTitle_other": "There are {{total}} active promotions",
+        "guestInviteBody": "Create a free account or sign in to see the ones your plan includes.",
         "visibleStatus_one": "You can see {{visible}} of {{total}} promotion",
         "visibleStatus_other": "You can see {{visible}} of {{total}} promotions",
         "allAccess_one": "You have access to {{total}} promotion",

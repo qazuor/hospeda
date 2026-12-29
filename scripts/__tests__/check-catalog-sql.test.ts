@@ -128,8 +128,8 @@ const GREEN = {
         'utf8'
     ),
     // HOS-55: the unit keys of complexes and hotels.
-    '0342_hos55_unit_catalog_keys.sql': readFileSync(
-        path.join(REPO_ROOT, 'packages/db/src/migrations/0342_hos55_unit_catalog_keys.sql'),
+    '0345_hos55_unit_catalog_keys.sql': readFileSync(
+        path.join(REPO_ROOT, 'packages/db/src/migrations/0345_hos55_unit_catalog_keys.sql'),
         'utf8'
     ),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
@@ -184,7 +184,7 @@ describe('scripts/generate-catalog-sql.ts', () => {
                         'max_venue_guest_list_size',
                         // HOS-2288 (0324).
                         'featured_event',
-                        // HOS-55 (0342).
+                        // HOS-55 (0345).
                         'view_unit_stats',
                         'max_complex_units',
                         'max_hotel_rooms',

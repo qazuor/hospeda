@@ -6,6 +6,7 @@
  * Displays aggregated counts (accommodations, events, attractions, reviews)
  * and the average rating. Zero accommodation counts are omitted.
  */
+import { formatRating } from '@/lib/rating-format';
 import { BedroomsIcon, CalendarIcon, LocationIcon, StarIcon, ChatIcon } from '@repo/icons';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -21,9 +22,11 @@ interface DestinationStats {
 interface Props {
 	readonly stats: DestinationStats;
 	readonly locale: SupportedLocale;
+	/** Heading tag of the card title. Defaults to the sidebar's `h3`. */
+	readonly headingTag?: 'h2' | 'h3';
 }
 
-const { stats, locale } = Astro.props;
+const { stats, locale, headingTag: Heading = 'h3' } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
 
 interface StatRow {
@@ -53,7 +56,7 @@ rows.push({
 });
 if (stats.averageRating > 0) {
 	rows.push({
-		value: stats.averageRating.toFixed(1),
+		value: formatRating({ value: stats.averageRating, locale }),
 		label: t('destinations.detail.stats.rating', 'puntuación'),
 		icon: 'star'
 	});
@@ -68,9 +71,9 @@ if (stats.reviewsCount > 0) {
 ---
 
 <div class="dest-stats-card">
-	<h3 class="dest-stats-card__title">
+	<Heading class="dest-stats-card__title">
 		{t('destinations.detail.stats.title', 'En este destino')}
-	</h3>
+	</Heading>
 
 	<ul class="dest-stats-card__list" role="list">
 		{rows.map((row) => (

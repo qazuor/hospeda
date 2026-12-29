@@ -775,8 +775,12 @@ describe('views and the no-show counter (AC-17)', () => {
 
         expect(day.error).toBeUndefined();
         expect(day.data?.items).toHaveLength(2);
+        // The row marked as absent does not count itself; the other one sees one (P-058).
+        expect(day.data!.items.map((item) => `${item.status}:${item.noShowCount}`).sort()).toEqual([
+            `${S.CONFIRMED}:1`,
+            `${S.NO_SHOW}:0`
+        ]);
         for (const item of day.data!.items) {
-            expect(item.noShowCount).toBe(1);
             expect(item.contactName).toBe('Lucía');
             expect(item).not.toHaveProperty('userId');
             expect(item).not.toHaveProperty('email');

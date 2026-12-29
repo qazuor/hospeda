@@ -12,10 +12,17 @@
  * provider-swap path (e.g. Mapbox Search) without touching consumers.
  */
 
+import { createLogger } from '@repo/logger';
+
+const logger = createLogger('geocoding');
+
 const PHOTON_BASE = 'https://photon.komoot.io/api/';
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
 // Argentina bounding box used as a Photon location bias.
 const AR_BBOX = '-73.5,-55.0,-53.6,-21.8';
+// Photon answers 400 to any other `lang` (HOS-2203). `default` returns local
+// names, which are Spanish in Argentina.
+const PHOTON_LANGUAGES: ReadonlySet<string> = new Set(['default', 'de', 'en', 'fr']);
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const NOMINATIM_MIN_INTERVAL_MS = 1100;
 
@@ -99,23 +106,34 @@ export async function geocodingAutocomplete(
     const query = input.query.trim();
     if (query.length < 3) return [];
 
-    const cacheKey = `photon:${input.locale ?? 'es'}:${query}`;
+    const lang = input.locale && PHOTON_LANGUAGES.has(input.locale) ? input.locale : 'default';
+    const cacheKey = `photon:${lang}:${query}`;
     const cached = getCached<readonly GeocodingSuggestion[]>(cacheKey);
     if (cached) return cached;
 
     const fetchFn = deps.fetchFn ?? fetch;
-    const url = `${PHOTON_BASE}?q=${encodeURIComponent(query)}&lang=${
-        input.locale ?? 'es'
-    }&bbox=${AR_BBOX}&limit=8`;
+    const url = `${PHOTON_BASE}?q=${encodeURIComponent(query)}&lang=${lang}&bbox=${AR_BBOX}&limit=8`;
 
     try {
         const res = await fetchFn(url, { headers: { 'User-Agent': deps.userAgent } });
-        if (!res.ok) return [];
+        if (!res.ok) {
+            // Never log the query: it is an address the user typed.
+            logger.warn(
+                { provider: 'photon', status: res.status, lang },
+                'Geocoding autocomplete rejected by the provider'
+            );
+            return [];
+        }
         const json = (await res.json()) as PhotonResponse;
         const suggestions = (json.features ?? []).map(photonFeatureToSuggestion);
         setCached(cacheKey, suggestions);
         return suggestions;
-    } catch {
+    } catch (error) {
+        // Only the error name: a fetch message can carry the URL, and so the query.
+        logger.warn(
+            { provider: 'photon', error: error instanceof Error ? error.name : 'unknown', lang },
+            'Geocoding autocomplete failed'
+        );
         return [];
     }
 }

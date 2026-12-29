@@ -6,13 +6,18 @@
  * moderationState=APPROVED so that PENDING / REJECTED reviews never surface here
  * (mirrors the SPEC-166 accommodation review pattern).
  */
-import { ListingReviewReplyPublicSchema, VenueReviewSchema } from '@repo/schemas';
+import {
+    ListingReviewReplyPublicSchema,
+    PublicReviewAuthorSchema,
+    VenueReviewSchema
+} from '@repo/schemas';
 import { ServiceError, VenueReviewReplyService, VenueReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { getPaginationResponse } from '../../../utils/pagination';
+import { fetchPublicReviewAuthors } from '../../../utils/public-review-authors';
 import { createPublicListRoute } from '../../../utils/route-factory';
 
 const reviewService = new VenueReviewService({ logger: apiLogger });
@@ -21,9 +26,6 @@ const replyService = new VenueReviewReplyService({ logger: apiLogger });
 /**
  * Safe public review projection — strips admin-only and moderation fields
  * before the response leaves the public tier.
- *
- * The `user` extension (Bug B7b fix) exposes only safe public fields from the
- * eagerly-loaded user relation: no email, no role, no sensitive audit fields.
  */
 const VenueReviewPublicSchema = VenueReviewSchema.pick({
     id: true,
@@ -40,16 +42,8 @@ const VenueReviewPublicSchema = VenueReviewSchema.pick({
 }).extend({
     /** The owner's live reply, only when publicly visible (APPROVED) (HOS-2707). */
     reply: ListingReviewReplyPublicSchema.nullish(),
-    /** Reviewer's public profile from the users JOIN (no email/role/sensitive fields). */
-    user: z
-        .object({
-            id: z.string().uuid(),
-            name: z.string().nullish(),
-            displayName: z.string().nullish(),
-            firstName: z.string().nullish(),
-            image: z.string().nullish()
-        })
-        .nullish()
+    /** Public name and avatar of the author (same rule as accommodation reviews). */
+    user: PublicReviewAuthorSchema.nullish()
 });
 
 /**
@@ -89,9 +83,13 @@ export const publicListVenueReviewsRoute = createPublicListRoute({
         const repliesByReviewId = await replyService.getPublicRepliesByReviewIds({
             reviewIds: reviews.map((review) => review.id)
         });
+        const authors = await fetchPublicReviewAuthors({
+            userIds: reviews.map((review) => review.userId)
+        });
         const items = reviews.map((review) => ({
             ...review,
-            reply: repliesByReviewId.get(review.id) ?? null
+            reply: repliesByReviewId.get(review.id) ?? null,
+            user: authors.get(review.userId ?? '') ?? { name: null, image: null }
         }));
 
         return {

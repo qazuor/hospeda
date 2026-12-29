@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { ServiceError } from '../../../types/index.js';
 import { extractPostgresErrorCause } from '../../../utils/index.js';
 import {
+    type DowngradeSurplusPorts,
     type DowngradeSurplusPreview,
     previewDowngradeSurplus
 } from './downgrade-surplus-preview.js';
@@ -26,6 +27,8 @@ import {
     removeQueuedDowngrade,
     replaceQueuedDowngrade
 } from './request-plan-change-support.js';
+import { restorePlanChangeAmount } from './restore-plan-change-amount.js';
+import { resolveScheduledChangeHold } from './scheduled-change-hold.js';
 import { type StartSuccessionPorts, startSuccession } from './start-succession.service.js';
 import { scheduleSuccessorFirstChargeWithCredit } from './successor-credit.js';
 import { resolveSuccessorWindow } from './successor-window.js';
@@ -74,14 +77,17 @@ export type RequestPlanChangeResult =
               | 'SCHEDULED_CHANGE_EXISTS'
               | 'NOT_ACTIVE'
               | 'MIGRATION_CHANGE_QUEUED'
+              /** The queued change reached its date and only waits to be applied. */
+              | 'SCHEDULED_CHANGE_DUE'
               | 'CYCLE_END_PENDING'
               | 'KEEP_SELECTION_INVALID';
       };
 
 /** Ports for AC:B8b:7 and the contract's DEC-ARCH-008 direction verdict. */
-export type RequestPlanChangePorts = StartSuccessionPorts & {
-    readonly changeDirection: VerticalsForBilling['changeDirection'];
-};
+export type RequestPlanChangePorts = StartSuccessionPorts &
+    DowngradeSurplusPorts & {
+        readonly changeDirection: VerticalsForBilling['changeDirection'];
+    };
 
 /**
  * Requests AC:B8b:7 under DEP:5, DEC-ARCH-008, DEC-SUB-006, DEC-SUB-007,
@@ -104,6 +110,8 @@ export async function requestPlanChange(
     if (origin.subscription.billingOptionId === target.id && queued) {
         if (origin.subscription.status !== 'ACTIVE')
             return { path: 'REJECTED', reason: 'NOT_ACTIVE' };
+        const hold = resolveScheduledChangeHold({ change: queued, now: ports.clock.now() });
+        if (hold) return { path: 'REJECTED', reason: hold };
         if (!origin.providerId)
             throw new ServiceError(
                 ServiceErrorCode.INTERNAL_ERROR,
@@ -117,12 +125,21 @@ export async function requestPlanChange(
             clock: ports.clock,
             provider: ports.provider
         });
-        await removeQueuedDowngrade({
-            subscriptionId: value.subscriptionId,
-            expectedQueueId: queued.id,
-            sourcePlanVersionId: origin.subscription.planVersionId ?? '',
-            sourceBillingOptionId: origin.subscription.billingOptionId ?? ''
-        });
+        try {
+            await removeQueuedDowngrade({
+                subscriptionId: value.subscriptionId,
+                expectedQueueId: queued.id,
+                sourcePlanVersionId: origin.subscription.planVersionId ?? '',
+                sourceBillingOptionId: origin.subscription.billingOptionId ?? '',
+                clock: ports.clock
+            });
+        } catch (error) {
+            await restorePlanChangeAmount(
+                { subscriptionId: value.subscriptionId, authorizationId: origin.providerId },
+                ports
+            );
+            throw error;
+        }
         return { path: 'REGRET', amountMinor: target.amount };
     }
     if (origin.subscription.billingOptionId === target.id)
@@ -155,14 +172,18 @@ export async function requestPlanChange(
         if (origin.subscription.status !== 'ACTIVE')
             return { path: 'REJECTED', reason: 'NOT_ACTIVE' };
         const existingQueue = queued;
-        if (existingQueue?.planMigrationSubscriptionId)
-            return { path: 'REJECTED', reason: 'MIGRATION_CHANGE_QUEUED' };
+        const hold =
+            existingQueue &&
+            resolveScheduledChangeHold({ change: existingQueue, now: ports.clock.now() });
+        if (hold) return { path: 'REJECTED', reason: hold };
         const targetVertical = VerticalEnumSchema.parse(target.vertical);
-        const surplus = await previewDowngradeSurplus({
+        const surplusInput = {
             userId: value.actor.id,
             vertical: targetVertical,
-            targetPlanVersionId: target.planVersionId
-        });
+            targetPlanVersionId: target.planVersionId,
+            effectiveAt: origin.subscription.nextChargeAt ?? ports.clock.now()
+        };
+        const surplus = await previewDowngradeSurplus(surplusInput, ports);
         const selection = value.keepSelection ?? {};
         const selectionKeys = Object.keys(selection);
         const expectedKey = isPublicationVertical(targetVertical)
@@ -198,12 +219,7 @@ export async function requestPlanChange(
         const keepListingIds = new Set(selectedIds);
         const selectedSurplus =
             selectedIds.length > 0
-                ? await previewDowngradeSurplus({
-                      userId: value.actor.id,
-                      vertical: targetVertical,
-                      targetPlanVersionId: target.planVersionId,
-                      keepListingIds
-                  })
+                ? await previewDowngradeSurplus({ ...surplusInput, keepListingIds }, ports)
                 : surplus;
         const effectiveAt = origin.subscription.nextChargeAt;
         if (!effectiveAt) return { path: 'REJECTED', reason: 'CYCLE_END_PENDING' };
@@ -232,7 +248,8 @@ export async function requestPlanChange(
                     targetBillingOptionId: target.id,
                     effectiveAt,
                     keepSelection,
-                    now: ports.clock.now()
+                    now: ports.clock.now(),
+                    clock: ports.clock
                 });
                 return {
                     path: 'DOWNGRADE',
@@ -251,6 +268,10 @@ export async function requestPlanChange(
                 now: ports.clock.now()
             });
         } catch (error) {
+            await restorePlanChangeAmount(
+                { subscriptionId: value.subscriptionId, authorizationId: origin.providerId },
+                ports
+            );
             const cause = extractPostgresErrorCause(error);
             if (
                 cause?.code === '23505' &&

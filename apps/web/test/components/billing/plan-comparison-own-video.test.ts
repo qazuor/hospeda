@@ -45,7 +45,7 @@ describe.each(AUDIENCES)('own video row ($audience)', ({ audience, key }) => {
     const row = findOwnVideoRow({ groups: getComparisonGroups(audience) });
 
     it('exists and reads the vertical own-video entitlement, flagged as add-on capable', () => {
-        expect(row?.cell).toEqual({ kind: 'entitlement', key, addonOffered: true });
+        expect(row?.cell).toEqual({ kind: 'entitlement', key });
         expect(row?.labelKey).toBe('billing.comparison.row.ownVideo');
     });
 

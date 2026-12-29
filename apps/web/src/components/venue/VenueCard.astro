@@ -9,6 +9,8 @@
  * Hydration: the favorite button and the open-now badge are the only islands.
  */
 
+import { formatRating } from '@/lib/rating-format';
+import RatingStars from '@/components/shared/ui/RatingStars.astro';
 import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.client';
 import TypeBadge from '@/components/shared/ui/TypeBadge.astro';
 import { getVenueTypeIcon } from '@/lib/venue-type-icons';
@@ -41,7 +43,7 @@ interface Props {
 }
 
 const { data, locale, eager = false } = Astro.props;
-const { t } = createTranslations(locale);
+const { t, tPlural } = createTranslations(locale);
 
 // Canonical venue detail path (HOS-1787 6.1): the card must link to the real
 // page, never to the retired redirect. The segment lives in the shared
@@ -58,7 +60,6 @@ const priceRangeLabel = data.priceRange
     ? t('common.card.priceRange', undefined, { range: t(`venue.card.priceRange.${data.priceRange}`) })
     : null;
 
-const fullStars = Math.floor(data.averageRating);
 
 /** "Nuevo" badge: created less than 30 days ago. */
 const photoBadge = selectCardPhotoBadge(data);
@@ -126,11 +127,17 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
                 </div>
             )}
 
-            <!-- Featured badge -->
-            {photoBadge === 'featured' && (
-                <div class="venue-card__featured-badge featured-badge">
-                    <StarIcon size={12} weight="fill" aria-hidden="true" />
-                    <span>{featuredLabel}</span>
+            <!-- Featured badge + promotion pills share one row on the photo, as on the
+                 accommodation card: the type + location row is the same with or without promo. -->
+            {(photoBadge === 'featured' || promoBadges.free || promoBadges.vip) && (
+                <div class="card-photo-badges">
+                    {photoBadge === 'featured' && (
+                        <div class="venue-card__featured-badge featured-badge">
+                            <StarIcon size={12} weight="fill" aria-hidden="true" />
+                            <span>{featuredLabel}</span>
+                        </div>
+                    )}
+                    <CardPromotionPills badges={promoBadges} windows={promoBadges.windows} locale={locale} />
                 </div>
             )}
 
@@ -167,10 +174,9 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
                 <TypeBadge label={typeLabel}>
                     <Fragment slot="icon"><TypeIcon size={12} weight="bold" aria-hidden="true" /></Fragment>
                 </TypeBadge>
-                <CardPromotionPills badges={promoBadges} windows={promoBadges.windows} locale={locale} />
                 <div class="venue-card__location-bar">
                     <LocationIcon size={12} weight="fill" aria-hidden="true" />
-                    <span>{data.destinationName}</span>
+                    <span title={data.destinationName}>{data.destinationName}</span>
                 </div>
             </div>
 
@@ -183,27 +189,13 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
             <!-- Stars + rating -->
             {data.averageRating > 0 && (
                 <div class="venue-card__stars">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                        <span
-                            class={
-                                i < fullStars
-                                    ? 'venue-card__star--filled'
-                                    : 'venue-card__star--empty'
-                            }
-                        >
-                            <StarIcon
-                                size={14}
-                                weight={i < fullStars ? 'fill' : 'regular'}
-                                aria-hidden="true"
-                            />
-                        </span>
-                    ))}
+                    <RatingStars rating={data.averageRating} locale={locale} size="xs" />
                     <span class="venue-card__rating-value">
-                        {data.averageRating.toFixed(1)}
+                        {formatRating({ value: data.averageRating, locale })}
                     </span>
                     {data.reviewsCount > 0 && (
                         <span class="venue-card__reviews-count">
-                            ({data.reviewsCount} {t('common.reviews', 'reseñas')})
+                            ({tPlural('common.reviewsCount', data.reviewsCount)})
                         </span>
                     )}
                 </div>
@@ -212,7 +204,7 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
             <!-- Divider -->
 
             <!-- Price range + CTA row -->
-            <CardPriceFooter locale={locale} href={detailUrl} listingName={data.name} price={priceRangeLabel} cta={t('common.card.viewVenue')}>
+            <CardPriceFooter locale={locale} href={detailUrl} listingName={data.name} price={priceRangeLabel} priceIsLabel cta={t('common.card.viewVenue')}>
                 <Fragment slot="meta">
                     {data.isVerified && <ListingVerifiedChip locale={locale} />}
                     {data.openingHours && <VenueOpenNowBadge client:idle variant="inline" locale={locale} openingHours={data.openingHours} />}

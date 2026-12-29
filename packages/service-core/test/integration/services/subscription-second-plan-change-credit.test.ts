@@ -8,6 +8,7 @@ import type { BillingCycle } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { activateSubscription } from '../../../src/services/billing/subscription/activate-subscription.service';
 import { cancelSuccessionPredecessor } from '../../../src/services/billing/subscription/cancel-succession-predecessor.service';
+import { providerLinkCancellationSeen } from '../../../src/services/billing/subscription/provider-link-cancellation-seen';
 import { requestPlanChange } from '../../../src/services/billing/subscription/request-plan-change.service';
 import { readSuccessorCredit } from '../../../src/services/billing/subscription/request-plan-change-support';
 import { readS11ServiceEndFacts } from '../../../src/services/billing/subscription/s11-service-end';
@@ -111,7 +112,7 @@ async function seedPaidCustomer(input: {
         expect(activated.activated).toBe(true);
         const settled = await cancelSuccessionPredecessor(
             { successorSubscriptionId: successorId },
-            { ...ports, successionCloser }
+            { ...ports, successionCloser, cancellationSeen: providerLinkCancellationSeen }
         );
         expect(settled.outcome).toBe('CANCELLED');
     };

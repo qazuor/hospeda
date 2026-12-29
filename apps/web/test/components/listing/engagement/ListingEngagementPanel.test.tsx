@@ -168,14 +168,21 @@ describe('ListingEngagementPanel (HOS-2187)', () => {
         expect(within(activity as HTMLElement).getByText('7')).toBeInTheDocument();
     });
 
-    it('marks a day before counting began as "sin medir", never as zero', async () => {
+    it('lists only measured days, as DD/MM, and counts the unmeasured ones in one line', async () => {
         renderPanel();
 
         const series = await screen.findByTestId('listing-engagement-daily-clicks');
         const rows = within(series).getAllByRole('listitem');
-        expect(within(rows[0] as HTMLElement).getByText('sin medir')).toBeInTheDocument();
-        expect(within(rows[1] as HTMLElement).getByText('0')).toBeInTheDocument();
-        expect(within(rows[2] as HTMLElement).getByText('5')).toBeInTheDocument();
+        // The day before counting began is not a row, and never a zero.
+        expect(rows).toHaveLength(2);
+        expect(within(rows[0] as HTMLElement).getByText('02/12')).toBeInTheDocument();
+        expect(within(rows[0] as HTMLElement).getByText('0')).toBeInTheDocument();
+        expect(within(rows[1] as HTMLElement).getByText('5')).toBeInTheDocument();
+        expect(screen.getByTestId('listing-engagement-daily-clicks-unmeasured')).toHaveTextContent(
+            '1'
+        );
+        // Collapsed by default.
+        expect(series.closest('details')).not.toHaveAttribute('open');
     });
 
     it('says when nothing has been measured yet instead of showing a confident zero', async () => {
@@ -223,6 +230,7 @@ describe('ListingEngagementPanel (HOS-2187)', () => {
 
         const total = (await screen.findByText('toques en total')).closest('div');
         expect(within(total as HTMLElement).getByText('sin medir')).toBeInTheDocument();
+        expect(screen.getByText(/toques en total: sin medir/)).toBeInTheDocument();
         const phone = screen.getByText('Teléfono').closest('div');
         expect(within(phone as HTMLElement).getByText('sin medir')).toBeInTheDocument();
         const saves = screen.getByText('personas que lo guardaron en el período').closest('div');
@@ -270,14 +278,13 @@ describe('ListingEngagementPanel (HOS-2187)', () => {
 
         // Assert
         const locked = await screen.findByTestId('listing-engagement-locked');
-        expect(await within(locked).findByTestId('advanced-stats-upsell-addon')).toHaveAttribute(
+        expect(await within(locked).findByRole('link', { name: /^Sumar / })).toHaveAttribute(
             'href',
             expect.stringContaining('#addons-experience')
         );
-        expect(within(locked).getByRole('link', { name: 'Pasarte a Premium' })).toHaveAttribute(
-            'href',
-            expect.stringContaining('planes/experiencias/precios')
-        );
+        expect(
+            within(locked).getByRole('link', { name: 'account.ui.locked.seePlans' })
+        ).toHaveAttribute('href', expect.stringContaining('planes/experiencias/precios'));
     });
 
     it('shows the locked notice with a plans link for a plan without advanced stats', async () => {
@@ -292,10 +299,9 @@ describe('ListingEngagementPanel (HOS-2187)', () => {
         renderPanel();
 
         const locked = await screen.findByTestId('listing-engagement-locked');
-        expect(within(locked).getByRole('link', { name: 'Ver planes' })).toHaveAttribute(
-            'href',
-            expect.stringContaining('planes/anfitriones/precios')
-        );
+        expect(
+            within(locked).getByRole('link', { name: 'account.ui.locked.seePlans' })
+        ).toHaveAttribute('href', expect.stringContaining('planes/anfitriones/precios'));
         expect(screen.queryByText('toques en total')).not.toBeInTheDocument();
     });
 

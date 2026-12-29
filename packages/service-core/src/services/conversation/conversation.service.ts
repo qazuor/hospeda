@@ -1649,12 +1649,13 @@ export class ConversationService extends BaseService {
      *
      * - Guests: conversations scoped to `actorId`; unread when
      *   `lastOwnerMessageAt` is newer than `lastReadAtByGuest`.
-     * - Owners: conversations scoped to `accommodationIds` (excluding
-     *   `PENDING_VERIFICATION`); unread when `lastGuestMessageAt` is newer than
+     * - Owners: conversations scoped to `accommodationIds`, or with
+     *   `allVerticals` to every listing `actorId` owns (excluding deleted and
+     *   purged listings, and `PENDING_VERIFICATION`); unread when `lastGuestMessageAt` is newer than
      *   `lastReadAtByOwner`.
      *
      * @param actor - Actor requesting the count.
-     * @param input - `{ actorId, actorSide, accommodationIds? }`.
+     * @param input - `{ actorId, actorSide, accommodationIds?, allVerticals? }`.
      * @param ctx - Optional service context.
      * @returns ServiceOutput wrapping `{ count }`.
      *
@@ -1715,7 +1716,9 @@ export class ConversationService extends BaseService {
                             validated.allVerticals
                                 ? conversationOwnerScope({
                                       db,
-                                      ownerId: actor.id,
+                                      // HOS-4517: the owner is `actorId`; `actor`
+                                      // may be a system actor.
+                                      ownerId: validated.actorId,
                                       excludePurged: true
                                   })
                                 : inArray(

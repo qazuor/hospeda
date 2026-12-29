@@ -1,4 +1,6 @@
 .container {
+    /* The grid gap already separates the referral notice. */
+    --referee-notice-gap: 0;
     display: grid;
     justify-items: start;
     gap: var(--space-4);

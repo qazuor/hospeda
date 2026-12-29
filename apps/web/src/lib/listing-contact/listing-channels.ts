@@ -170,6 +170,23 @@ export function resolveVenueContactMode({
     return channels.length > 0 || hasWhatsapp ? { kind: 'panel' } : { kind: 'none' };
 }
 
+/**
+ * Where the venue's «Carta» goes: the page's own carta section when there is one,
+ * otherwise the external menu link. The own carta needs no `menuUrl` (HOS-3107).
+ *
+ * @returns `undefined` when the venue has no carta at all.
+ */
+export function resolveVenueMenuHref({
+    contactMode,
+    hasOwnCarta
+}: {
+    readonly contactMode: VenueContactMode;
+    readonly hasOwnCarta: boolean;
+}): string | undefined {
+    if (hasOwnCarta) return '#venue-menu';
+    return contactMode.kind === 'menu' ? contactMode.href : undefined;
+}
+
 const EXPERIENCE_UNIT_KEYS: Readonly<Record<string, string>> = {
     per_day: 'accommodations.detail.listingContact.units.perDay',
     per_hour: 'accommodations.detail.listingContact.units.perHour',

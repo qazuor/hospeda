@@ -261,6 +261,36 @@ export const venueGuestListApi = {
     }
 };
 
+/** Reads in flight per user, so the islands of one agenda share a single request. */
+const inFlightEntries = new Map<string, Promise<readonly VenueGuestListMyEntry[]>>();
+
+/**
+ * The signed-in user's guest-list entries. Concurrent callers share one request;
+ * nothing is kept after it settles, so a later call always reads fresh data.
+ *
+ * @returns The entries, or an empty list when they cannot be read.
+ */
+export function fetchMyGuestEntries({
+    userId
+}: {
+    readonly userId: string;
+}): Promise<readonly VenueGuestListMyEntry[]> {
+    const pending = inFlightEntries.get(userId);
+    if (pending) return pending;
+    const request = (async () => {
+        try {
+            const result = await venueGuestListApi.listMine();
+            return result.ok ? result.data.items : [];
+        } catch {
+            return [];
+        } finally {
+            inFlightEntries.delete(userId);
+        }
+    })();
+    inFlightEntries.set(userId, request);
+    return request;
+}
+
 /**
  * Downloads the CSV of one date of a list through an authenticated `fetch`
  * (a plain anchor would travel without the session cookie, see

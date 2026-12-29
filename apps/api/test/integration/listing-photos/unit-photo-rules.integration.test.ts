@@ -329,7 +329,7 @@ describe('the trial, with the real plans', () => {
                     eq(planVersions.current, true)
                 )
             );
-        // What data migration 0261 writes in a real environment, through the same lane.
+        // What data migration 0262 writes in a real environment, through the same lane.
         await getDb().transaction(async (tx) => {
             await tx.execute(
                 sql`select set_config('hospeda.catalog_additive_grant', 'HOS-55', true)`

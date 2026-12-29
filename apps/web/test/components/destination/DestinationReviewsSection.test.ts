@@ -84,8 +84,8 @@ describe('DestinationReviewsSection.astro', () => {
     });
 
     describe('non-empty state', () => {
-        it('should use averageRating.toFixed(1) for the summary display', () => {
-            expect(src).toContain('averageRating.toFixed(1)');
+        it('should format averageRating with the page locale for the summary display', () => {
+            expect(src).toContain('formatRating({ value: averageRating, locale })');
         });
 
         it('should render StarIcon with weight="fill"', () => {

@@ -49,7 +49,7 @@ covers:
   - "limit:max_photos_per_experience"
 entryFor:
   - "section:accommodation.fotos"
-reviewedAt: "2026-12-19"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -61,7 +61,7 @@ En los tres tipos de publicación podés reordenar la galería, elegir la portad
 
 ## Cómo se hace
 
-1. Abrí el editor de la publicación: desde «Mis alojamientos» (alojamientos) o «Mi comercio» (comercios y experiencias), tocá «Editar» en su tarjeta. Si todavía no está publicada, «Editar» está en el menú «Más acciones».
+1. Abrí el editor de la publicación: desde «Mis alojamientos» (alojamientos) o «Mis locales» o «Mis experiencias» (comercios y experiencias), tocá «Editar» en su tarjeta. Si todavía no está publicada, «Editar» está en el menú «Más acciones».
 2. Entrá a la sección «Fotos».
 3. Cargá la imagen principal: arrastrá una imagen o hacé clic para elegirla. Es obligatoria para poder publicar.
 4. Sumá más fotos a la galería. Cada archivo puede ser JPG, PNG, WebP o HEIC y pesar hasta 10 MB.
@@ -76,8 +76,8 @@ En los tres tipos de publicación podés reordenar la galería, elegir la portad
 - Fotos que entran en la galería de un alojamiento: {{limit:max_photos_per_accommodation:accommodation}}. El editor te avisa cuántas te quedan.
 - Fotos que incluye el plan para la galería de tu ficha de Comer y salir: {{limit:max_photos_per_venue:venue}}. Para una experiencia: {{limit:max_photos_per_experience:experience}}. Los packs de fotos amplían el tope sin contar la portada.
 - Si tenés más fotos que tu tope (por ejemplo, porque terminó un pack), no se borra ninguna: las que pasan el tope llevan la marca «No se muestra: superás tu tope» y el público no las ve. Podés editarlas, reordenarlas o usarlas de portada.
-- Video propio de un alojamiento, un comercio o una experiencia: si tu plan lo incluye (o sumaste el complemento de video propio; mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}), debajo de las fotos aparece el bloque «Video propio (MP4)». El bloque te dice el largo y el peso máximos: ves el avance de la subida y después el estado «En revisión». Cuando el equipo de Hospeda lo aprueba, los visitantes ven una imagen de portada y lo reproducen cuando quieren, sin sonido automático. Cada publicación admite un solo video y podés eliminarlo cuando quieras.
-- Video de un comercio o de una experiencia: si tu plan lo incluye, en «Fotos» aparece el bloque para sumar el enlace de un video. Solo se aceptan enlaces de YouTube, Vimeo o Dailymotion; cualquier otro enlace se rechaza. Los visitantes lo ven en la ficha pública y podés quitarlo cuando quieras. Si tu plan no lo incluye, el editor te lo avisa.
+- Video propio de un alojamiento, un comercio o una experiencia: si tu plan lo incluye (o sumaste el complemento de video propio; mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}), tenés el bloque «Video propio (MP4)» debajo de las fotos, dentro de la tarjeta «Videos» (en un comercio o experiencia sin videos por enlace, aparece solo). El bloque te dice el largo y el peso máximos: ves el avance de la subida y después el estado «En revisión». Cuando el equipo de Hospeda lo aprueba, los visitantes ven una imagen de portada y lo reproducen cuando quieren, sin sonido automático. Cada publicación admite un solo video y podés eliminarlo cuando quieras.
+- Video de un comercio o de una experiencia: si tu plan lo incluye, en «Fotos», en la tarjeta «Videos», podés sumar el enlace de un video. Solo se aceptan enlaces de YouTube, Vimeo o Dailymotion; cualquier otro enlace se rechaza. Los visitantes lo ven en la ficha pública y podés quitarlo cuando quieras. Si tu plan no lo incluye, el editor te lo avisa.
 - Sin un plan que incluya fotos, el editor te lo dice y te lleva a los planes; tus fotos siguen ahí.
 
 ## Qué NO esperar

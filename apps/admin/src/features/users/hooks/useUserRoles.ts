@@ -111,6 +111,7 @@ export const useGrantUserRole = (userId: string) => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (input: GrantUserRoleInput) => grantUserRole(userId, input),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: userRoleKeys.detail(userId) });
@@ -134,6 +135,7 @@ export const useRevokeUserRole = (userId: string) => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (input: RevokeUserRoleInput) => revokeUserRole(userId, input),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: userRoleKeys.detail(userId) });

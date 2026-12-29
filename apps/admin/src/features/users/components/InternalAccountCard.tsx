@@ -33,6 +33,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
+import { translateRefusalReason } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import { useSetInternalAccountMutation } from '../hooks/useInternalAccount';
 
@@ -84,7 +85,11 @@ export function InternalAccountCard({ userId, isInternalAccount }: InternalAccou
                     });
                     addToast({
                         variant: 'error',
-                        message: t('admin-pages.access.users.internalAccount.error')
+                        message: translateRefusalReason({
+                            error,
+                            t,
+                            fallback: t('admin-pages.access.users.internalAccount.error')
+                        })
                     });
                 }
             }

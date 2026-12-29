@@ -16,7 +16,60 @@ import {
     VENUE_EVENTS_MAX_TOTAL_ENTRIES,
     VenueEventTicketUrlSchema
 } from '@repo/schemas';
+import { formatCalendarDate } from '@repo/utils';
 import type { TranslationFn } from '@/lib/i18n';
+
+/**
+ * «jue, 31 dic»: the day of a one-off event, for every read-only place that shows it.
+ *
+ * @param params - `date` as `YYYY-MM-DD` and the UI locale.
+ * @returns The readable day, or the raw value when it names no real day.
+ */
+export function formatEventDay({
+    date,
+    locale
+}: {
+    readonly date: string;
+    readonly locale: string;
+}): string {
+    return (
+        formatCalendarDate({
+            value: date,
+            locale,
+            options: { weekday: 'short', day: 'numeric', month: 'short' }
+        }) ?? date
+    );
+}
+
+/**
+ * The collapsed row of one agenda entry: when it happens and whether it is off.
+ *
+ * @param params - The entry, locale, translator and the weekday names (`0` = Sunday).
+ */
+export function summarizeEvent({
+    entry,
+    locale,
+    t,
+    weekdayLabels
+}: {
+    readonly entry: EventDraft;
+    readonly locale: string;
+    readonly t: TranslationFn;
+    readonly weekdayLabels: readonly string[];
+}): string {
+    const day =
+        entry.recurrence === 'weekly'
+            ? (weekdayLabels[entry.weekday] ?? '')
+            : entry.date
+              ? formatEventDay({ date: entry.date, locale })
+              : '';
+    const when = [day, entry.startTime].filter(Boolean).join(', ');
+    return entry.isActive
+        ? when
+        : [when, t('venue.owner.editor.lockedSection.inactive', 'No se muestra')]
+              .filter(Boolean)
+              .join(' · ');
+}
 
 /**
  * One agenda entry, as held in form state. `id` is the stored event's id for a

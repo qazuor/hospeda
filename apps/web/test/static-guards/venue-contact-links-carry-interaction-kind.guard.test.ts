@@ -56,6 +56,11 @@ const EXEMPT: readonly { readonly file: string; readonly marker: string; readonl
             why: 'Opens the venue menu; EntityInteractionKindEnum has no menu kind.'
         },
         {
+            file: 'src/components/venue/VenueSummary.astro',
+            marker: 'data-contact-channel="menu"',
+            why: 'The external menu link; EntityInteractionKindEnum has no menu kind.'
+        },
+        {
             file: 'src/components/accommodation/ContactHostShell.astro',
             marker: 'href={`mailto:${contactInfo.email}`}',
             why: 'Email is not a counted channel: EntityInteractionKindEnum has no email kind.'

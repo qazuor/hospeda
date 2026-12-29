@@ -8,6 +8,7 @@
  * static-file path @astrojs/node uses for prerendered routes never re-invokes
  * middleware, so the CSP header set there never reached real responses).
  */
+import { formatRating } from '@/lib/rating-format';
 import AboutUsSection from "@/components/sections/AboutUsSection.astro";
 import CategoryTiles from "@/components/CategoryTiles.astro";
 import OrganizationJsonLd from "@/components/seo/OrganizationJsonLd.astro";
@@ -162,7 +163,7 @@ const socialProof = (() => {
     const reviewsLabel = formatSocialProofCount(reviewsCount);
     return {
         count: reviewsLabel,
-        rating: `${averageRating.toFixed(1)}/5`,
+        rating: `${formatRating({ value: averageRating, locale })}/5`,
         ratingOf: reviewsLabel,
         avatars: statsResult.data.recentReviewerAvatars,
     } as const;
@@ -318,7 +319,10 @@ const categoryTiles = [
       here for up to the `s-maxage=3600` window plus its stale-while-revalidate.
     -->
     <NextEventsSection locale={locale} />
-    <AnnualAgendaLinks locale={locale} years={agenda.years} />
+    <!-- Same side margins as the sibling sections; the component brings none. -->
+    <div class="section__container">
+        <AnnualAgendaLinks locale={locale} years={agenda.years} />
+    </div>
 
     <!-- 6. About Us -->
     <AboutUsSection locale={locale} />

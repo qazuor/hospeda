@@ -219,6 +219,20 @@ describe('FavoritesView (HOS-2480)', () => {
             expect(screen.getByText('Lugar 2')).toBeInTheDocument();
         });
 
+        it('P-107: a tab counts only what it lists, not what sits in a collection', async () => {
+            installFavoritesApi({
+                bookmarks: [bookmark(1), bookmark(2, { collectionId: 'col-1' })]
+            });
+            renderView();
+
+            const tablist = await screen.findByRole('tablist', { name: 'Filtrar por tipo' });
+            await waitFor(() =>
+                expect(within(tablist).getByRole('tab', { name: /^Todos/ }).textContent).toBe(
+                    'Todos1'
+                )
+            );
+        });
+
         it('the tab counters drop after a removal and come back if it fails', async () => {
             installFavoritesApi({ bookmarks: [bookmark(1), bookmark(2)] });
             renderView();

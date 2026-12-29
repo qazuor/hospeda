@@ -243,13 +243,15 @@ export const createActions: Record<string, CreateAction> = {
     },
 
     /**
-     * Create a new promo code. Gated by BILLING_MANAGE_PROMO_CODES (action 21).
+     * Promo-code administration. Gated by BILLING_MANAGE_PROMO_CODES (action 21).
      * Real route: apps/admin/src/routes/_authed/billing/promo-codes.tsx
-     * (no dedicated /new route — action triggers modal, route points to list)
+     * (no dedicated /new route — the action opens the list, where codes are
+     * created and closed). The label names the list honestly (HOS-4208):
+     * calling it "Nuevo ..." promised a create form that does not exist.
      */
     newPromoCode: {
         id: 'newPromoCode',
-        label: 'Nuevo código promo',
+        label: 'Códigos promocionales',
         route: ADMIN_ROUTES.promoCodes.list,
         icon: 'CouponsIcon',
         permissions: ['BILLING_MANAGE_PROMO_CODES']

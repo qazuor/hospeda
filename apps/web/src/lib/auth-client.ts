@@ -132,7 +132,7 @@ export async function forgetPassword({
         }
         return { data };
     } catch {
-        return { error: { message: 'Error de red. Por favor, intenta de nuevo.', status: 0 } };
+        return { error: { message: 'Error de red. Probá de nuevo.', status: 0 } };
     }
 }
 
@@ -187,7 +187,7 @@ export async function resendVerificationEmail({
         }
         return { data };
     } catch {
-        return { error: { message: 'Error de red. Por favor, intenta de nuevo.', status: 0 } };
+        return { error: { message: 'Error de red. Probá de nuevo.', status: 0 } };
     }
 }
 
@@ -232,7 +232,7 @@ export async function resetPassword({
         }
         return { data };
     } catch {
-        return { error: { message: 'Error de red. Por favor, intenta de nuevo.', status: 0 } };
+        return { error: { message: 'Error de red. Probá de nuevo.', status: 0 } };
     }
 }
 
@@ -269,7 +269,7 @@ export async function verifyEmail({ token }: { readonly token: string }): Promis
         }
         return { data };
     } catch {
-        return { error: { message: 'Error de red. Por favor, intenta de nuevo.', status: 0 } };
+        return { error: { message: 'Error de red. Probá de nuevo.', status: 0 } };
     }
 }
 

@@ -1,4 +1,4 @@
-import { type SeoDefaultsValue, SeoDefaultsValueSchema } from '@repo/schemas';
+import { PermissionEnum, type SeoDefaultsValue, SeoDefaultsValueSchema } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
@@ -15,10 +15,11 @@ import {
     useUpdatePlatformSetting
 } from '@/hooks/use-platform-setting';
 import { useTranslations } from '@/hooks/use-translations';
-import { requireAdminApiAccess } from '@/lib/admin-api-access';
+import { requireAdminPermission } from '@/lib/admin-api-access';
 
 export const Route = createFileRoute('/_authed/platform/configuration/seo')({
-    beforeLoad: ({ context }) => requireAdminApiAccess(context),
+    beforeLoad: ({ context }) =>
+        requireAdminPermission(context, PermissionEnum.SETTINGS_GENERAL_VIEW),
     component: SeoSettingsPage
 });
 

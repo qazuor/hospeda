@@ -21,6 +21,10 @@ describe('promociones/index.astro (HOS-2589)', () => {
         expect(source).toMatch(/<DefaultLayout\b[^>]*\bnoindex=\{true\}/);
     });
 
+    it('renders its header as the page h1', () => {
+        expect(source).toMatch(/<SectionHeader\s+headingTag="h1"/);
+    });
+
     it('is edge-cacheable and reads no promotion on the server', () => {
         expect(source).toContain('cacheable: true');
         expect(source).not.toMatch(/ownerPromotion|owner-promotions|fetch\(/);

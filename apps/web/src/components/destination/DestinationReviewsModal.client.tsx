@@ -19,6 +19,7 @@ import { destinationsApi } from '@/lib/api/endpoints';
 import { getInitialsFromName } from '@/lib/avatar-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import styles from './DestinationReviewsModal.module.css';
 
 interface ReviewItem {
@@ -194,9 +195,15 @@ export function DestinationReviewsModal({
                                         <span
                                             className={styles.reviewRating}
                                             role="img"
-                                            aria-label={`Calificación: ${review.averageRating.toFixed(1)}`}
+                                            aria-label={`Calificación: ${formatRating({ value: review.averageRating, locale })}`}
                                         >
-                                            &#9733; {review.averageRating.toFixed(1)}
+                                            <span
+                                                className={styles.reviewRatingStar}
+                                                aria-hidden="true"
+                                            >
+                                                &#9733;
+                                            </span>{' '}
+                                            {formatRating({ value: review.averageRating, locale })}
                                         </span>
                                     )}
                                 </div>

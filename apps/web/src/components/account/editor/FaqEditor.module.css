@@ -13,6 +13,7 @@
 }
 
 .answer {
+    margin-block: var(--space-2) var(--space-4);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font: var(--app-body);

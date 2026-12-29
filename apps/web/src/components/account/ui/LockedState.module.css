@@ -43,9 +43,27 @@
     gap: var(--space-2);
 }
 
+/* The next step can be a long sentence (an add-on with its price): it wraps. */
 .actions {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-flow: column;
     gap: var(--space-3);
+    align-items: stretch;
+    align-self: stretch;
+}
+
+.actions > * {
+    block-size: auto;
+    min-block-size: var(--control-h-md);
+    max-inline-size: 100%;
+    padding-block: var(--space-2);
+    text-align: center;
+    white-space: normal;
+}
+
+@media (min-width: 48rem) {
+    .actions {
+        flex-flow: row wrap;
+        align-items: center;
+    }
 }

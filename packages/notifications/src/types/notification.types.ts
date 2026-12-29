@@ -285,6 +285,26 @@ export enum NotificationType {
      */
     LISTING_LOCATION_EXCEPTION_REJECTED = 'listing_location_exception_rejected',
 
+    /** Departure reservation notice (HOS-1040). */
+    EXPERIENCE_RESERVATION_REQUESTED = 'experience_reservation_requested',
+    /** Departure reservation notice (HOS-1040). */
+    EXPERIENCE_RESERVATION_NEW = 'experience_reservation_new',
+    /** Departure reservation notice (HOS-1040). */
+    EXPERIENCE_RESERVATION_CONFIRMED = 'experience_reservation_confirmed',
+    /** Departure reservation notice (HOS-1040). */
+    EXPERIENCE_RESERVATION_REJECTED = 'experience_reservation_rejected',
+    /** Departure reservation notice (HOS-1040). */
+    EXPERIENCE_RESERVATION_EXPIRED = 'experience_reservation_expired',
+    /** Departure reservation notice (HOS-1040). */
+    EXPERIENCE_RESERVATION_CANCELLED_BY_OWNER = 'experience_reservation_cancelled_by_owner',
+    /** Departure reservation notice (HOS-1040). */
+    EXPERIENCE_RESERVATION_CANCELLED_BY_GUEST = 'experience_reservation_cancelled_by_guest',
+    /** Departure reservation notice (HOS-1040). */
+    EXPERIENCE_RESERVATION_RESCHEDULED = 'experience_reservation_rescheduled',
+    /** Departure reservation notice (HOS-1040). */
+    EXPERIENCE_RESERVATION_CANCELLED_BY_STAFF = 'experience_reservation_cancelled_by_staff',
+    /** Departure reservation notice (HOS-1040). */
+    EXPERIENCE_RESERVATION_CANCELLED_BY_STAFF_OWNER = 'experience_reservation_cancelled_by_staff_owner',
     /**
      * HOS-2275 — a guest asked for a table or VIP reservation. Sent to the GUEST,
      * who is told the venue has up to 24 hours to answer. TRANSACTIONAL: it
@@ -1312,6 +1332,34 @@ export interface ListingLocationExceptionDecisionPayload extends BaseNotificatio
     readonly editorUrl: string;
 }
 
+/** Payload of the departure reservation notices (HOS-1040). Never carries phone or email. */
+export interface ExperienceReservationNoticePayload extends BaseNotificationPayload {
+    readonly type:
+        | NotificationType.EXPERIENCE_RESERVATION_REQUESTED
+        | NotificationType.EXPERIENCE_RESERVATION_NEW
+        | NotificationType.EXPERIENCE_RESERVATION_CONFIRMED
+        | NotificationType.EXPERIENCE_RESERVATION_REJECTED
+        | NotificationType.EXPERIENCE_RESERVATION_EXPIRED
+        | NotificationType.EXPERIENCE_RESERVATION_CANCELLED_BY_OWNER
+        | NotificationType.EXPERIENCE_RESERVATION_CANCELLED_BY_GUEST
+        | NotificationType.EXPERIENCE_RESERVATION_RESCHEDULED
+        | NotificationType.EXPERIENCE_RESERVATION_CANCELLED_BY_STAFF
+        | NotificationType.EXPERIENCE_RESERVATION_CANCELLED_BY_STAFF_OWNER;
+    readonly locale: 'es' | 'en' | 'pt';
+    readonly noticeSubject: string;
+    readonly experienceName: string;
+    /** Departure day and time, already formatted in Argentina time. */
+    readonly departureDate: string;
+    readonly departureTime: string;
+    readonly partySize: number;
+    readonly guestName?: string;
+    readonly shortCode?: string;
+    readonly guideName?: string;
+    readonly expiresAt?: string;
+    readonly decisionNote?: string;
+    readonly actionUrl: string;
+}
+
 /**
  * Payload of the seven VENUE_RESERVATION_* notifications (HOS-2275).
  *
@@ -1611,4 +1659,5 @@ export type NotificationPayload =
     | WhatsappLinkReviewResolvedPayload
     | ListingReviewReceivedPayload
     | VenueReservationNoticePayload
+    | ExperienceReservationNoticePayload
     | VenueGroupNoticePayload;

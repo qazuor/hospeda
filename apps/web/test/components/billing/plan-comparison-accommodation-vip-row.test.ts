@@ -20,8 +20,8 @@ const row = getComparisonGroups('owner')
     .find((candidate) => candidate.id === 'vipOnlyPromotions');
 
 describe('accommodation «Solo VIP» row', () => {
-    it('exists, reads the catalog key and is flagged as add-on capable', () => {
-        expect(row?.cell).toEqual({ kind: 'entitlement', key: KEY, addonOffered: true });
+    it('exists, reads the catalog key', () => {
+        expect(row?.cell).toEqual({ kind: 'entitlement', key: KEY });
     });
 
     it('reads «con complemento» on Basic and Pro and «incluido» on Premium', () => {

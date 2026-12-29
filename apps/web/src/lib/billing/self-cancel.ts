@@ -35,7 +35,6 @@ export const ADDON_LINE_KEY: Record<'CHARGE_CUT_TODAY' | 'AT_SERVICE_END' | 'TOD
     AT_SERVICE_END: 'account.subscription.cancel.addon.AT_SERVICE_END',
     TODAY: 'account.subscription.cancel.addon.TODAY'
 };
-export const GRACE_NOTICE: Record<'CARD' | 'MANUAL', boolean> = { CARD: true, MANUAL: false };
 export type ScheduledRenewalKind = 'SCHEDULED_BY_OWNER' | 'NOT_RENEWING_AFTER_PAYMENT';
 const SCHEDULED_RENEWAL_COPY: Record<
     ScheduledRenewalKind,

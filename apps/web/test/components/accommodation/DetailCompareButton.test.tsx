@@ -274,8 +274,7 @@ describe('DetailCompareButton — toggle reactivity', () => {
         expect(screen.getByText('En comparación')).toBeInTheDocument();
         expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByTestId('check-icon')).toBeInTheDocument();
-        expect(mockAddToast).toHaveBeenCalledTimes(1);
-        expect(mockAddToast.mock.calls[0]?.[0].type).toBe('success');
+        expect(mockAddToast).not.toHaveBeenCalled();
     });
 
     it('removes the accommodation and restores the original label on a second click', () => {
@@ -290,8 +289,7 @@ describe('DetailCompareButton — toggle reactivity', () => {
         // Assert
         expect(screen.getByText('Agregar a comparación')).toBeInTheDocument();
         expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
-        expect(mockAddToast).toHaveBeenCalledTimes(2);
-        expect(mockAddToast.mock.calls[1]?.[0].type).toBe('success');
+        expect(mockAddToast).not.toHaveBeenCalled();
     });
 });
 

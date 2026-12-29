@@ -15,6 +15,12 @@ describe('signup checkout page — B3 UI (B3.md:1045-1053)', () => {
         expect(indexSrc).toContain('plansPathForVertical({ vertical })');
         expect(indexSrc).toContain('vertical={vertical}');
     });
+    it('hands the unconfirmed charge of the notice to the form', () => {
+        expect(indexSrc).toContain(
+            'unconfirmedCharge = resolveSignupUnconfirmedCharge({ result })'
+        );
+        expect(indexSrc).toContain('unconfirmedCharge={unconfirmedCharge}');
+    });
     it('keeps the role-aware redirect for a missing or invalid option', () => {
         expect(indexSrc).toContain('parseSignupOptionId({ search: Astro.url.search })');
         expect(indexSrc).toContain('if (!optionId)');

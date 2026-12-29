@@ -71,7 +71,12 @@ export function NewsletterScheduleOptOuts({
             aria-labelledby="schedule-opt-outs-heading"
             className={styles.section}
         >
-            <h2 id="schedule-opt-outs-heading">{t('newsletter.scheduleOptOut.listTitle')}</h2>
+            {/* With nothing opted out, «digests you don't receive» would read as a double negation. */}
+            <h2 id="schedule-opt-outs-heading">
+                {items?.length === 0
+                    ? t('newsletter.scheduleOptOut.empty')
+                    : t('newsletter.scheduleOptOut.listTitle')}
+            </h2>
             {loadError ? (
                 <>
                     <p role="alert">{t('newsletter.scheduleOptOut.loadError')}</p>
@@ -87,9 +92,7 @@ export function NewsletterScheduleOptOuts({
                     </button>
                 </>
             ) : items ? (
-                items.length === 0 ? (
-                    <p>{t('newsletter.scheduleOptOut.empty')}</p>
-                ) : (
+                items.length === 0 ? null : (
                     <ul className={styles.list}>
                         {items.map((item) => (
                             <li

@@ -11,8 +11,9 @@
  * or deleted user) → 422 `VALIDATION_ERROR` with `reason: CANNOT_BAN_SELF` →
  * 403 `FORBIDDEN` with `reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10:
  * the target holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED` and the actor lacks
- * `USER_BLOCK_PRIVILEGED`; read through {@link readBanTargetPermissions}) → 422
- * `VALIDATION_ERROR` with `reason: CANNOT_BAN_LAST_SUPER_ADMIN` (HOS-4437).
+ * `USER_BLOCK_PRIVILEGED`) or `reason: SUBJECT_OUTRANKS_ACTOR` (HOS-4498: the target
+ * holds a permission reserved to SUPER_ADMIN that the actor lacks), both read through
+ * {@link readBanTargetPermissions} → 422 `VALIDATION_ERROR` with `reason: CANNOT_BAN_LAST_SUPER_ADMIN` (HOS-4437).
  *
  * Both routes live on their own path, so each one's `USER_BLOCK` gate is not
  * shared with any other method (route middlewares are per path).
@@ -75,7 +76,8 @@ export const adminBanUserRoute = createAdminRoute({
         'reason is required (1-500 chars); expiresAt is an optional future ISO date-time, ' +
         'absent means permanent. Refused on the actor own account (422 CANNOT_BAN_SELF). ' +
         'Requires USER_BLOCK; banning a user who holds USER_BLOCK or USER_BLOCK_PRIVILEGED ' +
-        'also requires USER_BLOCK_PRIVILEGED (403 TARGET_REQUIRES_USER_BLOCK_PRIVILEGED).',
+        'also requires USER_BLOCK_PRIVILEGED (403 TARGET_REQUIRES_USER_BLOCK_PRIVILEGED), and a ' +
+        'reserved permission of the target must be held too (403 SUBJECT_OUTRANKS_ACTOR).',
     tags: ['Users', 'Admin'],
     requiredPermissions: [PermissionEnum.USER_BLOCK],
     requestParams: { id: UserIdSchema },
@@ -122,7 +124,8 @@ export const adminUnbanUserRoute = createAdminRoute({
     description:
         'Clears the ban of a user (banned, ban reason and expiry). Does not touch sessions. ' +
         'Requires USER_BLOCK; unbanning a user who holds USER_BLOCK or USER_BLOCK_PRIVILEGED ' +
-        'also requires USER_BLOCK_PRIVILEGED (403 TARGET_REQUIRES_USER_BLOCK_PRIVILEGED).',
+        'also requires USER_BLOCK_PRIVILEGED (403 TARGET_REQUIRES_USER_BLOCK_PRIVILEGED), and a ' +
+        'reserved permission of the target must be held too (403 SUBJECT_OUTRANKS_ACTOR).',
     tags: ['Users', 'Admin'],
     requiredPermissions: [PermissionEnum.USER_BLOCK],
     requestParams: { id: UserIdSchema },

@@ -34,7 +34,6 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     return {
         ...original,
         OwnerPromotionService: class {
-            count = mocks.promotionCount;
             getById = mocks.promotionGet;
             create = mocks.promotionCreate;
             update = mocks.promotionUpdate;
@@ -53,6 +52,14 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         getVenueMenu: mocks.menu,
         getVenueEvents: mocks.events,
         getVenueDailySpecials: mocks.dailySpecials
+    };
+});
+
+vi.mock('@repo/db', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@repo/db')>();
+    return {
+        ...original,
+        ownerPromotionModel: { countActiveForAccommodationOwner: mocks.promotionCount }
     };
 });
 
@@ -285,7 +292,7 @@ beforeEach(() => {
                 )
         })
     );
-    mocks.promotionCount.mockResolvedValue({ data: { count: 2 }, error: undefined });
+    mocks.promotionCount.mockResolvedValue(2);
     mocks.promotionGet.mockResolvedValue({ data: BASE_PROMOTION, error: undefined });
     mocks.promotionCreate.mockResolvedValue({ data: BASE_PROMOTION, error: undefined });
     mocks.promotionUpdate.mockResolvedValue({ data: BASE_PROMOTION, error: undefined });
@@ -381,7 +388,7 @@ describe('TEST:V5:32 promotions, alerts and paid public fields', () => {
             code: ServiceErrorCode.LIMIT_REACHED,
             details: { limitKey: 'max_active_promotions', maxAllowed: 2 }
         });
-        mocks.promotionCount.mockResolvedValue({ data: { count: 0 }, error: undefined });
+        mocks.promotionCount.mockResolvedValue(0);
         const allowed = await post(
             protectedCreateOwnerPromotionRoute,
             IDS.ownerPremium,

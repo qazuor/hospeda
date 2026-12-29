@@ -42,12 +42,12 @@ const EDGE_NO_STORE = {
 } as const;
 
 /** Sets the edge no-store directives on a context (used before any throw). */
-function setEdgeNoStore(ctx: { header: (name: string, value: string) => void }): void {
+export function setEdgeNoStore(ctx: { header: (name: string, value: string) => void }): void {
     for (const [name, value] of Object.entries(EDGE_NO_STORE)) ctx.header(name, value);
 }
 
 /** Error and 304 responses are never stored by anyone. */
-const MISS_CACHE_CONTROL = 'private, no-store';
+export const MISS_CACHE_CONTROL = 'private, no-store';
 
 /**
  * Whether an `If-None-Match` header matches an ETag. Weak comparison per

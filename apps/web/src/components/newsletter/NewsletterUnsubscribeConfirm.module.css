@@ -36,6 +36,12 @@
     cursor: progress;
 }
 
+.description {
+    margin: 0;
+    color: var(--core-muted-foreground);
+    text-align: center;
+}
+
 .liveRegion {
     min-height: 1.25rem;
     font-size: var(--text-sm, 0.875rem);

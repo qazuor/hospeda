@@ -205,6 +205,12 @@ export function ManagedAccesses({ locale }: ManagedAccessesProps) {
     return (
         <div className={styles.stack}>
             <Section
+                title={t('account.clientAccounts.pending.title')}
+                helpId="section:accounts.pending"
+            >
+                {list(pending, 'pending', setPendingPage)}
+            </Section>
+            <Section
                 title={t('account.clientAccounts.anyAccount.title')}
                 description={t('account.clientAccounts.anyAccount.description')}
                 helpId="section:accounts.any"
@@ -214,12 +220,6 @@ export function ManagedAccesses({ locale }: ManagedAccessesProps) {
                     </Button>
                 }
             />
-            <Section
-                title={t('account.clientAccounts.pending.title')}
-                helpId="section:accounts.pending"
-            >
-                {list(pending, 'pending', setPendingPage)}
-            </Section>
             <Section
                 title={t('account.clientAccounts.live.title')}
                 helpId="section:accounts.live"

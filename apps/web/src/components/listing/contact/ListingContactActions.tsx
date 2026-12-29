@@ -29,6 +29,8 @@ export interface ListingContactActionsProps {
      * click is reported by the page's delegated `[data-contact-channel]` listener.
      */
     readonly primaryLink?: { readonly href: string; readonly channel: 'menu' };
+    /** `secondary` when another control next to it is the filled one. */
+    readonly tone?: 'primary' | 'secondary';
 }
 
 /** Shared triggers; the contact anchor remains usable before panel hydration or without JS. */
@@ -41,8 +43,13 @@ export function ListingContactActions({
     primaryLabelKey,
     origin,
     fallbackHref = '#contact',
-    primaryLink
+    primaryLink,
+    tone = 'primary'
 }: ListingContactActionsProps) {
+    const actionClass =
+        tone === 'secondary'
+            ? styles.secondary
+            : `${styles.primary} btn-gradient--accent btn-gradient--flat`;
     const { t } = createTranslations(locale);
     const action = useListingConversationAction({
         accommodationId: vertical === 'accommodation' ? listingId : undefined,
@@ -104,9 +111,9 @@ export function ListingContactActions({
             {primaryLink ? (
                 <a
                     href={primaryLink.href}
-                    className={`${styles.primary} btn-gradient--accent btn-gradient--flat`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    className={actionClass}
+                    target={primaryLink.href.startsWith('#') ? undefined : '_blank'}
+                    rel={primaryLink.href.startsWith('#') ? undefined : 'noopener noreferrer'}
                     data-contact-channel={primaryLink.channel}
                     data-listing-id={listingId}
                     data-vertical={vertical}
@@ -117,7 +124,7 @@ export function ListingContactActions({
             ) : (
                 <a
                     href={action.href}
-                    className={`${styles.primary} btn-gradient--accent btn-gradient--flat`}
+                    className={actionClass}
                     aria-haspopup={!action.hasConversation && panelReady ? 'dialog' : undefined}
                     onClick={
                         action.hasConversation

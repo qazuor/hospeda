@@ -179,8 +179,17 @@ export function createAccommodationSignals({
             weight: 8,
             sectionId: 'contact-info',
             check: (entity) => {
-                const channels = ['email', 'phone', 'whatsapp', 'website'];
-                const filled = channels.some((key) => isNonEmptyString(entity[key]));
+                // The same four channels the flat ids held, now nested: the
+                // contact section writes `contactInfo.*` (HOS-3878). The flat
+                // keys never existed in the schema, so reading them kept this
+                // signal permanently pending.
+                const channels = [
+                    'contactInfo.personalEmail',
+                    'contactInfo.mobilePhone',
+                    'contactInfo.whatsapp',
+                    'contactInfo.website'
+                ];
+                const filled = channels.some((key) => isNonEmptyString(readPath(entity, key)));
                 return filled ? { status: 'done' } : { status: 'pending' };
             }
         },

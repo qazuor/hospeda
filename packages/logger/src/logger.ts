@@ -14,6 +14,7 @@ import { configureLogger, getConfig, resetLoggerConfig } from './config.js';
 import { formatLogArgs } from './formatter.js';
 import { dispatchHooks, hasHooks } from './hooks.js';
 import { buildLogEntry } from './log-entry.js';
+import { redactSensitiveData } from './redact.js';
 import {
     type ILogger,
     type LoggerCategoryOptions,
@@ -66,6 +67,23 @@ function shouldLog(level: LogLevel, options?: LoggerOptions): boolean {
 }
 
 /**
+ * Report a swallowed dispatch failure on stderr (HOS-4500). The failure detail
+ * itself goes through the same redaction as any logged value (HOS-4507): an
+ * error message raised by a poisoned payload can carry the very token or PII
+ * that was about to be logged.
+ */
+function reportDispatchFailure(error: unknown): void {
+    let detail: unknown;
+    try {
+        detail = redactSensitiveData(error instanceof Error ? error.message : String(error));
+    } catch {
+        // A thrown value with no text form (`Object.create(null)`) makes `String` throw.
+        detail = '[unprintable error]';
+    }
+    console.error(`[logger] log dispatch failed: ${detail}`);
+}
+
+/**
  * Log a message with specified level
  * @param level - Log level
  * @param value - Value to log
@@ -85,9 +103,12 @@ function logWithLevel(
     // HOS-4500: a logging failure must never reach the caller. A route that
     // only wanted to log cannot answer 400 (or any other different response)
     // because its log line exploded — the whole dispatch (formatting, console
-    // output, hooks, capture) is therefore guarded, and the failure is
-    // reported on stderr with the least information that cannot itself be
-    // poisoned (the error message only, never the payload).
+    // output, hooks, capture) is therefore guarded. HOS-4507 splits the guard
+    // into three independent stages so one stage failing cannot silently skip
+    // the next one: a formatting failure still lets the hooks run, and both
+    // can fail while a `{ capture: true }` error still reaches the capture
+    // hook. Each failure is reported on stderr with a redacted detail (see
+    // {@link reportDispatchFailure}) — never the payload.
     try {
         const args = formatLogArgs(level, value, label, options);
 
@@ -111,18 +132,28 @@ function logWithLevel(
                 console.debug(...args);
                 break;
         }
+    } catch (error) {
+        reportDispatchFailure(error);
+    }
 
-        // Dispatch the structured entry to any registered hooks (DB sink, Sentry
-        // capture, etc.) AFTER console output. Build the entry only when hooks
-        // exist so the no-hook path stays allocation-free.
+    // Dispatch the structured entry to any registered hooks (DB sink, Sentry
+    // capture, etc.) AFTER console output. Build the entry only when hooks
+    // exist so the no-hook path stays allocation-free.
+    try {
         if (hasHooks()) {
             dispatchHooks(buildLogEntry(level, value, label, options));
         }
+    } catch (error) {
+        reportDispatchFailure(error);
+    }
 
-        // SPEC-180 BETA-64: forward ERROR-level entries to the capture hook (e.g.
-        // Sentry) when the call site opts in with `{ capture: true }`. This is
-        // deliberately opt-in — expected errors (404s, validation failures, known
-        // domain errors) must NOT set `capture: true`.
+    // SPEC-180 BETA-64: forward ERROR-level entries to the capture hook (e.g.
+    // Sentry) when the call site opts in with `{ capture: true }`. This is
+    // deliberately opt-in — expected errors (404s, validation failures, known
+    // domain errors) must NOT set `capture: true`. HOS-4507: guarded on its
+    // own so the raw error reaches the capture even when the console output
+    // and the hook dispatch above both failed.
+    try {
         if (level === LogLevel.ERROR && options?.capture === true && hasCaptureHook()) {
             const extra: Record<string, unknown> = {};
             if (label !== undefined) {
@@ -136,10 +167,10 @@ function logWithLevel(
             }
             invokeCaptureHook(value, extra);
         }
-    } catch (error) {
-        console.error(
-            `[logger] log dispatch failed: ${error instanceof Error ? error.message : String(error)}`
-        );
+    } catch {
+        // invokeCaptureHook already reports its own failures to stderr and
+        // never rethrows; this guard only keeps any unexpected failure away
+        // from the caller.
     }
 
     // TODO: Implement file logging if save is enabled

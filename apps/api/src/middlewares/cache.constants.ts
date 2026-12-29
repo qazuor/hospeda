@@ -83,3 +83,10 @@ export const NO_CACHE_ENDPOINTS = [
  * Useful for health checks where overhead matters more than bytes saved.
  */
 export const COMPRESSION_EXCLUDE_ENDPOINTS = ['/health/db', '/docs'] as const;
+
+/**
+ * Paths under a cached family that must never be stored: the answer changes with
+ * every booking and the response says `private, no-store` (HOS-55).
+ */
+export const PUBLIC_UNCACHED_PATH =
+    /^\/api\/v1\/public\/accommodations\/[^/]+\/unit-availability\/?$/;

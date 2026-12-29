@@ -3,6 +3,7 @@ import { FakePaymentProvider } from '@repo/payments/fake';
 import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
+import { providerLinkCancellationSeen } from '../../../src/services/billing/subscription/provider-link-cancellation-seen.js';
 import type { Actor } from '../../../src/types/index.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { cancelActiveNow, seedCancelActive } from './support/cancel-active-fixtures.js';
@@ -34,7 +35,8 @@ const ports = (fake: FakePaymentProvider, coverage = vi.fn(async () => undefined
     clock,
     beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
     coverageNotices: { emitCoverageChanged: coverage },
-    orphanhood
+    orphanhood,
+    cancellationSeen: providerLinkCancellationSeen
 });
 afterEach(async () => {
     await deleteScheduledChanges(queuedSubscriptions.splice(0));
@@ -80,7 +82,8 @@ describe('TEST:B8a:8 S23 from SUSPENDED', () => {
             origin: 'SUSPENDED',
             transition: 'S23',
             serviceEndedAt: cancelActiveNow,
-            cancelCall: 'SENT'
+            cancelCall: 'SENT',
+            chargesStopped: true
         });
         expect(cancel).toHaveBeenCalledTimes(1);
         expect(coverage).toHaveBeenCalledWith({
@@ -163,7 +166,11 @@ describe('TEST:B8a:8 S23 from SUSPENDED', () => {
             { actor: owner(seeded.userId), subscriptionId: seeded.subscriptionId },
             ports(fake)
         );
-        expect(result).toMatchObject({ outcome: 'CANCELLED', cancelCall: 'NOT_NEEDED' });
+        expect(result).toMatchObject({
+            outcome: 'CANCELLED',
+            cancelCall: 'NOT_NEEDED',
+            chargesStopped: true
+        });
         expect(cancel).not.toHaveBeenCalled();
         expect(
             (

@@ -6,9 +6,16 @@ import {
     ExperienceDepartureParentSchema,
     type ExperienceDeparturePatch,
     ExperienceDeparturePatchSchema,
+    type ExperienceDepartureRepeat,
+    ExperienceDepartureRepeatResultSchema,
+    ExperienceDepartureRepeatSchema,
     ExperienceDepartureSchema,
     OwnerExperienceDeparturesSchema
 } from '@repo/schemas';
+import type { NotifyingEditRefusal } from '@repo/service-core';
+import type { Context } from 'hono';
+import { notifyExperienceReservation } from '../../../lib/experience-reservation-notifications';
+import { ACT_AS_CONFIRM_HEADER } from '../../../middlewares/act-as-guard';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { departureResult, departureService, departureWriteResult } from '../departure-service';
@@ -56,6 +63,16 @@ export const protectedCreateDepartureRoute = createProtectedRoute({
         })
 });
 
+/** What a CONFIRM route would answer this caller, if it is acting as a customer. */
+function notifyingEditRefusal(ctx: Context): NotifyingEditRefusal | undefined {
+    const access = ctx.get('actAs');
+    if (!access) return undefined;
+    if (access.unclaimed) return 'ACCOUNT_UNCLAIMED';
+    return ctx.req.header(ACT_AS_CONFIRM_HEADER) === 'true'
+        ? undefined
+        : 'ACT_AS_CONFIRMATION_REQUIRED';
+}
+
 /** Edits or cancels an owner departure. */
 export const protectedPatchDepartureRoute = createProtectedRoute({
     method: 'patch',
@@ -68,14 +85,51 @@ export const protectedPatchDepartureRoute = createProtectedRoute({
     requestParams: ExperienceDepartureParamsSchema.shape,
     requestBody: ExperienceDeparturePatchSchema,
     responseSchema: ExperienceDepartureSchema,
-    handler: async (ctx, params, body) =>
-        departureWriteResult({
+    handler: async (ctx, params, body) => {
+        const { notices, ...departure } = departureWriteResult({
             experienceId: params.experienceId as string,
             result: await departureService.patchOwn({
                 actor: getActorFromContext(ctx),
                 experienceId: params.experienceId as string,
                 departureId: params.departureId as string,
-                data: body as ExperienceDeparturePatch
+                data: body as ExperienceDeparturePatch,
+                // HOS-354: the route stays ALLOW for harmless edits; one that reaches
+                // travellers gets the CONFIRM class from inside the transaction.
+                notifyingRefusal: notifyingEditRefusal(ctx)
+            })
+        });
+        // Committed: the notifiers swallow their own errors.
+        for (const record of notices?.cancelled ?? []) {
+            await notifyExperienceReservation({ kind: 'cancelledByOwner', record });
+        }
+        for (const record of notices?.rescheduled ?? []) {
+            await notifyExperienceReservation({ kind: 'rescheduled', record });
+        }
+        return departure;
+    }
+});
+
+/** Copies a departure weekly up to a date. */
+export const protectedRepeatDepartureRoute = createProtectedRoute({
+    method: 'post',
+    actAs: 'ALLOW',
+    path: '/{experienceId}/departures/{departureId}/repeat',
+    summary: 'Repeat an experience departure weekly',
+    description:
+        'Creates one copy every 7 days up to the given date (at most 52), under max_experience_departures, and reports how many were skipped by the limit or already existed. Requires manage_experience_departures.',
+    tags: ['Experience'],
+    requestParams: ExperienceDepartureParamsSchema.shape,
+    requestBody: ExperienceDepartureRepeatSchema,
+    responseSchema: ExperienceDepartureRepeatResultSchema,
+    successStatusCode: 200,
+    handler: async (ctx, params, body) =>
+        departureWriteResult({
+            experienceId: params.experienceId as string,
+            result: await departureService.repeatOwn({
+                actor: getActorFromContext(ctx),
+                experienceId: params.experienceId as string,
+                departureId: params.departureId as string,
+                data: body as ExperienceDepartureRepeat
             })
         })
 });

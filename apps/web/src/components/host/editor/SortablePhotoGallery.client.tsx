@@ -48,7 +48,7 @@ import {
     useSortable
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import type { AccommodationMediaItem } from '@/lib/api/types';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -173,6 +173,9 @@ export function SortablePhotoGallery({
             )
     };
 
+    // dnd-kit numbers its contexts globally, so server and browser disagree without an id.
+    const dndId = useId();
+
     const handleDragEnd = ({ active, over }: DragEndEvent) => {
         if (!over || active.id === over.id) return;
         const fromIndex = ids.indexOf(String(active.id));
@@ -183,6 +186,7 @@ export function SortablePhotoGallery({
 
     return (
         <DndContext
+            id={dndId}
             sensors={sensors}
             collisionDetection={closestCenter}
             onDragEnd={handleDragEnd}

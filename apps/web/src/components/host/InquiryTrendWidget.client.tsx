@@ -34,6 +34,8 @@ export interface InquiryTrendWidgetProps {
     readonly data: InquiryTrendData | undefined;
     readonly isLoading: boolean;
     readonly error: string | null;
+    /** Drop the card box: the widget already sits inside a kit `Section`. */
+    readonly embedded?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -52,9 +54,11 @@ export function InquiryTrendWidget({
     locale,
     data,
     isLoading,
-    error
+    error,
+    embedded = false
 }: InquiryTrendWidgetProps): JSX.Element {
     const { t } = createTranslations(locale);
+    const rootClass = embedded ? styles.embedded : styles.widget;
 
     const totalInquiries = useMemo(() => {
         if (!data) return 0;
@@ -64,7 +68,7 @@ export function InquiryTrendWidget({
     // ── Loading skeleton ────────────────────────────────────────────────
     if (isLoading) {
         return (
-            <div className={styles.widget}>
+            <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
                         {t('host.dashboard.analytics.inquiries.title', 'Consultas')}
@@ -82,7 +86,7 @@ export function InquiryTrendWidget({
     // ── Error state ─────────────────────────────────────────────────────
     if (error) {
         return (
-            <div className={styles.widget}>
+            <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
                         {t('host.dashboard.analytics.inquiries.title', 'Consultas')}
@@ -101,7 +105,7 @@ export function InquiryTrendWidget({
     // ── Empty state ─────────────────────────────────────────────────────
     if (!data || data.months.length === 0) {
         return (
-            <div className={styles.widget}>
+            <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
                         {t('host.dashboard.analytics.inquiries.title', 'Consultas')}
@@ -131,7 +135,7 @@ export function InquiryTrendWidget({
     const valueAxis = buildLinearAxis({ max: Math.max(0, ...chartData.map((p) => p.inquiries)) });
 
     return (
-        <div className={styles.widget}>
+        <div className={rootClass}>
             <div className={styles.header}>
                 <h3 className={styles.title}>
                     {t('host.dashboard.analytics.inquiries.title', 'Consultas')}

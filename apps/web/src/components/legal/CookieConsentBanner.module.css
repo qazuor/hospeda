@@ -102,14 +102,9 @@
     font-size: var(--text-body-sm, 0.875rem);
     color: var(--core-muted-foreground);
     margin: 0;
+    /* Never clamped: this is a consent statement, and the policy link sits at
+     * its end. On a short viewport `.dialog-panel` scrolls instead. */
     line-height: 1.5;
-    /* Always-on line clamp so long translations never push buttons off the
-     * viewport. Desktop allows 3 lines; the mobile block below trims to 2. */
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
 }
 
 .learnMore {
@@ -332,11 +327,6 @@
 
     .content {
         gap: var(--space-2, 8px);
-    }
-
-    .description {
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
     }
 
     .actions {

@@ -460,7 +460,8 @@ describe('transitions', () => {
         expect((await checkIn.json()).data.reservation.status).toBe(S.CHECKED_IN);
         const marked = (await noShow.json()).data.reservation;
         expect(marked.status).toBe(S.NO_SHOW);
-        expect(marked.noShowCount).toBe(1);
+        // Its own absence is not an "earlier" one.
+        expect(marked.noShowCount).toBe(0);
         expect(refused.status).toBe(409);
         expect((await refused.json()).error.details.reason).toBe('INVALID_TRANSITION');
         expect(mocks.accepted).not.toHaveBeenCalled();

@@ -20,7 +20,7 @@ import { z } from 'zod';
 const inputSchema = OwnerRecurringAddonsQuerySchema.extend({ userId: z.uuid() });
 
 /**
- * The one query behind both readers below: the actor's live recurring
+ * The one query behind both readers below: the actor's live
  * purchases in stable acquisition order, with every column either reader needs.
  */
 async function selectOwnerRecurringAddonRows(input: {
@@ -82,7 +82,7 @@ async function selectOwnerRecurringAddonRows(input: {
         .where(
             and(
                 eq(addonInstances.ownerId, parsed.userId),
-                eq(addonProducts.chargeKind, 'PERIODICO'),
+                inArray(addonProducts.chargeKind, ['PERIODICO', 'UNA_VEZ']),
                 inArray(addonInstances.status, ['PENDING_AUTHORIZATION', 'ACTIVE']),
                 parsed.listingId ? eq(addonInstances.targetId, parsed.listingId) : undefined
             )
@@ -129,14 +129,36 @@ export function resolveRowVerticals(row: VerticalRuleRow): {
     return { verticals, listingGone };
 }
 
-/** Reads only the actor's live recurring purchases in stable acquisition order. */
+/**
+ * Reads only the actor's live purchases in stable acquisition order: the recurring
+ * ones in `items`, the active one-time boosts that have not ended in `boosts`.
+ */
 export async function readOwnerRecurringAddons(input: {
     readonly userId: string;
     readonly listingId?: string;
 }): Promise<OwnerRecurringAddonsResponse> {
     const rows = await selectOwnerRecurringAddonRows(input);
+    const recurring = rows.filter((row) => row.chargeKind !== 'UNA_VEZ');
+    const boosts = rows.filter(
+        (row) =>
+            row.chargeKind === 'UNA_VEZ' &&
+            row.status === 'ACTIVE' &&
+            (!row.endsAt || row.endsAt.getTime() > Date.now())
+    );
     return {
-        items: rows.map((row) => ({
+        boosts: boosts.map((row) => ({
+            addonInstanceId: row.addonInstanceId,
+            slug: row.slug,
+            name: row.name,
+            targetName:
+                row.scopeType === 'LISTING'
+                    ? (row.accommodationName ?? row.venueName ?? row.experienceName)
+                    : null,
+            scopeType: row.scopeType as OwnerRecurringAddon['scopeType'] & string,
+            verticals: [...resolveRowVerticals(row).verticals],
+            endsAt: row.endsAt?.toISOString() ?? null
+        })),
+        items: recurring.map((row) => ({
             addonInstanceId: row.addonInstanceId,
             slug: row.slug,
             name: row.name,
@@ -202,15 +224,18 @@ export async function readOwnerAddonHoldings(input: {
     readonly userId: string;
 }): Promise<readonly OwnerAddonHolding[]> {
     const rows = await selectOwnerRecurringAddonRows({ userId: input.userId });
-    return rows.map((row) => {
-        const { verticals, listingGone } = resolveRowVerticals(row);
-        return {
-            slug: row.slug,
-            name: row.name,
-            status: row.status as OwnerAddonHolding['status'],
-            endsAt: row.endsAt,
-            verticals,
-            listingGone
-        };
-    });
+    // Holdings stay recurring only (`get_my_plan`).
+    return rows
+        .filter((row) => row.chargeKind !== 'UNA_VEZ')
+        .map((row) => {
+            const { verticals, listingGone } = resolveRowVerticals(row);
+            return {
+                slug: row.slug,
+                name: row.name,
+                status: row.status as OwnerAddonHolding['status'],
+                endsAt: row.endsAt,
+                verticals,
+                listingGone
+            };
+        });
 }

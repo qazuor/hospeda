@@ -1,5 +1,14 @@
 /* ReceivedReviewsPanel.module.css — the host's received reviews (HOS-2199). */
 
+/* The kit DataList has no gap (its rows use dividers); these are cards. */
+.cardList {
+    margin-block-start: var(--space-3);
+}
+
+.cardList > ul {
+    gap: var(--space-3);
+}
+
 .card {
     display: flex;
     flex-direction: column;

@@ -164,7 +164,7 @@ describe('TrialSummary.astro — row 4, the accumulated trial days', () => {
         expect(SOURCE).toContain(
             '<a class={styles.planButton} href={view.plan.href}>{view.plan.label}</a>'
         );
-        expect(SOURCE).toContain('{view.plan && (');
+        expect(SOURCE).toContain('{!readOnly && view.plan && (');
         expect(SOURCE).toContain(
             'hasLiveSubscription: liveSubscriptionVerticals.includes(vertical)'
         );

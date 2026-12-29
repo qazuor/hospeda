@@ -24,12 +24,30 @@
     border-block-end: 1px solid var(--border);
 }
 
+/* The year links read as one «annual agenda» block, not loose buttons. */
+.block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+}
+
+.heading {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    color: var(--core-foreground);
+}
+
 .links {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-3);
-    padding: var(--space-4);
 }
 
 .event a {

@@ -11,13 +11,18 @@ import { transformApiInputToDomain } from '../../../utils/openapi-schema';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { withDomainBirthDate } from '../../../utils/user-birth-date';
 import { userCache } from '../../../utils/user-cache';
+import { readBanTargetPermissions } from '../admin/ban-target-permissions';
+import { createTargetRuleResponse } from '../admin/target-rule-response';
 import {
     assertNoConsentChange,
     UserSelfUpdateInputSchema,
     validateProtectedSettings
 } from './self-update';
 
-const userService = new UserService({ logger: apiLogger });
+const userService = new UserService({
+    logger: apiLogger,
+    readTargetPermissions: readBanTargetPermissions
+});
 
 /**
  * PATCH /api/v1/protected/users/:id
@@ -66,6 +71,8 @@ export const protectedPatchUserRoute = createProtectedRoute({
         const result = await userService.update(actor, id, domainInput as never);
 
         if (result.error) {
+            const refused = createTargetRuleResponse({ ctx, error: result.error });
+            if (refused) return refused;
             throw new ServiceError(result.error.code, result.error.message);
         }
 

@@ -5,7 +5,7 @@
         "named": "Seu plano atual: {{plan}}",
         "manage": "Gerenciar meu plano",
         "upgrade": "Mude para {{plan}}",
-        "offer": "{{free}} ou {{paid}} a partir de {{price}}",
+        "offer": "{{free}} ou {{paid}} a partir de {{price}} /mês",
         "compare": "{{free}} em comparação com {{paid}}",
         "granted": "Plano cedido, sem vencimento"
     },
@@ -120,6 +120,7 @@
         "cardsHeading": "Você quer viajar ou publicar?",
         "highlightsLabel": "O que você obtém",
         "from": "A partir de {{price}}",
+        "freeOrFrom": "Grátis ou a partir de {{price}}",
         "trial_one": "{{count}} dia de teste grátis",
         "trial_other": "{{count}} dias de teste grátis",
         "cards": {

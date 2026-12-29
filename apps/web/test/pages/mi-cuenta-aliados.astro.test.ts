@@ -75,14 +75,14 @@ describe('mi-cuenta/aliados/index.astro (HOS-131 "Sumate como aliado" hub)', () 
             expect(source).toContain("Astro.request.headers.get('cookie')");
         });
 
-        it('tells a failed read from an empty one inside each Section (HOS-2502)', () => {
+        it('tells a failed read from an empty one (HOS-2502)', () => {
             expect(source).toContain('const leadsFailed = !myLeadsResult.ok;');
-            expect(source).toContain(
-                'const statsFailed = myPartner !== null && !myStats30Result.ok;'
-            );
-            expect(source).toContain(
-                'const mentionsFailed = myPartner !== null && !myMentionsResult.ok;'
-            );
+        });
+
+        it('leaves the partner numbers and mentions to «Mi ficha de aliado»', () => {
+            expect(source).not.toContain('PartnerStatsSection');
+            expect(source).not.toContain('PartnerMentionsSection');
+            expect(source).not.toContain('mineStats');
         });
 
         it('degrades to an empty list rather than erroring the hub', () => {

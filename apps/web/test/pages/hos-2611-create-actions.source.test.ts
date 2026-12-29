@@ -63,9 +63,9 @@ describe('one solid primary per screen: the header hides its create action when 
         );
     });
 
-    it('properties list keeps the header action out of the empty state', () => {
+    it('properties list hides the header action when empty or at the publication cap', () => {
         expect(read('pages/[lang]/mi-cuenta/propiedades/index.astro')).toMatch(
-            /\{!isEmpty && !fetchError && \(\s*<LinkButton slot="actions"/
+            /\{!isEmpty && !fetchError && !atPublicationCap && \(\s*<LinkButton slot="actions"/
         );
     });
 

@@ -231,7 +231,9 @@ const catalogoSidebar: SidebarInput = {
             label: 'Leads de aliados',
             icon: 'MailIcon',
             route: '/platform/alliance-leads',
-            permissions: ['ALLIANCE_LEAD_VIEW_ALL']
+            permissions: ['ALLIANCE_LEAD_VIEW_ALL'],
+            // The old and alternative names the search answers to (HOS-4208).
+            aliases: ['Contactos de aliados', 'leads']
         },
         {
             type: 'link',
@@ -383,7 +385,8 @@ const editorialSidebar: SidebarInput = {
                     label: 'Locaciones',
                     icon: 'EventLocationIcon',
                     route: '/events/locations',
-                    permissions: ['EVENT_LOCATION_VIEW', 'EVENT_LOCATION_CREATE']
+                    permissions: ['EVENT_LOCATION_VIEW', 'EVENT_LOCATION_CREATE'],
+                    aliases: ['Lugares']
                 },
                 {
                     type: 'link',
@@ -561,7 +564,8 @@ const comercialSidebar: SidebarInput = {
                     icon: 'UsersManagementIcon',
                     route: '/partners',
                     permissions: ['PARTNER_MANAGE'],
-                    onMissing: 'hide'
+                    onMissing: 'hide',
+                    aliases: ['Aliados']
                 }
             ]
         },
@@ -675,7 +679,8 @@ const comercialSidebar: SidebarInput = {
             icon: 'DollarSignIcon',
             route: '/billing/permanent-grants',
             permissions: ['BILLING_GRANT_COMPLIMENTARY'],
-            onMissing: 'hide'
+            onMissing: 'hide',
+            aliases: ['Accesos permanentes', 'grants']
         }
     ]
 };
@@ -687,8 +692,8 @@ const comercialSidebar: SidebarInput = {
 /**
  * Plataforma sidebar — Settings, SEO, cache/ISR, cron, webhooks, logs, audit.
  *
- * Items 6.7 (Configuración crítica) and 6.8 (Auditoría) are SUPER_ADMIN-only
- * and use `onMissing: 'hide'` so they disappear entirely for ADMIN and below.
+ * Item 6.7 (Configuración crítica) is SUPER_ADMIN-only. It and 6.8 (Auditoría,
+ * which ADMIN sees since HOS-4498) use `onMissing: 'hide'`.
  *
  * @example
  * ```ts
@@ -707,7 +712,7 @@ const plataformaSidebar: SidebarInput = {
             defaultOpen: true,
             permissions: [
                 'SETTINGS_MANAGE',
-                'SEO_MANAGE',
+                'SETTINGS_GENERAL_VIEW',
                 'NOTIFICATION_TEMPLATE_PREVIEW',
                 'ANALYTICS_TRACKING_MODE_MANAGE',
                 'MAINTENANCE_MODE_WRITE'
@@ -719,7 +724,9 @@ const plataformaSidebar: SidebarInput = {
                     label: 'SEO defaults',
                     icon: 'SearchIcon',
                     route: '/platform/configuration/seo',
-                    permissions: ['SEO_MANAGE']
+                    // What the platform-settings API demands (HOS-4498): SUPER_ADMIN only.
+                    permissions: ['SETTINGS_GENERAL_VIEW'],
+                    onMissing: 'hide'
                 },
                 {
                     type: 'link',
@@ -810,7 +817,8 @@ const plataformaSidebar: SidebarInput = {
                         'REVALIDATION_CONFIG_VIEW',
                         'REVALIDATION_CONFIG_EDIT',
                         'REVALIDATION_LOG_VIEW'
-                    ]
+                    ],
+                    aliases: ['ISR', 'cache']
                 }
             ]
         },
@@ -1042,7 +1050,7 @@ const plataformaSidebar: SidebarInput = {
             onMissing: 'hide'
         },
         { type: 'separator', id: 'sep-audit' },
-        // ── Auditoría — SUPER_ADMIN only (onMissing: 'hide') ─────────────
+        // ── Auditoría (onMissing: 'hide') ─────────────
         {
             type: 'link',
             id: 'audit-log',
@@ -1061,7 +1069,7 @@ const plataformaSidebar: SidebarInput = {
             permissions: ['SECURITY_LOG_VIEW'],
             onMissing: 'hide'
         },
-        // HOS-2349 (D-15): SUPER_ADMIN only; ADMIN lacks MCP_ACTIVITY_VIEW, so hidden.
+        // HOS-2349 (D-15): gated on its own permission, which ADMIN holds since HOS-4498.
         {
             type: 'link',
             id: 'mcp-activity',
@@ -1081,7 +1089,7 @@ const plataformaSidebar: SidebarInput = {
 /**
  * Análisis sidebar — Business analytics, system usage, content metrics, SEO, debug.
  *
- * The Debug item (7.6) is SUPER_ADMIN-only and uses `onMissing: 'hide'`.
+ * The Debug item (7.6) is gated on DEBUG_TOOLS_ACCESS and uses `onMissing: 'hide'`.
  *
  * @example
  * ```ts
@@ -1116,7 +1124,7 @@ const analisisSidebar: SidebarInput = {
             permissions: ['ANALYTICS_VIEW']
         },
         { type: 'separator', id: 'sep-debug' },
-        // ── Debug — SUPER_ADMIN only (onMissing: 'hide') ─────────────────
+        // ── Debug (onMissing: 'hide') ─────────────────
         {
             type: 'link',
             id: 'debug',

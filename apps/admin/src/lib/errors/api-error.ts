@@ -291,7 +291,13 @@ export function isApiError(error: unknown): error is ApiError {
  */
 export function isNetworkError(error: unknown): boolean {
     if (error instanceof TypeError) {
-        return error.message.includes('fetch') || error.message.includes('network');
+        // Safari throws a bare TypeError('Load failed') when the network is
+        // unreachable; Chrome says 'Failed to fetch', Firefox 'NetworkError…'.
+        return (
+            error.message.includes('fetch') ||
+            error.message.includes('network') ||
+            error.message.includes('Load failed')
+        );
     }
     if (error instanceof Error) {
         return (

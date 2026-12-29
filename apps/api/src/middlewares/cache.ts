@@ -18,7 +18,8 @@ import {
     NO_CACHE_ENDPOINTS,
     PRIVATE_CACHE_ENDPOINTS,
     PUBLIC_CACHE_ENDPOINTS,
-    PUBLIC_LISTING_DISCOVERY_PATH
+    PUBLIC_LISTING_DISCOVERY_PATH,
+    PUBLIC_UNCACHED_PATH
 } from './cache.constants';
 
 /** Cached response entry stored in the in-memory cache */
@@ -385,7 +386,7 @@ export function generateCacheKey({
     readonly noCacheEndpoints: readonly string[];
 }): string | null {
     const isNoCache = noCacheEndpoints.some((endpoint) => matchesEndpoint({ path, endpoint }));
-    if (isNoCache) return null;
+    if (isNoCache || PUBLIC_UNCACHED_PATH.test(path)) return null;
 
     // SPEC-103 T-089 / T-091: include the query string in the cache key.
     // Without this, requests to the same path with different query params

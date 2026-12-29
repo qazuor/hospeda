@@ -4,7 +4,7 @@
  * an admin panel screen names an address the panel actually serves, and nothing names an
  * address the panel retired.
  *
- * ## The three rules
+ * ## The four rules
  *
  * 1. Every address a map or the menu declares resolves to a route file: each `path` of
  *    `ADMIN_PANEL_PATHS` (`@repo/config`), each `route`, `defaultRoute`, `href` and
@@ -22,9 +22,31 @@
  *    address (`adminPanelHref(`, `buildAdminPanelUrl(`, an `adminUrl:` binding) takes its
  *    path from `ADMIN_PANEL_PATHS`. So does every hand-built join around an admin-URL
  *    base: a template literal (`` `${adminUrl}/billing/ghost` ``), a sum
- *    (`adminUrl + '/billing/ghost'`), a `const adminUrl = ...` assignment and a JSX
- *    `adminUrl={...}` attribute. A hand-written address fails whether or not the route
- *    exists: addresses must come from the map, so a move updates them in one place.
+ *    (`adminUrl + '/billing/ghost'`, even split across lines), a `const adminUrl = ...`
+ *    assignment, an `adminBaseUrl`-named base, a `new URL('/billing/ghost', adminUrl)`
+ *    construction, a JSX `adminUrl={...}` attribute and a plain-text `adminUrl="..."`
+ *    attribute. A hand-written address fails whether or not the route exists: addresses
+ *    must come from the map, so a move updates them in one place. Where the value sits,
+ *    the name already says it is the panel, so ANY origin comes off the quoted address
+ *    (`localhost:3000`, `panel.example.com`) and a relative path counts too (review H3).
+ *    A sum belongs to the base only when its own `+` follows the name, wrappers closed (review M3):
+ *    `{ a: adminUrl, b: webUrl + '/x' }` does not read the neighbour's sum.
+ * 4. Outside the panel (F6.1g / HOS-4179), nothing names a retired panel address:
+ *    - `apps/e2e` and `apps/web/src` are looked at only where an address is joined to a
+ *      panel base (`ADMIN_URL`, `adminUrl`, `adminBaseUrl`) or written as a whole URL of
+ *      the panel host or its local port (`http://localhost:3000/...`, review H3):
+ *      `/accommodations` in the web is another page, but `` `${ADMIN_URL}/accommodations` ``
+ *      is the panel's.
+ *    - Guides (`docs/`, `apps/admin/docs`, `apps/admin/CLAUDE.md`, `.claude/`) are looked
+ *      at line by line (review M2) for whole quoted addresses, template addresses and
+ *      panel URLs. A retired prefix that is also a web page or an API route (a first
+ *      segment that matches the first real segment of `apps/web/src/pages` — inside the
+ *      locale folder — or of `apps/api/src/routes`, e.g. `newsletter` or `partners`) only
+ *      counts inside a panel guide (`apps/admin/docs`, `apps/admin/CLAUDE.md`) or beside a
+ *      panel base, because in `docs/` the same string may name the web page.
+ *    - `scripts/guards/admin-paths-historic-docs.json` freezes the historic reports that
+ *      still describe the panel as it was: each entry carries a motive and an expiry, a
+ *      matching unexpired entry waives its violations, and an expired entry fails the scan.
  *
  * Routes are recognized by their `createFileRoute(` call, and their address is built from
  * the file name: `index` contributes nothing, `$param` is a wildcard, a trailing `_` marks
@@ -39,15 +61,19 @@
  * - Strings assembled in parts that never appear whole: `['/billing', id].join('/')`,
  *   `'/billing/' + id`, or a template literal whose path comes from two variables. Only
  *   whole literals, the non-expression chunks of template literals, and the quoted
- *   `/...` chunk that directly follows an admin-URL base are compared.
+ *   `/...` chunk that directly follows an admin-URL base are compared. A sum split across
+ *   lines is seen up to its `;`; the chunks after a second `+` (`` adminUrl + '/a/' + id + '/b' ``)
+ *   are a documented blind spot.
  * - A join whose base does not name the admin URL: `` `${base}/billing/ghost` `` with a
- *   `base` whose identifier never mentions `adminUrl`/`ADMIN_URL` is not recognized as
- *   a panel join, and neither is a sum chained through a method call
+ *   `base` whose identifier never mentions `adminUrl`/`adminBaseUrl`/`ADMIN_URL` is not
+ *   recognized as a panel join, and neither is a sum chained through a method call
  *   (`adminUrl.replace(...) + '/x'`).
  * - A `screen` or `path` passed through a variable: not hand-written, not resolvable, so
  *   not judged. TypeScript narrows `screen` to a real key of `ADMIN_PANEL_PATHS`.
- * - Comments and JSDoc examples: stripped before scanning.
- * - `apps/web`, `apps/e2e`, docs and guides: F6.1g extends the scan to them.
+ * - Comments and JSDoc examples: stripped before scanning. Markdown code fences are NOT
+ *   stripped, so a guide example that quotes a retired address fails like prose does.
+ * - `apps/web`, `apps/e2e`, docs and guides outside the quoted/URL forms: rule 4 compares
+ *   whole addresses, not prose that paraphrases one.
  * - `ADMIN_ROUTES` values used outside `config/ia` and `basePath`: the panel's own typed
  *   links are already checked by the compiler, and rule 1 pins the menu's declared set.
  * - Whether a route file renders anything useful: only that its name serves the address.
@@ -60,7 +86,8 @@
  * fewer extracted addresses than the declared-address floors ({@link MIN_IA_ROUTE_ADDRESSES},
  * {@link MIN_BASE_PATH_ADDRESSES}) or a scanned tree under its file floor
  * ({@link MIN_ADMIN_SRC_FILES}, {@link MIN_ADMIN_TEST_FILES}, {@link MIN_CONFIG_IA_FILES},
- * {@link MIN_API_FILES}, {@link MIN_NOTIFICATIONS_FILES}) is an untrustworthy scan and
+ * {@link MIN_API_FILES}, {@link MIN_NOTIFICATIONS_FILES}, {@link MIN_E2E_FILES},
+ * {@link MIN_WEB_SRC_FILES}, {@link MIN_GUIDE_FILES}) is an untrustworthy scan and
  * fails closed.
  *
  * Exit codes: 0 = clean; 1 = a violation or an untrustworthy scan.
@@ -78,7 +105,17 @@ export const ADMIN_TEST_ROOT = 'apps/admin/test';
 export const ADMIN_ROUTES_ROOT = 'apps/admin/src/routes';
 export const CONFIG_IA_ROOT = 'apps/admin/src/config/ia';
 export const API_SRC_ROOT = 'apps/api/src';
+export const API_ROUTES_ROOT = 'apps/api/src/routes';
 export const NOTIFICATIONS_SRC_ROOT = 'packages/notifications/src';
+/** Rule 4 roots (F6.1g): the end-to-end suite, the web app and the guides. */
+export const E2E_ROOT = 'apps/e2e';
+export const WEB_SRC_ROOT = 'apps/web/src';
+export const GUIDES_ROOTS: readonly string[] = ['docs', 'apps/admin/docs', '.claude'];
+/** Panel guides: a retired prefix that is also a web or API address still counts here. */
+export const PANEL_GUIDE_ROOTS: readonly string[] = ['apps/admin/docs'];
+export const ADMIN_CLAUDE_MD = 'apps/admin/CLAUDE.md';
+/** The frozen list of historic reports that still describe the panel as it was. */
+export const HISTORIC_DOCS_FILE = 'scripts/guards/admin-paths-historic-docs.json';
 /** Where the panel's own address constants live, parsed for `ADMIN_ROUTES.x.y` uses. */
 export const ADMIN_ROUTES_FILE = 'apps/admin/src/lib/nav/entity-paths.ts';
 
@@ -90,6 +127,9 @@ export const MIN_ADMIN_TEST_FILES = 150;
 export const MIN_CONFIG_IA_FILES = 12;
 export const MIN_API_FILES = 1000;
 export const MIN_NOTIFICATIONS_FILES = 150;
+export const MIN_E2E_FILES = 120;
+export const MIN_WEB_SRC_FILES = 1000;
+export const MIN_GUIDE_FILES = 180;
 /** Extracted rule-1 addresses of `config/ia` (measured: 163) and list `basePath`es (measured: 42). */
 export const MIN_IA_ROUTE_ADDRESSES = 80;
 export const MIN_BASE_PATH_ADDRESSES = 20;
@@ -112,7 +152,7 @@ export const RETIRED_PREFIXES: readonly string[] = [
 
 /** One violation, with the file and the address that names the defect (AC-F6-2.4). */
 export interface AdminPathViolation {
-    readonly rule: 1 | 2 | 3;
+    readonly rule: 1 | 2 | 3 | 4;
     readonly file: string;
     readonly address: string;
     readonly reason: string;
@@ -137,13 +177,17 @@ export type RoutePattern = string;
 /** Segments of a panel address: a literal segment or `:param`. */
 type Segments = readonly string[];
 
-/** Reads every `.ts`/`.tsx` file under `root` (repo-relative), skipping junk dirs. */
+/** Reads every scanned file under `root` (repo-relative), skipping junk dirs. */
 function readTree(
     root: string,
-    { skipTests = false }: { readonly skipTests?: boolean } = {}
+    {
+        skipTests = false,
+        extensions = ['ts', 'tsx']
+    }: { readonly skipTests?: boolean; readonly extensions?: readonly string[] } = {}
 ): readonly ScannedFile[] {
     const absoluteRoot = resolve(root);
     if (!existsSync(absoluteRoot)) throw new Error(`Scan root is missing: ${root}`);
+    const extensionRegex = new RegExp(`\\.(?:${extensions.join('|')})$`);
     const files: ScannedFile[] = [];
     const walk = (dir: string): void => {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -154,12 +198,17 @@ function readTree(
                 walk(full);
                 continue;
             }
-            if (!/\.(?:ts|tsx)$/.test(entry.name)) continue;
+            if (!extensionRegex.test(entry.name)) continue;
             if (skipTests && /\.test\.|\.spec\./.test(entry.name)) continue;
             // The generated route tree is not versioned and lags behind a move.
             if (entry.name === 'routeTree.gen.ts') continue;
             const source = readFileSync(full, 'utf8');
-            files.push({ path: relative('.', full), content: stripComments({ source }) });
+            // `stripComments` reads JS comments and quotes; a markdown URL (`https://…`)
+            // would be blanked as one, so guides keep their raw text.
+            const content = /\.(?:ts|tsx|astro)$/.test(entry.name)
+                ? stripComments({ source })
+                : source;
+            files.push({ path: relative('.', full), content });
         }
     };
     walk(absoluteRoot);
@@ -464,84 +513,251 @@ export function rule2Violations(input: {
     return violations;
 }
 
-/** Identifiers whose name says they hold the panel base URL: `adminUrl`, `HOSPEDA_ADMIN_URL`, `propsAdminUrl`, ... */
-const ADMIN_BASE_NAME = /(?:[A-Za-z_$][A-Za-z0-9_$]*)?(?:[aA]dminUrl|ADMIN_URL)[A-Za-z0-9_$]*/g;
+/**
+ * Identifiers whose name says they hold the panel base URL: `adminUrl`, `ADMIN_URL`,
+ * `adminBaseUrl`, `ADMIN_BASE_URL`, and any prefix (`propsAdminUrl`, `HOSPEDA_ADMIN_URL`,
+ * `HOSPEDA_E2E_ADMIN_URL`, `DEFAULT_ADMIN_BASE_URL`, ...).
+ */
+export const ADMIN_BASE_CORE = /[aA]dmin(?:Url|BaseUrl)|ADMIN(?:_URL|_BASE_URL)/;
+const ADMIN_BASE_NAME =
+    /(?:[A-Za-z_$][A-Za-z0-9_$]*)?(?:[aA]dmin(?:Url|BaseUrl)|ADMIN(?:_URL|_BASE_URL))[A-Za-z0-9_$]*/g;
 
 /** A `+` followed by a quoted `/...` path: the sum form of a hand-built join. */
 const SUMMED_PATH = /\+\s*(['"`])(\/[^\s'"`,;)}]*)/;
+
+/** A URL whose host names the panel: a host containing `admin`, or the panel's local dev port. */
+const PANEL_URL =
+    /https?:\/\/(?:[A-Za-z0-9._-]*admin[A-Za-z0-9._-]*(?::\d+)?|localhost:3000)(\/[^\s"'`)\]},;]*)/g;
+
+/** A panel-host line, used to tell a guide mention of the panel from one of the web. */
+const PANEL_HOST_LINE =
+    /https?:\/\/(?:[A-Za-z0-9._-]*admin[A-Za-z0-9._-]*(?::\d+)?|localhost:3000)/;
 
 /** Splits a template literal so literal chunks and `${...}` expressions alternate: even indexes are chunks. */
 function templatePieces(raw: string): readonly string[] {
     return raw.slice(1, -1).split(/(\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})/);
 }
 
-/**
- * Whether one value hand-writes a deep panel address instead of taking it from the map:
- * a quoted `/...` string, a sum onto a quoted `/...` path, or a template literal with a
- * non-empty `/...` chunk. A value that names the map is never one.
- */
-function handWritesDeepPath(value: string): boolean {
-    if (value.includes('ADMIN_PANEL_PATHS') || value.includes('buildAdminPanelUrl(')) return false;
-    if (SUMMED_PATH.test(value)) return true;
-    for (const template of value.matchAll(/`(?:[^`\\]|\\.)*`/g)) {
-        const pieces = templatePieces(template[0] ?? '');
-        for (let index = 0; index < pieces.length; index += 2) {
-            const chunk = pieces[index] ?? '';
-            if (chunk.startsWith('/')) return true;
-        }
-    }
-    const quoted = /^(?:'([^'\n]*)'|"([^"\n]*)")$/.exec(value.trim());
-    if (quoted !== null) {
-        const text = quoted[1] ?? quoted[2] ?? '';
-        return text.replace(/^https?:\/\/[^/]+/, '').includes('/');
-    }
-    return false;
+/** Strips a panel origin from a quoted URL, leaving its path. */
+function stripPanelOrigin(address: string): string {
+    return address.replace(
+        /^https?:\/\/(?:[A-Za-z0-9._-]*admin[A-Za-z0-9._-]*(?::\d+)?|localhost:3000)(?=\/)/,
+        ''
+    );
 }
 
 /**
- * The indexes of every hand-built panel join in a file: a template literal where an
- * admin-URL expression is followed by a literal `/path` chunk, a sum of an admin-URL
- * name onto a quoted `/path`, an `adminUrl:` binding, a JSX `adminUrl={...}` attribute
- * and a `const adminUrl = ...` assignment whose value hand-writes the path. Deduplicated
- * by line.
+ * Strips ANY http(s) origin from a quoted value, leaving its path. The value
+ * sits in a place whose name already says it is the panel (an `adminUrl:`
+ * binding, a `const adminUrl = ...` assignment, a JSX or plain-text
+ * `adminUrl=...` attribute), so the host needs no `admin` in it (review H3:
+ * `localhost:3000` and `panel.example.com` count) and a relative path counts
+ * too. A bare origin without a path leaves `/` or `''`, which the join
+ * collector drops.
  */
+function stripAnyOrigin(address: string): string {
+    return address.replace(/^https?:\/\/[^/]+/, '');
+}
+
+/**
+ * The address a summed value writes: the quoted `/path` that follows the first `+`, with
+ * `open` set when another `+` continues the sum (the address carries on into chunks this
+ * comparison cannot read, so the join can still produce the longer retired address).
+ */
+function sumAddressOf(
+    value: string
+): { readonly address: string; readonly open: boolean } | undefined {
+    const sum = SUMMED_PATH.exec(value);
+    if (sum?.[2] === undefined) return undefined;
+    const after = value.slice((sum.index ?? 0) + sum[0].length);
+    return { address: stripPanelOrigin(sum[2]), open: after.includes('+') };
+}
+
+/**
+ * The panel address one hand-written value names, or `undefined` when the value names the
+ * map or writes no path. A template that starts with the base is rebuilt with `${...}`
+ * slots as `:param` segments, so `` `${adminUrl}/access/users/${id}/activity` `` reads as
+ * `/access/users/:param/activity`; whether the template ends in an expression is returned
+ * as `open`, because such a join can still produce the longer retired address.
+ */
+function panelAddressOfValue(
+    value: string
+): { readonly address: string; readonly open: boolean } | undefined {
+    if (value.includes('ADMIN_PANEL_PATHS') || value.includes('buildAdminPanelUrl('))
+        return undefined;
+    const summed = sumAddressOf(value);
+    if (summed !== undefined) return summed;
+    for (const template of value.matchAll(/`(?:[^`\\]|\\.)*`/g)) {
+        const pieces = templatePieces(template[0] ?? '');
+        const firstChunk = pieces.findIndex(
+            (piece, index) => index % 2 === 0 && piece.startsWith('/')
+        );
+        if (firstChunk === -1) continue;
+        const address = pieces
+            .slice(firstChunk)
+            .map((piece, index) => (index % 2 === 0 ? piece : ':param'))
+            .join('');
+        return { address, open: false };
+    }
+    const quoted = /^(?:'([^'\n]*)'|"([^"\n]*)")$/.exec(value.trim());
+    if (quoted !== null) {
+        // The value sits in a panel-named place: any origin comes off and a
+        // relative path counts (review H3, the rule-3 regression).
+        const text = stripAnyOrigin(quoted[1] ?? quoted[2] ?? '');
+        if (text.includes('/')) return { address: text, open: false };
+    }
+    return undefined;
+}
+
+/** Finds where the quoted text opened at `start` ends (escapes skipped), or the end of `text`. */
+function endOfQuoted(text: string, start: number): number {
+    for (let index = start + 1; index < text.length; index += 1) {
+        if (text[index] === '\\') index += 1;
+        else if (text[index] === text[start]) return index;
+    }
+    return text.length;
+}
+
+/**
+ * The sum an admin base name takes part in: the text from its own `+` to the end of the
+ * operand list, or `undefined` when the name is not summed. What wraps the name is closed
+ * on the way (`env['X']`, `(x as string)`, `(x ?? '')`, `String(x)`, `x.trim()`), and a
+ * separator outside every wrapper ends the search, so `{ a: adminUrl, b: webUrl + '/x' }`
+ * does not read its neighbour's sum (review M3 and R2-1).
+ */
+function sumTailOf(rest: string): string | undefined {
+    const text = rest.slice(0, 240);
+    let depth = 0;
+    let plus = -1;
+    // A name read inside quotes (`env['HOSPEDA_ADMIN_URL']`) starts at its closing quote.
+    for (let index = /^['"]/.test(text) ? 1 : 0; index < text.length; index += 1) {
+        const character = text[index] ?? '';
+        if (character === "'" || character === '"' || character === '`') {
+            index = endOfQuoted(text, index);
+        } else if (character === '(' || character === '[') depth += 1;
+        else if (character === ')' || character === ']') depth = Math.max(0, depth - 1);
+        else if (depth > 0) continue;
+        else if (character === ',' || character === ';') {
+            return plus === -1 ? undefined : text.slice(plus, index);
+        } else if (plus !== -1) continue;
+        else if (character === '+') {
+            if (/\breturn\b/.test(text.slice(0, index))) return undefined;
+            plus = index;
+        } else if (character === '?' && /[?.]/.test(text[index + 1] ?? '')) index += 1;
+        else if (/[{}=:?]/.test(character)) return undefined;
+    }
+    return plus === -1 ? undefined : text.slice(plus);
+}
+
+/**
+ * The value an admin name receives (`adminUrl: value`, `adminUrl = value`), up to the
+ * separator that ends it, or `undefined` when nothing is assigned. A sum in it writes the
+ * panel address by hand whatever its base is called (review R3-1).
+ */
+function assignedValueOf(rest: string): string | undefined {
+    const assignment = /^\s*(?::|=(?![=>]))/.exec(rest);
+    if (assignment === null) return undefined;
+    const text = rest.slice(assignment[0].length, assignment[0].length + 240);
+    let depth = 0;
+    for (let index = 0; index < text.length; index += 1) {
+        const character = text[index] ?? '';
+        if (/['"`]/.test(character)) index = endOfQuoted(text, index);
+        else if (/[([{]/.test(character)) depth += 1;
+        else if (/[)\]}]/.test(character)) {
+            if (depth === 0) return text.slice(0, index);
+            depth -= 1;
+        } else if (depth === 0 && /[,;]/.test(character)) return text.slice(0, index);
+    }
+    return text;
+}
+
+/** One hand-built panel join: where it is and the address it writes. */
+export interface HandJoinCandidate {
+    readonly index: number;
+    readonly address: string;
+    readonly open: boolean;
+}
+
+/** The indexes of every hand-built panel join in a file (deduplicated by line). */
 function handBuiltJoins(content: string): readonly number[] {
     const firstIndexByLine = new Map<number, number>();
-    const add = (index: number): void => {
-        const line = content.slice(0, index).split('\n').length;
-        if (!firstIndexByLine.has(line)) firstIndexByLine.set(line, index);
+    for (const candidate of handJoinCandidates(content)) {
+        const line = content.slice(0, candidate.index).split('\n').length;
+        if (!firstIndexByLine.has(line)) firstIndexByLine.set(line, candidate.index);
+    }
+    return [...firstIndexByLine.values()].sort((left, right) => left - right);
+}
+
+/** Splits a call's argument list at depth-zero commas (nested parens and templates stay whole). */
+function splitArgs(call: string): readonly string[] {
+    const args: string[] = [];
+    let depth = 0;
+    let start = 0;
+    for (let index = 0; index < call.length; index += 1) {
+        const character = call[index];
+        if (character === '(') depth += 1;
+        if (character === ')') depth -= 1;
+        if (character === ',' && depth === 0) {
+            args.push(call.slice(start, index));
+            start = index + 1;
+        }
+    }
+    args.push(call.slice(start));
+    return args;
+}
+
+/**
+ * Every hand-built panel join in a file: a template literal where an admin-URL expression
+ * is followed by a literal `/path` chunk, a sum of an admin-URL name onto a quoted `/path`
+ * (split across lines included), a `new URL('/path', adminUrl)` construction, an
+ * `adminUrl:` or `adminBaseUrl:` binding, a JSX `adminUrl={...}` attribute, a plain-text
+ * `adminUrl="..."` attribute and a `const adminUrl = ...` assignment whose value
+ * hand-writes the path.
+ */
+export function handJoinCandidates(content: string): readonly HandJoinCandidate[] {
+    const seen = new Map<number, HandJoinCandidate>();
+    const add = (candidate: HandJoinCandidate | undefined): void => {
+        if (candidate === undefined || candidate.address === '/' || candidate.address === '')
+            return;
+        if (!seen.has(candidate.index)) seen.set(candidate.index, candidate);
     };
     for (const template of content.matchAll(/`(?:[^`\\]|\\.)*`/g)) {
+        const pieces = templatePieces(template[0] ?? '');
         let afterBase = false;
-        for (const piece of templatePieces(template[0] ?? '')) {
-            if (piece.startsWith('${')) {
-                afterBase = /[aA]dminUrl|ADMIN_URL/.test(piece);
+        for (let index = 0; index < pieces.length; index += 1) {
+            const piece = pieces[index] ?? '';
+            if (index % 2 === 1) {
+                afterBase = ADMIN_BASE_CORE.test(piece);
                 continue;
             }
-            if (afterBase && piece.startsWith('/')) add(template.index ?? 0);
+            if (afterBase && piece.startsWith('/')) {
+                // Rebuild the whole tail: literal chunks as they are, every
+                // `${...}` slot as a `:param` segment. The template cannot
+                // write segments beyond its own text, so the pattern is closed.
+                const address = pieces
+                    .slice(index)
+                    .map((tailPiece, tailIndex) => (tailIndex % 2 === 0 ? tailPiece : ':param'))
+                    .join('');
+                add({ index: template.index ?? 0, address, open: false });
+            }
             afterBase = false;
         }
     }
     for (const name of content.matchAll(ADMIN_BASE_NAME)) {
         const rest = content.slice((name.index ?? 0) + name[0].length);
-        const lineEnd = rest.indexOf('\n');
-        if (SUMMED_PATH.test(lineEnd === -1 ? rest : rest.slice(0, lineEnd))) {
-            add(name.index ?? 0);
-        }
+        const window = sumTailOf(rest) ?? assignedValueOf(rest);
+        if (window === undefined) continue;
+        const summed = sumAddressOf(window);
+        if (summed !== undefined) add({ index: name.index ?? 0, ...summed });
     }
-    for (const match of content.matchAll(/adminUrl\s*:\s*('([^'\n]*)'|"([^"\n]*)"|`[^`\n]*`)/g)) {
-        if (handWritesDeepPath(match[1] ?? '')) add(match.index ?? 0);
-    }
-    for (const match of content.matchAll(/adminUrl\s*=\s*\{/g)) {
-        // A JSX attribute value can nest braces (a template literal inside), so the
-        // value runs to the brace that closes the attribute, not the first one.
+    for (const match of content.matchAll(/\bnew\s+URL\s*\(/g)) {
         const open = (match.index ?? 0) + match[0].length - 1;
         let depth = 0;
         let close = -1;
         for (let index = open; index < content.length; index += 1) {
             const character = content[index];
-            if (character === '{') depth += 1;
-            if (character === '}') {
+            if (character === '(') depth += 1;
+            if (character === ')') {
                 depth -= 1;
                 if (depth === 0) {
                     close = index;
@@ -549,16 +765,64 @@ function handBuiltJoins(content: string): readonly number[] {
                 }
             }
         }
-        if (close > open && handWritesDeepPath(content.slice(open + 1, close))) {
-            add(match.index ?? 0);
+        if (close <= open) continue;
+        const [pathArg = '', baseArg = ''] = splitArgs(content.slice(open + 1, close));
+        if (!ADMIN_BASE_CORE.test(baseArg)) continue;
+        add(
+            (() => {
+                const address = panelAddressOfValue(pathArg.trim());
+                return address === undefined
+                    ? undefined
+                    : { index: match.index ?? 0, address: address.address, open: address.open };
+            })()
+        );
+    }
+    for (const match of content.matchAll(
+        /(?:\badminUrl|\badminBaseUrl)\s*:\s*('([^'\n]*)'|"([^"\n]*)"|`[^`\n]*`)/g
+    )) {
+        const address = panelAddressOfValue(match[1] ?? '');
+        if (address !== undefined) add({ index: match.index ?? 0, ...address });
+    }
+    for (const attributeName of ['adminUrl', 'adminBaseUrl'] as const) {
+        for (const match of content.matchAll(new RegExp(`\\b${attributeName}\\s*=\\s*\\{`, 'g'))) {
+            // A JSX attribute value can nest braces (a template literal inside), so the
+            // value runs to the brace that closes the attribute, not the first one.
+            const open = (match.index ?? 0) + match[0].length - 1;
+            let depth = 0;
+            let close = -1;
+            for (let index = open; index < content.length; index += 1) {
+                const character = content[index];
+                if (character === '{') depth += 1;
+                if (character === '}') {
+                    depth -= 1;
+                    if (depth === 0) {
+                        close = index;
+                        break;
+                    }
+                }
+            }
+            if (close > open) {
+                const address = panelAddressOfValue(content.slice(open + 1, close));
+                if (address !== undefined) add({ index: match.index ?? 0, ...address });
+            }
+        }
+        // The plain-text attribute form: adminUrl="/billing/ghost", no braces.
+        for (const match of content.matchAll(
+            new RegExp(`\\b${attributeName}\\s*=\\s*('([^'\\n]*)'|"([^"\\n]*)")`, 'g')
+        )) {
+            const text = stripAnyOrigin(match[2] ?? match[3] ?? '');
+            if (text.includes('/')) {
+                add({ index: match.index ?? 0, address: text, open: false });
+            }
         }
     }
     for (const match of content.matchAll(
-        /\bconst\s+(?:[A-Za-z_$][A-Za-z0-9_$]*)?(?:[aA]dminUrl|ADMIN_URL)[A-Za-z0-9_$]*\s*=\s*([^;]+);/g
+        /\bconst\s+(?:[A-Za-z_$][A-Za-z0-9_$]*)?(?:[aA]dmin(?:Url|BaseUrl)|ADMIN(?:_URL|_BASE_URL))[A-Za-z0-9_$]*\s*=\s*([^;]+);/g
     )) {
-        if (handWritesDeepPath(match[1] ?? '')) add(match.index ?? 0);
+        const address = panelAddressOfValue(match[1] ?? '');
+        if (address !== undefined) add({ index: match.index ?? 0, ...address });
     }
-    return [...firstIndexByLine.values()].sort((left, right) => left - right);
+    return [...seen.values()];
 }
 
 /**
@@ -637,6 +901,290 @@ export interface AdminPathsScan {
     readonly floors: readonly ScanFloorFailure[];
 }
 
+/** Where a rule-4 file sits, which decides what counts as a panel address in it. */
+export type OutsideSurfaceKind = 'join' | 'panel-guide' | 'guide';
+
+/**
+ * One rule-4 candidate: a panel address read outside the panel, with the flag that says
+ * whether the line it sits on also names a panel base (`ADMIN_URL`, `adminUrl`, a panel
+ * host) — an ambiguous prefix counts only beside one.
+ */
+export interface OutsideCandidate {
+    readonly address: string;
+    readonly line: number;
+    readonly joined: boolean;
+    /** A sum whose continuation is unknown: the join can still produce longer addresses. */
+    readonly open: boolean;
+    readonly besidePanelBase: boolean;
+}
+
+/** Extracts the rule-4 candidates of one file, according to its surface kind. */
+export function outsideCandidates(
+    content: string,
+    kind: OutsideSurfaceKind
+): readonly OutsideCandidate[] {
+    const candidates: OutsideCandidate[] = [];
+    const seen = new Set<string>();
+    const add = (candidate: OutsideCandidate): void => {
+        if (candidate.address === '/' || candidate.address === '') return;
+        const key = `${candidate.line}:${candidate.address}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        candidates.push(candidate);
+    };
+    const lineOf = (index: number): number => content.slice(0, index).split('\n').length;
+    for (const join of handJoinCandidates(content)) {
+        add({
+            address: join.address,
+            line: lineOf(join.index),
+            joined: true,
+            open: join.open,
+            besidePanelBase: true
+        });
+    }
+    // A whole URL of the panel host — or of the panel's local port (review
+    // H3) — is the panel's address too, join or not: `page.goto(
+    // 'http://localhost:3000/access/users/1/activity')` is a panel visit.
+    for (const match of content.matchAll(PANEL_URL)) {
+        const path = match[1];
+        if (path !== undefined && path.length > 0) {
+            add({
+                address: path,
+                line: lineOf(match.index ?? 0),
+                joined: false,
+                open: false,
+                besidePanelBase: true
+            });
+        }
+    }
+    if (kind === 'join') return candidates;
+    // Guides are read LINE BY LINE (review M2): the backtick pair of an
+    // inline code must not cross lines, or an odd backtick earlier in the
+    // file glues the address to the wrong chunk and the scan stops seeing it.
+    const lines = content.split('\n');
+    for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index] ?? '';
+        const lineNo = index + 1;
+        const beside = ADMIN_BASE_CORE.test(line) || PANEL_HOST_LINE.test(line);
+        for (const match of line.matchAll(QUOTED_PATH)) {
+            const value = match[2];
+            if (value === undefined || value.length === 0) continue;
+            add({
+                address: stripPanelOrigin(value),
+                line: lineNo,
+                joined: false,
+                open: false,
+                besidePanelBase: beside
+            });
+        }
+        for (const match of line.matchAll(/`(?:[^`\\]|\\.)*`/g)) {
+            const raw = match[0] ?? '';
+            const chunks = raw.slice(1, -1).split(/\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g);
+            const pattern = chunks.join(':param');
+            if (pattern.startsWith('/')) {
+                add({
+                    address: pattern,
+                    line: lineNo,
+                    joined: false,
+                    open: false,
+                    besidePanelBase: beside
+                });
+            }
+        }
+        for (const match of line.matchAll(PANEL_URL)) {
+            const path = match[1];
+            if (path !== undefined && path.length > 0) {
+                add({
+                    address: path,
+                    line: lineNo,
+                    joined: false,
+                    open: false,
+                    besidePanelBase: true
+                });
+            }
+        }
+    }
+    return candidates;
+}
+
+/** The names the other surfaces answer to, read from the FIRST real segment of each surface
+ * (never from a generated tree, and never from nested names — review H3: a nested folder
+ * like `apps/api/src/routes/ai-connection/protected/access.ts` is no web page and no API
+ * route of its own, and it used to make `/access` ambiguous): the immediate entries of
+ * each root, with a bracket folder (`[lang]`) descended one level because the locale is
+ * not a real address segment.
+ */
+export function collectSurfaceNames(roots: readonly string[]): ReadonlySet<string> {
+    const names = new Set<string>();
+    const collectDir = (dir: string, descend: boolean): void => {
+        if (!existsSync(dir)) return;
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            if (entry.isDirectory()) {
+                if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+                if (entry.name.startsWith('[')) {
+                    // A parameter folder (the locale) is not a real segment:
+                    // its children are the surface's first real segments.
+                    if (descend) collectDir(join(dir, entry.name), false);
+                    continue;
+                }
+                if (!entry.name.startsWith('_') && !entry.name.startsWith('-')) {
+                    names.add(entry.name);
+                }
+                continue;
+            }
+            const base = entry.name.replace(/\.[^.]+$/, '');
+            if (
+                base.length > 0 &&
+                !base.startsWith('[') &&
+                !base.startsWith('_') &&
+                !base.startsWith('-')
+            ) {
+                names.add(base);
+            }
+        }
+    };
+    for (const root of roots) collectDir(resolve(root), true);
+    return names;
+}
+
+/** The first literal segment of a retired prefix, or `undefined` when every segment is a slot. */
+function firstLiteralSegment(prefix: string): string | undefined {
+    return segmentsOf(prefix).find(
+        (segment) => !segment.startsWith('$') && !segment.startsWith(':')
+    );
+}
+
+/** Whether a retired prefix could also name a web page or an API route. */
+export function sharedWithOtherSurface(prefix: string, surfaceNames: ReadonlySet<string>): boolean {
+    const segment = firstLiteralSegment(prefix);
+    return segment !== undefined && surfaceNames.has(segment);
+}
+
+/** One frozen entry of the historic reports list. */
+export interface HistoricDocEntry {
+    readonly file: string;
+    readonly address: string;
+    readonly motive: string;
+    readonly expiresAt: string;
+}
+
+/** Reads and validates the frozen historic-reports list; `undefined` when it is absent. */
+export function loadHistoricDocs(source: string): readonly HistoricDocEntry[] {
+    const parsed: unknown = JSON.parse(source);
+    if (
+        typeof parsed !== 'object' ||
+        parsed === null ||
+        !Array.isArray((parsed as { entries?: unknown }).entries)
+    ) {
+        throw new Error('admin-paths-historic-docs.json must hold an entries array');
+    }
+    return (parsed as { entries: unknown }).entries.map((entry) => {
+        const record = entry as Record<string, unknown>;
+        for (const field of ['file', 'address', 'motive', 'expiresAt'] as const) {
+            if (typeof record[field] !== 'string' || (record[field] as string).length === 0) {
+                throw new Error(`historic-docs entry is missing the ${field} field`);
+            }
+        }
+        if (Number.isNaN(Date.parse(record.expiresAt as string))) {
+            throw new Error(
+                `historic-docs entry has an unparsable expiresAt: ${String(record.expiresAt)}`
+            );
+        }
+        return record as unknown as HistoricDocEntry;
+    });
+}
+
+/**
+ * Where a guide file sits: `apps/admin/docs` and the admin CLAUDE.md are panel
+ * guides — a retired prefix that is also a web or API address counts there —
+ * while the rest of `docs/` and `.claude/` count only unambiguous prefixes or
+ * ones beside a panel base (review H3: the header promised CLAUDE.md was a
+ * panel guide but the split left it with the plain guides).
+ */
+export function guideKindOf(path: string): OutsideSurfaceKind {
+    if (path === ADMIN_CLAUDE_MD) return 'panel-guide';
+    if (PANEL_GUIDE_ROOTS.some((root) => path === root || path.startsWith(`${root}/`))) {
+        return 'panel-guide';
+    }
+    return 'guide';
+}
+
+/**
+ * Rule 4: outside the panel, nothing names a retired panel address. In web and e2e only
+ * the joins around a panel base are compared; in guides whole addresses count, with an
+ * ambiguous prefix (one the web or the API also answers to) counted only in a panel
+ * guide or beside a panel base. A frozen historic entry that matches and has not expired
+ * waives its violations.
+ */
+export function rule4Violations(input: {
+    readonly files: readonly ScannedFile[];
+    readonly kind: OutsideSurfaceKind;
+    readonly retiredPrefixes: readonly string[];
+    readonly surfaceNames: ReadonlySet<string>;
+    readonly historicDocs: readonly HistoricDocEntry[];
+    readonly today?: string;
+}): readonly AdminPathViolation[] {
+    const violations: AdminPathViolation[] = [];
+    const covered = (
+        candidateSegments: readonly string[],
+        prefixSegments: readonly string[],
+        open: boolean
+    ): boolean => {
+        if (candidateSegments.length >= prefixSegments.length) {
+            return prefixSegments.every((segment, index) =>
+                segmentMatches(segment, candidateSegments[index] ?? '')
+            );
+        }
+        if (!open) return false;
+        return candidateSegments.every((segment, index) =>
+            segmentMatches(prefixSegments[index] ?? '', segment)
+        );
+    };
+    const isWaived = (file: string, address: string, today: string): boolean =>
+        input.historicDocs.some(
+            (entry) =>
+                entry.file === file &&
+                Date.parse(entry.expiresAt) >= Date.parse(today) &&
+                covered(segmentsOf(address), segmentsOf(entry.address), true)
+        );
+    const today = input.today ?? new Date().toISOString().slice(0, 10);
+    for (const file of input.files) {
+        for (const candidate of outsideCandidates(file.content, input.kind)) {
+            const segments = segmentsOf(candidate.address);
+            for (const prefix of input.retiredPrefixes) {
+                const ambiguous = sharedWithOtherSurface(prefix, input.surfaceNames);
+                const counts =
+                    input.kind === 'join' ||
+                    input.kind === 'panel-guide' ||
+                    candidate.joined ||
+                    candidate.besidePanelBase ||
+                    !ambiguous;
+                if (!counts) continue;
+                if (covered(segments, segmentsOf(prefix), candidate.joined && candidate.open)) {
+                    if (isWaived(file.path, candidate.address, today)) continue;
+                    violations.push({
+                        rule: 4,
+                        file: file.path,
+                        address: candidate.address,
+                        reason: `names the retired panel address ${prefix} outside the panel`
+                    });
+                }
+            }
+        }
+    }
+    for (const entry of input.historicDocs) {
+        if (Date.parse(entry.expiresAt) < Date.parse(today)) {
+            violations.push({
+                rule: 4,
+                file: entry.file,
+                address: entry.address,
+                reason: `historic-docs entry expired on ${entry.expiresAt}: ${entry.motive}`
+            });
+        }
+    }
+    return violations;
+}
+
 /** Every floor the measured tree falls below. */
 export function floorFailures(measured: {
     readonly routes: number;
@@ -646,6 +1194,9 @@ export function floorFailures(measured: {
     readonly configIaFiles: number;
     readonly apiFiles: number;
     readonly notificationsFiles: number;
+    readonly e2eFiles: number;
+    readonly webSrcFiles: number;
+    readonly guideFiles: number;
     readonly iaRouteAddresses: number;
     readonly basePathAddresses: number;
 }): readonly ScanFloorFailure[] {
@@ -664,12 +1215,15 @@ export function floorFailures(measured: {
         measured.notificationsFiles,
         MIN_NOTIFICATIONS_FILES
     );
+    floor('files of apps/e2e', measured.e2eFiles, MIN_E2E_FILES);
+    floor('files of apps/web/src', measured.webSrcFiles, MIN_WEB_SRC_FILES);
+    floor('guide files', measured.guideFiles, MIN_GUIDE_FILES);
     floor('addresses declared by config/ia', measured.iaRouteAddresses, MIN_IA_ROUTE_ADDRESSES);
     floor('basePaths of lists', measured.basePathAddresses, MIN_BASE_PATH_ADDRESSES);
     return floors;
 }
 
-/** Runs the three rules over the real trees. */
+/** Runs the four rules over the real trees. */
 export function scanAdminPaths(): AdminPathsScan {
     const routesFiles = readTree(ADMIN_ROUTES_ROOT, { skipTests: true });
     const routes = collectRoutePatterns(routesFiles);
@@ -678,9 +1232,30 @@ export function scanAdminPaths(): AdminPathsScan {
     const iaFiles = readTree(CONFIG_IA_ROOT);
     const apiFiles = readTree(API_SRC_ROOT);
     const notificationsFiles = readTree(NOTIFICATIONS_SRC_ROOT);
+    const e2eFiles = readTree(E2E_ROOT, { extensions: ['ts', 'tsx'] });
+    const webSrcFiles = readTree(WEB_SRC_ROOT, { extensions: ['ts', 'tsx', 'astro'] });
+    const guideFiles: ScannedFile[] = [];
+    for (const root of GUIDES_ROOTS)
+        guideFiles.push(...readTree(root, { extensions: ['md', 'mdx', 'ts', 'tsx'] }));
+    for (const root of PANEL_GUIDE_ROOTS)
+        guideFiles.push(...readTree(root, { extensions: ['md', 'mdx', 'ts', 'tsx'] }));
+    if (existsSync(ADMIN_CLAUDE_MD)) {
+        guideFiles.push({
+            path: ADMIN_CLAUDE_MD,
+            content: readFileSync(ADMIN_CLAUDE_MD, 'utf8')
+        });
+    }
     const adminRoutesSource = readFileSync(ADMIN_ROUTES_FILE, 'utf8');
     const declared = collectDeclaredAddresses({ iaFiles, adminSrcFiles });
     const mapScreens = new Set(Object.keys(ADMIN_PANEL_PATHS));
+    const surfaceNames = collectSurfaceNames([
+        resolve('apps/web/src/pages'),
+        resolve(API_ROUTES_ROOT)
+    ]);
+    const historicSource = existsSync(HISTORIC_DOCS_FILE)
+        ? readFileSync(HISTORIC_DOCS_FILE, 'utf8')
+        : '{"entries":[]}';
+    const historicDocs = loadHistoricDocs(historicSource);
     const violations = [
         ...rule1Violations({
             declared,
@@ -691,8 +1266,44 @@ export function scanAdminPaths(): AdminPathsScan {
             files: [...adminSrcFiles, ...adminTestFiles],
             retiredPrefixes: RETIRED_PREFIXES
         }),
-        ...rule3Violations({ files: [...apiFiles, ...notificationsFiles], mapScreens })
+        ...rule3Violations({ files: [...apiFiles, ...notificationsFiles], mapScreens }),
+        ...rule4Violations({
+            files: e2eFiles,
+            kind: 'join',
+            retiredPrefixes: RETIRED_PREFIXES,
+            surfaceNames,
+            historicDocs
+        }),
+        ...rule4Violations({
+            files: webSrcFiles,
+            kind: 'join',
+            retiredPrefixes: RETIRED_PREFIXES,
+            surfaceNames,
+            historicDocs
+        })
     ];
+    // A guide under apps/admin/docs — and the admin CLAUDE.md — counts every
+    // retired prefix; the rest only the unambiguous ones (or those beside a
+    // panel base). Split the two passes.
+    const otherGuideFiles = guideFiles.filter((file) => guideKindOf(file.path) === 'guide');
+    const panelGuideFiles = guideFiles.filter((file) => guideKindOf(file.path) === 'panel-guide');
+    const rule4 = [
+        ...rule4Violations({
+            files: otherGuideFiles,
+            kind: 'guide',
+            retiredPrefixes: RETIRED_PREFIXES,
+            surfaceNames,
+            historicDocs
+        }),
+        ...rule4Violations({
+            files: panelGuideFiles,
+            kind: 'panel-guide',
+            retiredPrefixes: RETIRED_PREFIXES,
+            surfaceNames,
+            historicDocs
+        })
+    ];
+    violations.push(...rule4);
     const floors = floorFailures({
         routes: routes.length,
         mapScreens: mapScreens.size,
@@ -701,6 +1312,9 @@ export function scanAdminPaths(): AdminPathsScan {
         configIaFiles: iaFiles.length,
         apiFiles: apiFiles.length,
         notificationsFiles: notificationsFiles.length,
+        e2eFiles: e2eFiles.length,
+        webSrcFiles: webSrcFiles.length,
+        guideFiles: guideFiles.length,
         iaRouteAddresses: declared.iaRoutes.length,
         basePathAddresses: declared.basePaths.length
     });
