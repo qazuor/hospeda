@@ -192,12 +192,13 @@ export function ProposalBuilderEditor({
     const options = catalog.data ?? initialOptions;
     const busy = state.isSubmitting || working || issued;
     const hasIssued = detail?.versions.some((version) => version.status === 'ISSUED');
-    const discardDescription = detail
+    const existingProposal = Boolean(detail || savedTarget.current);
+    const discardDescription = existingProposal
         ? hasIssued
             ? 'admin-commercial-proposals.editor.discardDraft'
             : 'admin-commercial-proposals.editor.discardProposal'
         : 'admin-commercial-proposals.editor.discardNew';
-    const discardLabel = detail
+    const discardLabel = existingProposal
         ? hasIssued
             ? 'admin-commercial-proposals.editor.deleteDraft'
             : 'admin-commercial-proposals.editor.deleteProposal'
@@ -268,7 +269,8 @@ export function ProposalBuilderEditor({
                 setInvalid(false);
                 setErrorPath(undefined);
             } else {
-                if (detail) await discard.mutateAsync({ id: detail.id });
+                const id = detail?.id ?? savedTarget.current?.id;
+                if (id) await discard.mutateAsync({ id });
                 leaving.current = true;
                 await navigate({ to: '/billing/proposals' });
             }
