@@ -164,7 +164,10 @@ export function experienceOwnerActions({
     return status === 'CONFIRMED' ? ['cancel'] : [];
 }
 
-/** Groups reservations by departure: with requests to answer first, then by date. */
+/**
+ * Groups reservations by departure: upcoming ones with requests to answer, then
+ * the other upcoming ones by date, then the past ones, most recent first.
+ */
 export function groupByDeparture<
     T extends {
         readonly departureId: string;
@@ -172,9 +175,11 @@ export function groupByDeparture<
         readonly status: ExperienceReservationStatus;
     }
 >({
-    items
+    items,
+    now
 }: {
     readonly items: readonly T[];
+    readonly now: number;
 }): readonly {
     readonly departureId: string;
     readonly startsAt: string;
@@ -190,9 +195,14 @@ export function groupByDeparture<
         group.items.push(item);
         groups.set(item.departureId, group);
     }
-    const waiting = (group: { readonly items: readonly T[] }) =>
-        group.items.some((item) => item.status === 'REQUESTED') ? 0 : 1;
-    return [...groups.values()].sort(
-        (a, b) => waiting(a) - waiting(b) || Date.parse(a.startsAt) - Date.parse(b.startsAt)
-    );
+    const rank = (group: { readonly startsAt: string; readonly items: readonly T[] }) => {
+        if (hasDepartureStarted({ startsAt: group.startsAt, now })) return 2;
+        return group.items.some((item) => item.status === 'REQUESTED') ? 0 : 1;
+    };
+    return [...groups.values()].sort((a, b) => {
+        const byRank = rank(a) - rank(b);
+        if (byRank !== 0) return byRank;
+        const byDate = Date.parse(a.startsAt) - Date.parse(b.startsAt);
+        return rank(a) === 2 ? -byDate : byDate;
+    });
 }

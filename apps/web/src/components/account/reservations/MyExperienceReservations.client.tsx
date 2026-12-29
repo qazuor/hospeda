@@ -8,7 +8,7 @@
  */
 
 import type { ExperienceReservationGuest } from '@repo/schemas';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     Alert,
     Button,
@@ -50,6 +50,11 @@ export function MyExperienceReservations({
     const [confirmingId, setConfirmingId] = useState<string | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
     const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string }>();
+    const confirmRef = useRef<HTMLButtonElement>(null);
+    // «Cancelar» is gone: hand the focus to the confirmation that replaced it.
+    useEffect(() => {
+        if (confirmingId) confirmRef.current?.focus();
+    }, [confirmingId]);
     const formatter = new Intl.DateTimeFormat(locale, {
         dateStyle: 'medium',
         timeStyle: 'short',
@@ -171,6 +176,7 @@ export function MyExperienceReservations({
                                     ? [
                                           <Button
                                               key="confirm"
+                                              ref={confirmRef}
                                               size="sm"
                                               variant="danger"
                                               loading={busyId === item.id}

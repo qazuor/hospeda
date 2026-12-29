@@ -194,9 +194,7 @@ export function ExperienceReservationDialog({
                         </button>
                     </header>
                     <p className={styles.notice}>{t('listing.departures.request.notice')}</p>
-                    {!isResolved && user === null && (
-                        <p role="status">{t('listing.departures.loading')}</p>
-                    )}
+                    {!isResolved && user === null && <p role="status">{t('common.loading')}</p>}
                     {guest && (
                         <a
                             className={styles.submit}

@@ -132,17 +132,22 @@ describe('readDepartureReason', () => {
 });
 
 describe('groupByDeparture', () => {
-    it('puts departures with pending requests first, then by date', () => {
+    it('puts upcoming requests first, then upcoming by date, then past most recent first', () => {
+        const row = (departureId: string, startsAt: string, status: 'CONFIRMED' | 'REQUESTED') => ({
+            departureId,
+            startsAt,
+            status
+        });
         const items = [
-            { departureId: 'a', startsAt: '2099-01-01T00:00:00Z', status: 'CONFIRMED' as const },
-            { departureId: 'c', startsAt: '2099-01-03T00:00:00Z', status: 'REQUESTED' as const },
-            { departureId: 'b', startsAt: '2099-01-02T00:00:00Z', status: 'REQUESTED' as const }
+            row('old', '2020-01-01T00:00:00Z', 'REQUESTED'),
+            row('a', '2099-01-01T00:00:00Z', 'CONFIRMED'),
+            row('c', '2099-01-03T00:00:00Z', 'REQUESTED'),
+            row('recent', '2021-01-01T00:00:00Z', 'CONFIRMED'),
+            row('b', '2099-01-02T00:00:00Z', 'REQUESTED')
         ];
 
-        expect(groupByDeparture({ items }).map((group) => group.departureId)).toEqual([
-            'b',
-            'c',
-            'a'
-        ]);
+        const groups = groupByDeparture({ items, now: Date.parse('2026-01-01T00:00:00Z') });
+
+        expect(groups.map((group) => group.departureId)).toEqual(['b', 'c', 'a', 'recent', 'old']);
     });
 });

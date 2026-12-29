@@ -8,7 +8,7 @@
  */
 
 import type { ExperienceReservationOwner } from '@repo/schemas';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, EmptyState, ErrorState, StatusPill, Textarea } from '@/components/account/ui';
 import { DEPARTURE_TIME_ZONE } from '@/lib/api/experience-departures';
 import {
@@ -53,6 +53,17 @@ export function ExperienceReservationsPanel({
     const [asking, setAsking] = useState<{ id: string; action: 'reject' | 'cancel' } | null>(null);
     const [reason, setReason] = useState('');
     const [feedback, setFeedback] = useState('');
+    const reasonRef = useRef<HTMLTextAreaElement>(null);
+    // The buttons that had focus are gone: hand it to the textarea that replaced them.
+    useEffect(() => {
+        if (asking) reasonRef.current?.focus();
+    }, [asking]);
+
+    /** Opens or closes the reason box; a reason never carries over. */
+    function ask(next: { id: string; action: 'reject' | 'cancel' } | null) {
+        setReason('');
+        setAsking(next);
+    }
     const formatter = new Intl.DateTimeFormat(locale, {
         dateStyle: 'full',
         timeStyle: 'short',
@@ -77,8 +88,7 @@ export function ExperienceReservationsPanel({
             note
         });
         setBusyId(null);
-        setAsking(null);
-        setReason('');
+        ask(null);
         if (!result.ok) {
             const code = readDepartureReason({ error: result.error });
             setFeedback(
@@ -115,7 +125,7 @@ export function ExperienceReservationsPanel({
             </div>
             <p className={styles.privacy}>{t('listing.departures.panel.noEmailNote')}</p>
             {state.items.length === 0 && <EmptyState title={t('listing.departures.panel.empty')} />}
-            {groupByDeparture({ items: state.items }).map((group) => (
+            {groupByDeparture({ items: state.items, now }).map((group) => (
                 <section
                     key={group.departureId}
                     className={styles.group}
@@ -182,6 +192,7 @@ export function ExperienceReservationsPanel({
                                     {waiting ? (
                                         <div>
                                             <Textarea
+                                                ref={reasonRef}
                                                 aria-label={t('listing.departures.panel.reason')}
                                                 placeholder={t('listing.departures.panel.reason')}
                                                 value={reason}
@@ -210,7 +221,7 @@ export function ExperienceReservationsPanel({
                                                     size="sm"
                                                     variant="secondary"
                                                     disabled={busy}
-                                                    onClick={() => setAsking(null)}
+                                                    onClick={() => ask(null)}
                                                 >
                                                     {t('listing.departures.panel.back')}
                                                 </Button>
@@ -232,7 +243,7 @@ export function ExperienceReservationsPanel({
                                                         onClick={() =>
                                                             action === 'accept'
                                                                 ? void decide(item.id, action)
-                                                                : setAsking({ id: item.id, action })
+                                                                : ask({ id: item.id, action })
                                                         }
                                                     >
                                                         {t(
