@@ -31,6 +31,7 @@ export {
     recomputeUnitDerivedFields,
     type UnitDerivedFieldsCause
 } from './recompute-unit-derived-fields';
+export { type UnitDeletionResult, UnitDeletionService } from './unit-deletion.service';
 export {
     type ComputeUnitDerivedFieldsInput,
     computeUnitDerivedFields,
