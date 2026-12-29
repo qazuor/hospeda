@@ -8,6 +8,7 @@ import {
     subscriptionModel,
     subscriptions
 } from '@repo/db';
+import { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAdjustableClock } from '../../../../test-clock/src/adjustable-clock.js';
 import {
@@ -614,9 +615,17 @@ describe('TEST:B11:23 creations sweep over the fake', () => {
 
     it('recreates a principal with its own first charge date and plan reason', async () => {
         const time = createAdjustableClock({ start: new Date(Date.now() + 60_000) });
-        const { fake } = createReconciliationFake(time);
+        const fake = new FakePaymentProvider({
+            clock: time,
+            idNamespace: crypto.randomUUID(),
+            honestAbout: [
+                { lie: 'M1', why: 'the creation must keep the first charge date it was sent' }
+            ]
+        });
         const row = await seedPendingCreation();
+        // Whole seconds, as the provider keeps it: it drops the milliseconds.
         const firstChargeAt = new Date(time.now().getTime() + 5 * 86_400_000);
+        firstChargeAt.setMilliseconds(0);
         await getServiceTestDb()
             .update(subscriptions)
             .set({ firstChargeAt })
@@ -635,7 +644,7 @@ describe('TEST:B11:23 creations sweep over the fake', () => {
             )
         );
 
-        expect(result.recreated).toBe(1);
+        expect(result).toMatchObject({ recreated: 1, failures: [] });
         expect(authorize).toHaveBeenCalledExactlyOnceWith(
             expect.objectContaining({
                 reference: row.subscription.id,
