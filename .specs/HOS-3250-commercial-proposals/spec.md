@@ -314,7 +314,7 @@ data about people who never became customers.
 
 Sidebar: a "Proposals" entry in `comercialSidebar`, among the links after the `sep-ops-billing`
 separator (`apps/admin/src/config/ia/sidebars.ts:606`), with `onMissing: 'hide'`. Routes (new) live
-under `apps/admin/src/routes/_authed/billing/proposals/` and use `requireAdminPermission`, as
+under `apps/admin/src/routes/_authed/clientes/propuestas/` and use `requireAdminPermission`, as
 `billing/promo-codes.tsx:7-11` does. Components go in `apps/admin/src/features/billing-proposals/`
 (new).
 

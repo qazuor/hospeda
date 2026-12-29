@@ -2486,7 +2486,7 @@ state machine and children never run it) and no pause (D15), so:
 - `fk_agreement_line_version_vertical`: `(plan_version_id, vertical) -> plan_version(id, vertical)`;
   `fk_agreement_line_version_visibility`: `(plan_version_id, plan_visibility) -> plan_version(id, visibility)`;
   `ck_agreement_line_private`: `plan_visibility = 'PRIVATE'`.
-- Extras 073 refuses UPDATE and DELETE on lines.
+- Extras 074 refuses UPDATE and DELETE on lines.
 
 #### `agreement_version_item` (new, D40)
 
@@ -2499,7 +2499,7 @@ state machine and children never run it) and no pause (D15), so:
 
 - `uq_agreement_version_item_position UNIQUE (agreement_version_id, position)`; at most 20 per
   version (request schema and service).
-- Extras 073 refuses UPDATE and DELETE. A `DECREASE` copies the items of the version it replaces.
+- Extras 074 refuses UPDATE and DELETE. A `DECREASE` copies the items of the version it replaces.
 - The team fulfils them; nothing in the system tracks or grants them.
 
 #### `agreement_link` (new, agreements only, D43)
@@ -4680,7 +4680,7 @@ a new key in `PlatformSettingsKeySchema`
 `requiredReadPermission` and `requiredWritePermission`
 (`packages/service-core/src/services/platformSettings/platform-settings.service.ts:116,141`)
 returning `BILLING_MANAGE_AGREEMENTS`, and one card on
-`apps/admin/src/routes/_authed/billing/agreements/settings.tsx` (new), gated by that same
+`apps/admin/src/routes/_authed/clientes/acuerdos/ajustes.tsx` (new), gated by that same
 permission. It is not on `billing/settings.tsx`, because that page requires `BILLING_SETTINGS_VIEW`
 and would leave out a holder of `BILLING_MANAGE_AGREEMENTS` alone (AC-10.5). The card says that the
 text is public: whoever holds a link reads it. The API resolves it on the server and returns
