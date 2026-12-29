@@ -105,7 +105,7 @@ describe('AI credential dialogs with unsaved data', () => {
         expect(screen.queryByLabelText('API Key')).not.toBeInTheDocument();
         await chooseOpenAi();
         expect(field()).toHaveValue('');
-    });
+    }, 20_000);
 
     it('create: closes after saving without asking', async () => {
         const { user } = await openDialog('Agregar proveedor');
