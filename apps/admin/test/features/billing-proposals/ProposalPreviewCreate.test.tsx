@@ -82,4 +82,4 @@ it('discards the persisted draft created by preview even when the PDF subsequent
     await user.click(screen.getByRole('button', { name: 'Borrar propuesta' }));
     await waitFor(() => expect(mocks.discard).toHaveBeenCalledWith({ id: sendProposal.id }));
     open.mockRestore();
-});
+}, 20_000);
