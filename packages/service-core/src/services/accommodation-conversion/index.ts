@@ -1,6 +1,6 @@
 /**
- * Accommodation conversion (HOS-55, U13.5 and U13.6): requesting, preparing,
- * previewing, sending, accepting, declining and cancelling the conversion of
+ * Accommodation conversion (HOS-55, U13.5 to U13.8): requesting, preparing,
+ * previewing, sending, accepting, declining, cancelling and applying the conversion of
  * listings into a complex or hotel.
  */
 
@@ -10,6 +10,17 @@ export {
     accommodationConversionService,
     type RequestConversionResult
 } from './accommodation-conversion.service';
+export {
+    APPLY_CONVERSION_STEPS,
+    applyConversion
+} from './apply-conversion.service';
+export type {
+    ApplyConversionContext,
+    ApplyConversionPorts,
+    ApplyConversionStep,
+    ApplyConversionStepName,
+    LockedConversionTransaction
+} from './apply-conversion-types';
 export { computeConversionFingerprint, computeConversionPlanHash } from './conversion-fingerprint';
 export {
     assertNoImpediments,
@@ -38,6 +49,7 @@ export {
     type ConversionPreviewUnit
 } from './conversion-preview';
 export { type BuildConversionProposalInput, buildConversionProposal } from './conversion-proposal';
+export type { ConversionSnapshot } from './conversion-snapshot';
 export {
     type ConversionListing,
     type ConversionSource,

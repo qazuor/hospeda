@@ -3,9 +3,8 @@
  *
  * This leaf owns the base of a conversion: it is requested, prepared, sent,
  * accepted, declined and cancelled. The plan, its hash and the preview come from
- * `conversion-planning.ts` (U13.6). The actual `apply` (moving data across listings)
- * belongs to a later work-unit, so `APPLY` exists only as a transition in the state
- * machine.
+ * `conversion-planning.ts` (U13.6), and applying it lives in `apply-conversion.service.ts`
+ * (U13.8), because it needs the publication lock of the API.
  *
  * Every write runs in one transaction; a request shares the listing rows for its
  * whole transaction, so the validations and the inserts cannot drift. The feature flag
