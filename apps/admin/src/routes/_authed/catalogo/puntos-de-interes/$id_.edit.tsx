@@ -10,7 +10,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Point Of Interest Edit Route Configuration
  */
-export const Route = createFileRoute('/_authed/content/points-of-interest/$id_/edit')({
+export const Route = createFileRoute('/_authed/catalogo/puntos-de-interes/$id_/edit')({
     component: PointOfInterestEditPage,
     loader: async ({ params }) => ({ pointOfInterestId: params.id }),
     errorComponent: createErrorComponent('PointOfInterest'),

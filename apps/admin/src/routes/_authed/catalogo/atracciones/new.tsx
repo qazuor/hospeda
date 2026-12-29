@@ -8,7 +8,7 @@ import { useCreateAttractionMutation } from '@/features/attractions/hooks/useAtt
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/content/destination-attractions/new')({
+export const Route = createFileRoute('/_authed/catalogo/atracciones/new')({
     component: AttractionCreatePage,
     errorComponent: createErrorComponent('Attraction'),
     pendingComponent: createPendingComponent()
@@ -29,7 +29,7 @@ function AttractionCreatePage() {
         description: t('admin-entities.entities.attraction.description'),
         entityName,
         entityNamePlural,
-        basePath: '/content/destination-attractions',
+        basePath: '/catalogo/atracciones',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         // SPEC-117 D-TOAST.1/2 — title ≠ body and feminine gender.

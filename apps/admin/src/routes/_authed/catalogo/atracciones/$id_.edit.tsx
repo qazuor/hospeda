@@ -9,7 +9,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Attraction Edit Route Configuration
  */
-export const Route = createFileRoute('/_authed/content/destination-attractions/$id_/edit')({
+export const Route = createFileRoute('/_authed/catalogo/atracciones/$id_/edit')({
     component: AttractionEditPage,
     loader: async ({ params }) => ({ attractionId: params.id }),
     errorComponent: createErrorComponent('Attraction'),

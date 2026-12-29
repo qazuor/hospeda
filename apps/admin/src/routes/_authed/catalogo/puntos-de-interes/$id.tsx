@@ -13,7 +13,7 @@ import { resolveI18nText } from '@/utils/i18n-text';
 /**
  * Point Of Interest View Route Configuration
  */
-export const Route = createFileRoute('/_authed/content/points-of-interest/$id')({
+export const Route = createFileRoute('/_authed/catalogo/puntos-de-interes/$id')({
     component: PointOfInterestViewPage,
     loader: async ({ params }) => ({ pointOfInterestId: params.id }),
     errorComponent: createErrorComponent('PointOfInterest'),
@@ -50,7 +50,7 @@ function PointOfInterestViewPage() {
                         useDeleteMutation={useDeletePointOfInterestMutation}
                         variant="full"
                         entityGender="m"
-                        onDeleted={() => navigate({ to: '/content/points-of-interest' })}
+                        onDeleted={() => navigate({ to: '/catalogo/puntos-de-interes' })}
                     />
                 </div>
                 <EntityPageBase

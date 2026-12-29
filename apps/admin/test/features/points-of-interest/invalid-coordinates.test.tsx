@@ -44,8 +44,8 @@ vi.mock('@/components/entity-form/fields/CoordinatesMapView', () => ({
     CoordinatesMapView: () => null
 }));
 
-import { Route as EditRoute } from '@/routes/_authed/content/points-of-interest/$id_.edit';
-import { Route as CreateRoute } from '@/routes/_authed/content/points-of-interest/new';
+import { Route as EditRoute } from '@/routes/_authed/catalogo/puntos-de-interes/$id_.edit';
+import { Route as CreateRoute } from '@/routes/_authed/catalogo/puntos-de-interes/new';
 
 const POI_ID = '11111111-1111-4111-8111-111111111111';
 

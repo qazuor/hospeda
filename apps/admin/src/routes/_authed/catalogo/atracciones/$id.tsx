@@ -11,7 +11,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Attraction View Route Configuration
  */
-export const Route = createFileRoute('/_authed/content/destination-attractions/$id')({
+export const Route = createFileRoute('/_authed/catalogo/atracciones/$id')({
     component: AttractionViewPage,
     loader: async ({ params }) => ({ attractionId: params.id }),
     errorComponent: createErrorComponent('Attraction'),
@@ -40,7 +40,7 @@ function AttractionViewPage() {
                     useDeleteMutation={useDeleteAttractionMutation}
                     variant="full"
                     entityGender="f"
-                    onDeleted={() => navigate({ to: '/content/destination-attractions' })}
+                    onDeleted={() => navigate({ to: '/catalogo/atracciones' })}
                 />
             </div>
             <EntityPageBase

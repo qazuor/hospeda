@@ -10,7 +10,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { adminLogger } from '@/utils/logger';
 
-export const Route = createFileRoute('/_authed/content/points-of-interest/new')({
+export const Route = createFileRoute('/_authed/catalogo/puntos-de-interes/new')({
     component: PointOfInterestCreatePage,
     errorComponent: createErrorComponent('PointOfInterest'),
     pendingComponent: createPendingComponent()
@@ -50,7 +50,7 @@ function PointOfInterestCreatePage() {
         description: t('admin-entities.entities.pointOfInterest.description'),
         entityName,
         entityNamePlural,
-        basePath: '/content/points-of-interest',
+        basePath: '/catalogo/puntos-de-interes',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         successToastTitle: 'Punto de interés creado',
