@@ -104,6 +104,8 @@ export function ExperienceDeparturesEditor({
                     // The list moved under the owner: show it as it is now.
                     if (response.error.status === 409) {
                         setResult(await experienceDeparturesApi.list({ id }));
+                        // The open edit holds the old row: drop it.
+                        setEditing((current) => (current === 'new' ? current : undefined));
                     }
                 }
                 return;
@@ -192,6 +194,9 @@ export function ExperienceDeparturesEditor({
             title={title}
             helpId={sectionHelpId({ vertical: 'experience', slug: 'salidas' })}
         >
+            <p>
+                <a href={guidesHref}>{t('listing.departures.guide.manage')}</a>
+            </p>
             {!result && <p role="status">{t('listing.departures.loading')}</p>}
             {result && !result.ok && (
                 <p role="alert">{translateApiError({ error: result.error, locale })}</p>

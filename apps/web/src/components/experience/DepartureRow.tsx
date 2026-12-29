@@ -80,6 +80,12 @@ export function DepartureRow({
             .toISOString()
             .slice(0, 10);
 
+    // The server skips the weeks already past, so the range counts from today.
+    const firstWeek = Math.max(
+        1,
+        Math.floor((Date.now() - Date.parse(departure.startsAt)) / (7 * DAY_MS)) + 1
+    );
+
     function submitRepeat(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const until = String(new FormData(event.currentTarget).get('until') ?? '');
@@ -126,7 +132,7 @@ export function DepartureRow({
                         {t('listing.departures.edit')}
                     </Button>
                 )}
-                {enabled && !cancelled && !started && (
+                {enabled && !cancelled && (
                     <Button
                         variant="secondary"
                         disabled={busy}
@@ -168,8 +174,8 @@ export function DepartureRow({
                             name="until"
                             type="date"
                             required
-                            min={day(7)}
-                            max={day(REPEAT_MAX_WEEKS * 7)}
+                            min={day(firstWeek * 7)}
+                            max={day((firstWeek + REPEAT_MAX_WEEKS - 1) * 7)}
                         />
                     </Field>
                     <Button

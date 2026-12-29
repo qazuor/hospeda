@@ -75,7 +75,7 @@ Tocá «Agregar salida» y elegí la fecha y la hora de Argentina. Si querés, i
 
 Tocá «Guardar salida». Si la experiencia está publicada, la salida se muestra en «Próximas salidas». Si se llena, podés marcarla como «Completa»; si no se realiza, usá «Cancelar salida» para que deje de mostrarse. Cuando pasa la fecha, la salida figura como «Realizada» y ya no se puede cancelar.
 
-Una salida que ya pasó queda casi en solo lectura: podés cambiar las notas y el guía, o eliminarla, pero no cancelarla ni cambiar su fecha o su cupo.
+Una salida que ya pasó queda casi en solo lectura: podés cambiar las notas y el guía, repetirla o eliminarla, pero no cancelarla ni cambiar su fecha o su cupo.
 
 ### Cómo recibo pedidos de lugar {#recibir-reservas}
 
@@ -87,7 +87,7 @@ Con cupo cargado, la ficha muestra cuántos lugares quedan. No podés bajar el c
 
 ### Cómo cargo mis guías {#guias}
 
-Entrá a {{link:page:listingGuides|Tu equipo de guías}}, o tocá «Administrar guías» desde el formulario de una salida. Cargá el nombre, al menos un idioma y, si querés, una foto. Después elegí el guía en cada salida. Si eliminás un guía, sus salidas quedan sin guía.
+Entrá a {{link:page:listingGuides|Tu equipo de guías}}, o tocá «Administrar guías» en la sección de salidas. Cargá el nombre, al menos un idioma y, si querés, una foto. Después elegí el guía en cada salida. Si eliminás un guía, sus salidas quedan sin guía.
 
 ### Cómo declaro la temporada {#temporada}
 
@@ -95,7 +95,7 @@ En «Reservas y temporada», elegí el día y el mes de inicio y de fin. Se repi
 
 ### Cómo repito una salida cada semana {#repetir}
 
-En la salida, tocá «Repetir semanalmente» y elegí hasta qué fecha, hasta un año por delante. Se copian el cupo, el guía y la nota, no las reservas. Se crean las que entren en el tope de tu plan y se te informa cuántas quedaron afuera.
+En la salida, tocá «Repetir semanalmente» y elegí hasta qué fecha, hasta un año por delante. Se copian el cupo, el guía y la nota, no las reservas. Sirve también con una salida pasada: se crean solo las semanas que vienen. Se crean las que entren en el tope de tu plan y se te informa cuántas quedaron afuera.
 
 ### Cuántas salidas podés programar {#tope-de-salidas}
 

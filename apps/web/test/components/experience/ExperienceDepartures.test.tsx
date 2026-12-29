@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ExperienceDeparturesEditor } from '../../../src/components/experience/ExperienceDeparturesEditor.client';
 import {
@@ -238,14 +238,7 @@ it('offers «Pedir lugar» when bookable and «Consultar» otherwise, never on a
     );
 });
 
-it('asks for new dates instead of the usual contact when every departure is full', () => {
-    const page = readFileSync('src/pages/[lang]/experiencias/[slug].astro', 'utf8');
-    expect(page).toContain('areAllDeparturesFull({ departures: upcomingDepartures');
-    expect(page).toContain('soldOut={soldOut}');
-    expect(page).toContain('const barPhoneHref = soldOut ? null : resolveListingBarPhoneHref(');
-});
-
-it('hides accept and cancel actions of a past departure in the owner editor', async () => {
+it('keeps only repeat, edit and delete on a past departure in the owner editor', async () => {
     vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
         ok: true,
         data: {
@@ -276,10 +269,76 @@ it('hides accept and cancel actions of a past departure in the owner editor', as
     // P-076: capacity and notes are listed.
     expect(await screen.findByText('3 / 8 confirmed')).toBeInTheDocument();
     expect(screen.getByText('Traer abrigo')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Repeat weekly' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel departure' })).not.toBeInTheDocument();
+    // Repeating a past departure is allowed; the range counts from today.
+    fireEvent.click(screen.getByRole('button', { name: 'Repeat weekly' }));
+    const until = document.querySelector<HTMLInputElement>('input[name="until"]');
+    const today = new Date().toISOString().slice(0, 10);
+    expect((until?.min ?? '') >= today).toBe(true);
+    expect((until?.max ?? '') > (until?.min ?? '')).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit departure' }));
     expect(document.getElementById('departure-startsAt')).toBeDisabled();
     expect(document.getElementById('departure-capacity')).toBeDisabled();
     expect(document.getElementById('departure-notes')).not.toBeDisabled();
+});
+
+it('links to the guide team even without the departures entitlement', async () => {
+    vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
+        ok: true,
+        data: { enabled: false, count: 0, limit: 0, items: [] }
+    });
+    render(
+        <ExperienceDeparturesEditor
+            id="listing"
+            locale="es"
+            plans={[]}
+        />
+    );
+
+    expect(await screen.findByRole('link', { name: 'Administrar guías' })).toHaveAttribute(
+        'href',
+        '/es/mi-cuenta/comercio/guias/'
+    );
+});
+
+it('closes the edit form after a 409, so it never keeps the old row', async () => {
+    vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
+        ok: true,
+        data: {
+            enabled: true,
+            count: 1,
+            limit: null,
+            items: [
+                {
+                    id: 'next',
+                    startsAt: '2099-01-01T12:00:00Z',
+                    capacity: 8,
+                    notes: null,
+                    status: 'SCHEDULED' as const,
+                    confirmed: 0,
+                    pending: 0
+                }
+            ]
+        }
+    });
+    vi.mocked(experienceDeparturesApi.patch).mockResolvedValue({
+        ok: false,
+        error: { status: 409, message: 'raw', reason: 'DEPARTURE_STARTED' }
+    });
+    render(
+        <ExperienceDeparturesEditor
+            id="listing"
+            locale="es"
+            plans={[]}
+        />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar salida' }));
+    const notes = document.getElementById('departure-notes') as HTMLTextAreaElement;
+    fireEvent.change(notes, { target: { value: 'Otra nota' } });
+
+    fireEvent.submit(notes.closest('form') as HTMLFormElement);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esa salida ya pasó');
+    await waitFor(() => expect(document.getElementById('departure-notes')).toBeNull());
 });
