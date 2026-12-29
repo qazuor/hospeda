@@ -78,6 +78,35 @@ export class AgreementLinkModel {
     }
 
     /**
+     * Revokes every non-revoked link of every version of an agreement: AG4, inside the ending
+     * transaction. A link revoked before keeps its own reason.
+     *
+     * @returns How many links were revoked.
+     */
+    async revokeByAgreement(
+        input: { readonly agreementId: string; readonly reason: string; readonly now: Date },
+        tx: DrizzleClient
+    ): Promise<number> {
+        const rows = await tx
+            .update(agreementLinks)
+            .set({ revokedAt: input.now, revokeReason: input.reason })
+            .where(
+                and(
+                    isNull(agreementLinks.revokedAt),
+                    inArray(
+                        agreementLinks.agreementVersionId,
+                        tx
+                            .select({ id: agreementVersions.id })
+                            .from(agreementVersions)
+                            .where(eq(agreementVersions.agreementId, input.agreementId))
+                    )
+                )
+            )
+            .returning({ id: agreementLinks.id });
+        return rows.length;
+    }
+
+    /**
      * Reads one link by the hash of its token, with its version, its agreement and the live
      * payer of THAT version (at most one, `uq_subscription_live_payer_per_version`). It takes no
      * lock: links are the last level of the lock order.
