@@ -165,13 +165,21 @@ describe('agreement attempt replacement', () => {
         const read = f.provider.readAuthorization.bind(f.provider);
         vi.spyOn(f.provider, 'readAuthorization').mockImplementationOnce(async (input) => {
             const result = await read(input);
-            if (kind === 'key')
+            if (kind === 'key') {
+                // A newer COMPLETED key still reads as replaceable: only the key comparison refuses it.
+                const [current] = await f.db
+                    .select()
+                    .from(idempotencyKeys)
+                    .where(eq(idempotencyKeys.subjectId, f.payer.id));
                 await f.db.insert(idempotencyKeys).values({
                     key: crypto.randomUUID(),
                     subjectId: f.payer.id,
                     operation: 'PREAPPROVAL_CREATE',
+                    result: current?.result,
+                    completedAt: current?.completedAt,
                     createdAt: new Date(agreementFixtureNow.getTime() + 1)
                 });
+            }
             if (kind === 'link')
                 await f.db
                     .update(providerLinks)
