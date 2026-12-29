@@ -5,6 +5,8 @@
  * (HOS-3255), server-rendered. Renders nothing while no dimension has votes.
  */
 
+import { StarIcon } from '@repo/icons';
+import { formatRating } from '@/lib/rating-format';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { ResolvedDimensionAverage } from '@/lib/venue/review-dimensions-view';
@@ -28,7 +30,10 @@ const { t, tPlural } = createTranslations(locale);
             {dimensionRatings.map((dimension) => (
                 <li class="review-dimension-item">
                     <span class="review-dimension-label">{t(dimension.labelKey)}</span>
-                    <span class="review-dimension-average">{dimension.average.toFixed(1)}</span>
+                    <span class="review-dimension-average">
+                        <StarIcon size={14} weight="fill" color="var(--rating-star)" aria-hidden="true" />
+                        {formatRating({ value: dimension.average, locale })}
+                    </span>
                     <span class="review-dimension-votes">
                         {tPlural('review.dimensionAverages.votes', dimension.count)}
                     </span>
@@ -81,8 +86,11 @@ const { t, tPlural } = createTranslations(locale);
     .review-dimension-average {
         font-family: var(--font-sans);
         font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1, 4px);
         font-weight: 600;
-        color: var(--rating-star);
+        color: var(--core-foreground);
     }
 
     .review-dimension-votes {

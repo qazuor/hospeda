@@ -12,6 +12,9 @@ export const MIGRATION_COHORT_CLOCK_BUDGET_MS = 6 * 60 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The last day of the month that exists in every month. */
+const LAST_COMMON_DAY = 28;
+
 /**
  * The instant TEST:B12:12 starts its fake clock at (HOS-2240).
  *
@@ -23,8 +26,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * first card was anchored on day N and the later ones on day N+1.
  *
  * Returns `now` when the budget fits before the next local midnight, otherwise the
- * next local midnight itself, so the whole build runs inside one local day. The
- * clock only ever moves forward, never behind real time.
+ * next local midnight itself, so the whole build runs inside one local day.
+ *
+ * A build that could anchor a charge on day 29, 30 or 31 starts instead at the local
+ * midnight of the next day 1. In a shorter month the fake provider moves such a charge
+ * into the following month, while `computeApplicationDate` keeps the last day of the
+ * short one, so the application day would never be a charge day. The clock only ever
+ * moves forward, never behind real time.
  *
  * @param input.now - The real current instant
  * @param input.budgetMs - Fake time the build may consume (default {@link MIGRATION_COHORT_CLOCK_BUDGET_MS})
@@ -40,5 +48,10 @@ export function migrationCohortClockStart(input: {
         .toISOString()
         .slice(0, 10);
     const nextMidnight = getUtcInstantForLocalMidnight({ date: tomorrow });
-    return input.now.getTime() + budgetMs < nextMidnight.getTime() ? input.now : nextMidnight;
+    const start =
+        input.now.getTime() + budgetMs < nextMidnight.getTime() ? input.now : nextMidnight;
+    const buildEnd = new Date(start.getTime() + budgetMs);
+    if (Math.max(start.getUTCDate(), buildEnd.getUTCDate()) <= LAST_COMMON_DAY) return start;
+    const nextMonth = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+    return getUtcInstantForLocalMidnight({ date: nextMonth.toISOString().slice(0, 10) });
 }

@@ -22,6 +22,7 @@
 import {
     LAST_ROLE_REVOKE_REASON,
     LAST_SUPER_ADMIN_REVOKE_REASON,
+    PermissionEnum,
     type UserRoleGrantsResponse
 } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -37,6 +38,9 @@ import { UserRolesCard } from '../UserRolesCard';
 // ---------------------------------------------------------------------------
 
 vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
+
+const permissionMock = vi.fn<() => PermissionEnum[]>(() => [PermissionEnum.USER_UPDATE_ROLES]);
+vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: () => permissionMock() }));
 
 const mockAddToast = vi.fn();
 vi.mock('@/components/ui/ToastProvider', () => ({
@@ -570,5 +574,25 @@ describe('UserRolesCard (HOS-296)', () => {
         expect((revokeButton as HTMLButtonElement).disabled).toBe(true);
         // …and the reason is stated, not left for the operator to guess.
         expect(container.textContent).toContain('admin-pages.access.users.roles.cannotRevokeLast');
+    });
+});
+
+describe('UserRolesCard without USER_UPDATE_ROLES (HOS-4498)', () => {
+    afterEach(() => {
+        permissionMock.mockImplementation(() => [PermissionEnum.USER_UPDATE_ROLES]);
+    });
+
+    it('shows the hats and none of the controls that change them', async () => {
+        permissionMock.mockImplementation(() => [
+            PermissionEnum.USER_READ_ALL,
+            PermissionEnum.MANAGE_USERS
+        ]);
+        stubRoles(TWO_HATS);
+        renderCard();
+
+        expect(await screen.findByText(/Ada Admin/)).toBeInTheDocument();
+        expect(screen.queryAllByRole('button')).toEqual([]);
+        expect(screen.queryByTestId('role-select-stub')).toBeNull();
+        expect(screen.queryByRole('textbox')).toBeNull();
     });
 });

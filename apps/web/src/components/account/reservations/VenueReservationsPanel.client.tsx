@@ -20,10 +20,10 @@
 import { EntitlementKeyEnum } from '@repo/schemas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-    Alert,
     Button,
     EmptyState,
     ErrorState,
+    LockedState,
     StatusPill,
     Textarea
 } from '@/components/account/ui';
@@ -32,6 +32,8 @@ import { translateApiError } from '@/lib/api-errors';
 import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { buildUrl } from '@/lib/urls';
 import {
     arDateOf,
     groupByArrivalTime,
@@ -165,14 +167,21 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
     return (
         <div className={styles.panel}>
             {gate === 'plan' && (
-                <Alert
-                    tone="warning"
-                    locale={locale}
-                >
-                    <p data-testid="reservations-read-only">
-                        {t('venue.reservations.panel.readOnly')}
-                    </p>
-                </Alert>
+                <div data-testid="reservations-read-only">
+                    <LockedState
+                        locale={locale}
+                        reason={{
+                            kind: 'plan',
+                            feature: t('venue.reservations.settings.title'),
+                            description: t('venue.reservations.panel.readOnly'),
+                            plans: [],
+                            plansHref: buildUrl({
+                                locale,
+                                path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
+                            })
+                        }}
+                    />
+                </div>
             )}
 
             <div className={styles.dayBar}>

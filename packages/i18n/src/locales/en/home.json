@@ -43,8 +43,14 @@
         }
     },
     "discoveryFallback": {
-        "topRated": "Top rated",
-        "newest": "New on Hospeda"
+        "venue": {
+            "topRated": "Top rated places",
+            "newest": "New places on Hospeda"
+        },
+        "experience": {
+            "topRated": "Top rated experiences",
+            "newest": "New experiences on Hospeda"
+        }
     },
     "featuredAccommodations": {
         "title": "Featured accommodations",

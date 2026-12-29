@@ -166,6 +166,7 @@ export const useCreateManualOverrideMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (payload: ExchangeRateCreateInput) => createManualOverride(payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: exchangeRateQueryKeys.rates.lists() });
@@ -194,6 +195,7 @@ export const useUpdateConfigMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (payload: ExchangeRateConfigUpdateInput) => updateConfig(payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: exchangeRateQueryKeys.config.all });
@@ -208,6 +210,7 @@ export const useTriggerFetchNowMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: () => triggerFetchNow(),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: exchangeRateQueryKeys.rates.lists() });

@@ -27,16 +27,51 @@ describe('SubscriptionPlanName', () => {
     it('renders the plan name of a paid plan, reading it for the account', () => {
         mocks.plan = { name: 'Turista VIP', paid: true, until: null, upgrade: null };
 
-        const { container } = render(<SubscriptionPlanName account="u1" />);
+        const { container } = render(
+            <SubscriptionPlanName
+                account="u1"
+                locale="es"
+            />
+        );
 
         expect(container).toHaveTextContent('Turista VIP');
         expect(mocks.hook).toHaveBeenCalledWith({ account: 'u1', open: true });
     });
 
+    it('P-106 names the paid business plans and says Turista VIP is included', () => {
+        mocks.plan = {
+            name: 'Turista VIP',
+            paid: true,
+            until: null,
+            upgrade: null,
+            included: true,
+            businessPlans: [
+                { vertical: 'accommodation', name: 'Premium' },
+                { vertical: 'venue', name: 'Premium' }
+            ]
+        };
+
+        const { container } = render(
+            <SubscriptionPlanName
+                account="u1"
+                locale="es"
+            />
+        );
+
+        expect(container).toHaveTextContent(
+            'Alojamiento Premium, Comer y salir Premium · Incluye Turista VIP'
+        );
+    });
+
     it('renders nothing for a free plan', () => {
         mocks.plan = { name: 'Turista', paid: false, until: null, upgrade: 'Turista VIP' };
 
-        const { container } = render(<SubscriptionPlanName account="u1" />);
+        const { container } = render(
+            <SubscriptionPlanName
+                account="u1"
+                locale="es"
+            />
+        );
 
         expect(container).toBeEmptyDOMElement();
     });
@@ -44,7 +79,12 @@ describe('SubscriptionPlanName', () => {
     it('renders nothing while the plan is loading or the read failed', () => {
         mocks.plan = null;
 
-        const { container } = render(<SubscriptionPlanName account="u1" />);
+        const { container } = render(
+            <SubscriptionPlanName
+                account="u1"
+                locale="es"
+            />
+        );
 
         expect(container).toBeEmptyDOMElement();
     });

@@ -81,10 +81,11 @@
  *
  * ADD-ONS (owner decision, 2026-10-31): complementos are presented as purchasable today because the purchase flow ships in
  * the coming days. They live ONLY in their own «Complementos» section, right after the tiers table; no other part of the
- * page mentions them. The section prints no amount and lists the add-ons of this vertical from
- * `scripts/production-catalog/commercial-catalog.ts` (monthly limit packs while the subscription lives; one-off 7/30-day boosts per listing).
+ * page mentions them. The section prints no amount; `PresentationAddonTable` lists
+ * the add-ons the public catalog reports as on sale for this vertical, and nothing else.
  *
- * COMING ADD-ONS (owner-approved list, 2026-10-31): the sub-block «Complementos que vienen» at the end of that section lists future add-ons, presented as coming, with no dates or prices.
+ * COMING ADD-ONS (owner-approved list, 2026-10-31): the sub-block «Complementos que vienen» at the end of that section lists future add-ons, presented as coming, with no dates or prices. It never
+ * names one already on sale. What only comes inside a plan goes to «Hoy vienen con el plan».
  */
 
 import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
@@ -97,12 +98,15 @@ import PresentationThemeToggle from '@/components/presentacion/PresentationTheme
 import HospedinFigure from '@/components/presentacion/HospedinFigure.astro';
 import PresentationBrandBar from '@/components/presentacion/PresentationBrandBar.astro';
 import PresentationFooter from '@/components/presentacion/PresentationFooter.astro';
-import PlanTabs from '@/components/presentacion/PlanTabs.astro';
+import PresentationAddonTable from '@/components/presentacion/PresentationAddonTable.astro';
+import PresentationPlanTable from '@/components/presentacion/PresentationPlanTable.astro';
 import InheritedTravelerOffer from '@/components/presentacion/InheritedTravelerOffer.astro';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { getBrandPhoneLocalDisplay } from '@/lib/brand-phone';
 import { getSiteUrl } from '@/lib/env';
+import { fetchPublicPlans } from '@/lib/billing/fetch-plans';
+import { publishedListingsText } from '@/lib/presentacion/plan-table';
 import { buildUrl } from '@/lib/urls';
 
 import { CACHE_TAG_PRICING } from '@repo/cache-tags';
@@ -129,6 +133,12 @@ applyCacheHeaders({
 	cacheClass: 'pricing',
 	tags: [CACHE_TAG_PRICING]
 });
+
+// Plans and add-ons on this page come from the catalog, never from figures typed here.
+const catalog = await fetchPublicPlans({ vertical: 'experience' });
+const plans = catalog.ok ? catalog.plans : [];
+const preciosUrl = buildUrl({ locale, path: 'planes/experiencias/precios' });
+const publishedCaps = publishedListingsText({ plans, vertical: 'experience' });
 
 const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/experiencias/`;
 ---
@@ -170,10 +180,10 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
         <span class="fact__k">Prueba sin costo</span>
         <span class="fact__v">30 días</span>
       </div>
-      <div class="fact">
+      {publishedCaps && <div class="fact">
         <span class="fact__k">Experiencias publicadas</span>
-        <span class="fact__v">1, 5 o 10</span>
-      </div>
+        <span class="fact__v">{publishedCaps}</span>
+      </div>}
     </div>
   </header>
 
@@ -194,7 +204,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <p class="eyebrow">Antes de que preguntes</p>
       <h2>Hoy no se vende el cupo por acá</h2>
     </div>
-    <p>Hoy Hospeda <strong>no es una plataforma de reservas</strong>. No hay carrito, el turista no paga por el sitio, y no manejamos tu cupo ni tu agenda. Cuando sumemos reservas, va a ser <strong>un complemento opcional</strong>: si no lo activás, todo sigue como ahora. Tampoco hay mensajero interno: el que se interesa <strong>te llama o te escribe</strong> al teléfono o al correo que publicaste, y de ahí en adelante &mdash; el precio, la seña, el día &mdash; es entre esa persona y vos.</p>
+    <p>Hoy Hospeda <strong>no es una plataforma de reservas</strong>. No hay carrito, el turista no paga por el sitio, y no tomamos lugares por vos: la agenda de salidas es informativa. Cuando sumemos reservas, va a ser <strong>un complemento opcional</strong>: si no lo activás, todo sigue como ahora. Tampoco hay mensajero interno: el que se interesa <strong>te llama o te escribe</strong> al teléfono o al correo que publicaste, y de ahí en adelante &mdash; el precio, la seña, el día &mdash; es entre esa persona y vos.</p>
     <p>Por eso el dato de contacto es la parte que no se puede dejar a medias. En la ficha <strong>se muestran el teléfono, el celular, el correo de trabajo y tu sitio web</strong>. Cualquiera de los tres primeros alcanza para publicar, y el que cargues es el que va a aparecer.</p>
     <p>El WhatsApp lo ve el turista que entra con su cuenta de Hospeda; el que entra sin cuenta no lo ve. Pero <strong>no cuenta</strong> como tu dato de contacto para publicar: si es lo único que cargaste, el sistema no te va a dejar publicar y te lo va a pedir en la lista de lo que falta. Es a propósito, y te evita la peor versión de este problema: estar publicado, pagando, y que el que no tiene cuenta no tenga cómo llamarte.</p>
     <p>Si buscabas algo que le cobre la salida al turista y te la deposite, no somos eso. Si buscabas que te llamen para salir, sin dejar una comisión en el camino, sí.</p>
@@ -255,29 +265,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <h2>Tres planes, según cuánto quieras publicar</h2>
     </div>
     <p>La cuota es fija en los tres y no depende de cuánto vendas: no es un cargo por reserva ni por cliente, y no hay comisión ni cargo por consulta. Lo que cambia de un plan a otro es cuántas experiencias publicás, sean salidas, alquileres, clases o lo que ofrezcas, y con qué herramientas las mostrás. Pagás por mes, o por año: <strong>si pagás el año entero, pagás diez meses y tenés doce</strong>. Los valores del día están siempre publicados en <a href={buildUrl({ locale, path: 'planes/experiencias/precios' })}>el sitio</a>.</p>
-    <PlanTabs id="experiencias-planes" plans={['Básico', 'Profesional', 'Premium']} selected={1}>
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">&nbsp;</th>
-              <th scope="col">Básico</th>
-              <th scope="col">Profesional</th>
-              <th scope="col">Premium</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Experiencias publicadas</td><td class="mono">1</td><td class="mono">5</td><td class="mono">10</td></tr>
-            <tr><td>Fotos por experiencia</td><td class="mono">15</td><td class="mono">30</td><td class="mono">50</td></tr>
-            <tr><td>Punto de encuentro con mapa</td><td>sí</td><td>sí</td><td>sí</td></tr>
-            <tr><td>Indicaciones de cómo llegar</td><td>—</td><td>sí</td><td>sí</td></tr>
-            <tr><td>Certificado para quien hizo la salida</td><td>—</td><td>sí</td><td>sí</td></tr>
-            <tr><td>Tu ficha en PDF con QR, para imprimir</td><td>—</td><td>—</td><td>sí</td></tr>
-            <tr><td>Chat con inteligencia artificial en tu ficha <span class="mono">(1250 consultas por mes)</span></td><td>—</td><td>—</td><td>sí</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </PlanTabs>
+    <PresentationPlanTable locale={locale} id="experiencias-planes" vertical="experience" plans={plans} pricingUrl={preciosUrl} />
     <p class="subhead"><strong>En los tres planes</strong> entran: editar toda tu ficha cuando quieras, publicarla vos mismo y las estadísticas de visitas. Se cambia de plan desde tu cuenta, para arriba y también para abajo, sin llamar a nadie.</p>
     <InheritedTravelerOffer locale={locale} />
   </section>
@@ -287,20 +275,9 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <p class="eyebrow">Para crecer sin cambiar de plan</p>
       <h2>Complementos</h2>
     </div>
-    <p>Un complemento es algo que sumás a tu plan <strong>sin cambiar de nivel</strong>. Existen para que puedas crecer o ganar visibilidad en un momento puntual, una temporada, un fin de semana largo o una experiencia más, sin pasar a un plan más alto. Valen para cualquiera de los tres planes.</p>
-    <p>Hay de dos tipos. Los que se cobran <strong>por mes</strong> duran mientras dure tu suscripción y los sacás cuando quieras. Los de <strong>una sola vez</strong> valen por un período fijo y se aplican a una sola ficha. Estos son los que hay para vos:</p>
-    <div class="tablewrap tablewrap--stack">
-      <table>
-        <thead>
-          <tr><th scope="col">Complemento</th><th scope="col">Qué te da</th><th scope="col">Cómo se cobra</th></tr>
-        </thead>
-        <tbody>
-          <tr><td data-label="Complemento">Destacar tu experiencia por 7 o 30 días</td><td data-label="Qué te da">Tu experiencia aparece destacada en los resultados durante 7 o 30 días.</td><td data-label="Cómo se cobra">Por única vez</td></tr>
-          <tr><td data-label="Complemento">20 fotos más</td><td data-label="Qué te da">20 fotos más en cada una de tus experiencias, además de las de tu plan.</td><td data-label="Cómo se cobra">Por mes</td></tr>
-          <tr><td data-label="Complemento">1 experiencia más</td><td data-label="Qué te da">Una experiencia más por encima del tope de tu plan.</td><td data-label="Cómo se cobra">Por mes</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p>Un complemento es algo que sumás a tu plan <strong>sin cambiar de nivel</strong>. Existen para que puedas crecer o ganar visibilidad en un momento puntual, una temporada, un fin de semana largo o una experiencia más, sin pasar a un plan más alto. Según tu plan, algunos ya vienen incluidos.</p>
+    <p>Hay de dos tipos. Los que se cobran <strong>por mes</strong> duran mientras dure tu suscripción y los sacás cuando quieras. Los de <strong>una sola vez</strong> valen por un período fijo y se aplican a una sola ficha.</p>
+    <PresentationAddonTable vertical="experience" plans={plans} />
     <p class="subhead"><strong>Cómo se agregan:</strong> desde tu panel, en <strong>Mi cuenta &rsaquo; Complementos</strong>, desde el celular o la computadora, sin llamar a nadie. Ves qué hay disponible, elegís el que necesitás y listo. Los que se cobran por mes los sacás desde el mismo lugar cuando ya no los necesitás.</p>
     <h3>Complementos que vienen</h3>
     <p>Todavía no se pueden pedir: no tienen fecha ni precio. Cuando estén, se agregan igual que los de arriba, desde el celular o la computadora.</p>
@@ -311,17 +288,18 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <li><span class="tick">&rarr;</span><span><strong>Kit de QR impresos.</strong> Stickers o afiches con el QR de tu ficha. <em>Por única vez.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Más consultas al chat de IA.</strong> Más respuestas por mes cuando se agota la cuota de tu plan. <em>Por mes calendario.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Página propia.</strong> Una página completa tuya, independiente del portal.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Estadísticas avanzadas.</strong> Más detalle de quién mira tu ficha y de dónde llega.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Bot de WhatsApp con IA para tus huéspedes.</strong> Contesta las consultas que les llegan a los turistas en el número de tu ficha.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Material gráfico con IA.</strong> Piezas generadas con inteligencia artificial, listas para imprimir.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Destacar una salida con fecha.</strong> Tu salida de un día puntual arriba de la agenda.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Recomendado junto a alojamientos cercanos.</strong> Tu experiencia aparece en las fichas de los alojamientos de la zona.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Reservas o turnos.</strong> Que quien se interesa deje pedido su lugar en una salida.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Galerías de fotos por fecha.</strong> Las fotos de cada salida, para que se las lleve quien la hizo. <em>Hoy, desde Premium.</em></span></li>
+      <li><span class="tick">&rarr;</span><span><strong>Galerías de fotos por fecha.</strong> Las fotos de cada salida, para que se las lleve quien la hizo.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Tarjeta turista.</strong> Podés formar parte de un grupo de comercios que brindan beneficios al turista que visita tu ciudad.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Certificado para quien hizo la salida.</strong> Un comprobante de que la hizo. <em>Hoy, desde Profesional.</em></span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Tu ficha en PDF con QR.</strong> Para imprimir y repartir. <em>Hoy, desde Premium.</em></span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Chat con IA en tu ficha.</strong> Responde las dudas del que mira tu ficha. <em>Hoy, desde Premium.</em></span></li>
+    </ul>
+    <h3>Hoy vienen con el plan</h3>
+    <p>Esto no se suma por separado: depende del plan que tengas.</p>
+    <ul class="plain">
+      <li><span class="tick">&check;</span><span><strong>Tu ficha en PDF con QR.</strong> Para imprimir y repartir.</span></li>
     </ul>
   </section>
 
@@ -339,8 +317,10 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <li><span class="tick">&check;</span><span><strong>Horarios semanales</strong>, si trabajás con horarios fijos. No son obligatorios para publicar: si salís a demanda, dejás el campo vacío y listo.</span></li>
       <li><span class="tick">&check;</span><span><strong>Preguntas frecuentes propias</strong>, para todo lo que no entra en los campos: si van chicos, si se puede pagar en el momento, si hay baños en el lugar. De cada una decidís dos cosas: si se ve en la ficha, y si el asistente de inteligencia artificial la puede usar para contestar.</span></li>
       <li><span class="tick">&check;</span><span><strong>Tu ficha en español, inglés y portugués.</strong> Escribís en castellano y la inteligencia artificial la traduce. El turista brasileño te lee en portugués sin que vos hagas nada.</span></li>
-      <li><span class="tick">&check;</span><span><strong>Tu ficha, manejada desde WhatsApp.</strong> Le escribís o le mandás un audio a nuestro asistente, y te cuenta cómo van tus fichas, tus consultas y tus reseñas, o hace cambios por vos: te muestra cómo va a quedar y lo aplica cuando tocás «Enviar». En el plan Premium, y pronto como complemento para los otros planes.</span></li>
+      <li><span class="tick">&check;</span><span><strong>Tu ficha, manejada desde WhatsApp.</strong> Le escribís o le mandás un audio a nuestro asistente, y te cuenta cómo van tus fichas, tus consultas y tus reseñas, o hace cambios por vos: te muestra cómo va a quedar y lo aplica cuando tocás «Enviar». En el plan Premium, o como complemento en los otros planes.</span></li>
       <li><span class="tick">&check;</span><span><strong>Reseñas</strong>, que deja cualquier persona con cuenta en Hospeda, una por persona. Ninguna se publica sola: las revisamos antes de que aparezcan.</span></li>
+      <li><span class="tick">&check;</span><span><strong>Respondés cada reseña.</strong> Desde «Reseñas recibidas» contestás, y tu respuesta se ve abajo de la reseña, en tu ficha. En todos los planes.</span></li>
+      <li><span class="tick">&check;</span><span><strong>Promociones en tu ficha</strong>, con su descuento y su vigencia. Cuántas podés tener activas a la vez depende del plan.</span></li>
       <li><span class="tick">&check;</span><span>Consultá los totales de visitas y visitantes únicos de tu ficha en los últimos 7 y 30 días.</span></li>
     </ul>
     <p class="subhead">Tu ficha vive en <strong>https://hospeda.com.ar/es/experiencias/tu-experiencia</strong>, entra en el listado con buscador y filtros por ciudad y por tipo, y está escrita para que Google la muestre como <strong>atracción turística</strong> de la zona. Estas son las categorías entre las que elegís:</p>
@@ -433,7 +413,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
     </div>
     <p>Sin fechas, porque no las prometemos. Es en lo que estamos trabajando.</p>
     <ul class="plain">
-      <li><span class="tick">&rarr;</span><span><strong>Salidas con cupo.</strong> Que la ficha diga qué días salís y cuántos lugares quedan, en vez de que lo tengas que contestar uno por uno.</span></li>
+      <li><span class="tick">&rarr;</span><span><strong>El cupo de cada salida.</strong> Que la ficha diga cuántos lugares quedan, en vez de que lo tengas que contestar uno por uno.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Una galería privada para cada turista.</strong> Armás la galería de las fotos de esa salida y le mandás el link a quien la hizo. Hospeda no toca la plata: si vendés las fotos, las cobrás vos, como cobrás la salida.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>El perfil del guía.</strong> Quién sos, hace cuánto que lo hacés, en qué te formaste. En este rubro la gente elige a la persona antes que a la excursión.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Combinar varias salidas en un paquete.</strong> Que dos o tres de tus experiencias se muestren juntas a precio de paquete, para el que se queda tres días y quiere llenarlos.</span></li>
@@ -446,8 +426,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <h2>Lo que conviene que sepas antes</h2>
     </div>
     <ul class="plain">
-      <li><span class="tick tick--no">!</span><span><strong>Todavía no podés responder una reseña.</strong> Está en la lista de lo que viene, pero hoy no existe la pantalla. Si aparece una que te parece injusta, escribinos y la miramos.</span></li>
-      <li><span class="tick tick--no">!</span><span><strong>Las estadísticas son visitas.</strong> Cuántas veces vieron tu ficha y cuánta gente distinta llegó. De qué destino venían o qué buscaron antes, todavía no.</span></li>
+      <li><span class="tick tick--no">!</span><span><strong>Las estadísticas básicas son visitas.</strong> Cuántas veces vieron tu ficha y cuánta gente distinta llegó. Cuántos tocaron tu contacto o te guardaron en favoritos viene con las estadísticas avanzadas. De qué destino venían o qué buscaron antes, todavía no.</span></li>
       <li><span class="tick tick--no">!</span><span><strong>Tu WhatsApp lo ve el turista con cuenta, pero no alcanza para publicar.</strong> Cargá además un teléfono o un correo de trabajo que puedas atender.</span></li>
       <li><span class="tick tick--no">!</span><span><strong>La prueba es una sola, por única vez.</strong> Son 30 días desde que publicás tu primera experiencia, y no se renuevan: si la dejás pasar y volvés más adelante, ya entrás pagando.</span></li>
       <li><span class="tick tick--no">!</span><span>Si dejás de pagar, tu ficha <strong>deja de verse pero no se borra</strong>: tus fotos, tus textos y tus reseñas quedan, y vuelven a estar en línea cuando reactivás.</span></li>

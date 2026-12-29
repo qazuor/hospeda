@@ -62,6 +62,24 @@ export const eventsConfig: EntityConfig<Event> = {
                 order: 3
             },
             {
+                // The link from an event location record opens the list with it (HOS-4174).
+                paramKey: 'locationId',
+                labelKey: 'admin-filters.locationId.label',
+                type: 'text',
+                debounceMs: 400,
+                maxLength: 36,
+                order: 3
+            },
+            {
+                // The link from an event organizer record opens the list with it (HOS-4174).
+                paramKey: 'organizerId',
+                labelKey: 'admin-filters.organizerId.label',
+                type: 'text',
+                debounceMs: 400,
+                maxLength: 36,
+                order: 3
+            },
+            {
                 paramKey: 'startDate',
                 labelKey: 'admin-filters.startDate.label',
                 type: 'date-range',

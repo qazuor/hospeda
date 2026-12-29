@@ -30,7 +30,7 @@ describe('resolveVenuePromotionsTarget (HOS-2770)', () => {
 
     it('opens the venue list when the owner has more than one venue', () => {
         expect(resolveVenuePromotionsTarget({ listings: [venue('v-1'), venue('v-2')] })).toBe(
-            'mi-cuenta/comercio?vertical=venue'
+            'mi-cuenta/comercio?vertical=venue&aviso=promociones'
         );
     });
 
@@ -83,11 +83,15 @@ describe('resolveListingPromotionsTarget for experiences (HOS-2705)', () => {
     });
 
     it('opens the experience list with zero or several experiences', () => {
-        for (const listings of [[], [experience('e-1'), experience('e-2')]]) {
-            expect(resolveListingPromotionsTarget({ vertical: 'experience', listings })).toBe(
-                'mi-cuenta/comercio?vertical=experience'
-            );
-        }
+        expect(resolveListingPromotionsTarget({ vertical: 'experience', listings: [] })).toBe(
+            'mi-cuenta/comercio?vertical=experience'
+        );
+        expect(
+            resolveListingPromotionsTarget({
+                vertical: 'experience',
+                listings: [experience('e-1'), experience('e-2')]
+            })
+        ).toBe('mi-cuenta/comercio?vertical=experience&aviso=promociones');
     });
 
     it('ignores purged experiences and venues when counting', () => {

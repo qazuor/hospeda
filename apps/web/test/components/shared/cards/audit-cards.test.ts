@@ -116,14 +116,13 @@ describe('HOS-2649 shared contracts', () => {
         expect(source('shared/cards/AccommodationCard.astro')).toMatch(/<CardTooltip[^>]*photos/);
     });
 
-    it('reserves a separate narrow row for locality and wraps long catalog pill labels', () => {
+    it('keeps type and locality on one truncating row and wraps long catalog pill labels', () => {
         const venue = source('venue/VenueCard.css');
-        expect(venue).toMatch(
-            /@media \(max-width: 390px\)[\s\S]*?category-row\s*\{[^}]*flex-wrap: wrap/
-        );
-        expect(venue).toMatch(
-            /@media \(max-width: 390px\)[\s\S]*?location-bar\s*\{[^}]*flex-basis: 100%/
-        );
+        expect(venue).not.toMatch(/category-row\s*\{[^}]*flex-wrap: wrap/);
+        expect(venue).toMatch(/location-bar > span\s*\{[^}]*text-overflow: ellipsis/);
+        for (const card of ['shared/cards/AccommodationCard', 'venue/VenueCard']) {
+            expect(source(`${card}.astro`)).toMatch(/<span title=\{data\./);
+        }
         expect(source('shared/cards/CardPromotionPills.astro')).toContain(
             'overflow-wrap: anywhere'
         );

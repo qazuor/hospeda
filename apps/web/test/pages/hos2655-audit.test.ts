@@ -202,7 +202,9 @@ describe('HOS-2655 listing maps', () => {
         );
         expect(destination).toContain('compactContentGap');
         expect(inner).toContain('iconCreateFunction={clusterIcon}');
-        expect(css).toMatch(/\.cluster\s*\{[^}]*border-radius:[^}]*background:[^}]*color:/);
+        expect(css).toMatch(
+            /\.cluster:global\(\.leaflet-marker-icon\)\s*\{[^}]*border-radius:[^}]*background:[^}]*color:/
+        );
         expect(css).toMatch(/leaflet-control-zoom a\)[^{]*\{\s*width: 44px;\s*height: 44px;/);
         expect(inner.indexOf('</MapContainer>')).toBeLessThan(
             inner.indexOf('className={styles.disclaimer}')

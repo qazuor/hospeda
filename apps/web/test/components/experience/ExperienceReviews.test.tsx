@@ -27,7 +27,8 @@ vi.mock('@/lib/i18n', () => ({
             (
                 {
                     'review.list.firstReview': 'Sé el primero en reseñar',
-                    'review.venueSidebar.cta': 'Dejar reseña'
+                    'review.venueSidebar.cta': 'Dejar reseña',
+                    'review.venueSidebar.signInCta': 'Iniciá sesión para dejar una reseña'
                 } as Record<string, string>
             )[key] ??
             key,
@@ -65,10 +66,11 @@ const REVIEW_2: ExperienceReviewPublicItem = {
 // HOS-369 WB0-4: the component resolves the session client-side via
 // `useAccountPermissions`, which reads `auth-cache`. See test/helpers/auth-session.ts.
 const mockReadCachedAuthMe = vi.fn();
+const mockFetchAuthMe = vi.fn<() => Promise<unknown>>(() => new Promise(() => undefined));
 
 vi.mock('@/lib/auth-cache', () => ({
     readCachedAuthMe: () => mockReadCachedAuthMe(),
-    fetchAuthMe: () => new Promise(() => undefined),
+    fetchAuthMe: () => mockFetchAuthMe(),
     writeCachedAuthMe: () => undefined,
     resetInFlightAuthMe: () => undefined
 }));
@@ -159,12 +161,12 @@ describe('ExperienceReviews', () => {
             expect(document.querySelector('[data-review-reply]')).toBeNull();
         });
 
-        it('shows empty state when no reviews', () => {
+        it('shows empty state when no reviews', async () => {
+            mockFetchAuthMe.mockResolvedValue(buildAuthSnapshot({ isAuthenticated: false }));
             renderReviews({ initialReviews: [], totalReviews: 0 });
-            expect(screen.getByRole('link', { name: 'Sé el primero en reseñar' })).toHaveAttribute(
-                'href',
-                DEFAULT_PROPS.signInHref
-            );
+            expect(
+                await screen.findByRole('link', { name: 'Sé el primero en reseñar' })
+            ).toHaveAttribute('href', DEFAULT_PROPS.signInHref);
         });
 
         it('hides "load more" when total matches initial count', () => {
@@ -181,7 +183,7 @@ describe('ExperienceReviews', () => {
                 averageRating: 4.5
             });
             // Assert
-            expect(screen.getByText('2.0')).toBeInTheDocument();
+            expect(screen.getByText('2,0')).toBeInTheDocument();
             expect(screen.queryByText('5.0')).not.toBeInTheDocument();
         });
 
@@ -190,14 +192,19 @@ describe('ExperienceReviews', () => {
                 initialReviews: [{ ...REVIEW_1, overallRating: null, averageRating: 3 }],
                 averageRating: 4.5
             });
-            expect(screen.getByText('3.0')).toBeInTheDocument();
+            expect(screen.getByText('3,0')).toBeInTheDocument();
         });
     });
 
     describe('client-side session resolution (HOS-369 WB0-4)', () => {
-        it('hides the review CTA for a guest', () => {
+        it('replaces the review CTA with a sign-in link once the visitor is known to be a guest', async () => {
+            mockFetchAuthMe.mockResolvedValue(buildAuthSnapshot({ isAuthenticated: false }));
             renderReviews({ isAuthenticated: false });
-            expect(screen.queryByText('Dejar reseña')).not.toBeInTheDocument();
+            expect(await screen.findByRole('link', { name: /reseñ/i })).toHaveAttribute(
+                'href',
+                DEFAULT_PROPS.signInHref
+            );
+            expect(screen.queryByRole('button', { name: 'Dejar reseña' })).not.toBeInTheDocument();
         });
 
         it('no longer accepts isAuthenticated — removed from ExperienceReviewsProps (HOS-369 WB0-5)', () => {

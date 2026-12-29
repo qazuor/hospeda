@@ -23,7 +23,7 @@ stays in `total`; the output's `skipped` counts those rows for the page.
 **Admin log (HOS-2349).** `GET /api/v1/admin/mcp-activity`
 (`routes/mcp-activity/admin/list.ts`) calls the reader with `scope: { kind: 'all' }`.
 It is gated by `MCP_ACTIVITY_VIEW` (`'mcpActivity.view'`, D-15), granted to
-SUPER_ADMIN only: ADMIN answers 403, even holding `AUDIT_LOG_VIEW`. The all-scope
+SUPER_ADMIN and ADMIN (HOS-4498); `AUDIT_LOG_VIEW` does not open it. The all-scope
 permission of the reader (`MCP_ACTIVITY_ALL_SCOPE_PERMISSION`) is the same value.
 Filters: `userId`, `tool` (an enum of `MCP_TOOL_NAMES` in `@repo/schemas`, kept
 equal to the registry by `test/mcp/tool-names-registry.guard.test.ts`; a typo is a

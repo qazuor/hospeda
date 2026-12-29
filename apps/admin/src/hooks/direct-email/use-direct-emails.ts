@@ -115,6 +115,7 @@ export function useDirectEmail(id: string) {
  */
 export function usePreviewDirectEmail() {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: PreviewDirectEmailRequest) => {
             const result = await fetchApi<Envelope<PreviewDirectEmailResponse>>({
                 path: `${BASE_PATH}/preview`,
@@ -129,6 +130,7 @@ export function usePreviewDirectEmail() {
 /** Asks the API which of the given addresses are on the suppression list. */
 export function useCheckDirectEmailRecipients() {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: { readonly emails: ReadonlyArray<string> }) => {
             const result = await fetchApi<Envelope<CheckDirectEmailRecipientsResponse>>({
                 path: `${BASE_PATH}/check-recipients`,
@@ -143,6 +145,7 @@ export function useCheckDirectEmailRecipients() {
 /** Sends a `[PRUEBA]` copy to one address. Creates no history row. */
 export function useTestSendDirectEmail() {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: TestSendDirectEmailRequest) => {
             const result = await fetchApi<Envelope<TestSendDirectEmailResponse>>({
                 path: `${BASE_PATH}/test-send`,
@@ -158,6 +161,7 @@ export function useTestSendDirectEmail() {
 export function useSendDirectEmail() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: SendDirectEmailRequest) => {
             const result = await fetchApi<Envelope<SendDirectEmailResponse>>({
                 path: BASE_PATH,

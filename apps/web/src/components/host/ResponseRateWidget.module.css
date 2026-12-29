@@ -172,3 +172,10 @@
         transition: none;
     }
 }
+
+/* Inside a kit Section: no second box. */
+.embedded {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}

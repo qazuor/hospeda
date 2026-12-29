@@ -92,13 +92,15 @@
  * `VenueMenuFileBlock` and `VenueMenuCourses` (the kit `Repeater`).
  */
 
+import { VenueMenuReplacePayloadSchema } from '@repo/schemas';
 import type { JSX } from 'react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
 import { Section } from '@/components/account/ui/Section';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { findInvalidRows } from '@/lib/venue/invalid-rows';
 import type { VenueUpsellPlans } from '@/lib/venue/section-upsell-plan';
 import { useVenueMenu } from './use-venue-menu';
 import { VenueMenuCourses } from './VenueMenuCourses.client';
@@ -108,6 +110,23 @@ import { VenueMenuLockedView } from './VenueMenuLockedView.client';
 import styles from './VenueMenuManager.module.css';
 import { VenueMenuPlanNotice } from './VenueMenuPlanNotice.client';
 import { VenueSectionLockedPanel, type VenueSectionState } from './VenueSectionLockedPanel.client';
+import { buildMenuPayload, type MenuSectionDraft } from './venue-menu-draft';
+
+/** Per section of the draft, the indexes of the dishes the API would refuse. */
+function findInvalidDishes(sections: readonly MenuSectionDraft[]): readonly ReadonlySet<number>[] {
+    const payload = buildMenuPayload(sections);
+    let sent = 0;
+    return sections.map((section) => {
+        if (!section.name.trim()) return new Set<number>();
+        return findInvalidRows({
+            schema: VenueMenuReplacePayloadSchema,
+            payload,
+            path: ['sections', sent++, 'items'],
+            drafts: section.items,
+            isSent: (item) => item.name.trim().length > 0
+        });
+    });
+}
 
 /** Props of {@link VenueMenuManager}. */
 export interface VenueMenuManagerProps {
@@ -148,6 +167,15 @@ export function VenueMenuManager({
     upsellPlans
 }: VenueMenuManagerProps): JSX.Element {
     const { t } = createTranslations(locale);
+    /** Per section, the dishes the last save refused. */
+    const [invalidDishes, setInvalidDishes] = useState<readonly ReadonlySet<number>[]>([]);
+    /** The marks are positions: whatever reorders or restores the draft drops them. */
+    const unmarking =
+        <A extends unknown[]>(action: (...args: A) => void) =>
+        (...args: A): void => {
+            setInvalidDishes([]);
+            action(...args);
+        };
     const menu = useVenueMenu({ listingId, locale, menuUrl, upsellPlans });
     const planNoticeId = useId();
 
@@ -243,16 +271,29 @@ export function VenueMenuManager({
                             listingId={listingId}
                             t={t}
                             locale={locale}
-                            menu={menu}
+                            menu={{
+                                ...menu,
+                                removeSection: unmarking(menu.removeSection),
+                                moveSection: unmarking(menu.moveSection),
+                                removeItem: unmarking(menu.removeItem),
+                                moveItem: unmarking(menu.moveItem)
+                            }}
                             readOnly={isMenuGated || menu.isLocked}
                             translationPlanName={upsellPlans?.translations}
+                            invalidDishes={invalidDishes}
                         />
 
                         <EditorSaveBar
                             locale={locale}
                             isDirty={menu.isDirty}
-                            onSave={menu.saveMenu}
-                            onDiscard={menu.discard}
+                            onSave={async () => {
+                                setInvalidDishes([]);
+                                const outcome = await menu.saveMenu();
+                                // Mark the dishes the request schema refuses, per section.
+                                if (!outcome.ok) setInvalidDishes(findInvalidDishes(menu.sections));
+                                return outcome;
+                            }}
+                            onDiscard={unmarking(menu.discard)}
                         />
                     </>
                 )}

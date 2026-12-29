@@ -177,7 +177,7 @@ the code's TTL, and the tap reads it back. The tap acknowledgement goes out at m
 once per number every 10 minutes. Extra taps still run the rules but get no reply,
 so taps cannot be used to farm outbound messages.
 
-An admin with `whatsapp.linkReview.manage` (SUPER_ADMIN only at first) resolves it in
+An admin with `whatsapp.linkReview.manage` (SUPER_ADMIN and ADMIN, HOS-4498) resolves it in
 the panel (AI → WhatsApp link reviews), always with a reason of 10 to 500 characters:
 
 - **Revoke.** In one transaction under a row lock, the number's CURRENT active link is

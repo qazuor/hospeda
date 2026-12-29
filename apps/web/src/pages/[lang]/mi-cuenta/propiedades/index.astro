@@ -62,7 +62,6 @@ import { ListingEngagementPanel } from '@/components/listing/engagement/ListingE
 import OwnerListingsByState from '@/components/account/OwnerListingsByState.astro';
 import {
     bucketOwnerListings,
-    excludePurgedOwnerListings,
     type OwnerListingBucket
 } from '@/lib/listing/owner-listing-buckets';
 import { AddIcon, BuildingIcon } from '@repo/icons';
@@ -276,6 +275,9 @@ if (!fetchError && pageState.isPastEnd) {
 }
 
 const isEmpty = properties.length === 0;
+// At the publication cap, adding another listing is not offered: the usage
+// notice below says why and leads to the plans (same as the venue list).
+const atPublicationCap = usageData !== null && usageData.currentUsage >= usageData.maxAllowed;
 // Counts and buckets describe this page only; the owner-wide usage stays above.
 const buckets = bucketOwnerListings({ listings: properties });
 const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]) => [key, rows.length])) as Record<keyof typeof buckets, number>;
@@ -322,7 +324,7 @@ const needsPlanCta = t('host.properties.list.needsPlanBanner.cta', 'Elegir plan 
          state already owns the primary call to action. -->
     <PageHeader locale={locale} title={title} description={subtitle}>
         <PageHelpLink slot="help" locale={locale} />
-        {!isEmpty && !fetchError && (
+        {!isEmpty && !fetchError && !atPublicationCap && (
             <LinkButton slot="actions" href={publishNewUrl}>
                 <AddIcon size="sm" aria-hidden="true" />
                 {addLabel}
@@ -353,6 +355,7 @@ const needsPlanCta = t('host.properties.list.needsPlanBanner.cta', 'Elegir plan 
                 max: usageData.maxAllowed
             })}
         >
+            {atPublicationCap && t('listing.owner.list.usage.atLimit')}
             {usageData.threshold !== 'ok' && (
                 <LinkButton
                     slot="action"
@@ -376,7 +379,7 @@ const needsPlanCta = t('host.properties.list.needsPlanBanner.cta', 'Elegir plan 
         />
     ) : !isEmpty ? (
         <>
-        <OwnerListingsByState locale={locale} counts={bucketCounts} helpId="section:propiedades.listado" listLabel={title}>
+        <OwnerListingsByState locale={locale} counts={bucketCounts} helpId="section:propiedades.listado" listLabel={title} plansHref={ownerPlansUrl}>
             {(bucket: OwnerListingBucket) => buckets[bucket].map((property) => (
                 <PropertyCard
                     property={property}
@@ -393,7 +396,7 @@ const needsPlanCta = t('host.properties.list.needsPlanBanner.cta', 'Elegir plan 
             client:visible
             locale={locale}
             vertical="accommodation"
-            listings={excludePurgedOwnerListings({ listings: properties }).map((property) => ({ id: property.id, name: property.name }))}
+            listings={properties.filter((property) => property.publicationStatus === PublicationStatusEnum.PUBLISHED).map((property) => ({ id: property.id, name: property.name }))}
             pricingPath={PRICING_PAGE_PATH_BY_AUDIENCE.owner}
             unlockingPlanName={engagementUnlockingPlanName}
         />

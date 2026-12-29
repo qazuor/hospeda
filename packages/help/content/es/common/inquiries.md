@@ -36,12 +36,12 @@ covers:
   - "tool:reply_inquiry"
 entryFor:
   - "page:mi-cuenta/consultas-propietario"
-reviewedAt: "2026-12-26"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
 
-Leer y responder en {{link:inquiries|Mensajes de huéspedes}} las conversaciones de tus alojamientos, locales y experiencias.
+Leer y responder en {{link:inquiries|Mensajes de huéspedes}} las conversaciones de tus alojamientos, locales y experiencias. Si no tenés alojamientos, la bandeja se llama «Mensajes de clientes» (comercios) o «Mensajes de viajeros» (experiencias).
 
 ## Cómo se hace
 

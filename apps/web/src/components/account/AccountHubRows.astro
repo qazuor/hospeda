@@ -47,7 +47,7 @@ const { t } = createTranslations(locale);
 							<span class={styles.label}>{row.label ?? t(row.labelKey)}</span>
 							{row.descriptionKey && <span class={styles.description}>{t(row.descriptionKey)}</span>}
 							{row.descriptionIsland === 'planName' && userId && (
-								<span class={styles.description}><SubscriptionPlanName account={userId} client:idle /></span>
+								<span class={styles.description}><SubscriptionPlanName account={userId} locale={locale} client:idle /></span>
 							)}
 						</span>
 						{row.trailing === 'whatsNew' && <WhatsNewCountPill locale={locale} client:idle />}

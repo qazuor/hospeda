@@ -25,6 +25,7 @@
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
+import { formatEventDetailDateRangeCompact } from '@/lib/format-utils';
 import {
     ACCOUNT_LIST_PAGE_SIZE,
     buildAccountPageHref,
@@ -112,6 +113,19 @@ const status: OwnContentListStatus = !canManageEvents
 const items = events.map((event) => ({
     id: event.id,
     title: event.name,
+    meta: [
+        event.startDate
+            ? formatEventDetailDateRangeCompact({
+                  startDate: event.startDate,
+                  endDate: event.endDate || null,
+                  precision: event.datePrecision,
+                  locale
+              }).label
+            : '',
+        event.cityName
+    ]
+        .filter(Boolean)
+        .join(' · '),
     moderationState: event.moderationState,
     visibility: event.visibility,
     lifecycleState: event.lifecycleState

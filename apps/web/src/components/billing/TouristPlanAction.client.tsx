@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { GradientButton } from '@/components/ui/GradientButtonReact';
+import { formatStartingPriceArs } from '@/lib/billing/audience-plans';
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
 import { resolvePaidBenefit, selectInheritedTouristPlan } from '@/lib/billing/plan-badge';
 import { isGrantedPlan, loadPricingSituation } from '@/lib/billing/pricing-situation';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { getIntlLocale } from '@/lib/pricing-plans';
 import { buildUrl, buildUrlWithParams } from '@/lib/urls';
 import styles from './TouristPlanAction.module.css';
 
@@ -45,7 +47,8 @@ export function TouristPlanAction({
     mode = 'offer',
     planVersionId,
     fullWidth = false,
-    showComparisonCopy = true
+    showComparisonCopy = true,
+    showOfferCopy = true
 }: {
     readonly locale: SupportedLocale;
     readonly plans: readonly Plan[];
@@ -61,6 +64,8 @@ export function TouristPlanAction({
      * Defaults to `true`, so every other call site renders exactly as before (HOS-2647).
      */
     readonly showComparisonCopy?: boolean;
+    /** `false` when the surrounding card already prints the price line itself. */
+    readonly showOfferCopy?: boolean;
 }) {
     const { t } = createTranslations(locale);
     const [result, setResult] = useState<Situation>();
@@ -114,11 +119,10 @@ export function TouristPlanAction({
     const showOffer = mode === 'offer' || mode === 'compare';
     const price =
         paid &&
-        new Intl.NumberFormat(locale, {
-            style: 'currency',
-            currency: 'ARS',
-            maximumFractionDigits: 0
-        }).format(paid.monthlyPriceArs / 100);
+        formatStartingPriceArs({
+            cents: paid.monthlyPriceArs,
+            intlLocale: getIntlLocale(locale)
+        });
     const copy =
         showOffer && free && paid && price && (showComparisonCopy || mode !== 'compare')
             ? t(
@@ -171,7 +175,7 @@ export function TouristPlanAction({
             {inheritsVip && mode !== 'freeCard' && (
                 <p>{t('publish.subscribe.touristVipInherited')}</p>
             )}
-            {copy && state !== 'paid' && <p>{copy}</p>}
+            {showOfferCopy && copy && state !== 'paid' && <p>{copy}</p>}
             {mode === 'compare' &&
                 (showComparisonCopy || state === 'paid') &&
                 benefitLinks.length > 0 && (
@@ -193,7 +197,10 @@ export function TouristPlanAction({
                 <GradientButton
                     href={actionHref}
                     label={actionLabel}
-                    variant="accent"
+                    // P-140/P-144: one CTA shape on plan cards; the free card's action
+                    // is outlined so the paid plan keeps the primary button.
+                    variant={mode === 'freeCard' ? 'outline-accent' : 'accent'}
+                    shape="rounded"
                     flat
                     className={fullWidth ? styles.fullWidth : undefined}
                 />

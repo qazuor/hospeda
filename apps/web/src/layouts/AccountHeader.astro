@@ -244,6 +244,12 @@ const adminPanelUrl = getAdminUrl();
 		color: var(--core-foreground);
 	}
 
+	/* The duotone glyphs carry their own blue `fill`; in the dark theme it is
+	   barely visible, so they take the button's text colour (P-117). */
+	:global([data-theme='dark']) .account-header__right :global(.account-header__icon svg) {
+		fill: currentColor;
+	}
+
 	.account-header__right :global(.account-header__icon[aria-current='page']) {
 		color: var(--brand-primary);
 	}

@@ -26,10 +26,10 @@ destinations:
     label: "Mis alojamientos"
   - kind: ownerListings
     vertical: venue
-    label: "Mi comercio"
+    label: "Mis locales"
   - kind: ownerListings
     vertical: experience
-    label: "Mi comercio"
+    label: "Mis experiencias"
   - kind: contact
 public: false
 related:
@@ -40,7 +40,7 @@ covers:
   - "page:mi-cuenta/propiedades"
   - "enum:PublicationStatus.PURGED"
 entryFor: []
-reviewedAt: "2026-12-26"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer

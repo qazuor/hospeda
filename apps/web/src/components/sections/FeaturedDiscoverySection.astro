@@ -3,7 +3,7 @@
 import DiscoveryListingCard from '@/components/shared/cards/DiscoveryListingCard.astro';
 import SectionHeader from '@/components/shared/layout/SectionHeader.astro';
 import GradientButton from '@/components/shared/ui/GradientButton.astro';
-import type { HomeDiscoverySelection } from '@/lib/api/discovery-listings';
+import { type HomeDiscoverySelection, resolveHomeDiscoveryTitle } from '@/lib/api/discovery-listings';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { DISCOVERY_VERTICALS, type DiscoveryVertical } from '@/lib/listing/discovery-verticals';
@@ -20,7 +20,7 @@ interface Props {
 const { locale, vertical, selection: { mode, cards }, warm } = Astro.props;
 const { t } = createTranslations(locale);
 const copy = `home.featuredDiscovery.${vertical}` as const;
-const title = mode === 'featured' ? t(`${copy}.title`) : t(`home.discoveryFallback.${mode}`);
+const title = resolveHomeDiscoveryTitle({ vertical, mode, t });
 ---
 
 {cards.length > 0 && (

@@ -2914,8 +2914,10 @@ export class AccommodationService extends BaseCrudService<
                     ctx?.tx
                 );
 
+                // The city projection (SPEC-095), printed by the pin on public
+                // cards, needs the full relation: normalizing keeps only name and slug.
                 const normalized = Array.isArray(result.items)
-                    ? result.items.map(
+                    ? projectAccommodationCityDestinationList(result.items as Accommodation[]).map(
                           (item) =>
                               normalizeAccommodationOutput(item, validatedActor) as Accommodation
                       )

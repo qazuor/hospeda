@@ -245,9 +245,9 @@ describe('DestinationReviewsModal — success state', () => {
         // Arrange
         renderModal();
         dispatchTriggerClick('dest-123');
-        // Assert — "★ 4.5" or equivalent
+        // Assert — "★ 4,5" in Spanish
         await waitFor(() => {
-            expect(screen.getByText(/4\.5/)).toBeInTheDocument();
+            expect(screen.getByText(/4,5/)).toBeInTheDocument();
         });
     });
 

@@ -118,10 +118,10 @@ describe('ListingContactBar for channel-only verticals', () => {
     });
 
     it.each([
-        ['es', 'Ver carta', 'Consultar'],
-        ['en', 'View menu', 'Send an inquiry'],
-        ['pt', 'Ver cardápio', 'Enviar consulta']
-    ] as const)('offers menu and inquiry alongside the other actions in %s', (locale, menu, inquiry) => {
+        ['es', 'Ver carta', 'Consultar', 'Consultar'],
+        ['en', 'View menu', 'Send an inquiry', 'Inquiry'],
+        ['pt', 'Ver cardápio', 'Enviar consulta', 'Consulta']
+    ] as const)('offers menu and inquiry alongside the other actions in %s', (locale, menu, inquiry, caption) => {
         const receive = vi.fn();
         const unsubscribe = onListingContactPanelOpen(receive);
         const clearReady = markListingContactPanelReady({ panelId: experience.panelId });
@@ -144,7 +144,7 @@ describe('ListingContactBar for channel-only verticals', () => {
             );
             const link = screen.getByRole('link', { name: inquiry });
             expect(link).toHaveAttribute('data-action', 'inquire');
-            expect(link).toHaveTextContent(inquiry);
+            expect(link).toHaveTextContent(caption);
             expect(link).toHaveAttribute('aria-haspopup', 'dialog');
             for (const action of ['whatsapp', 'call', 'favorite', 'share']) {
                 expect(container.querySelector(`[data-action="${action}"]`)).toBeInTheDocument();

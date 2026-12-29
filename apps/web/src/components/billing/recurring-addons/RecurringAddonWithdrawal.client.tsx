@@ -1,5 +1,5 @@
 import { PackageIcon } from '@repo/icons';
-import type { OwnerRecurringAddon } from '@repo/schemas';
+import type { OwnerActiveBoost, OwnerRecurringAddon } from '@repo/schemas';
 import {
     AddonWithdrawalResponseSchema,
     OwnerRecurringAddonsQuerySchema,
@@ -19,6 +19,7 @@ import {
 import { onAddonWithdrawn } from '@/lib/billing/addon-withdrawn';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { ActiveBoostCard } from './ActiveBoostCard';
 import { RecurringAddonCard } from './RecurringAddonCard';
 import styles from './RecurringAddonWithdrawal.module.css';
 
@@ -55,6 +56,7 @@ export function RecurringAddonWithdrawal({
 }) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [items, setItems] = useState<readonly OwnerRecurringAddon[]>([]);
+    const [boosts, setBoosts] = useState<readonly OwnerActiveBoost[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -116,7 +118,11 @@ export function RecurringAddonWithdrawal({
      * ACTIVE 33s after the poll gave up), so the list stays «processing» and is read again
      * until the purchased instance is ACTIVE in it, up to a bound.
      */
-    function settleAfterRead({ listed }: { readonly listed: readonly OwnerRecurringAddon[] }) {
+    function settleAfterRead({
+        listed
+    }: {
+        readonly listed: readonly Pick<OwnerRecurringAddon, 'addonInstanceId' | 'status'>[];
+    }) {
         const settle = settleRef.current;
         if (!settle) return;
         const found =
@@ -164,7 +170,18 @@ export function RecurringAddonWithdrawal({
                     const parsed = OwnerRecurringAddonsResponseSchema.safeParse(result.data);
                     if (parsed.success) {
                         setItems(parsed.data.items.filter((item) => item.status === 'ACTIVE'));
-                        settleAfterRead({ listed: parsed.data.items });
+                        const active = parsed.data.boosts ?? [];
+                        setBoosts(active);
+                        // A bought one-time boost shows up in `boosts`, never in `items`.
+                        settleAfterRead({
+                            listed: [
+                                ...parsed.data.items,
+                                ...active.map((boost) => ({
+                                    addonInstanceId: boost.addonInstanceId,
+                                    status: 'ACTIVE' as const
+                                }))
+                            ]
+                        });
                     } else setError(t('billing.addonPurchase.recurringAddons.loadError'));
                 } else
                     setError(
@@ -234,12 +251,13 @@ export function RecurringAddonWithdrawal({
                     {t('billing.addonPurchase.recurringAddons.withdrawn')}
                 </p>
             )}
-            {!loading && !error && awaiting && (
+            {/* P-135: the status card above already says the purchase is being confirmed. */}
+            {!loading && !error && awaiting && items.length === 0 && (
                 <p
                     role="status"
                     data-testid="recurring-addons-processing"
                 >
-                    {t('billing.addonPurchase.recurringAddons.processing')}
+                    {t('billing.addonPurchase.recurringAddons.loading')}
                 </p>
             )}
             {!loading && !error && slow && !awaiting && (
@@ -250,36 +268,60 @@ export function RecurringAddonWithdrawal({
                     {t('billing.addonPurchase.recurringAddons.processingSlow')}
                 </p>
             )}
-            {!loading && !error && !awaiting && !slow && items.length === 0 && (
-                <EmptyState
-                    icon={
-                        <PackageIcon
-                            size={28}
-                            aria-hidden={true}
-                        />
-                    }
-                    title={t('billing.addonPurchase.recurringAddons.empty')}
-                    description={
-                        purchaseBelow
-                            ? t('billing.addonPurchase.recurringAddons.emptyPurchaseBelow')
-                            : needsActiveSubscription
-                              ? t(
-                                    'billing.addonPurchase.recurringAddons.emptyNeedsActiveSubscription'
-                                )
-                              : undefined
-                    }
-                    action={
-                        purchaseBelow ? undefined : (
-                            <LinkButton href={buildUrl({ locale, path: 'mi-cuenta/suscripcion' })}>
-                                {t(
-                                    needsActiveSubscription
-                                        ? 'billing.addonPurchase.recurringAddons.viewSubscription'
-                                        : 'billing.addonPurchase.recurringAddons.viewSubscriptions'
-                                )}
-                            </LinkButton>
-                        )
-                    }
-                />
+            {!loading &&
+                !error &&
+                !awaiting &&
+                !slow &&
+                items.length === 0 &&
+                boosts.length === 0 && (
+                    <EmptyState
+                        icon={
+                            <PackageIcon
+                                size={28}
+                                aria-hidden={true}
+                            />
+                        }
+                        title={t('billing.addonPurchase.recurringAddons.empty')}
+                        description={
+                            purchaseBelow
+                                ? t('billing.addonPurchase.recurringAddons.emptyPurchaseBelow')
+                                : needsActiveSubscription
+                                  ? t(
+                                        'billing.addonPurchase.recurringAddons.emptyNeedsActiveSubscription'
+                                    )
+                                  : undefined
+                        }
+                        action={
+                            purchaseBelow ? undefined : (
+                                <LinkButton
+                                    href={buildUrl({ locale, path: 'mi-cuenta/suscripcion' })}
+                                >
+                                    {t(
+                                        needsActiveSubscription
+                                            ? 'billing.addonPurchase.recurringAddons.viewSubscription'
+                                            : 'billing.addonPurchase.recurringAddons.viewSubscriptions'
+                                    )}
+                                </LinkButton>
+                            )
+                        }
+                    />
+                )}
+            {boosts.length > 0 && (
+                <div data-testid="active-boosts">
+                    <h3 className={styles.boostsTitle}>
+                        {t('billing.addonPurchase.recurringAddons.boostsTitle')}
+                    </h3>
+                    <ul className={styles.cards}>
+                        {boosts.map((boost) => (
+                            <ActiveBoostCard
+                                key={boost.addonInstanceId}
+                                boost={boost}
+                                locale={locale}
+                                t={t}
+                            />
+                        ))}
+                    </ul>
+                </div>
             )}
             {items.length > 0 && (
                 <ul

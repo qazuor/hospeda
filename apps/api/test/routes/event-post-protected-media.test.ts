@@ -290,6 +290,17 @@ describe('protected event and post media routes (HOS-390)', () => {
                 expect(res.status).toBeLessThan(500);
             });
 
+            it('answers 404 when the service hides a gallery from a non-author', async () => {
+                helpers.get.mockResolvedValue({
+                    data: undefined,
+                    error: { code: ServiceErrorCode.NOT_FOUND, message: 'Not found' }
+                });
+
+                const res = await app.request(BASE, { method: 'GET', headers: AUTH });
+
+                expect(res.status).toBe(404);
+            });
+
             it('maps a service NOT_FOUND onto a 4xx', async () => {
                 helpers.remove.mockResolvedValue({
                     data: undefined,

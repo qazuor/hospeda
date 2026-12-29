@@ -15,6 +15,13 @@
  */
 
 import { isVenueEventPast, type VenueEventTiming } from '@repo/schemas';
+import {
+    computeNextOccurrence,
+    getLocalDateString,
+    getUtcInstantForLocalMidnight,
+    MARKET_TIMEZONE,
+    occurrenceStartInstant
+} from '@repo/utils';
 import { resolvePublicIsFeatured } from './accommodation-featured';
 
 /**
@@ -44,6 +51,64 @@ export const withPublicEventIsFeatured = <T extends object>(input: {
     return input.events.map((event) => ({ ...event, isFeatured }));
 };
 
+const MS_PER_DAY = 86_400_000;
+
+/** The timing fields an agenda entry is ordered by. */
+type OrderableEvent = VenueEventTiming & {
+    readonly weekday?: number | null;
+    readonly startTime: string;
+};
+
+/**
+ * When the event happens next, as a sort key (market zone, calendar day first):
+ * an occurrence dated today counts for the whole day, even once it has started.
+ * An occurrence of the day before that crosses midnight and has not ended yet
+ * (weekly or one-off) sorts by its own start, ahead of today. Without a usable date it sorts last.
+ */
+const nextOccurrenceKey = ({
+    event,
+    now
+}: {
+    readonly event: OrderableEvent;
+    readonly now: Date;
+}): number => {
+    const today = getLocalDateString({ instant: now, timeZone: MARKET_TIMEZONE });
+    const startOfToday = getUtcInstantForLocalMidnight({
+        date: today,
+        timeZone: MARKET_TIMEZONE
+    });
+    if (
+        event.endTime &&
+        event.endTime < event.startTime &&
+        now < occurrenceStartInstant({ date: today, startTime: event.endTime })
+    ) {
+        // Yesterday's occurrence: the first one after the day before started.
+        const running = computeNextOccurrence({
+            recurrence: event.recurrence,
+            date: event.date ?? null,
+            weekday: event.weekday ?? null,
+            startTime: event.startTime,
+            from: new Date(startOfToday.getTime() - MS_PER_DAY - 1)
+        });
+        if (running && running.startsAt < startOfToday) return running.startsAt.getTime();
+    }
+    const next = computeNextOccurrence({
+        recurrence: event.recurrence,
+        date: event.date ?? null,
+        weekday: event.weekday ?? null,
+        startTime: event.startTime,
+        from: new Date(startOfToday.getTime() - 1)
+    });
+    if (next) return next.startsAt.getTime();
+    if (event.recurrence === 'once' && event.date) {
+        return occurrenceStartInstant({
+            date: event.date,
+            startTime: event.startTime
+        }).getTime();
+    }
+    return Number.MAX_SAFE_INTEGER;
+};
+
 /**
  * Stamps the PUBLIC `isFeatured` of every event of one venue and orders the
  * agenda featured-first (HOS-2288).
@@ -55,8 +120,8 @@ export const withPublicEventIsFeatured = <T extends object>(input: {
  * {@link isVenueEventPast} (the single definition of "past", venue zone). A
  * weekly event keeps the boost for the whole add-on period.
  *
- * The sort is a stable partition: featured events first, every other event
- * keeps the order it arrived in (next occurrence).
+ * Order: featured events first, then by next occurrence; a tie keeps the order
+ * the events arrived in (the owner's `displayOrder`).
  *
  * Named apart from {@link resolvePublicEventIsFeatured}, which stays the
  * venue-level rule of HOS-2279.
@@ -68,7 +133,7 @@ export const withPublicEventIsFeatured = <T extends object>(input: {
  * @returns The events with `isFeatured`, featured ones first.
  */
 export const resolvePublicEventsIsFeatured = <
-    T extends VenueEventTiming & { readonly id: string }
+    T extends OrderableEvent & { readonly id: string }
 >(input: {
     readonly events: readonly T[];
     readonly venueFeatured: boolean;
@@ -81,5 +146,12 @@ export const resolvePublicEventsIsFeatured = <
             input.venueFeatured ||
             (input.boostedEventIds.has(event.id) && !isVenueEventPast({ event, now: input.now }))
     }));
-    return [...stamped.filter((e) => e.isFeatured), ...stamped.filter((e) => !e.isFeatured)];
+    const byNextOccurrence = stamped
+        .map((event) => ({ event, key: nextOccurrenceKey({ event, now: input.now }) }))
+        .sort((a, b) => a.key - b.key)
+        .map(({ event }) => event);
+    return [
+        ...byNextOccurrence.filter((e) => e.isFeatured),
+        ...byNextOccurrence.filter((e) => !e.isFeatured)
+    ];
 };

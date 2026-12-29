@@ -17,7 +17,7 @@ import {
     VenueGuestEntryStatusEnum,
     type VenueGuestListMyEntry
 } from '@repo/schemas';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -139,20 +139,27 @@ export function MyGuestListEntries({ locale }: MyGuestListEntriesProps): JSX.Ele
         [askConfirm, t]
     );
 
+    const heading = t('account.venueReservations.guestListHeading', 'Listas de invitados');
+    const frame = (children: ReactNode) => (
+        <Section
+            title={heading}
+            helpId="section:account.reservations"
+        >
+            {children}
+        </Section>
+    );
+
     if (view.kind === 'loading') {
-        return (
-            <Section
-                title={t('account.reservations.title', 'Mis reservas')}
-                helpId="section:account.reservations"
-            >
+        return frame(
+            <>
                 <Skeleton.Row locale={locale} />
                 <Skeleton.Row locale={locale} />
-            </Section>
+            </>
         );
     }
 
     if (view.kind === 'error') {
-        return (
+        return frame(
             <ErrorState
                 locale={locale}
                 description={t(
@@ -165,7 +172,7 @@ export function MyGuestListEntries({ locale }: MyGuestListEntriesProps): JSX.Ele
     }
 
     if (view.entries.length === 0) {
-        return (
+        return frame(
             <EmptyState
                 title={t('account.reservations.empty', 'Todavía no te anotaste en ninguna lista.')}
                 icon={<CalendarIcon size={28} />}
@@ -173,12 +180,9 @@ export function MyGuestListEntries({ locale }: MyGuestListEntriesProps): JSX.Ele
         );
     }
 
-    return (
-        <Section
-            title={t('account.reservations.title', 'Mis reservas')}
-            helpId="section:account.reservations"
-        >
-            <DataList label={t('account.reservations.title', 'Mis reservas')}>
+    return frame(
+        <>
+            <DataList label={heading}>
                 {view.entries.map((entry) => {
                     const [year, month, day] = entry.occurrenceDate.split('-').map(Number);
                     const when = t('account.reservations.at', '{{date}}, {{time}}', {
@@ -221,7 +225,12 @@ export function MyGuestListEntries({ locale }: MyGuestListEntriesProps): JSX.Ele
                             }
                             trailing={
                                 <StatusPill tone={toneOf(entry.status)}>
-                                    {t(`venue.guestList.status.${entry.status}`, entry.status)}
+                                    {entry.status === VenueGuestEntryStatusEnum.CANCELLED_BY_GUEST
+                                        ? t(
+                                              'account.venueReservations.cancelledByYou',
+                                              'Cancelada por vos'
+                                          )
+                                        : t(`venue.guestList.status.${entry.status}`, entry.status)}
                                 </StatusPill>
                             }
                             actions={
@@ -244,6 +253,6 @@ export function MyGuestListEntries({ locale }: MyGuestListEntriesProps): JSX.Ele
                 })}
             </DataList>
             {confirmDialog}
-        </Section>
+        </>
     );
 }

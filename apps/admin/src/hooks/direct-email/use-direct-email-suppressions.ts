@@ -54,6 +54,7 @@ export function useDirectEmailSuppressions(filters: DirectEmailSuppressionFilter
 export function useCreateDirectEmailSuppression() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: CreateDirectEmailSuppression) => {
             const result = await fetchApi<Envelope<DirectEmailSuppression>>({
                 path: BASE_PATH,
@@ -72,6 +73,7 @@ export function useCreateDirectEmailSuppression() {
 export function useDeleteDirectEmailSuppression() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: { readonly id: string }) => {
             await fetchApi<unknown>({ path: `${BASE_PATH}/${input.id}`, method: 'DELETE' });
         },

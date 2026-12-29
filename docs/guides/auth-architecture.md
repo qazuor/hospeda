@@ -227,6 +227,10 @@ sessions in BOTH apps:
   (`SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS`), so assigning it to any
   role or user is refused and a stray `role_permission` / `user_permission`
   row never makes it effective for a non-SUPER_ADMIN actor.
+  The same rule covers editing, deleting and restoring the account of somebody
+  else, and it also refuses (403 `SUBJECT_OUTRANKS_ACTOR`) a target holding a
+  permission of `SUPER_ADMIN_ONLY_PERMISSIONS` the actor lacks, for instance a
+  CLIENT_MANAGER granted `ACCOUNT_ACT_AS` by hand (HOS-4498).
 - Service: `UserService.banUser` / `unbanUser`
   (`packages/service-core/src/services/user/user.ban.ts`). The ban and the
   deletion of every `session` row of the user run in ONE transaction: if the

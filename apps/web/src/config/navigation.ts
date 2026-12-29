@@ -399,6 +399,7 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
             },
             {
                 ...OWNER_MESSAGES_ITEM,
+                i18nKey: 'account.nav.venueInbox',
                 requiredAllOf: [
                     PUBLISHER_ACCESS.venue.requiredPermissions,
                     PUBLISHER_ACCESS.inbox.requiredPermissions
@@ -452,6 +453,7 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
             },
             {
                 ...OWNER_MESSAGES_ITEM,
+                i18nKey: 'account.nav.expInbox',
                 requiredAllOf: [
                     PUBLISHER_ACCESS.experience.requiredPermissions,
                     PUBLISHER_ACCESS.inbox.requiredPermissions

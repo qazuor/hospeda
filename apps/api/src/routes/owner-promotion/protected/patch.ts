@@ -26,6 +26,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
 import { isPauseBody } from '../../venue/protected/promotion-access';
 import { enforceVipOnlyPromotionGate } from '../vip-only-gate';
 import { assertAccommodationPromotion } from './accommodation-door';
+import { activationLimit } from './activation-limit';
 
 const ownerPromotionService = new OwnerPromotionService({ logger: apiLogger });
 
@@ -66,7 +67,12 @@ export const protectedPatchOwnerPromotionRoute = createProtectedRoute({
             await enforceUserGate({
                 userId: actor.id,
                 vertical: VerticalEnum.ACCOMMODATION,
-                keys: ['create_promotions']
+                keys: ['create_promotions'],
+                limit: activationLimit({
+                    ownerId: actor.id,
+                    existing: existing.data,
+                    body
+                })
             });
         }
         // HOS-2589 D-4/D-8: a promotion that stays or becomes «Solo VIP» and live

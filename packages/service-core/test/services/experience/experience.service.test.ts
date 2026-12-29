@@ -775,6 +775,65 @@ describe('ExperienceService._canView', () => {
 // ENTITY_NAME
 // ---------------------------------------------------------------------------
 
+describe('ExperienceService — season pair and reservations switch (HOS-1040)', () => {
+    const build = () => {
+        const model = makeExperienceModel(makeExperienceEntity());
+        const service: AnyService = new ExperienceService({});
+        service.model = model;
+        return { model, service };
+    };
+
+    it.each([
+        { seasonStart: '01-12' },
+        { seasonEnd: '15-03' },
+        { seasonStart: '12-01', seasonEnd: null }
+    ])('answers VALIDATION_ERROR on an admin update with %o', async (season) => {
+        const { model, service } = build();
+
+        const result = await service.update(staffActor, ENTITY_ID, season);
+
+        expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        expect(model.update).not.toHaveBeenCalled();
+    });
+
+    it('answers VALIDATION_ERROR on an admin create with a lone seasonStart', async () => {
+        const { model, service } = build();
+
+        const result = await service.create(staffActor, {
+            name: 'City Kayak Tour',
+            type: ExperienceTypeEnum.EXCURSION,
+            summary: 'A guided kayak tour on the river',
+            description: 'A guided kayak tour on the Uruguay river, for all levels.',
+            destinationId: DEST_ID,
+            ownerId: OWNER_ID,
+            priceFrom: 150000,
+            priceUnit: ExperiencePriceUnitEnum.PER_PERSON,
+            seasonStart: '12-01'
+        });
+
+        expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        expect(result.error?.message).toContain('season.pair');
+        expect(model.create).not.toHaveBeenCalled();
+    });
+
+    it('keeps the owner switch of acceptsReservations through updateOwn', async () => {
+        const { model, service } = build();
+
+        const result = await service.updateOwn(
+            ENTITY_ID,
+            { acceptsReservations: true },
+            ownerActor
+        );
+
+        expect(result.error).toBeUndefined();
+        expect(model.update).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ acceptsReservations: true }),
+            expect.anything()
+        );
+    });
+});
+
 describe('ExperienceService.ENTITY_NAME', () => {
     it('should be "experience"', () => {
         expect(ExperienceService.ENTITY_NAME).toBe('experience');

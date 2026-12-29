@@ -157,7 +157,7 @@ export function getComparisonAnnualPrice({
  * 216px, two 108px plan columns. Up to this count the table drops its 600px floor and the
  * «swipe to see every plan» hint, so the tourist table (Gratis + VIP) never hides VIP.
  */
-export const MOBILE_FIT_PLAN_COLUMNS = 2;
+export const MOBILE_FIT_PLAN_COLUMNS = 3;
 
 /**
  * Whether the comparison needs to scroll sideways on a phone.

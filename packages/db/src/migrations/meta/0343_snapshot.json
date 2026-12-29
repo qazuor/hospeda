@@ -1,6 +1,6 @@
 {
-  "id": "4d0e20c5-241c-4821-ad9b-c560f6e28d01",
-  "prevId": "272ad3a8-777a-453b-b381-976e4b3b4cf4",
+  "id": "02a809fc-a8d3-49cb-a641-7c969c0f26fe",
+  "prevId": "036385ef-f6e2-41b3-8567-ab9ec56f7205",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -46,25 +46,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "ARRAY['standard']::text[]"
-        },
-        "family": {
-          "name": "family",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'SINGLE'"
-        },
-        "unit_noun": {
-          "name": "unit_noun",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "planned_unit_count": {
-          "name": "planned_unit_count",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
         },
         "description": {
           "name": "description",
@@ -341,22 +322,6 @@
         }
       },
       "indexes": {
-        "accommodations_family_idx": {
-          "name": "accommodations_family_idx",
-          "columns": [
-            {
-              "expression": "family",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"accommodations\".\"deleted_at\" IS NULL AND \"accommodations\".\"family\" <> 'SINGLE'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "accommodations_business_lines_gin_idx": {
           "name": "accommodations_business_lines_gin_idx",
           "columns": [
@@ -666,22 +631,6 @@
         "accommodations_business_lines_valid": {
           "name": "accommodations_business_lines_valid",
           "value": "cardinality(\"accommodations\".\"business_lines\") >= 1 AND \"accommodations\".\"business_lines\" <@ ARRAY['standard']::text[]"
-        },
-        "accommodations_family_valid": {
-          "name": "accommodations_family_valid",
-          "value": "\"accommodations\".\"family\" IN ('SINGLE', 'COMPLEX', 'HOTEL')"
-        },
-        "accommodations_unit_noun_valid": {
-          "name": "accommodations_unit_noun_valid",
-          "value": "\"accommodations\".\"unit_noun\" IN ('CABIN', 'APARTMENT', 'BUNGALOW', 'HOUSE', 'ROOM')"
-        },
-        "accommodations_unit_noun_iff_multi": {
-          "name": "accommodations_unit_noun_iff_multi",
-          "value": "(\"accommodations\".\"family\" = 'SINGLE') = (\"accommodations\".\"unit_noun\" IS NULL)"
-        },
-        "accommodations_planned_unit_count_valid": {
-          "name": "accommodations_planned_unit_count_valid",
-          "value": "\"accommodations\".\"planned_unit_count\" BETWEEN 1 AND 300"
         }
       },
       "isRLSEnabled": false
@@ -1909,509 +1858,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.accommodation_unit": {
-      "name": "accommodation_unit",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "accommodation_id": {
-          "name": "accommodation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unit_group_id": {
-          "name": "unit_group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar(60)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(12)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'DRAFT'"
-        },
-        "out_of_service": {
-          "name": "out_of_service",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "first_published_at": {
-          "name": "first_published_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stored_at": {
-          "name": "stored_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sort_order": {
-          "name": "sort_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_by_id": {
-          "name": "created_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_by_id": {
-          "name": "updated_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_by_id": {
-          "name": "deleted_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "accommodationUnit_unitGroupId_operational_idx": {
-          "name": "accommodationUnit_unitGroupId_operational_idx",
-          "columns": [
-            {
-              "expression": "unit_group_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"accommodation_unit\".\"deleted_at\" IS NULL AND \"accommodation_unit\".\"status\" = 'PUBLISHED' AND \"accommodation_unit\".\"out_of_service\" = false",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "accommodationUnit_accommodationId_status_idx": {
-          "name": "accommodationUnit_accommodationId_status_idx",
-          "columns": [
-            {
-              "expression": "accommodation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"accommodation_unit\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "accommodation_unit_created_by_id_users_id_fk": {
-          "name": "accommodation_unit_created_by_id_users_id_fk",
-          "tableFrom": "accommodation_unit",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "accommodation_unit_updated_by_id_users_id_fk": {
-          "name": "accommodation_unit_updated_by_id_users_id_fk",
-          "tableFrom": "accommodation_unit",
-          "tableTo": "users",
-          "columnsFrom": [
-            "updated_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "accommodation_unit_deleted_by_id_users_id_fk": {
-          "name": "accommodation_unit_deleted_by_id_users_id_fk",
-          "tableFrom": "accommodation_unit",
-          "tableTo": "users",
-          "columnsFrom": [
-            "deleted_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "accommodationUnit_unitGroupId_accommodationId_fk": {
-          "name": "accommodationUnit_unitGroupId_accommodationId_fk",
-          "tableFrom": "accommodation_unit",
-          "tableTo": "accommodation_unit_group",
-          "columnsFrom": [
-            "unit_group_id",
-            "accommodation_id"
-          ],
-          "columnsTo": [
-            "id",
-            "accommodation_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "accommodationUnit_id_accommodationId_uq": {
-          "name": "accommodationUnit_id_accommodationId_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "accommodation_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "accommodation_unit_status_valid": {
-          "name": "accommodation_unit_status_valid",
-          "value": "\"accommodation_unit\".\"status\" IN ('DRAFT', 'PUBLISHED', 'STORED')"
-        },
-        "accommodation_unit_stored_at_iff_stored": {
-          "name": "accommodation_unit_stored_at_iff_stored",
-          "value": "(\"accommodation_unit\".\"status\" = 'STORED') = (\"accommodation_unit\".\"stored_at\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.accommodation_unit_group": {
-      "name": "accommodation_unit_group",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "accommodation_id": {
-          "name": "accommodation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar(80)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name_i18n": {
-          "name": "name_i18n",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "description": {
-          "name": "description",
-          "type": "varchar(1000)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "description_i18n": {
-          "name": "description_i18n",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sale_mode": {
-          "name": "sale_mode",
-          "type": "varchar(8)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'UNIT'"
-        },
-        "price_minor": {
-          "name": "price_minor",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "currency": {
-          "name": "currency",
-          "type": "varchar(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'ARS'"
-        },
-        "capacity": {
-          "name": "capacity",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bedrooms": {
-          "name": "bedrooms",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bathrooms": {
-          "name": "bathrooms",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bathroom_kind": {
-          "name": "bathroom_kind",
-          "type": "varchar(8)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PRIVATE'"
-        },
-        "beds": {
-          "name": "beds",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "area_m2": {
-          "name": "area_m2",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sort_order": {
-          "name": "sort_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_by_id": {
-          "name": "created_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_by_id": {
-          "name": "updated_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_by_id": {
-          "name": "deleted_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "accommodationUnitGroup_accommodationId_sortOrder_idx": {
-          "name": "accommodationUnitGroup_accommodationId_sortOrder_idx",
-          "columns": [
-            {
-              "expression": "accommodation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sort_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"accommodation_unit_group\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "accommodation_unit_group_accommodation_id_accommodations_id_fk": {
-          "name": "accommodation_unit_group_accommodation_id_accommodations_id_fk",
-          "tableFrom": "accommodation_unit_group",
-          "tableTo": "accommodations",
-          "columnsFrom": [
-            "accommodation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "accommodation_unit_group_created_by_id_users_id_fk": {
-          "name": "accommodation_unit_group_created_by_id_users_id_fk",
-          "tableFrom": "accommodation_unit_group",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "accommodation_unit_group_updated_by_id_users_id_fk": {
-          "name": "accommodation_unit_group_updated_by_id_users_id_fk",
-          "tableFrom": "accommodation_unit_group",
-          "tableTo": "users",
-          "columnsFrom": [
-            "updated_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "accommodation_unit_group_deleted_by_id_users_id_fk": {
-          "name": "accommodation_unit_group_deleted_by_id_users_id_fk",
-          "tableFrom": "accommodation_unit_group",
-          "tableTo": "users",
-          "columnsFrom": [
-            "deleted_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "accommodationUnitGroup_id_accommodationId_uq": {
-          "name": "accommodationUnitGroup_id_accommodationId_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "accommodation_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "accommodation_unit_group_sale_mode_valid": {
-          "name": "accommodation_unit_group_sale_mode_valid",
-          "value": "\"accommodation_unit_group\".\"sale_mode\" IN ('UNIT', 'BED')"
-        },
-        "accommodation_unit_group_currency_valid": {
-          "name": "accommodation_unit_group_currency_valid",
-          "value": "\"accommodation_unit_group\".\"currency\" IN ('ARS', 'USD', 'BRL')"
-        },
-        "accommodation_unit_group_price_valid": {
-          "name": "accommodation_unit_group_price_valid",
-          "value": "\"accommodation_unit_group\".\"price_minor\" > 0"
-        },
-        "accommodation_unit_group_capacity_valid": {
-          "name": "accommodation_unit_group_capacity_valid",
-          "value": "\"accommodation_unit_group\".\"capacity\" BETWEEN 1 AND 100"
-        },
-        "accommodation_unit_group_bedrooms_valid": {
-          "name": "accommodation_unit_group_bedrooms_valid",
-          "value": "\"accommodation_unit_group\".\"bedrooms\" BETWEEN 0 AND 50"
-        },
-        "accommodation_unit_group_bathrooms_valid": {
-          "name": "accommodation_unit_group_bathrooms_valid",
-          "value": "\"accommodation_unit_group\".\"bathrooms\" BETWEEN 0 AND 50"
-        },
-        "accommodation_unit_group_bathroom_kind_valid": {
-          "name": "accommodation_unit_group_bathroom_kind_valid",
-          "value": "\"accommodation_unit_group\".\"bathroom_kind\" IN ('PRIVATE', 'SHARED')"
-        },
-        "accommodation_unit_group_shared_bathroom_zero": {
-          "name": "accommodation_unit_group_shared_bathroom_zero",
-          "value": "\"accommodation_unit_group\".\"bathroom_kind\" <> 'SHARED' OR \"accommodation_unit_group\".\"bathrooms\" IS NOT DISTINCT FROM 0"
-        },
-        "accommodation_unit_group_area_valid": {
-          "name": "accommodation_unit_group_area_valid",
-          "value": "\"accommodation_unit_group\".\"area_m2\" > 0"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.accommodation_video_asset": {
@@ -3726,88 +3172,6 @@
           "columns": [
             "accommodation_id",
             "feature_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.r_accommodation_unit_group_amenity": {
-      "name": "r_accommodation_unit_group_amenity",
-      "schema": "",
-      "columns": {
-        "unit_group_id": {
-          "name": "unit_group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amenity_id": {
-          "name": "amenity_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "rAccommodationUnitGroupAmenity_amenityId_unitGroupId_idx": {
-          "name": "rAccommodationUnitGroupAmenity_amenityId_unitGroupId_idx",
-          "columns": [
-            {
-              "expression": "amenity_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "unit_group_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "rAccommodationUnitGroupAmenity_unitGroupId_fk": {
-          "name": "rAccommodationUnitGroupAmenity_unitGroupId_fk",
-          "tableFrom": "r_accommodation_unit_group_amenity",
-          "tableTo": "accommodation_unit_group",
-          "columnsFrom": [
-            "unit_group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "rAccommodationUnitGroupAmenity_amenityId_fk": {
-          "name": "rAccommodationUnitGroupAmenity_amenityId_fk",
-          "tableFrom": "r_accommodation_unit_group_amenity",
-          "tableTo": "amenities",
-          "columnsFrom": [
-            "amenity_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "r_accommodation_unit_group_amenity_unit_group_id_amenity_id_pk": {
-          "name": "r_accommodation_unit_group_amenity_unit_group_id_amenity_id_pk",
-          "columns": [
-            "unit_group_id",
-            "amenity_id"
           ]
         }
       },
@@ -15650,6 +15014,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "manually_full": {
+          "name": "manually_full",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "guide_id": {
+          "name": "guide_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "admin_info": {
           "name": "admin_info",
           "type": "jsonb",
@@ -15716,6 +15093,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "experience_departures_guide_idx": {
+          "name": "experience_departures_guide_idx",
+          "columns": [
+            {
+              "expression": "guide_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -15730,6 +15122,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "experience_departures_guide_id_experience_guide_id_fk": {
+          "name": "experience_departures_guide_id_experience_guide_id_fk",
+          "tableFrom": "experience_departures",
+          "tableTo": "experience_guide",
+          "columnsFrom": [
+            "guide_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "experience_departures_created_by_id_users_id_fk": {
@@ -15761,6 +15166,552 @@
         "experience_departures_deleted_by_id_users_id_fk": {
           "name": "experience_departures_deleted_by_id_users_id_fk",
           "tableFrom": "experience_departures",
+          "tableTo": "users",
+          "columnsFrom": [
+            "deleted_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.experience_guide": {
+      "name": "experience_guide",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "photo_url": {
+          "name": "photo_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "photo_public_id": {
+          "name": "photo_public_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "languages": {
+          "name": "languages",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_id": {
+          "name": "created_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by_id": {
+          "name": "updated_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_by_id": {
+          "name": "deleted_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "experience_guide_owner_idx": {
+          "name": "experience_guide_owner_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "deleted_at IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "experience_guide_owner_id_users_id_fk": {
+          "name": "experience_guide_owner_id_users_id_fk",
+          "tableFrom": "experience_guide",
+          "tableTo": "users",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "experience_guide_created_by_id_users_id_fk": {
+          "name": "experience_guide_created_by_id_users_id_fk",
+          "tableFrom": "experience_guide",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "experience_guide_updated_by_id_users_id_fk": {
+          "name": "experience_guide_updated_by_id_users_id_fk",
+          "tableFrom": "experience_guide",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "experience_guide_deleted_by_id_users_id_fk": {
+          "name": "experience_guide_deleted_by_id_users_id_fk",
+          "tableFrom": "experience_guide",
+          "tableTo": "users",
+          "columnsFrom": [
+            "deleted_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.experience_departure_reservation": {
+      "name": "experience_departure_reservation",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "departure_id": {
+          "name": "departure_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "experience_id": {
+          "name": "experience_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "party_size": {
+          "name": "party_size",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "experience_reservation_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'REQUESTED'"
+        },
+        "contact_name": {
+          "name": "contact_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contact_phone": {
+          "name": "contact_phone",
+          "type": "varchar(30)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "varchar(300)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "short_code": {
+          "name": "short_code",
+          "type": "varchar(8)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "requested_at": {
+          "name": "requested_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_by_id": {
+          "name": "decided_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decision_note": {
+          "name": "decision_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anonymized_at": {
+          "name": "anonymized_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by_id": {
+          "name": "created_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by_id": {
+          "name": "updated_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_by_id": {
+          "name": "deleted_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "experience_reservation_departure_status_idx": {
+          "name": "experience_reservation_departure_status_idx",
+          "columns": [
+            {
+              "expression": "departure_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "experience_reservation_experience_status_idx": {
+          "name": "experience_reservation_experience_status_idx",
+          "columns": [
+            {
+              "expression": "experience_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "experience_reservation_user_status_idx": {
+          "name": "experience_reservation_user_status_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "experience_reservation_live_uniq": {
+          "name": "experience_reservation_live_uniq",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "departure_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "status IN ('REQUESTED', 'CONFIRMED') AND deleted_at IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "experience_reservation_short_code_uniq": {
+          "name": "experience_reservation_short_code_uniq",
+          "columns": [
+            {
+              "expression": "short_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "experience_reservation_expiry_idx": {
+          "name": "experience_reservation_expiry_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "status = 'REQUESTED'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "experience_reservation_retention_idx": {
+          "name": "experience_reservation_retention_idx",
+          "columns": [
+            {
+              "expression": "departure_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "anonymized_at IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "experience_departure_reservation_departure_id_experience_departures_id_fk": {
+          "name": "experience_departure_reservation_departure_id_experience_departures_id_fk",
+          "tableFrom": "experience_departure_reservation",
+          "tableTo": "experience_departures",
+          "columnsFrom": [
+            "departure_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "experience_departure_reservation_experience_id_experiences_id_fk": {
+          "name": "experience_departure_reservation_experience_id_experiences_id_fk",
+          "tableFrom": "experience_departure_reservation",
+          "tableTo": "experiences",
+          "columnsFrom": [
+            "experience_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "experience_departure_reservation_user_id_users_id_fk": {
+          "name": "experience_departure_reservation_user_id_users_id_fk",
+          "tableFrom": "experience_departure_reservation",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "experience_departure_reservation_decided_by_id_users_id_fk": {
+          "name": "experience_departure_reservation_decided_by_id_users_id_fk",
+          "tableFrom": "experience_departure_reservation",
+          "tableTo": "users",
+          "columnsFrom": [
+            "decided_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "experience_departure_reservation_created_by_id_users_id_fk": {
+          "name": "experience_departure_reservation_created_by_id_users_id_fk",
+          "tableFrom": "experience_departure_reservation",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "experience_departure_reservation_updated_by_id_users_id_fk": {
+          "name": "experience_departure_reservation_updated_by_id_users_id_fk",
+          "tableFrom": "experience_departure_reservation",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "experience_departure_reservation_deleted_by_id_users_id_fk": {
+          "name": "experience_departure_reservation_deleted_by_id_users_id_fk",
+          "tableFrom": "experience_departure_reservation",
           "tableTo": "users",
           "columnsFrom": [
             "deleted_by_id"
@@ -15920,6 +15871,25 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "season_start": {
+          "name": "season_start",
+          "type": "varchar(5)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "season_end": {
+          "name": "season_end",
+          "type": "varchar(5)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accepts_reservations": {
+          "name": "accepts_reservations",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "what_to_bring": {
           "name": "what_to_bring",
@@ -42013,12 +41983,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "family": {
-          "name": "family",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -49523,6 +49487,18 @@
         "SCHEDULED",
         "FULL",
         "CANCELLED"
+      ]
+    },
+    "public.experience_reservation_status": {
+      "name": "experience_reservation_status",
+      "schema": "public",
+      "values": [
+        "REQUESTED",
+        "CONFIRMED",
+        "REJECTED",
+        "EXPIRED",
+        "CANCELLED_BY_GUEST",
+        "CANCELLED_BY_OWNER"
       ]
     },
     "public.publication_status_enum": {

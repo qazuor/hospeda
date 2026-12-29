@@ -1,0 +1,41 @@
+---
+/**
+ * @file PresentationAddonTable.astro
+ * @description Add-ons on sale for a vertical presentation, read from the public plan catalog
+ * (`lib/presentacion/addon-table.ts`). Prints no price.
+ */
+import type { PublicPlanData } from '@/lib/billing/fetch-plans';
+import { resolvePresentationAddons } from '@/lib/presentacion/addon-table';
+import type { PresentationVertical } from '@/lib/presentacion/plan-table';
+
+interface Props {
+	readonly vertical: PresentationVertical;
+	/** Sellable plans; empty when the catalog could not be read. */
+	readonly plans: readonly PublicPlanData[];
+}
+
+const { vertical, plans } = Astro.props;
+const addons = resolvePresentationAddons({ vertical, plans });
+---
+
+{addons.length > 0 && (
+	<Fragment>
+		<p>Estos son los que hay para vos:</p>
+		<div class="tablewrap tablewrap--stack">
+			<table>
+				<thead>
+					<tr><th scope="col">Complemento</th><th scope="col">Qué te da</th><th scope="col">Cómo se cobra</th></tr>
+				</thead>
+				<tbody>
+					{addons.map((addon) => (
+						<tr>
+							<td data-label="Complemento">{addon.name}</td>
+							<td data-label="Qué te da">{addon.gives}</td>
+							<td data-label="Cómo se cobra">{addon.billing}</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	</Fragment>
+)}

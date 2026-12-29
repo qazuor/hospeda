@@ -4,8 +4,7 @@
  *
  * Coverage:
  * - Render: aria-pressed reflects whether the accommodation is in the list.
- * - Add (allowed): toggle called, success toast with a "Comparar ahora" action.
- * - Remove (in list): success toast, no action link.
+ * - Add / remove: toggle called, no toast (the compare bar shows it).
  * - Blocked / upsell (free / anonymous): info toast with plans CTA.
  * - Blocked / limit (at per-plan cap): warning toast.
  * - Loading: click is a no-op while entitlements are still resolving.
@@ -156,7 +155,7 @@ describe('CompareButton — render', () => {
 // ---------------------------------------------------------------------------
 
 describe('CompareButton — toggle outcomes', () => {
-    it('shows a success toast with a compare-now action when added', () => {
+    it('adds without a toast, the compare bar already says it', () => {
         const toggle = vi.fn(() => ({ action: 'added' as const, reason: null }));
         setGuard({ toggle });
 
@@ -167,13 +166,10 @@ describe('CompareButton — toggle outcomes', () => {
             name: 'Cabaña del Río',
             thumbnailUrl: undefined
         });
-        expect(mockAddToast).toHaveBeenCalledTimes(1);
-        const arg = mockAddToast.mock.calls[0]?.[0];
-        expect(arg.type).toBe('success');
-        expect(arg.action?.href).toBe('/es/alojamientos/comparar/');
+        expect(mockAddToast).not.toHaveBeenCalled();
     });
 
-    it('shows a success toast without an action when removed', () => {
+    it('removes without a toast', () => {
         setGuard({
             isInList: () => true,
             toggle: () => ({ action: 'removed', reason: null })
@@ -182,9 +178,7 @@ describe('CompareButton — toggle outcomes', () => {
         render(<CompareButton {...buildProps()} />);
         fireEvent.click(screen.getByRole('button'));
 
-        const arg = mockAddToast.mock.calls[0]?.[0];
-        expect(arg.type).toBe('success');
-        expect(arg.action).toBeUndefined();
+        expect(mockAddToast).not.toHaveBeenCalled();
     });
 
     it('shows an upsell toast with a plans CTA when blocked for free/anonymous', () => {
@@ -293,8 +287,7 @@ describe('CompareButton — contextual variant (HOS-85)', () => {
             name: 'Cabaña del Río',
             thumbnailUrl: undefined
         });
-        expect(mockAddToast).toHaveBeenCalledTimes(1);
-        expect(mockAddToast.mock.calls[0]?.[0].type).toBe('success');
+        expect(mockAddToast).not.toHaveBeenCalled();
     });
 
     it('still surfaces the upsell toast when blocked (free/anonymous)', () => {

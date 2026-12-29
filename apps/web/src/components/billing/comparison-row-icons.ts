@@ -64,6 +64,10 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     compare: ColumnIcon,
     searchHistory: ClockIcon,
     alertsOffers: BellIcon,
+    compareItems: ColumnIcon,
+    activeAlerts: BellIcon,
+    vipPromotions: StarIcon,
+    vipSupport: ChatIcon,
     // Tourist AI
     aiSearch: SearchIcon,
     aiChat: ChatIcon,

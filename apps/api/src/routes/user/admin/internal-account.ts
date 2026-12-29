@@ -14,7 +14,8 @@
  * Error contract (apps/api/docs/error-contract.md), in this order:
  * 401 (no session) → 403 `FORBIDDEN` (no `MANAGE_USERS`) → 400
  * `VALIDATION_ERROR` (id not a UUID, invalid body) → 404 `NOT_FOUND` (missing or
- * deleted user).
+ * deleted user) → 403 `FORBIDDEN` with `reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` or
+ * `SUBJECT_OUTRANKS_ACTOR` (HOS-4498: the account of somebody else is privileged).
  *
  * @module routes/user/admin/internal-account
  */
@@ -31,8 +32,13 @@ import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
 import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
+import { readBanTargetPermissions } from './ban-target-permissions';
+import { createTargetRuleResponse } from './target-rule-response';
 
-const userService = new UserService({ logger: apiLogger });
+const userService = new UserService({
+    logger: apiLogger,
+    readTargetPermissions: readBanTargetPermissions
+});
 
 /**
  * PUT /api/v1/admin/users/{id}/internal-account
@@ -53,7 +59,8 @@ export const adminSetInternalAccountRoute = createAdminRoute({
         'Sets users.is_internal_account to the requested state and records who set it and ' +
         'when. An internal account publishes nothing to the outbound integrations and is ' +
         'left out of admin aggregate metrics. Marking sends nothing new to the integrations. ' +
-        'Requires MANAGE_USERS.',
+        'Requires MANAGE_USERS; a privileged account of somebody else is refused (403 ' +
+        'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED or SUBJECT_OUTRANKS_ACTOR).',
     tags: ['Users', 'Admin'],
     requiredPermissions: [PermissionEnum.MANAGE_USERS],
     requestParams: { id: UserIdSchema },
@@ -70,6 +77,8 @@ export const adminSetInternalAccountRoute = createAdminRoute({
 
         const result = await userService.setInternalAccount({ actor, userId, internal });
         if (result.error) {
+            const refused = createTargetRuleResponse({ ctx, error: result.error });
+            if (refused) return refused;
             throw new ServiceError(result.error.code, result.error.message);
         }
         // A no-op (the account already had that state) is not a mutation: no audit entry.

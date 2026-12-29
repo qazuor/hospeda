@@ -85,8 +85,9 @@ const copy = COPY[scope];
 	}
 	.hosted-video__player {
 		display: block;
+		/* P-175: full width; the capped height letterboxes on the dark background. */
 		inline-size: 100%;
-		max-inline-size: 48rem;
+		max-block-size: 70vh;
 		block-size: auto;
 		aspect-ratio: 16 / 9;
 		border-radius: var(--radius-md, 0.5rem);

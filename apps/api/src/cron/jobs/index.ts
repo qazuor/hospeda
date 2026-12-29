@@ -40,6 +40,8 @@ export { destinationWeatherFetchJob } from './destination-weather-fetch.job.js';
 export { emailOutboxSenderJob } from './email-outbox-sender.job.js';
 export { entityViewsPurgeJob } from './entity-views-purge.job.js';
 export { exchangeRateFetchJob } from './exchange-rate-fetch.job.js';
+export { experienceReservationExpiryJob } from './experience-reservation-expiry.job.js';
+export { experienceReservationRetentionJob } from './experience-reservation-retention.job.js';
 export { hostTradeStatsReconcileJob } from './host-trade-stats-reconcile.job.js';
 export { hostTradeUsageExpiryJob } from './host-trade-usage-expiry.job.js';
 export { hostTradeUsageReminderJob } from './host-trade-usage-reminder.job.js';
@@ -51,6 +53,7 @@ export { listingInactivityArchiveJob } from './listing-inactivity-archive.job.js
 export { listingRemoteDeletionRetryJob } from './listing-remote-deletion-retry.job.js';
 export { listingRetentionPassJob } from './listing-retention-pass.job.js';
 export { listingVideoCleanupJob } from './listing-video-cleanup.job.js';
+export { mailDeliveryEventRetentionJob } from './mail-delivery-event-retention.job.js';
 export { manualGraceExpiryJob } from './manual-grace-expiry.job.js';
 export { manualInstallmentOpenJob } from './manual-installment-open.job.js';
 export { mcpAuditRetentionJob } from './mcp-audit-retention.job.js';

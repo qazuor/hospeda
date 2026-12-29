@@ -39,6 +39,7 @@ export function buildRefundRemainderPath({ refundId }: { readonly refundId: stri
 export function useSettleRefundRemainder() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             refundId,
             body

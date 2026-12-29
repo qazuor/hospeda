@@ -31,7 +31,6 @@ import {
     findEditorSectionBySlug
 } from '@/lib/editor/editor-registry';
 import { loadListingCatalogs } from '@/lib/editor/listing-catalogs';
-import { buildListingEditorErrorResponse } from '@/lib/editor/listing-editor-error-page';
 import {
     buildListingEditorRegistry,
     type ListingSectionStates
@@ -39,7 +38,6 @@ import {
 import { isListingEditorVertical } from '@/lib/editor/listing-editor-sections';
 import type { EditorViewer } from '@/lib/editor/resolve-editor-page';
 import type { SupportedLocale } from '@/lib/i18n';
-import { ownerListPath } from '@/lib/listing/owner-list-vertical';
 import {
     fetchOwnerListingDetail,
     type ListingDetail,
@@ -159,11 +157,10 @@ export async function resolveListingEditorPage({
     });
     if (!statesResult.ok) {
         return {
-            error: buildListingEditorErrorResponse({
-                locale,
-                retryHref: astro.url.pathname,
-                backHref: buildUrl({ locale, path: ownerListPath({ vertical }) })
-            })
+            // The URL stays, so the retry of that page reloads this editor.
+            error: await astro.rewrite(
+                `${buildUrl({ locale, path: 'mi-cuenta/editor-no-disponible' })}?vertical=${vertical}`
+            )
         };
     }
     const sectionStates: ListingSectionStates = statesResult.data.sections;

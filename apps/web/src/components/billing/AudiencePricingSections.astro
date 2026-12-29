@@ -224,7 +224,7 @@ const announcesComplex = comparisonGroups.every(({ family }) => family !== 'COMP
             {audience === 'tourist' ? (
                 <TouristPlanAction client:visible locale={locale} plans={plans} mode="closing" href={closingCtaHref} label={ctaLabel} />
             ) : (
-                <GradientButton href={closingCtaHref} label={ctaLabel} variant="accent" flat icon="true" />
+                <GradientButton href={closingCtaHref} label={ctaLabel} variant="accent" shape="rounded" flat icon="true" />
             )}
         </div>
     </section>

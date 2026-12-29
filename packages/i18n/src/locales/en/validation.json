@@ -3234,6 +3234,26 @@
             "max": "You cannot add more than {{max}} what-to-bring items",
             "max_one": "You cannot add more than {{max}} what-to-bring item",
             "max_other": "You cannot add more than {{max}} what-to-bring items"
+        },
+        "guide": {
+            "name": {
+                "required": "The guide name is required",
+                "max": "The guide name cannot exceed 80 characters"
+            },
+            "languages": {
+                "required": "Choose at least one language",
+                "duplicate": "Do not repeat languages"
+            }
+        },
+        "season": {
+            "format": "The season date must be written month-day",
+            "day": "That day does not exist in that month",
+            "pair": "The season needs both a start and an end"
+        },
+        "reservation": {
+            "phone": {
+                "invalid": "Enter a valid phone number"
+            }
         }
     },
     "experienceCertificate": {

@@ -9,6 +9,7 @@ import {
     BriefcaseIcon,
     BuildingIcon,
     ChatIcon,
+    ChevronRightIcon,
     CompassIcon,
     CreditCardIcon,
     DashboardIcon,
@@ -77,6 +78,13 @@ export function DashboardLinksSection({ locale, title, helpId, rows }: Dashboard
                         description={row.descriptionKey ? t(row.descriptionKey) : undefined}
                         href={buildUrl({ locale, path: row.path })}
                         leading={<span aria-hidden="true">{ICONS[row.icon]}</span>}
+                        trailing={
+                            <ChevronRightIcon
+                                size={16}
+                                aria-hidden="true"
+                            />
+                        }
+                        className={styles.linkRow}
                     />
                 ))}
             </ul>

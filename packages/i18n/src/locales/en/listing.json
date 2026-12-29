@@ -2,7 +2,10 @@
     "discovery": {
         "similarVenues": "Similar places",
         "similarExperiences": "Similar experiences",
-        "topRated": "Top rated"
+        "topRated": {
+            "venue": "Top rated places",
+            "experience": "Top rated experiences"
+        }
     },
     "brochure": {
         "qrHint": "Scan the code to see the full listing, with photos and reviews.",
@@ -19,14 +22,19 @@
         "presentation": "List the dates and times of your upcoming departures with an eligible plan. The schedule is for information only and does not accept bookings.",
         "locked": "List your upcoming departures with a plan that includes this feature.",
         "count": "{{count}} of {{limit}}",
-        "unlimited": "{{count}} with no limit",
+        "unlimited_one": "{{count}} departure · no limit",
+        "unlimited_other": "{{count}} departures · no limit",
         "dateTime": "Date and time (Argentina)",
         "capacity": "Estimated capacity",
         "notes": "Private notes",
         "status": "Status",
         "scheduled": "Scheduled",
         "full": "Full",
+        "consult": "Ask",
+        "consultAria": "Ask about the departure on {{date}}",
+        "consultMessage": "Hi, I would like to ask about the departure on {{date}}.",
         "cancelled": "Cancelled",
+        "done": "Completed",
         "add": "Add departure",
         "edit": "Edit departure",
         "cancel": "Cancel departure",
@@ -38,6 +46,16 @@
         "empty": "No departures have been added yet."
     },
     "owner": {
+        "messages": {
+            "detail": "See detail",
+            "summary_one": "{{count}} enquiry in 6 months",
+            "summary_other": "{{count}} enquiries in 6 months",
+            "title": {
+                "venue": "Customer messages",
+                "experience": "Traveller messages",
+                "accommodation": "Guest messages"
+            }
+        },
         "actions": {
             "unpublishConfirm": {
                 "venue": "Unpublish this venue? It will no longer appear on the site.",
@@ -102,7 +120,6 @@
                 "htmlBody": "Paste the code into your site’s HTML, inside <body>, where you want it to appear. If your builder has no «HTML» or «Embed code» option, use the «Download image» button, upload the image and give it the link address."
             }
         },
-        "nav": "My business",
         "purgeAddons": {
             "title": "These add-ons are lost with the listing, with no refund:",
             "clockRuns": "An add-on does not move to another listing and its term keeps running.",
@@ -118,19 +135,27 @@
             "retry": "Retry"
         },
         "list": {
+            "promotionsNotice": {
+                "venue": "Choose the venue to see its promotions",
+                "experience": "Choose the experience to see its promotions"
+            },
+            "unpublishedReason": "Your plan took them off the site: it is not active or its quota is full. Your data is still saved.",
+            "seePlans": "See plans",
             "buckets": {
+                "unpublished": "Unpublished",
+                "moderated": "Moderated",
                 "published": "Published",
                 "drafts": "Drafts",
                 "archived": "Archived",
                 "deleted": "Deleted"
             },
-            "title": "My business",
+            "title": "My venues",
             "subtitle": {
                 "venue": "Manage the information of your published listings.",
                 "experience": "Manage the information of your published experiences."
             },
             "empty": {
-                "venue": "You don't have any businesses yet. Create your first listing to get started.",
+                "venue": "You don't have any venues yet. Create your first listing to get started.",
                 "experience": "You don't have any experiences yet. Create your first listing to get started."
             },
             "edit": "Edit",
@@ -139,11 +164,11 @@
                 "experience": "Experience"
             },
             "emptyCta": {
-                "venue": "Add business",
+                "venue": "Add venue",
                 "experience": "Add experience"
             },
             "createCta": {
-                "venue": "Add business",
+                "venue": "Add venue",
                 "experience": "Add experience"
             },
             "state": {
@@ -183,6 +208,7 @@
                 }
             },
             "menuQr": {
+                "detail": "See the QR code and detail",
                 "title": "Menu QR",
                 "scans": "scans",
                 "device": "Device",
@@ -193,9 +219,8 @@
                 "downloaded": "Done, downloaded.",
                 "qrAlt": "QR code linking to {{name}}'s menu",
                 "encodes": "Links to: {{url}}",
-                "locked": "The menu QR and its scan analytics are available on the Food & nightlife Premium plan.",
+                "locked": "Your current plan does not include the menu QR or its scan statistics.",
                 "lockedPreTrial": "The menu QR and its scan analytics unlock when you publish your listing.",
-                "seePlans": "See plans",
                 "error": "We couldn't load the QR scans. Please try again later.",
                 "empty": "No scans yet in this period."
             },
@@ -267,7 +292,7 @@
                 "practicalInfo": "Practical details of the trip",
                 "price": "How much it costs",
                 "amenities": {
-                    "venue": "What your business offers",
+                    "venue": "What your venue offers",
                     "experience": "What your experience offers"
                 }
             },
@@ -301,7 +326,7 @@
                 "translations": "Translations",
                 "faqs": "FAQ",
                 "name": {
-                    "venue": "Business name",
+                    "venue": "Venue name",
                     "experience": "Experience name"
                 },
                 "destination": "City / Destination",
@@ -461,7 +486,7 @@
                 "management": "Management"
             },
             "breadcrumb": {
-                "listings": "My businesses"
+                "listings": "My listings"
             },
             "pageDescription": "Edit your listing information",
             "hub": {
@@ -524,7 +549,6 @@
             "errorPage": {
                 "title": "We could not load the editor",
                 "description": "We could not read your listing section states. Please try again in a few minutes.",
-                "retry": "Try again",
                 "back": "Back to my listings"
             },
             "video": {
@@ -551,6 +575,7 @@
             }
         },
         "checklist": {
+            "title": "To publish you still need:",
             "field": {
                 "name": "Name",
                 "summary": "Summary",
@@ -568,7 +593,7 @@
             "publishCta": "Publish and pay",
             "publishing": "Starting payment...",
             "incompleteError": "Some data is still missing to publish.",
-            "alreadySubscribedError": "This business already has an active subscription.",
+            "alreadySubscribedError": "This listing already has an active subscription.",
             "checkoutError": "We couldn't start the payment. Please try again.",
             "invalidPlanError": "The selected plan is no longer available. Reload the page and try again.",
             "publishCtaFree": "Publish",
@@ -592,7 +617,7 @@
             },
             "fields": {
                 "name": {
-                    "venue": "Business name",
+                    "venue": "Venue name",
                     "experience": "Experience name"
                 },
                 "type": "Category",
@@ -602,12 +627,12 @@
                 "destinationEmpty": "There are no cities / destinations available yet. Contact us so we can help you complete this field."
             },
             "submit": {
-                "venue": "Create business",
+                "venue": "Create venue",
                 "experience": "Create experience"
             },
             "submitting": "Creating...",
             "error": {
-                "venue": "We couldn't create the business. Please try again.",
+                "venue": "We couldn't create the venue. Please try again.",
                 "experience": "We couldn't create the experience. Please try again."
             }
         },
@@ -626,11 +651,11 @@
         },
         "publish": {
             "republishConfirmTitle": {
-                "venue": "Publish this business again?",
+                "venue": "Publish this venue again?",
                 "experience": "Publish this experience again?"
             },
             "confirmTitle": {
-                "venue": "Publish this business?",
+                "venue": "Publish this venue?",
                 "experience": "Publish this experience?"
             },
             "choosePlan": {
@@ -644,6 +669,7 @@
             "blocked": "You already have a published listing at this address. Each physical place goes in a single listing: add the missing category to it instead of creating another one."
         },
         "traffic": {
+            "detail": "See traffic detail",
             "title": "Traffic to your listings",
             "partnerTitle": "Traffic to your page",
             "propertySelectLabel": "Property",
@@ -714,11 +740,13 @@
             }
         },
         "engagement": {
+            "dailyDetail": "See daily detail",
+            "unmeasuredDays_one": "{{count}} day not measured.",
+            "unmeasuredDays_other": "{{count}} days not measured.",
             "title": "Contacts and favorites",
             "listing": "Listing",
             "error": "We could not load the numbers. Please try again later.",
             "locked": "With advanced stats you see how many times your contact channels were tapped and how many people saved your listing. Add them with an add-on or with a plan that includes them. The numbers keep adding up anyway: when you turn them on you also see the earlier ones.",
-            "seePlans": "See plans",
             "clicksTitle": "Taps on your contact channels",
             "clicksTotal": "taps in total",
             "clicksNote": "Counts taps on the button or link; it does not guarantee the person got in touch. Several taps by the same person within half an hour count as one.",
@@ -730,7 +758,7 @@
             "periodSaves": "people who saved it in the period",
             "periodSavesHelp": "Counts each person once, even if they later removed it from their favorites.",
             "upsellAddon": "Add {{name}} for {{price}} a month",
-            "upsellPlan": "Switch to {{plan}}"
+            "upsellFeature": "Advanced statistics"
         }
     },
     "notices": {

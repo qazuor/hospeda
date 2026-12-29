@@ -95,7 +95,8 @@ const DESTRUCTIVE_MODULES: readonly string[] = [
     '0155-hos-2061-venue-experience-catalog-curation',
     '0157-hos-2061-towels-per-vertical',
     '0158-hos-2086-unify-family-feature',
-    '0215-hos-2766-client-manager-no-user-block'
+    '0215-hos-2766-client-manager-no-user-block',
+    '0261-hos-4498-admin-permission-split'
 ];
 
 /**
@@ -146,8 +147,8 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0246-hos-2281-venue-notification-trial-cap',
     '0247-hos-3170-seo-i18n',
     '0250-hos-3088-serp-curated',
-    '0261-hos55-unit-trial-limits',
-    '0263-hos55-unit-plans-hidden'
+    '0262-hos55-unit-trial-limits',
+    '0264-hos55-unit-plans-hidden'
 ];
 
 /**
@@ -170,7 +171,7 @@ const PRECONDITION_REFUSALS: Readonly<Record<string, RegExp>> = {
     '0225-hos-2730-ai-chat-quota-venue-experience': /^Missing plan venue\/venue-basico/,
     '0213-hos-2940-whats-new-template': /^Newsletter seed requires the system user/,
     '0214-hos-2961-free-tourist-compare': /^Missing plan tourist\/floor/,
-    '0263-hos55-unit-plans-hidden': /^Missing plan accommodation\/owner-basico/
+    '0264-hos55-unit-plans-hidden': /^Missing plan accommodation\/owner-basico/
 };
 
 const MIGRATIONS = await loadMigrationSources({ dir: MIGRATIONS_DIR });

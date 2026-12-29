@@ -22,6 +22,7 @@ import { PageHeader } from '@/components/account/ui';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { ConversationInbox } from '@/components/account/conversations/ConversationInbox.client';
 import { OwnerInboxLocked } from '@/components/account/conversations/OwnerInboxLocked';
+import { ownerInboxTitleKey } from '@/lib/account/owner-inbox-title';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
@@ -48,7 +49,7 @@ const gate = resolveOwnerInboxGate({ permissions: user.permissions });
 const parsed = Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10);
 const page = Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
 
-const title = t('conversations.inbox.ownerInboxTitle');
+const title = t(ownerInboxTitleKey({ permissions: user.permissions }));
 ---
 
 <AccountLayout locale={locale} title={title} description={title} activeSection="owner-messages">

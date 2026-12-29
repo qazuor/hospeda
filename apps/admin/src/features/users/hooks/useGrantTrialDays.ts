@@ -43,6 +43,7 @@ export function buildGrantTrialDaysPath({ mode }: { readonly mode: GrantTrialDay
 export function useGrantTrialDaysMutation() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             userId,
             vertical,

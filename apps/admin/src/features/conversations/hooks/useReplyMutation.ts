@@ -26,6 +26,7 @@ export function useReplyMutation() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ conversationId, body }: ReplyMutationInput) => {
             const response = await fetchApi<{ success: boolean; data: unknown }>({
                 path: `/api/v1/admin/conversations/${conversationId}/messages`,

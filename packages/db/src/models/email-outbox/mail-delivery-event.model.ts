@@ -1,4 +1,4 @@
-import { inArray, lt, sql } from 'drizzle-orm';
+import { count, inArray, lt, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import {
     type MailDeliveryEventKind,
@@ -114,6 +114,25 @@ export class MailDeliveryEventModel extends BaseModelImpl<SelectMailDeliveryEven
                 .orderBy(sql`${mailDeliveryEvents.receivedAt} DESC`)
                 .limit(1);
             return row?.receivedAt ?? null;
+        });
+    }
+
+    /**
+     * Counts the notices received strictly before `before`, for the retention
+     * purge's dry run. Nothing else about the rows is read.
+     *
+     * @param input.before - Count notices with `receivedAt` strictly before this date.
+     * @param tx - Optional transaction client.
+     * @returns The number of purgeable rows.
+     * @throws DbError if the query fails.
+     */
+    async countOlderThan(input: { readonly before: Date }, tx?: DrizzleClient): Promise<number> {
+        return this.run('countOlderThan', { before: input.before.toISOString() }, async () => {
+            const [row] = await this.getClient(tx)
+                .select({ total: count() })
+                .from(mailDeliveryEvents)
+                .where(lt(mailDeliveryEvents.receivedAt, input.before));
+            return row?.total ?? 0;
         });
     }
 

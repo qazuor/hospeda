@@ -1,7 +1,7 @@
 /**
  * @file social-handle.ts
- * @description The six social networks of the accommodation contact page and
- * the two pure conversions between a stored full URL and the handle the host
+ * @description The six social networks of the owner contact pages (every
+ * listing vertical) and the two pure conversions between a stored full URL and the handle the host
  * types after a fixed domain addon (BETA-139).
  *
  * The contact page binds these straight to the shared kit
@@ -11,6 +11,16 @@
 
 import type { AccommodationEditData } from '@/lib/api/types';
 import type { ACCOMMODATION_SOCIAL_HTTP_KEYS } from './contact-payload';
+
+/** Fixed domain addon of each network, shared by every listing vertical. */
+export const SOCIAL_DOMAINS = {
+    facebook: 'facebook.com/',
+    instagram: 'instagram.com/',
+    twitter: 'x.com/',
+    linkedIn: 'linkedin.com/in/',
+    tiktok: 'tiktok.com/@',
+    youtube: 'youtube.com/@'
+} as const;
 
 /** Per-network config of the accommodation contact page. */
 export interface AccommodationSocialField {
@@ -38,42 +48,42 @@ export const ACCOMMODATION_SOCIAL_FIELDS: readonly AccommodationSocialField[] = 
     {
         field: 'facebookUrl',
         schemaKey: 'facebook',
-        domain: 'facebook.com/',
+        domain: SOCIAL_DOMAINS.facebook,
         labelKey: 'host.properties.editor.field.facebook',
         fallbackLabel: 'Facebook'
     },
     {
         field: 'instagramUrl',
         schemaKey: 'instagram',
-        domain: 'instagram.com/',
+        domain: SOCIAL_DOMAINS.instagram,
         labelKey: 'host.properties.editor.field.instagram',
         fallbackLabel: 'Instagram'
     },
     {
         field: 'twitterUrl',
         schemaKey: 'twitter',
-        domain: 'x.com/',
+        domain: SOCIAL_DOMAINS.twitter,
         labelKey: 'host.properties.editor.field.twitter',
         fallbackLabel: 'Twitter / X'
     },
     {
         field: 'linkedinUrl',
         schemaKey: 'linkedin',
-        domain: 'linkedin.com/in/',
+        domain: SOCIAL_DOMAINS.linkedIn,
         labelKey: 'host.properties.editor.field.linkedin',
         fallbackLabel: 'LinkedIn'
     },
     {
         field: 'tiktokUrl',
         schemaKey: 'tiktok',
-        domain: 'tiktok.com/@',
+        domain: SOCIAL_DOMAINS.tiktok,
         labelKey: 'host.properties.editor.field.tiktok',
         fallbackLabel: 'TikTok'
     },
     {
         field: 'youtubeUrl',
         schemaKey: 'youtube',
-        domain: 'youtube.com/@',
+        domain: SOCIAL_DOMAINS.youtube,
         labelKey: 'host.properties.editor.field.youtube',
         fallbackLabel: 'YouTube'
     }
@@ -126,5 +136,7 @@ export function composeSocialUrl({
     const trimmed = handle.trim();
     if (!trimmed) return { url: '' };
     if (/^https?:\/\//i.test(trimmed)) return { url: trimmed };
-    return { url: `https://${domain}${trimmed}` };
+    // A link pasted without its scheme already carries the domain.
+    const bare = parseSocialHandle({ url: trimmed, domain }).handle;
+    return bare ? { url: `https://${domain}${bare}` } : { url: '' };
 }

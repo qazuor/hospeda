@@ -25,8 +25,12 @@
  * none it would never hydrate (HOS-2274).
  */
 
-import type { VenueGuestListPublicStatus } from '@repo/schemas';
-import { VENUE_GUEST_LIST_RETENTION_DAYS } from '@repo/schemas';
+import type { VenueGuestListMyEntry, VenueGuestListPublicStatus } from '@repo/schemas';
+import {
+    VENUE_EVENT_TIME_ZONE,
+    VENUE_GUEST_LIST_RETENTION_DAYS,
+    VenueGuestEntryStatusEnum
+} from '@repo/schemas';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
@@ -38,12 +42,14 @@ import { createTranslations } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import {
     classifyRegisterFailure,
+    fetchMyGuestEntries,
     type GuestListEventShape,
     type GuestListRegisterFailure,
     upcomingGuestListDates,
     venueGuestListApi,
     venueToday
 } from '@/lib/venue/venue-guest-list';
+import { VenueGuestListRegistered } from './VenueGuestListRegistered';
 import styles from './VenueGuestListSignup.module.css';
 
 /** Props for {@link VenueGuestListSignup}. */
@@ -77,7 +83,13 @@ function formatOccurrence({
     });
 }
 
-/** The closing time of the list as `HH:MM` in the viewer's locale. */
+/** Entry states that mean the visitor still holds a place on the list. */
+const ACTIVE_ENTRY_STATUSES: readonly string[] = [
+    VenueGuestEntryStatusEnum.CONFIRMED,
+    VenueGuestEntryStatusEnum.CHECKED_IN
+];
+
+/** The closing time of the list as 24-hour `HH:MM` in the venue's zone. */
 function formatClosesAt({
     closesAt,
     locale
@@ -88,7 +100,12 @@ function formatClosesAt({
     return formatDate({
         date: new Date(closesAt),
         locale,
-        options: { hour: '2-digit', minute: '2-digit' }
+        options: {
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+            timeZone: VENUE_EVENT_TIME_ZONE
+        }
     });
 }
 
@@ -112,6 +129,8 @@ export function VenueGuestListSignup({
     const [submitting, setSubmitting] = useState(false);
     const [failure, setFailure] = useState<GuestListRegisterFailure | null>(null);
     const [resend, setResend] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+    // The visitor's own entries; `null` until they are read.
+    const [mine, setMine] = useState<readonly VenueGuestListMyEntry[] | null>(null);
 
     // The clock is read after mount only: the page is cached, SSR has no "today".
     useEffect(() => {
@@ -140,6 +159,21 @@ export function VenueGuestListSignup({
             cancelled = true;
         };
     }, [venueId, event.id, date]);
+
+    const hasList = state.kind === 'ready';
+    const userId = user?.id;
+    useEffect(() => {
+        if (!userId || !hasList) return;
+        let cancelled = false;
+        void (async () => {
+            const result = await fetchMyGuestEntries({ userId });
+            // A failed read shows the form; the register call still refuses a duplicate.
+            if (!cancelled) setMine(result);
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [userId, hasList]);
 
     const submit = useCallback(async () => {
         if (date === null || submitting) return;
@@ -227,6 +261,12 @@ export function VenueGuestListSignup({
     }
 
     const { status } = state;
+    const myEntry = mine?.find(
+        (entry) =>
+            entry.eventId === event.id &&
+            entry.occurrenceDate === date &&
+            ACTIVE_ENTRY_STATUSES.includes(entry.status)
+    );
     const hasDateChoice = (dates?.length ?? 0) > 1;
     const dateSelector = hasDateChoice ? (
         <label className={styles.field}>
@@ -247,6 +287,20 @@ export function VenueGuestListSignup({
             </select>
         </label>
     ) : null;
+
+    // Already signed up: show the place and its code instead of the form.
+    if (user && myEntry) {
+        return (
+            <VenueGuestListRegistered
+                className={styles.root}
+                title={title}
+                shortCode={myEntry.shortCode}
+                locale={locale}
+            >
+                {dateSelector}
+            </VenueGuestListRegistered>
+        );
+    }
 
     if (!status.open) {
         return (
@@ -293,7 +347,7 @@ export function VenueGuestListSignup({
                 </a>
             ) : null}
 
-            {isResolved && user ? (
+            {isResolved && user && mine !== null ? (
                 <form
                     className={styles.form}
                     onSubmit={(submitEvent) => {

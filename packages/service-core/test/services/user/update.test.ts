@@ -18,7 +18,6 @@ import {
     expectSuccess,
     expectValidationError
 } from '../../helpers/assertions';
-import { createServiceTestInstance } from '../../helpers/serviceTestFactory';
 import { createLoggerMock, createTypedModelMock } from '../../utils/modelMockFactory';
 
 // HOS-296: a `User` fixture is NOT an `Actor` any more — `Actor.roles` has no
@@ -44,7 +43,14 @@ describe('UserService.update', () => {
     beforeEach(() => {
         userModelMock = createTypedModelMock(UserModel, ['findById', 'update']);
         loggerMock = createLoggerMock();
-        service = createServiceTestInstance(UserService, userModelMock, loggerMock);
+        // The targets of this suite cannot block users: update.privileged-target.test.ts has the rule.
+        service = new UserService(
+            {
+                logger: loggerMock,
+                readTargetPermissions: async () => ({ permissions: new Set<string>() })
+            },
+            userModelMock
+        );
     });
 
     it('should allow self-update (success)', async () => {

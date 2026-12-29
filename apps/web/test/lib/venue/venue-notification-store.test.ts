@@ -11,7 +11,10 @@ vi.mock('../../../src/lib/api/client', () => ({
     apiClient: { getProtected: vi.fn(), put: vi.fn(), delete: vi.fn() }
 }));
 
+vi.mock('../../../src/lib/auth-cache', () => ({ resolveSession: vi.fn() }));
+
 import { apiClient } from '../../../src/lib/api/client';
+import { resolveSession } from '../../../src/lib/auth-cache';
 import {
     ensureVenueNotificationState,
     getVenueNotificationSnapshot,
@@ -20,6 +23,7 @@ import {
     setVenueFollowing
 } from '../../../src/lib/venue/venue-notification-store';
 
+const mockSession = vi.mocked(resolveSession);
 const mockGet = vi.mocked(apiClient.getProtected);
 const VENUE = '11111111-1111-4111-8111-111111111111';
 const EVENT = '22222222-2222-4222-8222-222222222222';
@@ -27,6 +31,7 @@ const EVENT = '22222222-2222-4222-8222-222222222222';
 beforeEach(() => {
     vi.clearAllMocks();
     resetVenueNotificationStore();
+    mockSession.mockResolvedValue({ isAuthenticated: true } as never);
 });
 
 describe('ensureVenueNotificationState', () => {
@@ -52,6 +57,25 @@ describe('ensureVenueNotificationState', () => {
             unsendableEventIds: [],
             reminderDates: {}
         });
+    });
+
+    it('stores a signed-out visitor as a guest without calling the protected endpoint', async () => {
+        mockSession.mockResolvedValue({ isAuthenticated: false } as never);
+
+        await ensureVenueNotificationState({ venueId: VENUE });
+
+        expect(getVenueNotificationSnapshot({ venueId: VENUE }).status).toBe('guest');
+        expect(mockGet).not.toHaveBeenCalled();
+    });
+
+    it('still asks the API when the session could not be read', async () => {
+        mockSession.mockResolvedValue({ isAuthenticated: false, failed: true } as never);
+        mockGet.mockResolvedValue({ ok: false, error: { status: 500, message: 'no' } });
+
+        await ensureVenueNotificationState({ venueId: VENUE });
+
+        expect(mockGet).toHaveBeenCalledTimes(1);
+        expect(getVenueNotificationSnapshot({ venueId: VENUE }).status).toBe('error');
     });
 
     it('stores a 401 as a guest', async () => {

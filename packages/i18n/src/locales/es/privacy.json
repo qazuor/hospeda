@@ -50,7 +50,7 @@
         },
         "cookies": {
             "title": "Cookies y tecnologías similares",
-            "body": "Usamos cookies y tecnologías similares para mantener tu sesión, recordar tu decisión sobre cookies y, si lo aceptás, reportar errores y medir el uso del sitio. Podés cambiar tu decisión en cualquier momento desde «Preferencias de cookies», al pie de cada página, y ver el detalle en la Política de Cookies."
+            "body": "Usamos cookies y tecnologías similares para mantener tu sesión y recordar tu decisión sobre cookies. Podés cambiar tu decisión en cualquier momento desde «Preferencias de cookies», al pie de cada página, y ver el detalle en la Política de Cookies."
         },
         "sessionRecording": {
             "title": "Grabaciones de sesión y mapas de calor",
@@ -103,6 +103,11 @@
             "title": "Contacto y cambios a esta política",
             "body": "Para consultas sobre esta política de privacidad, podés escribirnos a info@hospeda.com.ar o a través de nuestro formulario de contacto. Si cambiamos esta política, publicamos la nueva versión en esta página con su fecha de actualización."
         }
+    },
+    "cookiesTrackingMode": {
+        "neutral": "Tu decisión sobre cookies rige el reporte de errores de tu navegador y las grabaciones de sesión, que solo se hacen si los aceptás. Según la configuración vigente del sitio, la medición de uso puede hacerse aunque no la hayas aceptado, como explicamos en «Medición de uso».",
+        "consent": "Si lo aceptás, además tu navegador nos reporta errores, contamos con Umami las páginas que ves y lo que hacés en el sitio, y podemos grabar una muestra de las sesiones.",
+        "all": "Tu decisión sobre cookies rige el reporte de errores de tu navegador y las grabaciones de sesión, que solo se hacen si los aceptás. El uso del sitio se mide en todas las visitas, aceptes o no, como explicamos en «Medición de uso»."
     },
     "trackingMode": {
         "neutral": "Según la configuración vigente del sitio, la medición de uso con Umami (páginas vistas y eventos) puede realizarse aunque no hayas aceptado las cookies de analítica y, si iniciaste sesión, puede quedar asociada al identificador interno de tu cuenta, nunca a tu email. Con tu consentimiento de analítica se suman las grabaciones de sesión y los mapas de calor. Desde tu navegador medimos además el rendimiento de las páginas con Cloudflare Web Analytics, de forma agregada y sin cookies.",

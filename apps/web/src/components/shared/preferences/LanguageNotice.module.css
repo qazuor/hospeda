@@ -1,16 +1,11 @@
-/* HOS-3226: fixed, so showing it shifts nothing. The bottom offset clears the
-   cookie banner, the mobile dock and the account bars. */
+/* HOS-3226: fixed, so showing it shifts nothing. On a phone it hangs from the
+   navbar: at the bottom it covered the search button and competed with the
+   cookie banner, the dock and the compare bar. */
 .notice {
     position: fixed;
     z-index: var(--z-floating-dock);
     inset-inline: var(--space-4);
-    inset-block-end: calc(
-        var(--space-4) +
-        var(--bottom-safe-inset, 0px) +
-        var(--mobile-dock-height, 0px) +
-        var(--account-tab-bar-offset, 0px) +
-        var(--account-save-bar-offset, 0px)
-    );
+    inset-block-start: calc(var(--act-as-bar-h, 0px) + var(--navbar-height, 80px) + var(--space-2));
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -23,8 +18,17 @@
 }
 
 @media (min-width: 768px) {
-    /* Bottom left: toasts, the chat and scroll-to-top live on the right. */
+    /* Bottom left: toasts, the chat and scroll-to-top live on the right. The
+       offset clears the cookie banner and the account bars. */
     .notice {
+        inset-block: auto
+            calc(
+                var(--space-4) +
+                var(--bottom-safe-inset, 0px) +
+                var(--mobile-dock-height, 0px) +
+                var(--account-tab-bar-offset, 0px) +
+                var(--account-save-bar-offset, 0px)
+            );
         inset-inline: var(--space-6) auto;
         max-width: 420px;
     }

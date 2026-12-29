@@ -56,10 +56,10 @@ describe('HOS-1487 partner owner family seed migration', () => {
             expect(ROLE_PERMISSIONS[grant.role]).toContain(grant.permission);
     });
 
-    it('does not grant partner.editOwn to any other baseline role', () => {
+    it('does not grant partner.editOwn to any other baseline role but ADMIN (HOS-4498)', () => {
         for (const [role, permissions] of Object.entries(ROLE_PERMISSIONS)) {
-            if (role !== RoleEnum.PARTNER_OWNER)
-                expect(permissions).not.toContain(PermissionEnum.PARTNER_EDIT_OWN);
+            const holds = role === RoleEnum.PARTNER_OWNER || role === RoleEnum.ADMIN;
+            expect(permissions.includes(PermissionEnum.PARTNER_EDIT_OWN), role).toBe(holds);
         }
     });
 

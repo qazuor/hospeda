@@ -27,6 +27,11 @@ export const G19_ALLOWLIST: Allowlist = {
         count: 3,
         reason: 'seeded human super admin'
     },
+    'packages/seed/src/required/rolePermissions.seed.ts': {
+        mark: 'b',
+        count: 1,
+        reason: 'ADMIN baseline: the enum minus the SUPER_ADMIN list, no actor (HOS-4498)'
+    },
     'packages/schemas/src/utils/permission-grouping.ts': {
         mark: 'b',
         count: 1,

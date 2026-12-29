@@ -12,7 +12,7 @@
  * @module components/account/reservations/MyReservationsList
  */
 
-import { useCallback, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import {
     Alert,
     Button,
@@ -20,6 +20,7 @@ import {
     EmptyState,
     ErrorState,
     ListRow,
+    Section,
     StatusPill
 } from '@/components/account/ui';
 import { translateApiError } from '@/lib/api-errors';
@@ -129,8 +130,17 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
         [locale, t]
     );
 
+    const frame = (children: ReactNode) => (
+        <Section
+            title={t('account.venueReservations.title')}
+            helpId="section:account.reservations"
+        >
+            {children}
+        </Section>
+    );
+
     if (failed) {
-        return (
+        return frame(
             <ErrorState
                 locale={locale}
                 onRetry={reload}
@@ -141,7 +151,7 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
     }
 
     if (items.length === 0) {
-        return (
+        return frame(
             <EmptyState
                 title={t('account.venueReservations.empty')}
                 description={t('account.venueReservations.emptyHint')}
@@ -153,7 +163,7 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
         );
     }
 
-    return (
+    return frame(
         <div className={styles.panel}>
             {/* Live region: the outcome of a cancel is announced, not only painted. */}
             <div
@@ -290,7 +300,9 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                             }
                             trailing={
                                 <StatusPill tone={RESERVATION_STATUS_TONE[reservation.status]}>
-                                    {t(reservationStatusKey({ status: reservation.status }))}
+                                    {reservation.status === 'CANCELLED_BY_GUEST'
+                                        ? t('account.venueReservations.cancelledByYou')
+                                        : t(reservationStatusKey({ status: reservation.status }))}
                                 </StatusPill>
                             }
                             actions={actions}

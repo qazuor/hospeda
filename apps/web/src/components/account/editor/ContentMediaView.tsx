@@ -28,6 +28,8 @@ export interface ContentMediaViewProps {
     readonly isGalleryFull: boolean;
     readonly anyOpInFlight: boolean;
     readonly canWrite: boolean;
+    /** `true` when the moderation lock makes the photos view-only. */
+    readonly locked: boolean;
     readonly error: string | null;
     readonly galleryInputRef: RefObject<HTMLInputElement | null>;
     readonly uploadFeatured: (file: File) => Promise<ImageUploadResult>;
@@ -56,6 +58,7 @@ export function ContentMediaView({
     isGalleryFull,
     anyOpInFlight,
     canWrite,
+    locked,
     error,
     galleryInputRef,
     uploadFeatured,
@@ -83,6 +86,14 @@ export function ContentMediaView({
 
     return (
         <div className={styles.media}>
+            {locked ? (
+                <p className={styles.mediaHint}>
+                    {t(
+                        'account.myContent.editor.media.lockedHint',
+                        'Podés ver las fotos, pero no cambiarlas: el contenido ya fue aprobado.'
+                    )}
+                </p>
+            ) : null}
             <div className={styles.mediaGroup}>
                 <ImageUploader
                     locale={locale}
@@ -167,7 +178,7 @@ export function ContentMediaView({
                             />
                         </div>
                     ))}
-                    {!isGalleryFull && (
+                    {!isGalleryFull && !locked && (
                         <button
                             type="button"
                             className={styles.mediaAdd}
@@ -188,12 +199,14 @@ export function ContentMediaView({
                     disabled={!canWrite}
                     onChange={handleGallerySelect}
                 />
-                <span className={styles.mediaHint}>
-                    {tPlural('account.myContent.editor.media.uploadHint', galleryCap, {
-                        cap: galleryCap,
-                        maxSize: DEFAULT_ENTITY_MAX_FILE_SIZE_MB
-                    })}
-                </span>
+                {locked ? null : (
+                    <span className={styles.mediaHint}>
+                        {tPlural('account.myContent.editor.media.uploadHint', galleryCap, {
+                            cap: galleryCap,
+                            maxSize: DEFAULT_ENTITY_MAX_FILE_SIZE_MB
+                        })}
+                    </span>
+                )}
             </div>
 
             {error && (

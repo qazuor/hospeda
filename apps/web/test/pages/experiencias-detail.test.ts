@@ -79,7 +79,7 @@ describe('experiencias/[slug].astro', () => {
             expect(src).not.toContain('<ExperienceInfo');
             expect(src).not.toContain('ExperienceInfo.astro');
             expect(src).toMatch(
-                /<ListingDetailSlot name="description" anchorId=\{LISTING_SECTION_IDS\.details\}>\s*<ExperienceDescription/
+                /\{hasDescriptionSection && \(\s*<ListingDetailSlot name="description"[^>]*>\s*<ListingAboutHeading[^>]*\/>\s*<ExperienceDescription/
             );
             expect(src).toMatch(
                 /<ListingDetailSlot name="hours">\s*<OpeningHoursSection openingHours=\{openingHours\}/

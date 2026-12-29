@@ -44,6 +44,7 @@ import {
     type ListingReviewItem,
     type ListingReviewReplyItem
 } from './ListingReviewCard.client';
+import reviewStyles from './ReceivedReviewsPanel.module.css';
 
 const PAGE_SIZE = 10;
 /** Same help article as the accommodation panel: it explains how replying works. */
@@ -258,7 +259,10 @@ export function ListingReviewsPanel({
                     const pageCount = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
                     return (
                         <>
-                            <DataList label={t('account.receivedReviews.listLabel')}>
+                            <DataList
+                                className={reviewStyles.cardList}
+                                label={t('account.receivedReviews.listLabel')}
+                            >
                                 {data.items.map((review) => (
                                     <ListingReviewCard
                                         key={review.id}

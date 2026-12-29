@@ -103,7 +103,6 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // provider form needs for the same reason.
     'account.ownerDashboard',
     'account.partner',
-    'account.partnerStats',
     'account.pending',
     'account.preferences',
     'account.profileCompletion',
@@ -261,6 +260,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // visible and blurred cards, the VIP upsell dialog and the listing page copy.
     'common.promotions',
     // HOS-2589 — the retry button of the `/promociones/` island's error state.
+    'common.ratingStars',
     'common.retry',
     // HOS-982 — `ListingQrSheet.client.tsx` (the printable QR sheet download,
     // shared by the three verticals) names this subtree. It also carries the
@@ -294,6 +294,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'cookieConsent.buttons',
     'cookieConsent.categories',
     'cookieConsent.description',
+    'cookieConsent.descriptionAllMode',
     'cookieConsent.learnMore',
     'cookieConsent.title',
     'destinations.card',
@@ -467,6 +468,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'ui.errors',
     'ui.favorite',
     'ui.filter',
+    'ui.listing',
     'ui.preferenceErrors',
     'ui.searchableSelect',
     'ui.tradeCategorySelect',

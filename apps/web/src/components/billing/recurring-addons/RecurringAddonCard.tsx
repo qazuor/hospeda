@@ -23,7 +23,7 @@ type Translate = ReturnType<typeof createTranslations>['t'];
  * @param input.t - Translator.
  */
 export function describeAddonDestination(input: {
-    readonly item: OwnerRecurringAddon;
+    readonly item: Pick<OwnerRecurringAddon, 'scopeType' | 'targetName' | 'verticals'>;
     readonly t: Translate;
 }): string {
     const { item, t } = input;

@@ -233,10 +233,14 @@
 }
 
 /* "Ver alrededores" toggle — floats over the top-right corner of the map,
- * above Leaflet's own zoom control (top-left) so they never collide. */
+ * away from Leaflet's own zoom control (top-left) so they never collide. Above
+ * the marker pane (600), which used to cover it, and below popups (700). */
 .surroundingsToggleWrapper {
     position: absolute;
     top: var(--space-3, 12px);
     right: var(--space-3, 12px);
-    z-index: 500;
+    z-index: 650;
+    /* The outline button is transparent: without a surface the pins show through. */
+    border-radius: var(--radius-pill);
+    background: var(--core-card);
 }

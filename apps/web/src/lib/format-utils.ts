@@ -121,6 +121,18 @@ export function formatDate({ date, locale, options }: FormatDateParams): string 
 }
 
 /**
+ * Formats a `YYYY-MM-DD` calendar day as `DD/MM`, the axis label every daily
+ * series of the account area uses. Works on the string, so no time zone can move
+ * the day.
+ *
+ * @param params - `isoDay`: a `YYYY-MM-DD` day.
+ * @returns The day and month, e.g. `"17/12"`.
+ */
+export function formatDayMonth({ isoDay }: { readonly isoDay: string }): string {
+    return `${isoDay.slice(8, 10)}/${isoDay.slice(5, 7)}`;
+}
+
+/**
  * Formats a date as a month-and-year label with ONLY the first letter upper-cased.
  *
  * Intl yields lower-case Spanish/Portuguese month names joined by a lower-case
