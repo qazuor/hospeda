@@ -101,15 +101,15 @@ const ADMIN_API_PAGES: ReadonlyArray<GatedPage> = [
         viaHelper: ADMIN_API_HELPER
     },
     {
-        label: '/platform/tags/internal — internal tag list',
-        file: `${ADMIN_SRC_ROOT}/platform/tags/internal/index.tsx`,
+        label: '/contenido/etiquetas/internas — internal tag list',
+        file: `${ADMIN_SRC_ROOT}/contenido/etiquetas/internas/index.tsx`,
         mustReferencePermissions: ['ACCESS_API_ADMIN'],
         notes: 'Same as cache/revalidation: only the client-side guard existed; added server-side beforeLoad for parity.',
         viaHelper: ADMIN_API_HELPER
     },
     {
-        label: '/platform/tags/system — system tag list',
-        file: `${ADMIN_SRC_ROOT}/platform/tags/system/index.tsx`,
+        label: '/contenido/etiquetas/sistema — system tag list',
+        file: `${ADMIN_SRC_ROOT}/contenido/etiquetas/sistema/index.tsx`,
         mustReferencePermissions: ['ACCESS_API_ADMIN'],
         notes: 'Client-side guard checked TAG_SYSTEM_VIEW which is granted to HOST in the seed (likely intentional for tag pickers elsewhere), so HOST was reaching the admin CRUD page anyway. Added server-side beforeLoad on ACCESS_API_ADMIN to block HOST regardless of the granular grant.',
         viaHelper: ADMIN_API_HELPER

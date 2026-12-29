@@ -11,7 +11,7 @@ import { useDeleteSystemTag, useSystemTagImpact, useSystemTagsList } from '@/hoo
 import { requireAdminApiAccess } from '@/lib/admin-api-access';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/platform/tags/system/')({
+export const Route = createFileRoute('/_authed/contenido/etiquetas/sistema/')({
     beforeLoad: ({ context }) => requireAdminApiAccess(context),
     component: SystemTagsListPage,
     errorComponent: createErrorComponent('SystemTags'),
@@ -100,7 +100,9 @@ function SystemTagsListPage() {
                         <h1 className="font-bold text-2xl">Etiquetas de sistema</h1>
                     </div>
                     <Button asChild>
-                        <Link to="/platform/tags/system/new">+ Nueva etiqueta de sistema</Link>
+                        <Link to="/contenido/etiquetas/sistema/new">
+                            + Nueva etiqueta de sistema
+                        </Link>
                     </Button>
                 </div>
 
@@ -159,7 +161,9 @@ function SystemTagsListPage() {
                             variant="outline"
                             asChild
                         >
-                            <Link to="/platform/tags/system/new">Crear primera etiqueta</Link>
+                            <Link to="/contenido/etiquetas/sistema/new">
+                                Crear primera etiqueta
+                            </Link>
                         </Button>
                     </div>
                 )}
@@ -186,7 +190,7 @@ function SystemTagsListPage() {
                                     >
                                         <td className="px-4 py-3 font-medium">
                                             <Link
-                                                to="/platform/tags/system/$id/edit"
+                                                to="/contenido/etiquetas/sistema/$id/edit"
                                                 params={{ id: tag.id }}
                                                 className="text-primary underline-offset-2 hover:underline"
                                             >
@@ -212,7 +216,7 @@ function SystemTagsListPage() {
                                                     asChild
                                                 >
                                                     <Link
-                                                        to="/platform/tags/system/$id/edit"
+                                                        to="/contenido/etiquetas/sistema/$id/edit"
                                                         params={{ id: tag.id }}
                                                     >
                                                         Editar

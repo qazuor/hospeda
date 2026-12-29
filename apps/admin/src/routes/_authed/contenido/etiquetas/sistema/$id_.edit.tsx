@@ -3,44 +3,43 @@ import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { AdminTagForm } from '@/components/tags/AdminTagForm';
-import { useInternalTag, useUpdateInternalTag } from '@/hooks/use-internal-tags';
+import { useSystemTag, useUpdateSystemTag } from '@/hooks/use-system-tags';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/platform/tags/internal/$id_/edit')({
-    component: InternalTagEditPage,
+export const Route = createFileRoute('/_authed/contenido/etiquetas/sistema/$id_/edit')({
+    component: SystemTagEditPage,
     loader: async ({ params }) => ({ tagId: params.id }),
-    errorComponent: createErrorComponent('InternalTag'),
+    errorComponent: createErrorComponent('SystemTag'),
     pendingComponent: createPendingComponent()
 });
 
 /**
- * INTERNAL tag edit page.
+ * SYSTEM tag edit page.
  *
- * Fetches the existing INTERNAL tag by ID and renders the shared `AdminTagForm`
+ * Fetches the existing SYSTEM tag by ID and renders the shared `AdminTagForm`
  * in "edit" mode with prefilled values. On success navigates to the list.
  *
- * Per D-002: no slug field shown.
- * Per D-012: no type or ownerId field shown.
+ * Per D-002: no slug field; per D-012: no type or ownerId shown.
  *
- * Gate: requires `TAG_INTERNAL_UPDATE` permission.
+ * Gate: requires `TAG_SYSTEM_UPDATE` permission.
  *
  * @see SPEC-086 Phase 7 / T-030
- * @see D-002, D-006, D-007, D-012
+ * @see D-002, D-012
  */
-function InternalTagEditPage() {
+function SystemTagEditPage() {
     const { id } = Route.useParams();
     const navigate = useNavigate();
 
-    const { data: tag, isLoading, error } = useInternalTag(id);
-    const updateMutation = useUpdateInternalTag(id);
+    const { data: tag, isLoading, error } = useSystemTag(id);
+    const updateMutation = useUpdateSystemTag(id);
 
     async function handleSubmit(values: TagUpdateInput) {
         await updateMutation.mutateAsync(values);
-        await navigate({ to: '/platform/tags/internal' });
+        await navigate({ to: '/contenido/etiquetas/sistema' });
     }
 
     return (
-        <RoutePermissionGuard permissions={[PermissionEnum.TAG_INTERNAL_UPDATE]}>
+        <RoutePermissionGuard permissions={[PermissionEnum.TAG_SYSTEM_UPDATE]}>
             <div className="mx-auto max-w-2xl space-y-6 p-6">
                 {/* Breadcrumbs */}
                 <nav
@@ -50,10 +49,10 @@ function InternalTagEditPage() {
                     <ol className="flex items-center gap-1">
                         <li>
                             <Link
-                                to="/platform/tags/internal"
+                                to="/contenido/etiquetas/sistema"
                                 className="hover:underline"
                             >
-                                Etiquetas internas
+                                Etiquetas de sistema
                             </Link>
                         </li>
                         <li aria-hidden="true">/</li>
@@ -62,7 +61,7 @@ function InternalTagEditPage() {
                 </nav>
 
                 <div>
-                    <h1 className="font-bold text-2xl">Editar etiqueta interna</h1>
+                    <h1 className="font-bold text-2xl">Editar etiqueta de sistema</h1>
                     {tag && (
                         <p className="mt-1 text-muted-foreground text-sm">
                             Editando: <strong>{tag.name}</strong>
@@ -93,7 +92,7 @@ function InternalTagEditPage() {
                 {!isLoading && !error && tag && (
                     <AdminTagForm
                         mode="edit"
-                        tagType="INTERNAL"
+                        tagType="SYSTEM"
                         onSubmit={handleSubmit}
                         isSubmitting={updateMutation.isPending}
                         defaultValues={{

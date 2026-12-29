@@ -1,38 +1,42 @@
-import type { CreatePostTagInput } from '@repo/schemas';
+import type { TagCreateInput } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
-import { PostTagForm } from '@/components/tags/PostTagForm';
-import { useCreatePostTag } from '@/hooks/use-post-tags';
+import { AdminTagForm } from '@/components/tags/AdminTagForm';
+import { useCreateSystemTag } from '@/hooks/use-system-tags';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/tags/post-tags/new')({
-    component: PostTagNewPage,
-    errorComponent: createErrorComponent('PostTag'),
+export const Route = createFileRoute('/_authed/contenido/etiquetas/sistema/new')({
+    component: SystemTagNewPage,
+    errorComponent: createErrorComponent('SystemTag'),
     pendingComponent: createPendingComponent()
 });
 
 /**
- * PostTag create page.
+ * SYSTEM tag create page.
  *
- * Renders the shared `PostTagForm` in "create" mode.
- * On success navigates back to the PostTag list.
+ * Renders the shared `AdminTagForm` in "create" mode with `tagType="SYSTEM"`.
+ * The form does NOT expose a slug, ownerId, or type field — all are injected
+ * automatically by the hook per D-002.
  *
- * Gate: requires `POST_TAG_CREATE` permission.
+ * On success navigates back to the SYSTEM tag list.
  *
- * @see SPEC-086 Phase 7 / T-029
+ * Gate: requires `TAG_SYSTEM_CREATE` permission.
+ *
+ * @see SPEC-086 Phase 7 / T-030
+ * @see D-002, D-012
  */
-function PostTagNewPage() {
+function SystemTagNewPage() {
     const navigate = useNavigate();
-    const createMutation = useCreatePostTag();
+    const createMutation = useCreateSystemTag();
 
-    async function handleSubmit(values: CreatePostTagInput) {
+    async function handleSubmit(values: Omit<TagCreateInput, 'type' | 'ownerId'>) {
         await createMutation.mutateAsync(values);
-        await navigate({ to: '/tags/post-tags' });
+        await navigate({ to: '/contenido/etiquetas/sistema' });
     }
 
     return (
-        <RoutePermissionGuard permissions={[PermissionEnum.POST_TAG_CREATE]}>
+        <RoutePermissionGuard permissions={[PermissionEnum.TAG_SYSTEM_CREATE]}>
             <div className="mx-auto max-w-2xl space-y-6 p-6">
                 {/* Breadcrumbs */}
                 <nav
@@ -42,10 +46,10 @@ function PostTagNewPage() {
                     <ol className="flex items-center gap-1">
                         <li>
                             <Link
-                                to="/tags/post-tags"
+                                to="/contenido/etiquetas/sistema"
                                 className="hover:underline"
                             >
-                                Etiquetas de publicaciones
+                                Etiquetas de sistema
                             </Link>
                         </li>
                         <li aria-hidden="true">/</li>
@@ -54,10 +58,10 @@ function PostTagNewPage() {
                 </nav>
 
                 <div>
-                    <h1 className="font-bold text-2xl">Nueva etiqueta de publicación</h1>
+                    <h1 className="font-bold text-2xl">Nueva etiqueta de sistema</h1>
                     <p className="mt-1 text-muted-foreground text-sm">
-                        Las PostTags son etiquetas públicas que categorizan las publicaciones del
-                        blog. Aparecen en URLs públicas y afectan el SEO.
+                        Las etiquetas de sistema están disponibles para todos los usuarios
+                        autenticados y pueden asignarse a cualquier entidad.
                     </p>
                 </div>
 
@@ -70,8 +74,9 @@ function PostTagNewPage() {
                     </div>
                 )}
 
-                <PostTagForm
+                <AdminTagForm
                     mode="create"
+                    tagType="SYSTEM"
                     onSubmit={handleSubmit}
                     isSubmitting={createMutation.isPending}
                 />

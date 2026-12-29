@@ -1,43 +1,38 @@
-import type { TagCreateInput } from '@repo/schemas';
+import type { CreatePostTagInput } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
-import { AdminTagForm } from '@/components/tags/AdminTagForm';
-import { useCreateInternalTag } from '@/hooks/use-internal-tags';
+import { PostTagForm } from '@/components/tags/PostTagForm';
+import { useCreatePostTag } from '@/hooks/use-post-tags';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/platform/tags/internal/new')({
-    component: InternalTagNewPage,
-    errorComponent: createErrorComponent('InternalTag'),
+export const Route = createFileRoute('/_authed/contenido/etiquetas/blog/new')({
+    component: PostTagNewPage,
+    errorComponent: createErrorComponent('PostTag'),
     pendingComponent: createPendingComponent()
 });
 
 /**
- * INTERNAL tag create page.
+ * PostTag create page.
  *
- * Renders the shared `AdminTagForm` in "create" mode with `tagType="INTERNAL"`.
- * The form does NOT expose slug, ownerId, or type — all injected by the hook.
+ * Renders the shared `PostTagForm` in "create" mode.
+ * On success navigates back to the PostTag list.
  *
- * INTERNAL tags are only visible in admin contexts per D-006/D-007.
+ * Gate: requires `POST_TAG_CREATE` permission.
  *
- * On success navigates back to the INTERNAL tag list.
- *
- * Gate: requires `TAG_INTERNAL_CREATE` permission.
- *
- * @see SPEC-086 Phase 7 / T-030
- * @see D-002, D-006, D-007
+ * @see SPEC-086 Phase 7 / T-029
  */
-function InternalTagNewPage() {
+function PostTagNewPage() {
     const navigate = useNavigate();
-    const createMutation = useCreateInternalTag();
+    const createMutation = useCreatePostTag();
 
-    async function handleSubmit(values: Omit<TagCreateInput, 'type' | 'ownerId'>) {
+    async function handleSubmit(values: CreatePostTagInput) {
         await createMutation.mutateAsync(values);
-        await navigate({ to: '/platform/tags/internal' });
+        await navigate({ to: '/contenido/etiquetas/blog' });
     }
 
     return (
-        <RoutePermissionGuard permissions={[PermissionEnum.TAG_INTERNAL_CREATE]}>
+        <RoutePermissionGuard permissions={[PermissionEnum.POST_TAG_CREATE]}>
             <div className="mx-auto max-w-2xl space-y-6 p-6">
                 {/* Breadcrumbs */}
                 <nav
@@ -47,10 +42,10 @@ function InternalTagNewPage() {
                     <ol className="flex items-center gap-1">
                         <li>
                             <Link
-                                to="/platform/tags/internal"
+                                to="/contenido/etiquetas/blog"
                                 className="hover:underline"
                             >
-                                Etiquetas internas
+                                Etiquetas de publicaciones
                             </Link>
                         </li>
                         <li aria-hidden="true">/</li>
@@ -59,11 +54,10 @@ function InternalTagNewPage() {
                 </nav>
 
                 <div>
-                    <h1 className="font-bold text-2xl">Nueva etiqueta interna</h1>
+                    <h1 className="font-bold text-2xl">Nueva etiqueta de publicación</h1>
                     <p className="mt-1 text-muted-foreground text-sm">
-                        Las etiquetas internas son visibles únicamente para administradores. No se
-                        muestran a usuarios regulares y permiten organizar entidades con criterios
-                        de gestión interna.
+                        Las PostTags son etiquetas públicas que categorizan las publicaciones del
+                        blog. Aparecen en URLs públicas y afectan el SEO.
                     </p>
                 </div>
 
@@ -76,9 +70,8 @@ function InternalTagNewPage() {
                     </div>
                 )}
 
-                <AdminTagForm
+                <PostTagForm
                     mode="create"
-                    tagType="INTERNAL"
                     onSubmit={handleSubmit}
                     isSubmitting={createMutation.isPending}
                 />

@@ -6,7 +6,7 @@ import { PostTagForm } from '@/components/tags/PostTagForm';
 import { usePostTag, useUpdatePostTag } from '@/hooks/use-post-tags';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/tags/post-tags/$id_/edit')({
+export const Route = createFileRoute('/_authed/contenido/etiquetas/blog/$id_/edit')({
     component: PostTagEditPage,
     loader: async ({ params }) => ({ postTagId: params.id }),
     errorComponent: createErrorComponent('PostTag'),
@@ -32,7 +32,7 @@ function PostTagEditPage() {
 
     async function handleSubmit(values: UpdatePostTagInput) {
         await updateMutation.mutateAsync(values);
-        await navigate({ to: '/tags/post-tags' });
+        await navigate({ to: '/contenido/etiquetas/blog' });
     }
 
     return (
@@ -46,7 +46,7 @@ function PostTagEditPage() {
                     <ol className="flex items-center gap-1">
                         <li>
                             <Link
-                                to="/tags/post-tags"
+                                to="/contenido/etiquetas/blog"
                                 className="hover:underline"
                             >
                                 Etiquetas de publicaciones

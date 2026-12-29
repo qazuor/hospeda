@@ -19,7 +19,7 @@ import { InternalTagsPageComponent } from '@/features/tags/internal/config/inter
 import { requireAdminApiAccess } from '@/lib/admin-api-access';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/platform/tags/internal/')({
+export const Route = createFileRoute('/_authed/contenido/etiquetas/internas/')({
     beforeLoad: ({ context }) => requireAdminApiAccess(context),
     component: InternalTagsPageComponent,
     errorComponent: createErrorComponent('InternalTags'),
