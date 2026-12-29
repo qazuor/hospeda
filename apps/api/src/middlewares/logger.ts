@@ -11,13 +11,14 @@ import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /**
  * The routes that answer a deliberate "ask again" 503 with `Retry-After` (HOS-1976): the card
- * subscription start and the agreement authorization (provider throttled or unavailable) and the Mercado Pago webhook (provider
+ * subscription start and the agreement authorizations (provider throttled or unavailable) and the Mercado Pago webhook (provider
  * record still being written). Only these are downgraded; a 503 + `Retry-After` from anywhere
  * else (maintenance middleware, a proxy) is still an outage and stays at ERROR.
  */
 const DEFERRAL_ROUTE_PREFIXES = [
     '/api/v1/protected/billing/subscriptions',
     '/api/v1/protected/billing/agreements',
+    '/api/v1/public/billing/agreement-links/authorize',
     '/api/v1/webhooks/mercadopago'
 ] as const;
 
