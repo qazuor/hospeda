@@ -34,12 +34,16 @@ export function ProposalDetailPage({ id }: { readonly id: string }) {
 function ProposalLoader({ id }: { readonly id: string }) {
     const { t } = useTranslations();
     const query = useProposalDetail({ id });
-    const [gone, setGone] = useState(false);
+    const [goneData, setGoneData] = useState<CommercialProposalDetail>();
     if (query.isPending)
         return <p role="status">{t('admin-commercial-proposals.detail.loading')}</p>;
     const retry = () => void query.refetch();
     // What was loaded before must not stay in sight once the proposal is gone.
-    if (gone || !query.data || isProposalGone({ error: query.error }))
+    if (
+        (goneData && query.data === goneData) ||
+        !query.data ||
+        isProposalGone({ error: query.error })
+    )
         return (
             <DetailErrorState
                 error={query.error}
@@ -51,7 +55,7 @@ function ProposalLoader({ id }: { readonly id: string }) {
             {query.isError && <StaleDataNotice onRetry={retry} />}
             <ProposalContent
                 proposal={query.data}
-                onGone={() => setGone(true)}
+                onGone={() => setGoneData(query.data)}
             />
         </div>
     );
