@@ -3,11 +3,13 @@
  * Better Auth sessions, because the refusal depends on how the session was opened.
  */
 import { eq, getDb, subscriptions } from '@repo/db';
+import { FakePaymentProvider } from '@repo/payments/fake';
 import { RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { offered } from '../../../../../packages/service-core/test/integration/services/support/agreement-dry-run-fixtures';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
+import { injectPaymentProvider } from '../../../src/utils/payment-provider';
 import { testDb } from '../../e2e/setup/test-database';
 import {
     createDualInstanceHarness,
@@ -30,6 +32,13 @@ beforeAll(async () => {
     app = initApp();
     harness = createDualInstanceHarness({ app });
     await testDb.setup();
+    // A working provider, so a route that let the stay through would really create a payer.
+    injectPaymentProvider({
+        provider: new FakePaymentProvider({
+            clock: { now: () => new Date() },
+            idNamespace: crypto.randomUUID()
+        })
+    });
 });
 afterAll(async () => {
     rebuildAuthInstances({ useSecureCookies: false });
