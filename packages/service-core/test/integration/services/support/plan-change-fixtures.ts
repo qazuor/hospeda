@@ -43,7 +43,10 @@ const publicationFixtures: Array<{
 /** Creates a destination version and all immutable children in one transaction. */
 export async function seedPlanChangeTargetWithLimit(input: {
     readonly sourcePlanVersionId: string;
-    readonly targetLimit: number;
+    /** `null` writes no listing limit at all. */
+    readonly targetLimit: number | null;
+    /** Other limits of the version, such as the ones of units (HOS-55). */
+    readonly otherLimits?: Readonly<Record<string, number>>;
     readonly amountMinor?: number;
 }) {
     const source = await getServiceTestPool().query<{ plan_id: string; vertical: string }>(
@@ -76,11 +79,16 @@ export async function seedPlanChangeTargetWithLimit(input: {
             })
             .returning({ id: billingOptions.id });
         if (!option) throw new Error('Plan-change destination option missing');
-        await tx.insert(planVersionLimits).values({
-            planVersionId: version.id,
-            key: PUBLICATION_LIMIT_KEYS.accommodation,
-            value: input.targetLimit
+        const limits = Object.entries({
+            ...(input.targetLimit === null
+                ? {}
+                : { [PUBLICATION_LIMIT_KEYS.accommodation]: input.targetLimit }),
+            ...input.otherLimits
         });
+        if (limits.length > 0)
+            await tx
+                .insert(planVersionLimits)
+                .values(limits.map(([key, value]) => ({ planVersionId: version.id, key, value })));
         return {
             planVersionId: version.id,
             billingOptionId: option.id,

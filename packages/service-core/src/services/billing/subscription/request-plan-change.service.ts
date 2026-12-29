@@ -1,19 +1,18 @@
 import type { VerticalsForBilling } from '@repo/billing-verticals-contract';
-import { eq, getDb, listingPublicationModel, subscriptions } from '@repo/db';
+import { eq, getDb, subscriptions } from '@repo/db';
 import {
     BillingCycleSchema,
-    PublicationStatusEnum,
+    type DowngradeSurplusEntry,
     ServiceErrorCode,
     VerticalEnumSchema
 } from '@repo/schemas';
-import { PUBLICATION_LIMIT_KEYS, type PublicationVertical } from '@repo/verticals';
 import { z } from 'zod';
 import { ServiceError } from '../../../types/index.js';
 import { extractPostgresErrorCause } from '../../../utils/index.js';
-import {
-    type DowngradeSurplusPorts,
-    type DowngradeSurplusPreview,
-    previewDowngradeSurplus
+import { type KeepSelectionRefusal, resolveDowngradeSelection } from './downgrade-selection.js';
+import type {
+    DowngradeSurplusPorts,
+    DowngradeSurplusPreview
 } from './downgrade-surplus-preview.js';
 import { readCycleDeadlines } from './plan-change-cycle-deadlines.js';
 import {
@@ -61,6 +60,8 @@ export type RequestPlanChangeResult =
           readonly amountMinor: number;
           readonly replaced?: true;
           readonly surplus: DowngradeSurplusPreview;
+          /** Every limit with something left over; only when units are left over (HOS-55). */
+          readonly surpluses?: DowngradeSurplusEntry[];
       }
     | { readonly path: 'REGRET'; readonly amountMinor: number }
     /** AC:B8b:18, PLAZO:15: the predecessor's cycle leaves too little checkout time. */
@@ -79,8 +80,13 @@ export type RequestPlanChangeResult =
               | 'MIGRATION_CHANGE_QUEUED'
               /** The queued change reached its date and only waits to be applied. */
               | 'SCHEDULED_CHANGE_DUE'
-              | 'CYCLE_END_PENDING'
-              | 'KEEP_SELECTION_INVALID';
+              | 'CYCLE_END_PENDING';
+      }
+    /** AC-16.9 (HOS-55): which limit the selection breaks, and how. */
+    | {
+          readonly path: 'REJECTED';
+          readonly reason: 'KEEP_SELECTION_INVALID';
+          readonly details: KeepSelectionRefusal;
       };
 
 /** Ports for AC:B8b:7 and the contract's DEC-ARCH-008 direction verdict. */
@@ -177,50 +183,23 @@ export async function requestPlanChange(
             resolveScheduledChangeHold({ change: existingQueue, now: ports.clock.now() });
         if (hold) return { path: 'REJECTED', reason: hold };
         const targetVertical = VerticalEnumSchema.parse(target.vertical);
-        const surplusInput = {
-            userId: value.actor.id,
-            vertical: targetVertical,
-            targetPlanVersionId: target.planVersionId,
-            effectiveAt: origin.subscription.nextChargeAt ?? ports.clock.now()
-        };
-        const surplus = await previewDowngradeSurplus(surplusInput, ports);
-        const selection = value.keepSelection ?? {};
-        const selectionKeys = Object.keys(selection);
-        const expectedKey = isPublicationVertical(targetVertical)
-            ? PUBLICATION_LIMIT_KEYS[targetVertical]
-            : null;
-        if (
-            (selectionKeys.length > 0 &&
-                (selectionKeys.length !== 1 || selectionKeys[0] !== expectedKey)) ||
-            (selectionKeys.length > 0 && expectedKey === null)
-        )
-            return { path: 'REJECTED', reason: 'KEEP_SELECTION_INVALID' };
-        const selectedIds = expectedKey ? (selection[expectedKey] ?? []) : [];
-        if (selectedIds.length > 0) {
-            if (!isPublicationVertical(targetVertical))
-                return { path: 'REJECTED', reason: 'KEEP_SELECTION_INVALID' };
-            const listings = await listingPublicationModel.listByOwner({
-                tx: getDb(),
+        const selection = await resolveDowngradeSelection(
+            {
+                userId: value.actor.id,
                 vertical: targetVertical,
-                ownerId: value.actor.id
-            });
-            const publishedIds = new Set(
-                listings
-                    .filter((row) => row.publicationStatus === PublicationStatusEnum.PUBLISHED)
-                    .map((row) => row.id)
-            );
-            if (selectedIds.some((id) => !publishedIds.has(id)))
-                return { path: 'REJECTED', reason: 'KEEP_SELECTION_INVALID' };
-        }
-        const keepSelection =
-            selectedIds.length > 0 && surplus.applicable && surplus.surplusCount > 0
-                ? { [surplus.limitKey]: selectedIds }
-                : undefined;
-        const keepListingIds = new Set(selectedIds);
-        const selectedSurplus =
-            selectedIds.length > 0
-                ? await previewDowngradeSurplus({ ...surplusInput, keepListingIds }, ports)
-                : surplus;
+                targetPlanVersionId: target.planVersionId,
+                effectiveAt: origin.subscription.nextChargeAt ?? ports.clock.now(),
+                selection: value.keepSelection ?? {}
+            },
+            ports
+        );
+        if (selection.kind === 'INVALID')
+            return {
+                path: 'REJECTED',
+                reason: 'KEEP_SELECTION_INVALID',
+                details: selection.details
+            };
+        const { keepSelection, surplus, surpluses } = selection;
         const effectiveAt = origin.subscription.nextChargeAt;
         if (!effectiveAt) return { path: 'REJECTED', reason: 'CYCLE_END_PENDING' };
         if (!origin.providerId)
@@ -231,12 +210,16 @@ export async function requestPlanChange(
                 'PLAN_CHANGE_NO_AUTHORIZATION'
             );
         const amount = { amountMinor: target.amount, currency: target.currency };
-        await mutatePlanChangeAmount({
-            authorizationId: origin.providerId,
-            amount,
-            clock: ports.clock,
-            provider: ports.provider
-        });
+        // Only another selection: queueing this option already set this amount. The price of an
+        // option with a queued change is frozen, and no promo is redeemed while one waits.
+        const isAmountSet = existingQueue?.targetBillingOptionId === target.id;
+        if (!isAmountSet)
+            await mutatePlanChangeAmount({
+                authorizationId: origin.providerId,
+                amount,
+                clock: ports.clock,
+                provider: ports.provider
+            });
         try {
             if (existingQueue) {
                 await replaceQueuedDowngrade({
@@ -256,7 +239,8 @@ export async function requestPlanChange(
                     effectiveAt,
                     amountMinor: target.amount,
                     replaced: true,
-                    surplus: selectedSurplus
+                    surplus,
+                    surpluses
                 };
             }
             await queueDowngrade({
@@ -268,10 +252,11 @@ export async function requestPlanChange(
                 now: ports.clock.now()
             });
         } catch (error) {
-            await restorePlanChangeAmount(
-                { subscriptionId: value.subscriptionId, authorizationId: origin.providerId },
-                ports
-            );
+            if (!isAmountSet)
+                await restorePlanChangeAmount(
+                    { subscriptionId: value.subscriptionId, authorizationId: origin.providerId },
+                    ports
+                );
             const cause = extractPostgresErrorCause(error);
             if (
                 cause?.code === '23505' &&
@@ -289,7 +274,8 @@ export async function requestPlanChange(
             path: 'DOWNGRADE',
             effectiveAt,
             amountMinor: target.amount,
-            surplus: selectedSurplus
+            surplus,
+            surpluses
         };
     }
 
@@ -365,8 +351,4 @@ export async function requestPlanChange(
         firstChargeAt: row.firstChargeAt,
         creditDays
     };
-}
-
-function isPublicationVertical(vertical: string): vertical is PublicationVertical {
-    return vertical === 'accommodation' || vertical === 'venue' || vertical === 'experience';
 }
