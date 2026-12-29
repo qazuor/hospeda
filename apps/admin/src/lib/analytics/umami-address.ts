@@ -10,22 +10,24 @@
 
 import { REDACTED_SEARCH_VALUE } from '@repo/utils';
 
-/** Parameters whose value comes from a control of the page, never from a text field. */
-const OPEN_PARAMS: ReadonlySet<string> = new Set([
-    'page',
-    'pageSize',
-    'sort',
-    'status',
-    'tab',
-    'view'
+/**
+ * Parameters written by a control of the page, with the shape of what it writes. A value of any
+ * other shape came from an edited link, so it is hidden like the rest.
+ */
+const OPEN_PARAMS: ReadonlyMap<string, RegExp> = new Map([
+    ['page', /^\d{1,6}$/],
+    ['pageSize', /^\d{1,6}$/],
+    ['sort', /^[A-Za-z_.]{1,40}(?::|%3A)(?:asc|desc)$/i],
+    ['status', /^[A-Za-z_]{1,30}$/],
+    ['view', /^(?:grid|table)$/]
 ]);
 
 /**
  * Hides the value of every query parameter outside the open list. The name stays, so Umami
- * still tells which filters staff use. The fragment is dropped.
+ * still tells which filters staff use. The fragment is dropped. The path is not changed.
  *
  * @param input - `{ value }`, an absolute or relative address.
- * @returns The address without what a person could have typed.
+ * @returns The address without what a person typed in its query.
  *
  * @example
  * ```ts
@@ -41,10 +43,12 @@ export function cleanUmamiAddress({ value }: { readonly value: string }): string
         .slice(start + 1)
         .split('&')
         .map((pair) => {
-            const [name = ''] = pair.split('=');
+            const [name = '', ...rest] = pair.split('=');
             // Without `=` the whole pair is a value nobody named.
             if (!pair.includes('=')) return pair === '' ? '' : REDACTED_SEARCH_VALUE;
-            return OPEN_PARAMS.has(name) ? pair : `${name}=${REDACTED_SEARCH_VALUE}`;
+            return OPEN_PARAMS.get(name)?.test(rest.join('='))
+                ? pair
+                : `${name}=${REDACTED_SEARCH_VALUE}`;
         })
         .join('&');
     return `${address.slice(0, start)}?${query}`;

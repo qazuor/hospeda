@@ -30,8 +30,26 @@ describe('cleanUmamiAddress', () => {
 
     it('should keep the page and the values of its controls', () => {
         const value =
-            'https://admin.test/access/users?page=2&pageSize=20&sort=name&status=ACTIVE&tab=x&view=grid';
+            'https://admin.test/access/users?page=2&pageSize=20&sort=name%3Aasc&status=ACTIVE&view=grid';
         expect(cleanUmamiAddress({ value })).toBe(value);
+        expect(cleanUmamiAddress({ value: '/list?sort=createdAt:desc' })).toBe(
+            '/list?sort=createdAt:desc'
+        );
+    });
+
+    it.each([
+        'page',
+        'pageSize',
+        'sort',
+        'status',
+        'view',
+        'tab'
+    ])('should hide a value that no control writes in %s', (name) => {
+        for (const typed of ['ana%40example.test', 'ana@example.test', 'Ana%20Perez', '2?q=ana']) {
+            expect(cleanUmamiAddress({ value: `/list?${name}=${typed}` })).toBe(
+                `/list?${name}=[oculto]`
+            );
+        }
     });
 
     it.each([
