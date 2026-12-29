@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { accommodations, eq, getDb } from '@repo/db';
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
-import { recalculateCoverage } from '../../../../../packages/verticals/src/publication/coverage-recalculation';
+import { recalculateCoverageAfterRepair } from '../../../../../packages/verticals/src/publication/coverage-recalculation';
 import { apiLogger } from '../logger';
 import { getListingPublicationPorts } from './ports';
 
@@ -19,8 +19,8 @@ const MAY_COME_BACK: ReadonlySet<string> = new Set([
  * listing in the lock order. It never throws, because the repair already ended; the daily
  * reconciler corrects what it could not do.
  *
- * It does nothing when the listing is not hidden, or the owner has no coverage: the recalculation
- * restarts the inactivity clock of every listing of the owner, and there would be nothing to show.
+ * It does nothing when the listing is not hidden, or the owner has no coverage, and it leaves the
+ * owner's common listings alone.
  *
  * @param input.accommodationId - The complex or hotel
  */
@@ -39,12 +39,10 @@ export async function recalculateAfterRepair({
             .from(accommodations)
             .where(eq(accommodations.id, accommodationId));
         if (!listing || !MAY_COME_BACK.has(listing.publicationStatus)) return;
-        const ports = getListingPublicationPorts();
-        const { covered } = await ports.billing.coverage({ userId: listing.ownerId, vertical });
-        if (!covered) return;
-        await recalculateCoverage({
-            ...ports,
+        await recalculateCoverageAfterRepair({
+            ...getListingPublicationPorts(),
             userId: listing.ownerId,
+            listingId: accommodationId,
             vertical,
             correlationId: randomUUID()
         });

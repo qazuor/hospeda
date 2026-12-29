@@ -445,6 +445,55 @@ describe('units in repair', () => {
         expect(await statusesOf(y.listingId)).toEqual(['PUBLISHED', 'STORED']);
     });
 
+    it('its end leaves the common listings of the owner as they were (AC-16.17)', async () => {
+        // There is room for both common listings: only the recalculation of the coverage uses it.
+        const ownerId = await ownerWithPlan({ [CAP]: 1, [LimitKeyEnum.MAX_ACCOMMODATIONS]: 5 });
+        const complex = await seedUnits({
+            ownerId,
+            published: 1,
+            complete: true,
+            status: UNPUBLISHED_BY_BILLING
+        });
+        const common = await Promise.all(
+            [UNPUBLISHED_BY_BILLING, PUBLISHED].map(async (status) =>
+                createListing({
+                    ownerId,
+                    destinationId: await createVerticalDestination(),
+                    status
+                })
+            )
+        );
+        await getDb()
+            .update(accommodations)
+            .set({ inactiveSince: new Date('2026-08-01T00:00:00.000Z') })
+            .where(inArray(accommodations.id, common));
+        const commonRows = () =>
+            getDb()
+                .select({
+                    id: accommodations.id,
+                    status: accommodations.publicationStatus,
+                    inactiveSince: accommodations.inactiveSince,
+                    deadlinesVersion: accommodations.deadlinesVersion
+                })
+                .from(accommodations)
+                .where(inArray(accommodations.id, common))
+                .orderBy(asc(accommodations.id));
+        // A newer version of the deadlines, so that a restarted clock would show in the version too.
+        await getDb().execute(sql`
+            INSERT INTO vertical_deadline_version (version, "values")
+            SELECT version + 1, "values" FROM vertical_deadline_version
+            ORDER BY version DESC LIMIT 1`);
+        const before = await commonRows();
+
+        await recalculateAfterRepair({ accommodationId: complex.listingId });
+
+        expect((await listingOf(complex.listingId)).status).toBe(PUBLISHED);
+        expect(await commonRows()).toEqual(before);
+        expect((await noticesOf(ownerId)).map(({ payload }) => payload)).toMatchObject([
+            { restoredListingIds: [complex.listingId], notRestoredListingIds: [] }
+        ]);
+    });
+
     it('a failure is logged and does not reach who ended the repair', async () => {
         const logged = vi.spyOn(apiLogger, 'error').mockImplementation(() => undefined);
         await expect(

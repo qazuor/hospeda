@@ -7,7 +7,10 @@ import type { AccommodationFamily, UnitStatus } from '@repo/schemas';
 import { PublicationStatusEnum as S } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { PublicationUnit } from '../../src/publication';
-import { recalculateCoverage } from '../../src/publication/coverage-recalculation';
+import {
+    recalculateCoverage,
+    recalculateCoverageAfterRepair
+} from '../../src/publication/coverage-recalculation';
 import { liftModeration } from '../../src/publication/lift-moderation';
 import { takeDownListing } from '../../src/publication/moderate-listing';
 import { at, clock, listingId, makeHarness, userId, vertical } from './support';
@@ -225,6 +228,63 @@ describe('recalculating the coverage', () => {
         });
         expect(await recalculate(harness)).toMatchObject({ lowered: [], restored: [] });
         expect(harness.unitsIn('STORED')).toEqual([]);
+    });
+});
+
+describe('ending a repair', () => {
+    const repaired = (harness: Harness) =>
+        recalculateCoverageAfterRepair({
+            ...harness,
+            clock,
+            userId,
+            vertical,
+            listingId: A,
+            correlationId: 'repair'
+        });
+
+    it('brings the listing back and leaves the common ones alone', async () => {
+        const harness = makeHarness({
+            limit: 5,
+            unitLimit: 2,
+            listings: [
+                record(C, S.UNPUBLISHED_BY_BILLING, 'SINGLE'),
+                record(A, S.UNPUBLISHED_BY_BILLING),
+                record(B, S.PUBLISHED)
+            ],
+            unitsByListing: { [A]: [unit('a1', 1)], [B]: [unit('b1', 2), unit('b2', 3)] }
+        });
+
+        await repaired(harness);
+
+        expect([A, B, C].map(harness.statusOf)).toEqual([
+            S.PUBLISHED,
+            S.PUBLISHED,
+            S.UNPUBLISHED_BY_BILLING
+        ]);
+        expect(harness.stampWrites).toEqual([]);
+        expect(harness.restitutionNotices.map(({ payload }) => payload)).toMatchObject([
+            { restoredListingIds: [A], notRestoredListingIds: [] }
+        ]);
+        // The other complex kept its status and shows one unit less.
+        expect(harness.unitsIn('STORED')).toEqual(['b2']);
+        expect(harness.afterCommit.revalidate).toHaveBeenCalledExactlyOnceWith({
+            vertical,
+            listingIds: [B, A]
+        });
+        expect(harness.calls.indexOf('revalidate')).toBeGreaterThan(
+            harness.calls.indexOf('commit')
+        );
+    });
+
+    it('does nothing when the coverage was lost meanwhile', async () => {
+        const harness = makeHarness({
+            covered: false,
+            listings: [record(A, S.UNPUBLISHED_BY_BILLING)],
+            unitsByListing: { [A]: [unit('a1', 1)] }
+        });
+        await repaired(harness);
+        expect(harness.statusOf(A)).toBe(S.UNPUBLISHED_BY_BILLING);
+        expect(harness.afterCommit.revalidate).not.toHaveBeenCalled();
     });
 });
 

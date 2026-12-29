@@ -337,11 +337,12 @@ describe('the end of a repair (AC-16.17)', () => {
         });
         spies.patchUnit.mockImplementation(async () => {
             vi.mocked(getDb).mockImplementationOnce(failure as never);
-            return { data: unit as never };
+            return { data: { ...unit, repairEnded: true } as never };
         });
         const response = await patch({ outOfService: false });
 
         expect(response.status).toBe(200);
+        expect((await response.json()).data).not.toHaveProperty('repairEnded');
         expect(failure).toHaveBeenCalledOnce();
         expect(recalculateAfterRepair).toHaveBeenCalledExactlyOnceWith({
             accommodationId: LISTING
@@ -349,6 +350,12 @@ describe('the end of a repair (AC-16.17)', () => {
         expect(spies.patchUnit.mock.invocationCallOrder[0]).toBeLessThan(
             vi.mocked(recalculateAfterRepair).mock.invocationCallOrder[0] ?? 0
         );
+    });
+
+    it('does not recalculate when an already operational unit is patched', async () => {
+        spies.patchUnit.mockResolvedValue({ data: { ...unit, repairEnded: false } as never });
+        expect((await patch({ outOfService: false })).status).toBe(200);
+        expect(recalculateAfterRepair).not.toHaveBeenCalled();
     });
 
     it('does not recalculate for a rename, a unit that goes out, or a refusal', async () => {

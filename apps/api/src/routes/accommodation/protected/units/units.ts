@@ -68,7 +68,7 @@ export const protectedPatchUnitRoute = createProtectedRoute({
                 data
             })
         );
-        if (data.outOfService === false) await recalculateAfterRepair({ accommodationId });
+        if (unit.repairEnded) await recalculateAfterRepair({ accommodationId });
         return toOwnerUnit(unit);
     }
 });

@@ -45,6 +45,12 @@ const ListingSchema = z.object({ accommodationId: z.uuid() });
 
 type ListingInput = { readonly actor: Actor; readonly accommodationId: string };
 
+/** A unit after {@link AccommodationUnitService.patch}. */
+export type PatchedUnit = SelectAccommodationUnit & {
+    /** Whether this change put it back in service. Internal: no answer of the API shows it. */
+    readonly repairEnded: boolean;
+};
+
 /** The models of the service; tests replace them. */
 export interface AccommodationUnitServiceModels {
     readonly unitModel: AccommodationUnitModel;
@@ -133,11 +139,11 @@ export class AccommodationUnitService extends BaseService {
      * @param input.accommodationId - The complex or hotel
      * @param input.unitId - The unit
      * @param input.data - The changes; what is omitted stays
-     * @returns The unit as it was left, or the refusal
+     * @returns The unit as it was left and whether its repair ended, or the refusal
      */
     patch(
         input: ListingInput & { readonly unitId: string; readonly data: UnitUpdateInput }
-    ): Promise<ServiceOutput<SelectAccommodationUnit>> {
+    ): Promise<ServiceOutput<PatchedUnit>> {
         return this.runWithLoggingAndValidation({
             methodName: 'patch',
             input,
@@ -170,13 +176,14 @@ export class AccommodationUnitService extends BaseService {
         readonly unitId: string;
         readonly data: UnitUpdateInput;
         readonly tx: DrizzleClient;
-    }): Promise<SelectAccommodationUnit> {
+    }): Promise<PatchedUnit> {
         const listing = await lockUnitListing({ accommodationId, actor, tx });
         const saved = await this.lockUnit({ accommodationId, unitId, tx });
         const name = data.name === saved.name ? undefined : data.name;
         const outOfService =
             data.outOfService === saved.outOfService ? undefined : data.outOfService;
-        if (name === undefined && outOfService === undefined) return saved;
+        if (name === undefined && outOfService === undefined)
+            return { ...saved, repairEnded: false };
         if (outOfService) await this.assertNotLastOperative({ listing, unit: saved, tx });
 
         const updated = await this.unitModel.update(
@@ -193,7 +200,7 @@ export class AccommodationUnitService extends BaseService {
         if (outOfService !== undefined) {
             await recomputeUnitDerivedFields({ accommodationId, cause: 'COMPOSITION', tx });
         }
-        return updated;
+        return { ...updated, repairEnded: outOfService === false };
     }
 
     /** Locks the group of a live unit and then the unit. One of another listing does not exist. */
