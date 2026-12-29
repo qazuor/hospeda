@@ -563,6 +563,12 @@ describe('ExperienceUpdateInputSchema', () => {
         expect(result.success).toBe(true);
     });
 
+    it('strips acceptsReservations: only the owner turns reservations on (HOS-1040)', () => {
+        const result = ExperienceUpdateInputSchema.safeParse({ acceptsReservations: true });
+        expect(result.success).toBe(true);
+        expect(result.data).not.toHaveProperty('acceptsReservations');
+    });
+
     it('should allow partial update of type', () => {
         const result = ExperienceUpdateInputSchema.safeParse({
             type: ExperienceTypeEnum.EXCURSION

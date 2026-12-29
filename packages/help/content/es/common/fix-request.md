@@ -26,10 +26,10 @@ destinations:
     label: "Mis alojamientos"
   - kind: ownerListings
     vertical: venue
-    label: "Mi comercio"
+    label: "Mis locales"
   - kind: ownerListings
     vertical: experience
-    label: "Mi comercio"
+    label: "Mis experiencias"
   - kind: contact
 public: false
 related:
@@ -42,7 +42,7 @@ covers:
   - "enum:PublicationStatus.MODERATED"
   - "file:apps/web/src/lib/listing/listing-notices.ts"
 entryFor: []
-reviewedAt: "2026-12-26"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -51,11 +51,11 @@ Ver el aviso de arreglo o de moderación en {{link:list:accommodation|Mis alojam
 
 ## Cómo se hace
 
-1. Si Hospeda te pidió un arreglo, vas a ver el aviso «Te pidieron un arreglo en esta ficha» en «Mis alojamientos» o «Mi comercio» y en el editor de esa publicación.
+1. Si Hospeda te pidió un arreglo, vas a ver el aviso «Te pidieron un arreglo en esta ficha» en «Mis alojamientos», «Mis locales» o «Mis experiencias» y en el editor de esa publicación.
 2. El aviso puede traer una fecha sugerida para corregirlo. Tu publicación sigue a la vista mientras tanto.
 3. Corregí lo que se pidió desde el editor.
 4. Tocá «Ya lo corregí» para avisar a Hospeda. Eso no cierra el pedido ni publica nada: lo revisa el equipo.
-5. Si la publicación quedó moderada («Ficha moderada»), no se ve en el sitio hasta que un administrador levante la moderación. Mientras tanto podés editarla y borrarla, pero no publicarla.
+5. Si la publicación quedó moderada («Ficha moderada»), aparece en tu lista en el grupo «Moderadas» y no se ve en el sitio hasta que un administrador levante la moderación. Mientras tanto podés editarla y borrarla, pero no publicarla.
 
 ## Qué esperar
 

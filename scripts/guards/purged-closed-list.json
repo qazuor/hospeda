@@ -160,6 +160,14 @@
         "spec": ".specs/HOS-2033-mp4-video-upload/spec.md:76"
     },
     {
+        "table": "experience_departure_reservation",
+        "specTable": "experience_departure_reservation",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content (the traveller's name, phone and note go with the row)",
+        "spec": ".specs/HOS-1040-salidas-con-cupo/spec.md:225"
+    },
+    {
         "table": "experience_departures",
         "specTable": "experience_departures",
         "hangsBy": "fk",

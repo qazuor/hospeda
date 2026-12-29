@@ -106,7 +106,7 @@ describe('public venue page: birthday block', () => {
 
     it('links its button to the wrapper the booking island lives in', () => {
         expect(block).toContain('href={BIRTHDAY_BOOKING_HASH}');
-        expect(page).toContain('<div id="reservar-cumple">');
+        expect(page).toContain('<div id="reservar-cumple" slot="lead">');
     });
 
     it('offers groups to the island only when reservations are on too', () => {

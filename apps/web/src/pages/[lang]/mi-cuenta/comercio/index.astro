@@ -57,6 +57,11 @@ import {
 import { resolveListingPublishAffordances } from '@/lib/listing/listing-publish-affordance';
 import { resolveUsageAlertTone } from '@/lib/listing/usage-alert-tone';
 import {
+    PROMOTIONS_NOTICE_PARAM,
+    PROMOTIONS_NOTICE_VALUE,
+    resolveListingPromotionsTarget
+} from '@/lib/venue/venue-promotions-entry';
+import {
     filterOwnerListingsByVertical,
     OWNER_LIST_LABEL_KEYS,
     OWNER_LIST_VERTICAL_PARAM,
@@ -141,12 +146,18 @@ try {
 const isPurged = (listing: (typeof listings)[number]): boolean =>
     listing.publicationStatus === PublicationStatusEnum.PURGED;
 
+/** Only a listing that is on the site has something to measure or to share. */
+const isPublished = (listing: (typeof listings)[number]): boolean =>
+    listing.publicationStatus === PublicationStatusEnum.PUBLISHED;
+const publishedListings = listings.filter(isPublished);
+const publishedOptions = publishedListings.map(({ id, name }) => ({ id, name }));
+
 /**
  * HOS-1856: the menu QR widget's audience. The vertical check lives in
  * `isVenueListing` (G-FAC-05 scans this file for bare vertical comparisons).
  */
 const venueListings = listings.filter(
-    (listing) => isVenueListing(listing) && !isPurged(listing)
+    (listing) => isVenueListing(listing) && !isPurged(listing) && isPublished(listing)
 );
 
 // HOS-1492: the notices of each listing (rows 8/9, 18, 20, 24, 30, 31), read
@@ -239,7 +250,7 @@ const venueStatsUnlockingPlanName =
 
 // HOS-2938: the plan the engagement panel's locked notice offers next to the add-on, read
 // from the public catalog (session-blind; the owner's entitlement stays in the island).
-const hasEngagementListings = listings.some((listing) => !isPurged(listing));
+const hasEngagementListings = publishedListings.length > 0;
 const engagementUnlockingPlanName = hasEngagementListings
     ? resolveUnlockingPlanName({
           plans: await fetchAudiencePlans({ audience: listVertical }),
@@ -258,6 +269,24 @@ const engagementUnlockingPlanName = hasEngagementListings
 // venue/experience owner presses expecting to choose a vertical.
 const createUrl = buildUrl({ locale, path: 'mi-cuenta/publica' });
 const listHelpId = 'section:comercio.listado' as const;
+
+// «Mis promociones» lands here when there are several listings to choose from:
+// say so, and link each one's promotions.
+const promotionChoices =
+    Astro.url.searchParams.get(PROMOTIONS_NOTICE_PARAM) === PROMOTIONS_NOTICE_VALUE
+        ? listings
+              .filter((listing) => !isPurged(listing))
+              .map((listing) => ({
+                  name: listing.name,
+                  href: buildUrl({
+                      locale,
+                      path: resolveListingPromotionsTarget({
+                          vertical: listVertical,
+                          listings: [listing]
+                      })
+                  })
+              }))
+        : [];
 const buckets = bucketOwnerListings({ listings });
 const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]) => [key, rows.length])) as Record<keyof typeof buckets, number>;
 ---
@@ -285,6 +314,20 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
             </LinkButton>
         )}
     </PageHeader>
+
+    {promotionChoices.length > 1 && (
+        <Alert
+            locale={locale}
+            tone="info"
+            title={t(`listing.owner.list.promotionsNotice.${listVertical}`)}
+        >
+            <ul class="mc-choices">
+                {promotionChoices.map((choice) => (
+                    <li><a href={choice.href}>{choice.name}</a></li>
+                ))}
+            </ul>
+        </Alert>
+    )}
 
     {/* HOS-2443: reaching the cap is informational, never an error tone. */}
     {usageBadges.map((usage) => (
@@ -337,7 +380,7 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
                     </LinkButton>
                 </EmptyState>
             ) : (
-                <OwnerListingsByState locale={locale} counts={bucketCounts} helpId={listHelpId} listLabel={title}>
+                <OwnerListingsByState locale={locale} counts={bucketCounts} helpId={listHelpId} listLabel={title} plansHref={buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE[listVertical] })}>
                     {(bucket: OwnerListingBucket) => buckets[bucket].map((listing) => {
                         const affordance =
                             publishAffordances.get(listing.vertical) ?? UNKNOWN_PUBLISH_AFFORDANCE;
@@ -365,7 +408,8 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
                 id: listing.id,
                 vertical: listing.vertical,
                 name: listing.name,
-                purged: isPurged(listing)
+                purged: isPurged(listing),
+                published: isPublished(listing)
             }))}
         />
     </div>
@@ -398,16 +442,14 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
         shows its own locked notice. */}
     {hasEngagementListings && (
         <ListingInquiryStats client:visible locale={locale} vertical={listVertical}
-            listings={listings.filter((listing) => !isPurged(listing)).map(({ id, name }) => ({ id, name }))} />
+            listings={publishedOptions} />
     )}
     {hasEngagementListings && (
         <ListingEngagementPanel
             client:visible
             locale={locale}
             vertical={listVertical}
-            listings={listings
-                .filter((listing) => !isPurged(listing))
-                .map((listing) => ({ id: listing.id, name: listing.name }))}
+            listings={publishedOptions}
             pricingPath={PRICING_PAGE_PATH_BY_AUDIENCE[listVertical]}
             unlockingPlanName={engagementUnlockingPlanName}
         />
@@ -433,5 +475,15 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
         display: flex;
         flex-direction: column;
         gap: var(--space-6);
+    }
+
+    .mc-choices {
+        margin: 0;
+        padding-inline-start: var(--space-5);
+    }
+
+    .mc-choices a {
+        color: var(--brand-primary);
+        text-decoration: underline;
     }
 </style>

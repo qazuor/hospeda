@@ -37,11 +37,6 @@
     color: var(--core-foreground);
 }
 
-.link {
-    color: var(--brand-primary);
-    text-decoration: underline;
-}
-
 .readOnly {
     display: flex;
     flex-direction: column;

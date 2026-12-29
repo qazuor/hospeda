@@ -112,11 +112,16 @@ export const validateProtectedSettings = (settings: unknown): void => {
 };
 
 /** Settings that are a consent of the account's owner. Nobody else may answer for them. */
-const CONSENT_SETTINGS_KEYS = ['newsletter', 'notifications', 'aiQuestionsDigest'] as const;
+const CONSENT_SETTINGS_KEYS = [
+    'newsletter',
+    'notifications',
+    'aiQuestionsDigest',
+    'publicProfileShowSocialNetworks'
+] as const;
 
 /**
  * Stops an operator inside a customer's account from changing what the customer agreed to
- * receive (HOS-354 §6.4). The route is `ALLOW` because the rest of the profile is.
+ * receive (HOS-354 §6.4) or to show publicly. The route is `ALLOW` because the rest of the profile is.
  *
  * @throws {ServiceError} FORBIDDEN with reason `ACT_AS_FORBIDDEN`.
  */

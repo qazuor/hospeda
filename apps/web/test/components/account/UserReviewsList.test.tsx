@@ -146,9 +146,9 @@ describe('UserReviewsList', () => {
         renderList();
         await waitFor(() => {
             // average of [5,4,4,5,4,5] = 4.5, read once by RatingStars
-            const stars = screen.getByRole('img', { name: 'Calificación: 4.5 de 5' });
+            const stars = screen.getByRole('img', { name: 'Calificación: 4,5 de 5' });
             expect(stars).toBeInTheDocument();
-            expect(stars.textContent).toContain('4.5');
+            expect(stars.textContent).toContain('4,5');
         });
     });
 

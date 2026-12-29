@@ -28,7 +28,7 @@ vi.mock('../../../../src/components/shared/compare/CompareBar.module.css', () =>
 }));
 vi.mock('@repo/icons', () => ({
     ArrowRightIcon: () => <svg aria-hidden="true" />,
-    XIcon: () => <svg aria-hidden="true" />
+    CloseIcon: () => <svg aria-hidden="true" />
 }));
 vi.mock('../../../../src/store/compare-store', () => ({
     useCompareStore: () => mockStore.value,

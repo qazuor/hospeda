@@ -34,6 +34,15 @@ describe('destination key FAQs', () => {
         expect(keyFaqs.map(({ question }) => question)).toEqual([access, activities, season]);
     });
 
+    it('leaves the key questions out of the list below and keeps them all in structured data', () => {
+        const faqs = [faq('One?'), faq('Two?'), faq('Three?'), faq('Four?'), faq('ONE')];
+
+        const { remainingFaqs } = selectDestinationKeyFaqs({ faqs, locale: 'es' });
+
+        expect(remainingFaqs.map(({ question }) => question)).toEqual(['Four?']);
+        expect(buildDestinationFaqSections({ faqs }).sections).toHaveLength(4);
+    });
+
     it('uses category and within-category accordion order for the fallback', () => {
         const faqs = [
             faq('One?'),
@@ -115,7 +124,7 @@ describe('destination key FAQs', () => {
         expect(page).toMatch(
             /<\/Fragment>\s*<div class="dest-detail">\s*\{keyFaqs\.length > 0 && <DestinationKeyFaqs faqs=\{keyFaqs\} locale=\{locale\} \/>\}\s*<!-- Hero -->/
         );
-        expect(page).toContain('<DestinationFaqAccordion faqs={faqs} lang={locale} />');
+        expect(page).toContain('<DestinationFaqAccordion faqs={remainingFaqs} lang={locale} />');
         expect(block).toContain('<dd>{answer}</dd>');
         expect(block).not.toMatch(/<details|JsonLd|application\/ld\+json/);
     });

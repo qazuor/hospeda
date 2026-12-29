@@ -52,12 +52,12 @@ const REFERRAL_STATUS_TONES: Readonly<Record<MyReferralItem['status'], StatusTon
 };
 
 /** Reward statuses that grant nothing: the row shows the status alone, never the kind. */
-const REWARD_STATUSES_WITHOUT_KIND: ReadonlySet<string> = new Set(['OVER_CAP', 'VOIDED']);
+const REWARD_STATUSES_WITHOUT_KIND: ReadonlySet<string> = new Set(['VOIDED']);
 
 /**
  * The reward line of one referral: «kind · status» for a reward that was or
- * will be applied, the status alone for one that grants nothing (`OVER_CAP`,
- * `VOIDED`), and nothing while no reward exists.
+ * will be applied, the status alone for a `VOIDED` one, and nothing while no
+ * reward exists or when the yearly cap was reached (the pill says it).
  *
  * @param input.referral - The referral
  * @param input.t - The bound translation function
@@ -70,7 +70,8 @@ export function describeReward({
     readonly referral: MyReferralItem;
     readonly t: (key: string) => string;
 }): string | undefined {
-    if (!referral.rewardStatus) return undefined;
+    // Over the yearly cap the row's own pill says so (P-120): nothing to add.
+    if (!referral.rewardStatus || referral.rewardStatus === 'OVER_CAP') return undefined;
     const status = t(`account.referrals.rewardStatus.${referral.rewardStatus}`);
     if (REWARD_STATUSES_WITHOUT_KIND.has(referral.rewardStatus) || !referral.rewardKind) {
         return status;
@@ -334,8 +335,18 @@ function ReferralsReady({
                                 })}
                                 description={describeReward({ referral, t })}
                                 trailing={
-                                    <StatusPill tone={REFERRAL_STATUS_TONES[referral.status]}>
-                                        {t(`account.referrals.status.${referral.status}`)}
+                                    <StatusPill
+                                        tone={
+                                            referral.rewardStatus === 'OVER_CAP'
+                                                ? 'neutral'
+                                                : REFERRAL_STATUS_TONES[referral.status]
+                                        }
+                                    >
+                                        {t(
+                                            referral.rewardStatus === 'OVER_CAP'
+                                                ? 'account.referrals.rewardStatus.OVER_CAP'
+                                                : `account.referrals.status.${referral.status}`
+                                        )}
                                     </StatusPill>
                                 }
                             />

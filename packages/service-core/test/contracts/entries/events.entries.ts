@@ -98,6 +98,6 @@ export const EVENTS_CRUD_ENTRIES: readonly CrudContractInput[] = [
             restore: [PermissionEnum.EVENT_RESTORE]
         },
         getByIdRelations: { author: true, organizer: true, location: { destination: true } },
-        listRelations: { author: true, organizer: true, location: true }
+        listRelations: { author: true, organizer: true, location: { destination: true } }
     }
 ];

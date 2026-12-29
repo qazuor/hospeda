@@ -93,7 +93,7 @@ export function VenueReservationButton({
     birthdayBenefit = null
 }: VenueReservationButtonProps) {
     const { t } = createTranslations(locale);
-    const { user } = useAccountPermissions();
+    const { user, isResolved } = useAccountPermissions();
     const dialogRef = useRef<HTMLDialogElement>(null);
     const alertRef = useRef<HTMLParagraphElement>(null);
 
@@ -278,6 +278,21 @@ export function VenueReservationButton({
         ]
     );
 
+    // Until the session is settled `user === null` means «unknown», not «guest»:
+    // never paint the sign-in call over a signed-in visitor.
+    if (user === null && !isResolved) {
+        return (
+            <button
+                type="button"
+                className={styles.trigger}
+                disabled
+                aria-busy="true"
+            >
+                {t('venue.reservations.button')}
+            </button>
+        );
+    }
+
     if (user === null) {
         return (
             <a
@@ -351,6 +366,14 @@ export function VenueReservationButton({
                             onSubmit={handleSubmit}
                             noValidate
                         >
+                            {kinds.length === 1 && (
+                                <p className={styles.kindOption}>
+                                    <span className={styles.label}>
+                                        {t('venue.reservations.fields.kind')}:
+                                    </span>
+                                    {t(`venue.reservations.kinds.${kind}`)}
+                                </p>
+                            )}
                             {kinds.length > 1 && (
                                 <fieldset className={styles.kinds}>
                                     <legend className={styles.label}>

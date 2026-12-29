@@ -397,7 +397,9 @@
     border-color: var(--brand-accent-a40);
 }
 
-.cluster {
+/* Two classes: Leaflet's `.leaflet-marker-icon { display: block }` would
+ * otherwise win and leave the count in the top-left corner. */
+.cluster:global(.leaflet-marker-icon) {
     display: grid;
     place-items: center;
     border-radius: var(--radius-pill);

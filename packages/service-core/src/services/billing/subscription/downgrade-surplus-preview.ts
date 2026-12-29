@@ -1,6 +1,7 @@
-import { and, eq, getDb, listingPublicationModel, planVersionLimits } from '@repo/db';
+import { getDb, listingPublicationModel } from '@repo/db';
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import {
+    type LimitAfterPlanChange,
     PUBLICATION_LIMIT_KEYS,
     type PublicationVertical,
     selectSurplusToLower
@@ -20,27 +21,36 @@ export type DowngradeSurplusPreview =
           readonly criterionI18nKey: 'listing.notices.surplus.criterion';
       };
 
-/** Reads the destination limit and applies V6's published-listing ordering. */
-export async function previewDowngradeSurplus(input: {
-    readonly userId: string;
-    readonly vertical: VerticalEnum;
-    readonly targetPlanVersionId: string;
-    readonly keepListingIds?: ReadonlySet<string>;
-}): Promise<DowngradeSurplusPreview> {
+/** The limit reader the surplus is counted with. */
+export interface DowngradeSurplusPorts {
+    /** The publish limit after the change, surviving add-ons included. */
+    readonly limitAfterPlanChange: LimitAfterPlanChange;
+}
+
+/**
+ * Reads the limit the owner will hold after the change (target plan plus the add-ons that
+ * survive it) and applies V6's published-listing ordering.
+ */
+export async function previewDowngradeSurplus(
+    input: {
+        readonly userId: string;
+        readonly vertical: VerticalEnum;
+        readonly targetPlanVersionId: string;
+        readonly effectiveAt: Date;
+        readonly keepListingIds?: ReadonlySet<string>;
+    },
+    ports: DowngradeSurplusPorts
+): Promise<DowngradeSurplusPreview> {
     if (!isPublicationVertical(input.vertical)) return { applicable: false };
     const limitKey = PUBLICATION_LIMIT_KEYS[input.vertical];
     const db = getDb();
-    const [limitRow] = await db
-        .select({ value: planVersionLimits.value })
-        .from(planVersionLimits)
-        .where(
-            and(
-                eq(planVersionLimits.planVersionId, input.targetPlanVersionId),
-                eq(planVersionLimits.key, limitKey)
-            )
-        )
-        .limit(1);
-    const targetLimit = limitRow?.value ?? null;
+    const targetLimit = await ports.limitAfterPlanChange({
+        userId: input.userId,
+        vertical: input.vertical,
+        key: limitKey,
+        targetPlanVersionId: input.targetPlanVersionId,
+        effectiveAt: input.effectiveAt
+    });
     const listings = await listingPublicationModel.listByOwner({
         tx: db,
         vertical: input.vertical,

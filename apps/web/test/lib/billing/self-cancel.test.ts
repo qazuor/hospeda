@@ -4,7 +4,6 @@ import {
     CANCELLATION_OFFERED,
     END_LINE_KEY,
     formatSelfCancelDate,
-    GRACE_NOTICE,
     parseCancellationPreview,
     parseOwnSubscriptions,
     resolveScheduledRenewal
@@ -47,7 +46,6 @@ describe('self-cancel helpers', () => {
             AT_SERVICE_END: 'account.subscription.cancel.addon.AT_SERVICE_END',
             TODAY: 'account.subscription.cancel.addon.TODAY'
         });
-        expect(GRACE_NOTICE).toEqual({ CARD: true, MANUAL: false });
     });
     it('parses valid reads and fails closed for errors or malformed bodies', () => {
         const valid = { ok: true, data: { subscriptions: [], deferredCourtesies: [] } };

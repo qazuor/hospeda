@@ -60,11 +60,10 @@ const keepLink = t('venue.noticeUnsubscribe.keepLink');
         variant="info"
         Icon={MailIcon}
         title={pageTitle}
-        description={pageDescription}
         hideBlob
     >
         <div slot="actions">
-            <VenueNoticeUnsubscribeConfirm client:load token={token} locale={lang} />
+            <VenueNoticeUnsubscribeConfirm client:load token={token} locale={lang} description={pageDescription} />
         </div>
         <a slot="footer" href={`/${lang}/`}>{keepLink}</a>
     </StatusPage>

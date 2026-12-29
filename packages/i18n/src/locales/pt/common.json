@@ -189,6 +189,7 @@
         "PURCHASE_IDENTITY_BUSY": "Outra compra deste complemento estava sendo atualizada agora. Tente novamente em alguns segundos.",
         "NO_AVAILABILITY": "Não há mais lugar nessa noite para essa quantidade de pessoas.",
         "INVALID_TRANSITION": "Essa reserva já mudou de estado. Atualize a lista.",
+        "DEPARTURE_STARTED": "Essa saída já passou: não é possível cancelá-la nem mudar sua data ou suas vagas.",
         "TOO_LATE_TO_CANCEL": "Não é mais possível cancelar: faltam menos de 2 horas para a chegada.",
         "TOO_EARLY_TO_MARK": "Ainda não é possível marcar a presença: ela abre no dia da reserva.",
         "KIND_NOT_ALLOWED_FOR_BUSINESS_LINE": "Este local não oferece esse tipo de reserva.",
@@ -243,7 +244,8 @@
     "pricePerNight": "por noite",
     "readMore": "Ler mais",
     "required": "Obrigatório",
-    "reviews": "avaliações",
+    "reviewsCount_one": "{{count}} avaliação",
+    "reviewsCount_other": "{{count}} avaliações",
     "search": "Buscar",
     "seeAll": "Ver todos →",
     "sort": "Ordenar",
@@ -397,6 +399,9 @@
     "close": "Fechar",
     "deleting": "Excluindo...",
     "anonymous": "Usuário",
+    "ratingStars": {
+        "label": "Avaliação: {{value}} de {{max}}"
+    },
     "qrSheet": {
         "pillHeadline": "Escaneie para conhecer",
         "help": "Uma folha A4 com o adesivo da sua página (19 cm, com marcas de corte) para imprimir, recortar e colar na porta ou no balcão.",
@@ -423,6 +428,13 @@
         "favoriteUsage": "Favoritos: {{count}} de {{max}}",
         "favoritesUnlimited": "Favoritos ilimitados",
         "planUntil": "{{plan}} até {{date}}",
+        "plansWithIncluded": "{{plans}} · Inclui {{included}}",
+        "verticalPlan": {
+            "accommodation": "Hospedagem {{plan}}",
+            "venue": "Comer e sair {{plan}}",
+            "experience": "Experiências {{plan}}",
+            "partner": "Parceiros {{plan}}"
+        },
         "upgradePlan": "Mudar para {{plan}}"
     },
     "promotions": {
@@ -441,7 +453,9 @@
         "viewVenue": "Ver estabelecimento",
         "viewAccommodation": "Ver hospedagem",
         "viewExperience": "Ver experiência",
-        "guestPrompt": "Crie uma conta grátis ou faça login para ver as promoções",
+        "guestInviteTitle_one": "Há {{total}} promoção ativa",
+        "guestInviteTitle_other": "Há {{total}} promoções ativas",
+        "guestInviteBody": "Crie uma conta grátis ou faça login para ver as que o seu plano inclui.",
         "visibleStatus_one": "Você vê {{visible}} de {{total}} promoção",
         "visibleStatus_other": "Você vê {{visible}} de {{total}} promoções",
         "allAccess_one": "Você tem acesso a {{total}} promoção",

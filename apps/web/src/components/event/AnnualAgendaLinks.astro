@@ -15,11 +15,14 @@ const { t } = createTranslations(locale);
 ---
 
 {years.length > 0 && (
-    <nav class={styles.links} aria-label={t('events.annualAgenda.nav')}>
+    <nav class={styles.block} aria-label={t('events.annualAgenda.nav')}>
+        <p class={styles.heading}>{t('events.annualAgenda.heading')}</p>
+        <div class={styles.links}>
         {years.map((year) => (
             <a class="btn-gradient btn-gradient--outline-primary btn-gradient--sm" href={buildUrl({ locale, path: annualAgendaPath({ year }) })}>
                 {t('events.annualAgenda.title', undefined, { year })}
             </a>
         ))}
+        </div>
     </nav>
 )}

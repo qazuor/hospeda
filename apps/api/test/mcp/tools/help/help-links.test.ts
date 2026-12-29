@@ -326,7 +326,7 @@ describe('buildHelpLinks', () => {
             // Assert
             expect(links.map((link) => link.label)).toEqual([
                 'Mis alojamientos',
-                'Mi comercio',
+                'Mis locales',
                 'Contactar a Hospeda'
             ]);
         });

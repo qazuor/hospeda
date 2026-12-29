@@ -12,7 +12,7 @@
  */
 
 import type { ReputationVertical } from '@repo/schemas';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { runEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
 import { type ReputationPlatformStatus, useReputationStatus } from '@/hooks/use-reputation-status';
 import type { TranslationFn } from '@/lib/i18n';
@@ -55,20 +55,15 @@ export function useReputationRefresh({
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [refreshError, setRefreshError] = useState<string | null>(null);
     const [rateLimitMinutes, setRateLimitMinutes] = useState<number | null>(null);
-    /** Whether the last refresh enqueued async runs (202): drives polling. */
-    const [asyncPending, setAsyncPending] = useState(false);
+    /** Bumped after each successful refresh to read the status again. */
+    const [statusRunKey, setStatusRunKey] = useState(0);
     const [feedback, setFeedback] = useState<RefreshFeedback | null>(null);
 
     const {
         platforms: statusPlatforms,
         allSettled,
         error
-    } = useReputationStatus(accommodationId, asyncPending, vertical);
-
-    // Stop polling once every platform has settled.
-    useEffect(() => {
-        if (allSettled && asyncPending) setAsyncPending(false);
-    }, [allSettled, asyncPending]);
+    } = useReputationStatus(accommodationId, true, vertical, statusRunKey);
 
     const refreshRef = useRef<() => Promise<void>>(async () => undefined);
 
@@ -95,11 +90,10 @@ export function useReputationRefresh({
             setRefreshError(t('external-reputation.errors.refreshFailed'));
             return;
         }
+        setStatusRunKey((key) => key + 1);
         if (outcome.kind === 'enqueued') {
-            setAsyncPending(true);
             setFeedback('enqueued');
         } else if (outcome.kind === 'inline') {
-            setAsyncPending(false);
             setFeedback(outcome.nothingToRefresh ? 'noPlatforms' : 'inlineSuccess');
         }
         await reload();

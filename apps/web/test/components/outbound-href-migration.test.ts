@@ -106,7 +106,8 @@ const MIGRATED: readonly MigratedLink[] = [
         file: 'pages/[lang]/comer-y-salir/[slug].astro',
         renders: [
             'const contactMode = resolveVenueContactMode({',
-            'href: contactMode.href',
+            // The sanitized href reaches the page through this helper (HOS-3107).
+            'const menuHref = resolveVenueMenuHref({ contactMode, hasOwnCarta });',
             "'accommodations.detail.listingContact.bar.viewMenu'"
         ],
         neverRenders: ['href: venue.menuUrl', 'href={venue.menuUrl}']

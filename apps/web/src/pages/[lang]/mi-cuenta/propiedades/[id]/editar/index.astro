@@ -16,6 +16,7 @@
 
 import { ListingPreviewLink } from '@/components/host/editor/ListingPreviewLink.client';
 import { isPreviewableStatus } from '@/lib/listing-preview/listing-preview-url';
+import { PublicationStatusEnum } from '@repo/schemas';
 import ListingHub from '@/components/host/editor/ListingHub.astro';
 import ListingNotices from '@/components/listing/ListingNotices.astro';
 import SupportEditNotice from '@/components/listing/SupportEditNotice.astro';
@@ -28,6 +29,8 @@ import { applyLockedSectionStatuses } from '@/lib/editor/accommodation-section-l
 import { resolveAccommodationCompleteness } from '@/lib/editor/editor-completeness';
 import { resolveEditorSectionStatuses } from '@/lib/editor/editor-hub-status-model';
 import { buildListingHubModel } from '@/lib/editor/listing-hub-model';
+import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { buildUrl } from '@/lib/urls';
 import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import { createTranslations } from '@/lib/i18n';
@@ -133,6 +136,14 @@ const hubModel = buildListingHubModel({
 	slug: accommodation.slug,
 	hasNotices: hasListingNotices || supportEdits.items.length > 0,
 });
+
+// A listing the plan took down says so on top. When it is covered and over the
+// cap, the surplus notice already does.
+const takenDownPlansHref =
+	accommodation.publicationStatus === PublicationStatusEnum.UNPUBLISHED_BY_BILLING &&
+	!listingNotices.item?.notices.some((notice) => notice.kind === 'SURPLUS')
+		? buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.owner })
+		: undefined;
 ---
 
 <EditorSectionLayout
@@ -154,6 +165,8 @@ const hubModel = buildListingHubModel({
 		entityId={accommodationId}
 		statuses={statuses}
 		completeness={completeness}
+		hasPreviewLink={isPreviewableStatus({ status: accommodation.publicationStatus })}
+		takenDownPlansHref={takenDownPlansHref}
 	>
 		<Fragment slot="attend">
 			{hasListingNotices && (

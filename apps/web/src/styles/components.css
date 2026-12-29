@@ -161,6 +161,25 @@
     --badge-icon-size: 0.75rem;
 }
 
+/* Photo badge row of the venue and experience cards: featured + promotion pill,
+   bottom-left just above the wave (same placement as the accommodation card). */
+.card-photo-badges {
+    position: absolute;
+    inset-block-end: 44px;
+    inset-inline: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.card-photo-badges > .card-tooltip-trigger.promotion-pill {
+    pointer-events: auto;
+    background: var(--core-card);
+    box-shadow: var(--shadow-card);
+}
+
 .type-badge,
 .featured-badge {
     box-sizing: border-box;

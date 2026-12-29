@@ -33,6 +33,12 @@
         "readFailed": "Não foi possível carregar seu limite de fotos. Tente recarregar a página."
     },
     "hub": {
+        "previewHint": "Você pode ver como vai ficar pelo link de pré-visualização, mais abaixo.",
+        "takenDownTitle": "Seu plano tirou esta ficha do site",
+        "takenDownBody": "Ela não aparece porque seu plano não está ativo ou você já usou toda a cota. Seus dados continuam salvos.",
+        "seePlans": "Ver planos",
+        "reservationsToAnswer_one": "{{count}} reserva para responder",
+        "reservationsToAnswer_other": "{{count}} reservas para responder",
         "toAttend": "Para atender",
         "nothingPending": "Nada pendente neste anúncio",
         "messages": "Mensagens de hóspedes",
@@ -205,8 +211,8 @@
             "body": "Atualize suas informações pessoais, preferências e configurações da conta."
         },
         "listing": {
-            "title": "Seu negócio",
-            "body": "Edite o conteúdo público, horários e dados visíveis do seu negócio."
+            "title": "Sua ficha",
+            "body": "Edite o conteúdo público, horários e dados visíveis da sua ficha."
         },
         "greetingVenue": {
             "title": "Bem-vindo ao seu painel de Comer e sair",
@@ -219,8 +225,8 @@
             "body": "Edite os horários e os dados visíveis do seu estabelecimento."
         },
         "myListings": {
-            "title": "Seus negócios",
-            "body": "Revise o status de cada um dos seus negócios e edite-os."
+            "title": "Suas fichas",
+            "body": "Revise o status de cada uma das suas fichas e edite-as."
         },
         "venueQr": {
             "title": "QR das suas opções de comida ou bebida",
@@ -228,7 +234,7 @@
         },
         "listingViews": {
             "title": "Visitas à sua ficha",
-            "body": "Acompanhe quantas pessoas visualizaram a ficha pública do seu negócio."
+            "body": "Acompanhe quantas pessoas visualizaram a ficha pública que você administra."
         },
         "greetingExperience": {
             "title": "Bem-vindo ao seu painel de experiências",
@@ -269,7 +275,8 @@
         "groupAccount": "Minha conta",
         "groupTourist": "Área do turista",
         "groupHost": "Área do anfitrião",
-        "groupListings": "Área comercial",
+        "venueInbox": "Mensagens de clientes",
+        "expInbox": "Mensagens de viajantes",
         "groupVenues": "Comer e sair",
         "groupExperiences": "Experiências",
         "groupEditorial": "Área editorial",
@@ -281,8 +288,8 @@
         "partner": "Minha ficha de parceiro",
         "administration": "Administração",
         "manageAccommodations": "Gerenciar hospedagens",
-        "manageVenues": "Gerenciar Comer e sair",
-        "manageExperiences": "Gerenciar experiências",
+        "manageVenues": "Meus locais",
+        "manageExperiences": "Minhas experiências",
         "manageEditorial": "Gerenciar conteúdo editorial",
         "managePartner": "Gerenciar ficha de parceiro",
         "manageProvider": "Gerenciar ficha de fornecedor",
@@ -930,12 +937,12 @@
             },
             "pause": {
                 "open": "Pausar assinatura",
+                "openCourtesy": "Abrir mão dos meses grátis e pausar",
                 "pending": "Processando a pausa...",
                 "error": "Não conseguimos concluir a pausa. Verifique sua assinatura e tente novamente.",
                 "months": "Meses de pausa",
                 "monthCount_one": "1 mês",
                 "monthCount_other": "{{count}} meses",
-                "expectedEnd": "Pausa prevista até {{date}}.",
                 "confirmation": "Se você confirmar, sua assinatura ficará pausada até {{date}}.",
                 "courtesyForfeit": "Você tem meses de presente até {{date}}. Se pausar, perderá o tempo restante e ele não voltará.",
                 "courtesyConfirmation": "Ao confirmar a pausa, seus meses de presente terminam hoje e você perde o tempo restante.",
@@ -980,7 +987,25 @@
                 "doneCredit": "Seu serviço termina em {{date}}."
             },
             "planChange": {
-                "checkoutDeadline": "Você pode concluir ou cancelar o pagamento no Mercado Pago até {{date}}.",
+                "scheduledTo": "Você passa para {{plan}} ({{amount}} {{cycle}}) em {{date}}.",
+                "undo": {
+                    "open": "Cancelar a mudança programada",
+                    "confirmation": "Você continua com {{plan}} ({{amount}} {{cycle}}) e não passa para {{target}}. Se quiser mudar depois, pode pedir de novo.",
+                    "confirm": "Sim, cancelar a mudança",
+                    "tooLate": "Esta mudança já está em andamento e não pode ser cancelada."
+                },
+                "pendingAuthorization": "Falta você autorizar no Mercado Pago a mudança para o plano {{plan}}, de {{amount}} {{cycle}}. Você tem até {{date}}; enquanto isso, continua com seu plano atual.",
+                "pendingSuspended": "Falta você autorizar no Mercado Pago a mudança para o plano {{plan}}, de {{amount}} {{cycle}}. Você tem até {{date}}; sua assinatura anterior já não dá serviço e você o recupera quando autorizar.",
+                "preview": {
+                    "loading": "Calculando a mudança...",
+                    "succession": "Você vai autorizar no Mercado Pago o plano {{plan}}, de {{amount}} {{cycle}}. Seu plano atual continua até você autorizar. A primeira cobrança do novo plano é em {{date}}.",
+                    "downgrade": "Seu plano passa a ser {{plan}} em {{date}}. Até esse dia você continua com o atual e nada é cobrado agora. A partir daí você paga {{amount}} {{cycle}}.",
+                    "surplus_one": "Nesse dia 1 anúncio publicado deixa de aparecer, porque o novo plano permite menos: o último que você publicou.",
+                    "surplus_other": "Nesse dia {{count}} anúncios publicados deixam de aparecer, porque o novo plano permite menos: os últimos que você publicou.",
+                    "reductionsHeading": "Com o plano {{plan}} você tem menos:",
+                    "reducedLimit": "{{name}}: de {{from}} para {{to}}",
+                    "lostFeature": "{{name}}: não está mais incluído"
+                },
                 "resumeCheckout": "Concluir o pagamento no Mercado Pago",
                 "cancelCheckout": "Cancelar a mudança de plano",
                 "cancellingCheckout": "Cancelando a mudança de plano...",
@@ -1037,6 +1062,7 @@
                     "windowDate": "Você pode mudar de plano a partir de {{date}}.",
                     "same": "Você já tem essa opção de cobrança.",
                     "scheduled": "Você já tem uma mudança de plano agendada.",
+                    "scheduledDue": "Sua mudança de plano agendada já está em andamento. Quando terminar, você vai poder escolher outra.",
                     "providerNotApplied": "O Mercado Pago não conseguiu aplicar a mudança. Seu plano atual continua ativo. Tente novamente mais tarde.",
                     "payerEmail": "Falta o e-mail com que você entra no Mercado Pago. Informe-o e tente novamente.",
                     "other": "Esta mudança não está disponível agora. Verifique sua assinatura e tente novamente."
@@ -1048,8 +1074,8 @@
             },
             "paidAfterCancellation": "Seu pagamento entrou e você tem serviço até {{date}}; sua assinatura já estava cancelada, então ela não é renovada: se quiser continuar, assine de novo.",
             "paidAfterCancellationAddons": "Os extras com cobrança automática desta assinatura também deixaram de ser cobrados: você continua vendo-os até {{date}}.",
-            "deferredCourtesy_one": "Você tem 1 mês restante, que começa a contar quando você concluir o pagamento.",
-            "deferredCourtesy_other": "Você tem {{count}} meses restantes, que começam a contar quando você concluir o pagamento.",
+            "deferredCourtesy_one": "Você tem 1 mês grátis restante, que começa a contar quando você concluir o pagamento.",
+            "deferredCourtesy_other": "Você tem {{count}} meses grátis restantes, que começam a contar quando você concluir o pagamento.",
             "pendingAuthorizationTodo": "Falta você autorizar o pagamento no Mercado Pago para ativar seu plano. Até lá, esta assinatura não dá serviço.",
             "chargeDeclinedTodo": "O Mercado Pago recusou a cobrança. Revise ou troque o meio de pagamento no Mercado Pago para que a cobrança seja tentada de novo; enquanto isso não podemos garantir que seu plano continue ativo.",
             "pendingAuthorization": {
@@ -1107,7 +1133,56 @@
             },
             "loadError": "Não conseguimos ler suas assinaturas. Recarregue a página.",
             "scheduledUntil": "Seu plano termina em {{date}} e não será renovado.",
-            "grace": "Não conseguimos cobrar sua parcela. Se você trocar o cartão com que paga no Mercado Pago, a cobrança é tentada de novo na hora; não podemos garantir que ela passe. Se a cobrança não passar antes de {{date}}, sua assinatura é suspensa e você vai ter que assinar de novo.",
+            "deferredCourtesyTitle": "Bonificação pendente",
+            "graceNotice": {
+                "CARD": "Não conseguimos cobrar sua parcela. Troque o cartão com que você paga no Mercado Pago antes de {{date}}: a cobrança é tentada de novo na hora, embora não possamos garantir que ela passe. Se não passar, sua assinatura é suspensa. Enquanto esse pagamento estiver pendente, você não pode mudar de plano.",
+                "MANUAL": "Você tem uma parcela sem pagar. Deixe sua assinatura em dia pagando sua parcela; até lá, você não pode mudar de plano."
+            },
+            "suspended": {
+                "listing": "Sua assinatura está suspensa por um problema com a cobrança e seus anúncios não aparecem no site.",
+                "benefits": "Sua assinatura está suspensa por um problema com a cobrança e você não tem os benefícios do plano.",
+                "next": {
+                    "CARD": "Para voltar, cancele-a e escolha um plano de novo.",
+                    "MANUAL": "Para reativá-la, pague a parcela pendente. Se tiver dúvidas, escreva para nós."
+                }
+            },
+            "updateCard": {
+                "cta": "Atualizar meio de pagamento",
+                "steps": "No Mercado Pago, entre com a conta com que você paga, abra a assinatura da Hospeda e escolha outro meio de pagamento."
+            },
+            "resubscribe": {
+                "intro": "Fazemos isso em dois passos:",
+                "stepCancel": "Cancelamos sua assinatura suspensa ({{plan}}). Ela termina hoje e isso não pode ser desfeito. Se tinha complementos com cobrança automática, eles também são cancelados e você contrata de novo.",
+                "stepChoose": "Levamos você aos planos para escolher um pelo preço de hoje e autorizá-lo no Mercado Pago. Se não terminar este passo, você fica sem assinatura e não é cobrado por uma nova.",
+                "confirm": "Cancelar e escolher um plano",
+                "reload": "Recarregar a página",
+                "stopped": {
+                    "REACTIVATED": "Sua assinatura voltou a ficar ativa, então não cancelamos nada. Recarregue a página para ver.",
+                    "NOT_CANCELLED": "Não conseguimos confirmar o cancelamento, então não seguimos para o passo 2. Tente de novo.",
+                    "SERVICE_CONTINUES": "Sua assinatura tinha sido reativada: o cancelamento ficou programado e você continua com o serviço até {{date}}. Quando terminar, vai poder escolher um plano de novo.",
+                    "CHARGE_UNCONFIRMED": "Cancelamos sua assinatura, mas o Mercado Pago ainda não nos confirmou que interrompeu a cobrança anterior. Vamos tentar de novo. Para não correr o risco de pagar duas vezes, antes de escolher um plano confira no Mercado Pago se a assinatura aparece como cancelada.",
+                    "SIGNUP_NOT_OPEN": "Cancelamos sua assinatura, mas não conseguimos confirmar que você possa contratar um novo plano nesta categoria. Recarregue a página para ver o que você tem."
+                }
+            },
+            "pausedUntil": {
+                "listing": "Em pausa até {{date}}: você não é cobrado e seus anúncios não aparecem no site. Nesse dia ela é retomada sozinha e voltam os que couberem no seu plano. Para mudar de plano, retome-a antes.",
+                "benefits": "Em pausa até {{date}}: você não é cobrado e não tem os benefícios do plano. Nesse dia ela é retomada sozinha e você os recupera. Para mudar de plano, retome-a antes."
+            },
+            "courtesyUntil": "Bonificada até {{date}}: você não é cobrado e seu plano continua funcionando igual. Depois a cobrança normal volta.",
+            "scheduledReturn": "Até esse dia você continua usando tudo normalmente. O cancelamento não pode ser desfeito, mas quando terminar você pode assinar de novo na página de planos.",
+            "ended": {
+                "listing": "Sua assinatura terminou em {{date}}. Seus anúncios deste tipo não aparecem no site enquanto você não tiver um plano.",
+                "benefits": "Sua assinatura terminou em {{date}} e você não tem mais os benefícios do plano.",
+                "cta": "Assinar de novo",
+                "chargeUnconfirmed": "O Mercado Pago ainda não nos confirmou que interrompeu a cobrança desta assinatura. Para você não pagar duas vezes, só vai poder escolher um novo plano aqui quando ele confirmar. Se em alguns dias continuar igual, escreva para nós.",
+                "checkAgain": "Verificar de novo"
+            },
+            "freeTourist": {
+                "title": "Você tem o plano gratuito de turista",
+                "description": "Você pode adicionar os benefícios do Turista VIP ou publicar seu negócio na Hospeda.",
+                "vip": "Ver Turista VIP",
+                "publish": "Publicar meu negócio"
+            },
             "vertical": {
                 "accommodation": "Hospedagem",
                 "experience": "Experiências",
@@ -1301,7 +1376,7 @@
                 "iconNoneLabel": "Ninguno",
                 "color": "Color",
                 "description": "Descripción",
-                "descriptionHint": "Opcional. Describe para qué usarás esta colección.",
+                "descriptionHint": "Opcional. Conte para que você vai usar esta coleção.",
                 "icon": "Ícono",
                 "name": "Nombre"
             },
@@ -1452,7 +1527,7 @@
                 "recommendations": "Sugestões",
                 "recommendationsDesc": "Hospedagens escolhidas para você",
                 "myListingDesc": "Gerencie sua ficha, suas fotos e sua assinatura",
-                "myMessagesListingDesc": "Consultas que você recebe sobre seu comércio",
+                "myMessagesListingDesc": "Consultas que você recebe sobre suas publicações",
                 "venueDashboardDesc": "Seus locais e as visitas deles",
                 "experienceDashboardDesc": "Suas experiências e as visitas delas"
             },
@@ -1475,11 +1550,11 @@
                 "trialNext_one": "Seu período de teste termina em {{count}} dia.",
                 "trialNext_other": "Seu período de teste termina em {{count}} dias.",
                 "subscriptionStatus": "Estado da assinatura",
-                "activeStatus": "Ativo",
+                "activeStatus": "Ativa",
                 "trialStatus": "Em avaliação",
                 "trialEndsOn": "Até {{date}}",
                 "freeStatus": "Plano Gratuito",
-                "compStatus": "Bonificado",
+                "compStatus": "Bonificada",
                 "gracePeriodStatus": "Pagamento pendente",
                 "suspendedStatus": "Suspensa",
                 "cancelScheduledStatus": "Cancelamento agendado",
@@ -1559,7 +1634,7 @@
         },
         "subscription": {
             "title": "Minha assinatura",
-            "titleListing": "Assinatura de comércio",
+            "titleListing": "Assinatura da sua publicação",
             "description": "Gerencie seu plano e assinatura na Hospeda",
             "heading": "Minha assinatura",
             "headingDesc": "Gerencie seu plano e preferências de pagamento",
@@ -1646,6 +1721,7 @@
             "followsHeading": "Locais que você segue",
             "eventsHeading": "Eventos com aviso",
             "paused": "Em pausa",
+            "pausedHint": "O local está com os avisos em pausa: por enquanto eles não vão chegar.",
             "unfollow": "Deixar de seguir",
             "unfollowTitle": "Deixar de seguir",
             "unfollowMessage": "Você vai deixar de receber avisos de eventos novos de {{venue}}.",
@@ -1935,6 +2011,7 @@
         "loading": "Carregando recomendações...",
         "errorFetch": "Não conseguimos carregar suas recomendações",
         "listLabel": "Sugestões para você",
+        "perNight": "por noite",
         "groups": {
             "destination": "Pelos destinos que você curte",
             "type": "Do tipo que você prefere",
@@ -1971,8 +2048,8 @@
             "moderation": {
                 "label": "Moderação",
                 "PENDING": "Aguardando revisão",
-                "APPROVED": "Aprovado",
-                "REJECTED": "Rejeitado"
+                "APPROVED": "Aprovada",
+                "REJECTED": "Rejeitada"
             },
             "visibility": {
                 "label": "Visibilidade",
@@ -2095,7 +2172,8 @@
                 "persistFailed": "Não foi possível salvar a imagem no banco de dados",
                 "featuredFailed": "Não foi possível definir a imagem como principal",
                 "removeFailed": "Não foi possível remover a imagem",
-                "metadataSaveFailed": "Não foi possível salvar os dados da foto"
+                "metadataSaveFailed": "Não foi possível salvar os dados da foto",
+                "lockedHint": "Você pode ver as fotos, mas não alterá-las: o conteúdo já foi aprovado."
             }
         },
         "events": {
@@ -2312,7 +2390,7 @@
             "reviewsCount": "Avaliações recebidas: {{count}}"
         },
         "stats": {
-            "total": "tentativas de contato",
+            "total": "Tentativas de contato",
             "note": "Conta as vezes que um anfitrião tocou no seu telefone, WhatsApp, site ou e-mail a partir do diretório. Não garante que a pessoa tenha entrado em contato, e abrir a janela de contato não conta. Se o mesmo anfitrião tocar várias vezes em meia hora, conta uma.",
             "measuredSince": "Medimos desde {{date}}.",
             "empty": "Ninguém tocou no seu contato a partir do diretório ainda.",
@@ -2386,6 +2464,8 @@
             "hidden": "Enquanto isso, sua página aparece como inexistente para o público.",
             "notDeleted": "Nada foi apagado: seu perfil e seus dados continuam salvos.",
             "returnsAlone": "Sua presença volta sozinha quando você recuperar o plano que a concede.",
+            "notYetTitle": "Sua página ainda não está publicada",
+            "notYet": "Seu perfil e seus dados estão salvos. Ela é publicada sozinha quando seu plano de Partner estiver ativo.",
             "moderated": "Um administrador moderou sua presença. Mesmo com o plano, ela não aparecerá até que a moderação seja suspensa.",
             "title": "Sua presença está oculta"
         },
@@ -2406,6 +2486,8 @@
             "approved": "Aprovada",
             "underReview": "Em revisão",
             "rejected": "Com alterações pedidas",
+            "hidden": "Oculta pela equipe",
+            "pendingActivation": "Aguardando ativação",
             "draft": "Rascunho"
         }
     },
@@ -2490,6 +2572,7 @@
         "description": "O link pode estar desatualizado ou o conteúdo pode não existir mais.",
         "back": {
             "account": "Voltar para a minha conta",
+            "receipts": "Voltar para os meus recibos",
             "messages": "Voltar para as minhas consultas",
             "ownerMessages": "Voltar para as consultas das minhas publicações",
             "listings": "Voltar para as minhas publicações",
@@ -2649,7 +2732,7 @@
         },
         "error": {
             "title": "Não conseguimos carregar isto",
-            "description": "Verifique sua conexão e tente novamente.",
+            "description": "Tente novamente em instantes.",
             "retry": "Tentar novamente"
         },
         "saveBar": {
@@ -2750,7 +2833,12 @@
             "removeShort": "Remover",
             "confirmTitle": "Remover “{{item}}”?",
             "confirmDescription": "A linha sai da lista.",
-            "confirmLabel": "Remover"
+            "confirmLabel": "Remover",
+            "editShort": "Editar",
+            "closeShort": "Fechar",
+            "edit": "Editar {{item}}",
+            "close": "Fechar {{item}}",
+            "invalid": "Revise os dados desta linha."
         },
         "hoursEditor": {
             "title": "Horário de funcionamento",
@@ -2852,7 +2940,7 @@
         },
         "social": {
             "title": "Redes sociais",
-            "hint": "Cole o link de cada perfil que você quer mostrar no seu anúncio.",
+            "hint": "Digite seu usuário de cada rede que quiser mostrar no seu anúncio, ou cole o link completo.",
             "facebook": "Facebook",
             "instagram": "Instagram",
             "twitter": "X (Twitter)",
@@ -3028,7 +3116,7 @@
             "PENDING_APPLICATION": "Aguardando aplicação",
             "APPLIED": "Aplicado",
             "VOIDED": "Anulado",
-            "OVER_CAP": "Acima do limite anual"
+            "OVER_CAP": "Sem prêmio pelo limite anual"
         },
         "invite": {
             "title_one": "Convide um colega e ganhe um mês grátis",
@@ -3063,7 +3151,7 @@
     },
     "reservations": {
         "title": "Minhas reservas",
-        "description": "Suas reservas em listas de convidados de locais.",
+        "description": "Suas reservas de mesas, VIP, listas de convidados e grupos.",
         "empty": "Você ainda não entrou em nenhuma lista.",
         "loadError": "Não conseguimos carregar suas reservas. Tente novamente mais tarde.",
         "code": "Código",
@@ -3101,6 +3189,7 @@
         "cancelDeadline": "Você pode cancelar até 2 horas antes da chegada.",
         "cancelClosed": "Não é mais possível cancelar por aqui. Fale com o local.",
         "cancelledNow": "Cancelamos a sua reserva.",
+        "cancelledByYou": "Cancelada por você",
         "cancelFailed": "Não conseguimos cancelar. Tente novamente.",
         "decisionNote": "Motivo do local: {{note}}",
         "yourNote": "Sua observação: {{note}}",
@@ -3149,8 +3238,7 @@
         "followersLabel": "Seguem o local",
         "subscribersLabel": "Pediram aviso de um evento",
         "privacy": "É só o número: não vemos nem mostramos quem é cada pessoa.",
-        "locked": "Com o seu plano atual você ainda não pode avisar seus seguidores. Melhore seu plano para ver quantas pessoas seguem você.",
-        "seePlans": "Ver planos"
+        "locked": "Com o seu plano atual você ainda não pode avisar seus seguidores. Melhore seu plano para ver quantas pessoas seguem você."
     },
     "actAs": {
         "bar": {
@@ -3333,7 +3421,8 @@
         "title": "Sua conta está pronta",
         "titleNamed": "{{name}}, sua conta está pronta",
         "intro": "A equipe da Hospeda a preparou, como você pediu. Escolha sua senha para começar a usá-la.",
-        "introListings": "A equipe da Hospeda a preparou, como você pediu. Veja como ficou. Quando você aceitar, a publicação acontece na hora.",
+        "introListings_one": "A equipe da Hospeda a preparou, como você pediu. Veja como ficou. Quando você aceitar, a publicação acontece na hora.",
+        "introListings_other": "A equipe da Hospeda a preparou, como você pediu. Veja como ficaram seus anúncios. Quando você aceitar, eles são publicados na hora.",
         "preview": "Ver como fica",
         "previewOf": "Ver como fica {{name}}",
         "email": "Você vai entrar com {{email}}",
@@ -3342,7 +3431,8 @@
         "termsMissing": "Para continuar, aceite os termos.",
         "access": "A pessoa da equipe que preparou a conta continua com acesso para ajudar você. É possível removê-lo quando quiser em «Acessos de suporte», dentro da sua conta.",
         "submit": "Aceitar e ativar minha conta",
-        "submitListings": "Aceitar e publicar meu anúncio",
+        "submitListings_one": "Aceitar e publicar meu anúncio",
+        "submitListings_other": "Aceitar e publicar meus anúncios",
         "submitting": "Ativando sua conta…",
         "expires": "Este link funciona até {{date}}.",
         "contact": "Fale conosco",
@@ -3365,7 +3455,8 @@
         "done": {
             "title": "Pronto! A conta é sua",
             "account": "Você já pode cadastrar seu anúncio e usar a Hospeda.",
-            "published": "Seu anúncio já está publicado.",
+            "published_one": "Seu anúncio já está publicado.",
+            "published_other": "Seus anúncios já estão publicados.",
             "someMissing": "Sua conta está ativa, mas algo ficou sem publicar. Entre para ver o que falta.",
             "see": "Ver publicado",
             "fix": "Ver o que falta",
@@ -3379,7 +3470,10 @@
             "action": "Sim, excluir a conta",
             "invalid": "O link venceu ou a conta já foi excluída. Se continuar recebendo emails, fale conosco.",
             "doneTitle": "Excluímos a conta",
-            "doneText": "A conta e tudo o que foi preparado já não existem. Desculpe o incômodo."
+            "doneText": "A conta e tudo o que foi preparado já não existem. Desculpe o incômodo.",
+            "keep": "Não, quero manter a conta",
+            "keptTitle": "Não excluímos nada",
+            "keptText": "Quando quiser ativá-la, use o link do email que enviamos."
         }
     }
 }

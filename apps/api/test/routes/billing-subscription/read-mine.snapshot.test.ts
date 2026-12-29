@@ -28,13 +28,19 @@ const OPTION_ID = '77777777-7777-4777-8777-777777777777';
 const mocks = vi.hoisted(() => ({
     readOwnPlanState: vi.fn(),
     readLiveGrantAnchors: vi.fn(),
+    readOwnEndedSubscriptions: vi.fn(),
+    inheritsTouristVip: vi.fn(),
     readOwnDeclinedSignups: vi.fn()
 }));
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
     readOwnPlanState: mocks.readOwnPlanState,
-    readLiveGrantAnchors: mocks.readLiveGrantAnchors
+    readLiveGrantAnchors: mocks.readLiveGrantAnchors,
+    readOwnEndedSubscriptions: mocks.readOwnEndedSubscriptions
+}));
+vi.mock('../../../src/routes/billing-subscription/tourist-vip-inheritance', () => ({
+    touristVipInheritance: { inherits: mocks.inheritsTouristVip }
 }));
 vi.mock('../../../src/routes/billing-subscription/read-own-declined-signups', () => ({
     readOwnDeclinedSignups: mocks.readOwnDeclinedSignups
@@ -90,7 +96,17 @@ function readerRows() {
             pause: { reason: 'COURTESY', expectedEndAt: '2027-01-01T03:00:00.000Z' },
             promo: { endsAt: null },
             liveCourtesyMonths: 2,
-            scheduledChange: { effectiveAt: '2026-12-15T03:00:00.000Z' },
+            scheduledChange: {
+                effectiveAt: '2026-12-15T03:00:00.000Z',
+                target: {
+                    slug: 'owner-basico',
+                    name: 'Básico',
+                    amount: 1800000,
+                    currency: 'ARS',
+                    cycle: 'monthly'
+                },
+                undoable: true
+            },
             succession: {
                 checkoutOpen: true,
                 checkoutDeadline: '2026-11-30T03:00:00.000Z',
@@ -151,7 +167,17 @@ const FROZEN_BODY = JSON.stringify({
                 successorId: SUCCESSOR_ID,
                 checkoutUrl: null
             },
-            scheduledChange: { effectiveAt: '2026-12-15T03:00:00.000Z' },
+            scheduledChange: {
+                effectiveAt: '2026-12-15T03:00:00.000Z',
+                target: {
+                    slug: 'owner-basico',
+                    name: 'Básico',
+                    amount: 1800000,
+                    currency: 'ARS',
+                    cycle: 'monthly'
+                },
+                undoable: true
+            },
             plan: {
                 slug: 'venue-basico',
                 name: 'venue-basico',
@@ -201,6 +227,59 @@ describe('GET /protected/billing-subscription/ after the reader extraction (AC-P
 
     beforeEach(() => {
         mocks.readLiveGrantAnchors.mockResolvedValue([]);
+        mocks.readOwnEndedSubscriptions.mockResolvedValue([]);
+        mocks.inheritsTouristVip.mockResolvedValue(false);
+    });
+
+    it.each([
+        { inherits: false, verticals: ['accommodation', 'tourist'] },
+        { inherits: true, verticals: ['accommodation'] }
+    ])('P-124: tells the ended subscriptions nothing else speaks for (inherited VIP: $inherits)', async ({
+        inherits,
+        verticals
+    }) => {
+        // Arrange
+        const ended = (vertical: string) => ({
+            subscriptionId: SUBSCRIPTION_ID,
+            vertical,
+            endedAt: new Date('2026-11-10T10:00:00.000Z'),
+            plan: { slug: `${vertical}-pro`, name: 'Pro' },
+            chargesStopped: vertical === 'tourist'
+        });
+        mocks.readOwnPlanState.mockResolvedValue({ subscriptions: [], deferredCourtesies: [] });
+        mocks.readOwnDeclinedSignups.mockResolvedValue({ retry: [], expired: [] });
+        mocks.inheritsTouristVip.mockResolvedValue(inherits);
+        mocks.readLiveGrantAnchors.mockResolvedValue([
+            { vertical: 'venue', plan: { slug: 'venue-pro', name: 'Pro' } }
+        ]);
+        mocks.readOwnEndedSubscriptions.mockResolvedValue([
+            ended('accommodation'),
+            ended('venue'),
+            ended('tourist')
+        ]);
+
+        // Act
+        const response = await app().request('/api/v1/protected/billing-subscription', {
+            headers: { 'Content-Type': 'application/json', 'user-agent': 'vitest' }
+        });
+        const body = (await response.json()) as {
+            data: {
+                endedSubscriptions: {
+                    vertical: string;
+                    endedAt: string;
+                    chargesStopped?: boolean;
+                }[];
+            };
+        };
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(mocks.readOwnEndedSubscriptions).toHaveBeenCalledWith({ userId: OWNER_ID });
+        expect(body.data.endedSubscriptions.map((row) => row.vertical)).toEqual(verticals);
+        expect(body.data.endedSubscriptions.map((row) => row.chargesStopped)).toEqual(
+            verticals.map((vertical) => vertical === 'tourist')
+        );
+        expect(body.data.endedSubscriptions[0]?.endedAt).toBe('2026-11-10T10:00:00.000Z');
     });
 
     it.each([

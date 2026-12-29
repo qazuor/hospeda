@@ -6,7 +6,11 @@
  * moderationState=APPROVED so that PENDING / REJECTED reviews never surface here
  * (mirrors the SPEC-166 accommodation review pattern).
  */
-import { ExperienceReviewSchema, ListingReviewReplyPublicSchema } from '@repo/schemas';
+import {
+    ExperienceReviewSchema,
+    ListingReviewReplyPublicSchema,
+    PublicReviewAuthorSchema
+} from '@repo/schemas';
 import {
     ExperienceReviewReplyService,
     ExperienceReviewService,
@@ -17,6 +21,7 @@ import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { getPaginationResponse } from '../../../utils/pagination';
+import { fetchPublicReviewAuthors } from '../../../utils/public-review-authors';
 import { createPublicListRoute } from '../../../utils/route-factory';
 
 const reviewService = new ExperienceReviewService({ logger: apiLogger });
@@ -40,7 +45,9 @@ const ExperienceReviewPublicSchema = ExperienceReviewSchema.pick({
     updatedAt: true
 }).extend({
     /** The owner's live reply, only when publicly visible (APPROVED) (HOS-2707). */
-    reply: ListingReviewReplyPublicSchema.nullish()
+    reply: ListingReviewReplyPublicSchema.nullish(),
+    /** Public name and avatar of the author (same rule as accommodation reviews). */
+    user: PublicReviewAuthorSchema.nullish()
 });
 
 /**
@@ -80,9 +87,13 @@ export const publicListExperienceReviewsRoute = createPublicListRoute({
         const repliesByReviewId = await replyService.getPublicRepliesByReviewIds({
             reviewIds: reviews.map((review) => review.id)
         });
+        const authors = await fetchPublicReviewAuthors({
+            userIds: reviews.map((review) => review.userId)
+        });
         const items = reviews.map((review) => ({
             ...review,
-            reply: repliesByReviewId.get(review.id) ?? null
+            reply: repliesByReviewId.get(review.id) ?? null,
+            user: authors.get(review.userId ?? '') ?? { name: null, image: null }
         }));
 
         return {

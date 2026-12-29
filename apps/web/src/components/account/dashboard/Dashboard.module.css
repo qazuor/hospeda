@@ -13,8 +13,17 @@
     list-style: none;
 }
 
-.rows > li + li {
-    border-block-start: 1px solid var(--border);
+/* Entry-point rows of a flush Section: aligned with the card title, one line,
+   icon and chevron centred, no reserved room for a missing description. */
+.rows .linkRow {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "leading body trailing";
+    align-items: center;
+    padding-inline: var(--space-6);
+}
+
+.rows .linkRow > div {
+    min-block-size: 0;
 }
 
 .identityHeader > div > div:first-child {

@@ -4,6 +4,7 @@
  * @description Rating summary with average score, stars, and 6 category progress bars.
  * Hidden if reviewsCount === 0.
  */
+import { formatRating } from '@/lib/rating-format';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import RatingStars from '@/components/shared/ui/RatingStars.astro';
@@ -16,7 +17,8 @@ interface Props {
 }
 
 const { averageRating, reviewsCount, ratingBreakdown, lang } = Astro.props;
-const { t } = createTranslations(lang as SupportedLocale);
+const locale = lang as SupportedLocale;
+const { t, tPlural } = createTranslations(locale);
 
 if (reviewsCount === 0) return;
 
@@ -25,11 +27,11 @@ const categories = ['cleanliness', 'hospitality', 'services', 'accuracy', 'commu
 
 <div class="rating-breakdown">
   <div class="rating-breakdown__summary">
-    <span class="rating-breakdown__score">{averageRating.toFixed(1)}</span>
+    <span class="rating-breakdown__score">{formatRating({ value: averageRating, locale })}</span>
     <div class="rating-breakdown__stars">
-      <RatingStars rating={averageRating} />
+      <RatingStars rating={averageRating} locale={locale} />
       <span class="rating-breakdown__count">
-        {reviewsCount} {t('accommodations.detail.reviewsLabel')}
+        {tPlural('common.reviewsCount', reviewsCount)}
       </span>
     </div>
   </div>
@@ -49,11 +51,11 @@ const categories = ['cleanliness', 'hospitality', 'services', 'accuracy', 'commu
               aria-valuenow={value}
               aria-valuemin={0}
               aria-valuemax={5}
-              aria-label={`${label}: ${value.toFixed(1)} ${t('accommodations.detail.reviewsDetail.outOf')}`}
+              aria-label={`${label}: ${formatRating({ value, locale })} ${t('accommodations.detail.reviewsDetail.outOf')}`}
             >
               <div class="rating-bar__fill" style={`width: ${pct}%`} />
             </div>
-            <span class="rating-bar__value">{value.toFixed(1)}</span>
+            <span class="rating-bar__value">{formatRating({ value, locale })}</span>
           </div>
         );
       })}

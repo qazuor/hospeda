@@ -205,9 +205,9 @@ describe('VenueMenuQrWidget (HOS-1044)', () => {
         );
 
         expect(await screen.findByTestId('venue-menu-qr-locked')).toHaveTextContent(
-            'plan Premium de Comer y salir'
+            'Tu plan actual no incluye el QR de la carta'
         );
-        expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: 'account.ui.locked.seePlans' })).toHaveAttribute(
             'href',
             expect.stringContaining('planes/comer-y-salir/precios')
         );

@@ -58,6 +58,18 @@ describe('ResponseRateWidget', () => {
         expect(screen.getByText('92%')).toBeInTheDocument();
     });
 
+    it('prints decimals the way the page locale does', () => {
+        render(
+            <ResponseRateWidget
+                locale="es"
+                data={{ responseRatePct: 66.7, avgResponseTimeMinutes: 25 }}
+                isLoading={false}
+                error={null}
+            />
+        );
+        expect(screen.getByText('66,7%')).toBeInTheDocument();
+    });
+
     it('displays average response time in minutes', () => {
         render(
             <ResponseRateWidget

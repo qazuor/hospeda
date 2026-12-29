@@ -8,7 +8,7 @@ import { openListingContactPanel } from '@/lib/listing-contact/listing-contact-e
 
 const { trackEvent, session, getVenueWhatsApp, getExperienceWhatsApp } = vi.hoisted(() => ({
     trackEvent: vi.fn(),
-    session: { user: null as { id: string } | null },
+    session: { user: null as { id: string } | null, isResolved: true },
     getVenueWhatsApp: vi.fn(),
     getExperienceWhatsApp: vi.fn()
 }));
@@ -45,6 +45,20 @@ describe('ListingChannelsPanel', () => {
         expect(isListingContactPanelReady({ panelId: base.panelId })).toBe(true);
         unmount();
         expect(isListingContactPanelReady({ panelId: base.panelId })).toBe(false);
+    });
+
+    it('opens the inquiry form with the draft a departure sent', () => {
+        render(
+            <ListingChannelsPanel
+                {...base}
+                inquiryEnabled
+            />
+        );
+        act(() =>
+            openListingContactPanel({ origin: 'summary', message: 'Salida del 1 ene 2099.' })
+        );
+
+        expect(screen.getByDisplayValue('Salida del 1 ene 2099.')).toBeInTheDocument();
     });
 
     it('lists only the published channels as tracked native links, with no form and no WhatsApp marker', () => {

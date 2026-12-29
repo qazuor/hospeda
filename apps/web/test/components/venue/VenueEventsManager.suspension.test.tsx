@@ -63,7 +63,7 @@ const stored = (suspendedForDate: string | null) => ({
     }
 });
 
-function mount() {
+async function mount() {
     render(
         <VenueEventsManager
             listingId={LISTING}
@@ -72,6 +72,8 @@ function mount() {
             sectionState="available"
         />
     );
+    // Events start collapsed (P-044).
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Jueves de jazz' }));
 }
 
 beforeEach(() => {
@@ -86,7 +88,7 @@ describe('VenueEventsManager suspension (HOS-2269)', () => {
             ok: true as const,
             data: { id: EVENT_ID, suspendedForDate: '2999-12-24' }
         });
-        mount();
+        await mount();
 
         fireEvent.click(await screen.findByRole('button', { name: 'Suspender evento' }));
 
@@ -106,7 +108,7 @@ describe('VenueEventsManager suspension (HOS-2269)', () => {
     it('does not call the API when the owner cancels the confirmation', async () => {
         mockGet.mockResolvedValue(stored(null));
         confirmMock.mockResolvedValue(false);
-        mount();
+        await mount();
 
         fireEvent.click(await screen.findByRole('button', { name: 'Suspender evento' }));
 
@@ -120,7 +122,7 @@ describe('VenueEventsManager suspension (HOS-2269)', () => {
             ok: true as const,
             data: { id: EVENT_ID, suspendedForDate: null }
         });
-        mount();
+        await mount();
 
         fireEvent.click(await screen.findByRole('button', { name: 'Reanudar' }));
 
@@ -143,7 +145,7 @@ describe('VenueEventsManager suspension (HOS-2269)', () => {
             ok: false as const,
             error: { status, message: 'x' }
         } as never);
-        mount();
+        await mount();
 
         fireEvent.click(await screen.findByRole('button', { name: 'Suspender evento' }));
 
@@ -154,7 +156,7 @@ describe('VenueEventsManager suspension (HOS-2269)', () => {
     it('saving the agenda keeps the suspension: the PUT body carries no suspendedForDate', async () => {
         mockGet.mockResolvedValue(stored('2999-12-24'));
         mockPut.mockResolvedValue({ ok: true as const, data: { events: [] } });
-        mount();
+        await mount();
 
         const title = (await screen.findByLabelText('Título')) as HTMLInputElement;
         fireEvent.change(title, { target: { value: `${title.value} ` } });

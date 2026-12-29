@@ -127,7 +127,9 @@ describe('transformEventEditCard', () => {
             moderationState: 'REJECTED',
             visibility: 'RESTRICTED',
             lifecycleState: 'ARCHIVED',
-            updatedAt: '2026-02-01T00:00:00.000Z'
+            updatedAt: '2026-02-01T00:00:00.000Z',
+            date: { start: '2027-02-01T00:00:00.000Z', precision: 'MONTH' },
+            location: { placeName: 'Predio', cityDestination: { name: 'Colón' } }
         };
 
         const result = transformEventEditCard({ item });
@@ -139,7 +141,11 @@ describe('transformEventEditCard', () => {
             moderationState: 'REJECTED',
             visibility: 'RESTRICTED',
             lifecycleState: 'ARCHIVED',
-            updatedAt: '2026-02-01T00:00:00.000Z'
+            updatedAt: '2026-02-01T00:00:00.000Z',
+            startDate: '2027-02-01T00:00:00.000Z',
+            endDate: '',
+            datePrecision: 'MONTH',
+            cityName: 'Colón'
         });
     });
 

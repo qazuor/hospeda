@@ -3,3 +3,14 @@
     flex-direction: column;
     gap: var(--space-6);
 }
+
+.reason {
+    margin: 0 0 var(--space-4);
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body-sm);
+}
+
+.reasonLink {
+    color: var(--brand-primary);
+    text-decoration: underline;
+}

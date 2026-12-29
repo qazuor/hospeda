@@ -30,7 +30,7 @@ destinations:
     label: "Mis alojamientos"
   - kind: ownerListings
     vertical: venue
-    label: "Mi comercio"
+    label: "Mis locales"
   - kind: ownEditorSection
     vertical: accommodation
     section: location
@@ -63,7 +63,7 @@ covers:
   - "entitlement:publish_venue"
   - "entitlement:publish_experience"
 entryFor: []
-reviewedAt: "2026-12-26"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer

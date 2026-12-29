@@ -19,7 +19,9 @@ const I18N = resolve(__dirname, '../../../../packages/i18n/src/locales');
 const ALLOWED = [
     'components/account/ui/',
     'components/account/preferences/',
-    'components/account/PreferenceToggles.client.tsx'
+    'components/account/PreferenceToggles.client.tsx',
+    // Settings of ONE venue (its reservations), saved with the listing, not of the account.
+    'components/account/reservations/VenueReservationSettingsForm.client.tsx'
 ];
 
 function walk(dir: string): string[] {

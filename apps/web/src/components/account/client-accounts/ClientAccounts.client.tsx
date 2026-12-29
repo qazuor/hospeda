@@ -35,8 +35,9 @@ export function ClientAccounts({ locale, canOperate, canManage, canCreate }: Cli
     return (
         <div className={styles.stack}>
             {canOperate && !canManage && <MyAccesses locale={locale} />}
-            {canCreate && canOperate && <CreatedAccounts locale={locale} />}
+            {/* Pending requests ask for action, so the managing part goes first. */}
             {canManage && <ManagedAccesses locale={locale} />}
+            {canCreate && canOperate && <CreatedAccounts locale={locale} />}
         </div>
     );
 }

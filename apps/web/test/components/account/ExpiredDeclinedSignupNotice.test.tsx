@@ -62,7 +62,7 @@ describe('plansPathForVertical', () => {
 describe('subscription page wiring (HOS-2193)', () => {
     it('mounts one notice per expired declined signup, linked to its vertical plans page', () => {
         expect(PAGE).toContain(
-            '(ownSubscriptions?.expiredDeclinedSignups ?? []).map((notice) => ('
+            '(shownSubscriptions?.expiredDeclinedSignups ?? []).map((notice) => ('
         );
         expect(PAGE).toContain('<ExpiredDeclinedSignupNotice');
         expect(PAGE).toContain(

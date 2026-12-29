@@ -251,6 +251,12 @@ export function MyVenueNotifications({ locale }: MyVenueNotificationsProps): JSX
         </StatusPill>
     );
 
+    /** Why nothing arrives while a row says «En pausa». */
+    const pausedHint = t(
+        'account.pages.venueNotifications.pausedHint',
+        'El local tiene los avisos en pausa: por ahora no te van a llegar.'
+    );
+
     return (
         <>
             {view.follows.length > 0 ? (
@@ -276,6 +282,8 @@ export function MyVenueNotifications({ locale }: MyVenueNotificationsProps): JSX
                                     locale,
                                     path: `comer-y-salir/${follow.venueSlug}`
                                 })}
+                                description={follow.paused ? pausedHint : undefined}
+                                wrapDescription
                                 trailing={follow.paused ? pausedPill : undefined}
                                 actions={[
                                     <Button
@@ -315,6 +323,8 @@ export function MyVenueNotifications({ locale }: MyVenueNotificationsProps): JSX
                                 title={item.eventTitle}
                                 href={buildUrl({ locale, path: `comer-y-salir/${item.venueSlug}` })}
                                 meta={`${item.venueName} · ${scheduleOf(item)}`}
+                                description={item.paused ? pausedHint : undefined}
+                                wrapDescription
                                 trailing={item.paused ? pausedPill : undefined}
                                 actions={[
                                     <Button

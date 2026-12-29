@@ -271,8 +271,7 @@ export const OWNER_AI_ROWS: readonly RowConfig[] = [
         id: 'aiSupport',
         labelKey: 'billing.comparison.row.aiSupport',
         cell: { kind: 'all-no' },
-        status: 'upcoming',
-        noteKey: 'billing.comparison.note.aiSupportAddon'
+        status: 'upcoming'
     }
 ];
 

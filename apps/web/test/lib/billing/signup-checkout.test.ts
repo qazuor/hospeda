@@ -15,6 +15,7 @@ import {
     resolveSignupRejection,
     resolveSignupTouristVipNotice,
     resolveSignupTrialNotice,
+    resolveSignupUnconfirmedCharge,
     SIGNUP_CYCLE_LABEL_KEY,
     SIGNUP_VERTICAL_LABEL_KEY
 } from '@/lib/billing/signup-checkout';
@@ -459,5 +460,29 @@ describe('TEST:1730:5 helper declared payer email', () => {
 
     it.each(['', 'not-an-email', null])('rejects invalid email value %s', (value) => {
         expect(resolveDeclaredPayerEmail({ value })).toEqual({ ok: false });
+    });
+});
+
+describe('resolveSignupUnconfirmedCharge', () => {
+    const data = {
+        pendingAttempt: null,
+        plan: { name: 'Básico', amount: 1500000, currency: 'ARS', cycle: 'monthly' },
+        vertical: 'accommodation',
+        touristVip: { status: 'NOT_AFFECTED' },
+        trial: { status: 'NOT_RUNNING' }
+    };
+
+    it.each([
+        [
+            'the charge is unconfirmed',
+            { ok: true, data: { ...data, unconfirmedCharge: true } },
+            true
+        ],
+        ['every charge stopped', { ok: true, data: { ...data, unconfirmedCharge: false } }, false],
+        ['an older API does not say', { ok: true, data }, false],
+        ['the read failed', { ok: false }, false],
+        ['the notice is unreadable', { ok: true, data: { unconfirmedCharge: true } }, false]
+    ])('when %s', (_label, result, expected) => {
+        expect(resolveSignupUnconfirmedCharge({ result })).toBe(expected);
     });
 });

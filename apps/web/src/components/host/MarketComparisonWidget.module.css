@@ -31,6 +31,7 @@
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    container-type: inline-size;
 }
 
 .table {
@@ -79,6 +80,49 @@
     color: var(--core-muted-foreground);
 }
 
+/* ── Narrow widths: one card per accommodation ── */
+
+@container (width < 30rem) {
+    .table,
+    .table tbody,
+    .row,
+    .td {
+        display: block;
+    }
+
+    /* Hidden visually only: the header row stays available to screen readers. */
+    .table thead {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .row {
+        padding-block: var(--space-2, 0.5rem);
+        border-block-end: 1px solid var(--core-foreground-a08);
+    }
+
+    .td {
+        padding: var(--space-1, 0.25rem) 0;
+    }
+
+    .td[data-label] {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-3, 0.75rem);
+    }
+
+    .td[data-label]::before {
+        content: attr(data-label);
+        color: var(--core-muted-foreground);
+        font-size: 0.75rem;
+    }
+}
+
 /* ── Badges ── */
 
 .badge {
@@ -93,13 +137,13 @@
 }
 
 .badgePositive {
-    background-color: oklch(0.85 0.15 145 / 0.2);
-    color: oklch(0.45 0.18 145);
+    background-color: var(--status-success-bg);
+    color: var(--status-success-fg);
 }
 
 .badgeNegative {
-    background-color: oklch(0.85 0.18 25 / 0.2);
-    color: oklch(0.5 0.18 25);
+    background-color: var(--status-danger-bg);
+    color: var(--status-danger-fg);
 }
 
 /* ── Skeleton ── */
@@ -140,7 +184,7 @@
     margin: 0;
     font-family: var(--font-sans);
     font-size: 0.875rem;
-    color: oklch(0.5 0.18 25);
+    color: var(--status-danger-fg);
 }
 
 /* ── Empty ── */
