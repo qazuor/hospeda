@@ -202,6 +202,48 @@ export async function hasCalendarRows({
     return day !== undefined;
 }
 
+/** The ids of the calendar rows of a common listing. */
+export interface CalendarRowIds {
+    readonly connectionIds: readonly string[];
+    readonly exportIds: readonly string[];
+    readonly occupancyIds: readonly string[];
+}
+
+/**
+ * Reads which rows {@link moveCalendarToUnit} would move. Only their ids: the rows hold credentials
+ * and what a guest wrote.
+ *
+ * @param input.accommodationId - The common listing
+ * @param input.tx - The transaction of the change
+ */
+export async function readCalendarRowIds({
+    accommodationId,
+    tx
+}: {
+    readonly accommodationId: string;
+    readonly tx: DrizzleClient;
+}): Promise<CalendarRowIds> {
+    const own = ofCommonListing(accommodationId);
+    const connections = await tx
+        .select({ id: accommodationCalendarSync.id })
+        .from(accommodationCalendarSync)
+        .where(own.connections);
+    const exports = await tx
+        .select({ id: accommodationCalendarExport.id })
+        .from(accommodationCalendarExport)
+        .where(own.exports);
+    const days = await tx
+        .select({ id: accommodationOccupancy.id })
+        .from(accommodationOccupancy)
+        .where(own.days);
+    const idsOf = (rows: readonly { readonly id: string }[]) => rows.map(({ id }) => id);
+    return {
+        connectionIds: idsOf(connections),
+        exportIds: idsOf(exports),
+        occupancyIds: idsOf(days)
+    };
+}
+
 /**
  * Gives the whole calendar of a common listing to its first unit. The family has to be changed
  * already: until then the unit scope trigger refuses any unit. The caller holds the lock of the
