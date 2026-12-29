@@ -131,6 +131,23 @@ it('rejects an overlong note at the submit boundary', async () => {
     expect(mocks.answer).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('500');
 });
+it('answers version three even when version four arrives while the dialog is open', async () => {
+    const view = renderWithProviders(<ProposalAnswerPanel proposal={proposal} />);
+    await user.click(screen.getByRole('button', { name: 'Marcar aceptada' }));
+    view.rerender(
+        <ProposalAnswerPanel
+            proposal={{
+                ...proposal,
+                versions: proposal.versions.map((version) => ({ ...version, versionNumber: 4 }))
+            }}
+        />
+    );
+    await confirm();
+    expect(mocks.answer).toHaveBeenCalledWith({
+        id: ID,
+        body: { outcome: 'ACCEPTED', versionNumber: 3, note: undefined }
+    });
+});
 it('offers renewal and rejection for an expired proposal, never acceptance', async () => {
     renderWithProviders(<ProposalAnswerPanel proposal={{ ...proposal, status: 'EXPIRED' }} />);
     expect(screen.queryByRole('button', { name: 'Marcar aceptada' })).not.toBeInTheDocument();

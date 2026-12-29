@@ -267,7 +267,16 @@ it('explains that discarding a later draft preserves issued versions', async () 
 });
 it('keeps unsaved text after conflict until reloading is confirmed', async () => {
     mocks.detail = detail;
-    mocks.save.mockRejectedValue(
+    mocks.reload.mockResolvedValue({
+        data: {
+            ...detail,
+            versions: detail.versions.map((version) => ({
+                ...version,
+                updatedAt: new Date('2026-12-03T00:00:00.000Z')
+            }))
+        }
+    });
+    mocks.save.mockRejectedValueOnce(
         new ApiError('conflict', {
             status: 409,
             body: { error: { reason: 'PROPOSAL_DRAFT_CHANGED' } }
@@ -282,6 +291,47 @@ it('keeps unsaved text after conflict until reloading is confirmed', async () =>
     expect(mocks.reload).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Confirmar' }));
     await waitFor(() => expect(screen.getByLabelText('Nombre')).toHaveValue('Ana'));
+    await submit();
+    expect(mocks.save).toHaveBeenLastCalledWith({
+        id: ID,
+        body: expect.objectContaining({ expectedUpdatedAt: '2026-12-03T00:00:00.000Z' })
+    });
+});
+it('retries account linkage using the token already returned by the saved draft', async () => {
+    mocks.detail = detail;
+    mocks.link.mockRejectedValueOnce(new Error('network'));
+    renderWithProviders(<ProposalBuilder id={ID} />);
+    await user.click(screen.getByText('Link account'));
+    await submit();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(mocks.dirty()).toBe(true);
+    await submit();
+    expect(mocks.save).toHaveBeenLastCalledWith({
+        id: ID,
+        body: expect.objectContaining({ expectedUpdatedAt: '2026-12-02T00:00:00.000Z' })
+    });
+    expect(mocks.link).toHaveBeenCalledTimes(2);
+    expect(mocks.dirty()).toBe(false);
+});
+it('suspends the dirty guard while saving and restores it after failure', async () => {
+    mocks.detail = detail;
+    let reject!: (error: Error) => void;
+    mocks.save.mockReturnValueOnce(
+        new Promise((_resolve, fail) => {
+            reject = fail;
+        })
+    );
+    renderWithProviders(<ProposalBuilder id={ID} />);
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Local edit' } });
+    expect(mocks.saving()).toBe(false);
+    await submit();
+    expect(mocks.dirty()).toBe(true);
+    expect(mocks.saving()).toBe(true);
+    await act(async () => {
+        reject(new Error('network'));
+    });
+    await waitFor(() => expect(mocks.saving()).toBe(false));
+    expect(mocks.dirty()).toBe(true);
 });
 it('associates a server path with its field and focuses the error', async () => {
     mocks.detail = detail;
