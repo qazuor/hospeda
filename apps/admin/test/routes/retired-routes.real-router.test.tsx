@@ -67,7 +67,7 @@ function renderAt({ path }: { readonly path: string }) {
 describe('admin document and navigation', () => {
     it('sets Spanish on the actual admin document when opening a page', async () => {
         vi.spyOn(navigator, 'language', 'get').mockReturnValueOnce('en-US');
-        renderAt({ path: '/newsletter/campaigns' });
+        renderAt({ path: '/comunicacion/newsletter/campanas' });
 
         await screen.findByRole('heading', { name: 'admin-newsletter.campaigns.title' });
         expect(document.documentElement).toHaveAttribute('lang', 'es');
@@ -167,7 +167,7 @@ describe('retired admin routes', () => {
     });
 
     it('still opens newsletter campaigns', async () => {
-        const path = '/newsletter/campaigns';
+        const path = '/comunicacion/newsletter/campanas';
         const router = renderAt({ path });
 
         expect(

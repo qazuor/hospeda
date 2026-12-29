@@ -11,6 +11,7 @@
 /** Alphabetical, separated by white space. */
 const SEGMENTS = `
     accept access accommodation-amenities accommodation-features accommodations account
+    ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa
     activate activity addon-catalog addons admin ai alliance alliance-leads amenidades amenities
     analytics ancestors anchors announcements api approve approve-and-provision-partner
     archive assign-owner attendees atracciones attractions audience-count audiences audit audit-log
@@ -18,10 +19,10 @@ const SEGMENTS = `
     batch batches billing billing-addon-products billing-deadlines billing-permanent-grants
     billing-prices billing-promo-codes billing-reconciliation billing-refunds billing-setup
     billing-subscription blog business business-lines by-beneficiary by-feature by-feature-model
-    by-model by-preference by-provider by-user cache calendar callback campaigns cancel
+    by-model by-preference by-provider by-user cache calendar callback campanas campaigns cancel
     cancel-wait cancellation caracteristicas catalogo categories change-password check-recipients children clients
     close close-on-request cloudinary cloudinary-usage codigos-qr comentarios comer-y-salir comments
-    config configuration confirm contact content content-moderation contenido conversations cost-report courtesy credentials critical
+    comunicacion config configuration confirm contact content content-moderation contenido conversations cost-report courtesy credentials critical
     cron daily daily-series dashboard data deadlines debug declaration-suspension
     declare-unpaid decline deliveries departures descendants destination-attractions destinations destinos
     direct-email-suppressions direct-email-templates direct-emails disable download duplicate
@@ -44,7 +45,7 @@ const SEGMENTS = `
     preferences presence-moderation preview pricing profile program prometheus promo-codes
     promote-hashtag prompts proposed protected provider-watch provision public public-stats
     publish-logs publish-now publish-state puntos-de-interes purge qr-code-tags qr-codes quarantined quota
-    recent reconciliation recurrence referrals refunds register register-late reject render
+    recent reconciliation recurrence recurrentes referrals refunds register register-late reject render
     reopen reorder replace-email replies request-changes requeue reset resolve-preview
     resolved restore resume retired-versions retirement retry retry-provider-calls revalidate
     revalidation reverse review review-benefit review-content reviews revocation revoke
@@ -52,7 +53,7 @@ const SEGMENTS = `
     schedules search security security-logs send seo session-recording settings
     settle-remainder shapes signin signup-as-host simulate sistema skip-next skip-until social spend
     sponsors sponsorship sponsorship-levels sponsorship-packages sponsorships stats status
-    stuck subscribers subscriptions summary suppressions sync-models system tags templates
+    stuck subscribers subscriptions summary suppressions suscriptores sync-models system tags templates
     terms test-send thresholds tickets toggle top translate trend trial-summary trials
     trusted-editor type umami unallocated unban unpause unread-count upload usage usages user
     user-moderation users usuarios v1 venues verify version-publication versions vertical-deadlines

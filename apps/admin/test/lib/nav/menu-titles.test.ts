@@ -38,12 +38,8 @@ const RENAMED = [
         '/content/host-trade-categories',
         'Categorías de oficios'
     ],
-    [
-        'routes/_authed/platform/critical/announcements/index.tsx',
-        '/platform/critical/announcements',
-        'Avisos globales'
-    ],
-    ['routes/_authed/ai/settings.tsx', '/ai/settings', 'Ajustes'],
+    ['routes/_authed/comunicacion/avisos/index.tsx', '/comunicacion/avisos', 'Avisos globales'],
+    ['routes/_authed/ia/ajustes.tsx', '/ia/ajustes', 'Ajustes'],
     [
         'features/alliance-leads/components/AllianceLeadInbox.tsx',
         '/platform/alliance-leads',

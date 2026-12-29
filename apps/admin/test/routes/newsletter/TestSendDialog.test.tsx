@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     resolveTestSendRecipient,
     TestSendDialog
-} from '@/routes/_authed/newsletter/campaigns/-components/TestSendDialog';
+} from '@/routes/_authed/comunicacion/newsletter/campanas/-components/TestSendDialog';
 
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key, locale: 'es' })

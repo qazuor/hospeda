@@ -57,7 +57,7 @@ describe('WhatsAppSpendBanner', () => {
         arrange();
 
         expect(screen.getByRole('alert')).toBeInTheDocument();
-        expect(screen.getByRole('link')).toHaveAttribute('href', '/ai/whatsapp-spend');
+        expect(screen.getByRole('link')).toHaveAttribute('href', '/ia/gasto-whatsapp');
     });
 
     it('shows nothing without alerts', () => {

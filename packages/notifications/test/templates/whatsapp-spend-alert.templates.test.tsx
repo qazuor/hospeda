@@ -24,7 +24,7 @@ import {
 } from '../../src/templates/admin/whatsapp-spend-alert.copy';
 import { NotificationType } from '../../src/types/notification.types';
 
-const ADMIN_URL = 'https://admin.hospeda.com.ar/ai/whatsapp-spend';
+const ADMIN_URL = 'https://admin.hospeda.com.ar/ia/gasto-whatsapp';
 
 const thresholdAlert: WhatsAppSpendAlertProps = {
     month: '2026-12',
@@ -146,6 +146,12 @@ describe('WhatsAppSpendAlert template (HOS-3020)', () => {
 
             expect(body).toContain('(categorías utility, service)');
         });
+    });
+
+    it('names the panel menu entry without a link when the panel URL is missing', async () => {
+        const props = { ...thresholdAlert, adminUrl: '' };
+        expect(await text(props)).toContain('IA → Gasto de WhatsApp');
+        expect(await html(props)).not.toContain('Ver el gasto de WhatsApp');
     });
 
     for (const [name, props] of [

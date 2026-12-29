@@ -850,7 +850,7 @@ export interface WhatsAppSpendAlertCategory {
  *   estimatedSpendMicroUsd: 5_120_000,
  *   unpricedMessages: 0,
  *   categories: [{ category: 'marketing', messages: 80, priceMicroUsd: 64_000, spendMicroUsd: 5_120_000 }],
- *   adminUrl: 'https://admin.hospeda.com.ar/ai/whatsapp-spend'
+ *   adminUrl: 'https://admin.hospeda.com.ar/ia/gasto-whatsapp'
  * };
  * ```
  */

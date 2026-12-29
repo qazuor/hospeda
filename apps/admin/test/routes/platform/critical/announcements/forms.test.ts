@@ -12,23 +12,18 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const createSrc = readFileSync(
-    resolve(__dirname, '../../../../../src/routes/_authed/platform/critical/announcements/new.tsx'),
+    resolve(__dirname, '../../../../../src/routes/_authed/comunicacion/avisos/new.tsx'),
     'utf8'
 );
 
 const editSrc = readFileSync(
-    resolve(
-        __dirname,
-        '../../../../../src/routes/_authed/platform/critical/announcements/$id_.edit.tsx'
-    ),
+    resolve(__dirname, '../../../../../src/routes/_authed/comunicacion/avisos/$id_.edit.tsx'),
     'utf8'
 );
 
 describe('new.tsx (T-039)', () => {
     it('registers the new route path', () => {
-        expect(createSrc).toContain(
-            "createFileRoute('/_authed/platform/critical/announcements/new')"
-        );
+        expect(createSrc).toContain("createFileRoute('/_authed/comunicacion/avisos/new')");
     });
 
     it('requires MAINTENANCE_MODE_WRITE in beforeLoad', () => {
@@ -52,7 +47,7 @@ describe('new.tsx (T-039)', () => {
     });
 
     it('navigates back to the list on successful submit', () => {
-        expect(createSrc).toContain("navigate({ to: '/platform/critical/announcements' })");
+        expect(createSrc).toContain("navigate({ to: '/comunicacion/avisos' })");
     });
 
     it('mounts the shared <AnnouncementForm>', () => {
@@ -67,9 +62,7 @@ describe('new.tsx (T-039)', () => {
 
 describe('$id_.edit.tsx (T-040)', () => {
     it('registers the edit route path with the $id_ param', () => {
-        expect(editSrc).toContain(
-            "createFileRoute('/_authed/platform/critical/announcements/$id_/edit')"
-        );
+        expect(editSrc).toContain("createFileRoute('/_authed/comunicacion/avisos/$id_/edit')");
     });
 
     it('requires MAINTENANCE_MODE_WRITE in beforeLoad', () => {
@@ -92,7 +85,7 @@ describe('$id_.edit.tsx (T-040)', () => {
     });
 
     it('navigates back to the list on successful submit', () => {
-        expect(editSrc).toContain("navigate({ to: '/platform/critical/announcements' })");
+        expect(editSrc).toContain("navigate({ to: '/comunicacion/avisos' })");
     });
 
     it('renders a loading skeleton while the query is in flight', () => {

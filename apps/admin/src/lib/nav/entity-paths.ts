@@ -19,8 +19,8 @@ export const ADMIN_ROUTES = {
         list: '/account/profile'
     },
     aiConversations: {
-        list: '/ai/conversations',
-        detail: '/ai/conversations/$id'
+        list: '/ia/conversaciones',
+        detail: '/ia/conversaciones/$id'
     },
     amenities: {
         list: '/catalogo/amenidades',
@@ -56,9 +56,9 @@ export const ADMIN_ROUTES = {
         create: '/catalogo/destinos/new'
     },
     directEmails: {
-        list: '/direct-emails',
-        detail: '/direct-emails/$messageId',
-        create: '/direct-emails/new'
+        list: '/comunicacion/correos',
+        detail: '/comunicacion/correos/$messageId',
+        create: '/comunicacion/correos/new'
     },
     eventLocations: {
         list: '/contenido/lugares',
@@ -116,14 +116,14 @@ export const ADMIN_ROUTES = {
         list: '/content/moderation-thresholds'
     },
     newsletterCampaigns: {
-        list: '/newsletter/campaigns',
-        detail: '/newsletter/campaigns/$campaignId',
-        create: '/newsletter/campaigns/new'
+        list: '/comunicacion/newsletter/campanas',
+        detail: '/comunicacion/newsletter/campanas/$campaignId',
+        create: '/comunicacion/newsletter/campanas/new'
     },
     newsletterSchedules: {
-        list: '/newsletter/schedules',
-        detail: '/newsletter/schedules/$scheduleId',
-        create: '/newsletter/schedules/new'
+        list: '/comunicacion/newsletter/recurrentes',
+        detail: '/comunicacion/newsletter/recurrentes/$scheduleId',
+        create: '/comunicacion/newsletter/recurrentes/new'
     },
     ownerPromotions: {
         list: '/billing/owner-promotions'
@@ -219,6 +219,6 @@ export const ADMIN_ROUTES = {
         create: '/catalogo/comer-y-salir/new'
     },
     whatsappSpend: {
-        list: '/ai/whatsapp-spend'
+        list: '/ia/gasto-whatsapp'
     }
 } as const;

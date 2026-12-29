@@ -179,7 +179,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new newsletter campaign. Gated by NEWSLETTER_CAMPAIGN_WRITE.
-     * Real route: apps/admin/src/routes/_authed/newsletter/campaigns/new.tsx
+     * Real route: apps/admin/src/routes/_authed/comunicacion/newsletter/campanas/new.tsx
      */
     newCampaign: {
         id: 'newCampaign',
@@ -200,7 +200,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Compose a new direct email. Gated by DIRECT_EMAIL_SEND (HOS-2685).
-     * Real route: apps/admin/src/routes/_authed/direct-emails/new.tsx
+     * Real route: apps/admin/src/routes/_authed/comunicacion/correos/new.tsx
      */
     newDirectEmail: {
         id: 'newDirectEmail',

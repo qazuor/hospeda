@@ -1,6 +1,6 @@
 # AI Usage Dashboard Guide
 
-Guide for monitoring AI consumption via the admin dashboard (`/ai/usage`), introduced in SPEC-260.
+Guide for monitoring AI consumption via the admin dashboard (`/ia/consumo`), introduced in SPEC-260.
 
 ## Overview
 
@@ -17,7 +17,7 @@ All data is read-only. No mutations are performed from this page.
 
 | Field | Value |
 |-------|-------|
-| Route | `/ai/usage` |
+| Route | `/ia/consumo` |
 | Guard | `AI_SETTINGS_MANAGE` permission |
 | Effective access | SUPER_ADMIN only |
 | Sidebar location | AI section, next to AI Settings |
@@ -189,7 +189,7 @@ features/ai-usage/
     AiUsageDailyChart.tsx        # Area + line dual-axis chart (recharts)
 ```
 
-Route: `apps/admin/src/routes/_authed/ai/usage.tsx`
+Route: `apps/admin/src/routes/_authed/ia/consumo.tsx`
 
 ## i18n
 

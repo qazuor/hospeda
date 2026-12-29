@@ -135,7 +135,10 @@ describe('sidebars', () => {
 
             const links = collectAllLinks(items);
             expect(links.map(({ route }) => route)).toEqual(
-                expect.arrayContaining(['/newsletter/campaigns', '/direct-emails'])
+                expect.arrayContaining([
+                    '/comunicacion/newsletter/campanas',
+                    '/comunicacion/correos'
+                ])
             );
             for (const { id, route } of links) {
                 expect(id).not.toMatch(/^social(?:-|$)/);

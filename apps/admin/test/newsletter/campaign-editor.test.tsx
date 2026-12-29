@@ -147,7 +147,7 @@ vi.mock('@repo/utils', () => ({
 }));
 
 // Mock CampaignPreview (visual only)
-vi.mock('@/routes/_authed/newsletter/campaigns/-components/CampaignPreview', () => ({
+vi.mock('@/routes/_authed/comunicacion/newsletter/campanas/-components/CampaignPreview', () => ({
     CampaignPreview: ({ html, subject }: { html: string; subject: string }) => (
         <div data-testid="campaign-preview">
             <span data-testid="preview-subject">{subject}</span>
@@ -157,7 +157,7 @@ vi.mock('@/routes/_authed/newsletter/campaigns/-components/CampaignPreview', () 
 }));
 
 // Mock SendConfirmDialog — tested via simplified inline mock
-vi.mock('@/routes/_authed/newsletter/campaigns/-components/SendConfirmDialog', () => ({
+vi.mock('@/routes/_authed/comunicacion/newsletter/campanas/-components/SendConfirmDialog', () => ({
     SendConfirmDialog: ({
         open,
         onOpenChange,
@@ -234,7 +234,7 @@ const SENDING_CAMPAIGN: NewsletterCampaign = {
 
 // ── Import component under test ────────────────────────────────────────────────
 
-import { CampaignEditor } from '@/routes/_authed/newsletter/campaigns/-components/CampaignEditor';
+import { CampaignEditor } from '@/routes/_authed/comunicacion/newsletter/campanas/-components/CampaignEditor';
 
 // ── Test suites ───────────────────────────────────────────────────────────────
 

@@ -143,6 +143,19 @@ export const MIN_BASE_PATH_ADDRESSES = 20;
  * too.
  */
 export const RETIRED_PREFIXES: readonly string[] = [
+    '/newsletter/campaigns',
+    '/newsletter/schedules',
+    '/newsletter/subscribers',
+    '/direct-emails',
+    '/platform/critical/announcements',
+    '/platform/emails',
+    '/ai/conversations',
+    '/ai/credentials',
+    '/ai/playground',
+    '/ai/prompts',
+    '/ai/settings',
+    '/ai/usage',
+    '/ai/whatsapp-spend',
     '/posts',
     '/comments',
     '/platform/qr-codes',

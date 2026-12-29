@@ -127,7 +127,7 @@ import {
     useUpdateAiCredentialMutation
 } from '@/features/ai-settings';
 import { ApiError } from '@/lib/errors/api-error';
-import { EditCredentialDialog } from '../../../../src/routes/_authed/ai/credentials';
+import { EditCredentialDialog } from '../../../../src/routes/_authed/ia/credenciales';
 
 const mockUseUpdateAiCredentialMutation = vi.mocked(useUpdateAiCredentialMutation);
 const mockUseRotateAiCredentialMutation = vi.mocked(useRotateAiCredentialMutation);

@@ -44,15 +44,13 @@ const isFormRoute = (file: string) =>
 
 /** Detail routes that also edit. Their name does not say so, hence the list. */
 const detailEditors = [
-    'routes/_authed/newsletter/schedules/$scheduleId.tsx',
-    'routes/_authed/newsletter/campaigns/$campaignId.tsx'
+    'routes/_authed/comunicacion/newsletter/recurrentes/$scheduleId.tsx',
+    'routes/_authed/comunicacion/newsletter/campanas/$campaignId.tsx'
 ];
 const routes = [...files.keys()].filter(
     (file) => isFormRoute(file) || detailEditors.includes(file)
 );
-const inScope = routes.filter((file) =>
-    /\/(partners|codigos-qr|announcements|direct-emails)\//.test(file)
-);
+const inScope = routes.filter((file) => /\/(partners|codigos-qr|avisos|correos)\//.test(file));
 const exceptions = [
     {
         prefix: 'routes/_authed/platform/feature-flags/',
