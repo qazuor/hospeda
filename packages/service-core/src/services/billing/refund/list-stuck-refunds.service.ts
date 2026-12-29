@@ -1,4 +1,4 @@
-import { and, asc, count, eq, getDb, payments, refunds } from '@repo/db';
+import { and, asc, count, eq, getDb, payments, refunds, sql } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
@@ -8,6 +8,22 @@ import {
     refundCallRetryCutoff
 } from './refund-call-tally';
 import { hasLiveProviderCallSql } from './refund-moved-money';
+
+function stuckRefundsWhere() {
+    return and(eq(refunds.status, 'CONFIRMED'), hasLiveProviderCallSql(refunds.id));
+}
+
+/** Reads the stuck refund backlog without auditing or querying the provider. */
+export async function summarizeStuckRefunds() {
+    const [row] = await getDb()
+        .select({
+            count: count(),
+            oldestAt: sql<Date | null>`min(${refunds.createdAt})`.mapWith(refunds.createdAt)
+        })
+        .from(refunds)
+        .where(stuckRefundsWhere());
+    return { count: row?.count ?? 0, oldestAt: row?.oldestAt ?? null };
+}
 
 /**
  * The administrative exit the stuck-refund list suggests (HOS-2560): «Retry with MP»
@@ -110,7 +126,7 @@ export async function listStuckRefunds(input: {
     const { page, pageSize, now } = parsed.data;
 
     return getDb().transaction(async (tx) => {
-        const stuck = and(eq(refunds.status, 'CONFIRMED'), hasLiveProviderCallSql(refunds.id));
+        const stuck = stuckRefundsWhere();
         const [{ total = 0 } = {}] = await tx.select({ total: count() }).from(refunds).where(stuck);
         const rows = await tx
             .select({

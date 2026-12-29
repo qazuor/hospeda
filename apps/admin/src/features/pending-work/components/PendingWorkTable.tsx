@@ -46,7 +46,8 @@ function QueueRows({
                 </thead>
                 <tbody>
                     {queues.map((queue) => {
-                        const { labelKey, to, search } = QUEUE_CATALOG[queue.key];
+                        const entry = QUEUE_CATALOG[queue.key];
+                        const { labelKey, to, search } = entry;
                         const label = t(labelKey);
                         const age = queue.oldestAt
                             ? formatQueueAge({ oldestAt: queue.oldestAt, generatedAt })
@@ -79,6 +80,9 @@ function QueueRows({
                                             title={age.title}
                                         >
                                             {age.label}
+                                            {'approximateAge' in entry && entry.approximateAge
+                                                ? ` ${t('admin-pages.pendingWork.approximateAge')}`
+                                                : null}
                                         </time>
                                     ) : (
                                         t('admin-pages.pendingWork.noAge')
@@ -88,6 +92,7 @@ function QueueRows({
                                     <Link
                                         to={to}
                                         search={search}
+                                        hash={'hash' in entry ? entry.hash : undefined}
                                         aria-label={`${action}: ${label}`}
                                         className="font-medium text-primary underline underline-offset-4"
                                     >
