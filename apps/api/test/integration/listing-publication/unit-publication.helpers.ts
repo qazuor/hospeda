@@ -5,13 +5,21 @@ import {
     accommodations,
     accommodationUnitGroups,
     accommodationUnits,
+    and,
     eq,
     getDb,
     plans,
+    planVersionEntitlements,
     planVersionLimits,
     planVersions
 } from '@repo/db';
-import { type LimitKeyEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import {
+    LimitKeyEnum,
+    PublicationStatusEnum,
+    TRIAL_PLAN_ROLE,
+    UNLIMITED_LIMIT_VALUE,
+    VerticalEnum
+} from '@repo/schemas';
 import { seedGrant } from '../billing-permanent-grant/grant-fixtures';
 import {
     createListing,
@@ -24,10 +32,11 @@ const vertical = VerticalEnum.ACCOMMODATION;
 /** When the units seeded as published were published for the first time. */
 export const FIRST_PUBLISHED = new Date('2026-01-01T00:00:00.000Z');
 
-/** An owner whose permanent grant gives the limits of a plan. */
+/** An owner whose permanent grant gives the limits, and the entitlements, of a plan. */
 export async function ownerWithPlan(
     limits: Partial<Record<LimitKeyEnum, number>>,
-    family: 'SINGLE' | 'COMPLEX' | 'HOTEL' = 'COMPLEX'
+    family: 'SINGLE' | 'COMPLEX' | 'HOTEL' = 'COMPLEX',
+    entitlements: readonly string[] = []
 ): Promise<string> {
     const { id } = await createOwner();
     const anchor = await getDb().transaction(async (tx) => {
@@ -56,10 +65,63 @@ export async function ownerWithPlan(
                 value
             }))
         );
+        if (entitlements.length > 0) {
+            await tx.insert(planVersionEntitlements).values(
+                entitlements.map((key) => ({
+                    planVersionId: version.id,
+                    key,
+                    planQuota: null,
+                    trialQuota: null
+                }))
+            );
+        }
         return { vertical, planId: plan.id, floorPlanVersionId: version.id };
     });
     await seedGrant({ beneficiaryUserId: id, grantedBy: id, anchor });
     return id;
+}
+
+/** Makes current a trial version with unlimited units, as the plan seed does. */
+export async function seedTrialUnitCaps(): Promise<void> {
+    await getDb().transaction(async (tx) => {
+        const [current] = await tx
+            .select({ version: planVersions })
+            .from(planVersions)
+            .innerJoin(plans, eq(planVersions.planId, plans.id))
+            .where(
+                and(
+                    eq(plans.vertical, vertical),
+                    eq(plans.role, TRIAL_PLAN_ROLE),
+                    eq(planVersions.current, true)
+                )
+            );
+        if (!current) throw new Error('Trial plan version not found');
+        await tx
+            .update(planVersions)
+            .set({ current: false })
+            .where(eq(planVersions.id, current.version.id));
+        // A version takes its limits only in the transaction that creates it.
+        const [next] = await tx
+            .insert(planVersions)
+            .values({
+                planId: current.version.planId,
+                vertical,
+                rank: current.version.rank,
+                sellable: false,
+                current: true,
+                trialDays: current.version.trialDays,
+                allowsPause: false
+            })
+            .returning({ id: planVersions.id });
+        if (!next) throw new Error('Trial plan version insert failed');
+        await tx.insert(planVersionLimits).values(
+            [
+                { key: LimitKeyEnum.MAX_ACCOMMODATIONS, value: 1 },
+                { key: LimitKeyEnum.MAX_COMPLEX_UNITS, value: UNLIMITED_LIMIT_VALUE },
+                { key: LimitKeyEnum.MAX_HOTEL_ROOMS, value: UNLIMITED_LIMIT_VALUE }
+            ].map((limit) => ({ planVersionId: next.id, ...limit }))
+        );
+    });
 }
 
 /** What {@link seedUnits} created. */

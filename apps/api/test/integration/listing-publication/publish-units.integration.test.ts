@@ -8,13 +8,9 @@ import {
     accommodations,
     accommodationUnitGroups,
     accommodationUnits,
-    and,
     asc,
     eq,
     getDb,
-    plans,
-    planVersionLimits,
-    planVersions,
     trials
 } from '@repo/db';
 import {
@@ -23,8 +19,6 @@ import {
     PublicationStatusEnum,
     RoleEnum,
     ServiceErrorCode,
-    TRIAL_PLAN_ROLE,
-    UNLIMITED_LIMIT_VALUE,
     VerticalEnum
 } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -43,7 +37,12 @@ import {
     createVerticalDestination,
     ensureAccommodationCatalog
 } from './publication-routes.helpers';
-import { FIRST_PUBLISHED, ownerWithPlan, seedUnits } from './unit-publication.helpers';
+import {
+    FIRST_PUBLISHED,
+    ownerWithPlan,
+    seedTrialUnitCaps,
+    seedUnits
+} from './unit-publication.helpers';
 
 const vertical = VerticalEnum.ACCOMMODATION;
 const NOW = new Date('2026-10-10T12:00:00.000Z');
@@ -106,49 +105,6 @@ async function stateOf(input: { readonly ownerId: string; readonly listingId: st
 
 const statuses = ({ units }: Awaited<ReturnType<typeof stateOf>>) =>
     units.map(({ status }) => status);
-
-/** Makes current a trial version with unlimited units, as the plan seed does. */
-async function seedTrialUnitCaps(): Promise<void> {
-    await getDb().transaction(async (tx) => {
-        const [current] = await tx
-            .select({ version: planVersions })
-            .from(planVersions)
-            .innerJoin(plans, eq(planVersions.planId, plans.id))
-            .where(
-                and(
-                    eq(plans.vertical, vertical),
-                    eq(plans.role, TRIAL_PLAN_ROLE),
-                    eq(planVersions.current, true)
-                )
-            );
-        if (!current) throw new Error('Trial plan version not found');
-        await tx
-            .update(planVersions)
-            .set({ current: false })
-            .where(eq(planVersions.id, current.version.id));
-        // A version takes its limits only in the transaction that creates it.
-        const [next] = await tx
-            .insert(planVersions)
-            .values({
-                planId: current.version.planId,
-                vertical,
-                rank: current.version.rank,
-                sellable: false,
-                current: true,
-                trialDays: current.version.trialDays,
-                allowsPause: false
-            })
-            .returning({ id: planVersions.id });
-        if (!next) throw new Error('Trial plan version insert failed');
-        await tx.insert(planVersionLimits).values(
-            [
-                { key: LimitKeyEnum.MAX_ACCOMMODATIONS, value: 1 },
-                { key: LimitKeyEnum.MAX_COMPLEX_UNITS, value: UNLIMITED_LIMIT_VALUE },
-                { key: LimitKeyEnum.MAX_HOTEL_ROOMS, value: UNLIMITED_LIMIT_VALUE }
-            ].map((limit) => ({ planVersionId: next.id, ...limit }))
-        );
-    });
-}
 
 describe('with a plan', () => {
     it('publishes the three complete ones and leaves the fourth (AC-4.2, AC-4.8)', async () => {
