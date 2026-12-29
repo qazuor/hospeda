@@ -623,7 +623,10 @@ describe('TEST:B11:23 creations sweep over the fake', () => {
             .where(eq(subscriptions.id, row.subscription.id));
         vi.spyOn(fake, 'searchAuthorizations').mockResolvedValue({ authorizations: [] });
         const authorize = vi.spyOn(fake, 'authorize');
-        time.advance({ ms: CREATION_RECREATE_AFTER_MS + 1 });
+        await getServiceTestPool().query(
+            "UPDATE idempotency_key SET created_at = $1 WHERE subject_id = $2 AND operation = 'PREAPPROVAL_CREATE'",
+            [new Date(time.now().getTime() - CREATION_RECREATE_AFTER_MS), row.subscription.id]
+        );
 
         const result = await withSeededPendingCreations(() =>
             runCreationsSweep(
