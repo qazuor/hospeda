@@ -10,6 +10,7 @@ import { agreementFixtureNow, seedAgreement } from './agreement-fixtures.ts';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.ts';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice.js';
 import { pausePlanPolicy } from './support/pause-fixtures.js';
+import { planOnlyLimit } from './support/plan-change-fixtures.js';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
 
 afterAll(closeServiceTestPool);
@@ -57,7 +58,8 @@ function planChangePorts(fake: FakePaymentProvider) {
         planPolicy: pausePlanPolicy(false),
         beforeCancelNotice: outboxBeforeCancelNotice(),
         touristVipInheritance: { inherits: async () => false },
-        changeDirection: async () => ({ direction: 'UP' as const })
+        changeDirection: async () => ({ direction: 'UP' as const }),
+        limitAfterPlanChange: planOnlyLimit
     };
 }
 

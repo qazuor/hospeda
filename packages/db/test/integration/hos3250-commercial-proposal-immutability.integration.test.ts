@@ -1,5 +1,5 @@
 /**
- * HOS-3270: extras 070 keeps an issued proposal version and its PDF immutable,
+ * HOS-3270: extras 074 keeps an issued proposal version and its PDF immutable,
  * with the erasure of US-7 as the only exception (AC-2.4, AC-7.6).
  */
 import { createHash, randomUUID } from 'node:crypto';

@@ -389,17 +389,6 @@
     gap: 4px;
 }
 
-.acc-card__star--filled {
-    color: var(--rating-star);
-    display: inline-flex;
-}
-
-.acc-card__star--empty {
-    color: var(--core-muted-foreground);
-    opacity: 0.4;
-    display: inline-flex;
-}
-
 .acc-card__rating-value {
     font-family: var(--font-sans);
     font-weight: 700;
@@ -448,4 +437,9 @@
     .acc-card__reviews-count {
         display: none;
     }
+}
+
+/* Compare mode puts its «Comparar» label in this corner: hide the ribbon. */
+.acc-card__link:has(:global([role="checkbox"])) .acc-card__status-corner {
+    display: none;
 }

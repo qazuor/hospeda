@@ -30,9 +30,9 @@
         "viewDestination": "Ver destino {{name}}"
     },
     "title": "Destinos Turísticos",
-    "description": "Descubre los mejores destinos turísticos. Explora lugares únicos y planifica tu próxima aventura.",
+    "description": "Descubrí los mejores destinos turísticos. Explorá lugares únicos y planificá tu próxima aventura.",
     "heading": "Destinos Turísticos",
-    "subheading": "Descubre lugares increíbles y vive experiencias únicas en el Litoral entrerriano",
+    "subheading": "Descubrí lugares increíbles y viví experiencias únicas en el Litoral entrerriano",
     "found": "destinos encontrados",
     "emptyTitle": "No hay destinos disponibles",
     "emptyMessage": "Pronto agregaremos destinos increíbles para ti.",
@@ -68,7 +68,7 @@
         "allParents": "Todos",
         "clearFilters": "Limpiar filtros",
         "noResults": "No se encontraron destinos",
-        "noResultsMessage": "Intenta ajustar los filtros o limpiar la búsqueda.",
+        "noResultsMessage": "Intentá ajustar los filtros o limpiar la búsqueda.",
         "loadingParents": "Cargando opciones...",
         "noParentsAvailable": "Sin opciones disponibles",
         "errorLoading": "Error al cargar",
@@ -113,7 +113,7 @@
     },
     "featured": {
         "title": "Destinos populares",
-        "subtitle": "Descubre los destinos más visitados del Litoral argentino",
+        "subtitle": "Descubrí los destinos más visitados del Litoral argentino",
         "seeAll": "Ver todos los destinos",
         "carousel": {
             "label": "Destinos destacados",
@@ -157,10 +157,10 @@
     },
     "listing": {
         "title": "Destinos",
-        "description": "Descubre los destinos turísticos más fascinantes del Litoral argentino. Entre Ríos, Corrientes y Santa Fe te esperan.",
+        "description": "Descubrí los destinos turísticos más fascinantes del Litoral argentino. Entre Ríos, Corrientes y Santa Fe te esperan.",
         "hero": {
-            "heading": "Explora los Destinos del Litoral",
-            "description": "Descubre ciudades históricas, paisajes naturales y experiencias únicas en la región del Litoral argentino. Desde las termas de Entre Ríos hasta los esteros de Corrientes."
+            "heading": "Explorá los Destinos del Litoral",
+            "description": "Descubrí ciudades históricas, paisajes naturales y experiencias únicas en la región del Litoral argentino. Desde las termas de Entre Ríos hasta los esteros de Corrientes."
         },
         "featured": {
             "title": "Destinos Destacados"
@@ -251,9 +251,8 @@
             "title": "Qué hacer acá"
         },
         "relatedPosts": {
-            "title": "{{name}}",
+            "title": "Notas y guías sobre {{name}}",
             "emptyTitle": "Sobre {{name}}",
-            "subtitle": "Notas y guías relacionadas",
             "seeAll": "Ver todas las publicaciones",
             "empty": "Todavía no hay notas sobre este destino",
             "emptyMessage": "Estamos preparando contenido para que conozcas más sobre este destino."
@@ -281,15 +280,15 @@
     "discovery": {
         "venue": {
             "heading": "Dónde comer y salir en {{destination}}",
-            "description": "Descubre restaurantes, bares y otros lugares para comer y salir en {{destination}}."
+            "description": "Descubrí restaurantes, bares y otros lugares para comer y salir en {{destination}}."
         },
         "experience": {
             "heading": "Experiencias en {{destination}}",
-            "description": "Encuentra actividades, excursiones y experiencias para disfrutar en {{destination}}."
+            "description": "Encontrá actividades, excursiones y experiencias para disfrutar en {{destination}}."
         }
     },
     "detailPage": {
-        "seoDescription": "Descubre {name} en {province}. Guía completa con alojamientos, eventos, atracciones y cómo llegar.",
+        "seoDescription": "Descubrí {name} en {province}. Guía completa con alojamientos, eventos, atracciones y cómo llegar.",
         "home": "Inicio",
         "destinations": "Destinos",
         "description": "Descripción",

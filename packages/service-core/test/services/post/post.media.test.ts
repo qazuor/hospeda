@@ -594,16 +594,56 @@ describe('getPostMedia', () => {
         expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
     });
 
-    it('returns FORBIDDEN for an actor who is not the author', async () => {
+    it('returns NOT_FOUND, not FORBIDDEN, for an actor who is not the author', async () => {
+        for (const moderationState of [
+            ModerationStatusEnum.PENDING,
+            ModerationStatusEnum.APPROVED
+        ]) {
+            const model = makePostModel(makePost({ moderationState }));
+
+            const result = await getPostMedia(
+                model as unknown as PostModelArg,
+                strangerActor,
+                listInput
+            );
+
+            expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+        }
+        expect(mockMediaModel.findByPost).not.toHaveBeenCalled();
+    });
+
+    it('lets the author read the gallery once approval has locked the edit', async () => {
+        const model = makePostModel(makePost({ moderationState: ModerationStatusEnum.APPROVED }));
+        const rows = [makeMediaRow()];
+        mockMediaModel.findByPost.mockResolvedValue({ items: rows, total: 1 });
+
+        const result = await getPostMedia(model as unknown as PostModelArg, authorActor, listInput);
+
+        expect(result.error).toBeUndefined();
+        expect(result.data?.media).toEqual(rows);
+    });
+
+    it('returns NOT_FOUND to the author of a soft-deleted post', async () => {
+        const model = makePostModel(makePost({ deletedAt: new Date('2024-02-01') }));
+
+        const result = await getPostMedia(model as unknown as PostModelArg, authorActor, listInput);
+
+        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+    });
+
+    it.each([
+        PermissionEnum.POST_VIEW_ALL,
+        PermissionEnum.POST_UPDATE
+    ])('lets staff holding %s read a gallery they did not author', async (permission) => {
         const model = makePostModel(makePost());
 
         const result = await getPostMedia(
             model as unknown as PostModelArg,
-            strangerActor,
+            { ...strangerActor, permissions: [permission] },
             listInput
         );
 
-        expect(result.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
+        expect(result.error).toBeUndefined();
     });
 
     it('defaults the state filter to visible', async () => {

@@ -63,7 +63,7 @@ const compactFacts = [
       <BedroomsIcon size="sm" weight="duotone" aria-hidden="true" />
       <div class="quick-facts__text">
         <span class="quick-facts__value">{extraInfo.bedrooms}</span>
-        <span class="quick-facts__label">{t('accommodations.detail.quickFacts.bedrooms')}</span>
+        <span class="quick-facts__label">{tPlural('accommodations.detail.quickFacts.bedrooms', extraInfo.bedrooms)}</span>
       </div>
     </div>
   )}
@@ -72,7 +72,7 @@ const compactFacts = [
       <BedLinensIcon size="sm" weight="duotone" aria-hidden="true" />
       <div class="quick-facts__text">
         <span class="quick-facts__value">{extraInfo.beds}</span>
-        <span class="quick-facts__label">{t('accommodations.detail.quickFacts.beds')}</span>
+        <span class="quick-facts__label">{tPlural('accommodations.detail.quickFacts.beds', extraInfo.beds)}</span>
       </div>
     </div>
   )}
@@ -81,7 +81,7 @@ const compactFacts = [
       <BathroomsIcon size="sm" weight="duotone" aria-hidden="true" />
       <div class="quick-facts__text">
         <span class="quick-facts__value">{extraInfo.bathrooms}</span>
-        <span class="quick-facts__label">{t('accommodations.detail.quickFacts.bathrooms')}</span>
+        <span class="quick-facts__label">{tPlural('accommodations.detail.quickFacts.bathrooms', extraInfo.bathrooms)}</span>
       </div>
     </div>
   )}

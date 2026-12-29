@@ -1,6 +1,6 @@
 /**
  * @file AdvancedStatsUpsell.client.tsx
- * @description The two ways out of a locked advanced-statistics panel (HOS-2938, owner
+ * @description The shared plan lock (`LockedState`) with the two ways out of a locked advanced-statistics panel (HOS-2938, owner
  * decision 2026-12-09): the add-on that grants `view_advanced_stats` in the vertical, and the
  * plan that includes it.
  *
@@ -12,9 +12,11 @@
  *
  * Rendered only inside a locked notice, which an owner whose plan already includes advanced
  * statistics never reaches: that is why a Premium owner never sees the add-on here.
+ * «Ver planes» is the primary action; the add-on, when sold, is the secondary one.
  */
 
 import { type JSX, useEffect, useState } from 'react';
+import { LockedState } from '@/components/account/ui/LockedState';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
 import { type CapAddonOffer, capAddonHref } from '@/lib/billing/addon-cap-offer';
 import { getAddonName } from '@/lib/billing/addon-purchase';
@@ -23,7 +25,6 @@ import { formatPrice } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
-import styles from './AdvancedStatsUpsell.module.css';
 
 /** The entitlement both ways out unlock. */
 export const ADVANCED_STATS_ENTITLEMENT_KEY = 'view_advanced_stats';
@@ -37,19 +38,25 @@ export interface AdvancedStatsUpsellProps {
     readonly pricingPath: string;
     /** First plan of the vertical, in catalog order, that includes advanced statistics. */
     readonly unlockingPlanName: string | null;
+    /** What the locked feature is, in a few words. */
+    readonly feature: string;
+    /** One sentence on what it does for the owner. */
+    readonly description: string;
     /** Offers reader; defaults to `billingAddonApi.offers`. Injected by tests. */
     readonly fetchOffers?: () => ReturnType<typeof billingAddonApi.offers>;
 }
 
 /**
- * Renders the add-on link (when the catalog sells one for the vertical) and the plan link.
- * A failed catalog read never hides the plan link.
+ * Renders the locked card with «Ver planes» and, when the catalog sells one for the vertical,
+ * the add-on link. A failed catalog read never hides «Ver planes».
  */
 export function AdvancedStatsUpsell({
     locale,
     vertical,
     pricingPath,
     unlockingPlanName,
+    feature,
+    description,
     fetchOffers
 }: AdvancedStatsUpsellProps): JSX.Element {
     const { t } = createTranslations(locale);
@@ -79,43 +86,39 @@ export function AdvancedStatsUpsell({
     }, [fetchOffers, vertical]);
 
     return (
-        <ul
-            className={styles.actions}
-            data-testid="advanced-stats-upsell"
-        >
-            {addon && (
-                <li>
-                    <a
-                        href={capAddonHref({ locale, vertical, slug: addon.slug })}
-                        data-testid="advanced-stats-upsell-addon"
-                    >
-                        {t(
-                            'listing.owner.engagement.upsellAddon',
-                            'Sumar {{name}} por {{price}} al mes',
-                            {
-                                name: getAddonName({ offer: { ...addon, description: null }, t }),
-                                price: formatPrice({
-                                    amount: addon.price / 100,
-                                    currency: addon.currency,
-                                    locale
-                                })
-                            }
-                        )}
-                    </a>
-                </li>
-            )}
-            <li>
-                <a
-                    href={buildUrl({ locale, path: pricingPath })}
-                    data-testid="advanced-stats-upsell-plan"
-                >
-                    {unlockingPlanName
-                        ? t('listing.owner.engagement.upsellPlan', 'Pasarte a {{plan}}', {
-                              plan: unlockingPlanName
-                          })
-                        : t('listing.owner.engagement.seePlans', 'Ver planes')}
-                </a>
-            </li>
-        </ul>
+        <div data-testid="advanced-stats-upsell">
+            <LockedState
+                locale={locale}
+                reason={{
+                    kind: 'plan',
+                    feature,
+                    description,
+                    plans: unlockingPlanName ? [{ name: unlockingPlanName }] : [],
+                    plansHref: buildUrl({ locale, path: pricingPath }),
+                    ...(addon
+                        ? {
+                              secondaryAction: {
+                                  href: capAddonHref({ locale, vertical, slug: addon.slug }),
+                                  label: t(
+                                      'listing.owner.engagement.upsellAddon',
+                                      'Sumar {{name}} por {{price}} al mes',
+                                      {
+                                          name: getAddonName({
+                                              offer: { ...addon, description: null },
+                                              t
+                                          }),
+                                          price: formatPrice({
+                                              amount: addon.price / 100,
+                                              currency: addon.currency,
+                                              locale
+                                          })
+                                      }
+                                  )
+                              }
+                          }
+                        : {})
+                }}
+            />
+        </div>
     );
 }

@@ -325,17 +325,36 @@
                 "repeat": "Item repetido",
                 "campaigns": "Campanhas por idioma",
                 "noCampaigns": "Nenhuma campanha foi criada.",
-                "tab": { "editor": "Modelo", "preview": "Simulação", "history": "Histórico" },
-                "state": { "paused": "Pausado", "active": "Ativo", "ended": "Encerrado" },
-                "frequency": { "daily": "Diária", "weekly": "Toda semana", "monthly": "Mensal" },
+                "tab": {
+                    "editor": "Modelo",
+                    "preview": "Simulação",
+                    "history": "Histórico"
+                },
+                "state": {
+                    "paused": "Pausado",
+                    "active": "Ativo",
+                    "ended": "Encerrado"
+                },
+                "frequency": {
+                    "daily": "Diária",
+                    "weekly": "Toda semana",
+                    "monthly": "Mensal"
+                },
                 "contentType": {
                     "offers": "Promoções",
                     "events": "Eventos",
                     "guides": "Guias",
                     "productNews": "Novidades do produto"
                 },
-                "policy": { "respect": "Respeitar o limite", "ignore": "Ignorar o limite" },
-                "locale": { "es": "Espanhol", "en": "Inglês", "pt": "Português" },
+                "policy": {
+                    "respect": "Respeitar o limite",
+                    "ignore": "Ignorar o limite"
+                },
+                "locale": {
+                    "es": "Espanhol",
+                    "en": "Inglês",
+                    "pt": "Português"
+                },
                 "runStatus": {
                     "claimed": "Execução reservada",
                     "generated": "Gerada",
@@ -391,17 +410,10 @@
             "dbStatus": "Status do Banco de Dados",
             "dbConnectionPool": "Pool de conexões",
             "uptime": "Tempo ativo:",
-            "environment": "Ambiente:",
             "systemInfo": "Informações do Sistema",
             "nodeVersion": "Versão Node",
             "platform": "Plataforma",
-            "userAgent": "User Agent",
-            "cacheManagement": "Gerenciamento de Cache",
-            "cacheClearDesc": "Limpar cache de métricas da API (somente desenvolvimento)",
-            "clearCache": "Limpar Cache",
-            "clearing": "Limpando...",
-            "cacheCleared": "Cache limpo com sucesso",
-            "cacheClearError": "Falha ao limpar cache"
+            "userAgent": "User Agent"
         },
         "usage": {
             "title": "Métricas de Uso da API",
@@ -994,18 +1006,6 @@
                 "eventsError": "Não conseguimos carregar os eventos deste usuário.",
                 "postsError": "Não conseguimos carregar os posts deste usuário."
             },
-            "activity": {
-                "accountCreated": "Conta Criada",
-                "accountCreatedDesc": "Quando o usuário se registrou",
-                "lastUpdated": "Última Atualização",
-                "lastUpdatedDesc": "Mudança de perfil mais recente",
-                "activityHistory": "Histórico de Atividade",
-                "activityHistoryDesc": "Ações e eventos recentes do usuário",
-                "noActivity": "Sem histórico de atividade disponível",
-                "noActivityDesc": "O rastreamento de atividades ainda não está implementado. Quando disponível, esta seção exibirá o histórico de login, interações com conteúdo e ações administrativas realizadas por este usuário.",
-                "comingSoon": "Em breve:",
-                "comingSoonDesc": "O rastreamento do histórico de atividades incluirá histórico de login, endereços IP, informações do dispositivo, eventos de criação/edição de conteúdo, alterações de permissões e ações administrativas. Isso fornecerá uma trilha de auditoria completa para as atividades do usuário."
-            },
             "permissions": {
                 "currentRole": "Função Atual",
                 "currentRoleDesc": "Função atribuída a este usuário",
@@ -1356,12 +1356,6 @@
             "globalAnnouncements": "Anúncios Globais",
             "globalAnnouncementsDesc": "Exibe anúncios em todo o site para todos os usuários",
             "noAnnouncements": "Nenhum anúncio ativo",
-            "cacheManagement": "Gerenciamento de Cache",
-            "cacheManagementDesc": "Limpar cache de métricas da API (somente desenvolvimento)",
-            "clearCache": "Limpar Cache",
-            "clearing": "Limpando...",
-            "cacheCleared": "Cache limpo com sucesso",
-            "cacheClearError": "Falha ao limpar cache",
             "dangerZone": "Zona de Perigo",
             "dangerZoneDesc": "Redefinição de banco de dados e outras operações perigosas",
             "dangerZoneDevOnly": "Disponível apenas no ambiente de desenvolvimento",
@@ -1504,35 +1498,6 @@
         "changePassword": {
             "title": "Alterar senha",
             "subtitle": "Atualize sua senha para manter sua conta segura"
-        },
-        "stubs": {
-            "twoFactorAuth": {
-                "title": "Autenticação em dois fatores",
-                "subtitle": "Uma camada extra de segurança no login"
-            },
-            "activeSessions": {
-                "title": "Sessões ativas",
-                "subtitle": "Veja e feche sessões abertas em outros dispositivos"
-            },
-            "loginHistory": {
-                "title": "Histórico de logins",
-                "subtitle": "Registro de acessos recentes à sua conta"
-            },
-            "changeEmail": {
-                "title": "Alterar email",
-                "subtitle": "Atualize o endereço associado à sua conta"
-            }
-        }
-    },
-    "data": {
-        "title": "Meus dados",
-        "comingSoon": {
-            "title": "Em breve você vai poder gerenciar seus dados por aqui",
-            "description": "Estamos preparando a seção para exportar suas informações, pausar sua conta e solicitar a exclusão dos seus dados conforme as normas vigentes."
-        },
-        "supportContact": {
-            "label": "Por enquanto, escreva-nos para:",
-            "email": "soporte@hospeda.com.ar"
         }
     },
     "announcements": {

@@ -100,6 +100,10 @@ export {
     selectGrantForVertical
 } from './effective-set/grant-ratchet';
 export {
+    type LimitAfterPlanChange,
+    resolveLimitAfterPlanChange
+} from './effective-set/limit-after-plan-change';
+export {
     type EffectiveLimitBreakdown,
     resolveEffectiveLimitBreakdown
 } from './effective-set/limit-breakdown';

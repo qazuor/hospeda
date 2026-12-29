@@ -14,6 +14,7 @@ import { accommodationsApi } from '@/lib/api/endpoints';
 import { getInitialsFromName } from '@/lib/avatar-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import styles from './ReviewsModal.module.css';
 
 interface ReviewItem {
@@ -198,7 +199,7 @@ export function ReviewsModal({ accommodationId, reviewsCount, locale }: ReviewsM
                                                 color="var(--rating-star)"
                                                 aria-hidden="true"
                                             />{' '}
-                                            {review.averageRating.toFixed(1)}
+                                            {formatRating({ value: review.averageRating, locale })}
                                         </span>
                                     )}
                                 </div>
@@ -253,7 +254,7 @@ export function ReviewsModal({ accommodationId, reviewsCount, locale }: ReviewsM
                                                         />
                                                     </span>
                                                     <span className={styles.breakdownValue}>
-                                                        {value.toFixed(1)}
+                                                        {formatRating({ value, locale })}
                                                     </span>
                                                 </li>
                                             );

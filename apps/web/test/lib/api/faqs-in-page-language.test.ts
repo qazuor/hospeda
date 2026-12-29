@@ -97,7 +97,7 @@ describe('faqsInPageLanguage (HOS-616)', () => {
             page: 'destinos/[...path].astro',
             raw: /dest\.faqs\b/g,
             rawCount: 1,
-            renderer: '<DestinationFaqAccordion faqs={faqs} lang={locale} />'
+            renderer: '<DestinationFaqAccordion faqs={remainingFaqs} lang={locale} />'
         }
     ])('$page: the accordion receives the filtered list, never the raw one', ({
         page,

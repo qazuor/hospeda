@@ -1,4 +1,5 @@
 import { Text } from '@react-email/components';
+import { ADMIN_PANEL_PATHS } from '@repo/config';
 import { EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { formatCurrency, formatDate } from '../utils/format-helpers.js';
@@ -82,10 +83,10 @@ export function RevocationRefundFailed(props: RevocationRefundFailedProps) {
                 action="La revocación ya canceló el servicio: hay que devolver el dinero por otro camino (transferencia) y asentarlo desde el panel de administración."
                 panelHref={adminPanelHref({
                     adminUrl: props.adminUrl,
-                    path: '/billing/reconciliation/refunds'
+                    path: ADMIN_PANEL_PATHS.proposedRefunds.path()
                 })}
                 buttonLabel="Abrir los reembolsos en el panel"
-                menuPath="Facturación → Devoluciones propuestas"
+                menuPath={ADMIN_PANEL_PATHS.proposedRefunds.menuPath}
             />
         </EmailLayout>
     );

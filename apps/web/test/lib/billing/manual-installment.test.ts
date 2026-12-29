@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     hasActivePartnerSubscription,
+    hasSettledPartnerSubscription,
     resolveManualInstallmentView
 } from '../../../src/lib/billing/manual-installment';
 import type { TranslationFn } from '../../../src/lib/i18n';
@@ -48,6 +49,14 @@ const ownSubscriptions = (vertical: string, status: string) => ({
 });
 
 describe('resolveManualInstallmentView (HOS-1782)', () => {
+    it('P-113: counts a suspended Partner plan as had, and a never-settled one as not', () => {
+        expect(hasSettledPartnerSubscription(ownSubscriptions('partner', 'SUSPENDED'))).toBe(true);
+        expect(hasSettledPartnerSubscription(ownSubscriptions('venue', 'ACTIVE'))).toBe(false);
+        expect(
+            hasSettledPartnerSubscription(ownSubscriptions('partner', 'PENDING_AUTHORIZATION'))
+        ).toBe(false);
+    });
+
     it('recognizes an active Partner subscription but not another vertical or inactive state (HOS-2235)', () => {
         expect(hasActivePartnerSubscription(ownSubscriptions('partner', 'ACTIVE'))).toBe(true);
         expect(hasActivePartnerSubscription(ownSubscriptions('accommodation', 'ACTIVE'))).toBe(

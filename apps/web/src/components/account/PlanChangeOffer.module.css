@@ -22,7 +22,8 @@
     inline-size: 100%;
 }
 
-.panel ul {
+.panel ul,
+.panel ol {
     margin: 0;
     padding-inline-start: var(--space-5);
 }

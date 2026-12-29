@@ -133,7 +133,9 @@ describe('detail pages — HTML sanitization (XSS regression)', () => {
         });
 
         it('renders the body via set:html bound to the sanitized prop only', () => {
-            expect(descSrc).toMatch(/set:html=\{descriptionHtml\}/);
+            expect(descSrc).toMatch(
+                /set:html=\{shiftDescriptionHeadings\(\{ html: descriptionHtml \}\)\}/
+            );
             // Nothing else may reach set:html in this component. Counts real
             // BINDINGS (`set:html={`) rather than the token, which also appears
             // in this component's security JSDoc.

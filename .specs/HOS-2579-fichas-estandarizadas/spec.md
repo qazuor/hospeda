@@ -297,6 +297,13 @@ Notes:
     sections (the tie-break in §6.2.3): amenities, menu, dailySpecials,
     venueEvents, nightInfo.
 
+**Change (owner decision, 2026-12-27).** This note supersedes the table above on
+four points, in the three pages: videos (`HostedVideoPlayer`,
+`ListingVideoSection`) move from slot 1 to the end of slot 4; slot 3 opens with
+an `<h2>` «Sobre {name}»; venue and experience get the «Detalles» tab when they
+have a description; the experience price alert moves from slot 2 to slot 6.
+Slots 1 to 3 keep their order.
+
 #### 6.1.2 Every slot is an anchored landmark
 
 Each rendered slot is wrapped in an element whose `id` is
@@ -1139,6 +1146,7 @@ open question remains.
 | D-1 | A venue **with** a menu has «Ver carta» in position 1 of the action bar, as the primary action. A venue **without** a menu has «Consultar». (Kept as drafted, consistent with HOS-2520 §7.8.) | §6.10.1, AC-32 |
 | D-2 | Experience JSON-LD uses `TouristTrip` as a second type, carrying `offers` (`@type: ['TouristAttraction','TouristTrip']`). (Kept as drafted.) | §6.6, AC-23 |
 | D-3 | **Changed from the draft.** Venue events and agenda (`VenueEvents`, `VenueEventsCta`) go in slot 4 «Lo que ofrece», together with the menu, **not** in slot 6 «Promociones». The venue slot-4 tab is labelled «Lo que ofrece». | §6.1, §6.1.1, §6.2 item 5, §6.2.3, AC-2b, AC-6 |
+| D-3b | **Changes D-3 (owner, 2026-12-27).** The agenda stays in slot 4, right after the menu, and has its own venue tab, «Agenda», next to «Carta». | §6.1, §6.2 item 5 |
 | D-4 | **Changed from the draft.** No umbrella branch. Each PR goes to `staging` on its own, and the number of PRs is minimized. The nine draft PRs are regrouped into four. Each one leaves all three pages working and consistent, with no mixed old and new components, and each one gets its own staging smoke under `status-needs-smoke-staging`. | §12, §13 |
 
 **Standing dependency (a fact, not a question):** the HOS-2520 smoke-feedback

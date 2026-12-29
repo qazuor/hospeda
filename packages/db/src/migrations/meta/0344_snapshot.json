@@ -1,6 +1,6 @@
 {
-  "id": "a0588892-52d6-4ef1-896e-2a865b38596f",
-  "prevId": "74e87b34-a711-4b35-9068-8925df9c7d77",
+  "id": "74e87b34-a711-4b35-9068-8925df9c7d77",
+  "prevId": "63c15743-51ae-4512-8a30-fcafbdfe4696",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6673,6 +6673,30 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "entity": {
+          "name": "entity",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "changed_fields": {
+          "name": "changed_fields",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intent_id": {
+          "name": "intent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -6771,6 +6795,70 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auditLogEntries_target_logged_idx": {
+          "name": "auditLogEntries_target_logged_idx",
+          "columns": [
+            {
+              "expression": "target_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "logged_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auditLogEntries_entity_action_logged_idx": {
+          "name": "auditLogEntries_entity_action_logged_idx",
+          "columns": [
+            {
+              "expression": "entity",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "action",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "logged_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auditLogEntries_intent_uniq": {
+          "name": "auditLogEntries_intent_uniq",
+          "columns": [
+            {
+              "expression": "intent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"audit_log_entries\".\"intent_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -21030,6 +21118,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "recipient_fingerprint": {
+          "name": "recipient_fingerprint",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -21171,6 +21265,21 @@
           ],
           "isUnique": true,
           "where": "\"notification_log\".\"metadata\"->>'idempotencyKey' IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notificationLog_recipientFingerprint_idx": {
+          "name": "notificationLog_recipientFingerprint_idx",
+          "columns": [
+            {
+              "expression": "recipient_fingerprint",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -49860,7 +49969,6 @@
         "billing.pauseSubscription",
         "billing.changeSubscriptionPlan",
         "billing.manageReferrals",
-        "billing.manageAgreements",
         "commercialProposal.manage",
         "user.update.self",
         "ai.settings.manage",

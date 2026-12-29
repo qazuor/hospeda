@@ -55,7 +55,8 @@
 }
 
 .root:disabled {
-    background-color: var(--surface-warm);
+    /* Neutral, never a brand tint: `--surface-warm` is light blue and read as «chosen». */
+    background-color: var(--muted);
     color: var(--core-muted-foreground);
     cursor: not-allowed;
 }
@@ -109,4 +110,5 @@
 .root:disabled [data-kit-icon-tile] {
     border-color: var(--border);
     color: var(--core-muted-foreground);
+    filter: grayscale(1);
 }

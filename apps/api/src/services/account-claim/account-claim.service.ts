@@ -24,6 +24,7 @@ import { getAuth } from '../../lib/auth';
 import { linkAnonymousConversations } from '../../lib/link-anonymous-conversations';
 import { readCurrentTrialPlanDays } from '../../routes/plan-catalog/public/read-sellable-catalog';
 import { apiLogger } from '../../utils/logger';
+import { fingerprintAddress } from '../email-outbox/bounced-address-log';
 import { publishClaimedListings } from './account-claim-publication';
 import { claimPreviewTokenOf, digestClaimToken } from './account-claim-token';
 
@@ -163,7 +164,13 @@ export async function removeUnclaimedAccount(input: {
             { userId, emailPseudonym: buildAccountEmailPseudonym({ userId }).email, now },
             tx
         );
-        await accountClosureModel.closeAccount({ tx, userId, actorId: userId, at: now });
+        await accountClosureModel.closeAccount({
+            tx,
+            userId,
+            actorId: userId,
+            at: now,
+            fingerprintAddress
+        });
         await pseudonymiseIntegrationDataOfUser({ tx, userId });
         return true;
     });

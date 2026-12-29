@@ -22,7 +22,7 @@ describe('listing owner publish translations — TEST:1729:7', () => {
             ]);
             expect(locale.owner.publish.missingRequirements).toBeTruthy();
         }
-        expect(spanishListing.owner.publish.confirmTitle.venue).toBe('¿Publicar este comercio?');
+        expect(spanishListing.owner.publish.confirmTitle.venue).toBe('¿Publicar este local?');
         expect(englishListing.owner.publish.confirmTitle.experience).toBe(
             'Publish this experience?'
         );

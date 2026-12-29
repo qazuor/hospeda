@@ -49,3 +49,7 @@
     color: var(--core-foreground);
     font: var(--app-card-title);
 }
+
+.city {
+    margin-inline-end: var(--space-2);
+}

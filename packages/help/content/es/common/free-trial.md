@@ -55,7 +55,7 @@ covers:
   - "file:packages/verticals/src/trial/trial-extension.ts"
   - "file:apps/web/src/pages/[lang]/mi-cuenta/suscripcion/index.astro"
 entryFor: []
-reviewedAt: "2026-12-16"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -66,7 +66,7 @@ Probar Hospeda gratis antes de pagar. La prueba arranca sola cuando publicás tu
 
 1. Creá tu ficha y completá lo que hace falta para publicarla. Mirá {{article:publish-requirements|qué hace falta para publicar}}.
 2. Publicala: en ese momento arranca la prueba gratis de ese tipo de ficha.
-3. Mirá cuánto te queda en {{link:subscription|Mi suscripción}}, en «Tu prueba gratis»: ahí ves los días en total, de dónde vienen y las fechas de inicio y fin.
+3. Mirá cuánto te queda en {{link:subscription|Mi suscripción}}, en «Tu prueba gratis de …», arriba de todo mientras está en curso: ahí ves los días en total, de dónde vienen y las fechas de inicio y fin.
 4. Si tenés un código promocional para extender la prueba, cargalo en esa misma página, en «¿Tenés una prueba activa?», y tocá «Canjear código».
 5. Antes de que termine, elegí un plan con «Elegí tu plan» para que tu ficha siga publicada.
 
@@ -78,8 +78,8 @@ Probar Hospeda gratis antes de pagar. La prueba arranca sola cuando publicás tu
 - Te avisamos por correo a medida que se acerca el final.
 - Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados por un tiempo, no para siempre: la volvés a publicar eligiendo un plan. Mirá {{article:pause-resume|pausar y volver a publicar}} y {{article:delete-listing|eliminar una publicación}}.
 - Si pagás un plan durante la prueba, la prueba se cierra cuando se confirma el pago.
-- Si ese tipo de ficha ya tiene un plan vigente, sea pagado o bonificado por Hospeda, el aviso de prueba terminada no aparece en «Mi suscripción».
-- Si Hospeda te reabre una prueba vencida, en «Tu prueba gratis» ves los días sumados como «Reapertura», y los días en que estuvo vencida aparte, como «Sin cobertura»: esos no cuentan como días de prueba.
+- Si ese tipo de ficha ya tiene un plan vigente, sea pagado o bonificado por Hospeda, el aviso de prueba terminada no aparece en «Mi suscripción». Tampoco si ahí ves la tarjeta de una suscripción que terminó.
+- Si Hospeda te reabre una prueba vencida, en el bloque de tu prueba ves los días sumados como «Reapertura», y los días en que estuvo vencida aparte, como «Sin cobertura»: esos no cuentan como días de prueba.
 
 ## Qué NO esperar
 

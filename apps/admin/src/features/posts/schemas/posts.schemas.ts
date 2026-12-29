@@ -19,6 +19,8 @@ export const PostListItemWithComputedFieldsSchema = PostListItemWithRelationsSch
     // Admin status fields not included in public list schema
     visibility: VisibilityEnumSchema.optional(),
     moderationState: ModerationStatusEnumSchema.optional(),
+    /** Set on a deleted row, which the list only brings with `includeDeleted` (HOS-3816). */
+    deletedAt: z.coerce.date().nullish(),
     authorName: z.string().optional(),
     accommodationName: z.string().optional(),
     destinationName: z.string().optional(),

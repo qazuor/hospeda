@@ -76,7 +76,7 @@ beforeAll(() => {
     setDb(getTestDb());
 });
 
-/** The immutability triggers of extras 070, off only inside the cleanup transaction. */
+/** The immutability triggers of extras 074, off only inside the cleanup transaction. */
 const IMMUTABILITY_TRIGGERS = [
     ['commercial_proposal_version', 'trg_commercial_proposal_version_immutable'],
     ['commercial_proposal_document', 'trg_commercial_proposal_document_immutable']

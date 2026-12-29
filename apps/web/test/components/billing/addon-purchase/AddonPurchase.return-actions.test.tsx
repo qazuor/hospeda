@@ -86,7 +86,7 @@ describe('HOS-2680 return actions: pending recurring purchase', () => {
             'Reintentar el pago'
         );
         expect(screen.getByTestId('addon-return-other-email').textContent).toContain(
-            'Usar otro mail'
+            'Usar otro correo'
         );
         expect(screen.queryByTestId('addon-return-start-new')).toBeNull();
     });
@@ -297,5 +297,45 @@ describe('HOS-2698 «Agregar otro complemento» on terminal outcomes', () => {
         back(read);
         await screen.findByTestId('addon-return-actions');
         expect(screen.queryByTestId('addon-return-add-another')).toBeNull();
+    });
+});
+
+describe('add-on return status card (P-019, P-136)', () => {
+    it('names the activated add-on in the success title', async () => {
+        offers.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    {
+                        productId,
+                        addonVersionId: versionId,
+                        slug: 'addon-alfa',
+                        name: 'Complemento Alfa',
+                        description: null,
+                        price: 120000,
+                        currency: 'ARS',
+                        chargeKind: 'PERIODICO',
+                        cycle: 'monthly',
+                        validityDays: null,
+                        scopeType: 'USER',
+                        compatibleVerticals: ['accommodation'],
+                        freeUnderGrantVerticals: []
+                    }
+                ]
+            }
+        });
+        back({ ...pending, status: 'ACTIVE', processing: false });
+        await waitFor(() =>
+            expect(screen.getByTestId('addon-purchase-status')).toHaveTextContent(
+                'Listo, tu complemento Complemento Alfa ya está activo'
+            )
+        );
+    });
+
+    it('warns not to retry when a pending purchase may already be paid', async () => {
+        back(pending);
+        expect(await screen.findByTestId('addon-return-dont-retry')).toHaveTextContent(
+            'Si ya pagaste, no reintentes'
+        );
     });
 });

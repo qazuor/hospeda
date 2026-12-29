@@ -59,7 +59,7 @@ describe('DiscoveryDoorHub.astro — wiring', () => {
 
     it('renders the badges as kit StatusPills and the buttons as kit LinkButtons (HOS-2501)', () => {
         expect(source).toContain(
-            "import { LinkButton, StatusPill } from '@/components/account/ui';"
+            "import { LinkButton, StatusPill, type StatusTone } from '@/components/account/ui';"
         );
         expect(source).toContain('<StatusPill tone="success">');
         expect(source).toContain('<StatusPill tone="neutral">');
@@ -100,6 +100,19 @@ describe('DiscoveryDoorHub.astro — wiring', () => {
         expect(source).toContain('t(door.subtitleI18nKey)');
         expect(source).toContain('t(option.i18nKey)');
         expect(source).toContain('t(option.descriptionI18nKey)');
+    });
+});
+
+describe('the aliados intro is printed once', () => {
+    const page = readFileSync(
+        resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/aliados/index.astro'),
+        'utf8'
+    );
+
+    it('keeps it in the page header and turns the hub copy off', () => {
+        expect(page).toContain('<PageHeader title={title} description={description}');
+        expect(page).toContain('showSubtitle={false}');
+        expect(source).toContain('{showSubtitle && <p class="door-hub__subtitle">');
     });
 });
 

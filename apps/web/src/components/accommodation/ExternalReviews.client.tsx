@@ -15,9 +15,10 @@
  * Loaded with `client:visible` so it only hydrates when scrolled into view.
  */
 
-import { GoogleIcon, StarIcon } from '@repo/icons';
+import { GoogleIcon } from '@repo/icons';
 import type { ExternalReviewSnippet } from '@repo/schemas';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { RatingStars } from '@/components/account/ui/RatingStars';
 import { getInitials } from '@/lib/avatar-utils';
 import { cn } from '@/lib/cn';
 import { formatRelativeTime } from '@/lib/format-utils';
@@ -38,34 +39,6 @@ interface Props {
     readonly snippets: readonly ExternalReviewSnippet[];
     /** Active locale for translations and relative time. */
     readonly locale: SupportedLocale;
-}
-
-/**
- * Renders a five-star visual for a 1–5 rating.
- *
- * @param params.rating - The rating to depict.
- * @param params.label - Accessible label for the whole group.
- */
-function StarRating({ rating, label }: { readonly rating: number; readonly label: string }) {
-    const clamped = Math.min(5, Math.max(0, Math.round(rating)));
-    return (
-        <span
-            className={styles.starRating}
-            role="img"
-            aria-label={label}
-        >
-            {Array.from({ length: 5 }, (_, i) => (
-                <StarIcon
-                    // biome-ignore lint/suspicious/noArrayIndexKey: static positional array
-                    key={i}
-                    size="xs"
-                    weight={i < clamped ? 'fill' : 'regular'}
-                    color={i < clamped ? 'var(--brand-accent)' : 'var(--border)'}
-                    aria-hidden="true"
-                />
-            ))}
-        </span>
-    );
 }
 
 /**
@@ -176,8 +149,11 @@ function ReviewCard({
                         author name keeps the full card width (3-column grid). */}
                     <div className={styles.subline}>
                         {snippet.rating != null && (
-                            <StarRating
-                                rating={snippet.rating}
+                            <RatingStars
+                                value={snippet.rating}
+                                size={12}
+                                locale={locale}
+                                className={styles.starRating}
                                 label={t(
                                     'external-reputation.reviews.starsLabel',
                                     '{{count}} de 5 estrellas',

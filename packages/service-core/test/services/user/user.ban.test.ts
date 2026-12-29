@@ -22,26 +22,33 @@ import { UserModel } from '@repo/db';
 import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
-const { revokeUserSessionsMock, withServiceTransactionMock, FAKE_TX } = vi.hoisted(() => {
-    const FAKE_TX = { __fakeTx: true };
-    return {
-        FAKE_TX,
-        revokeUserSessionsMock: vi.fn(),
-        withServiceTransactionMock: vi.fn(
-            async (fn: (ctx: { tx: unknown; hookState: object }) => Promise<unknown>) =>
-                fn({ tx: FAKE_TX, hookState: {} })
-        )
-    };
-});
+const { assertNotLastSuperAdminMock, revokeUserSessionsMock, withServiceTransactionMock, FAKE_TX } =
+    vi.hoisted(() => {
+        const FAKE_TX = { __fakeTx: true };
+        return {
+            FAKE_TX,
+            assertNotLastSuperAdminMock: vi.fn(),
+            revokeUserSessionsMock: vi.fn(),
+            withServiceTransactionMock: vi.fn(
+                async (fn: (ctx: { tx: unknown; hookState: object }) => Promise<unknown>) =>
+                    fn({ tx: FAKE_TX, hookState: {} })
+            )
+        };
+    });
 
 vi.mock('../../../src/services/user/user.session-revocation', () => ({
     revokeUserSessions: revokeUserSessionsMock
+}));
+vi.mock('../../../src/services/user/user.last-super-admin', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    assertNotLastSuperAdmin: assertNotLastSuperAdminMock
 }));
 vi.mock('../../../src/utils/transaction', () => ({
     withServiceTransaction: withServiceTransactionMock
 }));
 
 import { UserService } from '../../../src/services/user/user.service';
+import { ServiceError } from '../../../src/types';
 import { createActor } from '../../factories/actorFactory';
 import { createUser } from '../../factories/userFactory';
 import { getMockId } from '../../factories/utilsFactory';
@@ -127,6 +134,36 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
                 FAKE_TX
             );
             expect(revokeUserSessionsMock).toHaveBeenCalledWith({ userId: targetId, tx: FAKE_TX });
+        });
+
+        it('refuses the last active SUPER_ADMIN before writing, in the same transaction (HOS-4437)', async () => {
+            // Arrange
+            assertNotLastSuperAdminMock.mockRejectedValueOnce(
+                new ServiceError(
+                    ServiceErrorCode.VALIDATION_ERROR,
+                    'last',
+                    undefined,
+                    'CANNOT_BAN_LAST_SUPER_ADMIN'
+                )
+            );
+
+            // Act
+            const result = await service.banUser({
+                readTargetPermissions,
+                actor: superAdmin,
+                userId: targetId,
+                reason: 'Spam'
+            });
+
+            // Assert
+            expect(result.error?.reason).toBe('CANNOT_BAN_LAST_SUPER_ADMIN');
+            expect(assertNotLastSuperAdminMock).toHaveBeenCalledWith({
+                tx: FAKE_TX,
+                userId: targetId,
+                reason: 'CANNOT_BAN_LAST_SUPER_ADMIN'
+            });
+            expect(asMock(userModelMock.update)).not.toHaveBeenCalled();
+            expect(revokeUserSessionsMock).not.toHaveBeenCalled();
         });
 
         it('stores a permanent ban as banExpires null', async () => {

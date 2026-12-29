@@ -2,7 +2,8 @@
  * AC:5:3 — A VENUE_OWNER who only has a BOLICHE does not see the menu QR step
  * in the venue welcome tour, because the QR widget renders nothing for a venue
  * whose `menu` section is `absent`. The positive control is a RESTAURANT with
- * an active trial, whose `menu` section is present.
+ * an active trial, whose `menu` section is present. Both venues are published:
+ * a draft has no QR to share, so its owner never gets the step.
  *
  * What this spec validates:
  *   1. A brand-new owner with a single BOLICHE opens `/es/mi-cuenta/comercio/`
@@ -89,7 +90,7 @@ async function markTourSeen(options: {
     }
 }
 
-/** Creates a venue listing owned by the given (just created) account. */
+/** Creates a published venue listing owned by the given (just created) account. */
 async function createVenue(options: {
     readonly owner: CreatedUser;
     readonly name: string;
@@ -124,6 +125,12 @@ async function createVenue(options: {
             `createVenue(${options.type}) failed: ${response.status} ${body.error?.message ?? ''}`
         );
     }
+    // The menu QR widget only exists for a published venue, so a draft would skip
+    // the step whatever its type and the BOLICHE assertion would prove nothing.
+    await execSQL(
+        `UPDATE venues SET publication_status = 'PUBLISHED'::publication_status_enum WHERE id = $1`,
+        [body.data.id]
+    );
     return { id: body.data.id };
 }
 

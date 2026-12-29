@@ -98,9 +98,9 @@ describe('MarketComparisonWidget', () => {
             />
         );
         // Casa del Río has rating 4.5
-        expect(screen.getByText('4.5')).toBeInTheDocument();
+        expect(screen.getByText('4,5')).toBeInTheDocument();
         // Destination avg rating 4.2 appears in both rows
-        const ratings = screen.getAllByText('4.2');
+        const ratings = screen.getAllByText('4,2');
         expect(ratings.length).toBe(2);
     });
 
@@ -130,6 +130,19 @@ describe('MarketComparisonWidget', () => {
         expect(screen.getByText('Alojamiento')).toBeInTheDocument();
         expect(screen.getByText('Tu rating')).toBeInTheDocument();
         expect(screen.getByText('Prom. destino')).toBeInTheDocument();
+    });
+
+    it('translates the raw accommodation type enum', () => {
+        render(
+            <MarketComparisonWidget
+                locale="es"
+                data={mockData}
+                isLoading={false}
+                error={null}
+            />
+        );
+        expect(screen.getByText('Casa')).toBeInTheDocument();
+        expect(screen.queryByText('HOUSE')).not.toBeInTheDocument();
     });
 
     it('formats a fractional average price without extra decimals (HOS-2427)', () => {

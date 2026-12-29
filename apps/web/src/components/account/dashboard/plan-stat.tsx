@@ -131,19 +131,35 @@ export async function resolvePlanStat({
         t,
         formatDate: (iso) => formatNoticeInstant({ iso, locale })
     });
+    // Several subscriptions: one line each (the single next-step line would cut them short).
+    const listsRows = text.rows.length > 0 && !subscriptionDateStep;
     return {
         viewAll: text.viewAll,
         stat: {
             value: text.value,
-            nextStep:
-                subscriptionDateStep ??
-                resolveDashboardNextStep({
-                    kind: 'subscription',
-                    locale,
-                    text,
-                    trialSummaries,
-                    now: Date.now()
-                }),
+            hint: listsRows
+                ? [
+                      ...text.rows.map((row) => `${row.plan} · ${row.status}`),
+                      ...(text.action ? [text.action] : [])
+                  ].map((line) => (
+                      <span
+                          key={line}
+                          className={styles.planRow}
+                      >
+                          {line}
+                      </span>
+                  ))
+                : undefined,
+            nextStep: listsRows
+                ? undefined
+                : (subscriptionDateStep ??
+                  resolveDashboardNextStep({
+                      kind: 'subscription',
+                      locale,
+                      text,
+                      trialSummaries,
+                      now: Date.now()
+                  })),
             detail:
                 [text.hint, ...text.rows.map((row) => `${row.plan} · ${row.status}`), text.action]
                     .filter(Boolean)

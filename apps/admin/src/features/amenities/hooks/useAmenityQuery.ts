@@ -60,6 +60,18 @@ async function deleteAmenity(id: string) {
 }
 
 /**
+ * Restore a deleted amenity. The API answers 200 too when somebody else had already
+ * restored it (HOS-3812).
+ */
+async function restoreAmenity(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `/api/v1/admin/amenities/${id}/restore`,
+        method: 'POST'
+    });
+    return true;
+}
+
+/**
  * Hook to fetch a single amenity
  */
 export const useAmenityQuery = (id: string, options?: { enabled?: boolean }) => {
@@ -115,6 +127,22 @@ export const useDeleteAmenityMutation = () => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: amenityQueryKeys.detail(id) });
             // Invalidate list queries
+            queryClient.invalidateQueries({ queryKey: amenityQueryKeys.lists() });
+        }
+    });
+};
+
+/**
+ * Hook to restore a deleted amenity
+ */
+export const useRestoreAmenityMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restoreAmenity(id),
+        meta: { errorNotice: 'silent' },
+        onSuccess: (_data, id) => {
+            queryClient.invalidateQueries({ queryKey: amenityQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: amenityQueryKeys.lists() });
         }
     });

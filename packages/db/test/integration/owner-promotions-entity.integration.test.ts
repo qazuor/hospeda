@@ -307,9 +307,28 @@ describe('HOS-2270 owner promotions entity pair (integration)', () => {
                 lifecycleState: 'ARCHIVED'
             });
 
+            // Owner-wide and scheduled for later: it holds a slot from the start.
+            await insertPromotion(tx, {
+                ownerId: owner.id,
+                entityType: 'accommodation',
+                entityId: null,
+                validFromOffsetDays: 30
+            });
+            await insertPromotion(tx, {
+                ownerId: owner.id,
+                entityType: 'accommodation',
+                entityId: accommodation.id,
+                lifecycleState: 'ARCHIVED'
+            });
+
             const count = await model.countActiveForVenueOwner({ ownerId: owner.id }, tx);
+            const accommodationCount = await model.countActiveForAccommodationOwner(
+                { ownerId: owner.id },
+                tx
+            );
 
             expect(count).toBe(2);
+            expect(accommodationCount).toBe(2);
         });
     });
 

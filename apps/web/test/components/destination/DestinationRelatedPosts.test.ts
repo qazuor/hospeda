@@ -100,12 +100,9 @@ describe('DestinationRelatedPosts.astro', () => {
             expect(src).toContain('name: destinationName');
         });
 
-        it('should use t() for subtitle', () => {
-            expect(src).toContain("'destinations.detail.relatedPosts.subtitle'");
-        });
-
-        it('should include Spanish fallback for subtitle', () => {
-            expect(src).toContain('Notas y guías relacionadas');
+        it('should name the section and the destination in a single title', () => {
+            expect(src).toContain("'Notas y guías sobre {{name}}'");
+            expect(src).not.toContain('relatedPosts.subtitle');
         });
 
         it('should include Spanish fallback for see-all link', () => {
@@ -131,10 +128,6 @@ describe('DestinationRelatedPosts.astro', () => {
 
         it('should use --core-foreground for title text', () => {
             expect(src).toContain('var(--core-foreground)');
-        });
-
-        it('should use --core-muted-foreground for subtitle text', () => {
-            expect(src).toContain('var(--core-muted-foreground)');
         });
 
         it('should use a 1-col → 2-col → 3-col responsive grid', () => {

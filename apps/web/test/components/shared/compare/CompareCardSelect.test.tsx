@@ -14,7 +14,7 @@
  * - Activating the overlay (click or Enter/Space) toggles the selection and
  *   blocks the click from reaching an ancestor `<a>` (no navigation) via
  *   `preventDefault` + `stopPropagation`.
- * - Surfaces the same added/removed/upsell/limit toasts as CompareButton.
+ * - Surfaces the same upsell/limit toasts as CompareButton.
  * - Defers while entitlements are loading.
  *
  * `useCompareGuard` is mocked so neither the compare-store selection nor
@@ -278,7 +278,7 @@ describe('CompareCardSelect — blocks card navigation on activation', () => {
 describe('CompareCardSelect — toggle outcomes', () => {
     beforeEach(() => setCompareMode(true));
 
-    it('shows a success toast with a compare-now action when added', () => {
+    it('adds without a toast, the compare bar already says it', () => {
         const toggle = vi.fn(() => ({ action: 'added' as const, reason: null }));
         setGuard({ toggle });
 
@@ -289,13 +289,10 @@ describe('CompareCardSelect — toggle outcomes', () => {
             name: 'Cabaña del Río',
             thumbnailUrl: undefined
         });
-        expect(mockAddToast).toHaveBeenCalledTimes(1);
-        const arg = mockAddToast.mock.calls[0]?.[0];
-        expect(arg.type).toBe('success');
-        expect(arg.action?.href).toBe('/es/alojamientos/comparar/');
+        expect(mockAddToast).not.toHaveBeenCalled();
     });
 
-    it('shows a success toast without an action when removed', () => {
+    it('removes without a toast', () => {
         setGuard({
             isInList: () => true,
             toggle: () => ({ action: 'removed', reason: null })
@@ -304,9 +301,7 @@ describe('CompareCardSelect — toggle outcomes', () => {
         render(<CompareCardSelect {...buildProps()} />);
         fireEvent.click(screen.getByRole('checkbox'));
 
-        const arg = mockAddToast.mock.calls[0]?.[0];
-        expect(arg.type).toBe('success');
-        expect(arg.action).toBeUndefined();
+        expect(mockAddToast).not.toHaveBeenCalled();
     });
 
     it('shows an upsell toast with a plans CTA when blocked for free/anonymous', () => {

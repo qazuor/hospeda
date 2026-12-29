@@ -54,7 +54,7 @@ entryFor:
   - "section:venue.horarios"
   - "section:experience.horarios"
   - "section:experience.salidas"
-reviewedAt: "2026-12-26"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -63,7 +63,7 @@ Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Ho
 
 ## Cómo se hace
 
-1. Entrá a «Mi comercio», tocá «Editar» en la tarjeta de tu comercio o experiencia y abrí «Horarios».
+1. Entrá a «Mis locales» o «Mis experiencias», tocá «Editar» en la tarjeta de tu comercio o experiencia y abrí «Horarios».
 2. Los días sin horario cargado aparecen en «Cerrado». Pasá a «Abierto» los días en que atendés.
 3. En cada día abierto, cargá la hora de apertura y la de cierre.
 4. Si cortás al mediodía, tocá «Agregar franja» y cargá el segundo turno.
@@ -91,7 +91,7 @@ A diferencia de «Horarios», que se repite cada semana, cada salida tiene su pr
 
 Tocá «Agregar salida» y elegí la fecha y la hora de Argentina. Si querés, indicá una capacidad informativa o agregá una nota privada. La nota no aparece en la ficha pública.
 
-Tocá «Guardar salida». Si la experiencia está publicada, la salida se muestra en «Próximas salidas». Si se llena, podés marcarla como «Completa»; si no se realiza, cancelala para que deje de mostrarse.
+Tocá «Guardar salida». Si la experiencia está publicada, la salida se muestra en «Próximas salidas». Si se llena, podés marcarla como «Completa»; si no se realiza, usá «Cancelar salida» para que deje de mostrarse. Cuando pasa la fecha, la salida figura como «Realizada» y ya no se puede cancelar.
 
 La agenda es informativa: no recibe reservas ni descuenta lugares automáticamente.
 

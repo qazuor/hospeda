@@ -139,7 +139,9 @@ describe('experiencias/index.astro', () => {
         });
 
         it('uses experience.type for type filter labels', () => {
-            expect(src).toContain('experience.type.');
+            // The sidebar's type labels live in the shared filter-group builder.
+            expect(src).toContain('buildExperienceListingFilterGroups');
+            expect(src).toContain('includeTypeGroup: true');
         });
     });
 

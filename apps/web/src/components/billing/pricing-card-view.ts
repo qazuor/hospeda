@@ -294,6 +294,7 @@ export function buildPricingCardViews(input: BuildPricingCardViewsInput): Pricin
                     .replace(
                         '{value}',
                         formatLimitValue({
+                            limitKey: change.key,
                             value: change.value,
                             isUnlimited: change.isUnlimited,
                             intlLocale,

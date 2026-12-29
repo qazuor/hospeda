@@ -16,17 +16,11 @@ export const ownTagQueryKeys = {
     quota: () => [...ownTagQueryKeys.all, 'quota'] as const
 };
 
-/** Shape of the paginated list API response for own USER tags. */
+/** Shape of the own USER tag list API response (unpaginated — HOS-3949). */
 interface OwnTagListResponse {
     readonly success: boolean;
     readonly data: {
-        readonly items: Tag[];
-        readonly pagination: {
-            readonly page: number;
-            readonly pageSize: number;
-            readonly total: number;
-            readonly totalPages: number;
-        };
+        readonly tags: Tag[];
     };
 }
 

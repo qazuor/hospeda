@@ -6,6 +6,7 @@
  * elapsed / scheduled notes both show.
  */
 
+import { formatCalendarDate } from '@repo/utils';
 import type { JSX } from 'react';
 import { Field } from '@/components/account/ui/Field';
 import { TextInput } from '@/components/account/ui/TextInput';
@@ -63,6 +64,33 @@ export function DailySpecialWindowNote({
 }
 
 /**
+ * «Desde 1 dic Hasta 3 dic»: the validity of one entry, with readable dates.
+ *
+ * @param params - The entry, the locale and the translator.
+ * @returns The line (empty dates are left out).
+ */
+export function formatDailySpecialRange({
+    special,
+    locale,
+    t
+}: {
+    readonly special: DailySpecialDraft;
+    readonly locale: SupportedLocale;
+    readonly t: TranslationFn;
+}): string {
+    const day = (value: string) =>
+        formatCalendarDate({ value, locale, options: { day: 'numeric', month: 'short' } }) ?? value;
+    return [
+        special.validFrom &&
+            `${t('venue.owner.editor.dailySpecials.from', 'Desde')} ${day(special.validFrom)}`,
+        special.validUntil &&
+            `${t('venue.owner.editor.dailySpecials.until', 'Hasta')} ${day(special.validUntil)}`
+    ]
+        .filter(Boolean)
+        .join(' ');
+}
+
+/**
  * The read-only card of a locked section (HOS-1854).
  *
  * @param props - The entry, today and the translator.
@@ -71,10 +99,12 @@ export function DailySpecialWindowNote({
 export function DailySpecialReadOnly({
     special,
     today,
+    locale,
     t
 }: {
     readonly special: DailySpecialDraft;
     readonly today: string;
+    readonly locale: SupportedLocale;
     readonly t: TranslationFn;
 }): JSX.Element {
     return (
@@ -86,8 +116,7 @@ export function DailySpecialReadOnly({
                     ? t('venue.owner.editor.dailySpecials.pricePlaceholder', 'Precio')
                     : `$${centsToPesosInputValue({ cents: special.priceCents })}`}
                 {' · '}
-                {t('venue.owner.editor.dailySpecials.from', 'Desde')} {special.validFrom}{' '}
-                {t('venue.owner.editor.dailySpecials.until', 'Hasta')} {special.validUntil}
+                {formatDailySpecialRange({ special, locale, t })}
             </p>
             <DailySpecialWindowNote
                 special={special}

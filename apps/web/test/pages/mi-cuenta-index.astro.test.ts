@@ -74,7 +74,7 @@ describe('general dashboard entry points (H-151, HOS-296)', () => {
         expect(rows.map((row) => row.id)).toContain('venueDashboard');
         expect(rows.map((row) => row.id)).not.toContain('experienceDashboard');
         const listings = rows.find((row) => row.id === 'listings');
-        expect(listings?.labelKey).toBe('listing.owner.nav');
+        expect(listings?.labelKey).toBe('account.nav.myVenues');
         expect(listings?.path).toBe('mi-cuenta/comercio');
         expect(rows.find((row) => row.id === 'messages')?.descriptionKey).toBe(
             'account.pages.dashboard.nav.myMessagesListingDesc'
@@ -139,8 +139,8 @@ describe('subscription StatCard text (HOS-1066, HOS-1996)', () => {
                 activeSubscriptionsCount: 2,
                 subscriptions: [
                     sub('owner-pro', 'ACTIVE'),
-                    sub('venue-pro', 'CHARGE_DECLINED'),
-                    sub('experience-pro', 'PENDING_AUTHORIZATION'),
+                    { ...sub('venue-pro', 'CHARGE_DECLINED'), vertical: 'venue' },
+                    { ...sub('experience-pro', 'PENDING_AUTHORIZATION'), vertical: 'experience' },
                     sub('partner-gold', 'ACTIVE')
                 ]
             } as never,
@@ -150,10 +150,16 @@ describe('subscription StatCard text (HOS-1066, HOS-1996)', () => {
             value: 'account.pages.dashboard.stats.subscriptionsSummary:{"active":"account.pages.dashboard.stats.activeSubscriptionsPart_other:{\\"count\\":2}","pending":"account.pages.dashboard.stats.pendingSubscriptionsPart_one:{\\"count\\":1}"}',
             hint: null,
             rows: [
-                { plan: 'Pro anfitrión', status: 'account.pages.dashboard.stats.activeStatus' },
-                { plan: 'venue-pro', status: 'account.pages.dashboard.stats.chargeDeclinedStatus' },
                 {
-                    plan: 'experience-pro',
+                    plan: 'account.subscription.mine.vertical.accommodation Pro anfitrión',
+                    status: 'account.pages.dashboard.stats.activeStatus'
+                },
+                {
+                    plan: 'account.subscription.mine.vertical.venue venue-pro',
+                    status: 'account.pages.dashboard.stats.chargeDeclinedStatus'
+                },
+                {
+                    plan: 'account.subscription.mine.vertical.experience experience-pro',
                     status: 'account.pages.dashboard.stats.pendingAuthorizationStatus'
                 }
             ],

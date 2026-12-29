@@ -8,7 +8,7 @@ import { createEntityQueryKeys } from '@/lib/query-keys/factory';
  * Query keys for event location queries. The name is the one of `eventLocationsConfig`: with any
  * other, invalidating the lists here would not reach the list on screen (HOS-3818).
  */
-export const eventLocationQueryKeys = createEntityQueryKeys('eventLocations');
+export const eventLocationQueryKeys = createEntityQueryKeys('event-locations');
 
 /**
  * Fetch a single event location by ID

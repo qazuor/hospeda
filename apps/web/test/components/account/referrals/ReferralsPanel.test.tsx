@@ -168,8 +168,24 @@ describe('ReferralsPanel (HOS-3058)', () => {
         expect(screen.queryByText('Todavía no tenés referidos')).toBeNull();
     });
 
+    it('P-120: an over-cap referral says it has no reward, not «Recompensado»', async () => {
+        mockGetMine.mockResolvedValue(
+            eligible([
+                referral({
+                    status: 'REWARDED',
+                    rewardKind: 'BANKED_MONTH',
+                    rewardStatus: 'OVER_CAP'
+                })
+            ])
+        );
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+        expect(screen.getByText('Sin premio por tope anual')).toBeInTheDocument();
+        expect(screen.queryByText('Recompensado')).toBeNull();
+    });
+
     it.each([
-        ['OVER_CAP', 'Fuera del tope anual'],
         ['VOIDED', 'Anulado']
     ])('shows only the status for a %s reward, never the kind', async (rewardStatus, label) => {
         mockGetMine.mockResolvedValue(

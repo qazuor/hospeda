@@ -37,7 +37,6 @@ import { useCompareMode } from '@/store/compare-store';
 import {
     type CompareVertical,
     compareKey,
-    comparePagePath,
     DEFAULT_COMPARE_VERTICAL
 } from '@/store/compare-verticals';
 import { addToast } from '@/store/toast-store';
@@ -122,7 +121,6 @@ export const CompareButton: FC<CompareButtonProps> = ({
     const selected = isInList(accommodationId);
     const isContextual = variant === 'contextual';
 
-    const comparePageHref = `/${locale}/${comparePagePath(vertical)}/`;
     // Compare is a tourist feature → tourist plans page, not owner plans (BETA-200).
     const pricingHref = `/${locale}/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`;
 
@@ -149,25 +147,9 @@ export const CompareButton: FC<CompareButtonProps> = ({
             thumbnailUrl: accommodationThumbnailUrl
         });
 
-        if (result.action === 'added') {
-            addToast({
-                type: 'success',
-                message: t(k('toast.added'), 'Agregado a la comparación'),
-                action: {
-                    label: t(k('toast.view'), 'Comparar ahora'),
-                    href: comparePageHref
-                }
-            });
-            return;
-        }
-
-        if (result.action === 'removed') {
-            addToast({
-                type: 'success',
-                message: t(k('toast.removed'), 'Quitado de la comparación')
-            });
-            return;
-        }
+        // No toast for add / remove: the compare bar is on screen and already
+        // says it, with its own «Ver comparación» (the toasts stacked over cards).
+        if (result.action !== 'blocked') return;
 
         // result.action === 'blocked'
         if (result.reason === 'upsell') {

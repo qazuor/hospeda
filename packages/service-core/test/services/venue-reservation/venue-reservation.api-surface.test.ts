@@ -145,7 +145,7 @@ describe('hasConfirmedReservations (the delete guard)', () => {
 });
 
 describe('views returned to the routes', () => {
-    it('an owner transition returns the panel view with the computed no-show count', async () => {
+    it('an owner transition returns the panel view with the previous no-shows, without this one', async () => {
         // Arrange
         await seed({ status: S.NO_SHOW, reservationDate: '2026-12-01', shortCode: 'OLD00001' });
         const row = await seed({ status: S.CONFIRMED, shortCode: 'NEW00001' });
@@ -161,7 +161,7 @@ describe('views returned to the routes', () => {
         expect(result.data?.ownerView).toMatchObject({
             id: row.id,
             status: S.NO_SHOW,
-            noShowCount: 2
+            noShowCount: 1
         });
         expect(Object.keys(result.data?.ownerView ?? {})).not.toContain('userId');
         expect(JSON.stringify(result.data?.ownerView)).not.toMatch(/email/i);

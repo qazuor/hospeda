@@ -215,6 +215,8 @@ vi.mock('@repo/icons', () => {
         // Entity icons
         AccommodationIcon: stub('AccommodationIcon'),
         getAccommodationTypeIcon: () => stub('AccommodationIcon'),
+        AttractionIcon: stub('AttractionIcon'),
+        getAttractionIcon: () => stub('AttractionIcon'),
         DestinationIcon: stub('DestinationIcon'),
         EventIcon: stub('EventIcon'),
         EventLocationIcon: stub('EventLocationIcon'),

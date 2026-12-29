@@ -192,6 +192,11 @@ export interface ListProviderModelsInput {
      * When absent, the provider-family default is used.
      */
     readonly baseURL?: string;
+    /**
+     * Replaces the global `fetch`. The caller passes a hardened one when `baseURL` was
+     * typed by an operator: this package cannot tell a public address from a private one.
+     */
+    readonly fetch?: (url: string, init: RequestInit) => Promise<Response>;
 }
 
 /**
@@ -235,17 +240,18 @@ const GEMINI_NAME_PREFIX = 'models/';
  * connection refused, timeout, …) into a {@link ListModelsUpstreamError}
  * instead of letting a raw exception escape.
  *
- * @param providerId - The provider id, for error attribution.
+ * @param input - `providerId` for error attribution, and the `fetch` to use.
  * @param url - The fully-resolved request URL.
  * @param init - Standard `fetch` options (method/headers).
  */
 async function performListModelsFetch(
-    providerId: string,
+    { providerId, fetch: request = fetch }: ListProviderModelsInput,
     url: string,
     init: RequestInit
 ): Promise<Response> {
     try {
-        return await fetch(url, init);
+        // The key must not follow a redirect to another server.
+        return await request(url, { ...init, redirect: 'error' });
     } catch (cause) {
         const detail = cause instanceof Error ? cause.message : 'network request failed';
         throw new ListModelsUpstreamError(providerId, undefined, detail);
@@ -345,7 +351,7 @@ async function fetchOpenAiCompatibleModels(
     const { providerId, apiKey, baseURL } = input;
     const url = `${baseURL ?? DEFAULT_OPENAI_BASE_URL}/models`;
 
-    const response = await performListModelsFetch(providerId, url, {
+    const response = await performListModelsFetch(input, url, {
         method: 'GET',
         headers: {
             Authorization: `Bearer ${apiKey}`
@@ -401,7 +407,7 @@ async function fetchAnthropicModels(
 ): Promise<ListProviderModelsResult> {
     const { providerId, apiKey } = input;
 
-    const response = await performListModelsFetch(providerId, ANTHROPIC_MODELS_URL, {
+    const response = await performListModelsFetch(input, ANTHROPIC_MODELS_URL, {
         method: 'GET',
         headers: {
             'x-api-key': apiKey,
@@ -461,7 +467,7 @@ async function fetchGeminiModels(
     const { providerId, apiKey } = input;
     const url = `${GEMINI_MODELS_BASE_URL}?key=${encodeURIComponent(apiKey)}`;
 
-    const response = await performListModelsFetch(providerId, url, { method: 'GET' });
+    const response = await performListModelsFetch(input, url, { method: 'GET' });
 
     if (!response.ok) {
         throwForHttpError(providerId, response);
@@ -524,7 +530,7 @@ async function fetchOllamaModels(
     }
 
     const url = `${baseURL}/api/tags`;
-    const response = await performListModelsFetch(providerId, url, { method: 'GET' });
+    const response = await performListModelsFetch(input, url, { method: 'GET' });
 
     if (!response.ok) {
         throwForHttpError(providerId, response);

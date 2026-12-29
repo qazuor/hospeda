@@ -28,7 +28,7 @@ describe('manual installment notice renderer', () => {
         expect(html).toContain('Renovación');
         expect(html).toContain('Vertical');
         expect(html).not.toContain('class="hospeda-btn"');
-        expect(html).toContain('Facturación → Suscripciones');
+        expect(html).toContain('Comercial → Suscripciones');
     });
 
     it('links the subscription page in the admin panel and names the holder when it can', async () => {

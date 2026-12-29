@@ -10,6 +10,7 @@ import {
 } from '@repo/db';
 import type { PaymentProvider } from '@repo/payments';
 import { FakePaymentProvider } from '@repo/payments/fake';
+import { providerLinkCancellationSeen } from '../../../../src/services/billing/subscription/provider-link-cancellation-seen.js';
 import { createSuccessionCloser } from '../../../../src/services/billing/subscription/succession-closer.service.js';
 import { getServiceTestDb } from '../helpers.js';
 import { frozenClock, seedCoveragePlanVersion, seedCoverageUser } from './coverage-fixtures.js';
@@ -146,6 +147,7 @@ export function s17Ports(
         clock,
         beforeCancelNotice: outboxBeforeCancelNotice(notice),
         successionCloser: createSuccessionCloser({ clock }),
+        cancellationSeen: providerLinkCancellationSeen,
         coverageNotices: { emitCoverageChanged: async () => undefined }
     };
 }

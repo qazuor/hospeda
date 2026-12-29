@@ -198,9 +198,13 @@ describe('HOS-2553 subscription card with every subscription', () => {
             pendingCount: 1,
             hasMore: false,
             rows: [
-                { label: 'Básico', statusKey: 'active' },
-                { label: 'VENUE-PRO', statusKey: 'charge-declined' },
-                { label: 'EXPERIENCE-BASICO', statusKey: 'pending-authorization' }
+                { label: 'Básico', vertical: 'accommodation', statusKey: 'active' },
+                { label: 'VENUE-PRO', vertical: 'accommodation', statusKey: 'charge-declined' },
+                {
+                    label: 'EXPERIENCE-BASICO',
+                    vertical: 'accommodation',
+                    statusKey: 'pending-authorization'
+                }
             ]
         });
     });

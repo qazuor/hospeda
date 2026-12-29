@@ -26,6 +26,8 @@ export const DestinationListItemSchema = BaseDestinationListItemSchema.extend({
     visibility: VisibilityEnumSchema.optional(),
     lifecycleState: LifecycleStatusEnumSchema.optional(),
     moderationState: ModerationStatusEnumSchema.optional(),
+    /** Set on a deleted row, which the list only brings with `includeDeleted` (HOS-3811). */
+    deletedAt: z.coerce.date().nullish(),
     attractions: z
         .array(
             z.object({

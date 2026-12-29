@@ -205,10 +205,10 @@ test.describe('TEST:B13a:1 self-service cancellation @p0 @billing @clock', () =>
         await expect(notice).toContainText(graceDate);
         await expect(notice).toContainText('se vuelve a intentar en el momento');
         await expect(notice).toContainText('no podemos asegurarte que entre');
-        await expect(notice).toContainText('volver a suscribirte');
-        const planChangeGrace = subscriptionCard.getByTestId('my-subscription-plan-change-grace');
-        await expect(planChangeGrace).toBeVisible();
-        await expect(planChangeGrace).toContainText('Mercado Pago');
+        await expect(notice).toContainText('no podés cambiar de plan');
+        await expect(subscriptionCard.getByTestId('my-subscription-plan-change-grace')).toHaveCount(
+            0
+        );
         await expect(
             subscriptionCard.getByTestId('my-subscription-plan-change-unavailable')
         ).toHaveCount(0);

@@ -4,7 +4,7 @@
  * Tests for UserService.restore method.
  * Covers: success, forbidden, not found, already restored, internal error, edge cases.
  */
-import { UserModel } from '@repo/db';
+import { accountClosureModel, UserModel } from '@repo/db';
 import { beforeEach, describe, it, type Mock, vi } from 'vitest';
 import { UserService } from '../../../src/services/user/user.service';
 import { createSuperAdminActor } from '../../factories/actorFactory';
@@ -30,6 +30,7 @@ describe('UserService.restore', () => {
 
     beforeEach(() => {
         userModelMock = createTypedModelMock(UserModel, ['findById', 'restore']);
+        vi.spyOn(accountClosureModel, 'isClosed').mockResolvedValue(false);
         loggerMock = createLoggerMock();
         service = createServiceTestInstance(UserService, userModelMock, loggerMock);
     });

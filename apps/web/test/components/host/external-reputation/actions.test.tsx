@@ -177,12 +177,45 @@ describe('remove listing', () => {
     });
 });
 
+describe('saved status on entry', () => {
+    it('shows the stored score without refreshing against the platforms', async () => {
+        routeFetch({
+            handler: (url) =>
+                url.endsWith('/external-reputation/status')
+                    ? reply(200, {
+                          success: true,
+                          data: {
+                              platforms: {
+                                  GOOGLE: {
+                                      runStatus: 'idle',
+                                      fetchStatus: 'ok',
+                                      rating: 4.5,
+                                      reviewsCount: 10,
+                                      aggregateFetchedAt: null
+                                  }
+                              },
+                              allSettled: true
+                          }
+                      })
+                    : undefined
+        });
+        renderSection();
+
+        expect(await screen.findByText(/4\.5/)).toBeInTheDocument();
+        expect(callsTo({ part: '/external-reputation/refresh', method: 'POST' })).toHaveLength(0);
+    });
+});
+
 describe('status polling after a 202', () => {
     it('shows the run status of each platform as a pill and keeps refresh disabled', async () => {
+        let refreshed = false;
         routeFetch({
             handler: (url, init) => {
-                if (init.method === 'POST' && url.includes('/refresh')) return reply(202);
-                if (url.endsWith('/external-reputation/status')) {
+                if (init.method === 'POST' && url.includes('/refresh')) {
+                    refreshed = true;
+                    return reply(202);
+                }
+                if (refreshed && url.endsWith('/external-reputation/status')) {
                     return reply(200, {
                         success: true,
                         data: {

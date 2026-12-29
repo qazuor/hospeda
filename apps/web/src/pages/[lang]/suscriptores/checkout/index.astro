@@ -22,6 +22,7 @@ import {
     resolveSignupTrialNotice,
     resolveSignupTouristVipNotice,
     resolveSignupManualPaymentOnly,
+    resolveSignupUnconfirmedCharge,
     resolveSignupPlanSummary,
     type SignupPlanSummary,
     resolveSignupPendingAttempt,
@@ -69,6 +70,7 @@ let touristVipNotice: SignupTouristVipNotice | null;
 let planSummary: SignupPlanSummary | null;
 let pendingAttempt: SignupPendingAttempt | null;
 let manualPaymentOnly: boolean;
+let unconfirmedCharge = false;
 try {
     const result = await billingSubscriptionApi.signupNotice({
         billingOptionId: optionId,
@@ -82,6 +84,7 @@ try {
     trialNotice = resolveSignupTrialNotice({ result });
     touristVipNotice = resolveSignupTouristVipNotice({ result });
     manualPaymentOnly = resolveSignupManualPaymentOnly({ result });
+    unconfirmedCharge = resolveSignupUnconfirmedCharge({ result });
     planSummary = resolveSignupPlanSummary({ result });
     pendingAttempt = resolveSignupPendingAttempt({ result });
 } catch {
@@ -107,5 +110,6 @@ try {
         planSummary={planSummary}
         pendingAttempt={pendingAttempt}
         manualPaymentOnly={manualPaymentOnly}
+        unconfirmedCharge={unconfirmedCharge}
     />
 </BaseLayout>

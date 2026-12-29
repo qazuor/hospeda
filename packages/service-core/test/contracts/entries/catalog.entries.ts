@@ -64,7 +64,8 @@ export const CATALOG_CRUD_ENTRIES: readonly CrudContractInput[] = [
             view: [],
             list: null,
             softDelete: [PermissionEnum.AMENITY_DELETE],
-            restore: [PermissionEnum.AMENITY_UPDATE]
+            // HOS-3812: restore gates on AMENITY_DELETE (there is no AMENITY_RESTORE).
+            restore: [PermissionEnum.AMENITY_DELETE]
         },
         getByIdRelations: null,
         listRelations: null
@@ -87,7 +88,8 @@ export const CATALOG_CRUD_ENTRIES: readonly CrudContractInput[] = [
             view: [],
             list: null,
             softDelete: [PermissionEnum.ACCOMMODATION_FEATURES_EDIT],
-            restore: [PermissionEnum.ACCOMMODATION_FEATURES_EDIT]
+            // HOS-3812: restore gates on FEATURE_DELETE (there is no FEATURE_RESTORE).
+            restore: [PermissionEnum.FEATURE_DELETE]
         },
         getByIdRelations: null,
         listRelations: null
@@ -113,7 +115,8 @@ export const CATALOG_CRUD_ENTRIES: readonly CrudContractInput[] = [
             view: [],
             list: null,
             softDelete: [PermissionEnum.DESTINATION_DELETE],
-            restore: [PermissionEnum.DESTINATION_UPDATE]
+            // HOS-3813: restore has its own ATTRACTION_RESTORE permission.
+            restore: [PermissionEnum.ATTRACTION_RESTORE]
         },
         getByIdRelations: null,
         listRelations: null

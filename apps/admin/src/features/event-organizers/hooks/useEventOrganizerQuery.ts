@@ -2,18 +2,13 @@ import type { EventOrganizer } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { fetchApi } from '@/lib/api/client';
+import { createEntityQueryKeys } from '@/lib/query-keys/factory';
 
 /**
- * Query keys for event organizer queries
+ * Query keys for event organizer queries. The name is the one of `eventOrganizersConfig`:
+ * with any other, invalidating the lists here would not reach the list on screen (HOS-3810).
  */
-export const eventOrganizerQueryKeys = {
-    all: ['event-organizers'] as const,
-    lists: () => [...eventOrganizerQueryKeys.all, 'list'] as const,
-    list: (filters: Record<string, unknown>) =>
-        [...eventOrganizerQueryKeys.lists(), filters] as const,
-    details: () => [...eventOrganizerQueryKeys.all, 'detail'] as const,
-    detail: (id: string) => [...eventOrganizerQueryKeys.details(), id] as const
-};
+export const eventOrganizerQueryKeys = createEntityQueryKeys('event-organizers');
 
 /**
  * Fetch a single event organizer by ID
@@ -56,6 +51,18 @@ async function deleteEventOrganizer(id: string) {
     await fetchApi<{ success: boolean }>({
         path: `/api/v1/admin/event-organizers/${id}`,
         method: 'DELETE'
+    });
+    return true;
+}
+
+/**
+ * Restore a deleted event organizer. The API answers 200 too when somebody else had already
+ * restored it (HOS-3810).
+ */
+async function restoreEventOrganizer(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `/api/v1/admin/event-organizers/${id}/restore`,
+        method: 'POST'
     });
     return true;
 }
@@ -116,6 +123,22 @@ export const useDeleteEventOrganizerMutation = () => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: eventOrganizerQueryKeys.detail(id) });
             // Invalidate list queries
+            queryClient.invalidateQueries({ queryKey: eventOrganizerQueryKeys.lists() });
+        }
+    });
+};
+
+/**
+ * Hook to restore a deleted event organizer
+ */
+export const useRestoreEventOrganizerMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restoreEventOrganizer(id),
+        meta: { errorNotice: 'silent' },
+        onSuccess: (_data, id) => {
+            queryClient.invalidateQueries({ queryKey: eventOrganizerQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: eventOrganizerQueryKeys.lists() });
         }
     });

@@ -65,6 +65,7 @@ function createAstro({ sectionSlug = null }: { readonly sectionSlug?: string | n
         request: {
             headers: new Headers({ cookie: COOKIE })
         },
+        rewrite: vi.fn(async (_target: string) => new Response(null, { status: 503 })),
         redirect: (location: string) =>
             new Response(null, { status: 302, headers: { Location: location } })
     };
@@ -179,6 +180,16 @@ describe('resolveListingEditorPage — a failed section-state read fails closed'
         buildListingEditorRegistry.mockReturnValue({ sections: [], buildHubPath: '/hub' });
         buildEditorHubUrl.mockReturnValue('/es/mi-cuenta/comercio/venue/listing-1/editar/');
         findEditorSectionBySlug.mockReturnValue({ id: 'datos' });
+    });
+
+    it('rewrites to the styled error page of the account shell', async () => {
+        const astro = createAstro();
+
+        await resolveListingEditorPage({ astro: astro as never, sectionSlug: null });
+
+        expect(astro.rewrite).toHaveBeenCalledWith(
+            '/es/mi-cuenta/editor-no-disponible/?vertical=venue'
+        );
     });
 
     it('returns the 503 error on the hub and builds no registry', async () => {

@@ -2,8 +2,14 @@
  * CRUD contract entries: users, bookmarks and bookmark collections (HOS-2861).
  */
 
-import type { UserBookmarkCollectionModel, UserBookmarkModel, UserModel } from '@repo/db';
+import {
+    accountClosureModel,
+    type UserBookmarkCollectionModel,
+    type UserBookmarkModel,
+    type UserModel
+} from '@repo/db';
 import { LifecycleStatusEnum, PermissionEnum } from '@repo/schemas';
+import { vi } from 'vitest';
 import { UserService } from '../../../src/services/user/user.service';
 import { UserBookmarkService } from '../../../src/services/userBookmark/userBookmark.service';
 import { UserBookmarkCollectionService } from '../../../src/services/userBookmarkCollection/userBookmarkCollection.service';
@@ -31,7 +37,11 @@ const OWNER_SCOPED =
 export const PEOPLE_CRUD_ENTRIES: readonly CrudContractInput[] = [
     {
         name: 'UserService',
-        makeService: ({ model }) => new UserService(logger(), asModel<UserModel>(model)),
+        makeService: ({ model }) => {
+            // Restoring asks whether the account was closed (HOS-4501): here, never.
+            vi.spyOn(accountClosureModel, 'isClosed').mockResolvedValue(false);
+            return new UserService(logger(), asModel<UserModel>(model));
+        },
         makeValidInput: () => createMockUserCreateInput(),
         makeEntity: () => createMockUser(),
         makeActor: makePlainActor,
