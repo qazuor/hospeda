@@ -222,18 +222,17 @@ describe('agreement attempt replacement', () => {
 
     it.each([
         'cancel failure',
-        'process loss'
+        'notice failure'
     ] as const)('AC-5.8 persists the retry decision across %s', async (failure) => {
         const f = await fixture();
         if (failure === 'cancel failure')
             vi.spyOn(f.provider, 'cancel').mockRejectedValueOnce(new Error('Cancel failed'));
         else
             f.ports.beforeCancelNotice.beforeCancel.mockRejectedValueOnce(
-                new Error('Process stopped after commit')
+                new Error('Outbox down after commit')
             );
-        if (failure === 'process loss')
-            await expect(f.replace()).rejects.toThrow('Process stopped');
-        else await f.replace();
+        // Nothing that fails after the commit loses the new checkout.
+        await expect(f.replace()).resolves.toMatchObject({ reused: false });
         const [decision] = await f.decisions();
         const subscription = (await f.rows()).find(({ id }) => id === f.payer.id);
         if (!decision || !subscription) throw new Error('Missing durable decision');

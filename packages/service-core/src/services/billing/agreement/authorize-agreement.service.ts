@@ -9,6 +9,7 @@ import {
     partnerApplicationModel,
     subscriptions
 } from '@repo/db';
+import { createLogger } from '@repo/logger';
 import { ServiceErrorCode, StartSubscriptionRequestSchema } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { cancelOurAuthorization } from '../reconciliation/cancel-our-authorization';
@@ -26,8 +27,13 @@ import {
 import { agreementNotFound } from './agreement-errors';
 import { claimAgreementAuthorization } from './claim-agreement-authorization';
 import { evaluateAgreementAuthorizationPreflight } from './evaluate-agreement-authorize';
-import { readAgreementAttemptToReplace } from './read-agreement-attempt-to-replace';
+import {
+    type AgreementAttemptToReplace,
+    readAgreementAttemptToReplace
+} from './read-agreement-attempt-to-replace';
 import { isCheckoutPending, maskPayerEmail } from './resolve-agreement-payer-reuse';
+
+const logger = createLogger('authorize-agreement');
 
 /** Session authorization input; the account, never a request URL, selects the return locale. */
 export interface AuthorizeAgreementInput {
@@ -49,6 +55,34 @@ export interface AuthorizeAgreementResult {
     readonly checkoutUrl: string;
     readonly reused: boolean;
     readonly declaredPayerEmailMasked: string | null;
+}
+
+/**
+ * Cancels the replaced preapproval, best effort: the claim has committed and recorded the
+ * decision, so a failure never loses the new checkout and `our-cancellation-retry` finishes it.
+ */
+async function cancelReplacedAttempt(
+    input: { readonly replaced: AgreementAttemptToReplace; readonly customerUserId: string },
+    ports: AuthorizeAgreementPorts
+): Promise<void> {
+    const { payerId: subscriptionId, providerId: authorizationId } = input.replaced;
+    try {
+        await cancelOurAuthorization(
+            {
+                subscriptionId,
+                userId: input.customerUserId,
+                authorizationId,
+                kind: 'ATTEMPT_REPLACED'
+            },
+            ports
+        );
+    } catch (error) {
+        // Name only: the error of a notice port may carry the recipient.
+        logger.error(
+            { subscriptionId, errorName: error instanceof Error ? error.name : typeof error },
+            'Preapproval of a replaced attempt will be cancelled by the sweep'
+        );
+    }
 }
 
 /**
@@ -133,13 +167,8 @@ export async function authorizeAgreement(
         now: ports.clock.now()
     });
     if (claim.replacedAttempt?.providerStatus === 'pending') {
-        await cancelOurAuthorization(
-            {
-                subscriptionId: claim.replacedAttempt.payerId,
-                userId: owner.customerUserId,
-                authorizationId: claim.replacedAttempt.providerId,
-                kind: 'ATTEMPT_REPLACED'
-            },
+        await cancelReplacedAttempt(
+            { replaced: claim.replacedAttempt, customerUserId: owner.customerUserId },
             ports
         );
     }
