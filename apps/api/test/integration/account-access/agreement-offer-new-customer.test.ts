@@ -245,9 +245,14 @@ describe('AC-18.1 an email with no account', () => {
             permissions: [PermissionEnum.ACCOUNT_ACT_AS_CREATE]
         };
 
-        await expect(offer(nobody, await requestFor(email))).rejects.toMatchObject({
-            code: 'FORBIDDEN'
-        });
+        const real = buildAgreementOfferPorts();
+        const createCustomerAccount = vi.fn(real.createCustomerAccount);
+
+        await expect(
+            offer(nobody, await requestFor(email), { ...real, createCustomerAccount })
+        ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        // Refused before anything runs, not rolled back after creating the account.
+        expect(createCustomerAccount).not.toHaveBeenCalled();
         expect(await accountsOf(email)).toEqual([]);
     });
 
