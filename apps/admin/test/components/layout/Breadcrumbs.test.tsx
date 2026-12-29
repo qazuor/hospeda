@@ -88,8 +88,8 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         // `/platform` also hosts a Catálogo link: it follows the screen.
         expect(screen.getByText('Plataforma')).toBeInTheDocument();
         expect(screen.queryByText('Catálogo')).not.toBeInTheDocument();
-        expect(screen.getByText('Operaciones del sistema')).toBeInTheDocument();
-        expect(screen.getByText('Logs de aplicación')).toBeInTheDocument();
+        expect(screen.getByText('Operación')).toBeInTheDocument();
+        expect(screen.getByText('Logs')).toBeInTheDocument();
     });
 
     it('the platform configuration page reads section, group and link names (H2)', () => {
@@ -97,8 +97,8 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         render(<Breadcrumbs />);
         expect(screen.getByText('Plataforma')).toBeInTheDocument();
         expect(screen.queryByText('Catálogo')).not.toBeInTheDocument();
-        expect(screen.getByText('Configuración general')).toBeInTheDocument();
-        expect(screen.getByText('SEO defaults')).toBeInTheDocument();
+        expect(screen.getByText('Configuración')).toBeInTheDocument();
+        expect(screen.getByText('SEO')).toBeInTheDocument();
     });
 
     it('a detail id shows the generic detail label without entity context', () => {

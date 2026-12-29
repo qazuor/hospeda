@@ -3,6 +3,11 @@
         "navigation": "Navegación",
         "closeMenu": "Cerrar menú"
     },
+    "mobile": {
+        "clients": "Clientes",
+        "search": "Buscar",
+        "menu": "Menú"
+    },
     "search": {
         "open": "Buscar",
         "placeholder": "Buscá una pantalla, una persona o una ficha",

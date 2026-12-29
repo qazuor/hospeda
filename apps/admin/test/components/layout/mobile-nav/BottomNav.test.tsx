@@ -245,6 +245,10 @@ vi.mock('@/lib/utils', () => ({
 
 import { BottomNav } from '@/components/layout/mobile-nav/BottomNav';
 
+vi.mock('@/contexts/sidebar-context', () => ({
+    useSidebarContext: () => ({ openMobile: vi.fn(), closeMobile: vi.fn(), isMobileOpen: false })
+}));
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -416,7 +420,9 @@ describe('BottomNav', () => {
             setRole(buildRoleConfig(['inicio'], null));
             render(<BottomNav />);
 
-            expect(screen.queryByRole('button')).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole('button', { name: 'Nuevo alojamiento' })
+            ).not.toBeInTheDocument();
         });
 
         it('renders FAB icon when action has an icon id', () => {

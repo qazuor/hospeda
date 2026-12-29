@@ -71,16 +71,16 @@ describe('useCurrentSection', () => {
         expect(result.current).toBeUndefined();
     });
 
-    it('resolves /dashboard to the "inicio" section via sidebar link', () => {
-        setPathname('/dashboard');
+    it('resolves /pendientes to the pending section', () => {
+        setPathname('/pendientes');
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('inicio');
+        expect(result.current?.id).toBe('pendientes');
     });
 
-    it('resolves /notifications to the "inicio" section (sidebar link)', () => {
-        setPathname('/notifications');
+    it('resolves /analytics/usage to Plataforma', () => {
+        setPathname('/analytics/usage');
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('inicio');
+        expect(result.current?.id).toBe('plataforma');
     });
 
     it('resolves /accommodations to the "catalogo" section via sidebar link', () => {
@@ -102,19 +102,10 @@ describe('useCurrentSection', () => {
         expect(result.current?.id).toBe('miCuenta');
     });
 
-    it('resolves /notifications/123 to "inicio" via prefix (link is /notifications, non-exact)', () => {
-        setPathname('/notifications/123');
+    it('resolves a conversation detail to Pendientes', () => {
+        setPathname('/conversations/123');
         const { result } = renderHook(() => useCurrentSection());
-        // /notifications is in inicioSidebar with exact:true, so /notifications/123
-        // should NOT match via that exact link. Falls back to prefix or other match.
-        // The result depends on the real config — we just verify the hook doesn't crash.
-        expect(() => result.current).not.toThrow();
-    });
-
-    it('resolves /conversations to the "plataforma" section', () => {
-        setPathname('/conversations');
-        const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('plataforma');
+        expect(result.current?.id).toBe('pendientes');
     });
 
     it('resolves /contenido/blog to the "contenido" section', () => {
@@ -175,8 +166,8 @@ describe('useCurrentSidebar', () => {
         expect(result.current).toBeUndefined();
     });
 
-    it('returns the sidebar when "inicio" section is active (/dashboard)', () => {
-        setPathname('/dashboard');
+    it('returns the sidebar when the pending inbox is active', () => {
+        setPathname('/pendientes');
         const { result } = renderHook(() => useCurrentSidebar());
         expect(result.current).toBeDefined();
         expect(result.current?.items).toBeDefined();

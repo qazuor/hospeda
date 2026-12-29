@@ -7,7 +7,7 @@ const MENU_LABELS = menuLabelIndex({ config: validatedConfig });
 
 describe('TEST:1704:8 AC:1704:9 pending fix requests route and navigation', () => {
     it('exposes the menu entry with its required route and permission', () => {
-        const items = sidebars.plataformaSidebar.items.flatMap((item) =>
+        const items = sidebars.pendientesSidebar.items.flatMap((item) =>
             item.type === 'group' ? item.items : [item]
         );
         const entry = items.find((item) => item.id === 'fix-requests');
@@ -17,6 +17,6 @@ describe('TEST:1704:8 AC:1704:9 pending fix requests route and navigation', () =
             permissions: ['LISTING_MODERATE'],
             onMissing: 'hide'
         });
-        expect(MENU_LABELS.get('/content/fix-requests')).toBe('Arreglos pendientes');
+        expect(MENU_LABELS.get('/content/fix-requests')).toBe('Arreglos informados');
     });
 });

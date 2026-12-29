@@ -143,18 +143,17 @@ describe('Sidebar', () => {
     });
 
     it.each([
-        ['/platform/host-trades/abc/edit', 'host-trades'],
-        ['/platform/host-trades/usages', 'host-trade-usages'],
-        ['/platform/host-trades/usages/abc', 'host-trade-usages']
-    ])('marks only the owning entry on %s', (pathname, activeId) => {
+        ['/platform/host-trades/abc/edit', 'host-trades', 'clientesSidebar'],
+        ['/platform/host-trades/usages', 'host-trade-usages', 'clientesSidebar'],
+        ['/platform/host-trades/usages/abc', 'host-trade-usages', 'clientesSidebar'],
+        ['/conversations/abc', 'conversations-inbox', 'pendientesSidebar']
+    ])('marks only the owning entry on %s', (pathname, activeId, sidebarId) => {
         mockPathname = pathname;
-        mockCurrentSidebar = validatedConfig.sidebars.clientesSidebar;
-        mockVisibleItems = (validatedConfig.sidebars.clientesSidebar?.items ?? [])
+        mockCurrentSidebar = validatedConfig.sidebars[sidebarId];
+        mockVisibleItems = (validatedConfig.sidebars[sidebarId]?.items ?? [])
             .flatMap((item) => (item.type === 'group' ? item.items : [item]))
             .flatMap((item) =>
-                item.type === 'link' && ['host-trades', 'host-trade-usages'].includes(item.id)
-                    ? [{ ...item, disabled: false as const }]
-                    : []
+                item.type === 'link' ? [{ ...item, disabled: false as const }] : []
             );
 
         render(<Sidebar />);

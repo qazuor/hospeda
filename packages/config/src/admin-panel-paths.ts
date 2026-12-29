@@ -33,7 +33,7 @@ export const ADMIN_PANEL_PATHS = {
     },
     cloudinaryUsage: {
         path: () => '/platform/ops/cloudinary',
-        menuPath: 'Plataforma → Uso de Cloudinary'
+        menuPath: 'Plataforma → Cloudinary'
     },
     partner: {
         path: ({ id }: { readonly id: string }) =>

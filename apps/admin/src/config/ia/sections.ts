@@ -2,7 +2,7 @@
  * Admin IA — Section Definitions (T-007, extended T-039)
  *
  * The 7 top-level sections of the admin Information Architecture (Level 1),
- * plus `miCuenta` and `marketing`.
+ * plus the contextual `miCuenta` sidebar.
  *
  * Each section maps to a route, an icon, a label, and the ID of the
  * sidebar that renders when that section is active.
@@ -29,21 +29,20 @@ import type { Section } from './schema';
  * @example
  * ```ts
  * import { sections } from '@/config/ia/sections';
- * const dashboardRoute = sections.inicio.defaultRoute; // '/dashboard'
+ * const inboxRoute = sections.pendientes.defaultRoute; // '/pendientes'
  * ```
  */
 export const sections: Record<string, Section> = {
     /**
-     * Inicio — Personal work hub. Dashboard scoped to the user's permissions,
-     * notification inbox (beta). Always the first section in every role's main menu.
+     * Pending work inbox and operator queues.
      */
-    inicio: {
-        id: 'inicio',
-        label: 'Inicio',
-        icon: 'HomeIcon',
-        route: ADMIN_ROUTES.dashboard.list,
-        defaultRoute: ADMIN_ROUTES.dashboard.list,
-        sidebar: 'inicioSidebar'
+    pendientes: {
+        id: 'pendientes',
+        label: 'Pendientes',
+        icon: 'LogsIcon',
+        route: '/pendientes',
+        defaultRoute: '/pendientes',
+        sidebar: 'pendientesSidebar'
     },
 
     /**
@@ -119,19 +118,6 @@ export const sections: Record<string, Section> = {
         route: ADMIN_ROUTES.auditLogs.list,
         defaultRoute: ADMIN_ROUTES.auditLogs.list,
         sidebar: 'plataformaSidebar'
-    },
-
-    /**
-     * Análisis — Business analytics, system usage, content metrics, SEO, debug.
-     * The debug subsection is gated on DEBUG_TOOLS_ACCESS (onMissing:'hide').
-     */
-    analisis: {
-        id: 'analisis',
-        label: 'Análisis',
-        icon: 'AnalyticsIcon',
-        route: ADMIN_ROUTES.usageAnalytics.list,
-        defaultRoute: ADMIN_ROUTES.usageAnalytics.list,
-        sidebar: 'analisisSidebar'
     },
 
     /**
