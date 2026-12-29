@@ -9,6 +9,7 @@ export type AgreementRefusalReason =
     | 'AGREEMENT_MANAGED'
     | 'AGREEMENT_ADDONS_NOT_AVAILABLE'
     | 'AGREEMENT_NOT_CARD'
+    | 'AGREEMENT_PAYER_AUTHORIZING'
     | 'VERTICAL_IN_AGREEMENT'
     | 'PERMANENT_GRANT_VERTICAL_IN_AGREEMENT'
     | 'AGREEMENT_TOURIST_VIP_REDUNDANT';
@@ -39,6 +40,9 @@ export const agreementAddonsNotAvailable = (): ServiceError =>
     conflict('AGREEMENT_ADDONS_NOT_AVAILABLE');
 /** Provider authorization is unavailable for a manual agreement. */
 export const agreementNotCard = (): ServiceError => conflict('AGREEMENT_NOT_CARD');
+/** The payer moved, or is about to: staff reloads and decides again (AC-8.6). */
+export const agreementPayerAuthorizing = (): ServiceError =>
+    conflict('AGREEMENT_PAYER_AUTHORIZING');
 /** An ordinary commitment cannot overlap an agreement vertical. */
 export const verticalInAgreement = (): ServiceError => conflict('VERTICAL_IN_AGREEMENT');
 /** Permanent grants cannot overlap an agreement vertical (D8). */

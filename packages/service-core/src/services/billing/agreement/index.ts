@@ -11,6 +11,7 @@ export * from './agreement-terms-rules.ts';
 export * from './assert-agreement-staff-access.ts';
 export * from './assert-vertical-not-in-agreement.ts';
 export * from './cancel-agreement-payer.ts';
+export * from './close-offered-card-payer.ts';
 export * from './emit-agreement-coverage-changes.ts';
 export * from './find-agreement-blockers.ts';
 export * from './live-agreement-child-reads.ts';
