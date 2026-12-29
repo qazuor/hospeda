@@ -109,7 +109,8 @@ async function seedComplex() {
             unit(full.id, 'full'),
             { ...unit(main.id, 'repair'), outOfService: true },
             { ...unit(main.id, 'draft'), status: 'DRAFT' as const },
-            { ...unit(main.id, 'stored'), deletedAt: new Date() },
+            { ...unit(main.id, 'stored'), status: 'STORED' as const },
+            { ...unit(main.id, 'deleted'), deletedAt: new Date() },
             { ...unit(idle.id, 'idle draft'), status: 'DRAFT' as const }
         ])
         .returning({ id: accommodationUnits.id });
