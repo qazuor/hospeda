@@ -157,6 +157,45 @@
                 "INITIAL": "Inicial",
                 "DECREASE": "Rebaja"
             }
+        },
+        "settings": {
+            "title": "Configuración de acuerdos",
+            "loading": "Cargando la configuración…",
+            "retry": "Reintentar",
+            "saving": "Guardando…",
+            "saved": "Configuración guardada.",
+            "errors": {
+                "forbidden": "No tenés permiso para ver ni cambiar esta configuración.",
+                "invalid": "La API rechazó los valores. Revisalos y volvé a guardar.",
+                "generic": "No pudimos completar la operación. Probá de nuevo."
+            },
+            "defaults": {
+                "title": "Valores por defecto de los acuerdos",
+                "description": "Lo que precarga el asistente y los límites que usan los acuerdos.",
+                "save": "Guardar valores",
+                "fields": {
+                    "defaultGraceDays": "Días de gracia precargados (tarjeta)",
+                    "maxCharge": "Cobro máximo con tarjeta (ARS)",
+                    "linkExpiryDays": "Vigencia del enlace de activación (días)",
+                    "applyingStaleHours": "Horas para dar por trabado un cambio en curso"
+                },
+                "errors": {
+                    "defaultGraceDays": "Ingresá un número entero, de 0 en adelante.",
+                    "maxCharge": "Ingresá un importe entre {{min}} y {{max}}.",
+                    "linkExpiryDays": "Ingresá un número entero entre 1 y 60.",
+                    "applyingStaleHours": "Ingresá un número entero entre 1 y 168."
+                }
+            },
+            "instructions": {
+                "title": "Cómo pagar un acuerdo",
+                "description": "El texto que ven los clientes que pagan a mano.",
+                "label": "Texto de cómo pagar",
+                "help": "El cliente ve el texto tal cual, con sus saltos de línea y en el idioma en que lo escribas.",
+                "emptyHelp": "Si lo dejás vacío, el cliente lee que el equipo le envía los datos.",
+                "counter": "{{count}} de {{max}} caracteres",
+                "tooLong": "El texto no puede superar los {{max}} caracteres.",
+                "save": "Guardar texto"
+            }
         }
     },
     "planCatalogEditor": {

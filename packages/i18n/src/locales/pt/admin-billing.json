@@ -157,6 +157,45 @@
                 "INITIAL": "Inicial",
                 "DECREASE": "Redução de preço"
             }
+        },
+        "settings": {
+            "title": "Configuração de acordos",
+            "loading": "Carregando a configuração…",
+            "retry": "Tentar novamente",
+            "saving": "Salvando…",
+            "saved": "Configuração salva.",
+            "errors": {
+                "forbidden": "Você não tem permissão para ver nem alterar esta configuração.",
+                "invalid": "A API rejeitou os valores. Revise-os e salve novamente.",
+                "generic": "Não foi possível concluir a operação. Tente novamente."
+            },
+            "defaults": {
+                "title": "Valores padrão dos acordos",
+                "description": "O que o assistente preenche e os limites que os acordos usam.",
+                "save": "Salvar valores",
+                "fields": {
+                    "defaultGraceDays": "Dias de carência preenchidos (cartão)",
+                    "maxCharge": "Cobrança máxima com cartão (ARS)",
+                    "linkExpiryDays": "Validade do link de ativação (dias)",
+                    "applyingStaleHours": "Horas para considerar travada uma alteração em andamento"
+                },
+                "errors": {
+                    "defaultGraceDays": "Informe um número inteiro, de 0 em diante.",
+                    "maxCharge": "Informe um valor entre {{min}} e {{max}}.",
+                    "linkExpiryDays": "Informe um número inteiro entre 1 e 60.",
+                    "applyingStaleHours": "Informe um número inteiro entre 1 e 168."
+                }
+            },
+            "instructions": {
+                "title": "Como pagar um acordo",
+                "description": "O texto que os clientes com pagamento manual veem.",
+                "label": "Texto de como pagar",
+                "help": "O cliente vê o texto como foi escrito, com as quebras de linha e no idioma em que você escrever.",
+                "emptyHelp": "Se ficar vazio, o cliente lê que a equipe envia os dados.",
+                "counter": "{{count}} de {{max}} caracteres",
+                "tooLong": "O texto não pode passar de {{max}} caracteres.",
+                "save": "Salvar texto"
+            }
         }
     },
     "planCatalogEditor": {
