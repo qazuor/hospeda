@@ -230,6 +230,57 @@ const paymentNamedByOpening = (markId: SQLWrapper): SQL => sql`(
     LIMIT 1
 )`;
 
+/** Checks for an open chargeback on a payment without multiplying rows by matching marks. */
+export function openChargebackForEvent({
+    db,
+    eventId
+}: {
+    db: DrizzleClient;
+    eventId: SQLWrapper;
+}) {
+    return chargebackForEvent({ db, eventId, outcome: 'OPEN' });
+}
+
+/** Checks whether an upheld chargeback names this payment. */
+export function upheldChargebackForEvent({
+    db,
+    eventId
+}: {
+    db: DrizzleClient;
+    eventId: SQLWrapper;
+}) {
+    return chargebackForEvent({ db, eventId, outcome: 'UPHELD' });
+}
+
+function chargebackForEvent({
+    db,
+    eventId,
+    outcome
+}: {
+    db: DrizzleClient;
+    eventId: SQLWrapper;
+    outcome: 'OPEN' | 'UPHELD';
+}) {
+    return exists(
+        db
+            .select({ one: sql`1` })
+            .from(reconciliationMarks)
+            .leftJoin(
+                reconciliationMarkPayments,
+                eq(reconciliationMarkPayments.markId, reconciliationMarks.id)
+            )
+            .where(
+                and(
+                    eq(reconciliationMarks.reason, 'CONTRACARGO'),
+                    outcome === 'OPEN'
+                        ? isNull(reconciliationMarks.liftedAt)
+                        : eq(reconciliationMarks.chargebackOutcome, 'UPHELD'),
+                    sql`coalesce(${reconciliationMarkPayments.paymentId}, ${paymentNamedByOpening(reconciliationMarks.id)}) = ${eventId}`
+                )
+            )
+    );
+}
+
 /** The payments lost to a chargeback within the bounds, with the mark that lost each one. */
 function lostPaymentsQuery(input: {
     readonly from?: Date;

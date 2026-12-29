@@ -530,6 +530,22 @@
             "path": "/api/v1/admin/billing-deadlines/preview"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/movement"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/mrr"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/trials"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/trials/conversion"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/billing-permanent-grants"
         },
