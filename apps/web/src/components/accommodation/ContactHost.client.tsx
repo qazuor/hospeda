@@ -129,7 +129,8 @@ const ContactHostAnonFieldsSchema = CreateConversationAnonObjectSchema.omit({
     locale: true,
     checkIn: true,
     checkOut: true,
-    guests: true
+    guests: true,
+    requestedUnits: true
 });
 
 /**

@@ -1,0 +1,8 @@
+/* RequestedUnitsBlock.module.css — the units an inquiry asked about (HOS-55). */
+
+.units {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+}

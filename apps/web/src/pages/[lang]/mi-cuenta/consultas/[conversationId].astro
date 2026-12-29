@@ -123,6 +123,12 @@ const subtitle = thread
             canReply={canReply}
             olderHref={olderHref}
             readAt={readAt}
+            inquiry={{
+                checkIn: thread.conversation.checkIn,
+                checkOut: thread.conversation.checkOut,
+                guests: thread.conversation.guests,
+                requestedUnits: thread.conversation.requestedUnits
+            }}
         >
             {!listingAdmitsMessages ? (
                 <ListingGoneNotice locale={locale} availability={thread.listingAvailability} />

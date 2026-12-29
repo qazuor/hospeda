@@ -32,7 +32,9 @@ describe('owner thread page inquiry header', () => {
     });
 
     it('shows the summary in the page header description only when it exists', () => {
-        expect(SOURCE).toContain('if (inquirySummary) headerDescription =');
+        expect(SOURCE).toContain(
+            'if (inquirySummary && !conversation.requestedUnits?.length) headerDescription ='
+        );
         expect(SOURCE).toContain('description={headerDescription}');
     });
 });

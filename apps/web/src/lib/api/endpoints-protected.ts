@@ -725,8 +725,27 @@ export interface ConversationInboxItem {
     readonly archivedByGuest: boolean;
 }
 
+/** One line of the units an inquiry asked about (HOS-55), with the name it had then. */
+export interface RequestedUnitItem {
+    readonly unitGroupId: string;
+    readonly name: string;
+    readonly count: number;
+}
+
+/** What the visitor said about the stay when opening the conversation. */
+export interface InquiryDetails {
+    /** Inquiry check-in date (`YYYY-MM-DD`), when the visitor gave one (HOS-2534). */
+    readonly checkIn?: string | null;
+    /** Inquiry check-out date (`YYYY-MM-DD`), when the visitor gave one (HOS-2534). */
+    readonly checkOut?: string | null;
+    /** Inquiry guest count, when the visitor gave one (HOS-2534). */
+    readonly guests?: number | null;
+    /** Units asked about in a complex or hotel; `null` for a general inquiry (HOS-55). */
+    readonly requestedUnits?: readonly RequestedUnitItem[] | null;
+}
+
 /** Full conversation detail for thread view */
-export interface ConversationDetail {
+export interface ConversationDetail extends InquiryDetails {
     readonly id: string;
     readonly accommodationId: string;
     readonly accommodationName: string;
@@ -905,7 +924,7 @@ export interface OwnerConversationInboxItem {
 }
 
 /** Conversation detail for the owner thread view */
-export interface OwnerConversationDetail {
+export interface OwnerConversationDetail extends InquiryDetails {
     readonly listingDeleted?: boolean;
     readonly id: string;
     readonly accommodationId: string;
@@ -915,12 +934,6 @@ export interface OwnerConversationDetail {
     readonly status: string;
     readonly lastReadAtByOwner: string | null;
     readonly createdAt: string;
-    /** Inquiry check-in date (`YYYY-MM-DD`), when the visitor gave one (HOS-2534). */
-    readonly checkIn?: string | null;
-    /** Inquiry check-out date (`YYYY-MM-DD`), when the visitor gave one (HOS-2534). */
-    readonly checkOut?: string | null;
-    /** Inquiry guest count, when the visitor gave one (HOS-2534). */
-    readonly guests?: number | null;
 }
 
 /** Thread response for the owner conversation detail */

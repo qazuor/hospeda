@@ -34,6 +34,7 @@ import {
 } from '@/components/account/ui';
 import {
     type ConversationMessageItem,
+    type InquiryDetails,
     ownerConversationsApi,
     protectedConversationsApi
 } from '@/lib/api/endpoints-protected';
@@ -41,6 +42,7 @@ import type { ApiError, ApiResult } from '@/lib/api/types';
 import { shouldShowOwnerReadReceipt } from '@/lib/guest-thread';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import styles from './ConversationPanel.module.css';
+import { RequestedUnitsBlock } from './RequestedUnitsBlock';
 
 /** Props of {@link ConversationPanel}. */
 export interface ConversationPanelProps {
@@ -58,6 +60,8 @@ export interface ConversationPanelProps {
     readonly olderHref?: string;
     /** ISO instant the other party read the thread (guest view only). */
     readonly readAt?: string;
+    /** What the inquiry asked for; shown above the thread only when it names units (HOS-55). */
+    readonly inquiry?: InquiryDetails;
     /**
      * What stands where the composer would be when there is no reply: the
      * page's `ListingGoneNotice` or the closed notice (static Astro children).
@@ -113,6 +117,7 @@ export function ConversationPanel({
     canReply,
     olderHref,
     readAt,
+    inquiry,
     children
 }: ConversationPanelProps) {
     const t = createT(locale);
@@ -253,6 +258,13 @@ export function ConversationPanel({
 
     return (
         <div className={styles.panel}>
+            {inquiry && (
+                <RequestedUnitsBlock
+                    locale={locale}
+                    inquiry={inquiry}
+                    helpId={THREAD_HELP_ID[viewer]}
+                />
+            )}
             <Section
                 title={t('conversations.thread.sectionTitle')}
                 helpId={THREAD_HELP_ID[viewer]}
