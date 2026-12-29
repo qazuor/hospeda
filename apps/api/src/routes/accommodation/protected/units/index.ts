@@ -17,6 +17,7 @@ import {
     protectedDeleteCommonAreaRoute,
     protectedPatchCommonAreaRoute
 } from './commonAreas';
+import { protectedDeleteUnitGroupRoute, protectedDeleteUnitRoute } from './deleteUnits';
 import { protectedChangeFamilyRoute } from './family';
 import { protectedGetCommonAreasRoute } from './getCommonAreas';
 import { protectedGetUnitsRoute } from './getUnits';
@@ -42,6 +43,7 @@ app.route('/', protectedSetUnitNounRoute);
 app.route('/', protectedCreateUnitGroupRoute);
 app.route('/', protectedReorderUnitGroupsRoute);
 app.route('/', protectedPatchUnitGroupRoute);
+app.route('/', protectedDeleteUnitGroupRoute);
 app.route('/', protectedAddUnitGroupPhotoRoute);
 app.route('/', protectedReorderUnitGroupPhotosRoute);
 app.route('/', protectedAddUnitsRoute);
@@ -49,6 +51,7 @@ app.route('/', protectedUnitOccupancyBatchRoute);
 app.route('/', protectedUnitVisibilityRoute);
 app.route('/', protectedUnitCalendarSyncStatusRoute);
 app.route('/', protectedPatchUnitRoute);
+app.route('/', protectedDeleteUnitRoute);
 app.route('/', protectedGetCommonAreasRoute);
 app.route('/', protectedCreateCommonAreaRoute);
 app.route('/', protectedPatchCommonAreaRoute);

@@ -24,6 +24,7 @@ import {
     AccommodationUnitReadService,
     AccommodationUnitService,
     type ServiceOutput,
+    UnitDeletionService,
     UnitOccupancyService
 } from '@repo/service-core';
 // Same module instance `utils/response-helpers` compares against (see sectionStates.ts).
@@ -41,6 +42,9 @@ export const unitGroupMediaService = new AccommodationUnitGroupMediaService({ lo
 
 /** Adds, names and takes units out of service. */
 export const unitService = new AccommodationUnitService({ logger: apiLogger });
+
+/** Deletes units and groups. */
+export const unitDeletionService = new UnitDeletionService({ logger: apiLogger });
 
 /** Reads and changes the common areas of a listing. */
 export const commonAreaService = new AccommodationCommonAreaService({ logger: apiLogger });
