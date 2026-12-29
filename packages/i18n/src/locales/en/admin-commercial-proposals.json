@@ -5,7 +5,9 @@
         "confirm": "Confirm",
         "remove": "Remove",
         "unlimited": "Unlimited",
-        "changed": "Changed"
+        "changed": "Changed",
+        "forbidden": "You don't have permission to manage commercial proposals.",
+        "erasedRecipient": "Personal data erased"
     },
     "status": {
         "CONVERTED": "Converted",
@@ -59,7 +61,24 @@
         "emailNotConfigured": "Email delivery is not configured in this environment. Download the PDF or contact support.",
         "generic": "We could not complete the action. Refresh the page and try again."
     },
-    "list": {},
+    "list": {
+        "search": "Search",
+        "searchPlaceholder": "Name, company, email or number",
+        "statusFilter": "Status",
+        "allStatuses": "All statuses",
+        "empty": "There are no proposals yet. A proposal is a PDF with what you offer a customer: verticals, features, limits, total price and conditions, valid until a given date.",
+        "columns": {
+            "number": "Number",
+            "recipient": "Recipient",
+            "verticals": "Verticals",
+            "total": "Total",
+            "version": "Version",
+            "status": "Status",
+            "validUntil": "Valid until",
+            "lastSend": "Last email",
+            "updatedAt": "Updated"
+        }
+    },
     "builder": {
         "recipient": {
             "title": "Recipient",
@@ -141,8 +160,67 @@
             "experience": "Experiences"
         }
     },
-    "detail": {},
+    "detail": {
+        "title": "Commercial proposal",
+        "loading": "Loading the proposal...",
+        "erased": "Personal data erased on {{date}}.",
+        "neverIssued": "No version has been issued yet.",
+        "validUntil": "Valid until {{date}}.",
+        "issuedBesideDraft": "Version {{version}} is already issued, valid until {{date}}. The draft does not change it until it is issued.",
+        "outcome": {
+            "ACCEPTED": "Version {{version}} accepted on {{date}}. Recorded by {{author}}.",
+            "REJECTED": "Version {{version}} rejected on {{date}}. Recorded by {{author}}."
+        },
+        "outcomeNote": "Note",
+        "currentVersion": "Current version: {{version}}",
+        "draftVersion": "Current version: {{version}} (draft)",
+        "internalHelp": "Anything marked as internal is not on the PDF and the customer never sees it.",
+        "internalPlan": "Internal · Base plan: {{plan}}",
+        "internalAdjusted": "Internal · Adjusted",
+        "total": "Total",
+        "download": "Download PDF",
+        "downloading": "Downloading...",
+        "downloadVersion": "Download PDF of version {{version}}",
+        "history": "Version history",
+        "columns": {
+            "version": "Version",
+            "issuedAt": "Issued",
+            "author": "Author",
+            "total": "Total",
+            "validUntil": "Valid until",
+            "pdf": "PDF"
+        },
+        "sends": "Emails",
+        "noSends": "No emails sent.",
+        "erasedIssued": "Version {{version}} was issued, valid until {{date}}.",
+        "erasedNeverIssued": "No version was ever issued.",
+        "erasedSends": "The emails are erased together with the personal data."
+    },
     "send": {},
-    "settings": {},
+    "settings": {
+        "title": "Proposal settings",
+        "help": "Changes apply to new proposals. Existing ones keep their validity and their text.",
+        "validityTitle": "Default validity",
+        "validityLabel": "Validity in days",
+        "validityHelp": "Between {{min}} and {{max}} days.",
+        "conditionsTitle": "General conditions",
+        "conditionsHelp": "Printed on the PDF, in the proposal's language.",
+        "language": {
+            "es": "Spanish",
+            "en": "English",
+            "pt": "Portuguese"
+        },
+        "conditionsLabel": "Conditions in {{language}}",
+        "counter": "{{count}} of {{max}} characters",
+        "spanishFallback": "The Spanish text will be used.",
+        "tabError": "(has an error)",
+        "save": "Save settings",
+        "saving": "Saving...",
+        "saved": "Settings saved.",
+        "loading": "Loading the settings...",
+        "loadError": "We could not load the proposal settings",
+        "saveError": "We could not save the settings. What you typed is still here: try again.",
+        "invalid": "Not saved. Check the marked fields."
+    },
     "convert": {}
 }

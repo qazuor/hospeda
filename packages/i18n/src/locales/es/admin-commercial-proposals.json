@@ -5,7 +5,9 @@
         "confirm": "Confirmar",
         "remove": "Quitar",
         "unlimited": "Ilimitado",
-        "changed": "Cambiado"
+        "changed": "Cambiado",
+        "forbidden": "No tenés permiso para gestionar propuestas comerciales.",
+        "erasedRecipient": "Datos personales borrados"
     },
     "status": {
         "CONVERTED": "Convertida",
@@ -59,7 +61,24 @@
         "emailNotConfigured": "El envío de correos no está configurado en este entorno. Descargá el PDF o avisá a soporte.",
         "generic": "No pudimos completar la acción. Actualizá la página e intentá de nuevo."
     },
-    "list": {},
+    "list": {
+        "search": "Buscar",
+        "searchPlaceholder": "Nombre, empresa, email o número",
+        "statusFilter": "Estado",
+        "allStatuses": "Todos los estados",
+        "empty": "Todavía no hay propuestas. Una propuesta es un PDF con lo que le ofrecés a un cliente: verticales, funciones, límites, precio total y condiciones, con una fecha hasta la que vale.",
+        "columns": {
+            "number": "Número",
+            "recipient": "Destinatario",
+            "verticals": "Verticales",
+            "total": "Total",
+            "version": "Versión",
+            "status": "Estado",
+            "validUntil": "Válida hasta",
+            "lastSend": "Último envío",
+            "updatedAt": "Actualizada"
+        }
+    },
     "builder": {
         "recipient": {
             "title": "Destinatario",
@@ -141,8 +160,67 @@
             "experience": "Experiencias"
         }
     },
-    "detail": {},
+    "detail": {
+        "title": "Propuesta comercial",
+        "loading": "Cargando la propuesta...",
+        "erased": "Datos personales borrados el {{date}}.",
+        "neverIssued": "Todavía no se emitió ninguna versión.",
+        "validUntil": "Válida hasta el {{date}}.",
+        "issuedBesideDraft": "La versión {{version}} ya está emitida, con validez hasta el {{date}}. El borrador no la cambia hasta que se emita.",
+        "outcome": {
+            "ACCEPTED": "Versión {{version}} aceptada el {{date}}. Lo registró {{author}}.",
+            "REJECTED": "Versión {{version}} rechazada el {{date}}. Lo registró {{author}}."
+        },
+        "outcomeNote": "Nota",
+        "currentVersion": "Versión actual: {{version}}",
+        "draftVersion": "Versión actual: {{version}} (borrador)",
+        "internalHelp": "Lo marcado como interno no aparece en el PDF ni lo ve el cliente.",
+        "internalPlan": "Interno · Plan base: {{plan}}",
+        "internalAdjusted": "Interno · Ajustado",
+        "total": "Total",
+        "download": "Descargar PDF",
+        "downloading": "Descargando...",
+        "downloadVersion": "Descargar PDF de la versión {{version}}",
+        "history": "Historial de versiones",
+        "columns": {
+            "version": "Versión",
+            "issuedAt": "Emitida",
+            "author": "Autor",
+            "total": "Total",
+            "validUntil": "Válida hasta",
+            "pdf": "PDF"
+        },
+        "sends": "Envíos",
+        "noSends": "Sin envíos.",
+        "erasedIssued": "La versión {{version}} se emitió con validez hasta el {{date}}.",
+        "erasedNeverIssued": "Nunca se emitió ninguna versión.",
+        "erasedSends": "Los envíos se borran junto con los datos personales."
+    },
     "send": {},
-    "settings": {},
+    "settings": {
+        "title": "Ajustes de propuestas",
+        "help": "Los cambios valen para las propuestas nuevas. Las que ya existen conservan su validez y su texto.",
+        "validityTitle": "Validez por defecto",
+        "validityLabel": "Validez en días",
+        "validityHelp": "Entre {{min}} y {{max}} días.",
+        "conditionsTitle": "Condiciones generales",
+        "conditionsHelp": "Se imprimen en el PDF, en el idioma de la propuesta.",
+        "language": {
+            "es": "Español",
+            "en": "Inglés",
+            "pt": "Portugués"
+        },
+        "conditionsLabel": "Condiciones en {{language}}",
+        "counter": "{{count}} de {{max}} caracteres",
+        "spanishFallback": "Se usará el texto en español.",
+        "tabError": "(tiene un error)",
+        "save": "Guardar ajustes",
+        "saving": "Guardando...",
+        "saved": "Ajustes guardados.",
+        "loading": "Cargando los ajustes...",
+        "loadError": "No pudimos cargar los ajustes de propuestas",
+        "saveError": "No pudimos guardar los ajustes. Lo que escribiste sigue acá: intentá de nuevo.",
+        "invalid": "No se guardó. Revisá los campos marcados."
+    },
     "convert": {}
 }

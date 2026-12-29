@@ -24,6 +24,8 @@ export const breadcrumbLabels: Readonly<Record<string, string>> = {
     '/billing/reconciliation': 'admin-menu.billing.reconciliation',
     '/billing/reconciliation/refunds': 'admin-menu.billing.proposedRefunds',
     '/billing/promo-codes': 'admin-menu.billing.promoCodes',
+    '/billing/proposals': 'admin-menu.billing.proposals',
+    '/billing/proposals/settings': 'admin-menu.billing.proposalSettings',
     '/billing/referrals': 'admin-menu.billing.referrals',
     '/billing/deadlines': 'admin-menu.billing.deadlines',
     '/billing/settings': 'admin-menu.billing.settings',
@@ -60,6 +62,7 @@ export const breadcrumbLabels: Readonly<Record<string, string>> = {
  * dictionary.
  */
 export const breadcrumbRoutePatternLabels: Readonly<Record<string, string>> = {
+    '/billing/proposals/$id': 'admin-menu.billing.proposal',
     '/billing/subscriptions/$subscriptionId': 'admin-menu.billing.subscription'
 };
 
