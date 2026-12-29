@@ -139,6 +139,7 @@ export {
     agreementTouristVipRedundant,
     assertAgreementStaffAccess,
     assertNotAgreementChild,
+    assertNotOwnAgreement,
     type ChildColumns,
     type ChildStep,
     childDisagrees,

@@ -305,6 +305,19 @@ describe('issueAgreementLink guards (HOS-3351)', () => {
         expect((await issue()).locale).toBe('pt');
     });
 
+    it('the customer of the agreement neither issues nor revokes its links as staff', async () => {
+        const { agreementId, versionId, userId, staffId } = await seedOffered();
+        const own = { actor: actorOf(userId), agreementId, now: NOW };
+        const refused = { code: 'FORBIDDEN', reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' };
+        await expect(issueAgreementLink({ ...own, siteUrl: SITE_URL })).rejects.toMatchObject(
+            refused
+        );
+        expect(await linkRowsOf(versionId)).toEqual([]);
+        await issueAgreementLink({ ...own, actor: actorOf(staffId), siteUrl: SITE_URL });
+        await expect(revokeAgreementLinksByStaff(own)).rejects.toMatchObject(refused);
+        expect((await linkRowsOf(versionId)).map((row) => row.revokedAt)).toEqual([null]);
+    });
+
     it('refuses an agreement that does not exist', async () => {
         const { staffId } = await seedOffered();
 
