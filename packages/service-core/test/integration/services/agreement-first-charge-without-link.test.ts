@@ -83,6 +83,8 @@ async function setup() {
         .from(providerLinks)
         .where(eq(providerLinks.subscriptionId, agreement.payerId));
     const authorizationId = link?.providerId ?? '';
+    const { snapshot: recovered } = await fake.readAuthorization({ authorizationId });
+    expect(recovered.reference).toBe(agreement.payerId);
     await fake.approve({ authorizationId });
     await db
         .update(subscriptions)
@@ -114,7 +116,7 @@ async function setup() {
     const { chargeId } = await fake.charge({
         authorizationId,
         amount: AMOUNT,
-        reference: agreement.payerId
+        reference: recovered.reference
     });
     const deliver = async () => {
         time.advance({ ms: 250 });
