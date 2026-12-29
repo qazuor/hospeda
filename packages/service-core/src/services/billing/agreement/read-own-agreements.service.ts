@@ -1,5 +1,10 @@
 import { type DrizzleClient, getDb, readOwnAgreementRows } from '@repo/db';
-import { type AgreementsMineResponse, AgreementsMineResponseSchema } from '@repo/schemas';
+import {
+    type AgreementsMineResponse,
+    AgreementsMineResponseSchema,
+    ServiceErrorCode
+} from '@repo/schemas';
+import { ServiceError } from '../../../types';
 import { readCreationRejectionCause } from '../subscription/resolve-live-commitment';
 import { evaluateAgreementAuthorize } from './evaluate-agreement-authorize';
 import { isCheckoutPending, maskPayerEmail } from './resolve-agreement-payer-reuse';
@@ -27,15 +32,29 @@ export async function readOwnAgreements(input: {
                 : null;
         let authorize = null;
         if (agreement.status === 'OFFERED' && version.paymentMethod === 'CARD') {
-            const verdict = await evaluateAgreementAuthorize({
-                tx,
-                agreementId: agreement.id,
-                versionId: version.id
-            });
-            if (verdict.allowed) authorize = { allowed: true as const };
-            else {
-                const { blocking: _, ...publicVerdict } = verdict;
-                authorize = publicVerdict;
+            try {
+                const verdict = await evaluateAgreementAuthorize({
+                    tx,
+                    agreementId: agreement.id,
+                    versionId: version.id
+                });
+                if (verdict.allowed) authorize = { allowed: true as const };
+                else {
+                    const { blocking: _, ...publicVerdict } = verdict;
+                    authorize = publicVerdict;
+                }
+            } catch (error) {
+                // An offer can close between the batched list and the dry run. Omit only that
+                // stale entry; infrastructure failures and other domain refusals still propagate.
+                if (
+                    error instanceof ServiceError &&
+                    (error.code === ServiceErrorCode.NOT_FOUND ||
+                        (error.code === ServiceErrorCode.ALREADY_EXISTS &&
+                            (error.reason === 'AGREEMENT_NOT_LIVE' ||
+                                error.reason === 'AGREEMENT_VERSION_NOT_OFFERED')))
+                )
+                    continue;
+                throw error;
             }
         }
         entries.push({
