@@ -254,6 +254,30 @@ describe('states', () => {
         expect(screen.queryByText(/Una propuesta es un PDF/)).not.toBeInTheDocument();
     });
 
+    it('should not say there are no results while they are loading', async () => {
+        answer([]);
+        mount('/billing/proposals?status=DRAFT');
+        const noResults = () => screen.queryByRole('button', { name: /filtros/i });
+        await waitFor(() => expect(noResults()).toBeInTheDocument());
+        fetchApi.mockReturnValue(new Promise(() => undefined));
+        fireEvent.change(screen.getByRole('combobox', { name: 'Estado' }), {
+            target: { value: 'ISSUED' }
+        });
+        await waitFor(() => expect(noResults()).not.toBeInTheDocument());
+        expect(lastQuery()).toMatchObject({ status: 'ISSUED' });
+    });
+
+    it('should keep the previous rows, marked as old, while the next page loads', async () => {
+        answer([row], 45);
+        mount();
+        await screen.findByText('P-0042');
+        fetchApi.mockReturnValue(new Promise(() => undefined));
+        await user.click(screen.getByRole('button', { name: /siguiente/i }));
+        await waitFor(() => expect(lastQuery()).toMatchObject({ page: '2' }));
+        const rows = screen.getByText('P-0042').closest('tbody');
+        expect(rows).toHaveAttribute('aria-busy', 'true');
+    });
+
     it('should ask for nothing without the permission (AC-5.3)', async () => {
         auth.permissions = [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT];
         mount();

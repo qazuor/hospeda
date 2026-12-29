@@ -56,6 +56,7 @@ function ProposalsList({
     const query = useProposalList(filters);
     const columns = useProposalColumns();
     const hasActiveFilters = filters.status !== undefined || Boolean(filters.q);
+    const items = query.data?.items ?? [];
     const total = query.data?.pagination.total ?? 0;
     const hasNoProposals =
         query.isSuccess && !query.isPlaceholderData && total === 0 && !hasActiveFilters;
@@ -104,10 +105,11 @@ function ProposalsList({
             ) : (
                 <DataTable
                     columns={columns}
-                    data={query.data?.items ?? []}
+                    data={items}
                     total={total}
                     rowId={(row) => row.id}
-                    loading={query.isPending}
+                    // An empty previous page says nothing about the one that is loading.
+                    loading={query.isPending || (query.isPlaceholderData && items.length === 0)}
                     stale={query.isPlaceholderData}
                     error={query.isError ? query.error : undefined}
                     onRetry={() => void query.refetch()}
