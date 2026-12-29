@@ -13,6 +13,7 @@
  */
 import { createHash, randomUUID } from 'node:crypto';
 import {
+    AccommodationUnitGroupModel,
     accommodationUnitGroups,
     accommodationUnits,
     ConversationModel,
@@ -333,7 +334,11 @@ describe('inquiry about units (HOS-55 U9.8)', () => {
             expect(await getDb().select().from(conversations)).toHaveLength(0);
         });
 
-        it('common listing: stores NULL, and refuses units with the same 422', async () => {
+        it('common listing: stores NULL, and refuses units with the same 422, without looking for groups', async () => {
+            const findGroups = vi.spyOn(
+                AccommodationUnitGroupModel.prototype,
+                'findByAccommodation'
+            );
             const plain = await send({ route, listingId: common.id, extra: { guests: 2 } });
             expect(plain.status).toBe(ok);
             expect(await readRow(plain.id)).toMatchObject({ guests: 2, requestedUnits: null });
@@ -346,6 +351,7 @@ describe('inquiry about units (HOS-55 U9.8)', () => {
             expect(refused.status).toBe(422);
             expect(refused.body.error?.code).toBe('UNIT_GROUP_NOT_IN_LISTING');
             expect(await getDb().select().from(conversations)).toHaveLength(1);
+            expect(findGroups).not.toHaveBeenCalled();
         });
     });
 
