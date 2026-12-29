@@ -3196,8 +3196,10 @@ export class AccommodationService extends BaseCrudService<
                             'FAQ not found for this accommodation'
                         );
                     }
+                    // HOS-55: the listing too, so an edit that waited for a merge to pass the
+                    // question to another listing does not bring it back.
                     const updatedFaq = await faqModel.update(
-                        { id: validated.faqId },
+                        { id: validated.faqId, accommodationId: validated.accommodationId },
                         {
                             ...validated.faq,
                             accommodationId: validated.accommodationId as AccommodationIdType
@@ -3206,8 +3208,8 @@ export class AccommodationService extends BaseCrudService<
                     );
                     if (!updatedFaq) {
                         throw new ServiceError(
-                            ServiceErrorCode.INTERNAL_ERROR,
-                            'Failed to update FAQ'
+                            ServiceErrorCode.NOT_FOUND,
+                            'FAQ not found for this accommodation'
                         );
                     }
                     // Post-write, inside the tx (HOS-1642, AC:V9a:6).
