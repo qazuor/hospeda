@@ -185,16 +185,21 @@ test.describe('TEST:B9b:13 — the temporary courtesy confirmations say what hap
         await openCourtesy(page, card.subscriptionId);
         await grantThroughScreen(page, '1', 'TEST:B9b:13 grant');
         await expect(page.getByTestId('courtesy-result')).toContainText('Cortesía otorgada');
-        const [initial] = await execSQL<{ id: string; ends_at: Date }>(
-            'SELECT id, ends_at FROM courtesy_grant WHERE beneficiary_user_id = $1',
+        const [initial] = await execSQL<{ id: string; starts_at: Date; ends_at: Date }>(
+            'SELECT id, starts_at, ends_at FROM courtesy_grant WHERE beneficiary_user_id = $1',
             [subscriber.user.id]
         );
         if (!initial) throw new Error('Expected courtesy granted through screen.');
-        const nextEnd = addCalendarMonths({
-            from: initial.ends_at,
-            months: 2,
-            dayOverflow: 'clamp'
-        });
+        // The window counts whole months from its start and ends one day before a charge.
+        // Counting from the first end loses days when that end falls on a short month.
+        const nextEnd = new Date(
+            addCalendarMonths({
+                from: initial.starts_at,
+                months: 1 + 2,
+                dayOverflow: 'clamp'
+            }).getTime() -
+                24 * 60 * 60 * 1000
+        );
         await openCourtesy(page, card.subscriptionId);
         await page.getByLabel(copy.months).selectOption('2');
         await page.getByLabel(copy.reason).fill('TEST:B9b:13 extend');
