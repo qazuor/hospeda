@@ -253,6 +253,7 @@ function RowActions({ lead }: RowActionsProps) {
 
 const STATUS_OPTIONS = [
     { value: '', label: 'admin-entities.allianceLeads.filter.allStatuses' },
+    { value: 'unresolved', label: 'admin-pages.allianceLeadUnresolved' },
     { value: 'pending', label: 'admin-entities.allianceLeads.status.pending' },
     { value: 'reviewing', label: 'admin-entities.allianceLeads.status.reviewing' },
     { value: 'approved', label: 'admin-entities.allianceLeads.status.approved' },
@@ -288,24 +289,32 @@ const PAGE_SIZE = 20;
  * <AllianceLeadInbox />
  * ```
  */
-export function AllianceLeadInbox() {
+export function AllianceLeadInbox({
+    statusFilter,
+    onStatusChange
+}: {
+    readonly statusFilter: string;
+    readonly onStatusChange: (value: string) => void;
+}) {
     const { t } = useTranslations();
 
-    const [statusFilter, setStatusFilter] = useState('');
     const [kindFilter, setKindFilter] = useState('');
     const [page, setPage] = useState(1);
 
     const queryParams: AllianceLeadsQueryParams = {
         page,
         pageSize: PAGE_SIZE,
-        status: (statusFilter || undefined) as AllianceLeadsQueryParams['status'],
+        status: (statusFilter && statusFilter !== 'unresolved'
+            ? statusFilter
+            : undefined) as AllianceLeadsQueryParams['status'],
+        unresolved: statusFilter === 'unresolved' ? true : undefined,
         kind: (kindFilter || undefined) as AllianceLeadsQueryParams['kind']
     };
 
     const { data, isLoading, isError } = useAllianceLeadsQuery(queryParams);
 
     const handleStatusChange = (newStatus: string) => {
-        setStatusFilter(newStatus);
+        onStatusChange(newStatus);
         setPage(1);
     };
 

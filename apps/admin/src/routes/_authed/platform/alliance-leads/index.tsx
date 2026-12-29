@@ -17,6 +17,16 @@ import { AllianceLeadInbox } from '@/features/alliance-leads/components/Alliance
 import type { AuthState } from '@/lib/auth-session';
 
 export const Route = createFileRoute('/_authed/platform/alliance-leads/')({
+    validateSearch: (search: Record<string, unknown>) => ({
+        unresolved: search.unresolved === true || search.unresolved === 'true' ? true : undefined,
+        status:
+            search.unresolved === true || search.unresolved === 'true'
+                ? undefined
+                : typeof search.status === 'string' &&
+                    ['pending', 'reviewing', 'approved', 'rejected'].includes(search.status)
+                  ? search.status
+                  : undefined
+    }),
     beforeLoad: ({ context }) => {
         // TYPE-WORKAROUND: same pattern used across all platform routes.
         const authState = context as unknown as AuthState;
@@ -25,5 +35,25 @@ export const Route = createFileRoute('/_authed/platform/alliance-leads/')({
             throw redirect({ to: '/auth/forbidden' });
         }
     },
-    component: AllianceLeadInbox
+    component: AllianceLeadPage
 });
+
+function AllianceLeadPage() {
+    const { unresolved, status } = Route.useSearch();
+    const navigate = Route.useNavigate();
+    return (
+        <AllianceLeadInbox
+            key={unresolved ? 'unresolved' : (status ?? '')}
+            statusFilter={unresolved ? 'unresolved' : (status ?? '')}
+            onStatusChange={(value) =>
+                void navigate({
+                    search: (previous) => ({
+                        ...previous,
+                        unresolved: value === 'unresolved' ? true : undefined,
+                        status: value && value !== 'unresolved' ? value : undefined
+                    })
+                })
+            }
+        />
+    );
+}
