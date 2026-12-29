@@ -32,7 +32,7 @@ export const protectedAddUnitGroupPhotoRoute = createProtectedRoute({
     },
     summary: 'Add a photo to a unit group of an own complex or hotel',
     description:
-        'Registers an image already uploaded to the listing as the last photo of the group. The first photo is its cover, and every unit of the group shows them. Each group has its own cap, apart from the one of the listing gallery: a full group answers 403 LIMIT_REACHED with max_photos_per_unit, and the image is deleted.',
+        'Registers an image already uploaded to the listing as the last photo of the group. The first photo is its cover, and every unit of the group shows them. Each group has its own cap, apart from the one of the listing gallery: a full group answers 403 LIMIT_REACHED with max_photos_per_unit.',
     tags: ['Accommodations', 'Media'],
     requestParams: UnitGroupHttpParamsSchema.shape,
     requestBody: UnitGroupPhotoHttpBodySchema,
