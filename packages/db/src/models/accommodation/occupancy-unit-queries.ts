@@ -2,7 +2,7 @@
  * Occupancy of a multi-unit listing as a whole (HOS-4090), and of one of its units.
  */
 import type { OccupancySourceEnum } from '@repo/schemas';
-import { and, asc, count, countDistinct, eq, gte, isNull, lt } from 'drizzle-orm';
+import { and, asc, count, countDistinct, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import { accommodationOccupancy } from '../../schemas/accommodation/accommodationOccupancy.dbschema.ts';
@@ -101,4 +101,59 @@ export async function deleteFutureSyncOccupancy({
         )
         .returning({ id: accommodationOccupancy.id });
     return deleted.length;
+}
+
+/** An occupied day of a unit, without anything of the guest. */
+export interface UnitOccupiedDay {
+    readonly unitId: string;
+    /** `YYYY-MM-DD`. */
+    readonly date: string;
+    readonly source: OccupancySourceEnum;
+}
+
+/** Some units of one listing, from a date on. */
+interface UnitsFromDate {
+    /** The transaction that holds the lock of the units. */
+    readonly tx: DrizzleClient;
+    readonly accommodationId: string;
+    readonly unitIds: readonly string[];
+    /** Inclusive lower bound, `YYYY-MM-DD`. */
+    readonly fromDate: string;
+}
+
+/** Matches the rows of {@link UnitsFromDate}, of any source: what is read is what is deleted. */
+const inUnitsFromDate = ({ accommodationId, unitIds, fromDate }: Omit<UnitsFromDate, 'tx'>) =>
+    and(
+        eq(accommodationOccupancy.accommodationId, accommodationId),
+        inArray(accommodationOccupancy.unitId, [...unitIds]),
+        gte(accommodationOccupancy.date, fromDate)
+    );
+
+/**
+ * Reads the occupied days of several units from a date on, of any source (HOS-4475).
+ *
+ * @param input - {@link UnitsFromDate}
+ * @returns A row per unit, day and source, by date, unit and source.
+ */
+export async function findFutureUnitOccupancy({
+    tx,
+    ...units
+}: UnitsFromDate): Promise<UnitOccupiedDay[]> {
+    const { unitId, date, source } = accommodationOccupancy;
+    const rows = await tx
+        .select({ unitId, date, source })
+        .from(accommodationOccupancy)
+        .where(inUnitsFromDate(units))
+        .orderBy(asc(date), asc(unitId), asc(source));
+    // TYPE-WORKAROUND: the column is nullable, but the condition only matches rows with a unit.
+    return rows as UnitOccupiedDay[];
+}
+
+/**
+ * Deletes what {@link findFutureUnitOccupancy} reads. Earlier days stay.
+ *
+ * @param input - {@link UnitsFromDate}
+ */
+export async function deleteFutureUnitOccupancy({ tx, ...units }: UnitsFromDate): Promise<void> {
+    await tx.delete(accommodationOccupancy).where(inUnitsFromDate(units));
 }

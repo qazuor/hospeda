@@ -9,7 +9,7 @@ export * from './listing-photo-moderation.model.ts';
 export * from './listing-policies.model.ts';
 export * from './listing-publication.model.ts';
 export * from './listing-purge.model.ts';
-export { discardUnits } from './listing-purge-units.ts';
+export { discardUnits, markUnitCalendarConnections } from './listing-purge-units.ts';
 export * from './listing-retention.model.ts';
 export * from './listing-retention-schedule.model.ts';
 export * from './listing-review-reply.types.ts';
