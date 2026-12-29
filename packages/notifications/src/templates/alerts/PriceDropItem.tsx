@@ -80,10 +80,7 @@ export function PriceDropItem({ item, locale, siteUrl }: PriceDropItemProps) {
                 <strong>{currentPrice}</strong>
             </Text>
             <Text style={styles.dropBadge}>{copy.dropPercent(percent)}</Text>
-            <Button
-                href={ctaUrl}
-                variant="secondary"
-            >
+            <Button href={ctaUrl}>
                 {isExperience ? copy.viewExperience : copy.viewAccommodation}
             </Button>
         </Section>
