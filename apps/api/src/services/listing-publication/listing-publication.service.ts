@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { accommodations, getDb, listingLocationModel, users } from '@repo/db';
 import {
+    type AccommodationFamily,
     buildPublishRequirementsReason,
     NO_PLANS_AVAILABLE_MESSAGE,
     ServiceErrorCode,
@@ -15,6 +16,7 @@ import {
     ExperienceService,
     FIRST_PUBLISH_PAUSED_REASON,
     platformPaidSignupsFreeze,
+    readAccommodationFamily,
     ServiceError,
     VenueService
 } from '@repo/service-core';
@@ -65,6 +67,8 @@ export class ListingPublicationService {
         const db = getDb();
         const vertical = args.vertical ?? VerticalEnum.ACCOMMODATION;
         let ownerId: string;
+        // HOS-55: only an accommodation has a family, and it can change until it is published.
+        let expectedFamily: AccommodationFamily = 'SINGLE';
 
         switch (vertical) {
             case VerticalEnum.ACCOMMODATION: {
@@ -87,6 +91,7 @@ export class ListingPublicationService {
                     );
                 await assertOwnLocationFree({ vertical, id: args.id });
                 ownerId = existing.data.ownerId;
+                expectedFamily = readAccommodationFamily(existing.data);
                 break;
             }
             case VerticalEnum.VENUE: {
@@ -171,6 +176,7 @@ export class ListingPublicationService {
                 actorId: args.actor.id,
                 vertical,
                 listingId: args.id,
+                expectedFamily,
                 event: 'listing_published',
                 emailPseudonym: email.pseudonym,
                 correlationId: randomUUID()
