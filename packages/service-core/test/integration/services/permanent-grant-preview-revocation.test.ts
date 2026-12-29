@@ -55,10 +55,13 @@ describe('AC:B13a:6 (support) — revocation preview', () => {
                 s.ports.orphanhood
             );
         });
-        const preview = await previewPermanentGrantRevocation({
-            permanentGrantId: s.grant.permanentGrantId,
-            actor: grantSignerActor(s.adminId)
-        });
+        const preview = await previewPermanentGrantRevocation(
+            {
+                permanentGrantId: s.grant.permanentGrantId,
+                actor: grantSignerActor(s.adminId)
+            },
+            s.ports
+        );
         expect(preview).toMatchObject({
             permanentGrantId: s.grant.permanentGrantId,
             verticalsLosingService: [s.vertical],
@@ -106,10 +109,13 @@ describe('AC:B13a:6 (support) — revocation preview', () => {
 
     it('shows an explicit empty addon list when the grant contains none', async () => {
         const s = await createRevokeScenario({ withAddon: false });
-        const preview = await previewPermanentGrantRevocation({
-            permanentGrantId: s.grant.permanentGrantId,
-            actor: grantSignerActor(s.adminId)
-        });
+        const preview = await previewPermanentGrantRevocation(
+            {
+                permanentGrantId: s.grant.permanentGrantId,
+                actor: grantSignerActor(s.adminId)
+            },
+            s.ports
+        );
         expect(preview.addonsTurnedOff).toEqual([]);
         expect(preview.verticalsLosingService).toEqual([s.vertical]);
         const [grant] = await db()
@@ -122,22 +128,31 @@ describe('AC:B13a:6 (support) — revocation preview', () => {
     it('keeps the act rejection order for permission, subject, missing and revoked grants', async () => {
         const s = await createRevokeScenario({ withAddon: false });
         await expect(
-            previewPermanentGrantRevocation({
-                actor: grantSignerActor(s.adminId, []),
-                permanentGrantId: crypto.randomUUID()
-            })
+            previewPermanentGrantRevocation(
+                {
+                    actor: grantSignerActor(s.adminId, []),
+                    permanentGrantId: crypto.randomUUID()
+                },
+                s.ports
+            )
         ).rejects.toMatchObject({ reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' });
         await expect(
-            previewPermanentGrantRevocation({
-                actor: grantSignerActor(s.userId),
-                permanentGrantId: s.grant.permanentGrantId
-            })
+            previewPermanentGrantRevocation(
+                {
+                    actor: grantSignerActor(s.userId),
+                    permanentGrantId: s.grant.permanentGrantId
+                },
+                s.ports
+            )
         ).rejects.toMatchObject({ reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' });
         await expect(
-            previewPermanentGrantRevocation({
-                actor: grantSignerActor(s.adminId),
-                permanentGrantId: crypto.randomUUID()
-            })
+            previewPermanentGrantRevocation(
+                {
+                    actor: grantSignerActor(s.adminId),
+                    permanentGrantId: crypto.randomUUID()
+                },
+                s.ports
+            )
         ).rejects.toMatchObject({ reason: 'PERMANENT_GRANT_NOT_FOUND' });
         await revokePermanentGrant(
             {
@@ -148,10 +163,13 @@ describe('AC:B13a:6 (support) — revocation preview', () => {
             s.ports
         );
         await expect(
-            previewPermanentGrantRevocation({
-                actor: grantSignerActor(s.adminId),
-                permanentGrantId: s.grant.permanentGrantId
-            })
+            previewPermanentGrantRevocation(
+                {
+                    actor: grantSignerActor(s.adminId),
+                    permanentGrantId: s.grant.permanentGrantId
+                },
+                s.ports
+            )
         ).rejects.toMatchObject({ reason: 'PERMANENT_GRANT_NOT_LIVE' });
     });
 });

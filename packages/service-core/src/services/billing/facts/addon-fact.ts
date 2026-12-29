@@ -8,8 +8,8 @@ export type AddonFactCycle = 'monthly' | 'quarterly' | 'semiannual' | 'annual';
 
 /**
  * The path through which a paid, live add-on ended before its natural end (HOS-1883 §4.2).
- * `GRANT_REVOKED` is never emitted today: a revocation ends only free instances, which owe no
- * fact (AC-7). The owner kept it in the enum on purpose. `PROVIDER_CANCELLED` is a COMPLEMENTO
+ * `GRANT_REVOKED`: a paid add-on that revoking a permanent grant left without any plan (HOS-4522).
+ * The free instances the same act ends owe no fact (AC-7). `PROVIDER_CANCELLED` is a COMPLEMENTO
  * cancelled at the provider and mirrored by the notice path (payer or provider: it cannot tell).
  */
 export type AddonEndPath =
