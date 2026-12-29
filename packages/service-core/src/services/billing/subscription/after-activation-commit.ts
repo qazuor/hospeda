@@ -1,5 +1,5 @@
 import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contract';
-import { billingOptions, eq, getDb, subscriptions } from '@repo/db';
+import { billingOptions, eq, getDb, type SelectSubscription, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
 import { type VerticalEnum, VerticalEnumSchema } from '@repo/schemas';
@@ -38,13 +38,13 @@ export interface AfterSubscriptionActivatedPorts {
  * activation. Runs once, because only the write that activated the row gets here, and never throws.
  */
 async function applySuccessorKeepSelection(input: {
-    readonly subscriptionId: string;
-    readonly succeedsId: string | null;
+    readonly subscription: Pick<SelectSubscription, 'id' | 'succeedsId'>;
     readonly userId: string;
     readonly vertical: VerticalEnum;
     readonly surplusStep?: SurplusStep;
 }): Promise<void> {
-    const { subscriptionId, succeedsId, userId, vertical, surplusStep } = input;
+    const { subscription, userId, vertical, surplusStep } = input;
+    const subscriptionId = subscription.id;
     try {
         const [row] = await getDb()
             .select({ keepSelection: subscriptions.keepSelection })
@@ -52,7 +52,7 @@ async function applySuccessorKeepSelection(input: {
             .where(eq(subscriptions.id, subscriptionId))
             .limit(1);
         if (!row?.keepSelection) return;
-        if (!succeedsId) {
+        if (!subscription.succeedsId) {
             logger.warn(
                 { subscriptionId },
                 'Successor activated after its succession closed; its choice is not applied'
@@ -179,8 +179,7 @@ export async function afterSubscriptionActivated(
     const vertical = VerticalEnumSchema.safeParse(subscription.vertical);
     if (subscription.userId && vertical.success) {
         await applySuccessorKeepSelection({
-            subscriptionId: subscription.id,
-            succeedsId: subscription.succeedsId,
+            subscription,
             userId: subscription.userId,
             vertical: vertical.data,
             surplusStep: ports.surplusStep
