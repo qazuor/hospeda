@@ -1,0 +1,140 @@
+/**
+ * P-183 over cached HTML (HOS-1040): the departures section re-decides «sold
+ * out» from the clock and every contact CTA of the page follows, both ways.
+ */
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { refreshDepartureSection } from '@/components/experience/departure-visibility';
+import { ExperienceSummaryCta } from '@/components/experience/ExperienceSummaryCta.client';
+import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
+import { ListingSectionTabs } from '@/components/listing/ListingSectionTabs.client';
+
+vi.mock('@/hooks/use-listing-conversation-action', () => ({
+    useListingConversationAction: ({ fallbackHref }: { fallbackHref: string }) => ({
+        href: fallbackHref,
+        hasConversation: false,
+        label: ''
+    })
+}));
+vi.mock('@/components/shared/favorite/FavoriteButton.client', () => ({
+    FavoriteButton: () => null
+}));
+vi.mock('@/components/accommodation/DetailCompareButton.client', () => ({
+    DetailCompareButton: () => null
+}));
+vi.mock('@/components/ShareButtons.client', () => ({ ShareButtons: () => null }));
+
+const ASK = 'Consultar nuevas fechas';
+const PHONE = 'tel:+5493442123456';
+const PRICE = { amount: 100, currency: 'ARS', unitLabelKey: null, onRequest: false };
+
+/** The departures section as the server renders it. */
+function mountSection(rows: readonly { startsAt: string; full?: boolean }[]) {
+    const section = document.createElement('section');
+    section.dataset.experienceDepartures = '';
+    for (const row of rows) {
+        const item = document.createElement('li');
+        item.dataset.startsAt = row.startsAt;
+        if (row.full) item.dataset.full = '';
+        section.appendChild(item);
+    }
+    document.body.appendChild(section);
+}
+
+const refresh = (now: string) =>
+    act(() => refreshDepartureSection({ document, now: new Date(now) }));
+
+function renderCtas(soldOut: boolean) {
+    render(
+        <>
+            <div data-testid="summary">
+                <ExperienceSummaryCta
+                    listingId="x"
+                    locale="es"
+                    panelId="panel"
+                    fallbackHref="#contact"
+                    usual={{
+                        kind: 'phone',
+                        labelKey: 'accommodations.detail.listingContact.bar.actions.call',
+                        href: PHONE
+                    }}
+                    soldOut={soldOut}
+                />
+            </div>
+            <div data-testid="header">
+                <ListingSectionTabs
+                    tabs={[{ key: 'details', id: 'details', hideOnDesktop: false }]}
+                    locale="es"
+                    vertical="experience"
+                    listingId="x"
+                    price={PRICE}
+                    panelId="panel"
+                    primaryLabelKey="accommodations.detail.listingContact.bar.contact"
+                    soldOut={soldOut}
+                />
+            </div>
+            <div data-testid="bar">
+                <ListingContactBar
+                    vertical="experience"
+                    listingId="x"
+                    listingName="Kayak"
+                    locale="es"
+                    price={PRICE}
+                    panelId="panel"
+                    primary={{ kind: 'inquire' }}
+                    phoneHref={PHONE}
+                    shareUrl="https://hospeda.test/x"
+                    soldOut={soldOut}
+                />
+            </div>
+        </>
+    );
+}
+
+const within = (area: string, selector: string) =>
+    screen.getByTestId(area).querySelector<HTMLElement>(selector);
+
+function expectSoldOut() {
+    expect(within('summary', 'a')).toHaveTextContent(ASK);
+    expect(within('header', '[data-listing-section-cta] a:last-child')).toHaveTextContent(ASK);
+    expect(within('bar', '[data-action="primary"]')).toHaveTextContent(ASK);
+    expect(document.querySelector(`a[href="${PHONE}"]`)).toBeNull();
+}
+
+function expectUsual() {
+    expect(screen.queryByText(ASK)).not.toBeInTheDocument();
+    expect(within('summary', `a[href="${PHONE}"]`)).not.toBeNull();
+    expect(within('bar', '[data-action="call"]')).toHaveAttribute('href', PHONE);
+}
+
+afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    delete document.documentElement.dataset.experienceSoldOut;
+});
+
+describe('sold-out contact CTAs', () => {
+    it('turns sold out once the only open departure starts', () => {
+        mountSection([
+            { startsAt: '2026-12-20T12:00:00Z' },
+            { startsAt: '2026-12-25T12:00:00Z', full: true }
+        ]);
+        renderCtas(false);
+        refresh('2026-12-19T12:00:00Z');
+        expectUsual();
+
+        refresh('2026-12-21T12:00:00Z');
+
+        expectSoldOut();
+    });
+
+    it('goes back to the usual contact once the full departures pass', () => {
+        mountSection([{ startsAt: '2026-12-20T12:00:00Z', full: true }]);
+        renderCtas(true);
+        expectSoldOut();
+
+        refresh('2026-12-21T12:00:00Z');
+
+        expectUsual();
+    });
+});

@@ -137,10 +137,7 @@ describe('experience and venue contact bar presence (AC-2.8, AC-2.9, HOS-2579 §
     it('the experience inquiry panel is available without an external channel', () => {
         expect(experiencePage).toMatch(/hasContactBlock\s*\?\s*buildExperienceChannels/);
         expect(experiencePage).toContain('const hasContactAction = true;');
-        // HOS-1040 P-183: the same inquiry button, renamed when every departure is full.
-        expect(experiencePage).toMatch(
-            /primary=\{\s*hasContactAction\s*\?\s*\{ kind: 'inquire', labelKey: soldOut \? askNewDatesKey : undefined \}\s*:\s*null\s*\}/
-        );
+        expect(experiencePage).toContain("primary={hasContactAction ? { kind: 'inquire' } : null}");
         expect(experiencePage).toMatch(/hasContactAction && \(\s*<ListingChannelsPanel/);
         expect(experiencePage).toMatch(/<ListingChannelsPanel\s+inquiryEnabled/);
     });

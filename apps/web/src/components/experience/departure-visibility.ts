@@ -3,6 +3,7 @@ import {
     argentinaMonthDay,
     isInSeason
 } from '@/lib/experience/departure-state';
+import { publishSoldOut } from '@/lib/experience/sold-out-store';
 
 /** Determines which departures from cached HTML are still upcoming at the given time. */
 export function getDepartureVisibility({
@@ -46,7 +47,9 @@ export function refreshDepartureSection({
     section.hidden = !showSection && section.dataset.hasSeason === undefined;
 
     const soldOut = section.querySelector<HTMLElement>('[data-departures-soldout]');
-    if (soldOut) soldOut.hidden = !areAllDeparturesFull({ departures, now: now.getTime() });
+    const allFull = areAllDeparturesFull({ departures, now: now.getTime() });
+    if (soldOut) soldOut.hidden = !allFull;
+    publishSoldOut({ document, soldOut: allFull });
 
     const notice = section.querySelector<HTMLElement>('[data-season-start]');
     if (notice) {

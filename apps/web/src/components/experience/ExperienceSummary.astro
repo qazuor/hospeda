@@ -5,7 +5,7 @@
  */
 import { EntityInteractionKindEnum } from '@repo/schemas';
 import { ClockIcon } from '@repo/icons';
-import { ListingSummaryActions } from '@/components/listing/contact/ListingSummaryActions.client';
+import { ExperienceSummaryCta } from './ExperienceSummaryCta.client';
 import ListingPriceCard from '@/components/listing/contact/ListingPriceCard.astro';
 import { formatDurationMinutes } from '@/lib/experience-duration';
 import { createTranslations } from '@/lib/i18n';
@@ -44,10 +44,7 @@ const {
     soldOut = false
 } = Astro.props;
 const { t } = createTranslations(locale);
-const askNewDates = soldOut && hasContactChannel;
-const primary = askNewDates
-    ? ({ kind: 'inquire', labelKey: 'listing.departures.askNewDates' } as const)
-    : resolvePriceCardAction({
+const usual = resolvePriceCardAction({
     phoneHref,
     email,
     canInquire: hasContactChannel,
@@ -76,7 +73,7 @@ const durationLabel = formatDurationMinutes({
     class="exp-summary"
     aria-label={t('accommodations.detail.listingContact.summary.title')}
 >
-    <ListingPriceCard listingId={listingId} vertical="experience" locale={locale} price={price} action={primary}>
+    <ListingPriceCard listingId={listingId} vertical="experience" locale={locale} price={price} action={usual} hideAction>
         <Fragment slot="facts">
             {durationLabel && (
                 <span class="exp-summary__duration">
@@ -85,18 +82,15 @@ const durationLabel = formatDurationMinutes({
                 </span>
             )}
         </Fragment>
-        {primary.kind === 'inquire' && (
-            <ListingSummaryActions
-                client:idle
-                listingId={listingId}
-                vertical="experience"
-                locale={locale}
-                hasWhatsapp={false}
-                panelId={panelId}
-                primaryLabelKey={primary.labelKey}
-                fallbackHref={fallbackHref}
-            />
-        )}
+        <ExperienceSummaryCta
+            client:idle
+            listingId={listingId}
+            locale={locale}
+            panelId={panelId}
+            fallbackHref={fallbackHref}
+            usual={usual}
+            soldOut={hasContactChannel ? soldOut : undefined}
+        />
     </ListingPriceCard>
 </section>
 

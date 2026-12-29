@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { DockPortal } from '@/components/shared/dock/DockPortal';
+import { useLiveSoldOut } from '@/hooks/use-live-sold-out';
+import { ASK_NEW_DATES_KEY } from '@/lib/experience/sold-out-store';
 import { createTranslations } from '@/lib/i18n';
 import { LISTING_BAR_TEL_HREF_PATTERN } from '@/lib/listing-contact/listing-action-bar';
 import {
@@ -63,6 +65,8 @@ const propsSchema = z
             .default(null),
         phoneHref: z.string().regex(LISTING_BAR_TEL_HREF_PATTERN).nullable(),
         shareUrl: z.string().url(),
+        /** Experience only (HOS-1040, P-183): re-decided on the client. */
+        soldOut: z.boolean().optional(),
         compare: z
             .object({
                 thumbnailUrl: z.string().optional(),
@@ -91,9 +95,10 @@ export type ListingContactBarProps = z.input<typeof propsSchema>;
  * (and therefore the pinned `contact` dock slot) renders on every listing page.
  */
 export function ListingContactBar(props: ListingContactBarProps) {
+    const soldOut = useLiveSoldOut(props.soldOut);
     const parsed = propsSchema.safeParse(props);
     if (!parsed.success) return null;
-    const { price, inert, ...actions } = parsed.data;
+    const { price, inert, soldOut: _initial, ...actions } = parsed.data;
     const display = getListingContactPrice({ price, locale: actions.locale });
 
     return (
@@ -124,7 +129,16 @@ export function ListingContactBar(props: ListingContactBarProps) {
                         </span>
                     </p>
                 )}
-                <ListingActionBarButtons {...actions} />
+                <ListingActionBarButtons
+                    {...actions}
+                    // Sold out, the only contact offered is «Consultar nuevas fechas».
+                    {...(soldOut && actions.primary?.kind === 'inquire'
+                        ? {
+                              primary: { kind: 'inquire', labelKey: ASK_NEW_DATES_KEY } as const,
+                              phoneHref: null
+                          }
+                        : {})}
+                />
             </div>
         </DockPortal>
     );

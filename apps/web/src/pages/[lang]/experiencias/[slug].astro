@@ -199,7 +199,6 @@ const upcomingDepartures = previewDepartures
       : [];
 // HOS-1040 / P-183: with every upcoming departure full, the page asks for new dates.
 const soldOut = areAllDeparturesFull({ departures: upcomingDepartures, now: Date.now() });
-const askNewDatesKey = 'listing.departures.askNewDates';
 const { reviews, totalReviews } = secondary;
 const reputation = await reputationPromise;
 // HOS-3081: only the FAQs translated into the page language are shown or marked up.
@@ -298,8 +297,7 @@ const panelId = 'listing-contact-panel';
 // HOS-3128: the action bar's compare control reads the public catalog (plan names and caps), so the
 // page stays session-blind like the accommodation one.
 const barComparePlan = await readComparePlan();
-// P-183: sold out, the only contact offered is «Consultar nuevas fechas».
-const barPhoneHref = soldOut ? null : resolveListingBarPhoneHref({
+const barPhoneHref = resolveListingBarPhoneHref({
     phones: [experience.contactInfo?.mobilePhone, experience.contactInfo?.workPhone]
 }).href;
 
@@ -466,7 +464,8 @@ const headerProps = {
             reviewCount={experience.reviewsCount}
             price={contactPrice}
             panelId={panelId}
-            primaryLabelKey={soldOut ? askNewDatesKey : 'accommodations.detail.listingContact.bar.contact'}
+            primaryLabelKey="accommodations.detail.listingContact.bar.contact"
+            soldOut={soldOut}
             galleryId={galleryImages.length > 0 ? LISTING_SECTION_IDS.photos : undefined}
             fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
             hasContactAction={hasContactAction && !preview}
@@ -711,7 +710,8 @@ const headerProps = {
         listingName={experience.name}
         locale={locale}
         price={contactPrice}
-        primary={hasContactAction ? { kind: 'inquire', labelKey: soldOut ? askNewDatesKey : undefined } : null}
+        primary={hasContactAction ? { kind: 'inquire' } : null}
+        soldOut={soldOut}
         hasWhatsapp={false}
         whatsapp={experienceWhatsApp}
         phoneHref={barPhoneHref}
