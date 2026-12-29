@@ -32,7 +32,7 @@ export const integrationQueryKeys = {
     all: ['integrations'] as const,
     clients: () => ['integrations', 'clients'] as const,
     deliveries: (filter: {
-        readonly clientId: string;
+        readonly clientId: string | null;
         readonly status: IntegrationDeliveryStatus | null;
         readonly page: number;
         readonly pageSize: number;
@@ -166,7 +166,7 @@ export function useIntegrationDeliveries({
     page,
     pageSize
 }: {
-    readonly clientId: string;
+    readonly clientId: string | null;
     readonly status: IntegrationDeliveryStatus | null;
     readonly page: number;
     readonly pageSize: number;
@@ -175,10 +175,10 @@ export function useIntegrationDeliveries({
         queryKey: integrationQueryKeys.deliveries({ clientId, status, page, pageSize }),
         queryFn: async (): Promise<PagedData<WireDelivery>> => {
             const params = new URLSearchParams({
-                clientId,
                 page: String(page),
                 pageSize: String(pageSize)
             });
+            if (clientId !== null) params.set('clientId', clientId);
             if (status) params.set('status', status);
             const response = await fetchApi<{ data: PagedData<WireDelivery> }>({
                 path: `/api/v1/admin/integrations/deliveries?${params.toString()}`
