@@ -1,5 +1,5 @@
 /**
- * Hides what a person searched for from every request of the Umami tracker.
+ * Hides what a person typed in a list from every request of the Umami tracker.
  *
  * Umami (2.18 or later) calls the function named by `data-before-send` with `(type, payload)`
  * before each request and sends what it returns. A custom event and the referrer of the first
@@ -8,13 +8,13 @@
  * @module lib/analytics/umami-before-send
  */
 
-import { redactSearchParams } from '@repo/utils';
+import { cleanUmamiAddress } from '@/lib/analytics/umami-address';
 
 /** Name of the global the `data-before-send` attribute points at. */
 export const UMAMI_BEFORE_SEND_GLOBAL = 'hospedaAdminUmamiBeforeSend';
 
 /**
- * Hides the searched text in the `url` and the `referrer` of a payload. Anything that is not
+ * Hides what a person typed in the `url` and the `referrer` of a payload. Anything that is not
  * an object passes as it is.
  *
  * @param _type - Kind of request, as the tracker names it.
@@ -26,7 +26,7 @@ export function umamiBeforeSend(_type: unknown, payload: unknown): unknown {
     const clean: Record<string, unknown> = { ...payload };
     for (const field of ['url', 'referrer'] as const) {
         const value = clean[field];
-        if (typeof value === 'string') clean[field] = redactSearchParams({ value });
+        if (typeof value === 'string') clean[field] = cleanUmamiAddress({ value });
     }
     return clean;
 }

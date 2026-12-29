@@ -10,16 +10,16 @@
  * the staff identity, which `AuthProvider` settles; routes outside it never
  * wait.
  *
- * The address keeps the filters of a list, but never what a person searched for: a
- * search box receives names and emails (`redactSearchParams`).
+ * The address tells which filters a list has, but not what a person typed in them: they
+ * receive names and emails (`cleanUmamiAddress`).
  *
  * Mount it after `DocumentTitle`, so its effect runs after the title was
  * updated for the new route.
  */
 
-import { redactSearchParams } from '@repo/utils';
 import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
+import { cleanUmamiAddress } from '@/lib/analytics/umami-address';
 import { trackPageview } from '@/lib/analytics/umami-client';
 
 /** Route id of the layout whose `AuthProvider` settles the staff identity. */
@@ -50,12 +50,12 @@ export function UmamiPageviews(): null {
         const previous = lastCountedUrl.current;
         lastCountedUrl.current = url;
         trackPageview({
-            url: redactSearchParams({ value: url }),
+            url: cleanUmamiAddress({ value: url }),
             title: document.title,
             // The first page keeps the tracker's own `document.referrer`.
             ...(previous === null
                 ? {}
-                : { referrer: redactSearchParams({ value: stripOrigin(previous) }) }),
+                : { referrer: cleanUmamiAddress({ value: stripOrigin(previous) }) }),
             awaitIdentity: underAuthedLayout
         });
     }, [resolvedHref, underAuthedLayout]);
