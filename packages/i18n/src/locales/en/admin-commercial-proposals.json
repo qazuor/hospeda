@@ -1,4 +1,9 @@
 {
+    "actions": {
+        "preview": "Preview PDF",
+        "issue": "Issue",
+        "issueConfirmation": "Once issued, this version cannot be edited. Continue?"
+    },
     "catalog": {
         "PLAN_REPUBLISHED": "The plan has a new version. Your values are kept until you choose to refresh.",
         "PLAN_RENAMED": "The plan name changed in the catalog.",

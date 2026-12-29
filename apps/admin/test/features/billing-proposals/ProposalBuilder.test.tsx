@@ -13,6 +13,7 @@ import { renderWithProviders } from '../../helpers/render-with-providers';
 vi.unmock('@/hooks/use-translations');
 const mocks = vi.hoisted(() => ({
     create: vi.fn(),
+    issue: vi.fn(),
     save: vi.fn(),
     link: vi.fn(),
     discard: vi.fn(),
@@ -28,6 +29,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', async (load) => ({
     ...(await load<object>()),
     useNavigate: () => mocks.navigate
+}));
+vi.mock('@/features/billing-proposals/hooks/use-proposal-mutations', () => ({
+    useIssueProposal: () => ({ mutateAsync: mocks.issue })
 }));
 vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
     UnsavedChangesGuard: (props: { isDirty: () => boolean; isSaving: () => boolean }) => {
@@ -167,6 +171,7 @@ const submit = async () => {
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.detail = undefined;
+    mocks.issue.mockResolvedValue({ id: ID, number: 42, versionNumber: 1 });
     mocks.catalogState = 'ready';
     mocks.create.mockResolvedValue({
         id: ID,
@@ -182,6 +187,25 @@ beforeEach(() => {
     });
     mocks.link.mockResolvedValue({ id: ID });
     mocks.reload.mockResolvedValue({ data: detail });
+});
+it('saves dirty edits before issuing with the new timestamp and leaves without a dirty prompt', async () => {
+    mocks.detail = detail;
+    renderWithProviders(<ProposalBuilder id={ID} />);
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Changed' } });
+    await user.click(screen.getByRole('button', { name: 'Emitir' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() =>
+        expect(mocks.issue).toHaveBeenCalledWith({
+            id: ID,
+            body: { expectedUpdatedAt: '2026-12-02T00:00:00.000Z' }
+        })
+    );
+    expect(mocks.save).toHaveBeenCalledOnce();
+    expect(mocks.navigate).toHaveBeenCalledWith({
+        to: '/billing/proposals/$id',
+        params: { id: ID }
+    });
+    expect(mocks.dirty()).toBe(false);
 });
 it('starts a new proposal with a removable unselected Partner and the configured validity', async () => {
     renderWithProviders(<ProposalBuilder />);

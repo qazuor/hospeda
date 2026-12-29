@@ -1,24 +1,90 @@
+import type { CommercialProposalDraftSaved } from '@repo/schemas';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
+import { useIssueProposal } from '../../hooks/use-proposal-mutations';
+import { useProposalPdf } from '../../hooks/use-proposal-pdf';
+import { openPdfBlob, reservePdfTab } from '../../lib/open-pdf-blob';
+import { getProposalErrorKey } from '../../lib/proposal-errors';
+import { IssueProposalDialog } from '../IssueProposalDialog';
 
 /** Sticky draft actions; the editor owns confirmation and persistence. */
 export function ProposalActionBar({
     busy,
     blocked,
     onRetryOptions,
-    onDiscard
+    onDiscard,
+    onPrepare,
+    onIssued,
+    onBusyChange,
+    onConflict
 }: {
     readonly busy: boolean;
     readonly blocked: 'optionsLoading' | 'optionsError' | 'incomplete' | 'draftUnavailable' | null;
     readonly onRetryOptions: () => void;
     readonly onDiscard: () => void;
+    readonly onPrepare?: () => Promise<CommercialProposalDraftSaved | undefined>;
+    readonly onIssued?: (id: string) => Promise<void>;
+    readonly onBusyChange?: (busy: boolean) => void;
+    readonly onConflict?: () => Promise<unknown>;
 }) {
     const { t } = useTranslations();
+    const pdf = useProposalPdf();
+    const issue = useIssueProposal();
+    const running = useRef(false);
+    const [working, setWorking] = useState(false);
+    const [confirm, setConfirm] = useState(false);
+    const [error, setError] = useState<unknown>();
+    const execute = async (action: 'preview' | 'issue' | 'download', tab: Window | null = null) => {
+        if (running.current || busy || blocked) {
+            tab?.close();
+            return;
+        }
+        running.current = true;
+        setWorking(true);
+        onBusyChange?.(true);
+        setError(undefined);
+        try {
+            const saved = await onPrepare?.();
+            if (!saved) {
+                tab?.close();
+                return;
+            }
+            if (action === 'issue') {
+                const issued = await issue.mutateAsync({
+                    id: saved.id,
+                    body: {
+                        expectedUpdatedAt:
+                            saved.updatedAt instanceof Date
+                                ? saved.updatedAt.toISOString()
+                                : saved.updatedAt
+                    }
+                });
+                setConfirm(false);
+                await onIssued?.(issued.id);
+            } else {
+                openPdfBlob({ pdf: await pdf.mutateAsync(saved), tab });
+            }
+        } catch (failure) {
+            tab?.close();
+            setError(failure);
+            const key = getProposalErrorKey({ error: failure });
+            if (
+                key === 'admin-commercial-proposals.errors.proposalDraftChanged' ||
+                key === 'admin-commercial-proposals.errors.proposalNoDraft'
+            )
+                await onConflict?.();
+        } finally {
+            running.current = false;
+            setWorking(false);
+            onBusyChange?.(false);
+        }
+    };
     return (
         <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t bg-background p-4">
             <Button
                 type="submit"
-                disabled={busy || Boolean(blocked)}
+                disabled={busy || working || Boolean(blocked)}
                 aria-describedby={blocked ? 'proposal-save-blocked' : undefined}
             >
                 {t('admin-commercial-proposals.editor.save')}
@@ -26,11 +92,46 @@ export function ProposalActionBar({
             <Button
                 type="button"
                 variant="outline"
-                disabled={busy}
+                disabled={busy || working}
                 onClick={onDiscard}
             >
                 {t('admin-commercial-proposals.editor.discard')}
             </Button>
+            {onPrepare && (
+                <>
+                    <Button
+                        type="button"
+                        disabled={busy || working || Boolean(blocked)}
+                        onClick={() => {
+                            if (!running.current) void execute('preview', reservePdfTab());
+                        }}
+                    >
+                        {t('admin-commercial-proposals.actions.preview')}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy || working || Boolean(blocked)}
+                        onClick={() => void execute('download')}
+                    >
+                        {t('admin-commercial-proposals.detail.download')}
+                    </Button>
+                    <Button
+                        type="button"
+                        disabled={busy || working || Boolean(blocked)}
+                        onClick={() => setConfirm(true)}
+                    >
+                        {t('admin-commercial-proposals.actions.issue')}
+                    </Button>
+                </>
+            )}
+            {Boolean(error) && <p role="alert">{t(getProposalErrorKey({ error }))}</p>}
+            <IssueProposalDialog
+                open={confirm}
+                busy={working}
+                onOpenChange={setConfirm}
+                onConfirm={() => void execute('issue')}
+            />
             {blocked && (
                 <p
                     id="proposal-save-blocked"

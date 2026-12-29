@@ -2,6 +2,7 @@ import {
     type CommercialProposalDefaults,
     type CommercialProposalDetail,
     CommercialProposalDraftInputSchema,
+    type CommercialProposalDraftSaved,
     type CommercialProposalOptions
 } from '@repo/schemas';
 import { useForm, useStore } from '@tanstack/react-form';
@@ -83,6 +84,10 @@ export function ProposalBuilderEditor({
     );
     const linked = useRef(initial.linkedUserId);
     const leaving = useRef(false);
+    const savedTarget = useRef<CommercialProposalDraftSaved | undefined>(undefined);
+    const actionSave = useRef(false);
+    const saveSucceeded = useRef(false);
+    const saveFailure = useRef<unknown>(undefined);
     const [error, setError] = useState<unknown>();
     const [invalid, setInvalid] = useState(false);
     const [errorPath, setErrorPath] = useState<string>();
@@ -94,6 +99,8 @@ export function ProposalBuilderEditor({
     const form = useForm({
         defaultValues: { proposal: initial },
         onSubmit: async ({ value }) => {
+            saveSucceeded.current = false;
+            saveFailure.current = undefined;
             setError(undefined);
             setErrorPath(undefined);
             setInvalid(false);
@@ -106,34 +113,51 @@ export function ProposalBuilderEditor({
                     setErrorPath(parsed.error.issues[0]?.path.join('.'));
                     return;
                 }
-                if (detail) {
+                const targetId = detail?.id ?? savedTarget.current?.id;
+                if (targetId) {
                     const saved = await save.mutateAsync({
-                        id: detail.id,
+                        id: targetId,
                         body: toDraftUpdateInput({
                             form: value.proposal,
                             expectedUpdatedAt: expected.current
                         })
                     });
+                    savedTarget.current = saved;
                     expected.current =
                         saved.updatedAt instanceof Date
                             ? saved.updatedAt.toISOString()
                             : saved.updatedAt;
                     if (linked.current !== value.proposal.linkedUserId) {
                         await link.mutateAsync({
-                            id: detail.id,
+                            id: targetId,
                             body: { userId: value.proposal.linkedUserId }
                         });
                         linked.current = value.proposal.linkedUserId;
                     }
                     setInitial(value.proposal);
                     form.reset(value);
+                    saveSucceeded.current = true;
                 } else {
                     const saved = await create.mutateAsync({ body });
-                    leaving.current = true;
+                    savedTarget.current = saved;
+                    expected.current =
+                        saved.updatedAt instanceof Date
+                            ? saved.updatedAt.toISOString()
+                            : saved.updatedAt;
+                    linked.current = value.proposal.linkedUserId;
+                    setInitial(value.proposal);
                     form.reset(value);
-                    await navigate({ to: '/billing/proposals/$id/edit', params: { id: saved.id } });
+                    saveSucceeded.current = true;
+                    if (!actionSave.current) {
+                        leaving.current = true;
+                        await navigate({
+                            to: '/billing/proposals/$id/edit',
+                            params: { id: saved.id }
+                        });
+                    }
                 }
             } catch (failure) {
+                saveFailure.current = failure;
                 setError(failure);
                 if (isApiError(failure)) {
                     const body = failure.body as { error?: { details?: { path?: unknown } } };
@@ -329,6 +353,35 @@ export function ProposalBuilderEditor({
                 />
             </fieldset>
             <ProposalActionBar
+                onPrepare={async () => {
+                    const dirty =
+                        JSON.stringify(form.state.values.proposal) !==
+                        JSON.stringify(form.options.defaultValues?.proposal);
+                    if (!dirty && (detail || savedTarget.current)) {
+                        return (
+                            savedTarget.current ?? {
+                                id: detail!.id,
+                                number: detail!.number,
+                                versionNumber: remoteDraft!.versionNumber,
+                                updatedAt: new Date(expected.current)
+                            }
+                        );
+                    }
+                    actionSave.current = true;
+                    try {
+                        await form.handleSubmit();
+                        if (saveFailure.current) throw saveFailure.current;
+                        return saveSucceeded.current ? savedTarget.current : undefined;
+                    } finally {
+                        actionSave.current = false;
+                    }
+                }}
+                onIssued={async (id) => {
+                    leaving.current = true;
+                    await navigate({ to: '/billing/proposals/$id', params: { id } });
+                }}
+                onBusyChange={setWorking}
+                onConflict={onReload}
                 busy={busy}
                 blocked={
                     draftUnavailable

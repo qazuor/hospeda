@@ -1,4 +1,9 @@
 {
+    "actions": {
+        "preview": "Prévia do PDF",
+        "issue": "Emitir",
+        "issueConfirmation": "Depois de emitida, esta versão não pode ser editada. Continuar?"
+    },
     "catalog": {
         "PLAN_REPUBLISHED": "O plano tem uma nova versão. Seus valores são mantidos até você atualizar.",
         "PLAN_RENAMED": "O nome do plano mudou no catálogo.",
