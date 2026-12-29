@@ -15,6 +15,19 @@ import { resolveProviderAuthorizeInput } from '../../subscription/start-subscrip
 
 const logger = createLogger('billing-creations-sweep');
 
+/**
+ * The first charge date that was SENT to the provider, the only one worth comparing. The column
+ * is also written without being sent: the successor of a card `SUSPENDED` stores its birth and
+ * charges on authorization. A sent date always follows the authorization window
+ * (`startSuccession` enforces it), so a normal successor whose date the provider ignored still
+ * reads back as not applied.
+ */
+function sentFirstChargeAt(subscription: SelectSubscription): string | undefined {
+    const { firstChargeAt, authorizationWindowEndsAt } = subscription;
+    if (!firstChargeAt || !authorizationWindowEndsAt) return undefined;
+    return firstChargeAt > authorizationWindowEndsAt ? firstChargeAt.toISOString() : undefined;
+}
+
 /** Reads a recovered creation using exactly the terms and comparison of direct authorization. */
 export async function readRecoveredCreation(input: {
     readonly subscription: SelectSubscription;
@@ -32,7 +45,7 @@ export async function readRecoveredCreation(input: {
         returnUrl: ports.returnUrl,
         reason: terms.reason,
         ...(subscription.class === 'PRINCIPAL'
-            ? { firstChargeAt: subscription.firstChargeAt?.toISOString() }
+            ? { firstChargeAt: sentFirstChargeAt(subscription) }
             : {})
     });
     const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
