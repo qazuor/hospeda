@@ -86,6 +86,10 @@
             "path": "/api/v1/admin/accommodation-calendars"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodation-calendars/:accommodationId/sync"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/accommodations"
         },
@@ -472,6 +476,10 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/auth/cache/stats"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/auth/sessions/revoke-others"
         },
         {
             "method": "POST",
@@ -1960,6 +1968,10 @@
         {
             "method": "PATCH",
             "path": "/api/v1/admin/partners/:partnerId/mentions/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/pending-work"
         },
         {
             "method": "GET",

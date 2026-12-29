@@ -6,6 +6,7 @@
  */
 import { createRouter } from '../../utils/create-app';
 import { authActAsExitRoute } from './act-as-exit';
+import { adminRevokeOtherSessionsRoute } from './admin-revoke-other-sessions';
 import { cacheStatsRoute } from './cache-stats';
 import { changePasswordRoute } from './change-password';
 import { authMeRoute } from './me';
@@ -33,6 +34,7 @@ export const protectedAuthRoutes = protectedApp;
 // valid admin session + permission, enforced by the admin route factory.
 const adminApp = createRouter();
 adminApp.route('/', cacheStatsRoute);
+adminApp.route('/', adminRevokeOtherSessionsRoute);
 // SPEC-182 T-011: staff host provisioning, gated by USER_CREATE (was a public
 // Origin-checked route under /api/v1/public/auth before this spec).
 adminApp.route('/', signupAsHostRoute);

@@ -9,9 +9,20 @@
 
 import { ChevronRightIcon, LockIcon, ShieldIcon } from '@repo/icons';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { useState } from 'react';
 import { MainPageLayout } from '@/components/layout/MainPageLayout';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger
+} from '@/components/ui/dialog';
 import { useTranslations } from '@/hooks/use-translations';
+import { fetchApi } from '@/lib/api/client';
 
 export const Route = createFileRoute('/_authed/account/security/')({
     component: SecurityLandingPage
@@ -19,6 +30,27 @@ export const Route = createFileRoute('/_authed/account/security/')({
 
 function SecurityLandingPage() {
     const { t } = useTranslations();
+    const [confirming, setConfirming] = useState(false);
+    const [pending, setPending] = useState(false);
+    const [result, setResult] = useState<number | 'error' | null>(null);
+
+    const revoke = async () => {
+        if (pending) return;
+        setPending(true);
+        setResult(null);
+        try {
+            const { data } = await fetchApi<{ data: { revokedCount: number } }>({
+                path: '/api/v1/admin/auth/sessions/revoke-others',
+                method: 'POST'
+            });
+            setResult(data.data.revokedCount);
+            setConfirming(false);
+        } catch {
+            setResult('error');
+        } finally {
+            setPending(false);
+        }
+    };
 
     return (
         <MainPageLayout title={t('admin-pages.security.title')}>
@@ -57,6 +89,47 @@ function SecurityLandingPage() {
                             </div>
                             <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
                         </Link>
+                        <Dialog
+                            open={confirming}
+                            onOpenChange={(open) => {
+                                if (!pending) setConfirming(open);
+                            }}
+                        >
+                            <DialogTrigger asChild>
+                                <Button
+                                    variant="outline"
+                                    className="mt-4"
+                                >
+                                    {t('admin-pages.security.revokeOthers.title')}
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogTitle>
+                                    {t('admin-pages.security.revokeOthers.title')}
+                                </DialogTitle>
+                                <DialogDescription>
+                                    {t('admin-pages.security.revokeOthers.description')}
+                                </DialogDescription>
+                                {result === 'error' && (
+                                    <p role="alert">
+                                        {t('admin-pages.security.revokeOthers.error')}
+                                    </p>
+                                )}
+                                <DialogFooter>
+                                    <Button
+                                        onClick={revoke}
+                                        disabled={pending}
+                                    >
+                                        {t('admin-pages.security.revokeOthers.confirm')}
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                        {typeof result === 'number' && (
+                            <p role="status">
+                                {t('admin-pages.security.revokeOthers.result', { count: result })}
+                            </p>
+                        )}
                     </CardContent>
                 </Card>
             </div>
