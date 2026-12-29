@@ -9,7 +9,7 @@
  * throwing.
  *
  * Modules already imported by a dedicated route test are not listed here:
- * catalogo/destinos/$id_.edit, events/$id_.edit, contenido/organizadores/$id_.edit,
+ * catalogo/destinos/$id_.edit, contenido/eventos/$id_.edit, contenido/organizadores/$id_.edit,
  * platform/critical/index, contenido/blog/$id_.edit and sponsors/$id_.edit.
  */
 
@@ -90,13 +90,13 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['catalogo/destinos/$id', null],
     ['catalogo/destinos/index', 'admin-entities.list.title'],
     ['catalogo/destinos/new', 'admin-entities.list.new'],
-    ['events/$id', null],
-    ['events/index', 'admin-entities.list.title'],
+    ['contenido/eventos/$id', null],
+    ['contenido/eventos/index', 'admin-entities.list.title'],
     ['contenido/lugares/$id', null],
     ['contenido/lugares/$id_.edit', null],
     ['contenido/lugares/index', 'admin-entities.list.title'],
     ['contenido/lugares/new', 'Nueva Ubicación'],
-    ['events/new', 'admin-entities.list.new'],
+    ['contenido/eventos/new', 'admin-entities.list.new'],
     ['contenido/organizadores/$id', null],
     ['contenido/organizadores/$id_.contact', 'admin-pages.titles.eventOrganizers'],
     ['contenido/organizadores/index', 'admin-entities.list.title'],
@@ -110,7 +110,6 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['sponsors/$id', null],
     ['sponsors/index', 'admin-entities.list.title'],
     ['sponsors/new', 'admin-entities.list.new'],
-    ['notifications', 'admin-pages.notifications.title'],
     ['platform/cache/revalidation/index', 'revalidation.title']
 ];
 

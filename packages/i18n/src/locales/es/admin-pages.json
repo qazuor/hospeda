@@ -38,6 +38,9 @@
         "analyticsViews": "Analíticas - Vistas"
     },
     "pendingWork": {
+        "bellTotal": "Pendientes: {{count}}",
+        "bellIncomplete": "Pendientes: al menos {{count}}, hay colas sin datos",
+        "bellUnavailable": "Pendientes: no pudimos cargar el total",
         "title": "Pendientes",
         "total": "{count} cosas esperan una decisión",
         "totalOne": "1 cosa espera una decisión",
