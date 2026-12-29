@@ -286,7 +286,7 @@ const PAGE_SIZE = 20;
  *
  * @example
  * ```tsx
- * <AllianceLeadInbox />
+ * <AllianceLeadInbox statusFilter="" onStatusChange={updateStatus} />
  * ```
  */
 export function AllianceLeadInbox({
@@ -299,7 +299,12 @@ export function AllianceLeadInbox({
     const { t } = useTranslations();
 
     const [kindFilter, setKindFilter] = useState('');
-    const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState({ statusFilter, page: 1 });
+    const statusChanged = pagination.statusFilter !== statusFilter;
+    const page = statusChanged ? 1 : pagination.page;
+    // Reset before querying, including when the router restores a previous filter.
+    if (statusChanged) setPagination({ statusFilter, page: 1 });
+    const setPage = (next: number) => setPagination({ statusFilter, page: next });
 
     const queryParams: AllianceLeadsQueryParams = {
         page,
@@ -312,11 +317,6 @@ export function AllianceLeadInbox({
     };
 
     const { data, isLoading, isError } = useAllianceLeadsQuery(queryParams);
-
-    const handleStatusChange = (newStatus: string) => {
-        onStatusChange(newStatus);
-        setPage(1);
-    };
 
     const handleKindChange = (newKind: string) => {
         setKindFilter(newKind);
@@ -368,7 +368,7 @@ export function AllianceLeadInbox({
                     <select
                         id="status-filter"
                         value={statusFilter}
-                        onChange={(e) => handleStatusChange(e.target.value)}
+                        onChange={(e) => onStatusChange(e.target.value)}
                         className="rounded-md border border-input bg-background px-3 py-1.5 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                         {STATUS_OPTIONS.map((opt) => (
@@ -487,7 +487,7 @@ export function AllianceLeadInbox({
                                     size="sm"
                                     variant="outline"
                                     disabled={page <= 1}
-                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    onClick={() => setPage(Math.max(1, page - 1))}
                                 >
                                     {t('admin-entities.allianceLeads.pagination.prev')}
                                 </Button>
@@ -495,7 +495,7 @@ export function AllianceLeadInbox({
                                     size="sm"
                                     variant="outline"
                                     disabled={page >= data.pagination.totalPages}
-                                    onClick={() => setPage((p) => p + 1)}
+                                    onClick={() => setPage(page + 1)}
                                 >
                                     {t('admin-entities.allianceLeads.pagination.next')}
                                 </Button>

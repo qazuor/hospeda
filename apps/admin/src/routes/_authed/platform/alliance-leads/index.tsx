@@ -43,7 +43,6 @@ function AllianceLeadPage() {
     const navigate = Route.useNavigate();
     return (
         <AllianceLeadInbox
-            key={unresolved ? 'unresolved' : (status ?? '')}
             statusFilter={unresolved ? 'unresolved' : (status ?? '')}
             onStatusChange={(value) =>
                 void navigate({
