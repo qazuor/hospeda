@@ -1018,6 +1018,7 @@
             "unavailableTitle": "This link is no longer available",
             "unavailableBody": "The date may have passed, or the link may not have been copied correctly. Ask whoever sent it for a new one.",
             "unavailableCta": "See places to eat and go out",
+            "loadError": "We couldn't open the invitation. Try again in a moment.",
             "signInHint": "If you're not signed in, we'll ask you to sign in and bring you back here.",
             "error": "We couldn't confirm. Please try again."
         },

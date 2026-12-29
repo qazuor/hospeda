@@ -1018,6 +1018,7 @@
             "unavailableTitle": "Este link ya no está disponible",
             "unavailableBody": "Puede que la fecha ya haya pasado o que el link esté mal copiado. Pedile uno nuevo a quien te lo mandó.",
             "unavailableCta": "Ver lugares para comer y salir",
+            "loadError": "No pudimos abrir la invitación. Volvé a intentar en un momento.",
             "signInHint": "Si no iniciaste sesión, te pedimos que lo hagas y volvés acá.",
             "error": "No pudimos confirmar. Probá de nuevo."
         },

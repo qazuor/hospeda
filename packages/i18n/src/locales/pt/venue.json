@@ -1018,6 +1018,7 @@
             "unavailableTitle": "Este link não está mais disponível",
             "unavailableBody": "A data pode já ter passado ou o link pode ter sido copiado errado. Peça um novo a quem enviou.",
             "unavailableCta": "Ver lugares para comer e sair",
+            "loadError": "Não conseguimos abrir o convite. Tente novamente em instantes.",
             "signInHint": "Se você não entrou na sua conta, vamos pedir que entre e você volta para cá.",
             "error": "Não conseguimos confirmar. Tente novamente."
         },

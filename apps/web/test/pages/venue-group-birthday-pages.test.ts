@@ -66,6 +66,7 @@ describe('/grupo/[token]/ page', () => {
         expect(page).toContain('if (unavailable) Astro.response.status = 404;');
         expect(page).toContain("t('venue.group.page.unavailableTitle')");
         expect(page).toContain("path: 'comer-y-salir'");
+        expect(page).toContain("t('venue.group.page.loadError')");
         // A closed link must stay indistinguishable from a nonexistent one (HOS-2277).
         expect(page).not.toContain('410');
         expect(page).not.toContain('venue.group.page.closed');

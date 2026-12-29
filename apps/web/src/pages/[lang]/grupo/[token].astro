@@ -88,6 +88,10 @@ const invite = result.ok ? result.data : null;
         </section>
     )}
     {!invite && !unavailable && (
-        <p role="alert">{t('venue.group.page.error')}</p>
+        <section class={styles.card} data-testid="group-load-error">
+            <h1 class={styles.title}>{t('venue.group.page.metaTitle')}</h1>
+            <p class={styles.meta} role="alert">{t('venue.group.page.loadError')}</p>
+            <a class={styles.link} href={buildUrl({ locale: lang, path: `grupo/${encodeURIComponent(token)}` })}>{t('ui.actions.retry')}</a>
+        </section>
     )}
 </DefaultLayout>
