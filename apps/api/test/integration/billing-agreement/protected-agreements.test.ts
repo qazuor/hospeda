@@ -8,6 +8,7 @@ import {
     eq,
     getDb,
     platformSettings,
+    providerLinks,
     subscriptions
 } from '@repo/db';
 import { PaymentProviderError } from '@repo/payments';
@@ -381,5 +382,54 @@ describe('GET /mine', () => {
         expect(listed.data.agreements[0].payer.declaredPayerEmailMasked).toBe('D***@e***.test');
         expect(JSON.stringify(listed.data)).not.toContain(EMAIL);
         expect(JSON.stringify(listed.data)).not.toContain(other.agreementId);
+    });
+});
+
+describe('a previous attempt that cannot be read answers a retryable 503', () => {
+    const busy = () =>
+        new PaymentProviderError({
+            code: 'UNAVAILABLE',
+            capability: 'read',
+            message: 'busy',
+            transient: { kind: 'RATE_LIMITED', retryAfterSeconds: 30 }
+        });
+
+    it('step 2b: a declined attempt', async () => {
+        const f = await fixture();
+        const declined = await ordinary(getDb(), {
+            userId: f.userId,
+            vertical: 'venue',
+            status: 'CHARGE_DECLINED'
+        });
+        await getDb().insert(providerLinks).values({
+            subscriptionId: declined.subscriptionId,
+            provider: 'MERCADO_PAGO',
+            providerId: crypto.randomUUID()
+        });
+        vi.spyOn(provider, 'readAuthorization').mockRejectedValueOnce(busy());
+        const refused = await f.authorize();
+        expect(refused.status).toBe(503);
+        expect(refused.error).toMatchObject({
+            code: 'PROVIDER_RATE_LIMITED',
+            reason: 'PROVIDER_BUSY'
+        });
+        expect(refused.response.headers.get('Retry-After')).toBe('30');
+    });
+
+    it.each([
+        ['a provider error', busy, 'PROVIDER_RATE_LIMITED', '30'],
+        ['a bare transport cut', () => new Error('socket hang up'), 'SERVICE_UNAVAILABLE', null]
+    ] as const)('step 2c: a replaced attempt, %s', async (...row) => {
+        const [, failure, code, retryAfter] = row;
+        const f = await fixture();
+        expect((await f.authorize()).status).toBe(201);
+        vi.spyOn(provider, 'readAuthorization').mockRejectedValueOnce(failure());
+        const refused = await f.authorize({
+            versionId: f.versionId,
+            payerEmail: 'other@example.test'
+        });
+        expect(refused.status).toBe(503);
+        expect(refused.error.code).toBe(code);
+        expect(refused.response.headers.get('Retry-After')).toBe(retryAfter);
     });
 });

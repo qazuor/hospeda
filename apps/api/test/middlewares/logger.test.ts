@@ -43,6 +43,9 @@ describe('Logger Middleware', () => {
         app.get('/api/v1/protected/billing/subscriptions', (c) =>
             c.json({ error: 'busy' }, 503, { 'Retry-After': '60' })
         );
+        app.post('/api/v1/protected/billing/agreements/:id/authorize', (c) =>
+            c.json({ error: 'busy' }, 503, { 'Retry-After': '60' })
+        );
         app.post('/api/v1/webhooks/mercadopago', (c) =>
             c.json({ error: 'busy' }, 503, { 'Retry-After': '60' })
         );
@@ -106,6 +109,16 @@ describe('Logger Middleware', () => {
                 ),
                 'WARNING'
             );
+            expect(vi.mocked(apiLogger.error)).not.toHaveBeenCalled();
+        });
+
+        it('logs the agreement authorize deferral at warn level (HOS-3363)', async () => {
+            const { apiLogger } = await import('../../src/utils/logger');
+            await app.request('/api/v1/protected/billing/agreements/abc/authorize', {
+                method: 'POST'
+            });
+
+            expect(vi.mocked(apiLogger.warn)).toHaveBeenCalledTimes(1);
             expect(vi.mocked(apiLogger.error)).not.toHaveBeenCalled();
         });
 

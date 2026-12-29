@@ -72,6 +72,7 @@ async function readReplacementAuthorization(input: {
         throw new PaymentProviderError({
             code: 'UNAVAILABLE',
             capability: 'read',
+            transient: { kind: 'UNAVAILABLE' },
             message: 'Could not read the previous agreement authorization',
             cause: error
         });

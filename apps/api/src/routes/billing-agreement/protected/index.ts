@@ -59,7 +59,11 @@ export const protectedAuthorizeAgreementRoute = createProtectedRoute({
                 buildAuthorizeAgreementPorts()
             );
         } catch (error) {
-            const providerErrorResponse = respondToAuthorizeProviderError({ error, ctx });
+            const providerErrorResponse = respondToAuthorizeProviderError({
+                error,
+                ctx,
+                includeReads: true
+            });
             if (providerErrorResponse) return providerErrorResponse;
             throw error;
         }
