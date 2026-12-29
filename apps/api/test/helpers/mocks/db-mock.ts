@@ -1864,6 +1864,8 @@ export function createDbMock() {
             findByAccommodation: vi.fn().mockResolvedValue([]),
             countUsingCap: vi.fn().mockResolvedValue(0)
         },
+        // HOS-4049: the conversion service reads this singleton when it is built, at module scope.
+        accommodationConversionModel: {},
 
         // HOS-4046: its service is a singleton built when service-core loads.
         accommodationConversionModel: {},

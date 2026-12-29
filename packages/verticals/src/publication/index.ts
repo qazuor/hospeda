@@ -27,6 +27,8 @@ export * from './retention-notices';
 export * from './retention-pass-run';
 export * from './send-retention-notice';
 export * from './subscribe-destination';
+export * from './unit-coverage';
+export * from './unit-coverage-allocation';
 export * from './unit-publication';
 export * from './unit-publication-types';
 export * from './unpublish-listing';

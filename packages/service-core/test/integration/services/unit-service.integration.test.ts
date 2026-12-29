@@ -351,7 +351,24 @@ describe('out of service', () => {
         // The draft is not one of them, and the same value again changes nothing.
         expect((await patch(before.units[2]?.id, { outOfService: true })).error).toBeUndefined();
         const again = await patch(unitIds[0], { outOfService: true });
-        expect(again.data).toEqual(before.units.find(({ id }) => id === unitIds[0]));
+        expect(again.data).toEqual({
+            ...before.units.find(({ id }) => id === unitIds[0]),
+            repairEnded: false
+        });
+    });
+
+    it('says the repair ended only when the unit was out of service (AC-16.17)', async () => {
+        const { unitIds } = await createGroup({ unitCount: 2 });
+        const [unitId] = unitIds;
+        const ended = async (data: { name?: string; outOfService?: boolean }) =>
+            (await patch(unitId, data)).data?.repairEnded;
+
+        expect(await ended({ outOfService: false })).toBe(false);
+        expect(await ended({ outOfService: false, name: 'Coral' })).toBe(false);
+        expect(await ended({ outOfService: true })).toBe(false);
+        expect(await ended({ name: 'Ceibo' })).toBe(false);
+        expect(await ended({ outOfService: false })).toBe(true);
+        expect(await ended({ outOfService: false })).toBe(false);
     });
 
     it('two operative units at once: one stays (AC-5.2)', async () => {

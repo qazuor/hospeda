@@ -37,6 +37,15 @@
             "spec": ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/02-nucleo-glosario.md:51-54; .specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V6.md:840-847"
         },
         {
+            "file": "packages/verticals/src/publication/unit-coverage.ts",
+            "symbol": "applyUnitCoverage",
+            "count": 1,
+            "facts": [3],
+            "executors": "PB3/PB7 of a complex or hotel (HOS-55), from the coverage recalculation and from PB3 inside PB13. Its surplus branch writes no clock.",
+            "kind": "transition",
+            "spec": ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/02-nucleo-glosario.md:52; .specs/HOS-55-multi-unit-accommodation-capacity/docs/02-api-y-servicios.md:212-234"
+        },
+        {
             "file": "packages/verticals/src/publication/archive-inactive-listing.ts",
             "symbol": "archiveInactiveListing",
             "count": 1,

@@ -29,6 +29,14 @@ function record(id: string, publicationStatus: S, family?: AccommodationFamily) 
     return { id, ownerId: userId, publicationStatus, createdAt: at, inactiveSince: at, family };
 }
 
+const storedUnit = (id: string) => ({
+    id,
+    status: 'STORED' as const,
+    outOfService: false,
+    firstPublishedAt: at,
+    missing: []
+});
+
 function publish(harness: ReturnType<typeof makeHarness>) {
     return publishListing({
         ...harness,
@@ -169,6 +177,11 @@ describe('coverage recalculation by family (HOS-55)', () => {
                 record(COMPLEX, S.ARCHIVED, 'COMPLEX'),
                 record(COMMON, S.UNPUBLISHED_BY_BILLING)
             ],
+            unitLimit: 0,
+            unitsByListing: {
+                [HOTEL]: [storedUnit('room')],
+                [COMPLEX]: [storedUnit('cabin')]
+            },
             archiveOrigins: new Map([[COMPLEX, S.PUBLISHED]])
         });
 

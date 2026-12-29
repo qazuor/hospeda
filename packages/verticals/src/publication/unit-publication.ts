@@ -29,11 +29,12 @@ export type UnitVisibilityResult =
     | ({ readonly applied: false } & UnitVisibilityDenial);
 
 /**
- * Publishes and hides units, and recomputes what the listing shows. Every change of a unit's
+ * Publishes, hides and stores units, and recomputes what the listing shows. Every change of a unit's
  * status goes through here. It decides nothing: the caller checked the request before.
  *
  * @param args.publish - Units that go to `PUBLISHED`
  * @param args.hide - Units that go to `DRAFT`
+ * @param args.store - Units that go to `STORED`: hidden by the cap, and back on their own
  */
 export async function writeUnitVisibility(args: {
     readonly tx: PublicationTransaction;
@@ -41,10 +42,12 @@ export async function writeUnitVisibility(args: {
     readonly listingId: string;
     readonly publish: readonly PublicationUnit[];
     readonly hide: readonly PublicationUnit[];
+    readonly store?: readonly PublicationUnit[];
 }): Promise<void> {
     const at = args.clock.now();
     for (const [status, units] of [
         ['DRAFT', args.hide],
+        ['STORED', args.store ?? []],
         ['PUBLISHED', args.publish]
     ] as const) {
         if (units.length === 0) continue;
