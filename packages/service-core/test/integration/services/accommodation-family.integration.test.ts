@@ -359,6 +359,7 @@ describe('between a complex and a hotel', () => {
 describe('a family that is already fixed', () => {
     it.each([
         'admin',
+        'delegate',
         'job',
         'owner'
     ] as const)('refuses a draft that %s published once (AC-1.8)', async (actorType) => {
