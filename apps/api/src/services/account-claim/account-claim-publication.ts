@@ -10,18 +10,14 @@
  * @module services/account-claim/account-claim-publication
  */
 
-import { accountClaimModel, type ClaimListing, TITLE_EMITTING_STATUSES } from '@repo/db';
+import { accountClaimModel, type ClaimListing } from '@repo/db';
 import {
     type AccountClaimResult,
     PublicationStatusEnum,
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
-import {
-    findLiveAgreementChildTerms,
-    findLiveAgreementVerticals,
-    ServiceError
-} from '@repo/service-core';
+import { findLiveAgreementVerticals, ServiceError } from '@repo/service-core';
 import { findActiveUserForActor } from '../../middlewares/active-user-lookup';
 import { buildActorForUser } from '../../middlewares/actor';
 import { apiLogger } from '../../utils/logger';
@@ -43,24 +39,6 @@ const statusOf = async (userId: string, listingId: string) =>
         ?.publicationStatus;
 
 /**
- * The verticals whose live agreement gives no service: offered and not accepted yet, or
- * suspended. They come from the read the claim page uses to leave a trial out, so what it
- * announces is what happens.
- */
-async function verticalsWaitingForAgreement(input: {
-    readonly userId: string;
-}): Promise<ReadonlySet<string>> {
-    const { userId } = input;
-    const waiting = new Set<string>();
-    for (const vertical of await findLiveAgreementVerticals({ userId })) {
-        const child = await findLiveAgreementChildTerms({ userId, vertical });
-        if (!child || !(TITLE_EMITTING_STATUSES as readonly string[]).includes(child.status))
-            waiting.add(vertical);
-    }
-    return waiting;
-}
-
-/**
  * Publishes the listings a claimed account still has pending.
  *
  * @param input.userId - The customer. Nothing happens when they are not an active account.
@@ -80,12 +58,24 @@ export async function publishClaimedListings(input: {
     const actor = await buildActorForUser({ user: await findActiveUserForActor({ userId }) });
     if (actor.id !== userId) return settled;
     const service = new ListingPublicationService();
-    const waiting = await verticalsWaitingForAgreement({ userId });
 
-    const publish = async ({ id, vertical, listingId }: ClaimListing) => {
+    const publish = async ({
+        id,
+        vertical,
+        listingId
+    }: ClaimListing): Promise<Pick<SettledListing, 'state' | 'reason'>> => {
         let reason: string | null = null;
         try {
-            const data = await service.publish({ actor, id: listingId, vertical });
+            const data = await service.publish({
+                actor,
+                id: listingId,
+                vertical,
+                // The claim preview uses this same live-child predicate. Re-read it inside
+                // PB1's lock, after coverage: ACTIVE -> SUSPENDED stays live, so it cannot
+                // turn missing coverage into an unannounced trial. Existing coverage wins.
+                trialStartBlocked: async () =>
+                    (await findLiveAgreementVerticals({ userId })).includes(vertical)
+            });
             if (vertical === VerticalEnum.ACCOMMODATION) {
                 captureAccommodationPublished({
                     actorId: userId,
@@ -98,11 +88,13 @@ export async function publishClaimedListings(input: {
             // Another request of the same customer may have published it meanwhile.
             if ((await statusOf(userId, listingId)) !== PublicationStatusEnum.PUBLISHED) {
                 if (!(error instanceof ServiceError) || TRANSIENT.has(error.code)) throw error;
+                if (error.reason === 'TRIAL_START_BLOCKED')
+                    return { state: 'PENDING', reason: null };
                 reason = claimRefusalReason(error);
             }
         }
         await accountClaimModel.settleListing({ id, now: new Date(), failureReason: reason });
-        return reason;
+        return { state: reason ? 'FAILED' : 'PUBLISHED', reason };
     };
 
     for (const item of pending) {
@@ -113,13 +105,10 @@ export async function publishClaimedListings(input: {
             slug: listing?.slug ?? '',
             name: listing?.name ?? ''
         };
-        if (waiting.has(item.vertical)) {
-            settled.push({ ...base, state: 'PENDING', reason: null });
-            continue;
-        }
         try {
-            const reason = await publish(item);
-            settled.push({ ...base, state: reason ? 'FAILED' : 'PUBLISHED', reason });
+            const result = await publish(item);
+            const { reason } = result;
+            settled.push({ ...base, ...result });
             if (reason && item.preparedById) {
                 const names = failedBy.get(item.preparedById) ?? [];
                 failedBy.set(item.preparedById, [...names, base.name]);

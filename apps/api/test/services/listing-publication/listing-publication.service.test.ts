@@ -18,6 +18,12 @@ describe('listing publication HTTP mapping', () => {
         expect(error.details).toMatchObject({ limitKey: expect.any(String) });
     });
 
+    it('preserves the internal trial policy reason so claims can stay pending', () => {
+        const error = mapListingPublishDenial('TRIAL_START_BLOCKED');
+        expect(error.code).toBe(ServiceErrorCode.FORBIDDEN);
+        expect(error.reason).toBe('TRIAL_START_BLOCKED');
+    });
+
     it('maps changed source state to a conflict', () => {
         expect(mapListingPublishDenial('STATE_CHANGED').code).toBe(ServiceErrorCode.ALREADY_EXISTS);
         expect(mapListingPublishDenial('INVALID_FROM').code).toBe(ServiceErrorCode.ALREADY_EXISTS);

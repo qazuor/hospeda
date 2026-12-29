@@ -1273,6 +1273,67 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
         expect(await startedTrials()).toEqual(['venue']);
     });
 
+    it('keeps a concurrent suspension pending without a trial and publishes on the next sign-in', async () => {
+        publicationControls.realCoverage = true;
+        const { accountId, listingId, venueId, token, email } = await invitedWithBoth('ACTIVE');
+        expect(await announced(token)).toEqual(['venue']);
+        const { ListingPublicationService } = await import(
+            '../../../src/services/listing-publication/listing-publication.service'
+        );
+        const original = ListingPublicationService.prototype.publish;
+        let suspended = false;
+        ListingPublicationService.prototype.publish = async function (input) {
+            if (input.id === listingId && !suspended) {
+                suspended = true;
+                await getDb()
+                    .update(subscriptions)
+                    .set({ status: 'SUSPENDED' })
+                    .where(eq(subscriptions.userId, accountId));
+            }
+            return original.call(this, input);
+        };
+        const startedTrials = async () =>
+            (await getDb().select().from(trials).where(eq(trials.userId, accountId))).map(
+                ({ vertical }) => vertical
+            );
+        try {
+            const claimed = await claim(token);
+            expect(claimed.status).toBe(200);
+            expect(suspended).toBe(true);
+            expect(await startedTrials()).toEqual(['venue']);
+            expect((await listingOf(listingId))?.publicationStatus).toBe('DRAFT');
+            expect(claimed.body.data.listings).toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({ id: listingId, state: 'PENDING', reason: null }),
+                    expect.objectContaining({ id: venueId, state: 'PUBLISHED', reason: null })
+                ])
+            );
+            expect(
+                (
+                    await accountClaimModel.listListings({ userId: accountId, onlyPending: true })
+                ).map((item) => item.listingId)
+            ).toEqual([listingId]);
+        } finally {
+            ListingPublicationService.prototype.publish = original;
+        }
+
+        await getDb()
+            .update(subscriptions)
+            .set({ status: 'ACTIVE' })
+            .where(eq(subscriptions.userId, accountId));
+        expect(
+            (await harness.signIn({ jar: new Jar(), surface: 'web', email, password: PASSWORD }))
+                .status
+        ).toBe(200);
+        await vi.waitFor(async () => {
+            expect((await listingOf(listingId))?.publicationStatus).toBe('PUBLISHED');
+            expect(
+                await accountClaimModel.listListings({ userId: accountId, onlyPending: true })
+            ).toEqual([]);
+        }, 10_000);
+        expect(await startedTrials()).toEqual(['venue']);
+    });
+
     it('without an agreement the same claim does start that trial', async () => {
         publicationControls.realCoverage = true;
         const { accountId, token } = await invited();
