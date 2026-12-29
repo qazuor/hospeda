@@ -14,20 +14,23 @@ import {
 import { ServiceError } from '@repo/service-core/types';
 import { createProposalCatalogReader } from '../../services/commercial-proposal/proposal-catalog-reader';
 import { buildDefaultProposalEmail } from '../../services/commercial-proposal/proposal-email-copy';
+import { buildProposalFileName } from '../../services/commercial-proposal/proposal-file-name';
 import { createProposalLabelResolver } from '../../services/commercial-proposal/proposal-labels';
+import { createProposalMailer } from '../../services/commercial-proposal/proposal-mailer';
 import { proposalPdfRenderer } from '../../services/commercial-proposal/proposal-render';
 import { createDirectEmailMailer } from '../../services/direct-email/direct-email-mailer';
 import { getClock } from '../../utils/clock';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
+import { getDirectEmailMessageService } from '../direct-email/_singletons';
 
 let cachedService: CommercialProposalService | null = null;
 
 /**
  * Process-wide {@link CommercialProposalService}, wired with the price-free
  * catalog reader, the label resolver, the proposal settings, the injected
- * clock, the PDF renderer, the default email copy and the direct email mailer
- * for previews.
+ * clock, the PDF renderer, the default email copy, the direct email mailer for
+ * previews, and the mailer and file name builder of the sends.
  *
  * @returns The service
  */
@@ -42,6 +45,10 @@ export function getCommercialProposalService(): CommercialProposalService {
                 renderer: proposalPdfRenderer,
                 emailCopy: { buildDefaultEmail: buildDefaultProposalEmail },
                 mailer: createDirectEmailMailer(),
+                proposalMailer: createProposalMailer({
+                    getMessageService: getDirectEmailMessageService
+                }),
+                fileName: { buildFileName: buildProposalFileName },
                 siteUrl: env.HOSPEDA_SITE_URL ?? 'https://hospeda.com.ar',
                 clock: () => getClock().clock.now()
             }

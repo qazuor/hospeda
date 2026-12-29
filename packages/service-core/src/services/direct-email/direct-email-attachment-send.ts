@@ -47,7 +47,8 @@ import { generateDirectEmailOptOutToken } from './direct-email-token.helpers.js'
 const attachmentSchema = z
     .object({
         filename: z.string().min(1),
-        content: z.instanceof(Uint8Array),
+        // Not `z.instanceof`: it would narrow the type to a non-shared buffer.
+        content: z.custom<Uint8Array>((value) => value instanceof Uint8Array),
         contentType: z.string().min(1)
     })
     .strict();

@@ -432,17 +432,33 @@ describe('DirectEmailMessageService.sendWithAttachment', () => {
                         logged.push(args)
             })
         );
-        const { mailer } = buildMailer(async () => ({ success: true }));
+        const { mailer } = buildMailer(async () => ({
+            success: false,
+            failure: 'rejected',
+            error: 'mailbox of Zulema is full'
+        }));
         const { service } = buildService({ mailer });
 
-        await service.sendWithAttachment(PROPOSER, request);
+        const result = await service.sendWithAttachment(PROPOSER, request);
 
+        // The caller gets the provider's text; the log does not.
+        expect(result.data).toEqual({ status: 'failed', error: 'mailbox of Zulema is full' });
         const text = JSON.stringify(logged);
         expect(text).toContain(VERSION_ID);
         expect(text).toContain(KEY);
         expect(text).not.toContain('Propuesta');
         expect(text).not.toContain('a@example.com');
         expect(text).not.toMatch(/Hola/);
+        expect(text).not.toContain('Zulema');
+    });
+
+    it('links the opt-out page in the language of the proposal, as the preview does', async () => {
+        const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
+        const { service } = buildService({ mailer });
+
+        await service.sendWithAttachment(PROPOSER, { ...request, locale: 'pt' });
+
+        expect(sendFn.mock.calls[0]?.[0].optOutUrl).toContain('/pt/correos/baja/');
     });
 
     it('is forbidden without COMMERCIAL_PROPOSAL_MANAGE', async () => {

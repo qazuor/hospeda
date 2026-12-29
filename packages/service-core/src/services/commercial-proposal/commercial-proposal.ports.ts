@@ -14,9 +14,12 @@ import type {
     CommercialProposalDefaults,
     CommercialProposalLocale,
     CommercialProposalPaymentMethod,
+    CommercialProposalSendInput,
+    CommercialProposalSendResult,
     TiptapDocument,
     VerticalEnum
 } from '@repo/schemas';
+import type { Actor } from '../../types/index.js';
 
 /** An entitlement a plan version or an add-on version grants. `quota: null` means no quota. */
 export interface ProposalCatalogEntitlement {
@@ -133,6 +136,71 @@ export interface ProposalPdfRendererPort {
 /** Reads the proposal defaults, without an actor. `PlatformSettingsService` implements it. */
 export interface ProposalSettingsReaderPort {
     getProposalDefaults(): Promise<CommercialProposalDefaults>;
+}
+
+/** One attachment of a proposal email (spec section 13.2). */
+export interface ProposalMailerAttachment {
+    readonly filename: string;
+    readonly content: Uint8Array;
+    readonly contentType: string;
+}
+
+/** Lookup of a key already used for a proposal send (AC-3.2). */
+export interface ProposalMailerReplayInput {
+    readonly idempotencyKey: string;
+    /** The sending admin: a key owned by another admin is a conflict. */
+    readonly actorId: string;
+    readonly versionId: string;
+    readonly to: string;
+    readonly subject: string;
+    readonly bodyJson: CommercialProposalSendInput['bodyJson'];
+}
+
+/** Everything the mailer needs to send one proposal email with its PDF attached. */
+export interface ProposalMailerSendInput {
+    /**
+     * The sending admin. Its name builds the From name (`<first name> de Hospeda`)
+     * and its email is the Reply-To: neither ever comes from the client.
+     */
+    readonly actor: Actor;
+    readonly to: string;
+    readonly subject: string;
+    readonly bodyJson: CommercialProposalSendInput['bodyJson'];
+    readonly locale: CommercialProposalLocale;
+    readonly attachment: ProposalMailerAttachment;
+    readonly idempotencyKey: string;
+    readonly versionId: string;
+}
+
+/**
+ * Sends proposal emails idempotently per key, without sharing the direct email
+ * replay. The service never touches the direct email tables: the host app wires
+ * this port to `findProposalSendReplay` and to
+ * `DirectEmailMessageService.sendWithAttachment` (spec section 13.1).
+ */
+export interface ProposalMailerPort {
+    /**
+     * The stored result of a key already used for this proposal send, or `null`
+     * when the key is new. A key reused with a different admin, version,
+     * recipient, subject or message is refused with `PROPOSAL_SEND_KEY_CONFLICT`.
+     */
+    findReplay(input: ProposalMailerReplayInput): Promise<CommercialProposalSendResult | null>;
+
+    /**
+     * Sends one email with the stored PDF attached and records its outcome. A
+     * doubtful outcome answers `unknown` and is never retried here. Two calls
+     * with the same key send one email.
+     */
+    send(input: ProposalMailerSendInput): Promise<CommercialProposalSendResult>;
+}
+
+/** Builds the PDF file name of a version. Lives in `apps/api` (spec section 13.2). */
+export interface ProposalFileNamePort {
+    buildFileName(input: {
+        readonly locale: CommercialProposalLocale;
+        readonly number: number;
+        readonly versionNumber: number;
+    }): string;
 }
 
 /**

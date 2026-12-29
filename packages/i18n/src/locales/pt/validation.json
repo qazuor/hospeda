@@ -2068,6 +2068,9 @@
                 "required": "Escreva o motivo da exclusão.",
                 "max": "O motivo não pode ultrapassar 2000 caracteres."
             }
+        },
+        "text": {
+            "unstorable": "O texto contém caracteres que não podem ser salvos."
         }
     },
     "contact": {

@@ -158,6 +158,41 @@ describe('commercial proposal request bodies (HOS-3268)', () => {
         expect(ok(CommercialProposalSendInputSchema, { ...send, subject })).toBe(false);
     });
 
+    it.each([
+        ['a node without a type', { type: 'doc', content: [{ text: 'Hola' }] }],
+        ['a node that is not an object', { type: 'doc', content: ['Hola', { type: 'image' }] }],
+        [
+            'a malformed nested node',
+            {
+                type: 'doc',
+                content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hola' }, null] }]
+            }
+        ],
+        ['nothing to show', { type: 'doc', content: [{ type: 'paragraph' }] }]
+    ])('refuses to send a message with %s', (_case, bodyJson) => {
+        expect(ok(CommercialProposalSendInputSchema, { ...send, bodyJson })).toBe(false);
+    });
+
+    it.each([
+        ['a NUL', '\u0000'],
+        ['a lone surrogate', '\ud800']
+    ])('refuses %s in the subject and in the message, sent or previewed', (_case, bad) => {
+        const bodyJson = {
+            type: 'doc',
+            content: [{ type: 'paragraph', content: [{ type: 'text', text: `Hola${bad}` }] }]
+        };
+        const preview = { subject: send.subject, bodyJson: send.bodyJson };
+
+        for (const [schema, input] of [
+            [CommercialProposalSendInputSchema, send],
+            [CommercialProposalEmailPreviewInputSchema, preview]
+        ] as const) {
+            expect(ok(schema, input)).toBe(true);
+            expect(ok(schema, { ...input, subject: `Hola${bad}` })).toBe(false);
+            expect(ok(schema, { ...input, bodyJson })).toBe(false);
+        }
+    });
+
     it('previews an empty email but not a subject with a line break', () => {
         const preview = { subject: '', bodyJson: { type: 'doc' } };
 

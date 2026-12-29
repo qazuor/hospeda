@@ -49,6 +49,7 @@ export async function createVersion({
         deps,
         id,
         tx,
+        refuseConverted: true,
         run: async ({ proposal, tx: client }) => {
             const open = await deps.versionModel.findDraft({ proposalId: id, tx: client });
             if (open) {

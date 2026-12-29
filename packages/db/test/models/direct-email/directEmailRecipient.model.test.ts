@@ -231,6 +231,30 @@ describe('DirectEmailRecipientModel error privacy (HOS-3315)', () => {
         logged.mockRestore();
     });
 
+    it('logs a written row without its address, token or provider text (HOS-3319)', async () => {
+        const logged = vi.spyOn(dbLogger, 'debug').mockImplementation(() => undefined);
+        const model = new DirectEmailRecipientModel();
+        const tx = client(async () => [{ id: 'r1' }]);
+
+        await model.create(
+            { messageId: 'm1', email: 'ana@example.com', optOutToken: TOKEN, status: FAILED },
+            tx
+        );
+        await model.update(
+            { optOutToken: TOKEN },
+            { status: FAILED, errorMessage: 'Mailbox of Ana is full' },
+            tx
+        );
+
+        expect(logged).toHaveBeenCalledTimes(2);
+        const text = JSON.stringify(logged.mock.calls);
+        expect(text).toContain('m1');
+        for (const value of ['ana@example.com', TOKEN, 'Mailbox of Ana']) {
+            expect(text).not.toContain(value);
+        }
+        logged.mockRestore();
+    });
+
     it('keeps the base contract: the written row, null for no match, no empty filter', async () => {
         const stored = { id: 'r1' };
         expect(await calls(client(async () => [stored])).create()).toBe(stored);

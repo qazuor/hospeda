@@ -6,6 +6,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import {
+    agreements,
     CommercialProposalErasureModel,
     commercialProposalDocuments,
     commercialProposals,
@@ -724,5 +725,49 @@ describe('commercial proposal erasure', () => {
         const result = await service().eraseOverdue({ now: leapDay, dryRun: true });
 
         expect(result.candidates).toBe(1);
+    });
+
+    it('keeps a converted proposal of any age untouched (AC-7.4)', async () => {
+        const db = getServiceTestDb();
+        const [agreement] = await db
+            .insert(agreements)
+            .values({
+                customerUserId: staffId,
+                tradeName: 'Acuerdo convertido',
+                status: 'ACTIVE',
+                createdBy: staffId
+            })
+            .returning();
+        if (!agreement) throw new Error('agreement fixture missing');
+
+        const { id } = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1000),
+            versions: [{ status: 'ISSUED' }]
+        });
+        await db
+            .update(commercialProposals)
+            .set({
+                agreementId: agreement.id,
+                convertedAt: new Date('2023-01-01T00:00:00.000Z'),
+                convertedBy: staffId
+            })
+            .where(eq(commercialProposals.id, id));
+
+        const result = await service().eraseOverdue({ now: NOW });
+
+        expect(result).toEqual({ candidates: 0, erased: 0, errors: 0 });
+        const [proposal] = await db
+            .select()
+            .from(commercialProposals)
+            .where(eq(commercialProposals.id, id));
+        expect(proposal?.erasedAt).toBeNull();
+        expect((await versionsOf(id))[0]?.recipientName).toBe('Ana García');
+
+        // Converted after it was selected: the second check, under the lock, stops it.
+        const erased = await getServiceTestDb().transaction((tx) =>
+            new CommercialProposalErasureModel().eraseProposal({ id, cutoff: CUTOFF, now: NOW, tx })
+        );
+        expect(erased).toBe(false);
+        expect((await versionsOf(id))[0]?.recipientName).toBe('Ana García');
     });
 });
