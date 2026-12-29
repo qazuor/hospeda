@@ -1,4 +1,14 @@
 {
+    "catalog": {
+        "PLAN_REPUBLISHED": "O plano tem uma nova versão. Seus valores são mantidos até você atualizar.",
+        "PLAN_RENAMED": "O nome do plano mudou no catálogo.",
+        "PLAN_RETIRED": "Este plano não está mais disponível. Você pode manter o rascunho ou escolher outro plano.",
+        "COMPLEMENT_RETIRED": "Um complemento não está mais disponível. Ele é mantido até você atualizar a linha.",
+        "CONDITIONS_CHANGED": "As condições mudaram. Este rascunho mantém o texto até você escolher as condições atuais.",
+        "refresh": "Atualizar pelo catálogo",
+        "choosePlan": "Escolher outro plano",
+        "removeConfirmation": "A atualização removerá os complementos que não estão mais disponíveis. Continuar?"
+    },
     "answer": {
         "accept": "Marcar como aceita",
         "reject": "Marcar como rejeitada",

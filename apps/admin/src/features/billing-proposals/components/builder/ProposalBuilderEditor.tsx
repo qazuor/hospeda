@@ -301,6 +301,8 @@ export function ProposalBuilderEditor({
                     errors={fieldErrors}
                 />
                 <ProposalLinesSection
+                    storedLines={remoteDraft?.content.lines}
+                    warnings={detail?.warnings}
                     form={values}
                     onChange={change}
                     options={options}

@@ -1,4 +1,14 @@
 {
+    "catalog": {
+        "PLAN_REPUBLISHED": "El plan tiene una versión nueva. Tus valores se conservan hasta que decidas actualizar.",
+        "PLAN_RENAMED": "El nombre del plan cambió en el catálogo.",
+        "PLAN_RETIRED": "Este plan ya no está disponible. Podés conservar el borrador o elegir otro plan.",
+        "COMPLEMENT_RETIRED": "Un complemento ya no está disponible. Se conserva hasta que actualices la línea.",
+        "CONDITIONS_CHANGED": "Las condiciones cambiaron. Este borrador conserva su texto hasta que elijas usar las actuales.",
+        "refresh": "Actualizar desde el catálogo",
+        "choosePlan": "Elegir otro plan",
+        "removeConfirmation": "Actualizar va a quitar los complementos que ya no están disponibles. ¿Querés continuar?"
+    },
     "answer": {
         "accept": "Marcar aceptada",
         "reject": "Marcar rechazada",

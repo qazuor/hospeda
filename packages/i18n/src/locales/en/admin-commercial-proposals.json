@@ -1,4 +1,14 @@
 {
+    "catalog": {
+        "PLAN_REPUBLISHED": "The plan has a new version. Your values are kept until you choose to refresh.",
+        "PLAN_RENAMED": "The plan name changed in the catalog.",
+        "PLAN_RETIRED": "This plan is no longer available. You can keep the draft or choose another plan.",
+        "COMPLEMENT_RETIRED": "A complement is no longer available. It is kept until you refresh the line.",
+        "CONDITIONS_CHANGED": "Conditions changed. This draft keeps its text until you choose the current conditions.",
+        "refresh": "Refresh from catalog",
+        "choosePlan": "Choose another plan",
+        "removeConfirmation": "Refreshing will remove complements that are no longer available. Continue?"
+    },
     "answer": {
         "accept": "Mark accepted",
         "reject": "Mark rejected",

@@ -56,19 +56,24 @@ export function ProposalTermsSection({
                     />
                 </div>
                 {canUseCurrent ? (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                            onChange({
-                                ...form,
-                                conditionsText: currentConditionsText,
-                                conditions: 'current'
-                            })
-                        }
-                    >
-                        {t('admin-commercial-proposals.builder.terms.useCurrent')}
-                    </Button>
+                    <div className="space-y-2">
+                        <p role="status">
+                            {t('admin-commercial-proposals.catalog.CONDITIONS_CHANGED')}
+                        </p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                                onChange({
+                                    ...form,
+                                    conditionsText: currentConditionsText,
+                                    conditions: 'current'
+                                })
+                            }
+                        >
+                            {t('admin-commercial-proposals.builder.terms.useCurrent')}
+                        </Button>
+                    </div>
                 ) : null}
             </CardContent>
         </Card>
