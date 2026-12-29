@@ -4,31 +4,40 @@ import {
     eq,
     findPendingAttemptById,
     idempotencyKeys,
+    payments,
     providerLinks,
     subscriptions
 } from '@repo/db';
 import { PaymentProviderError } from '@repo/payments';
 import { FakePaymentProvider } from '@repo/payments/fake';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activateAgreementPayer } from '../../../src/services/billing/agreement/activate-agreement-payer';
 import { authorizeAgreement } from '../../../src/services/billing/agreement/authorize-agreement.service';
 import { claimAgreementAuthorization } from '../../../src/services/billing/agreement/claim-agreement-authorization';
 import { readAgreementAttemptToReplace } from '../../../src/services/billing/agreement/read-agreement-attempt-to-replace';
-import { retryOurCancellation } from '../../../src/services/billing/reconciliation/sweep/our-cancellation-retry';
+import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger';
+import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service';
+import { runOurCancellationRetry } from '../../../src/services/billing/reconciliation/sweep/our-cancellation-retry';
 import { agreementFixtureNow } from './agreement-fixtures';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
+import {
+    resetSeededReconciliationInventory,
+    trackSeededReconciliationRow,
+    withSeededCancellationRetryInventory
+} from './reconciliation-sweep-fixtures';
 import { offered } from './support/agreement-dry-run-fixtures';
-import { waitForLockWaiters } from './support/agreement-lifecycle-fixtures';
+import { agreementClock, waitForLockWaiters } from './support/agreement-lifecycle-fixtures';
 
 afterAll(closeServiceTestPool);
 afterEach(() => vi.restoreAllMocks());
+beforeEach(resetSeededReconciliationInventory);
 
 async function fixture(cycle: 'monthly' | 'annual' = 'monthly') {
     const db = getServiceTestDb();
     const offer = await db.transaction((tx) =>
         offered(tx, { cycle, verticals: ['venue', 'partner'] })
     );
-    const clock = { now: () => new Date(agreementFixtureNow) };
+    const clock = agreementClock(agreementFixtureNow);
     const provider = new FakePaymentProvider({ clock, idNamespace: crypto.randomUUID() });
     const ports = {
         provider,
@@ -195,7 +204,10 @@ describe('agreement attempt replacement', () => {
                 : new Error('Connection lost');
         vi.spyOn(f.provider, 'readAuthorization').mockRejectedValueOnce(error);
         const before = await f.rows();
-        await expect(f.replace()).rejects.toBe(error);
+        await expect(f.replace()).rejects.toMatchObject({
+            code: 'UNAVAILABLE',
+            capability: 'read'
+        });
         expect(await f.rows()).toEqual(before);
         expect(await f.decisions()).toEqual([]);
     });
@@ -218,21 +230,50 @@ describe('agreement attempt replacement', () => {
         const subscription = (await f.rows()).find(({ id }) => id === f.payer.id);
         if (!decision || !subscription) throw new Error('Missing durable decision');
         expect(subscription.status).toBe('ABANDONED');
+        trackSeededReconciliationRow(f.payer.id);
         expect(
-            await retryOurCancellation(
-                {
-                    subscription,
-                    providerLink: f.link,
-                    decision: { transition: decision.reason ?? '', decidedAt: decision.occurredAt },
-                    correlationId: crypto.randomUUID()
-                },
-                f.ports
+            await withSeededCancellationRetryInventory(() =>
+                runOurCancellationRetry(
+                    { correlationId: crypto.randomUUID(), pageSize: 10 },
+                    f.ports
+                )
             )
-        ).toMatchObject({ outcome: 'CONFIRMED' });
+        ).toMatchObject({ confirmed: 1, rowsFailed: 0 });
         expect(
             (await f.provider.readAuthorization({ authorizationId: f.link.providerId })).snapshot
                 .status
         ).toBe('cancelled');
+    });
+
+    it('AC-5.8 keeps a charge after failed replacement cancellation without reviving the old payer', async () => {
+        const f = await fixture();
+        vi.spyOn(f.provider, 'cancel').mockRejectedValueOnce(new Error('Cancel failed'));
+        await f.replace();
+        await f.provider.approve({ authorizationId: f.link.providerId });
+        const { chargeId } = await f.provider.charge({
+            authorizationId: f.link.providerId,
+            reference: f.payer.id,
+            amount: { amountMinor: 50_000, currency: 'ARS' }
+        });
+        f.ports.clock.advance({ ms: 2 * 3_600_000 });
+        expect(
+            await recordChargeFact(
+                { chargeId },
+                { ...f.ports, payments: creditedPaymentsFromLedger }
+            )
+        ).toMatchObject({ outcome: 'CREDITED' });
+        const rows = await f.db
+            .select()
+            .from(payments)
+            .where(eq(payments.providerFactId, chargeId));
+        expect(rows).toMatchObject([{ status: 'SUCCEEDED', subscriptionId: f.payer.id }]);
+        expect(
+            await activateAgreementPayer(
+                { subscriptionId: f.payer.id, now: f.ports.clock.now() },
+                f.ports
+            )
+        ).toMatchObject({ activated: false });
+        expect((await f.rows()).filter(({ status }) => status === 'ABANDONED')).toHaveLength(3);
     });
 
     it('AC-3.17 lets only one of two simultaneous different-email replacements win', async () => {

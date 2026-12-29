@@ -1,6 +1,11 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import type { LiveCommitment } from '@repo/db';
-import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
+import {
+    actStartInstant,
+    assertFreshForAct,
+    type PaymentProvider,
+    PaymentProviderError
+} from '@repo/payments';
 import {
     commitmentTaken,
     previousAttemptInProgress
@@ -36,7 +41,10 @@ export async function readAgreementAttemptToReplace(
     if (!link || !key) throw previousAttemptInProgress();
     const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
     actStartInstant({ act });
-    const read = await ports.provider.readAuthorization({ authorizationId: link.providerId });
+    const read = await readReplacementAuthorization({
+        provider: ports.provider,
+        authorizationId: link.providerId
+    });
     const { snapshot } = assertFreshForAct({ read, act });
     if (
         snapshot.reference !== payer.id ||
@@ -50,4 +58,22 @@ export async function readAgreementAttemptToReplace(
         status: payer.status,
         providerStatus: snapshot.status
     };
+}
+
+/** Transport failures remain retryable provider failures and cannot reach the claim. */
+async function readReplacementAuthorization(input: {
+    readonly provider: PaymentProvider;
+    readonly authorizationId: string;
+}) {
+    try {
+        return await input.provider.readAuthorization({ authorizationId: input.authorizationId });
+    } catch (error) {
+        if (error instanceof PaymentProviderError) throw error;
+        throw new PaymentProviderError({
+            code: 'UNAVAILABLE',
+            capability: 'read',
+            message: 'Could not read the previous agreement authorization',
+            cause: error
+        });
+    }
 }
