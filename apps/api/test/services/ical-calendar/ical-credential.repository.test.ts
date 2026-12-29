@@ -62,8 +62,7 @@ vi.mock('../../../src/services/calendar-sync/calendar-duplicate-check.js', () =>
 }));
 vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
     assertNotOwnExport: vi.fn(),
-    buildIcalFeedDigest: ({ provider, feedUrl }: { provider: string; feedUrl: string }) =>
-        `digest:${provider}:${feedUrl}`,
+    buildIcalFeedDigest: ({ feedUrl }: { feedUrl: string }) => `digest:${feedUrl}`,
     buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
 }));
 
@@ -232,7 +231,7 @@ describe('ical-credential.repository', () => {
                 refreshTokenAuthTag: null,
                 tokenScope: null,
                 tokenExpiresAt: null,
-                feedDigest: `digest:AIRBNB:${AIRBNB_FEED_URL}`,
+                feedDigest: `digest:${AIRBNB_FEED_URL}`,
                 createdById: 'host-1'
             });
             // Written by the transaction that holds the owner's lock (HOS-4085).

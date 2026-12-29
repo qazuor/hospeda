@@ -336,7 +336,7 @@ describe('one calendar feeds one unit (HOS-4085)', () => {
                 accommodationId,
                 provider: AIRBNB,
                 externalCalendarId: null,
-                resolveDigest: () => buildIcalFeedDigest({ provider: AIRBNB, feedUrl })
+                resolveDigest: () => buildIcalFeedDigest({ feedUrl })
             });
 
         it('get it later; a clash leaves it empty and disconnects nothing', async () => {
@@ -354,7 +354,7 @@ describe('one calendar feeds one unit (HOS-4085)', () => {
             await clearDigests(accommodationId);
             await complete(accommodationId, coral, feed);
             expect((await rowOfUnit(accommodationId, coral)).feedDigest).toBe(
-                buildIcalFeedDigest({ provider: AIRBNB, feedUrl: feed })
+                buildIcalFeedDigest({ feedUrl: feed })
             );
         });
 

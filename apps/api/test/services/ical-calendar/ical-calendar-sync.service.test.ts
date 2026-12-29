@@ -89,8 +89,7 @@ vi.mock('../../../src/services/calendar-sync/calendar-duplicate-check.js', () =>
 }));
 vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
     assertNotOwnExport: vi.fn(),
-    buildIcalFeedDigest: ({ provider, feedUrl }: { provider: string; feedUrl: string }) =>
-        `digest:${provider}:${feedUrl}`,
+    buildIcalFeedDigest: ({ feedUrl }: { feedUrl: string }) => `digest:${feedUrl}`,
     buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
 }));
 
@@ -626,7 +625,7 @@ describe('ical-calendar-sync.service', () => {
             expect(result.status).toBe('ok');
             const call = mockCompleteFeedDigest.mock.calls[0]?.[0];
             expect(call).toMatchObject({ connectionId: 'conn-1', externalCalendarId: null });
-            expect(call.resolveDigest()).toMatch(/^digest:AIRBNB:/);
+            expect(call.resolveDigest()).toMatch(/^digest:http/);
         });
 
         it('should record ERROR (kind unknown) when replaceFutureSyncOccupancy throws', async () => {

@@ -297,6 +297,20 @@ describe('connecting a feed to a unit', () => {
         expect(await connectionOf(other.ceibo)).toBeUndefined();
     });
 
+    it('AC-7.3: refuses the same feed connected as another platform', async () => {
+        await connected(complex.coral);
+
+        const response = await connect(complex.ceibo, { provider: 'other' });
+
+        expect(await refusalOf(response)).toMatchObject({
+            status: 409,
+            code: 'CALENDAR_ALREADY_CONNECTED',
+            details: { unitName: 'Coral' }
+        });
+        expect(await connectionOf(complex.ceibo, OccupancySourceEnum.OTHER)).toBeUndefined();
+        expect(await daysOf(complex.ceibo)).toEqual([]);
+    });
+
     it('AC-7.5: refuses a calendar exported by Hospeda without requesting it', async () => {
         const host = new URL(env.HOSPEDA_API_URL).hostname;
         const response = await connect(complex.coral, {
