@@ -27,6 +27,8 @@ import {
 } from '../subscription/resolve-live-commitment';
 import { abandonPendingAgreementPayer } from './abandon-pending-agreement-payer';
 import { agreementNotCard, agreementNotFound, agreementNotLive } from './agreement-errors';
+import { consumeAgreementLink } from './agreement-link-resolution';
+import { type AgreementLinkAccess, readLiveAgreementLink } from './authorize-agreement-link';
 import { checkAgreementAuthorizable } from './evaluate-agreement-authorize';
 import { lockCustomerRow } from './lock-customer-row';
 import type { AgreementAttemptToReplace } from './read-agreement-attempt-to-replace';
@@ -36,7 +38,10 @@ import { isCheckoutPending, resolveAgreementPayerReuse } from './resolve-agreeme
 export interface ClaimAgreementAuthorizationInput {
     readonly agreementId: string;
     readonly versionId: string;
+    /** The customer: the signed-in one, or the agreement's on a link, which has no actor. */
     readonly actorUserId: string;
+    /** Set on the LINK path: the link is re-checked under the locks and consumed at the end. */
+    readonly link?: AgreementLinkAccess;
     readonly payerEmail?: string;
     readonly confirmedDeclinedIds: readonly string[];
     readonly attemptToReplace?: AgreementAttemptToReplace | null;
@@ -76,7 +81,8 @@ export function mapAgreementAuthorizationWriteError(error: unknown): never {
 
 async function claim(
     input: ClaimAgreementAuthorizationInput,
-    tx: DrizzleClient
+    tx: DrizzleClient,
+    afterStepOneLocks: () => Promise<void>
 ): Promise<AgreementAuthorizationClaim> {
     const [owner] = await tx
         .select({ userId: agreements.customerUserId })
@@ -88,6 +94,8 @@ async function claim(
     const agreement = await agreementModel.lockAgreement({ tx, agreementId: input.agreementId });
     if (!agreement || agreement.customerUserId !== input.actorUserId) throw agreementNotFound();
     const versions = await agreementModel.lockVersions({ tx, agreementId: agreement.id });
+    // Before any check of step 1, so a link that died meanwhile answers its own 404/410.
+    await afterStepOneLocks();
     if (input.attemptToReplace) {
         const [readPayer] = await tx
             .select()
@@ -271,16 +279,39 @@ async function claim(
 }
 
 /**
+ * Runs the claim and, for a link, records on it the payer the act ends at, in the same
+ * transaction. The link row is the last lock of the order. A refusal throws and consumes nothing.
+ */
+async function claimAndConsume(
+    input: ClaimAgreementAuthorizationInput,
+    tx: DrizzleClient
+): Promise<AgreementAuthorizationClaim> {
+    const { link } = input;
+    let linkId: string | undefined;
+    const result = await claim(input, tx, async () => {
+        if (link) linkId = (await readLiveAgreementLink({ tx, link })).linkId;
+    });
+    if (linkId)
+        await consumeAgreementLink({
+            tx,
+            linkId,
+            payerSubscriptionId: result.payer.id,
+            now: input.now
+        });
+    return result;
+}
+
+/**
  * Claim atomically without a provider call. With `tx`, the caller owns commit and rollback and
  * MUST map unique errors with mapAgreementAuthorizationWriteError OUTSIDE that boundary.
- * Link callers can validate and consume their link in the same transaction.
+ * With `link`, the link is validated and consumed in that same transaction.
  */
 export async function claimAgreementAuthorization(
     input: ClaimAgreementAuthorizationInput
 ): Promise<AgreementAuthorizationClaim> {
-    if (input.tx) return claim(input, input.tx);
+    if (input.tx) return claimAndConsume(input, input.tx);
     try {
-        return await getDb().transaction((tx) => claim(input, tx));
+        return await getDb().transaction((tx) => claimAndConsume(input, tx));
     } catch (error) {
         return mapAgreementAuthorizationWriteError(error);
     }
