@@ -14,13 +14,13 @@ vi.mock('../../../src/middlewares/admin-mutation-audit.store', () => ({
 
 import { adminRevokeOtherSessionsRoute } from '../../../src/routes/auth/admin-revoke-other-sessions';
 
-it('keeps the current session and gives audit only the count', async () => {
+function mountRoute(permissions: PermissionEnum[]) {
     const app = createRouter();
     app.use('*', async (c, next) => {
         c.set('actor', {
             id: 'actor-id',
             roles: [RoleEnum.ADMIN],
-            permissions: [PermissionEnum.ACCESS_PANEL_ADMIN]
+            permissions
         });
         c.set('authSurface', 'admin');
         c.set('session', { id: 'current-session' } as AppBindings['Variables']['session']);
@@ -28,6 +28,11 @@ it('keeps the current session and gives audit only the count', async () => {
         await next();
     });
     app.route('/', adminRevokeOtherSessionsRoute);
+    return app;
+}
+
+it('keeps the current session and gives audit only the count', async () => {
+    const app = mountRoute([PermissionEnum.ACCESS_PANEL_ADMIN]);
     revoke.mockResolvedValue({ revokedCount: 2 });
     record.mockResolvedValue({ id: 'intent-id' });
 
@@ -51,4 +56,22 @@ it('keeps the current session and gives audit only the count', async () => {
         })
     );
     expect(JSON.stringify(record.mock.calls)).not.toContain('current-session');
+});
+
+it('returns 403 for a panel session without the required permission', async () => {
+    revoke.mockReset().mockResolvedValue({ revokedCount: 2 });
+    const response = await mountRoute([PermissionEnum.ACCESS_API_ADMIN]).request(
+        '/sessions/revoke-others',
+        { method: 'POST', headers: { 'user-agent': 'vitest' } }
+    );
+    expect(response.status).toBe(403);
+    expect(revoke).not.toHaveBeenCalled();
+});
+
+it('publishes the session revocation event in the shared audit catalog', async () => {
+    const { AuditEventType } = await vi.importActual<typeof import('@repo/logger')>('@repo/logger');
+    expect(AuditEventType).toHaveProperty(
+        'AUTH_OTHER_SESSIONS_REVOKED',
+        'auth.other_sessions.revoked'
+    );
 });

@@ -292,6 +292,7 @@ const SECURITY_AUDIT_EVENTS = new Set<AuditEventTypeValue>([
     AuditEventType.AUTH_LOGIN_SUCCESS,
     AuditEventType.AUTH_LOCKOUT,
     AuditEventType.AUTH_PASSWORD_CHANGED,
+    AuditEventType.AUTH_OTHER_SESSIONS_REVOKED,
     AuditEventType.ACCESS_DENIED,
     AuditEventType.SESSION_SIGNOUT
 ]);

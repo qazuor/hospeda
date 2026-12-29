@@ -57,7 +57,7 @@ export const recordAdminMutation = async (
             eventType:
                 record.revokedCount === undefined
                     ? AuditEventType.ADMIN_MUTATION
-                    : 'auth.other_sessions.revoked',
+                    : AuditEventType.AUTH_OTHER_SESSIONS_REVOKED,
             severity: 'info',
             actorId: record.actorId,
             entity: record.entity,

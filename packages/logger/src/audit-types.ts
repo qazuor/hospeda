@@ -28,6 +28,7 @@ export const AuditEventType = {
     AUTH_LOGIN_SUCCESS: 'auth.login.success',
     AUTH_LOCKOUT: 'auth.lockout',
     AUTH_PASSWORD_CHANGED: 'auth.password.changed',
+    AUTH_OTHER_SESSIONS_REVOKED: 'auth.other_sessions.revoked',
     ACCESS_DENIED: 'access.denied',
     BILLING_MUTATION: 'billing.mutation',
     BILLING_READ: 'billing.read',
