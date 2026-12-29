@@ -69,6 +69,8 @@ async function seedModerationRows() {
 beforeAll(async () => {
     vi.stubEnv('HOSPEDA_ALLOW_MOCK_ACTOR', 'true');
     await testDb.setup();
+    // The database is shared by the shard: rows left by other files change the totals.
+    await testDb.clean();
 });
 afterAll(() => testDb.teardown());
 
