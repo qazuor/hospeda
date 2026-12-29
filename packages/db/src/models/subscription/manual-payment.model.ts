@@ -17,14 +17,15 @@ export class ManualPaymentModel {
             eq(manualPayments.entry, 'INSTALLMENT')
         );
     }
-    /** Finds expired manual principal graces with an awaiting installment. */
+    /** Finds expired manual graces, of a principal or an agreement payer, with an awaiting installment. */
     async findManualGracesDue(input: { readonly now: Date; readonly limit: number }) {
         return getDb()
             .select()
             .from(subscriptions)
             .where(
                 and(
-                    eq(subscriptions.class, 'PRINCIPAL'),
+                    // A child has no installment of its own: its payer's suspension reaches it.
+                    inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
                     eq(subscriptions.paymentMethod, 'MANUAL'),
                     eq(subscriptions.status, 'GRACE_PERIOD'),
                     lte(subscriptions.graceEndsAt, input.now),
