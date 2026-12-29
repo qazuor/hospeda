@@ -53,6 +53,34 @@ async function fixture(
 }
 
 describe('session agreement authorization', () => {
+    it('AC-3.3 serializes two simultaneous authorizations into one provider creation', async () => {
+        const f = await fixture();
+        let release!: () => void;
+        const barrier = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        f.authorize.mockImplementation(async (sent) => {
+            await barrier;
+            return f.create(sent);
+        });
+        const calls = [authorizeAgreement(f.input, f.ports), authorizeAgreement(f.input, f.ports)];
+        const outcomes = calls.map(async (call) => {
+            try {
+                return await call;
+            } catch (error) {
+                release();
+                throw error;
+            }
+        });
+        const results = await Promise.allSettled(outcomes);
+        expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+        expect(results.find(({ status }) => status === 'rejected')).toMatchObject({
+            reason: { reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS' }
+        });
+        expect(f.authorize).toHaveBeenCalledOnce();
+        expect(await f.rows()).toHaveLength(2);
+    });
+
     it.each([
         'monthly',
         'annual'
