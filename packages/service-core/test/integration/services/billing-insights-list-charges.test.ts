@@ -126,7 +126,12 @@ it('paginates deterministic mixed charges and filters the same states and dates 
             subscriptionId: tombstone.id,
             receiptAt: june
         });
-        const mixed = await read({ from: may, pageSize: 100 });
+        // The database is shared: without the upper bound, rows committed by other files fill the page.
+        const mixed = await read({
+            from: june,
+            to: new Date(june.getTime() + 1),
+            pageSize: 100
+        });
         expect(mixed.items.find(({ id }) => id === ownerless)).toMatchObject({
             customer: null,
             amountKind: 'CREDITED'
