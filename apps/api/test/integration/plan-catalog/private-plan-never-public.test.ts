@@ -73,6 +73,31 @@ async function privateVersionFor(vertical: string) {
     return id;
 }
 
+/**
+ * Other files of the same worker leave public venue plans without a current
+ * version, and publishing refuses the whole vertical while one exists. Give each
+ * of them a non-sellable one, so this file does not depend on the run order.
+ */
+async function completeVenueCatalog() {
+    const db = getDb();
+    const publicPlans = await db
+        .select({ id: plans.id })
+        .from(plans)
+        .where(and(eq(plans.vertical, 'venue'), eq(plans.visibility, 'PUBLIC')));
+    for (const { id: planId } of publicPlans) {
+        if (await planCatalogModel.findCurrentPlanVersion({ planId })) continue;
+        await db.insert(planVersions).values({
+            planId,
+            vertical: 'venue',
+            rank: 912346,
+            sellable: false,
+            current: true,
+            trialDays: 0,
+            allowsPause: false
+        });
+    }
+}
+
 describe('private plans never leak through API readers (HOS-3528)', () => {
     beforeAll(async () => {
         await testDb.setup();
@@ -237,6 +262,7 @@ describe('private plans never leak through API readers (HOS-3528)', () => {
     });
 
     it('AC-2.6: a public rank-zero publication ignores the private rank-zero version', async () => {
+        await completeVenueCatalog();
         const response = await app.request(publishUrl({ planId: origin }), {
             method: 'POST',
             headers: actorHeaders(actorId),
