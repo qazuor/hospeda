@@ -12,9 +12,14 @@ import {
     asc,
     inArray,
     rAccommodationAmenity,
-    rAccommodationUnitGroupAmenity
+    rAccommodationUnitGroupAmenity,
+    sql
 } from '@repo/db';
+import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
+import { createLoggerMock } from '../../utils/modelMockFactory';
+import { ownerActor } from './accommodation-conversion.helpers';
 import { arrange, cleanConversions, MERGE_STEPS } from './apply-conversion.helpers';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
@@ -79,7 +84,7 @@ const rowsOf = async (ids: readonly string[]) => {
  * first origin has, and one no plan brings. Each listing has a calendar of another provider, so the
  * old indexes take them together.
  */
-async function world() {
+async function world(charging: 'first' | 'second' = 'first') {
     const db = getServiceTestDb();
     const { ownerId } = await arrange();
     const rows = await db
@@ -104,8 +109,12 @@ async function world() {
             await db.insert(rAccommodationAmenity).values([
                 { accommodationId: target, amenityId: shared },
                 { accommodationId: first, amenityId: shared, ...DECLARED },
-                { accommodationId: first, amenityId: ofAll, ...DECLARED },
-                { accommodationId: second, amenityId: ofAll },
+                { accommodationId: first, amenityId: ofAll, ...(charging === 'first' && DECLARED) },
+                {
+                    accommodationId: second,
+                    amenityId: ofAll,
+                    ...(charging === 'second' && DECLARED)
+                },
                 { accommodationId: first, amenityId: ofUnit }
             ]);
             const faq = (
@@ -160,8 +169,11 @@ async function world() {
 }
 
 describe('the amenities of the origins', () => {
-    it('are added without repeating any, and the origins keep theirs', async () => {
-        const merge = await world();
+    it.each([
+        'first',
+        'second'
+    ] as const)('are added without repeating any, and the origins keep theirs: the %s charges', async (charging) => {
+        const merge = await world(charging);
         const { targetId, shared, ofAll, ofUnit } = merge;
         const before = await rowsOf(merge.sourceIds);
         const own = await rowsOf([targetId]);
@@ -170,7 +182,7 @@ describe('the amenities of the origins', () => {
 
         const after = (await rowsOf([targetId])).amenities;
         expect(after).toHaveLength(2);
-        // The one it had is as it was; the new one has what the first origin declared of it.
+        // The one it had is as it was; the new one has what the origin that charges declared of it.
         expect(after.find(({ amenityId }) => amenityId === shared)).toEqual(own.amenities[0]);
         expect(after.find(({ amenityId }) => amenityId === ofAll)).toMatchObject(DECLARED);
         const { groups } = (await merge.read()).conversion.plan as {
@@ -225,6 +237,54 @@ describe('the questions of the origins', () => {
         for (const { id, displayOrder } of before.faqs.filter(({ deletedAt }) => !deletedAt)) {
             expect(moved.faqs).toContainEqual({ id, displayOrder });
         }
+    });
+});
+
+describe('an owner who edits a question of an origin while it is merged', () => {
+    it('waits, and is told it is not there instead of bringing it back', async () => {
+        const merge = await world();
+        const { faqs } = await rowsOf([merge.sourceIds[0] as string]);
+        const faq = faqs.find(({ question }) => question === '¿Aceptan mascotas?');
+        const actor = {
+            ...ownerActor(merge.ownerId),
+            permissions: [PermissionEnum.ACCOMMODATION_UPDATE_OWN]
+        };
+        let edit: Promise<{ error?: { code: string } }> | undefined;
+        await merge.apply({
+            steps: MERGE_STEPS.map((step) =>
+                step.name === 'amenities-and-faqs'
+                    ? {
+                          name: step.name,
+                          run: async (ctx) => {
+                              edit = new AccommodationService({
+                                  logger: createLoggerMock()
+                              }).updateFaq(actor, {
+                                  accommodationId: merge.sourceIds[0] as never,
+                                  faqId: faq?.id as never,
+                                  faq: { answer: 'No, no se aceptan.' } as never
+                              });
+                              await expect
+                                  .poll(
+                                      async () => {
+                                          const { rows } = await getServiceTestDb().execute(
+                                              sql`SELECT count(DISTINCT pid)::int AS n FROM pg_stat_activity
+                                                  WHERE datname = current_database() AND wait_event_type = 'Lock'`
+                                          );
+                                          return (rows[0] as { n: number }).n;
+                                      },
+                                      { timeout: 10_000 }
+                                  )
+                                  .toBe(1);
+                              await step.run(ctx);
+                          }
+                      }
+                    : step
+            )
+        });
+
+        expect((await edit)?.error?.code).toBe('NOT_FOUND');
+        const after = (await rowsOf([merge.targetId])).faqs;
+        expect(after.find(({ id }) => id === faq?.id)).toMatchObject({ answer: 'Sí' });
     });
 });
 

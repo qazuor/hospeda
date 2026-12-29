@@ -26,8 +26,8 @@ function originIdsOf(ctx: ApplyConversionContext): readonly string[] {
 
 /**
  * Adds the amenities only the origins had. They are new rows: the ones of an origin stay with it.
- * One of the whole place keeps what the first origin that has it declared, so an extra charge is
- * never lost on the way.
+ * One of the whole place keeps what the first origin that charges for it declared, or the first one
+ * that has it, so an extra charge is never lost on the way.
  */
 async function addAmenities(
     ctx: ApplyConversionContext,
@@ -50,9 +50,12 @@ async function addAmenities(
                 )
             );
         const values = ofAll.flatMap((amenityId) => {
-            const [first] = originIds.flatMap((id) =>
+            const rows = originIds.flatMap((id) =>
                 declared.filter((row) => row.accommodationId === id && row.amenityId === amenityId)
             );
+            const first =
+                rows.find((row) => row.additionalCost?.price || row.additionalCostPercent) ??
+                rows[0];
             return first ? [{ ...first, accommodationId: source.targetId }] : [];
         });
         if (values.length > 0) await tx.insert(rAccommodationAmenity).values(values);
