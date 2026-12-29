@@ -248,8 +248,7 @@ export async function readCalendarRowIds({
  * Gives the whole calendar of a common listing to a unit: its first one, or the one it becomes in
  * the listing it is merged into. That listing has to be a complex or hotel already: until then the
  * unit scope trigger refuses any unit, and for the same trigger the listing and the unit of a row
- * change together. The caller holds the lock of the
- * owner's calendars.
+ * change together. The caller holds the lock of the owner's calendars.
  *
  * The export link keeps the id of the listing as its scope, so the events already published in the
  * owner's other calendars stay the same.
