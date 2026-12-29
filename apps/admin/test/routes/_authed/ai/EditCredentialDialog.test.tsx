@@ -18,11 +18,16 @@
 import type { ReactElement, ReactNode } from 'react';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import adminAi from '../../../../../../packages/i18n/src/locales/es/admin-ai.json';
 
 vi.mock('@repo/i18n', () => ({
     useTranslations: () => ({
         t: (key: string, params?: Record<string, unknown>) =>
-            params ? `${key}::${JSON.stringify(params)}` : key
+            key === 'admin-ai.credentials.edit.description'
+                ? adminAi.credentials.edit.description
+                : params
+                  ? `${key}::${JSON.stringify(params)}`
+                  : key
     })
 }));
 
@@ -154,6 +159,36 @@ describe('EditCredentialDialog — API key change (HOS-94 owner adjustment)', ()
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseSyncModelsMutation.mockReturnValue(idleSyncMutation());
+    });
+
+    it('clears the key on cancel and requires a fresh key after reopening', () => {
+        mockUseUpdateAiCredentialMutation.mockReturnValue({ mutateAsync: vi.fn() });
+        render(<EditCredentialDialog credential={MASKED_CREDENTIAL} />);
+        const open = () => fireEvent.click(screen.getByRole('button', { name: /Editar/ }));
+        const changeServer = () =>
+            fireEvent.change(screen.getByLabelText('Base URL'), {
+                target: { value: 'https://new.example/v1' }
+            });
+        const key = () => screen.getByLabelText('admin-ai.credentials.edit.hostKeyLabel');
+        open();
+        changeServer();
+        fireEvent.change(key(), { target: { value: 'invented-key' } });
+        expect(key()).toHaveValue('invented-key');
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        // The dialog stub keeps its contents mounted so this detects a missed close reset,
+        // even if a later edit of the server would also clear the key.
+        expect(key()).toHaveValue('');
+        open();
+        changeServer();
+        expect(key()).toHaveValue('');
+        expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    });
+
+    it('does not present the API key as an optional edit', () => {
+        mockUseUpdateAiCredentialMutation.mockReturnValue({ mutateAsync: vi.fn() });
+        render(<EditCredentialDialog credential={MASKED_CREDENTIAL} />);
+        fireEvent.click(screen.getByRole('button', { name: /Editar/ }));
+        expect(screen.getByText(/Actualizá la etiqueta/)).not.toHaveTextContent(/opcionalmente/i);
     });
 
     it.each([

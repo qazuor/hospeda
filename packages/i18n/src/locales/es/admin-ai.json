@@ -1,7 +1,7 @@
 {
     "credentials": {
         "edit": {
-            "description": "Actualizá la etiqueta, los modelos habilitados y, opcionalmente, la clave API.",
+            "description": "Actualizá la etiqueta y los modelos habilitados. Si cambiás el servidor, volvé a ingresar la clave de API.",
             "newApiKeyLabel": "Nueva API Key (opcional)",
             "newApiKeyHint": "Dejá este campo vacío para conservar la clave actual.",
             "hostKeyLabel": "Clave de API",
