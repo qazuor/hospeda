@@ -195,9 +195,11 @@ export async function handleUploadGuidePhoto(ctx: Context, guideId: string) {
             503
         );
     }
+    // The folder lands in the public photo URL, so it names the guide and never
+    // the owner: public reads expose no user ids (HOS-1040 spec 7.2).
     const uploaded = await uploadToProvider(provider, {
         buffer,
-        folder: buildEntityFolder('experience', `guide-owner-${actor.id}`),
+        folder: buildEntityFolder('experience', `guide-${guideId}`),
         publicId: `guide/${generateGalleryId()}`,
         overwrite: false,
         entityType: 'experienceGuide',
