@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { PlanMigrationScreen } from '@/features/billing-plan-migration/components/PlanMigrationScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
+import { menuTitle } from '@/lib/nav/menu-labels';
 
 /** Protects action 17 with its dedicated SUPER_ADMIN permission. */
 export const Route = createFileRoute('/_authed/billing/plan-migration')({
@@ -13,7 +14,7 @@ export const Route = createFileRoute('/_authed/billing/plan-migration')({
 
 function PlanMigrationPage() {
     return (
-        <SidebarPageLayout titleKey="admin-pages.planMigration.title">
+        <SidebarPageLayout title={menuTitle({ route: '/billing/plan-migration' })}>
             <PlanMigrationScreen />
         </SidebarPageLayout>
     );

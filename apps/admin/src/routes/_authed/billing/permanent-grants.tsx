@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { PermanentGrantsScreen } from '@/features/billing-permanent-grants/components/PermanentGrantsScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
+import { menuTitle } from '@/lib/nav/menu-labels';
 
 export const Route = createFileRoute('/_authed/billing/permanent-grants')({
     beforeLoad: ({ context }) =>
@@ -16,7 +17,7 @@ function PermanentGrantsPage() {
     const { userId } = Route.useSearch();
     const navigate = Route.useNavigate();
     return (
-        <SidebarPageLayout titleKey="admin-billing.permanentGrants.title">
+        <SidebarPageLayout title={menuTitle({ route: '/billing/permanent-grants' })}>
             <PermanentGrantsScreen
                 initialUserId={userId}
                 onSearch={(next) => {
