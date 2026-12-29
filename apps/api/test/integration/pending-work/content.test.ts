@@ -1,8 +1,70 @@
 import { auditLogEntries, destinations, events, getDb, posts } from '@repo/db';
-import { PermissionEnum } from '@repo/schemas';
+import {
+    EventCategoryEnum,
+    EventDatePrecisionEnum,
+    PermissionEnum,
+    PostCategoryEnum
+} from '@repo/schemas';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
+import { createTestUser } from '../../e2e/setup/seed-helpers';
 import { testDb } from '../../e2e/setup/test-database';
+
+const pendingCount = 3;
+
+async function seedModerationRows() {
+    const db = getDb();
+    const suffix = crypto.randomUUID();
+    const author = await createTestUser({
+        email: `moderation-${suffix}@example.test`,
+        slug: `moderation-${suffix}`
+    });
+    const rows = [
+        { moderationState: 'PENDING' },
+        { moderationState: 'PENDING' },
+        { moderationState: 'PENDING', lifecycleState: 'ARCHIVED' },
+        { moderationState: 'PENDING', deletedAt: new Date() },
+        { moderationState: 'APPROVED' },
+        { moderationState: 'REJECTED' }
+    ] as const;
+    const content = rows.map((row, index) => ({
+        lifecycleState: 'ACTIVE' as const,
+        ...row,
+        slug: `moderation-${suffix}-${index}`,
+        summary: 'Content seeded to verify the pending moderation total.'
+    }));
+    await db.insert(destinations).values(
+        content.map((row) => ({
+            ...row,
+            name: row.slug,
+            description: row.summary,
+            destinationType: 'CITY',
+            path: `/${row.slug}`,
+            pathIds: '',
+            level: 4,
+            location: { country: 'AR', state: 'ER', coordinates: { lat: '-32.48', long: '-58.23' } }
+        }))
+    );
+    await db.insert(posts).values(
+        content.map((row) => ({
+            ...row,
+            title: row.slug,
+            content: `${row.summary} Only live pending notes should be included in the moderation queue.`,
+            authorId: author.id,
+            category: PostCategoryEnum.CULTURE
+        }))
+    );
+    await db.insert(events).values(
+        content.map((row) => ({
+            ...row,
+            name: row.slug,
+            description: row.summary,
+            authorId: author.id,
+            category: EventCategoryEnum.MUSIC,
+            date: { start: new Date(), precision: EventDatePrecisionEnum.EXACT }
+        }))
+    );
+}
 
 beforeAll(async () => {
     vi.stubEnv('HOSPEDA_ALLOW_MOCK_ACTOR', 'true');
@@ -12,6 +74,7 @@ afterAll(() => testDb.teardown());
 
 it('matches each moderation list and leaves content and audit rows untouched', async () => {
     const db = getDb();
+    await seedModerationRows();
     const snapshot = async () =>
         Promise.all([
             db.select().from(destinations).orderBy(destinations.id),
@@ -57,12 +120,15 @@ it('matches each moderation list and leaves content and audit rows untouched', a
         const list = await app.request(`/api/v1/admin/${entity}?moderationState=PENDING`, {
             headers
         });
-        expect(list.status).toBe(200);
+        expect(list.status, entity).toBe(200);
+        const { data: listed } = await list.json();
+        expect(listed.pagination.total, entity).toBe(pendingCount);
+        expect(listed.items, entity).toHaveLength(pendingCount);
         expect(data.queues).toContainEqual(
             expect.objectContaining({
                 key,
                 status: 'ok',
-                count: (await list.json()).data.pagination.total
+                count: pendingCount
             })
         );
     }
