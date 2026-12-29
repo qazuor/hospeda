@@ -3,7 +3,9 @@
  *
  * It walks EVERY template of the production outbox registry. A new one fails here until it is
  * declared: with a payload, and then it is rendered for an unclaimed account, or with the reason
- * why no agreement customer can receive it.
+ * why the agreement does not send it. That reason does not say the customer never gets the mail:
+ * the ten `verticals.listing-*` ones declared as {@link DRAFT_LISTING} can reach an unclaimed one,
+ * and they do link into My account.
  *
  * What it does not see: a mail sent outside the outbox, and a producer that never says
  * `accountUnclaimed`. For the before-cancel family the latter is covered over every kind by
@@ -139,10 +141,14 @@ const STAFF = 'staff reads it, never the customer';
 const ADDON = 'an agreement sells no add-on of its own (D20)';
 const ORDINARY = 'only an ordinary subscription, which needs a login to exist';
 const NO_TRIAL = 'an agreement has no trial';
-const LISTING = 'about a listing, a partner or a venue guest, not about the agreement';
+const DRAFT_LISTING =
+    'about a listing, not the agreement; it can reach its customer, whose drafts staff prepares (AC-18.8)';
+const RESTORED_LISTING =
+    'about listings that were online before; an unclaimed account has never published one';
+const OTHER = 'about an AI chat quota, a partner or a venue guest, not about the agreement';
 const PERSONAL = 'about something a person did, or was asked, inside their account';
 
-/** Every other template, and why the customer of an agreement does not get it from it. */
+/** Every other template, and why it is not a mail of the agreement. */
 const NOT_AGREEMENT_MAILS: Readonly<Record<string, string>> = {
     'account.claim-operator': STAFF,
     'billing.duplicate-charge-detected': STAFF,
@@ -178,26 +184,26 @@ const NOT_AGREEMENT_MAILS: Readonly<Record<string, string>> = {
     trial_win_back_30d: NO_TRIAL,
     trial_win_back_5d: NO_TRIAL,
     trial_win_back_60d: NO_TRIAL,
-    ai_chat_quota_threshold: LISTING,
-    'venue.guest-list-cancelled-by-guest': LISTING,
-    'venue.guest-list-cancelled-by-venue': LISTING,
-    'venue.guest-list-confirmed': LISTING,
-    'verticals.listing-archived': LISTING,
-    'verticals.listing-business-lines-changed': LISTING,
-    'verticals.listing-content-edited-by-support': LISTING,
-    'verticals.listing-fix-reported': LISTING,
-    'verticals.listing-fix-requested': LISTING,
-    'verticals.listing-moderated': LISTING,
-    'verticals.listing-moderation-level-changed': LISTING,
-    'verticals.listing-moderation-lifted': LISTING,
-    'verticals.listing-purged': LISTING,
-    'verticals.listing-restitution': LISTING,
-    'verticals.listing-retention-before-archive': LISTING,
-    'verticals.listing-retention-before-deletion': LISTING,
-    'verticals.partner-application-rejected': LISTING,
-    'verticals.partner-claim-notice': LISTING,
-    'account.access-decided': PERSONAL,
-    'account.access-requested': PERSONAL,
+    ai_chat_quota_threshold: OTHER,
+    'venue.guest-list-cancelled-by-guest': OTHER,
+    'venue.guest-list-cancelled-by-venue': OTHER,
+    'venue.guest-list-confirmed': OTHER,
+    'verticals.listing-archived': DRAFT_LISTING,
+    'verticals.listing-business-lines-changed': DRAFT_LISTING,
+    'verticals.listing-content-edited-by-support': DRAFT_LISTING,
+    'verticals.listing-fix-reported': STAFF,
+    'verticals.listing-fix-requested': DRAFT_LISTING,
+    'verticals.listing-moderated': DRAFT_LISTING,
+    'verticals.listing-moderation-level-changed': DRAFT_LISTING,
+    'verticals.listing-moderation-lifted': DRAFT_LISTING,
+    'verticals.listing-purged': DRAFT_LISTING,
+    'verticals.listing-restitution': RESTORED_LISTING,
+    'verticals.listing-retention-before-archive': DRAFT_LISTING,
+    'verticals.listing-retention-before-deletion': DRAFT_LISTING,
+    'verticals.partner-application-rejected': OTHER,
+    'verticals.partner-claim-notice': OTHER,
+    'account.access-decided': STAFF,
+    'account.access-requested': STAFF,
     'referral.progress': PERSONAL,
     'referral.reward-earned': PERSONAL,
     venue_event_changed: PERSONAL,
