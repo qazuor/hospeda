@@ -137,6 +137,24 @@ export function readDepartureReason({
     return typeof reason === 'string' && REASON_VALUES.includes(reason) ? reason : null;
 }
 
+/**
+ * Whole minutes until a rate-limited request may be sent again, read from the
+ * `details.retryAfter` seconds the API puts on a `RATE_LIMIT_EXCEEDED` body.
+ * Rounded up and never below one, so the copy never promises «0 minutes».
+ * Null for any other error, or when the API sent no usable wait.
+ */
+export function readRetryAfterMinutes({
+    error
+}: {
+    readonly error: { readonly code?: string; readonly details?: unknown };
+}): number | null {
+    if (error.code !== 'RATE_LIMIT_EXCEEDED') return null;
+    const details = error.details as { readonly retryAfter?: unknown } | null | undefined;
+    const seconds = details?.retryAfter;
+    if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null;
+    return Math.max(1, Math.ceil(seconds / 60));
+}
+
 /** The tone each reservation status paints with; the word always renders too. */
 export const EXPERIENCE_RESERVATION_TONE: Readonly<
     Record<ExperienceReservationStatus, StatusTone>
