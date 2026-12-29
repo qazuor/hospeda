@@ -10,7 +10,7 @@ import {
 import { env } from '@/env';
 import { useEventQuery, useUpdateEventMutation } from '@/features/events/hooks/useEventQuery';
 
-export const Route = createFileRoute('/_authed/events/$id_/seo')({
+export const Route = createFileRoute('/_authed/contenido/eventos/$id_/seo')({
     component: EventSeoPage
 });
 
@@ -31,7 +31,7 @@ function EventSeoPage() {
             <div className="space-y-4">
                 <PageTabs
                     tabs={eventTabs}
-                    basePath={`/events/${id}`}
+                    basePath={`/contenido/eventos/${id}`}
                 />
 
                 {isLoading ? (

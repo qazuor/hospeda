@@ -155,8 +155,8 @@ describe('createActions', () => {
             expect(createActions.newPost.route).toBe('/contenido/blog/new');
         });
 
-        it('newEvent should point to /events/new', () => {
-            expect(createActions.newEvent.route).toBe('/events/new');
+        it('newEvent should point to /contenido/eventos/new', () => {
+            expect(createActions.newEvent.route).toBe('/contenido/eventos/new');
         });
 
         it('newCampaign should point to /comunicacion/newsletter/campanas/new', () => {

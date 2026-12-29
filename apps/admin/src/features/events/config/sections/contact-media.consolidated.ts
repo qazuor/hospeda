@@ -73,7 +73,7 @@ export const createContactMediaConsolidatedSection = (): ConsolidatedSectionConf
         // HOS-390: `media.featuredImage` (IMAGE) and `media.gallery` (GALLERY)
         // were REMOVED here. Event photos live in the relational `event_media`
         // table and are managed exclusively via the Gallery tab
-        // (`/events/:id/gallery`, `ContentGalleryManager`), never through this
+        // (`/contenido/eventos/:id/gallery`, `ContentGalleryManager`), never through this
         // form. Leaving them would write a JSONB blob nothing reads any more —
         // the read switch composes `media` from the table.
     ]

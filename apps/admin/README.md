@@ -56,7 +56,7 @@ The admin dashboard will be available at `http://localhost:3000`
 /catalogo/destinos/new          # Create destination
 /catalogo/destinos/:id          # View destination
 /catalogo/destinos/:id/edit     # Edit destination
-/events                    # Event management
+/contenido/eventos         # Event management
 /contenido/blog                     # Blog post management
 /users                     # User management
 /settings                  # Admin settings

@@ -16,7 +16,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Event Edit Route Configuration
  */
-export const Route = createFileRoute('/_authed/events/$id_/edit')({
+export const Route = createFileRoute('/_authed/contenido/eventos/$id_/edit')({
     component: EventEditPage,
     loader: async ({ params }) => ({ eventId: params.id }),
     errorComponent: createErrorComponent('Event'),
@@ -74,7 +74,7 @@ function EventEditPage() {
                 <div className="flex items-center justify-between gap-4">
                     <PageTabs
                         tabs={eventTabs}
-                        basePath={`/events/${id}`}
+                        basePath={`/contenido/eventos/${id}`}
                     />
                     <RevalidateEntityButton
                         entityType="event"

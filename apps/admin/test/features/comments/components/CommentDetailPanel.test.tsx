@@ -139,7 +139,7 @@ describe('CommentDetailPanel', () => {
             const comment = { ...baseComment, entityType: EntityTypeEnum.EVENT };
             render(<CommentDetailPanel comment={comment} />);
             const link = screen.getByTestId('entity-link');
-            expect(link).toHaveAttribute('href', expect.stringContaining('events'));
+            expect(link).toHaveAttribute('href', '/contenido/eventos/$id');
         });
     });
 

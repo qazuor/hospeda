@@ -333,7 +333,7 @@ registerDataSource('admin.editorial.summary', (ctx) => ({
                     pt: 'Eventos destacados próximos'
                 },
                 value: featuredEventsTotal,
-                href: '/events',
+                href: '/contenido/eventos',
                 accent: 'accent',
                 icon: 'calendar'
             },
@@ -369,7 +369,7 @@ registerDataSource('admin.editorial.summary', (ctx) => ({
                     pt: 'Eventos rascunho'
                 },
                 value: draftEventsTotal,
-                href: '/events',
+                href: '/contenido/eventos',
                 accent: 'sand',
                 icon: 'calendar'
             }
@@ -580,7 +580,7 @@ registerDataSource('admin.moderation.pending', (ctx) => ({
                 key: 'events',
                 label: { es: 'Eventos', en: 'Events', pt: 'Eventos' },
                 value: byEntity.events ?? 0,
-                href: '/events',
+                href: '/contenido/eventos',
                 accent: 'accent',
                 icon: 'calendar'
             }
