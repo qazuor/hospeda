@@ -102,7 +102,12 @@ describe('ExperienceReservationDialog', () => {
 
         expect(await screen.findByText(/no se cobra nada\. Código AB12/)).toBeInTheDocument();
         expect(request).toHaveBeenCalledWith({
-            body: expect.objectContaining({ departureId: 'dep-1', partySize: 2 })
+            body: {
+                departureId: 'dep-1',
+                partySize: 2,
+                contactName: 'Ana',
+                contactPhone: '+5493442123456'
+            }
         });
     });
 

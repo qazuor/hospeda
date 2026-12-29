@@ -1,4 +1,5 @@
 /** The owner's guide team (HOS-1040). */
+import { AccommodationSpokenLanguageSchema } from '@repo/schemas';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExperienceGuidesManager } from '@/components/experience/ExperienceGuidesManager.client';
@@ -38,7 +39,9 @@ describe('ExperienceGuidesManager', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Guardar guía' }));
 
         await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
-        expect(api.create.mock.calls[0]?.[0].body).toMatchObject({ name: 'Carla' });
+        expect(api.create).toHaveBeenCalledWith({
+            body: { name: 'Carla', languages: [AccommodationSpokenLanguageSchema.options[0]] }
+        });
     });
 
     it('deletes a guide after confirming', async () => {

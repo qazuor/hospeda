@@ -9,7 +9,7 @@ vi.mock('@/lib/api/client', () => ({ apiClient: { patch } }));
 function renderSettings() {
     render(
         <ExperienceBookingSettings
-            id="x"
+            id="exp-42"
             locale="es"
             canEnable
             acceptsReservations={false}
@@ -56,8 +56,10 @@ describe('ExperienceBookingSettings season', () => {
         save();
 
         expect(await screen.findByText('Temporada guardada.')).toBeInTheDocument();
-        expect(patch).toHaveBeenCalledWith(
-            expect.objectContaining({ body: { seasonStart: '12-01', seasonEnd: '03-31' } })
-        );
+        expect(patch).toHaveBeenCalledTimes(1);
+        expect(patch).toHaveBeenCalledWith({
+            path: '/api/v1/protected/experiences/exp-42',
+            body: { seasonStart: '12-01', seasonEnd: '03-31' }
+        });
     });
 });
