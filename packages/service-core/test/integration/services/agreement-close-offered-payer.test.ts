@@ -258,6 +258,26 @@ describe('AC-8.6 which branch the attempt takes', () => {
             )
         ).rejects.toThrow('Only a CARD agreement payer');
     });
+
+    it('is not for another CARD subscription of the same customer', async () => {
+        const o = await pendingOffer();
+        const [other] = await getServiceTestDb()
+            .insert(db.subscriptions)
+            .values({
+                userId: o.f.userId,
+                vertical: 'venue',
+                class: 'COMPLEMENTO',
+                paymentMethod: 'CARD',
+                status: 'ABANDONED'
+            })
+            .returning({ id: db.subscriptions.id });
+        await expect(
+            prepareOfferedCardPayerClosure(
+                { payer: { id: other?.id ?? '' }, actor: o.actor },
+                o.ports
+            )
+        ).rejects.toThrow('Only a CARD agreement payer');
+    });
 });
 
 describe('AC-8.18 what changed between the read and the locks', () => {
@@ -311,6 +331,17 @@ describe('AC-8.18 what changed between the read and the locks', () => {
         const o = await pendingOffer({ keys: [REFUSED], linked: false });
         const plan = await o.prepare();
         await seedCreateKey({ payerId: o.f.payerId, result: null });
+        await expectRefused(o, plan);
+        expect(await statusesOf(o.f)).toEqual(PENDING);
+    });
+
+    it('another key, completed at the same instant', async () => {
+        const o = await pendingOffer();
+        const plan = await o.prepare();
+        await getServiceTestDb()
+            .update(db.idempotencyKeys)
+            .set({ key: crypto.randomUUID() })
+            .where(db.eq(db.idempotencyKeys.subjectId, o.f.payerId));
         await expectRefused(o, plan);
         expect(await statusesOf(o.f)).toEqual(PENDING);
     });
@@ -375,13 +406,18 @@ describe('AC-8.18 what changed between the read and the locks', () => {
 describe('what is left after the commit', () => {
     it.each([
         'throws',
-        'loses the answer'
+        'loses the answer',
+        'never starts because the notice failed'
     ] as const)('a cancel that %s is retried by the sweep', async (how) => {
         // Arrange
         const o = await pendingOffer();
         const closure = await o.close(await o.prepare());
         if (how === 'throws') o.cancel.mockRejectedValueOnce(new Error('provider down'));
-        else o.read.mockRejectedValueOnce(new Error('timeout'));
+        else if (how === 'loses the answer') o.read.mockRejectedValueOnce(new Error('timeout'));
+        else
+            vi.spyOn(o.ports.beforeCancelNotice, 'beforeCancel').mockRejectedValueOnce(
+                new Error('outbox down')
+            );
 
         // Act
         await expect(closure.afterCommit()).resolves.toBeUndefined();
