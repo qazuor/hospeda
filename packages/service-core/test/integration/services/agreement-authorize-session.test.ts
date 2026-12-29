@@ -158,7 +158,7 @@ describe('session agreement authorization', () => {
         expect(f.authorize).toHaveBeenCalledOnce();
     });
 
-    it('AC-3.10 refuses another click after CREATION_NOT_APPLIED without a second live preapproval', async () => {
+    it('AC-3.10 replaces CREATION_NOT_APPLIED without leaving the old preapproval live', async () => {
         const f = await fixture({ cycle: 'annual' });
         await expect(authorizeAgreement(f.input, f.ports)).rejects.toMatchObject({
             reason: 'CREATION_NOT_APPLIED'
@@ -172,15 +172,15 @@ describe('session agreement authorization', () => {
             .where(eq(providerLinks.subscriptionId, payer.id));
         expect(links).toHaveLength(1);
         await expect(authorizeAgreement(f.input, f.ports)).rejects.toMatchObject({
-            reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS'
+            reason: 'CREATION_NOT_APPLIED'
         });
-        expect(await f.rows()).toEqual(before);
-        expect(f.authorize).toHaveBeenCalledOnce();
+        expect((await f.rows()).filter(({ status }) => status === 'ABANDONED')).toHaveLength(2);
+        expect(f.authorize).toHaveBeenCalledTimes(2);
         for (const link of links) {
             expect(
                 (await f.provider.readAuthorization({ authorizationId: link.providerId })).snapshot
                     .status
-            ).not.toBe('cancelled');
+            ).toBe('cancelled');
         }
     });
 
@@ -197,9 +197,6 @@ describe('session agreement authorization', () => {
             ...first,
             reused: true
         });
-        await expect(
-            authorizeAgreement({ ...f.input, payerEmail: 'other@example.test' }, f.ports)
-        ).rejects.toMatchObject({ reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
         expect(f.authorize).toHaveBeenCalledOnce();
         expect(await f.rows()).toHaveLength(2);
     });

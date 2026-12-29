@@ -11,6 +11,7 @@ import {
 } from '@repo/db';
 import { ServiceErrorCode, StartSubscriptionRequestSchema } from '@repo/schemas';
 import { ServiceError } from '../../../types';
+import { cancelOurAuthorization } from '../reconciliation/cancel-our-authorization';
 import {
     buildAgreementReturnUrl,
     normalizeAgreementLocale
@@ -25,6 +26,7 @@ import {
 import { agreementNotFound } from './agreement-errors';
 import { claimAgreementAuthorization } from './claim-agreement-authorization';
 import { evaluateAgreementAuthorizationPreflight } from './evaluate-agreement-authorize';
+import { readAgreementAttemptToReplace } from './read-agreement-attempt-to-replace';
 import { isCheckoutPending, maskPayerEmail } from './resolve-agreement-payer-reuse';
 
 /** Session authorization input; the account, never a request URL, selects the return locale. */
@@ -120,14 +122,27 @@ export async function authorizeAgreement(
         },
         ports
     );
+    const attemptToReplace = await readAgreementAttemptToReplace({ attempt, payerEmail }, ports);
     const claim = await claimAgreementAuthorization({
         agreementId: input.agreementId,
         versionId: input.versionId,
         actorUserId: input.via.actorUserId,
         payerEmail,
         confirmedDeclinedIds,
+        attemptToReplace,
         now: ports.clock.now()
     });
+    if (claim.replacedAttempt?.providerStatus === 'pending') {
+        await cancelOurAuthorization(
+            {
+                subscriptionId: claim.replacedAttempt.payerId,
+                userId: owner.customerUserId,
+                authorizationId: claim.replacedAttempt.providerId,
+                kind: 'ATTEMPT_REPLACED'
+            },
+            ports
+        );
+    }
     let checkoutUrl: string;
     if (claim.decision === 'REUSED') {
         const [key] = await db
