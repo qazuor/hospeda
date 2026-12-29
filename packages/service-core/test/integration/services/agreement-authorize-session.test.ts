@@ -21,10 +21,17 @@ afterEach(() => vi.restoreAllMocks());
 const email = 'Declared@example.test';
 const clock = { now: () => new Date(now) };
 
-async function fixture(options: Parameters<typeof offered>[1] = {}) {
+async function fixture(
+    options: Parameters<typeof offered>[1] = {},
+    providerOptions: Pick<ConstructorParameters<typeof FakePaymentProvider>[0], 'honestAbout'> = {}
+) {
     const db = getServiceTestDb();
     const offer = await db.transaction((tx) => offered(tx, options));
-    const provider = new FakePaymentProvider({ clock, idNamespace: crypto.randomUUID() });
+    const provider = new FakePaymentProvider({
+        clock,
+        idNamespace: crypto.randomUUID(),
+        ...providerOptions
+    });
     const beforeCancel = vi.fn(async () => 'SENT' as const);
     const ports = {
         provider,
@@ -93,6 +100,60 @@ describe('session agreement authorization', () => {
         expect(f.authorize.mock.calls[0]?.[0].firstChargeAt).toBeUndefined();
         const [user] = await f.db.select().from(users).where(eq(users.id, f.userId));
         expect(user?.lastSuccessfulPayerEmail).toBeNull();
+    });
+
+    it('AC-3.2 reaches the annual checkout when the provider applies the cadence', async () => {
+        const f = await fixture(
+            { cycle: 'annual' },
+            {
+                honestAbout: [
+                    { lie: 'M1', why: 'verify the annual agreement checkout when creation applies' }
+                ]
+            }
+        );
+        const result = await authorizeAgreement(f.input, f.ports);
+        expect(result).toMatchObject({ reused: false, declaredPayerEmailMasked: 'D***@e***.test' });
+        expect(result.checkoutUrl).toMatch(/^https:\/\//);
+        expect(f.authorize.mock.calls[0]?.[0]).toMatchObject({
+            reference: result.payerSubscriptionId,
+            amount: { amountMinor: 50_000, currency: 'ARS' },
+            cadence: { everyMonths: 12 },
+            reason: 'Hospeda · Costa Group',
+            returnUrl: 'https://example.test/es/acuerdo/resultado/',
+            payerEmail: email
+        });
+        expect(f.authorize.mock.calls[0]?.[0].firstChargeAt).toBeUndefined();
+        expect(await authorizeAgreement({ ...f.input, payerEmail: undefined }, f.ports)).toEqual({
+            ...result,
+            reused: true
+        });
+        expect(f.authorize).toHaveBeenCalledOnce();
+    });
+
+    it('AC-3.10 refuses another click after CREATION_NOT_APPLIED without a second live preapproval', async () => {
+        const f = await fixture({ cycle: 'annual' });
+        await expect(authorizeAgreement(f.input, f.ports)).rejects.toMatchObject({
+            reason: 'CREATION_NOT_APPLIED'
+        });
+        const before = await f.rows();
+        const payer = before.find(({ class: kind }) => kind === 'ACUERDO');
+        if (!payer) throw new Error('Missing agreement payer');
+        const links = await f.db
+            .select()
+            .from(providerLinks)
+            .where(eq(providerLinks.subscriptionId, payer.id));
+        expect(links).toHaveLength(1);
+        await expect(authorizeAgreement(f.input, f.ports)).rejects.toMatchObject({
+            reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS'
+        });
+        expect(await f.rows()).toEqual(before);
+        expect(f.authorize).toHaveBeenCalledOnce();
+        for (const link of links) {
+            expect(
+                (await f.provider.readAuthorization({ authorizationId: link.providerId })).snapshot
+                    .status
+            ).not.toBe('cancelled');
+        }
     });
 
     it('AC-3.3/3.10 refuses a concurrent press then reuses the checkout without an email', async () => {
@@ -179,6 +240,25 @@ describe('session agreement authorization', () => {
                 manual.ports
             )
         ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+
+    it.each([
+        'not-an-email',
+        '',
+        'person@'
+    ])('AC-3.18 translates invalid email %s to the service contract before any side effect', async (payerEmail) => {
+        const f = await fixture();
+        const close = vi.spyOn(subscriptionModel, 'findDeclinedWithProviderLinks');
+        await expect(authorizeAgreement({ ...f.input, payerEmail }, f.ports)).rejects.toMatchObject(
+            {
+                name: 'ServiceError',
+                code: 'VALIDATION_ERROR',
+                message: 'Invalid payer email'
+            }
+        );
+        expect(close).not.toHaveBeenCalled();
+        expect(f.authorize).not.toHaveBeenCalled();
+        expect(await f.rows()).toEqual([]);
     });
 
     it('AC-3.5 freeze keeps the offer valid and never reaches the provider', async () => {

@@ -74,10 +74,14 @@ export async function authorizeAgreement(
             reason
         );
     }
-    const payerEmail =
+    const parsedEmail =
         input.payerEmail === undefined
             ? undefined
-            : StartSubscriptionRequestSchema.shape.payerEmail.parse(input.payerEmail);
+            : StartSubscriptionRequestSchema.shape.payerEmail.safeParse(input.payerEmail);
+    if (parsedEmail && !parsedEmail.success) {
+        throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Invalid payer email');
+    }
+    const payerEmail = parsedEmail?.data;
     const [pending] = await db
         .select()
         .from(subscriptions)
