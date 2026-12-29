@@ -39,11 +39,10 @@ const limit = (label: string, key: LimitKeyEnum, addonOffered = false): Presenta
     cell: { kind: 'limit', key, addonOffered }
 });
 
-const feature = (
-    label: string,
-    key: EntitlementKeyEnum,
-    addonOffered = false
-): PresentationPlanRow => ({ label, cell: { kind: 'entitlement', key, addonOffered } });
+const feature = (label: string, key: EntitlementKeyEnum): PresentationPlanRow => ({
+    label,
+    cell: { kind: 'entitlement', key }
+});
 
 const included = (label: string): PresentationPlanRow => ({ label, cell: { kind: 'included' } });
 
@@ -62,7 +61,7 @@ export const PRESENTATION_PLAN_ROWS: Readonly<
         limit('Alojamientos publicados', PUBLISHED_LISTINGS_LIMIT.accommodation),
         limit('Fotos por alojamiento', LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION),
         limit('Promociones activas', LimitKeyEnum.MAX_ACTIVE_PROMOTIONS),
-        feature('Aparecer destacado', EntitlementKeyEnum.FEATURED_LISTING, true),
+        feature('Aparecer destacado', EntitlementKeyEnum.FEATURED_LISTING),
         feature(
             'Calendario conectado con Airbnb, Booking y Google',
             EntitlementKeyEnum.CAN_SYNC_EXTERNAL_CALENDAR
@@ -74,8 +73,7 @@ export const PRESENTATION_PLAN_ROWS: Readonly<
         ),
         feature(
             'Estadísticas avanzadas: contactos y guardados',
-            EntitlementKeyEnum.VIEW_ADVANCED_STATS,
-            true
+            EntitlementKeyEnum.VIEW_ADVANCED_STATS
         ),
         feature('Insignia de verificado', EntitlementKeyEnum.HAS_VERIFICATION_BADGE),
         limit(
@@ -118,11 +116,7 @@ export const PRESENTATION_PLAN_ROWS: Readonly<
             EntitlementKeyEnum.MANAGE_VENUE_DAILY_SPECIAL
         ),
         feature('Una foto por cada ítem de la carta', EntitlementKeyEnum.MENU_ITEM_PHOTOS),
-        feature(
-            'La carta en inglés y en portugués',
-            EntitlementKeyEnum.MULTILINGUAL_VENUE_MENU,
-            true
-        ),
+        feature('La carta en inglés y en portugués', EntitlementKeyEnum.MULTILINGUAL_VENUE_MENU),
         feature('Tu ficha en PDF con QR, para imprimir', EntitlementKeyEnum.DOWNLOAD_LISTING_PDF),
         feature(
             'El QR de la mesa, con el panel de escaneos',
@@ -132,8 +126,7 @@ export const PRESENTATION_PLAN_ROWS: Readonly<
         feature('Pedidos de reserva de mesa o VIP', EntitlementKeyEnum.VENUE_RESERVATIONS),
         feature(
             'Estadísticas avanzadas: contactos y guardados',
-            EntitlementKeyEnum.VIEW_ADVANCED_STATS,
-            true
+            EntitlementKeyEnum.VIEW_ADVANCED_STATS
         ),
         limit(
             'Consultas al chat con inteligencia artificial de tu ficha, por mes calendario',
@@ -145,18 +138,16 @@ export const PRESENTATION_PLAN_ROWS: Readonly<
         limit('Fotos por experiencia', LimitKeyEnum.MAX_PHOTOS_PER_EXPERIENCE),
         limit('Promociones activas', LimitKeyEnum.MAX_ACTIVE_PROMOTIONS),
         included('Punto de encuentro con mapa'),
-        feature('Salidas programadas', EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES, true),
+        feature('Salidas programadas', EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES),
         feature('Indicaciones de cómo llegar', EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS),
         feature(
             'Certificado para quien hizo la salida',
-            EntitlementKeyEnum.ISSUE_EXPERIENCE_CERTIFICATE,
-            true
+            EntitlementKeyEnum.ISSUE_EXPERIENCE_CERTIFICATE
         ),
         feature('Tu ficha en PDF con QR, para imprimir', EntitlementKeyEnum.DOWNLOAD_LISTING_PDF),
         feature(
             'Estadísticas avanzadas: contactos y guardados',
-            EntitlementKeyEnum.VIEW_ADVANCED_STATS,
-            true
+            EntitlementKeyEnum.VIEW_ADVANCED_STATS
         ),
         limit(
             'Consultas al chat con inteligencia artificial de tu ficha, por mes calendario',
