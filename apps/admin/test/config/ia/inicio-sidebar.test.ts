@@ -2,8 +2,7 @@
  * Acceptance tests — Inicio sidebar (AC-23, AC-24)
  * Tasks: T-033/T-034 (Inicio sidebar items)
  *
- * AC-23: validatedConfig.sidebars.inicioSidebar.items has exactly 2 items:
- *        a 'dashboard' link and an 'inbox' link labeled "Mi inbox (beta)".
+ * AC-23: Inicio keeps its dashboard and inbox links and exposes the pending work inbox.
  * AC-24: the inbox item's route === '/notifications'.
  */
 
@@ -15,7 +14,7 @@ import { validatedConfig } from '@/config/ia/validate';
 // ---------------------------------------------------------------------------
 
 describe('AC-23/24 — inicioSidebar structure', () => {
-    it('inicioSidebar has exactly 2 items', () => {
+    it('inicioSidebar has exactly 3 items', () => {
         // Arrange
         const sidebar = validatedConfig.sidebars.inicioSidebar;
 
@@ -23,7 +22,7 @@ describe('AC-23/24 — inicioSidebar structure', () => {
         const itemCount = sidebar.items.length;
 
         // Assert
-        expect(itemCount).toBe(2);
+        expect(itemCount).toBe(3);
     });
 
     it('first item is a link with id "dashboard"', () => {
@@ -66,7 +65,18 @@ describe('AC-23/24 — inicioSidebar structure', () => {
         expect(route).toBe('/notifications');
     });
 
-    it('both items are link type — no groups or separators in inicioSidebar', () => {
+    it('links to Pendientes with panel access', () => {
+        expect(validatedConfig.sidebars.inicioSidebar.items[2]).toMatchObject({
+            type: 'link',
+            id: 'pending-work',
+            label: 'Pendientes',
+            route: '/pendientes',
+            permissions: ['ACCESS_PANEL_ADMIN'],
+            onMissing: 'hide'
+        });
+    });
+
+    it('all items are links — no groups or separators in inicioSidebar', () => {
         // Arrange
         const sidebar = validatedConfig.sidebars.inicioSidebar;
 
