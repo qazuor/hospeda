@@ -73,7 +73,9 @@ export function ProposalAnswerPanel({
             const key = getProposalErrorKey({ error: failure });
             if (
                 key === 'admin-commercial-proposals.errors.proposalNotLatestVersion' ||
-                key === 'admin-commercial-proposals.errors.proposalDraftExists'
+                key === 'admin-commercial-proposals.errors.proposalDraftExists' ||
+                key === 'admin-commercial-proposals.errors.proposalOutcomeAlreadySet' ||
+                key === 'admin-commercial-proposals.errors.proposalAlreadyConverted'
             )
                 await client.invalidateQueries({
                     queryKey: proposalKeys.detail({ id: proposal.id })

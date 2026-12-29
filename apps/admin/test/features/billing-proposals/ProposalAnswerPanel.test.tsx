@@ -1,3 +1,4 @@
+import pt from '@repo/i18n/locales/pt/admin-commercial-proposals.json';
 import { type CommercialProposalDetail, VerticalEnum } from '@repo/schemas';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -206,7 +207,9 @@ it('warns before undoing an expired acceptance and returns focus on cancel', asy
 });
 it.each([
     'PROPOSAL_NOT_LATEST_VERSION',
-    'PROPOSAL_DRAFT_EXISTS'
+    'PROPOSAL_DRAFT_EXISTS',
+    'PROPOSAL_OUTCOME_ALREADY_SET',
+    'PROPOSAL_ALREADY_CONVERTED'
 ])('refreshes the detail after %s and announces the refusal', async (reason) => {
     mocks.answer.mockRejectedValue(
         new ApiError('conflict', { status: 409, body: { error: { reason } } })
@@ -218,6 +221,10 @@ it.each([
     expect(invalidate).toHaveBeenCalledWith({ queryKey: proposalKeys.detail({ id: ID }) });
     expect(screen.getByRole('alert')).not.toHaveTextContent(reason);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
+});
+it('uses the same Portuguese term for the note label and its length error', () => {
+    expect(pt.answer.note).toContain('Observação');
+    expect(pt.answer.noteLimit).toContain('observação');
 });
 it('offers renewal when the server reports expiration', async () => {
     mocks.answer.mockRejectedValue(

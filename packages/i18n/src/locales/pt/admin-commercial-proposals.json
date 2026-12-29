@@ -6,7 +6,7 @@
         "renew": "Renovar proposta",
         "newVersion": "Nova versão",
         "note": "Observação (opcional)",
-        "noteLimit": "A nota pode conter até 500 caracteres.",
+        "noteLimit": "A observação pode conter até 500 caracteres.",
         "confirmHelp": "Registrar a resposta para esta versão. Nenhum email será enviado.",
         "expiredUndo": "A validade terminou. Depois de desfazer a aceitação, será necessário renovar a proposta antes de aceitá-la novamente."
     },
