@@ -23,7 +23,7 @@ import {
 } from '@/features/billing-proposals/lib/proposal-form';
 import { PROPOSAL_VERTICAL_KEYS } from '@/features/billing-proposals/lib/proposal-vertical-labels';
 import { useTranslations } from '@/hooks/use-translations';
-import { refreshLineFromCatalog } from '../../lib/proposal-form-refresh';
+import { getComplementRefresh, refreshLineFromCatalog } from '../../lib/proposal-form-refresh';
 import { ProposalCatalogWarnings } from './ProposalCatalogWarnings';
 import { ProposalLineCard } from './ProposalLineCard';
 import { ProposalSelect } from './ProposalSelect';
@@ -128,6 +128,13 @@ export function ProposalLinesSection({
                             <ProposalCatalogWarnings
                                 warnings={lineWarnings}
                                 baseUnavailable={line.baseUnavailable}
+                                complementChanges={
+                                    getComplementRefresh({
+                                        line,
+                                        storedComplements: stored?.complements ?? [],
+                                        options
+                                    }).changes
+                                }
                                 onChoosePlan={() =>
                                     document
                                         .getElementById(`proposal-${line.vertical}-plan`)

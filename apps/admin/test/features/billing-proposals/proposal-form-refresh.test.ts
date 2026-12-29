@@ -9,7 +9,10 @@ import {
     isProposalLineAdjusted
 } from '@/features/billing-proposals/lib/proposal-form-line';
 import { proposalFormFromDetail } from '@/features/billing-proposals/lib/proposal-form-mapping';
-import { refreshLineFromCatalog } from '@/features/billing-proposals/lib/proposal-form-refresh';
+import {
+    getComplementRefresh,
+    refreshLineFromCatalog
+} from '@/features/billing-proposals/lib/proposal-form-refresh';
 import { sendProposal, sendVersion } from './send-fixtures';
 
 const base = {
@@ -72,6 +75,56 @@ it('keeps a retired plan and its complements unchanged', () => {
     expect(
         refreshLineFromCatalog({ line, storedBase: { ...base, planId: 'retired' }, options })
     ).toBe(line);
+});
+
+it.each([
+    false,
+    true
+])('refreshes republished complements with their quantity and deduplicates either order (%s)', (reverse) => {
+    const old = {
+        addonId: 'addon',
+        addonVersionId: 'old-addon',
+        slug: 'extra',
+        name: 'Extra seats',
+        quantity: 3
+    };
+    const retired = { ...old, addonId: 'retired', addonVersionId: 'retired', name: 'Retired help' };
+    const catalog: CommercialProposalOptions = {
+        ...options,
+        verticals: options.verticals.map((vertical) => ({
+            ...vertical,
+            complements: [
+                {
+                    ...old,
+                    addonVersionId: 'new-addon',
+                    scope: 'VERTICAL_SUBSCRIPTION',
+                    allowsQuantity: true
+                }
+            ]
+        }))
+    };
+    const entries = [
+        { addonVersionId: 'old-addon', quantity: 3 },
+        { addonVersionId: 'new-addon', quantity: 1 },
+        { addonVersionId: 'retired', quantity: 2 }
+    ];
+    const line = {
+        ...createUnselectedLine({ vertical: VerticalEnum.PARTNER }),
+        complements: reverse ? [...entries].reverse() : entries
+    };
+    const storedBase = { ...base, complements: [old, retired] };
+    const result = refreshLineFromCatalog({ line, storedBase, options: catalog });
+    expect(result.complements).toEqual([{ addonVersionId: 'new-addon', quantity: 3 }]);
+    expect(
+        getComplementRefresh({ line, storedComplements: storedBase.complements, options: catalog })
+            .changes
+    ).toEqual(
+        expect.arrayContaining([
+            { id: 'old-addon', name: 'Extra seats', action: 'update', quantity: 3 },
+            { id: 'retired', name: 'Retired help', action: 'remove', quantity: 2 }
+        ])
+    );
+    expect(line.complements).toHaveLength(3);
 });
 
 const historicalDetail: CommercialProposalDetail = {

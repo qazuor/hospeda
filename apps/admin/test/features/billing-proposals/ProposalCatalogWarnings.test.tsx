@@ -96,3 +96,30 @@ it('offers another plan rather than refreshing a retired plan', () => {
     expect(choose).toHaveBeenCalledOnce();
     expect(refresh).not.toHaveBeenCalled();
 });
+
+it('names republished and retired complements and describes their different outcomes before confirmation', () => {
+    const refresh = vi.fn();
+    renderWithProviders(
+        <ProposalCatalogWarnings
+            warnings={[{ code: 'COMPLEMENT_RETIRED', path: 'lines.0.complements.0' }]}
+            complementChanges={[
+                { id: 'old-addon', name: 'Extra seats', action: 'update', quantity: 3 },
+                { id: 'retired', name: 'Retired help', action: 'remove', quantity: 2 }
+            ]}
+            onRefresh={refresh}
+            onChoosePlan={vi.fn()}
+        />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar desde el catálogo' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Se actualizará «Extra seats»');
+    expect(dialog).toHaveTextContent('cantidad (3) en una sola entrada');
+    expect(dialog).toHaveTextContent('Se quitará «Retired help»');
+    expect(dialog).not.toHaveTextContent('Se quitará «Extra seats»');
+    expect(refresh).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(refresh).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar desde el catálogo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(refresh).toHaveBeenCalledOnce();
+});
