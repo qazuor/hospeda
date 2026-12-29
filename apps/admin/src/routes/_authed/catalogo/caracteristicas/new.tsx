@@ -8,7 +8,7 @@ import { useCreateFeatureMutation } from '@/features/features/hooks/useFeatureQu
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/content/accommodation-features/new')({
+export const Route = createFileRoute('/_authed/catalogo/caracteristicas/new')({
     component: FeatureCreatePage,
     errorComponent: createErrorComponent('Feature'),
     pendingComponent: createPendingComponent()
@@ -29,7 +29,7 @@ function FeatureCreatePage() {
         description: t('admin-entities.entities.feature.description'),
         entityName,
         entityNamePlural,
-        basePath: '/content/accommodation-features',
+        basePath: '/catalogo/caracteristicas',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         // SPEC-117 D-TOAST.1/2 — title ≠ body and feminine gender.

@@ -1,40 +1,40 @@
-import { AmenityUpdateInputSchema, PermissionEnum } from '@repo/schemas';
+import { FeatureUpdateInputSchema, PermissionEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { EntityEditContent } from '@/components/entity-pages/EntityEditContent';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
-import { useAmenityPage } from '@/features/amenities/hooks/useAmenityPage';
+import { useFeaturePage } from '@/features/features/hooks/useFeaturePage';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
 /**
- * Amenity Edit Route Configuration
+ * Feature Edit Route Configuration
  */
-export const Route = createFileRoute('/_authed/content/accommodation-amenities/$id_/edit')({
-    component: AmenityEditPage,
-    loader: async ({ params }) => ({ amenityId: params.id }),
-    errorComponent: createErrorComponent('Amenity'),
+export const Route = createFileRoute('/_authed/catalogo/caracteristicas/$id_/edit')({
+    component: FeatureEditPage,
+    loader: async ({ params }) => ({ featureId: params.id }),
+    errorComponent: createErrorComponent('Feature'),
     pendingComponent: createPendingComponent()
 });
 
 /**
- * Amenity Edit Page Component
+ * Feature Edit Page Component
  */
-function AmenityEditPage() {
+function FeatureEditPage() {
     const { id } = Route.useParams();
     // Use the hook at the top level
-    const entityData = useAmenityPage(id);
+    const entityData = useFeaturePage(id);
 
     return (
-        <RoutePermissionGuard permissions={[PermissionEnum.AMENITY_UPDATE]}>
+        <RoutePermissionGuard permissions={[PermissionEnum.FEATURE_UPDATE]}>
             <EntityPageBase
-                entityType="amenity"
+                entityType="feature"
                 entityId={id}
                 initialMode="edit"
                 entityData={entityData}
-                zodSchema={AmenityUpdateInputSchema}
+                zodSchema={FeatureUpdateInputSchema}
             >
                 <EntityEditContent
-                    entityType="amenity"
+                    entityType="feature"
                     flat
                 />
             </EntityPageBase>

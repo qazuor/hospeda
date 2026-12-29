@@ -8,7 +8,7 @@ import { useCreateAmenityMutation } from '@/features/amenities/hooks/useAmenityQ
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/content/accommodation-amenities/new')({
+export const Route = createFileRoute('/_authed/catalogo/amenidades/new')({
     component: AmenityCreatePage,
     errorComponent: createErrorComponent('Amenity'),
     pendingComponent: createPendingComponent()
@@ -30,7 +30,7 @@ function AmenityCreatePage() {
         description: t('admin-entities.entities.amenity.description'),
         entityName,
         entityNamePlural,
-        basePath: '/content/accommodation-amenities',
+        basePath: '/catalogo/amenidades',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         // Title + message must differ (D-TOAST.1) and gender must match
