@@ -112,6 +112,7 @@ describe('how to pay text', () => {
         await open();
         fireEvent.change(howTo(), { target: { value: 'a'.repeat(2001) } });
         expect(screen.getByRole('alert')).toHaveTextContent('no puede superar los 2000');
+        expect(howTo()).toHaveAccessibleDescription(/no puede superar los 2000/);
         expect(saveText()).toBeDisabled();
         await submit(saveText());
         expect(saves()).toEqual([]);

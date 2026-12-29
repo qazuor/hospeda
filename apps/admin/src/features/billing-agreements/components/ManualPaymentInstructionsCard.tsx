@@ -98,7 +98,7 @@ function InstructionsEditor({
                         value={field.state.value}
                         disabled={isSaving}
                         aria-invalid={tooLong}
-                        aria-describedby={`${ID}-help`}
+                        aria-describedby={tooLong ? `${ID}-help ${ID}-error` : `${ID}-help`}
                         onChange={(event) => field.handleChange(event.target.value)}
                     />
                 )}
@@ -118,6 +118,7 @@ function InstructionsEditor({
             </div>
             {tooLong && (
                 <p
+                    id={`${ID}-error`}
                     role="alert"
                     className="text-destructive text-sm"
                 >
