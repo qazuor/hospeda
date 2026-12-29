@@ -235,6 +235,42 @@ describe('the photos of the group', () => {
         expect(remove).toHaveBeenCalledOnce();
     });
 
+    it('an archived one goes even when nothing can be shown any more', async () => {
+        await unit('PUBLISHED');
+        const id = await photo('archived', { state: 'archived', archivedAt: new Date() });
+
+        expect((await removePhoto(id)).error).toBeUndefined();
+    });
+
+    it('takes nothing before the listing, so it cannot block an edit of the group', async () => {
+        const id = await photo('a');
+        const db = getServiceTestDb();
+        let running: ReturnType<typeof removePhoto> | undefined;
+        await db.transaction(async (tx) => {
+            const lock = (
+                table: typeof accommodations | typeof accommodationUnitGroups,
+                row: string
+            ) => tx.select({ id: table.id }).from(table).where(eq(table.id, row));
+            await lock(accommodations, ids.accommodationId).for('update');
+            running = removePhoto(id);
+            await expect
+                .poll(async () => {
+                    const { rows } = await db.execute(
+                        sql`SELECT count(*)::int AS n FROM pg_stat_activity
+                            WHERE datname = current_database() AND wait_event_type = 'Lock'`
+                    );
+                    return (rows[0] as { n: number }).n;
+                })
+                .toBe(1);
+            // Both fail at once if the removal already has them.
+            await lock(accommodationUnitGroups, groupId).for('update', { noWait: true });
+            await tx.execute(
+                sql`SELECT 1 FROM ${accommodationMedia} WHERE id = ${id} FOR UPDATE NOWAIT`
+            );
+        });
+        expect((await running)?.error).toBeUndefined();
+    });
+
     it('of two simultaneous removals of the last two, one remains', async () => {
         await unit('PUBLISHED');
         const both = [await photo('a'), await photo('b')];
