@@ -25,6 +25,7 @@ import {
     type ConversionSource,
     isPublishedByOwner
 } from './conversion-source-reader';
+import { type ConversionPhotoCaps, placeConversionPhotos } from './photo-placement';
 
 /** What the origins of a merge have and the resulting listing does not take (docs/06 section 6). */
 export const CONVERSION_LOST_ITEMS = [
@@ -149,6 +150,8 @@ export interface BuildConversionPreviewInput {
     readonly maxUnits: number;
     /** Units of the owner's other listings that already use it. */
     readonly unitsInUse: number;
+    /** The photo caps of the owner's plan, for a merge: what is over them is archived. */
+    readonly photoCaps?: ConversionPhotoCaps;
 }
 
 /**
@@ -202,7 +205,7 @@ function settleUnits(input: BuildConversionPreviewInput, incomplete: ReadonlySet
  * @param input - {@link BuildConversionPreviewInput}
  */
 export function buildConversionPreview(input: BuildConversionPreviewInput): ConversionPreview {
-    const { source, plan, maxUnits, unitsInUse } = input;
+    const { source, plan, maxUnits, unitsInUse, photoCaps } = input;
     const listingOf = (id: string): ConversionListing => {
         const listing = source.listings.find((candidate) => candidate.id === id);
         if (!listing) throw new Error(`Listing ${id} is not of the conversion`);
@@ -233,13 +236,8 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
         }))
     });
 
-    const visible = new Set(
-        source.listings.flatMap(({ photos }) =>
-            photos.filter(({ state }) => state === 'visible').map(({ id }) => id)
-        )
-    );
-    const photosArchived = plan.photos.filter(
-        ({ photoId, destination }) => destination === 'ARCHIVED' && visible.has(photoId)
+    const photosArchived = placeConversionPhotos({ source, plan, caps: photoCaps }).filter(
+        ({ photo, isArchived }) => isArchived && photo.state === 'visible'
     ).length;
     const sum = (
         listings: readonly ConversionListing[],

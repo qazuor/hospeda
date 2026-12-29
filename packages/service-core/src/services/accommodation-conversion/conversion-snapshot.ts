@@ -8,10 +8,13 @@
  * @module services/accommodation-conversion/conversion-snapshot
  */
 import {
+    accommodationFaqs,
     accommodations,
+    and,
     asc,
     type DrizzleClient,
     inArray,
+    isNull,
     rAccommodationAmenity,
     rAccommodationFeature
 } from '@repo/db';
@@ -60,6 +63,8 @@ export interface ConversionSnapshot extends Record<string, unknown> {
     readonly moved: {
         readonly photos: CheckedConversion['plan']['photos'];
         readonly calendars: readonly MovedCalendar[];
+        /** The order each question had. Only a merge moves questions, so only it has them. */
+        readonly faqs?: readonly { readonly id: string; readonly displayOrder: number | null }[];
     };
 }
 
@@ -113,6 +118,22 @@ export async function buildConversionSnapshot({
             ...(await readCalendarRowIds({ accommodationId: listingId, tx }))
         });
     }
+    const faqs =
+        ids.length > 1
+            ? await tx
+                  .select({
+                      id: accommodationFaqs.id,
+                      displayOrder: accommodationFaqs.displayOrder
+                  })
+                  .from(accommodationFaqs)
+                  .where(
+                      and(
+                          inArray(accommodationFaqs.accommodationId, ids),
+                          isNull(accommodationFaqs.deletedAt)
+                      )
+                  )
+                  .orderBy(asc(accommodationFaqs.id))
+            : undefined;
     return {
         version: 1,
         listings: rows.map((row) => {
@@ -135,6 +156,6 @@ export async function buildConversionSnapshot({
                     .map(({ featureId }) => featureId)
             };
         }),
-        moved: { photos: plan.photos, calendars }
+        moved: { photos: plan.photos, calendars, ...(faqs ? { faqs } : {}) }
     };
 }

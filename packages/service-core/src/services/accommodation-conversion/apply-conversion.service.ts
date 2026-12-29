@@ -10,6 +10,7 @@
 import {
     accommodationConversionModel,
     accommodationConversions,
+    accommodationFaqs,
     accommodationMedia,
     accommodations,
     asc,
@@ -39,6 +40,9 @@ import { isPublishedByOwner } from './conversion-source-reader';
 import { createPlannedUnits, placeTargetData } from './convert-target-listing';
 import { publishConvertedUnit } from './publish-converted-unit';
 import { findStateProblem } from './source-validation';
+import { moveAmenitiesAndFaqs } from './steps/move-amenities-and-faqs';
+import { moveCalendars } from './steps/move-calendars';
+import { moveMedia } from './steps/move-media';
 import {
     CONVERSION_TRANSITIONS,
     canApplyConversionTransition,
@@ -107,6 +111,14 @@ async function lockListings({
         .where(inArray(rAccommodationAmenity.accommodationId, ids))
         .orderBy(asc(rAccommodationAmenity.accommodationId), asc(rAccommodationAmenity.amenityId))
         .for('update');
+    // Only a merge moves questions.
+    if (conversion.kind !== 'MERGE') return;
+    await tx
+        .select({ id: accommodationFaqs.id })
+        .from(accommodationFaqs)
+        .where(inArray(accommodationFaqs.accommodationId, ids))
+        .orderBy(asc(accommodationFaqs.id))
+        .for('update');
 }
 
 /**
@@ -135,14 +147,19 @@ async function check(ctx: ApplyConversionContext): Promise<'FRESH' | 'STALE'> {
         }
         throw error;
     }
-    // Until its steps exist (U13.9 to U13.12), a merge would leave the origins behind.
-    if (conversion.kind !== 'CONVERT') {
-        throw new ServiceError(
-            ServiceErrorCode.NOT_IMPLEMENTED,
-            'Merging listings cannot be applied yet'
-        );
-    }
     return 'FRESH';
+}
+
+/**
+ * Refuses a merge while some of its steps do not exist (U13.10 to U13.12): it would leave the
+ * origins behind. The leaf that completes them removes this step. Only a test runs without it.
+ */
+async function requireSupportedKind({ conversion }: ApplyConversionContext): Promise<void> {
+    if (conversion.kind === 'CONVERT') return;
+    throw new ServiceError(
+        ServiceErrorCode.NOT_IMPLEMENTED,
+        'Merging listings cannot be applied yet'
+    );
 }
 
 /** A listing the owner has published needs a plan with room for units. A trial has it. */
@@ -202,14 +219,19 @@ async function finish({
 
 /**
  * The steps, in the order of docs/06 section 8. What a merge moves from its origins goes after
- * `target-data`, and their addresses and their removal before `publish`.
+ * `target-data`, and does nothing without them; their addresses and their removal go before
+ * `publish`.
  */
 export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
     { name: 'check', run: check },
+    { name: 'merge-support', run: requireSupportedKind },
     { name: 'cap', run: requireCap },
     { name: 'snapshot', run: saveSnapshot },
     { name: 'units', run: createPlannedUnits },
     { name: 'target-data', run: placeTargetData },
+    { name: 'calendars', run: moveCalendars },
+    { name: 'media', run: moveMedia },
+    { name: 'amenities-and-faqs', run: moveAmenitiesAndFaqs },
     { name: 'publish', run: publishConvertedUnit },
     {
         name: 'recompute',
@@ -255,13 +277,17 @@ async function returnToPrepared({ tx, conversion, actor }: ApplyConversionContex
  */
 export async function applyConversion(
     { actor, conversionId }: { readonly actor: Actor; readonly conversionId: string },
-    { runLocked, clock }: ApplyConversionPorts,
+    { runLocked, readPhotoCaps, clock }: ApplyConversionPorts,
     steps: readonly ApplyConversionStep[] = APPLY_CONVERSION_STEPS
 ): Promise<SelectAccommodationConversion> {
     // Only to know whose lock to take: its owner never changes, and the rest is read again inside.
     const found = await accommodationConversionModel.findById(conversionId);
     if (!found) throw conversionNotFound();
     assertCanPrepare(actor, found);
+    const photoCaps =
+        found.kind === 'MERGE'
+            ? await readPhotoCaps({ listingId: found.targetAccommodationId })
+            : undefined;
 
     const applied = await runLocked({ ownerId: found.ownerId }, async ({ tx, publication }) => {
         const conversion = await lockConversion(tx, conversionId);
@@ -271,6 +297,7 @@ export async function applyConversion(
             actor,
             conversion,
             clock,
+            photoCaps,
             counts: {}
         };
         for (const step of steps) {

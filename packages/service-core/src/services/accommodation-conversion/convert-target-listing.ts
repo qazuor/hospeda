@@ -6,7 +6,6 @@
  * @module services/accommodation-conversion/convert-target-listing
  */
 import {
-    accommodationMedia,
     accommodations,
     accommodationUnitGroups,
     accommodationUnits,
@@ -23,6 +22,7 @@ import {
 } from '../accommodation-unit/family-first-group';
 import { type ApplyConversionContext, checkedConversion } from './apply-conversion-types';
 import { effectivePlanGroups } from './conversion-impediments';
+import { placePhotosOf } from './steps/move-media';
 
 /** The listing that stays, as it was read. */
 function targetOf(ctx: ApplyConversionContext) {
@@ -81,50 +81,6 @@ export async function createPlannedUnits(ctx: ApplyConversionContext): Promise<v
     counts.units = plan.units.length;
 }
 
-/**
- * Leaves each photo of the listing where the plan says. The database takes neither two covers, nor
- * an archived one, nor one in a group: the old cover goes first and the chosen one last.
- */
-async function placePhotos(ctx: ApplyConversionContext): Promise<void> {
-    const { tx, counts } = ctx;
-    const { target, plan } = targetOf(ctx);
-    const at = ctx.clock.now();
-    const ofTarget = eq(accommodationMedia.accommodationId, target.id);
-    const change = (id: string, values: Partial<typeof accommodationMedia.$inferInsert>) =>
-        tx
-            .update(accommodationMedia)
-            .set({ ...values, updatedAt: at })
-            .where(and(ofTarget, eq(accommodationMedia.id, id)));
-
-    for (const { id, isFeatured } of target.photos) {
-        if (isFeatured && id !== plan.coverPhotoId) await change(id, { isFeatured: false });
-    }
-    // Each gallery keeps the order the photos had, without holes.
-    const places = new Map(plan.photos.map((photo) => [photo.photoId as string, photo]));
-    const nextIn = new Map<string, number>();
-    let moved = 0;
-    for (const photo of [...target.photos].sort((a, b) => a.sortOrder - b.sortOrder)) {
-        const place = places.get(photo.id);
-        if (!place) throw new Error(`The plan has no place for the photo ${photo.id}`);
-        if (place.destination === 'ARCHIVED') {
-            if (photo.state === 'archived') continue;
-            await change(photo.id, { state: 'archived', archivedAt: at });
-            moved++;
-            continue;
-        }
-        const unitGroupId = place.destination === 'GROUP' ? place.groupId : null;
-        const sortOrder = nextIn.get(unitGroupId ?? '') ?? 0;
-        nextIn.set(unitGroupId ?? '', sortOrder + 1);
-        if (unitGroupId !== null) moved++;
-        if (unitGroupId !== null || sortOrder !== photo.sortOrder) {
-            await change(photo.id, { unitGroupId, sortOrder });
-        }
-    }
-    const cover = target.photos.find(({ id }) => id === plan.coverPhotoId);
-    if (cover && !cover.isFeatured) await change(cover.id, { isFeatured: true });
-    counts.photos = moved;
-}
-
 /** Gives each group the amenities the plan leaves in its units. One is never in both places. */
 async function placeAmenities(ctx: ApplyConversionContext): Promise<void> {
     const { tx, counts } = ctx;
@@ -175,7 +131,7 @@ async function addFeatures(ctx: ApplyConversionContext): Promise<void> {
 export async function placeTargetData(ctx: ApplyConversionContext): Promise<void> {
     const { tx, conversion } = ctx;
     const { target, plan } = targetOf(ctx);
-    await placePhotos(ctx);
+    await placePhotosOf({ ctx, listingIds: [target.id] });
     await placeAmenities(ctx);
     await addFeatures(ctx);
     const unit = plan.units.find(({ sourceListingId }) => sourceListingId === target.id);

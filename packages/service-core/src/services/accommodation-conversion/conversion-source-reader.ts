@@ -24,6 +24,7 @@ import {
     type DrizzleClient,
     eq,
     inArray,
+    isNotNull,
     isNull,
     ownerPromotions,
     rAccommodationAmenity,
@@ -115,6 +116,11 @@ export interface ConversionSource {
     readonly listings: readonly ConversionListing[];
     /** Reviews that repeat an author among the listings: only the latest of each stays. */
     readonly repeatedReviews: number;
+    /**
+     * The listings of a merge with an active calendar that is connected twice among them. One
+     * calendar feeds one unit. A calendar whose address was never read cannot be compared.
+     */
+    readonly repeatedCalendars: readonly string[];
 }
 
 /**
@@ -174,6 +180,28 @@ async function readPaidAddons(tx: DrizzleClient, ids: string[]): Promise<Readonl
             )
         );
     return new Set(rows.flatMap(({ id }) => id ?? []));
+}
+
+/** Finds the listings of a merge that read one same calendar. The digests never leave here. */
+async function readRepeatedCalendars(tx: DrizzleClient, ids: string[]): Promise<string[]> {
+    if (ids.length < 2) return [];
+    const rows = await tx
+        .select({
+            listingId: accommodationCalendarSync.accommodationId,
+            feedDigest: accommodationCalendarSync.feedDigest
+        })
+        .from(accommodationCalendarSync)
+        .where(
+            and(
+                inArray(accommodationCalendarSync.accommodationId, ids),
+                eq(accommodationCalendarSync.isActive, true),
+                isNotNull(accommodationCalendarSync.feedDigest),
+                isNull(accommodationCalendarSync.remoteDeletionPendingAt)
+            )
+        );
+    const isRepeated = (feedDigest: string | null) =>
+        rows.filter((row) => row.feedDigest === feedDigest).length > 1;
+    return rows.flatMap(({ listingId, feedDigest }) => (isRepeated(feedDigest) ? listingId : []));
 }
 
 /** Counts, per listing, the live rows that hang from it. */
@@ -350,6 +378,7 @@ export async function readConversionSource({
     const firstPublications = await readFirstPublications(tx, ids);
     const countsOf = await readCounts(tx, ids);
     const paidAddons = await readPaidAddons(tx, ids);
+    const repeatedCalendars = await readRepeatedCalendars(tx, ids);
 
     const faqsOf = byListing(faqs);
     const amenitiesOf = byListing(amenities);
@@ -361,6 +390,7 @@ export async function readConversionSource({
         targetId: conversion.targetAccommodationId,
         ownerId: conversion.ownerId,
         repeatedReviews: (authors?.total ?? 0) - (authors?.different ?? 0),
+        repeatedCalendars,
         listings: listings.map((listing) => ({
             ...listing,
             firstPublishedAt:

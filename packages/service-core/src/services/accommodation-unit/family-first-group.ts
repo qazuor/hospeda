@@ -245,8 +245,10 @@ export async function readCalendarRowIds({
 }
 
 /**
- * Gives the whole calendar of a common listing to its first unit. The family has to be changed
- * already: until then the unit scope trigger refuses any unit. The caller holds the lock of the
+ * Gives the whole calendar of a common listing to a unit: its first one, or the one it becomes in
+ * the listing it is merged into. That listing has to be a complex or hotel already: until then the
+ * unit scope trigger refuses any unit, and for the same trigger the listing and the unit of a row
+ * change together. The caller holds the lock of the
  * owner's calendars.
  *
  * The export link keeps the id of the listing as its scope, so the events already published in the
@@ -254,7 +256,8 @@ export async function readCalendarRowIds({
  *
  * @param input.accommodationId - The listing the transaction holds
  * @param input.ownerId - Its owner
- * @param input.unitId - Its first unit
+ * @param input.unitId - The unit
+ * @param input.toAccommodationId - The listing of the unit. By default, the same one
  * @param input.tx - The transaction of the change
  * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` when another listing of the owner reads one
  *   of its calendars: two common listings may share it, a unit may not
@@ -263,18 +266,21 @@ export async function moveCalendarToUnit({
     accommodationId,
     ownerId,
     unitId,
+    toAccommodationId = accommodationId,
     tx
 }: {
     readonly accommodationId: string;
     readonly ownerId: string;
     readonly unitId: string;
+    readonly toAccommodationId?: string;
     readonly tx: DrizzleClient;
 }): Promise<void> {
     const own = ofCommonListing(accommodationId);
-    await tx.update(accommodationCalendarSync).set({ unitId }).where(own.connections);
+    const place = { accommodationId: toAccommodationId, unitId };
+    await tx.update(accommodationCalendarSync).set(place).where(own.connections);
     const feeds = await readActiveFeeds({
         where: and(
-            eq(accommodationCalendarSync.accommodationId, accommodationId),
+            eq(accommodationCalendarSync.accommodationId, toAccommodationId),
             eq(accommodationCalendarSync.unitId, unitId)
         ),
         tx
@@ -283,7 +289,7 @@ export async function moveCalendarToUnit({
         const connected = await findConnectedFeed({
             db: tx,
             ownerId,
-            scope: { accommodationId, unitId, provider },
+            scope: { ...place, provider },
             feedDigest
         });
         if (connected !== null) throw alreadyConnected(connected);
@@ -291,9 +297,10 @@ export async function moveCalendarToUnit({
     await tx
         .update(accommodationCalendarExport)
         .set({
-            unitId,
+            ...place,
+            // The columns read here still have what they had before this update.
             uidScope: sql`COALESCE(${accommodationCalendarExport.uidScope}, ${accommodationCalendarExport.accommodationId})`
         })
         .where(own.exports);
-    await tx.update(accommodationOccupancy).set({ unitId }).where(own.days);
+    await tx.update(accommodationOccupancy).set(place).where(own.days);
 }
