@@ -17,7 +17,7 @@ import { REDACTED_SEARCH_VALUE } from '@repo/utils';
 const OPEN_PARAMS: ReadonlyMap<string, RegExp> = new Map([
     ['page', /^\d{1,6}$/],
     ['pageSize', /^\d{1,6}$/],
-    ['sort', /^[A-Za-z_.]{1,40}(?::|%3A)(?:asc|desc)$/i],
+    ['sort', /^[A-Za-z][A-Za-z0-9_.]{0,39}(?::|%3A)(?:asc|desc)$/i],
     ['status', /^[A-Za-z_]{1,30}$/],
     ['view', /^(?:grid|table)$/]
 ]);

@@ -35,6 +35,7 @@ describe('cleanUmamiAddress', () => {
         expect(cleanUmamiAddress({ value: '/list?sort=createdAt:desc' })).toBe(
             '/list?sort=createdAt:desc'
         );
+        expect(cleanUmamiAddress({ value: '/list?sort=is24h:asc' })).toBe('/list?sort=is24h:asc');
     });
 
     it.each([
