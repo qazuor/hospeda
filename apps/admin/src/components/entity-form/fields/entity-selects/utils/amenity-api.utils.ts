@@ -23,6 +23,8 @@ import { fetchApi } from '@/lib/api/client';
 import { adminLogger } from '@/utils/logger';
 
 /** Maximum number of pages fetched as a defensive hard-cap (100 items/page = 2000 items). */
+import { loadCatalogPages } from './load-catalog-pages';
+
 const MAX_PAGES = 20;
 
 /**
@@ -152,19 +154,10 @@ export const loadAllAmenities = async ({
     readonly applicableVertical?: string;
 } = {}): Promise<SelectOption[]> => {
     try {
-        const allItems: PublicAmenityItem[] = [];
-
-        const firstResponse = await fetchAmenityPage(1);
-        const firstPage = firstResponse.data?.data;
-        allItems.push(...(firstPage?.items ?? []));
-
-        const totalPages = Math.min(firstPage?.pagination?.totalPages ?? 1, MAX_PAGES);
-
-        for (let page = 2; page <= totalPages; page++) {
-            const response = await fetchAmenityPage(page);
-            const items = response.data?.data?.items ?? [];
-            allItems.push(...items);
-        }
+        const allItems = await loadCatalogPages({
+            fetchPage: fetchAmenityPage,
+            maxPages: MAX_PAGES
+        });
 
         const scoped = applicableVertical
             ? allItems.filter((item) => item.applicableVerticals?.includes(applicableVertical))
