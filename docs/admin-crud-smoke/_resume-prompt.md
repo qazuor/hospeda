@@ -126,7 +126,7 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 - Las keys YA EXISTEN en `packages/i18n/src/locales/{es,en,pt}/admin-entities.json`
   (`columns.fullName`, `types.userRole.*`, `types.authProvider.*`,
   `types.postCategory.*`, `columns.sponsor/sponsorship`).
-- /catalogo/destinos carga 0 missing. /users + /posts + /permissions muestran
+- /catalogo/destinos carga 0 missing. /users + /contenido/blog + /permissions muestran
   MISSING porque el SSR Node cachea trans map stale del state pre-Phase 4.
 - Acción del user: terminar admin dev con `Ctrl+C` → borrar
   `apps/admin/node_modules/.vite` → `pnpm dev`. Después verificar que

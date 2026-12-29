@@ -67,7 +67,7 @@ export const tours = {
         ]
     },
 
-    /** Contextual tour for ADMIN and SUPER_ADMIN: Contenido (/posts). */
+    /** Contextual tour for ADMIN and SUPER_ADMIN: Contenido (/contenido/blog). */
     'admin.contenido': {
         id: 'admin.contenido',
         roles: ['ADMIN', 'SUPER_ADMIN'],

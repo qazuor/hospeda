@@ -450,7 +450,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 name: 'posts',
                 path: '/admin/posts',
                 countQuery: '',
-                href: '/posts',
+                href: '/contenido/blog',
                 accent: 'terracotta',
                 icon: 'article',
                 label: { es: 'Posts', en: 'Posts', pt: 'Posts' }

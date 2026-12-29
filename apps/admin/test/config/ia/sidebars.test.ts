@@ -271,9 +271,9 @@ describe('sidebars', () => {
             expect(allLinks.map((l) => l.route)).toContain('/catalogo/destinos');
         });
 
-        it('should contain /posts somewhere', () => {
+        it('should contain /contenido/blog somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/posts');
+            expect(allLinks.map((l) => l.route)).toContain('/contenido/blog');
         });
 
         it('should contain /events somewhere', () => {

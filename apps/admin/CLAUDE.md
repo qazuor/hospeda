@@ -47,13 +47,13 @@ src/
 │   ├── _authed/               # Authenticated routes wrapper
 │   │   ├── accommodations/    # Accommodation CRUD pages
 │   │   ├── destinations/      # Destination CRUD pages
-│   │   ├── events/            # Events + locations + organizers
+│   │   ├── events/            # Events
 │   │   ├── content/           # Amenities, features, attractions
 │   │   ├── sponsors/          # Sponsor pages (nested folder)
 │   │   ├── settings/          # Tags, critical settings
 │   │   ├── access/            # User management
 │   │   ├── billing/           # Billing pages
-│   │   └── posts/             # Blog post pages
+│   │   └── contenido/         # Blog, comments, QR codes, tags, locations and organizers
 ├── features/              # Feature-specific modules
 │   ├── accommodations/        # config/, hooks/, utils/
 │   ├── destinations/
@@ -97,13 +97,13 @@ routes/_authed/
 │   ├── $id.tsx                → VIEW page
 │   ├── $id_.edit.tsx          → EDIT page ($id_ = sibling, not child)
 │   └── new.tsx                → CREATE page
-├── events/
-│   ├── locations/             → Nested folder (NOT flat locations.tsx)
+├── contenido/
+│   ├── lugares/               → Nested folder (NOT flat locations.tsx)
 │   │   ├── index.tsx          → LIST
 │   │   ├── $id.tsx            → VIEW
 │   │   ├── $id_.edit.tsx      → EDIT
 │   │   └── new.tsx            → CREATE
-│   └── organizers/            → Same pattern
+│   └── organizadores/         → Same pattern
 ├── sponsors/                  → Nested folder (NOT flat sponsors.tsx)
 │   ├── index.tsx
 │   ├── $id.tsx

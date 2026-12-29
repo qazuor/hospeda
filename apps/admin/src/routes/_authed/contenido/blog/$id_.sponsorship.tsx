@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePostQuery } from '@/features/posts/hooks/usePostQuery';
 import { useTranslations } from '@/hooks/use-translations';
 
-export const Route = createFileRoute('/_authed/posts/$id_/sponsorship')({
+export const Route = createFileRoute('/_authed/contenido/blog/$id_/sponsorship')({
     component: PostSponsorshipPage
 });
 
@@ -41,7 +41,7 @@ function PostSponsorshipPage() {
                 <div className="space-y-4">
                     <PageTabs
                         tabs={postTabs}
-                        basePath={`/posts/${id}`}
+                        basePath={`/contenido/blog/${id}`}
                     />
 
                     <div className="rounded-lg border bg-card p-6">
@@ -60,7 +60,7 @@ function PostSponsorshipPage() {
             <div className="space-y-4">
                 <PageTabs
                     tabs={postTabs}
-                    basePath={`/posts/${id}`}
+                    basePath={`/contenido/blog/${id}`}
                 />
 
                 <div className="rounded-lg border bg-card p-6">

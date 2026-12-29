@@ -44,34 +44,49 @@ const FINAL_SECTIONS: Readonly<
     contenido: {
         label: 'Contenido',
         entries: [
-            [null, 'Blog', '/posts', ['POST_VIEW_ALL']],
+            [null, 'Blog', '/contenido/blog', ['POST_VIEW_ALL']],
             [null, 'Eventos', '/events', ['EVENT_VIEW_ALL']],
             [
                 null,
                 'Lugares',
-                '/events/locations',
+                '/contenido/lugares',
                 ['EVENT_LOCATION_VIEW', 'EVENT_LOCATION_CREATE']
             ],
             [
                 null,
                 'Organizadores',
-                '/events/organizers',
+                '/contenido/organizadores',
                 ['EVENT_ORGANIZER_VIEW', 'EVENT_ORGANIZER_CREATE']
             ],
-            [null, 'Comentarios', '/comments', ['EVENT_COMMENT_VIEW', 'POST_COMMENT_VIEW']],
-            [null, 'Códigos QR', '/platform/qr-codes', ['QR_CODE_VIEW']],
+            [
+                null,
+                'Comentarios',
+                '/contenido/comentarios',
+                ['EVENT_COMMENT_VIEW', 'POST_COMMENT_VIEW']
+            ],
+            [null, 'Códigos QR', '/contenido/codigos-qr', ['QR_CODE_VIEW']],
             [
                 'Etiquetas',
                 'Etiquetas del blog',
-                '/tags/post-tags',
+                '/contenido/etiquetas/blog',
                 ['POST_TAG_VIEW', 'POST_TAG_CREATE']
             ],
-            ['Etiquetas', 'Etiquetas del sistema', '/platform/tags/system', ['TAG_SYSTEM_VIEW']],
-            ['Etiquetas', 'Etiquetas internas', '/platform/tags/internal', ['TAG_INTERNAL_VIEW']],
+            [
+                'Etiquetas',
+                'Etiquetas del sistema',
+                '/contenido/etiquetas/sistema',
+                ['TAG_SYSTEM_VIEW']
+            ],
+            [
+                'Etiquetas',
+                'Etiquetas internas',
+                '/contenido/etiquetas/internas',
+                ['TAG_INTERNAL_VIEW']
+            ],
             [
                 'Etiquetas',
                 'Etiquetas de usuarios',
-                '/tags/user-moderation',
+                '/contenido/etiquetas/usuarios',
                 ['TAG_VIEW_ALL_USER_TAGS']
             ]
         ]
@@ -204,7 +219,7 @@ const CREATE_SCREENS = [
     '/catalogo/destinos/new',
     '/catalogo/comer-y-salir/new',
     '/catalogo/experiencias/new',
-    '/posts/new',
+    '/contenido/blog/new',
     '/events/new',
     '/newsletter/campaigns/new',
     '/access/users/new'

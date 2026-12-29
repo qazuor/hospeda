@@ -8,7 +8,7 @@ import { useCreatePostMutation } from '@/features/posts/hooks/usePostQuery';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/posts/new')({
+export const Route = createFileRoute('/_authed/contenido/blog/new')({
     component: PostCreatePage,
     errorComponent: createErrorComponent('Post'),
     pendingComponent: createPendingComponent()
@@ -31,7 +31,7 @@ function PostCreatePage() {
         description: t('admin-entities.entities.post.description'),
         entityName,
         entityNamePlural,
-        basePath: '/posts',
+        basePath: '/contenido/blog',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         // SPEC-117 D-TOAST.1/2 — title ≠ body and feminine gender.

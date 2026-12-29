@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 const ROUTES = [
     { folder: 'catalogo/destinos', entity: 'destination', mutation: 'updateDestination' },
     { folder: 'events', entity: 'event', mutation: 'updateEvent' },
-    { folder: 'posts', entity: 'post', mutation: 'updatePost' }
+    { folder: 'contenido/blog', entity: 'post', mutation: 'updatePost' }
 ] as const;
 
 describe.each(ROUTES)('$folder/$id_.seo route', ({ folder, entity, mutation }) => {

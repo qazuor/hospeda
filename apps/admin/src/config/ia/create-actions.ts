@@ -130,7 +130,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new blog post. Gated by POST_CREATE.
-     * Real route: apps/admin/src/routes/_authed/posts/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/blog/new.tsx
      */
     newPost: {
         id: 'newPost',
@@ -154,7 +154,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new event location. Gated by EVENT_LOCATION_CREATE.
-     * Real route: apps/admin/src/routes/_authed/events/locations/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/lugares/new.tsx
      */
     newEventLocation: {
         id: 'newEventLocation',
@@ -167,7 +167,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new event organizer. Gated by EVENT_ORGANIZER_CREATE.
-     * Real route: apps/admin/src/routes/_authed/events/organizers/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/organizadores/new.tsx
      */
     newEventOrganizer: {
         id: 'newEventOrganizer',
@@ -212,7 +212,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new post tag. Gated by POST_TAG_CREATE.
-     * Real route: apps/admin/src/routes/_authed/tags/post-tags/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/etiquetas/blog/new.tsx
      */
     newPostTag: {
         id: 'newPostTag',
@@ -284,7 +284,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new system tag. Gated by TAG_SYSTEM_CREATE.
-     * Real route: apps/admin/src/routes/_authed/tags/system/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/etiquetas/sistema/new.tsx
      */
     newSystemTag: {
         id: 'newSystemTag',
@@ -297,7 +297,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new internal tag. Gated by TAG_INTERNAL_CREATE.
-     * Real route: apps/admin/src/routes/_authed/tags/internal/new.tsx
+     * Real route: apps/admin/src/routes/_authed/contenido/etiquetas/internas/new.tsx
      */
     newInternalTag: {
         id: 'newInternalTag',

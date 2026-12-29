@@ -345,7 +345,7 @@ registerDataSource('admin.editorial.summary', (ctx) => ({
                     pt: 'Posts publicados este mês'
                 },
                 value: postsThisMonthTotal,
-                href: '/posts',
+                href: '/contenido/blog',
                 accent: 'forest',
                 icon: 'article'
             },
@@ -357,7 +357,7 @@ registerDataSource('admin.editorial.summary', (ctx) => ({
                     pt: 'Posts rascunho'
                 },
                 value: draftPostsTotal,
-                href: '/posts',
+                href: '/contenido/blog',
                 accent: 'terracotta',
                 icon: 'article'
             },
@@ -572,7 +572,7 @@ registerDataSource('admin.moderation.pending', (ctx) => ({
                 key: 'posts',
                 label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
                 value: byEntity.posts ?? 0,
-                href: '/posts',
+                href: '/contenido/blog',
                 accent: 'terracotta',
                 icon: 'article'
             },

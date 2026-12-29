@@ -10,7 +10,7 @@ import {
 import { env } from '@/env';
 import { usePostQuery, useUpdatePostMutation } from '@/features/posts/hooks/usePostQuery';
 
-export const Route = createFileRoute('/_authed/posts/$id_/seo')({
+export const Route = createFileRoute('/_authed/contenido/blog/$id_/seo')({
     component: PostSeoPage
 });
 
@@ -31,7 +31,7 @@ function PostSeoPage() {
             <div className="space-y-4">
                 <PageTabs
                     tabs={postTabs}
-                    basePath={`/posts/${id}`}
+                    basePath={`/contenido/blog/${id}`}
                 />
 
                 {isLoading ? (

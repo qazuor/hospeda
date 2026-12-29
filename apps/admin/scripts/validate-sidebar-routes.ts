@@ -244,8 +244,8 @@ function collectAllLinks(): ExtractedLink[] {
  * Strips the query string from a route path.
  *
  * @example
- * stripQuery('/posts?status=published') // '/posts'
- * stripQuery('/posts') // '/posts'
+ * stripQuery('/contenido/blog?status=published') // '/contenido/blog'
+ * stripQuery('/contenido/blog') // '/contenido/blog'
  */
 function stripQuery(route: string): string {
     const qIdx = route.indexOf('?');

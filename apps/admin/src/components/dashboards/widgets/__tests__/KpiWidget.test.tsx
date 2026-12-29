@@ -462,7 +462,7 @@ describe('KpiWidget', () => {
                     key: 'posts',
                     label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
                     value: 210,
-                    href: '/posts'
+                    href: '/contenido/blog'
                 },
                 {
                     key: 'attractions',

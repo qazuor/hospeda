@@ -171,7 +171,7 @@ import { createEntityLayoutWithPreset, COMMON_TAB_PRESETS } from '@/lib/factorie
 const { Layout } = createEntityLayoutWithPreset({
     entityName: 'posts',
     displayName: 'Post',
-    basePath: '/posts',
+    basePath: '/contenido/blog',
     tabPreset: 'moderation' // Uses COMMON_TAB_PRESETS.moderation
 });
 ```

@@ -288,7 +288,7 @@ describe('Sidebar', () => {
                             type: 'link',
                             id: 'posts',
                             label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
-                            route: '/posts',
+                            route: '/contenido/blog',
                             exact: false,
                             onMissing: 'disable',
                             disabled: false

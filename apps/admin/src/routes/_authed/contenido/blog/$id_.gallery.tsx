@@ -14,7 +14,7 @@ import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { ContentGalleryManager } from '@/features/content-media';
 import { usePostQuery } from '@/features/posts/hooks/usePostQuery';
 
-export const Route = createFileRoute('/_authed/posts/$id_/gallery')({
+export const Route = createFileRoute('/_authed/contenido/blog/$id_/gallery')({
     component: PostGalleryPage
 });
 
@@ -39,7 +39,7 @@ function PostGalleryPage() {
             <div className="space-y-4">
                 <PageTabs
                     tabs={postTabs}
-                    basePath={`/posts/${id}`}
+                    basePath={`/contenido/blog/${id}`}
                 />
 
                 <div className="rounded-lg border bg-card p-6">

@@ -15,7 +15,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Post Edit Route Configuration
  */
-export const Route = createFileRoute('/_authed/posts/$id_/edit')({
+export const Route = createFileRoute('/_authed/contenido/blog/$id_/edit')({
     component: PostEditPage,
     loader: async ({ params }) => ({ postId: params.id }),
     errorComponent: createErrorComponent('Post'),

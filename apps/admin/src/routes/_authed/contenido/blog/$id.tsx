@@ -13,7 +13,7 @@ import { PostQualityScore } from '@/features/posts/components/PostQualityScore';
 import { usePostPage } from '@/features/posts/hooks/usePostPage';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/posts/$id')({
+export const Route = createFileRoute('/_authed/contenido/blog/$id')({
     component: PostViewPage,
     loader: async ({ params }) => ({ postId: params.id }),
     errorComponent: createErrorComponent('Post'),
@@ -30,7 +30,7 @@ function PostViewPage() {
             <Breadcrumbs entityContext={{ name: entityData.entity?.title, type: 'post' }} />
             <PageTabs
                 tabs={postTabs}
-                basePath={`/posts/${id}`}
+                basePath={`/contenido/blog/${id}`}
             />
 
             <EntityPageBase

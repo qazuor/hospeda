@@ -8,7 +8,7 @@
 
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import * as mod from '../../../../src/routes/_authed/posts/$id_.edit';
+import * as mod from '@/routes/_authed/contenido/blog/$id_.edit';
 
 // -- Mocks ------------------------------------------------------------------
 
@@ -93,7 +93,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 // -- Test -------------------------------------------------------------------
 
-describe('Route /_authed/posts/$id_/edit', () => {
+describe('Route /_authed/contenido/blog/$id_/edit', () => {
     it("wires EntityEditContent with fieldHandlers that upload as entityType='post'", async () => {
         const Page = (mod.Route as unknown as { options: { component: React.ComponentType } })
             .options.component;

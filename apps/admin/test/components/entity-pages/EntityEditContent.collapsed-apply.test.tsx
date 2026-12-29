@@ -96,9 +96,9 @@ const config: EntityConfig = {
     viewSections: [],
     editSections: [aiSection, basicSection],
     routes: {
-        base: '/posts',
-        view: '/posts/$id',
-        edit: '/posts/$id/edit',
+        base: '/contenido/blog',
+        view: '/contenido/blog/$id',
+        edit: '/contenido/blog/$id/edit',
         sections: {},
         editSections: {}
     },
