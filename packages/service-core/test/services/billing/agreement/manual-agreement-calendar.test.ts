@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     agreementPeriodEnd,
     installmentTerm,
+    lastPayableDayBefore,
     nextInstallmentAt
 } from '../../../../src/services/billing/agreement/manual-agreement-calendar.ts';
 
@@ -88,6 +89,15 @@ describe.each(PROCESS_ZONES)('manual agreement calendar under process TZ=%s', (z
             suspendsAt: new Date('2027-03-22T03:00:00.000Z'),
             lastPayableDay: '2027-03-21'
         });
+    });
+
+    it('AC-12.25: a term due between 21:00 and 24:00 in Argentina still ends the day before', () => {
+        // It is already January 11 in UTC: a UTC read would promise the 10th, the day it is due.
+        for (const dueAt of ['2027-01-11T00:00:00.000Z', '2027-01-11T02:59:59.999Z'])
+            expect(lastPayableDayBefore({ dueAt: new Date(dueAt) })).toBe('2027-01-09');
+        expect(lastPayableDayBefore({ dueAt: new Date('2027-01-11T03:00:00.000Z') })).toBe(
+            '2027-01-10'
+        );
     });
 
     it('AC-12.25: the term does not read grace_days (there is none for MANUAL)', () => {

@@ -38,6 +38,9 @@
  * add-on has no plan, a payment without a promo has no code. The renderer
  * leaves out what is missing instead of printing a placeholder.
  *
+ * An agreement payer has no plan: without a snapshot, its lines and cycle are
+ * those of the version in force when the period started (HOS-3411).
+ *
  * The listing a payment pays for is NOT read: a subscription covers the whole
  * vertical of an account (it has no listing column), and an add-on's
  * `target_id` is polymorphic with no type column to resolve it by.
@@ -71,8 +74,13 @@ import {
     subscriptions,
     users
 } from '@repo/db';
-import { BILLING_CYCLE_MONTHS } from '@repo/schemas';
-import { notHeldByPageChargeMark, resolvePlanDisplayName } from '@repo/service-core';
+import { BILLING_CYCLE_MONTHS, type ReceiptSnapshotAgreement } from '@repo/schemas';
+import {
+    agreementPeriodEnd,
+    notHeldByPageChargeMark,
+    readAgreementReceiptLinesAt,
+    resolvePlanDisplayName
+} from '@repo/service-core';
 import { addCalendarMonths } from '@repo/utils';
 import type { OwnReceipt } from './receipt-read.js';
 
@@ -108,6 +116,8 @@ export interface ReceiptDetails {
      * `false`, no plan name may be printed, not even the receipt row's.
      */
     readonly planTrusted: boolean;
+    /** The agreement the payment was made on, when the receipt froze none (HOS-3411). */
+    readonly agreement?: ReceiptSnapshotAgreement;
 }
 
 /** The details of a receipt nothing more could be read for. */
@@ -132,15 +142,23 @@ export const EMPTY_RECEIPT_DETAILS: ReceiptDetails = {
  *
  * @param input.periodStart - Start of the period, or `null`.
  * @param input.cycle - Billing cycle, or `null`.
+ * @param input.agreementMethod - Set for an agreement payer: its own calendar decides (D29).
  * @returns The exclusive end, or `null` when either input is missing or unknown.
  */
 export function computeReceiptPeriodEnd(input: {
     readonly periodStart: Date | null;
     readonly cycle: string | null;
+    readonly agreementMethod?: 'CARD' | 'MANUAL';
 }): Date | null {
     const { periodStart, cycle } = input;
     if (!periodStart || !cycle || !Object.hasOwn(BILLING_CYCLE_MONTHS, cycle)) return null;
     const months = BILLING_CYCLE_MONTHS[cycle as keyof typeof BILLING_CYCLE_MONTHS];
+    if (input.agreementMethod)
+        return agreementPeriodEnd({
+            paymentMethod: input.agreementMethod,
+            cycleMonths: months,
+            periodStart
+        }).periodEnd;
     return addCalendarMonths({ from: periodStart, months, dayOverflow: 'clamp' });
 }
 
@@ -185,16 +203,22 @@ export function resolveReceiptPaymentMethod(input: {
  * @param input.nextPeriodStart - Start of the subscription's next covered period, if any.
  * @param input.cycle - The cycle the subscription has today.
  * @param input.planTrusted - Whether today's plan is known to be the payment's.
+ * @param input.agreementMethod - Set for an agreement payer, whose manual periods end on the 1st.
  */
 export function resolveReceiptPeriod(input: {
     readonly periodStart: Date | null;
     readonly nextPeriodStart: Date | null;
     readonly cycle: string | null;
     readonly planTrusted: boolean;
+    readonly agreementMethod?: 'CARD' | 'MANUAL';
 }): { readonly periodEnd: Date | null; readonly cycle: string | null } {
     const { periodStart, nextPeriodStart } = input;
     const cycle = input.planTrusted ? input.cycle : null;
-    const computed = computeReceiptPeriodEnd({ periodStart, cycle });
+    const computed = computeReceiptPeriodEnd({
+        periodStart,
+        cycle,
+        agreementMethod: input.agreementMethod
+    });
     // A next period further out than one cycle means a gap (a pause, a lapse):
     // the payment covered one cycle, not the gap.
     if (nextPeriodStart && (computed === null || nextPeriodStart.getTime() <= computed.getTime())) {
@@ -379,13 +403,22 @@ export async function readReceiptDetails(input: {
                   .orderBy(asc(coveredPeriods.periodStart))
                   .limit(1)
             : [];
+    const linesAt = periodStart ?? paidAt;
+    const agreementLines =
+        subscriptionId && linesAt && !input.receipt.snapshot?.agreement
+            ? await readAgreementReceiptLinesAt({
+                  payerSubscriptionId: subscriptionId,
+                  at: linesAt
+              })
+            : null;
     // An add-on is anchored to its product at purchase; only a subscription drifts.
     const planTrusted = facts !== null && laterChange.length === 0;
     const period = resolveReceiptPeriod({
         periodStart,
         nextPeriodStart: next[0]?.periodStart ?? null,
-        cycle: facts?.cycle ?? null,
-        planTrusted
+        cycle: agreementLines?.cycle ?? facts?.cycle ?? null,
+        planTrusted,
+        ...(agreementLines ? { agreementMethod: agreementLines.paymentMethod } : {})
     });
 
     return {
@@ -400,6 +433,7 @@ export async function readReceiptDetails(input: {
         operationId: isManual ? base.manualPaymentId : (base.providerPaymentId ?? null),
         paidAt,
         promoCodes: [...new Set(promos.map((row) => row.code))],
-        planTrusted
+        planTrusted,
+        ...(agreementLines ? { agreement: agreementLines.agreement } : {})
     };
 }

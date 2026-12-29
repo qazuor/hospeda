@@ -1,5 +1,5 @@
 /**
- * Catalog entries of the billing notice outbox mails: renewal, grace reminder,
+ * Catalog entries of the billing notice outbox mails: agreement changes, renewal, grace reminder,
  * promo ending, plan migration (announced, upcoming, cancelled), courtesy
  * revocation and the provider watch alert.
  *
@@ -11,8 +11,10 @@
 
 import { defineOutboxEntry } from '../define-entry.js';
 import type { EmailCatalogEntry } from '../types.js';
+import { AGREEMENT_SAMPLE } from './agreement-sample.js';
 
 const SUBSCRIPTION_ID = '00000000-0000-4000-8000-000000000101';
+const AGREEMENT_ID = '00000000-0000-4000-8000-000000000201';
 
 const MIGRATION_DETAILS = {
     planName: 'Plan Básico',
@@ -121,6 +123,61 @@ export const OUTBOX_BILLING_NOTICES_ENTRIES: readonly EmailCatalogEntry[] = [
                                 ]
                             }
                         ]
+                    }
+                }
+            }
+        ]
+    }),
+    defineOutboxEntry({
+        template: 'billing.agreement-price-decreased',
+        name: 'Bajó el precio del acuerdo',
+        domain: 'billing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'es',
+                label: 'Con fecha del próximo cobro (español)',
+                input: {
+                    payload: {
+                        agreementId: AGREEMENT_ID,
+                        locale: 'es',
+                        agreement: AGREEMENT_SAMPLE,
+                        accountUnclaimed: false,
+                        oldAmountMinor: 4500000,
+                        newAmountMinor: 3800000,
+                        fromChargeOn: '2027-02-01'
+                    }
+                }
+            },
+            {
+                id: 'en',
+                locale: 'en',
+                label: 'Con fecha del próximo cobro (inglés)',
+                input: {
+                    payload: {
+                        agreementId: AGREEMENT_ID,
+                        locale: 'en',
+                        agreement: AGREEMENT_SAMPLE,
+                        accountUnclaimed: false,
+                        oldAmountMinor: 4500000,
+                        newAmountMinor: 3800000,
+                        fromChargeOn: '2027-02-01'
+                    }
+                }
+            },
+            {
+                id: 'pt',
+                locale: 'pt',
+                label: 'Sin fecha del próximo cobro (portugués)',
+                input: {
+                    payload: {
+                        agreementId: AGREEMENT_ID,
+                        locale: 'pt',
+                        agreement: AGREEMENT_SAMPLE,
+                        accountUnclaimed: false,
+                        oldAmountMinor: 4500000,
+                        newAmountMinor: 3800000,
+                        fromChargeOn: null
                     }
                 }
             }

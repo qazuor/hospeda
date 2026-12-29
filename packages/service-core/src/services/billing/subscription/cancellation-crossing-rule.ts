@@ -29,25 +29,62 @@ export function crossingMarkReason(input: {
 /** Statuses in which an agreement payer gives no service and never will (HOS-3571). */
 const CLOSED_AGREEMENT_STATUSES = ['ABANDONED', 'CHARGE_DECLINED', 'CANCELLED'] as const;
 
+/** Whether the row is an agreement payer that ended or never started. */
+export function isClosedAgreementPayer(input: {
+    readonly status: string;
+    readonly class: string;
+}): boolean {
+    return (
+        input.class === 'ACUERDO' &&
+        (CLOSED_AGREEMENT_STATUSES as readonly string[]).includes(input.status)
+    );
+}
+
 /** Action for a credited payment relative to its subscription cancellation. */
 export type CrossingAction = 'EXTEND' | 'MARK' | 'NONE';
 
+/** What is known of a charge on a closed agreement payer. */
+export interface AgreementChargeFacts {
+    /** An act recorded that the payment paid for service that was given. */
+    readonly gaveService: boolean;
+    /** Refunds that did not fail already return all of it. */
+    readonly alreadyReturned: boolean;
+}
+
+/**
+ * Whether a charge on a closed agreement payer goes back. It does unless its return is already
+ * under way, or it paid for service that was given; without that record it does. Only a cancelled
+ * payer ever gave service: the other two closed statuses never started.
+ */
+function closedAgreementAction(input: {
+    readonly status: string;
+    readonly agreementCharge: AgreementChargeFacts | null;
+}): CrossingAction {
+    const { status, agreementCharge } = input;
+    if (agreementCharge?.alreadyReturned) return 'NONE';
+    return status === 'CANCELLED' && agreementCharge?.gaveService ? 'NONE' : 'MARK';
+}
+
 /**
  * Classifies C2/C3 against the cancellation decision; arrival time has no bearing.
- * A closed agreement payer (`ACUERDO`) always answers `MARK`, whatever its decision and also
- * with none: its charge covers nothing, so somebody has to return it.
+ * A closed agreement payer (`ACUERDO`) does not depend on its decision, and may have none: its
+ * charge goes back unless it gave service or is already being returned (AC-5.8). The dates of the
+ * charge and of the end do not say that: a charge credited in time can still have given nothing.
+ *
+ * @param input.agreementCharge - Read for a closed agreement payer; `null` for any other row
  */
 export function classifyCancellationCrossing(input: {
     readonly status: string;
     readonly class: string;
     readonly decision: { readonly transition: string; readonly decidedAt: Date } | null;
     readonly factAt: Date;
+    readonly agreementCharge?: AgreementChargeFacts | null;
 }): CrossingAction {
-    if (
-        input.class === 'ACUERDO' &&
-        (CLOSED_AGREEMENT_STATUSES as readonly string[]).includes(input.status)
-    )
-        return 'MARK';
+    if (isClosedAgreementPayer(input))
+        return closedAgreementAction({
+            status: input.status,
+            agreementCharge: input.agreementCharge ?? null
+        });
     switch (input.status) {
         case 'LAPIDA':
             return 'NONE';

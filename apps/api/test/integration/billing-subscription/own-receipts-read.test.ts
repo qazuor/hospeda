@@ -5,15 +5,21 @@
  */
 
 import {
+    agreements,
+    agreementVersionLines,
+    agreementVersions,
     coveredPeriods,
     domainEvent,
     eq,
     getDb,
     inArray,
     payments,
+    plans,
+    planVersions,
     receiptAccessTokens,
     receipts,
-    refunds
+    refunds,
+    subscriptions
 } from '@repo/db';
 import { PermissionEnum, type ReceiptSnapshot } from '@repo/schemas';
 import { hashReceiptAccessToken } from '@repo/service-core';
@@ -301,6 +307,148 @@ describe('receipt details for the document (HOS-2682)', () => {
         const details = await readReceiptDetails({ receipt });
 
         expect(details).toMatchObject({ planTrusted: false, productName: null, cycle: null });
+    });
+});
+
+describe('receipt of an agreement with no frozen lines (HOS-3411)', () => {
+    /** A manual agreement payer with one registered installment, covering from March 20. */
+    async function seedAgreementPayment() {
+        const db = getDb();
+        const ownerId = await seedUser('agreement-owner');
+        const [agreementId, versionId, originPlanId, planId, planVersionId] = Array.from(
+            { length: 5 },
+            () => crypto.randomUUID()
+        ) as [string, string, string, string, string];
+        await db.insert(agreements).values({
+            id: agreementId,
+            customerUserId: ownerId,
+            tradeName: 'Costa Verde',
+            status: 'ACTIVE',
+            createdBy: ownerId
+        });
+        await db.insert(agreementVersions).values({
+            id: versionId,
+            agreementId,
+            versionNumber: 1,
+            paymentMethod: 'MANUAL',
+            amountMinor: 900_000,
+            cycle: 'monthly',
+            graceDays: null,
+            changeKind: 'INITIAL',
+            status: 'ACTIVE',
+            activatedAt: new Date('2026-03-20T15:00:00.000Z'),
+            createdBy: ownerId
+        });
+        const plan = { vertical: 'venue' as const, slug: originPlanId, name: 'Origin' };
+        await db.insert(plans).values({ ...plan, id: originPlanId });
+        await db.insert(plans).values({
+            ...plan,
+            id: planId,
+            slug: planId,
+            name: 'Salón a medida',
+            visibility: 'PRIVATE',
+            originPlanId
+        });
+        await db.insert(planVersions).values({
+            id: planVersionId,
+            planId,
+            vertical: 'venue',
+            visibility: 'PRIVATE',
+            rank: 0,
+            current: false,
+            sellable: false,
+            trialDays: 0,
+            allowsPause: false
+        });
+        await db
+            .insert(agreementVersionLines)
+            .values({ agreementVersionId: versionId, vertical: 'venue', planVersionId });
+        const [payer] = await db
+            .insert(subscriptions)
+            .values({
+                userId: ownerId,
+                class: 'ACUERDO',
+                agreementVersionId: versionId,
+                paymentMethod: 'MANUAL',
+                status: 'ACTIVE'
+            })
+            .returning({ id: subscriptions.id });
+        if (!payer) throw new Error('Expected payer');
+        const manualPaymentId = await seedManualPayment({
+            subscriptionId: payer.id,
+            registeredBy: ownerId
+        });
+        const [period] = await db
+            .insert(coveredPeriods)
+            .values({
+                subscriptionId: payer.id,
+                manualPaymentId,
+                periodStart: new Date('2026-03-20T15:00:00.000Z'),
+                creditedAt: new Date('2026-03-20T15:00:00.000Z')
+            })
+            .returning({ id: coveredPeriods.id });
+        if (!period) throw new Error('Expected period');
+        periods.push(period.id);
+        return { ownerId, manualPaymentId };
+    }
+
+    it('names the agreement and the lines of its version, and ends on the 1st', async () => {
+        const { ownerId, manualPaymentId } = await seedAgreementPayment();
+        const receipt = await readOwnReceipt({
+            receiptId: await issue({ manualPaymentId }),
+            userId: ownerId
+        });
+        if (!receipt) throw new Error('Expected own receipt');
+
+        const details = await readReceiptDetails({ receipt });
+
+        expect(details).toMatchObject({
+            cycle: 'monthly',
+            method: 'MANUAL',
+            // March 20 is past the 15th: the first period runs to May 1, not April 20.
+            periodEnd: new Date('2026-05-01T03:00:00.000Z'),
+            agreement: {
+                tradeName: 'Costa Verde',
+                lines: [{ vertical: 'venue', planName: 'Salón a medida', complements: [] }]
+            }
+        });
+        const { line } = buildReceiptContent({ receipt, details });
+        expect(line).toMatchObject({
+            title: 'Suscripción · Costa Verde',
+            subtitle: 'Ciclo mensual',
+            included: ['Comer y salir: Salón a medida'],
+            period: '20/03/2026 al 30/04/2026'
+        });
+    });
+
+    it('does not read the lines again when the receipt froze them', async () => {
+        const { ownerId, manualPaymentId } = await seedAgreementPayment();
+        const receipt = await readOwnReceipt({
+            receiptId: await issue({
+                manualPaymentId,
+                dataSnapshot: {
+                    schemaVersion: 1,
+                    amounts: null,
+                    plan: null,
+                    vertical: null,
+                    cycle: 'monthly',
+                    period: null,
+                    agreement: {
+                        tradeName: 'Nombre de entonces',
+                        lines: [{ vertical: 'venue', planName: 'Plan viejo', complements: [] }]
+                    }
+                }
+            }),
+            userId: ownerId
+        });
+        if (!receipt) throw new Error('Expected own receipt');
+
+        const details = await readReceiptDetails({ receipt });
+
+        expect(Object.keys(details)).not.toContain('agreement');
+        expect(buildReceiptContent({ receipt, details }).line.title).toBe(
+            'Suscripción · Nombre de entonces'
+        );
     });
 });
 

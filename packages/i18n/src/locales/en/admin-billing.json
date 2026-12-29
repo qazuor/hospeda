@@ -1,4 +1,120 @@
 {
+    "agreements": {
+        "reasons": {
+            "AGREEMENT_NO_LINES": "Add at least one vertical to the agreement.",
+            "AGREEMENT_LINE_NOT_PRIVATE": "Choose a private plan for this vertical.",
+            "AGREEMENT_LINE_NOT_CURRENT": "The plan has changed. Choose its current version.",
+            "AGREEMENT_AMOUNT_OUT_OF_RANGE": "The amount is outside the allowed range for this agreement.",
+            "AGREEMENT_GRACE_NOT_BELOW_CYCLE": "The grace period must be shorter than the billing period.",
+            "AGREEMENT_TOURIST_VIP_REDUNDANT": "The customer already gets Tourist VIP through another plan. Remove that line from the agreement.",
+            "AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION": "The customer still has a subscription in this vertical. Review it before continuing.",
+            "AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT": "The customer already has permanent access to this vertical.",
+            "AGREEMENT_ALREADY_OFFERED": "The customer already has a pending offer. Review it before creating another.",
+            "AGREEMENT_ALREADY_LIVE": "The customer already has an active agreement.",
+            "AGREEMENT_PREVIOUS_NOT_ENDED": "The previous agreement has not ended yet. Wait until it ends.",
+            "AGREEMENT_CUSTOMER_EXISTS": "An account with this email already exists. Use the existing account.",
+            "AGREEMENT_CUSTOMER_UNAVAILABLE": "This account is not available for creating an agreement.",
+            "AGREEMENT_NOT_LIVE": "This action is no longer available for this agreement. Refresh the page.",
+            "AGREEMENT_VERSION_NOT_OFFERED": "This offer is no longer available. Refresh the page to see the current version.",
+            "AGREEMENT_VERSION_NOT_APPLYING": "This price change is no longer in progress. Refresh the page.",
+            "AGREEMENT_VERSION_ALREADY_APPLIED": "The new price has already been applied. Refresh the page to see it.",
+            "AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED": "Mercado Pago shows a different amount. Review it before sending the change again.",
+            "AGREEMENT_PROVIDER_REJECTED_AMOUNT": "Mercado Pago rejected the new amount. Review the price change.",
+            "AGREEMENT_LINK_CONCURRENT_ISSUE": "Another link was generated at the same time. Refresh the page before trying again.",
+            "AGREEMENT_PAYER_NOT_ACTIVE": "The agreement's billing status does not allow a price decrease right now. Check its status and any outstanding payments.",
+            "AGREEMENT_VERSION_CHANGE_IN_PROGRESS": "A price change is already in progress. Resolve it before starting another.",
+            "AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT": "This change requires a new agreement. Here you can only lower the price without changing the terms.",
+            "AGREEMENT_VERSION_NO_CHANGE": "The amount is the same as the current price. Enter a lower amount.",
+            "AGREEMENT_END_MODE_NOT_AVAILABLE": "You cannot end the agreement this way. If it is still an offer, use “Withdraw offer”.",
+            "AGREEMENT_PAYER_AUTHORIZING": "The customer is authorizing the payment or has already authorized it. Refresh the page before continuing.",
+            "AGREEMENT_NO_PAYER": "This agreement does not have a billing subscription yet. There are no subscription states to realign.",
+            "AGREEMENT_PAYER_STATE_UNSUPPORTED": "Billing for this agreement is paused. Its subscription states cannot be realigned while paused.",
+            "AGREEMENT_CHILD_ACT_ON_PAYER": "Perform this action on the agreement's billing subscription, not on an included subscription.",
+            "AGREEMENT_COURTESY_NOT_AVAILABLE": "Courtesy access cannot be granted to a subscription included in an agreement.",
+            "AGREEMENT_PAUSE_NOT_AVAILABLE": "Agreements cannot be paused.",
+            "AGREEMENT_MANAGED": "This subscription is managed through its agreement. Open the agreement to continue.",
+            "PREVIOUS_ATTEMPT_IN_PROGRESS": "The previous attempt is still being processed. Wait a moment and try again.",
+            "PREVIOUS_ATTEMPT_CLOSING": "The previous attempt is being closed. Wait a moment and try again.",
+            "PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE": "This add-on cannot be used with the selected private plan.",
+            "PRIVATE_PLAN_SLUG_TAKEN": "A private plan with this identifier already exists in this vertical. Choose another identifier.",
+            "PRIVATE_PLAN_CONCURRENT_PUBLISH": "Someone else published a version of this plan. Refresh the page before continuing.",
+            "PRIVATE_PLAN_BASE_VERTICAL_MISMATCH": "The base plan must belong to the same vertical as the private plan.",
+            "PRIVATE_PLAN_BASE_HAS_ROLE": "This base plan has a special role. Choose a public plan offered for sale.",
+            "PRIVATE_PLAN_VERSION_NOT_ALLOWED": "This private plan version is not available for the agreement. Choose an allowed version.",
+            "PRIVATE_PLAN_NOT_FOUND": "We could not find this private plan. Refresh the page and choose another one.",
+            "PRIVATE_PLAN_BASE_NOT_FOUND": "We could not find the base plan. Refresh the page and choose another one.",
+            "PRIVATE_PLAN_INVALID_VALUES": "Some plan values are not valid. Review them before publishing.",
+            "PERMANENT_GRANT_VERTICAL_IN_AGREEMENT": "This vertical is included in an agreement. Permanent access cannot be granted separately.",
+            "VERTICAL_IN_AGREEMENT": "This vertical is included in an agreement. Manage it through that agreement."
+        },
+        "wizard": {
+            "amountOutOfRange": "Enter an amount within the allowed range.",
+            "partner": {
+                "suggested": "Suggested based on the customer's Partner profile",
+                "noProfile": "The customer does not have a Partner profile yet. The agreement will not create one: set up the profile separately."
+            }
+        },
+        "customer": {
+            "willBeCreated": "An account will be created for this customer when you submit the offer.",
+            "name": "Customer name",
+            "customerAsked": "The customer asked us to create their account.",
+            "useExisting": "Use existing account",
+            "notActivated": "The customer has not activated their account yet.",
+            "listingsWait": "Listings will stay on hold until the customer activates their account.",
+            "sendClaimLink": "Send account activation link",
+            "claimLinkSent": "Activation link sent."
+        },
+        "missingPermission": "You need the {{permission}} permission to perform this action.",
+        "privatePlan": {
+            "changedSinceOpened": "The plan has changed since you opened the editor. Refresh the page and review the changes before publishing."
+        },
+        "decrease": {
+            "manualDueRule": "An installment that is already due keeps the price in effect on the first day of its period. The new price applies from {{date}}.",
+            "manualDueBlocked": "An installment is open or already due. Record that payment before lowering the price."
+        },
+        "paymentMethod": {
+            "CARD": "Card",
+            "MANUAL": "Manual payment"
+        },
+        "status": {
+            "OFFERED": "Offered",
+            "ACTIVE": "Active",
+            "ENDED": "Ended",
+            "WITHDRAWN": "Withdrawn"
+        },
+        "versionStatus": {
+            "OFFERED": "Offered",
+            "APPLYING": "Applying change",
+            "ACTIVE": "Current",
+            "SUPERSEDED": "Superseded",
+            "WITHDRAWN": "Withdrawn",
+            "FAILED": "Could not apply",
+            "ENDED": "Ended"
+        },
+        "endReason": {
+            "CUSTOMER_CANCELLED": "Cancelled by customer",
+            "STAFF_CANCELLED": "Cancelled by staff",
+            "ARREARS": "Non-payment",
+            "CHARGEBACK": "Chargeback",
+            "REVOKED": "Revoked",
+            "PROVIDER_CANCELLED": "Cancelled by Mercado Pago",
+            "FIRST_CHARGE_DECLINED": "First payment declined",
+            "WITHDRAWN": "Offer withdrawn"
+        },
+        "linkState": {
+            "NONE": "No link",
+            "OPEN": "Available",
+            "CONSUMED": "Used",
+            "REVOKED": "Revoked",
+            "EXPIRED": "Expired"
+        },
+        "revokeReason": {
+            "REGENERATED": "A new link was generated",
+            "VERSION_CLOSED": "The offer is no longer available",
+            "STAFF_REVOKED": "Revoked by staff",
+            "ACTIVATED": "The agreement was activated"
+        }
+    },
     "planCatalogEditor": {
         "title": "Plans and keys",
         "intro": "Every change publishes a new, immutable version of the plan. SUPER_ADMIN only.",

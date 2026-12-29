@@ -277,7 +277,7 @@
         "help": "Changes apply to new proposals. Existing ones keep their validity and their text.",
         "validityTitle": "Default validity",
         "validityLabel": "Validity in days",
-        "validityHelp": "Between {{min}} and {{max}} days.",
+        "validityHelp": "In days: from {{min}} to {{max}}.",
         "conditionsTitle": "General conditions",
         "conditionsHelp": "Printed on the PDF, in the proposal's language.",
         "language": {

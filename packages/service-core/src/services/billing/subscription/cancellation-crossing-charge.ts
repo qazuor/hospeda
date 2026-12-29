@@ -7,6 +7,7 @@ import {
     coveredPeriods,
     eq,
     getDb,
+    inArray,
     isNull,
     payments,
     reconciliationInventoryModel,
@@ -25,12 +26,14 @@ import type { CoverageNotices } from '../payment/payment-ports';
 import { unwiredCoverageNotices } from '../payment/payment-ports';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service';
 import type { ReconciliationMarkPayments } from '../reconciliation/reconciliation-mark-payments.port';
+import { readAgreementChargeFacts, recordAgreementServiceGiven } from './agreement-payment-service';
 import type { CrossingMarkTransition } from './cancellation-crossing-rule';
 import {
     classifyCancellationCrossing,
     crossingExtensionEnd,
     crossingMarkDetail,
-    crossingMarkReason
+    crossingMarkReason,
+    isClosedAgreementPayer
 } from './cancellation-crossing-rule';
 import { complementChargePeriodEnd } from './complement-s21-charge';
 import { isLiveSuccessionPredecessor } from './late-payment-conditions';
@@ -85,8 +88,9 @@ const MARK_PAYMENT_ALREADY_HUNG = 'MARK_PAYMENT_ALREADY_HUNG';
  * cancelled the row is hung on COBRO_POSTERIOR_AL_GRANT; the grant never waits for it,
  * and no refund is requested. B5.9 and Coord-8 also call this exported rule for action 14.
  * On an agreement payer the extension moves the children to the same date (S50, HOS-3577). A charge
- * on a CLOSED agreement payer is always hung on COBRO_POSTERIOR_A_LA_BAJA, with or without a
- * decision (HOS-3571): the credit stays on the payer, its children gain nothing.
+ * on a CLOSED agreement payer is hung on COBRO_POSTERIOR_A_LA_BAJA, with or without a decision
+ * (HOS-3571): the credit stays on the payer, its children gain nothing. A repeated notice of a
+ * payment that gave service, or whose refund is already asked for, hangs nothing (AC-5.8).
  */
 export async function settleChargeAcrossCancellation(
     input: { readonly paymentId: string },
@@ -120,11 +124,15 @@ export async function settleChargeAcrossCancellation(
             subscriptionId: subscription.id,
             tx
         });
+        const closedAgreement = isClosedAgreementPayer(subscription);
         const action = classifyCancellationCrossing({
             status: subscription.status,
             class: subscription.class,
             decision,
-            factAt: payment.factAt
+            factAt: payment.factAt,
+            agreementCharge: closedAgreement
+                ? await readAgreementChargeFacts({ tx, payment })
+                : null
         });
         if (action === 'NONE') {
             logger.info(
@@ -189,13 +197,24 @@ export async function settleChargeAcrossCancellation(
                     'CROSSING_EXTENSION_SERVICE_END_MISSING'
                 );
             const end = crossingExtensionEnd({ current: subscription.serviceEndsAt, formula });
+            const now = ports.clock.now();
+            // One credited before the end was decided and still without a record gave nothing
+            // then; that its period moves no date does not make it service (AC-5.8).
+            if (end.extended || period.creditedAt >= decision.decidedAt)
+                await recordAgreementServiceGiven({
+                    tx,
+                    subscriptionClass: subscription.class,
+                    paymentId: payment.id,
+                    source: 'S50',
+                    actorType: ports.actorType,
+                    now
+                });
             if (!end.extended)
                 return {
                     outcome: 'NOT_EXTENDED',
                     subscriptionId: subscription.id,
                     serviceEndsAt: subscription.serviceEndsAt
                 };
-            const now = ports.clock.now();
             await writeCrossingExtension({
                 tx,
                 id: subscription.id,
@@ -235,6 +254,10 @@ export async function settleChargeAcrossCancellation(
             subscription.class === 'ACUERDO'
                 ? 'COBRO_POSTERIOR_A_LA_BAJA'
                 : crossingMarkReason({ transition: transition as CrossingMarkTransition });
+        // A duplicate already waits for a person on its own mark: one charge is returned once.
+        const hangingReasons: ReconciliationMarkReason[] = closedAgreement
+            ? [reason, 'COBRO_DUPLICADO']
+            : [reason];
         const alreadyHung = await tx
             .select({ id: reconciliationMarkPayments.id })
             .from(reconciliationMarkPayments)
@@ -246,7 +269,7 @@ export async function settleChargeAcrossCancellation(
                 and(
                     eq(reconciliationMarkPayments.paymentId, payment.id),
                     eq(reconciliationMarks.subscriptionId, subscription.id),
-                    eq(reconciliationMarks.reason, reason)
+                    inArray(reconciliationMarks.reason, hangingReasons)
                 )
             )
             .limit(1);

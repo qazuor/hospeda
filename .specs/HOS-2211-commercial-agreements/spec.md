@@ -762,11 +762,18 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   was `DEFERRED` or `FAILED`, and to one `CANCELLED` by S36 whose provider cancel failed. The same
   charge, if it is never credited, already gets MOT:2 from
   the sweep (`unregistered-charge-reason.ts:33-35`). Rule: "Class gates that must admit the payer".
+  **Given** a `CANCELLED` payer, **When** the provider repeats the notice of a charge that paid for
+  service that was given (credited in force, or the one that caused S5, S7 or S50), **Then** no mark
+  opens. **Given** one that gave none (credited in grace or suspended without S5 or S7, credited
+  after a scheduled end was decided without S50, or credited after the end), **Then** it is marked,
+  and once, however many notices arrive. **Given** a charge that refunds not `FAILED` already return
+  in full (S36), **Then** it is not marked again. What says a charge gave service is the event
+  `agreement_payment.gave_service`, never a comparison of dates; without it, the charge is marked.
 - **AC-5.9** (seventh review M1, charge after an IMMEDIATE end) **Given** a payer `CANCELLED` by
   S51 whose post-commit provider cancel failed, and a new agreement of the customer authorized
   meanwhile, **When** the old preapproval charges and the charge is credited, **Then** the payment
   is credited to the OLD payer (its covered period is written on that payer, as for any credited
-  charge), `classifyCancellationCrossing` answers `MARK` (as for every terminal `ACUERDO` payer) and the payment hangs
+  charge), `classifyCancellationCrossing` answers `MARK` (credited after the end, it gave no service) and the payment hangs
   on `COBRO_POSTERIOR_A_LA_BAJA` (MOT:2, subject = the old payer) for a staff refund, as AC-5.8;
   the old children stay `CANCELLED`, gain no coverage and emit no `CoverageChangedEvent`, and the
   new agreement's payer and children are untouched. Rule: "Class gates that must admit the payer".
@@ -1890,6 +1897,10 @@ Rules: "Customer account (D47)".
   **Then** they stay unpublished until the claim, and the agreement detail says it. **When** the
   customer claims, **Then** the chosen listings are published under the agreement, and no trial is
   announced or started in a covered vertical.
+  **Given** an agreement that gives no service in a vertical yet (its child is
+  `PENDING_AUTHORIZATION`, or suspended), **When** the customer claims, **Then** the claim succeeds
+  and the listings of that vertical stay in draft (`state: 'PENDING'`), with no trial; the sign-in
+  that follows the start of the agreement publishes them. The other verticals are published as usual.
 - **AC-18.9** **Given** a banned or system account, **When** it is chosen, **Then** 422
   `AGREEMENT_CUSTOMER_UNAVAILABLE`.
 - **AC-18.10** **Given** an unclaimed customer, **When** an agreement mail is sent, **Then** it has no
@@ -2186,7 +2197,8 @@ sequenceDiagram
 Structural changes go in Drizzle migrations **0343** (private plans) and **0344** (agreements), both
 from `pnpm db:generate`. The new permission value goes in its own migration **0345** (pattern
 `0223_hos1612_migrate_plan_permission.sql`: `ALTER TYPE ... ADD VALUE` cannot share a
-transaction with its use). Triggers go in extras **070-073**. The role grant goes in seed
+transaction with its use). The event of a charge that gave service goes in **0347** (0346 belongs to
+HOS-3250). Triggers go in extras **070-073**. The role grant goes in seed
 data-migration **0263** (pattern `0176-hos1612-migrate-plan-permission.ts`). These are the
 landed numbers.
 
@@ -2204,6 +2216,7 @@ landed numbers.
 | `subscription`, `provider_link` | agreement shape triggers | extras 073 |
 | `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0344 |
 | `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0344 |
+| `domain_event` | `DOMAIN_EVENT_TYPES` gains `agreement_payment.gave_service` (AC-5.8), CHECK regenerated | 0347 |
 | `permission_enum` | `billing.manageAgreements` | 0345 |
 | `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0263 |
 | `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0344 |
@@ -2701,7 +2714,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   requires catalog literals at every S14 call: the new call sites pass the literals.
 - `04-catalogos.md` gains MOT:25-29.
 
-**Migrations needed**: 0343, 0344, 0345, extras 070-073, seed 0263. The from-empty suites in
+**Migrations needed**: 0343, 0344, 0345, 0347, extras 070-073, seed 0263. The from-empty suites in
 `packages/db/test/integration/` (for example `migrate-from-scratch-single-transaction.test.ts`)
 build with all of them; `check-catalog-sql` (G18) stays green.
 
@@ -3691,7 +3704,20 @@ Sites:
   `S51` (`:45-56`), so a credited charge on such a payer would hang on no mark (the sweep only
   compares the amount of a credited payment, `period-charges-comparison.ts:180-194`). For
   `class = 'ACUERDO'` it returns `MARK` for every terminal status (`ABANDONED`, `CHARGE_DECLINED`,
-  `CANCELLED`), whatever the cancellation decision and also with none. The MARK path
+  `CANCELLED`), whatever the cancellation decision and also with none, with two exceptions. (1) On a
+  `CANCELLED` payer, a payment that gave service returns `NONE`, because the provider repeats its
+  notices. An ordinary S12 or S36 row already answers `NONE` through its decision; a payer cannot,
+  because its later charges must be marked. The proof is durable: an `agreement_payment.gave_service`
+  event (`entity_type = 'payment'`), written once per payment in the transaction of the act that
+  gives the service: the credit of a payer in force (`reason = 'ACTIVE'`), S5, S7, or the crossing
+  settlement of a scheduled end (`'S50'`, also when the date does not move, if the payment was
+  credited after the end was decided). A credit in grace, suspended, with a scheduled end or on a
+  closed payer writes nothing by itself. "Credited before the agreement ended" is NOT that proof: a
+  charge credited while suspended that never reactivated, or one whose S50 was lost, gave nothing.
+  (2) A payment whose refunds not `FAILED` already add up to its amount returns `NONE` (S36 asks for
+  its own). Without the event or that refund it returns `MARK`: a person discards an extra mark, and
+  nobody returns a missing one. A payment already hung on `COBRO_DUPLICADO` does not get a second
+  mark. The MARK path
   (`cancellation-crossing-charge.ts:222-224`, which returns `OUT_OF_SCOPE` without a decision and
   maps its transition) uses `COBRO_POSTERIOR_A_LA_BAJA` for those rows; its detail record carries
   the decision's transition when there is one and omits it otherwise. Other classes are unchanged.
@@ -6266,7 +6292,8 @@ New emails (es/en/pt). They are `billing.*` outbox entries, like every billing e
   `fromChargeAt` = the next charge date carried by the SAME fresh provider read that confirmed the
   new amount at AV4, falling back to the payer's `subscription.next_charge_at` when the read carries
   none; for MANUAL, `next_charge_at`; when absent the template says "from your next charge" without a
-  date);
+  date). Status: the template and its enqueue function (`enqueueAgreementPriceDecreasedNotice`)
+  exist, but nobody calls it yet, so no customer gets this mail; leaves A4.5 and A4b.21 connect it;
 - `billing.agreement-link-used` (D22, CARD only: sent at activation when the activated payer is the
   one a consumed link records in `consumed_subscription_id`, "Which payer a link records"), to the
   ACCOUNT email; authorization date, agreement name = `agreement.trade_name`, "if you don't
@@ -6901,7 +6928,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0344 CHECK accepts 25-29 (unit, integration) |
 | AC-5.6 | declined payer with a `DEFERRED` cancel (fake keeps the preapproval live): re-authorize -> 409 `PREVIOUS_ATTEMPT_CLOSING`, one before-cancel notice and one fake cancel, nothing written; next press after the fake reports `cancelled` -> P2 created; never two live preapprovals; the same through a regenerated link, while P1's consumed link answers 410 `USED`; a standalone PRINCIPAL declined (cancel deferred) between step 2b and step 3 -> 409 `PREVIOUS_ATTEMPT_CLOSING`, nothing written (integration, fake) |
 | AC-5.7 | two activations of one pending payer run concurrently (notice and credited-pending sweep): exactly one activation, the other returns `{ activated: false, terminal: true }`; zero fake cancels, zero MOT:26, version and agreement `ACTIVE`, one `SUBSCRIPTION_ACTIVATED`; activation of an `ABANDONED` payer on a still-`OFFERED` version -> no-op, no AV3/AG2, links untouched, no email (integration, fake) |
-| AC-5.8 | withdraw with a failed fake cancel, then the fake charges and the charge is credited: the payment hangs on MOT:2 on the payer, the mark cannot be lifted while it is unresolved, staff refund from the mark resolves it; the same after an AC-5.5 abandon (a second, later charge), on a payer `CHARGE_DECLINED` by S16 with a `DEFERRED` and with a `FAILED` cancel, and on one `CANCELLED` by S36 with a failed cancel; a `PRINCIPAL` row in each of those cases keeps today's `NONE` (unit on `cancellation-crossing-rule.ts`, integration, fake) |
+| AC-5.8 | withdraw with a failed fake cancel, then the fake charges and the charge is credited: the payment hangs on MOT:2 on the payer, the mark cannot be lifted while it is unresolved, staff refund from the mark resolves it; the same after an AC-5.5 abandon (a second, later charge), on a payer `CHARGE_DECLINED` by S16 with a `DEFERRED` and with a `FAILED` cancel, and on one `CANCELLED` by S36 with a failed cancel; a `PRINCIPAL` row in each of those cases keeps today's `NONE`; a repeated notice of a charge that gave service (`ACTIVE`, S5, S7, S50) marks nothing after any end; one credited suspended (paused authorization, S23) or in grace (S24) that returned nothing, one whose S50 was lost before S12, one charged after S11 and one credited after the end are marked on their next notice, once; one S36 is returning is not, and is when that refund `FAILED` or is partial (unit on `cancellation-crossing-rule.ts`, integration, fake) |
 | AC-6.14 | job: live `GRACE_PERIOD` child under a `CANCELLED` payer of an `ENDED` agreement -> child `CANCELLED`, coverage loss, MOT:25 opened and lifted by `SYSTEM_USER_ID`, one coverage event; `ACTIVE` child under an `ABANDONED` payer -> `CANCELLED`; `PENDING_AUTHORIZATION` child under an `ABANDONED` payer -> `ABANDONED`; a terminal child under a terminal payer not selected (integration) |
 | AC-6.15 | S1 and the manual signup in a vertical outside the agreement, with a declined payer whose preapproval is live -> 409 `PREVIOUS_ATTEMPT_CLOSING` and the payer's preapproval cancelled; children never selected; unit test of the widened `findDeclinedWithProviderLinks` query (integration, unit) |
 | AC-6.16 | S36 preview on an `ACTIVE` payer shows the full last charge as the refund; confirm -> payer and children `CANCELLED`, agreement `ENDED` `REVOKED`, one RF1 of the full amount on the payer's payment, preapproval cancelled after commit, one payer `SUBSCRIPTION_CANCELLED` `path: 'REVOKED'` and no child fact; a drifted child forced (AC-6.13); `SUSPENDED` payer and a closed window keep S36's refusals; child id -> `AGREEMENT_CHILD_ACT_ON_PAYER` (integration, API, fake) |

@@ -277,7 +277,7 @@
         "help": "As mudanças valem para as propostas novas. As que já existem mantêm a validade e o texto.",
         "validityTitle": "Validade padrão",
         "validityLabel": "Validade em dias",
-        "validityHelp": "Entre {{min}} e {{max}} dias.",
+        "validityHelp": "Em dias: de {{min}} a {{max}}.",
         "conditionsTitle": "Condições gerais",
         "conditionsHelp": "São impressas no PDF, no idioma da proposta.",
         "language": {

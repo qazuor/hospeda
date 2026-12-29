@@ -24,9 +24,10 @@
  * - The listing or business is never recorded: a subscription covers a whole
  *   vertical of an account and names no listing.
  * - An agreement (`ACUERDO`, HOS-3558) has no plan: its snapshot carries the trade
- *   name, the lines and the cycle of the payer's version, and the version's amount
- *   under the same rule: only when it equals what was charged. Agreements take no
- *   promo. A manual payment freezes only its period, from the agreement calendar.
+ *   name, the lines and the cycle of the payer's version. A card payment carries the
+ *   version's amount under the same rule: only when it equals what was charged. A manual
+ *   installment carries the amount of the version in force at its period start
+ *   (`INSTALLMENT_PRICE`, HOS-3411). Agreements take no promo.
  * - Otherwise only PRINCIPAL subscriptions get a snapshot. An add-on is anchored to its
  *   product at purchase and does not drift; a COMPLEMENTO or a LAPIDA has no
  *   plan anchor to freeze.
@@ -43,7 +44,6 @@
  */
 
 import {
-    agreementModel,
     and,
     asc,
     billingOptions,
@@ -66,7 +66,7 @@ import {
 } from '@repo/schemas';
 import { agreementPeriodEnd } from '../agreement/manual-agreement-calendar.ts';
 import { readAgreementAmount } from '../agreement/read-agreement-amount.ts';
-import { readAgreementPeriodTerms } from '../agreement/read-agreement-period-terms.ts';
+import { readAgreementReceiptLines } from '../agreement/read-agreement-receipt-lines.ts';
 import { resolvePlanDisplayName } from '../plan-display-name.js';
 import { readPromosInForceAt } from '../promo/live-promos.js';
 import { readChargeAnchorAt } from '../promo/promo-charge-policy.js';
@@ -240,10 +240,56 @@ export function chargedReceiptAmounts(input: {
 }
 
 /**
- * Snapshot of a card payment of an agreement: the trade name, the lines and the cycle of the
- * payer's version, and the amount in force when the charge was made. A later decrease writes
- * another version, so it never moves a receipt already issued.
+ * Snapshot of a payment of an agreement, for both methods: the trade name, the lines and the cycle
+ * of the payer's version, and the money the caller proved. The names are frozen here: renaming a
+ * plan or an add-on later never moves a receipt already issued.
  */
+async function buildAgreementSnapshot(input: {
+    readonly tx: DrizzleClient;
+    readonly subscription: ReceiptSnapshotSubscription;
+    readonly amounts: ReceiptSnapshotAmounts | null;
+    /** Start of the period the payment covers; `null` when it covers none. */
+    readonly periodStart: Date | null;
+}): Promise<ReceiptSnapshot | null> {
+    const { tx, subscription, amounts, periodStart } = input;
+    if (!subscription.agreementVersionId) return null;
+    const terms = await readAgreementReceiptLines({
+        tx,
+        agreementVersionId: subscription.agreementVersionId
+    });
+    if (!terms) return null;
+    return {
+        schemaVersion: 1,
+        amounts,
+        plan: null,
+        vertical: null,
+        cycle: terms.cycle,
+        period: periodStart
+            ? agreementPeriodOf({
+                  start: periodStart,
+                  paymentMethod: terms.paymentMethod,
+                  cycleMonths: BILLING_CYCLE_MONTHS[terms.cycle]
+              })
+            : null,
+        agreement: terms.agreement
+    };
+}
+
+/** The amount in force at `at`, which a later decrease never moves, or `null` without a single one. */
+async function readAgreementPriceAt(input: {
+    readonly tx: DrizzleClient;
+    readonly subscription: ReceiptSnapshotSubscription;
+    readonly at: Date;
+}): Promise<{ readonly amountMinor: number; readonly currency: string } | null> {
+    const price = await readAgreementAmount({
+        tx: input.tx,
+        payerSubscriptionId: input.subscription.id,
+        purpose: { kind: 'PERIOD', chargeCreatedAt: input.at }
+    });
+    return price.kind === 'COMPARABLE' ? price : null;
+}
+
+/** Snapshot of a card payment of an agreement: its money only when the version proves the charge. */
 async function buildAgreementChargedSnapshot(input: {
     readonly tx: DrizzleClient;
     readonly payment: { readonly id: string; readonly amount: number; readonly currency: string };
@@ -252,85 +298,41 @@ async function buildAgreementChargedSnapshot(input: {
     readonly coverageWritten: boolean;
 }): Promise<ReceiptSnapshot | null> {
     const { tx, payment, subscription, chargeCreatedAt } = input;
-    if (!subscription.agreementVersionId) return null;
-    const terms = await agreementModel.findVersionWithLines({
-        versionId: subscription.agreementVersionId,
-        tx
-    });
-    if (!terms) return null;
-    const complements = await agreementModel.findComplements({
-        planVersionIds: terms.lines.map((line) => line.planVersionId),
-        tx
-    });
-    const expected = await readAgreementAmount({
-        tx,
-        payerSubscriptionId: subscription.id,
-        purpose: { kind: 'PERIOD', chargeCreatedAt }
-    });
-    const amounts =
-        expected.kind === 'COMPARABLE'
-            ? chargedReceiptAmounts({
-                  listAmountMinor: expected.amountMinor,
-                  listCurrency: expected.currency,
-                  promos: [],
-                  chargedMinor: payment.amount,
-                  chargedCurrency: payment.currency
-              })
-            : null;
+    const price = await readAgreementPriceAt({ tx, subscription, at: chargeCreatedAt });
+    const amounts = price
+        ? chargedReceiptAmounts({
+              listAmountMinor: price.amountMinor,
+              listCurrency: price.currency,
+              promos: [],
+              chargedMinor: payment.amount,
+              chargedCurrency: payment.currency
+          })
+        : null;
     if (!amounts)
         logger.info(
             { paymentId: payment.id },
             'Receipt snapshot left the amounts out: the agreement version does not prove the charge'
         );
-    const cycle = isBillingCycle(terms.version.cycle) ? terms.version.cycle : null;
-    return {
-        schemaVersion: 1,
+    return buildAgreementSnapshot({
+        tx,
+        subscription,
         amounts,
-        plan: null,
-        vertical: null,
-        cycle,
-        period:
-            input.coverageWritten && cycle
-                ? agreementPeriodOf({
-                      start: chargeCreatedAt,
-                      paymentMethod: 'CARD',
-                      cycleMonths: BILLING_CYCLE_MONTHS[cycle]
-                  })
-                : null,
-        agreement: {
-            tradeName: terms.agreement.tradeName,
-            lines: terms.lines.map((line) => ({
-                vertical: line.vertical,
-                planName: line.planName,
-                complements: complements
-                    .filter((complement) => complement.planVersionId === line.planVersionId)
-                    .map(({ slug, name, quantity }) => ({ slug, name, quantity }))
-            }))
-        }
-    };
+        periodStart: input.coverageWritten ? chargeCreatedAt : null
+    });
 }
 
-/**
- * The period a manual payment of an agreement covers, read from its version (AC-12.52):
- * the payer has no plan nor billing option, so the cycle and method come from the
- * anchored version and the end from the agreement calendar (D29). The lines and the
- * amount of a manual receipt belong to AC-12.36.
- */
-async function buildAgreementReceiptPeriod(input: {
-    readonly tx: DrizzleClient;
-    readonly subscription: ReceiptSnapshotSubscription;
-    readonly start: Date;
-}): Promise<ReceiptSnapshot['period']> {
-    if (!input.subscription.agreementVersionId) return null;
-    const terms = await readAgreementPeriodTerms({
-        tx: input.tx,
-        agreementVersionId: input.subscription.agreementVersionId
-    });
-    return agreementPeriodOf({
-        start: input.start,
-        paymentMethod: terms.paymentMethod,
-        cycleMonths: terms.cycleMonths
-    });
+/** The money of a manual installment: it stores no amount, so it is the price it was owed at. */
+function installmentAmounts(price: {
+    readonly amountMinor: number;
+    readonly currency: string;
+}): ReceiptSnapshotAmounts {
+    return {
+        currency: price.currency,
+        subtotalMinor: price.amountMinor,
+        discounts: [],
+        totalMinor: price.amountMinor,
+        totalSource: 'INSTALLMENT_PRICE'
+    };
 }
 
 /**
@@ -396,7 +398,8 @@ export async function buildChargedReceiptSnapshot(input: {
 }
 
 /**
- * Snapshot of a manual installment (MP1 and the late MP4).
+ * Snapshot of a manual installment (MP1 and the late MP4) of a PRINCIPAL subscription or of an
+ * agreement payer.
  *
  * @param input.tx - The registering transaction (or a savepoint of it).
  * @param input.subscription - The installment's subscription.
@@ -412,18 +415,18 @@ export async function buildManualReceiptSnapshot(input: {
 }): Promise<ReceiptSnapshot | null> {
     const { tx, subscription } = input;
     if (subscription.class === 'ACUERDO') {
-        return {
-            schemaVersion: 1,
-            amounts: null,
-            plan: null,
-            vertical: null,
-            cycle: null,
-            period: await buildAgreementReceiptPeriod({
-                tx,
-                subscription,
-                start: input.periodStart
-            })
-        };
+        const price = await readAgreementPriceAt({ tx, subscription, at: input.priceAt });
+        if (!price)
+            logger.warn(
+                { subscriptionId: subscription.id },
+                'Receipt snapshot left the amounts out: no agreement version prices the installment'
+            );
+        return buildAgreementSnapshot({
+            tx,
+            subscription,
+            amounts: price ? installmentAmounts(price) : null,
+            periodStart: input.periodStart
+        });
     }
     const planAt = await readPlanAt({ tx, subscription, at: input.priceAt });
     if (!planAt) return null;
@@ -434,13 +437,10 @@ export async function buildManualReceiptSnapshot(input: {
     });
     const amounts: ReceiptSnapshotAmounts | null =
         promosInForce.length === 0
-            ? {
-                  currency: planAt.option.currency,
-                  subtotalMinor: planAt.option.amount,
-                  discounts: [],
-                  totalMinor: planAt.option.amount,
-                  totalSource: 'INSTALLMENT_PRICE'
-              }
+            ? installmentAmounts({
+                  amountMinor: planAt.option.amount,
+                  currency: planAt.option.currency
+              })
             : null;
     return {
         schemaVersion: 1,

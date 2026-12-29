@@ -60,6 +60,8 @@ export class ListingPublicationService {
         readonly actor: Actor;
         readonly id: string;
         readonly vertical?: PublicationVertical;
+        /** Optional caller policy, evaluated by PB1 under its publication lock. */
+        readonly trialStartBlocked?: () => Promise<boolean>;
     }) {
         const db = getDb();
         const vertical = args.vertical ?? VerticalEnum.ACCOMMODATION;
@@ -166,6 +168,7 @@ export class ListingPublicationService {
             result = await publishListing({
                 ...getListingPublicationPorts(),
                 newSignupsFrozen: () => platformPaidSignupsFreeze.isFrozen(),
+                trialStartBlocked: args.trialStartBlocked,
                 userId: ownerId,
                 actorId: args.actor.id,
                 vertical,
@@ -351,6 +354,13 @@ export function mapListingPublishDenial(
         });
     if (reason === 'STATE_CHANGED' || reason === 'INVALID_FROM')
         return new ServiceError(ServiceErrorCode.ALREADY_EXISTS, 'Listing state changed');
+    if (reason === 'TRIAL_START_BLOCKED')
+        return new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'Trial start blocked by publication policy',
+            undefined,
+            reason
+        );
     if (reason === 'LISTING_NOT_FOUND' || reason === 'NOT_OWNER')
         return new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
     if (reason === 'NEW_PAID_SIGNUPS_FROZEN')

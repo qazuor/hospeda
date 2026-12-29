@@ -68,6 +68,14 @@ const AGREEMENT_MAILS: Readonly<Record<string, Readonly<Record<string, unknown>>
         ]
     },
     'billing.agreement-link-used': { ...base, agreement, authorizedOn: DAY },
+    'billing.agreement-price-decreased': {
+        agreementId: '00000000-0000-4000-8000-000000003376',
+        locale: 'es',
+        agreement,
+        oldAmountMinor: 4_500_000,
+        newAmountMinor: 3_900_000,
+        fromChargeOn: DAY
+    },
     'billing.arrears-suspension': { ...base, agreement: suspended, paymentMethod: 'CARD' },
     'billing.attempt-cancelled-cancel': { ...base, agreement },
     'billing.attempt-replaced-cancel': { ...base, agreement },

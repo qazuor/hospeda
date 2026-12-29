@@ -84,6 +84,8 @@ const EDIT_KEY_BY_VERTICAL = {
 /** Mutable answers of the replaced publication ports; reset per test. */
 export const publicationControls = {
     covered: false,
+    /** Answers with the production coverage instead of `covered`. */
+    realCoverage: false,
     limit: 1,
     emitCoverageChanged: vi.fn<AfterCommit['emitCoverageChanged']>(async () => undefined),
     revalidate: vi.fn<AfterCommit['revalidate']>(async () => undefined),
@@ -93,6 +95,7 @@ export const publicationControls = {
 /** Restores the default port answers: uncovered, one slot, fresh spies. */
 export function resetPublicationControls(): void {
     publicationControls.covered = false;
+    publicationControls.realCoverage = false;
     publicationControls.limit = 1;
     publicationControls.emitCoverageChanged.mockClear();
     publicationControls.revalidate.mockClear();
@@ -117,10 +120,10 @@ export function buildMatrixPublicationPorts(actual: PortsModule): PortsModule {
                 },
                 billing: {
                     ...real.billing,
-                    coverage: async (): Promise<CoverageResponse> => ({
-                        covered: publicationControls.covered,
-                        sources: []
-                    })
+                    coverage: async (input): Promise<CoverageResponse> =>
+                        publicationControls.realCoverage
+                            ? real.billing.coverage(input)
+                            : { covered: publicationControls.covered, sources: [] }
                 },
                 clock: { now: () => MATRIX_NOW },
                 afterCommit: {

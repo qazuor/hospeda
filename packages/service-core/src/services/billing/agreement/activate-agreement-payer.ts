@@ -23,6 +23,7 @@ import {
     type TouristVipInheritancePort
 } from '../subscription/cancel-inherited-tourist-vip.service';
 import type { BeforeCancelNotice } from '../subscription/start-subscription.service';
+import { revokeAgreementLinks } from './agreement-link.service.ts';
 import { readAgreementNoticeSubject } from './agreement-notice-subject.ts';
 import { lockAgreementScopeForPayer } from './agreement-scope-lock.ts';
 import { emitAgreementCoverageChanges } from './emit-agreement-coverage-changes.ts';
@@ -78,13 +79,25 @@ export type ActivateAgreementPayerResult =
 
 const NOT_ACTIVATED = { activated: false, terminal: true } as const;
 
-/** Phase-three extension: revoke the version's links and enqueue `billing.agreement-link-used`. */
-async function settleAgreementLinksOnActivation(_input: {
+/**
+ * The consumed link did its job (`ACTIVATED`, answers `USED`); an open one has nothing left to
+ * authorize (`VERSION_CLOSED`), AC-4.15. The `billing.agreement-link-used` mail joins here (A3.16).
+ */
+async function settleAgreementLinksOnActivation(input: {
     readonly tx: DrizzleClient;
     readonly versionId: string;
     readonly payerSubscriptionId: string;
     readonly now: Date;
-}): Promise<void> {}
+}): Promise<void> {
+    const { tx, versionId, now } = input;
+    await revokeAgreementLinks({
+        tx,
+        versionId,
+        reason: 'VERSION_CLOSED',
+        consumedAs: 'ACTIVATED',
+        now
+    });
+}
 
 async function enqueueAgreementConfirmed(input: {
     readonly tx: DrizzleClient;

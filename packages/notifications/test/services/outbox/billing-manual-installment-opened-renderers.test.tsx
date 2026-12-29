@@ -213,10 +213,19 @@ describe('HOS-3399 installment mail of a commercial agreement', () => {
     });
 
     it('has no link to My account for an unclaimed customer (AC-18.10)', async () => {
-        const mail = await renderAgreement({ accountUnclaimed: true });
+        const mail = await renderAgreement({ accountUnclaimed: true, firstInstallment: false });
 
         expect(mail.html).toContain('activá tu cuenta con el link que te enviamos');
         expect(mail.html).not.toContain('/mi-cuenta/');
+    });
+
+    it('says nothing about the account on the first installment of an unclaimed customer: no link was sent yet', async () => {
+        const mail = await renderAgreement({ accountUnclaimed: true, firstInstallment: true });
+
+        expect(mail.html).not.toContain('activá tu cuenta');
+        expect(mail.html).not.toContain('/mi-cuenta/');
+        const claimed = await renderAgreement({ accountUnclaimed: false, firstInstallment: true });
+        expect(claimed.html).toContain('/mi-cuenta/');
     });
 
     it('refuses a payload that carries dueAt next to the agreement', () => {

@@ -8,6 +8,7 @@ import {
     subscriptionModel,
     subscriptions
 } from '@repo/db';
+import { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAdjustableClock } from '../../../../test-clock/src/adjustable-clock.js';
 import {
@@ -614,6 +615,47 @@ describe('TEST:B11:23 creations sweep over the fake', () => {
                     .from(providerLinks)
                     .where(eq(providerLinks.subscriptionId, row.subscription.id))
             )[0]?.providerId
+        );
+    });
+
+    it('recreates a principal with its own first charge date and plan reason', async () => {
+        const time = createAdjustableClock({ start: new Date(Date.now() + 60_000) });
+        const fake = new FakePaymentProvider({
+            clock: time,
+            idNamespace: crypto.randomUUID(),
+            honestAbout: [
+                { lie: 'M1', why: 'the creation must keep the first charge date it was sent' }
+            ]
+        });
+        const row = await seedPendingCreation();
+        // Whole seconds, as the provider keeps it: it drops the milliseconds.
+        const firstChargeAt = new Date(time.now().getTime() + 5 * 86_400_000);
+        firstChargeAt.setMilliseconds(0);
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({ firstChargeAt })
+            .where(eq(subscriptions.id, row.subscription.id));
+        vi.spyOn(fake, 'searchAuthorizations').mockResolvedValue({ authorizations: [] });
+        const authorize = vi.spyOn(fake, 'authorize');
+        await getServiceTestPool().query(
+            "UPDATE idempotency_key SET created_at = $1 WHERE subject_id = $2 AND operation = 'PREAPPROVAL_CREATE'",
+            [new Date(time.now().getTime() - CREATION_RECREATE_AFTER_MS), row.subscription.id]
+        );
+
+        const result = await withSeededPendingCreations(() =>
+            runCreationsSweep(
+                {},
+                { provider: fake, clock: time, returnUrl: 'https://example.test' }
+            )
+        );
+
+        expect(result).toMatchObject({ recreated: 1, failures: [] });
+        expect(authorize).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+                reference: row.subscription.id,
+                reason: 'Hospeda · Alojamiento Reconciliation',
+                firstChargeAt: firstChargeAt.toISOString()
+            })
         );
     });
 });

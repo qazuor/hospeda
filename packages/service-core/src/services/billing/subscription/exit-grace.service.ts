@@ -23,6 +23,7 @@ import { emitBillingFact } from '../facts/billing-fact-sink';
 import { createPaymentReconciliationMarkPayments } from '../payment/payment-ledger';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service';
 import type { ReconciliationMarkPayments } from '../reconciliation/reconciliation-mark-payments.port';
+import { recordAgreementServiceGiven } from './agreement-payment-service';
 import {
     checkLatePaymentConditions,
     isLiveSuccessionPredecessor,
@@ -81,13 +82,16 @@ export interface ExitGracePorts {
  *
  * @param input.subscriptionId - The row leaving grace
  * @param input.now - The write instant
- * @param input.paymentId - Optional: the payment whose destination this write decides
+ * @param input.paymentId - Optional: the payment whose destination this write decides. On an
+ *   agreement payer it is recorded as having given service (AC-5.8)
+ * @param input.actorType - Who the record names; the provider by default
  * @returns True when this call moved the row; false when it was no longer in grace
  */
 export async function reactivateFromGrace(input: {
     readonly subscriptionId: string;
     readonly now: Date;
     readonly paymentId?: string;
+    readonly actorType?: 'provider' | 'job';
     readonly tx?: DrizzleClient;
 }): Promise<boolean> {
     const write = async (tx: DrizzleClient): Promise<boolean> => {
@@ -115,13 +119,22 @@ export async function reactivateFromGrace(input: {
                 now: input.now,
                 onMismatch: 'MARK'
             });
-        if (updated && input.paymentId)
+        if (updated && input.paymentId) {
             await releaseRetainedPayment({
                 paymentId: input.paymentId,
                 reason: 'REEVALUATED',
                 now: input.now,
                 tx
             });
+            await recordAgreementServiceGiven({
+                tx,
+                subscriptionClass: updated.class,
+                paymentId: input.paymentId,
+                source: 'S5',
+                actorType: input.actorType,
+                now: input.now
+            });
+        }
         return Boolean(updated);
     };
     return input.tx ? write(input.tx) : getDb().transaction(write);
@@ -308,6 +321,7 @@ export async function exitGraceOnCreditedPayment(
                 subscriptionId: subscription.id,
                 now: reactivatedAt,
                 paymentId: payment.id,
+                actorType: ports.actorType,
                 tx
             });
             if (!didReactivate) return { done: false };
