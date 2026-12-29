@@ -113,6 +113,50 @@
             "VERSION_CLOSED": "A oferta não está mais disponível",
             "STAFF_REVOKED": "Revogado pela equipe",
             "ACTIVATED": "O acordo foi ativado"
+        },
+        "payerStatus": "Pagamento: {{status}}",
+        "terms": {
+            "title": "Condições da versão {{version}}",
+            "complements": "Complementos",
+            "items": "Itens incluídos",
+            "paymentMethod": "Meio de pagamento",
+            "amount": "Valor",
+            "cycle": "Ciclo",
+            "grace": "Carência",
+            "graceDays_one": "{{count}} dia",
+            "graceDays_other": "{{count}} dias",
+            "calendar": "Calendário de pagamento",
+            "calendarRule": "Paga-se do dia 1 ao dia 10. Sem pagamento registrado, é suspenso no dia 11.",
+            "unnamedPlan": "Plano sem nome",
+            "unnamedComplement": "Complemento sem nome"
+        },
+        "blocking": {
+            "title": "O que impede o acordo",
+            "kind": {
+                "SUBSCRIPTION": "Assinatura",
+                "PERMANENT_GRANT": "Concessão permanente"
+            },
+            "openSubscription": "Ver a assinatura",
+            "openGrants": "Ver as concessões permanentes",
+            "unknownStatus": "Status não reconhecido"
+        },
+        "versions": {
+            "title": "Versões do acordo",
+            "columns": {
+                "version": "Versão",
+                "changeKind": "Alteração",
+                "status": "Status",
+                "paymentMethod": "Meio de pagamento",
+                "amount": "Valor",
+                "cycle": "Ciclo",
+                "createdAt": "Criada",
+                "activatedAt": "Vigente desde",
+                "closedAt": "Encerrada"
+            },
+            "changeKind": {
+                "INITIAL": "Inicial",
+                "DECREASE": "Redução de preço"
+            }
         }
     },
     "planCatalogEditor": {

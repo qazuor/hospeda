@@ -113,6 +113,50 @@
             "VERSION_CLOSED": "The offer is no longer available",
             "STAFF_REVOKED": "Revoked by staff",
             "ACTIVATED": "The agreement was activated"
+        },
+        "payerStatus": "Payment: {{status}}",
+        "terms": {
+            "title": "Terms of version {{version}}",
+            "complements": "Add-ons",
+            "items": "Included items",
+            "paymentMethod": "Payment method",
+            "amount": "Amount",
+            "cycle": "Cycle",
+            "grace": "Grace period",
+            "graceDays_one": "{{count}} day",
+            "graceDays_other": "{{count}} days",
+            "calendar": "Payment calendar",
+            "calendarRule": "Payable from the 1st to the 10th. Without a registered payment, it is suspended on the 11th.",
+            "unnamedPlan": "Unnamed plan",
+            "unnamedComplement": "Unnamed add-on"
+        },
+        "blocking": {
+            "title": "What blocks the agreement",
+            "kind": {
+                "SUBSCRIPTION": "Subscription",
+                "PERMANENT_GRANT": "Permanent grant"
+            },
+            "openSubscription": "View the subscription",
+            "openGrants": "View permanent grants",
+            "unknownStatus": "Unrecognized status"
+        },
+        "versions": {
+            "title": "Agreement versions",
+            "columns": {
+                "version": "Version",
+                "changeKind": "Change",
+                "status": "Status",
+                "paymentMethod": "Payment method",
+                "amount": "Amount",
+                "cycle": "Cycle",
+                "createdAt": "Created",
+                "activatedAt": "In force since",
+                "closedAt": "Closed"
+            },
+            "changeKind": {
+                "INITIAL": "Initial",
+                "DECREASE": "Price decrease"
+            }
         }
     },
     "planCatalogEditor": {

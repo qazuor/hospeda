@@ -113,6 +113,50 @@
             "VERSION_CLOSED": "La oferta ya no está disponible",
             "STAFF_REVOKED": "Revocado por el equipo",
             "ACTIVATED": "El acuerdo se activó"
+        },
+        "payerStatus": "Pago: {{status}}",
+        "terms": {
+            "title": "Condiciones de la versión {{version}}",
+            "complements": "Complementos",
+            "items": "Ítems incluidos",
+            "paymentMethod": "Medio de pago",
+            "amount": "Importe",
+            "cycle": "Ciclo",
+            "grace": "Gracia",
+            "graceDays_one": "{{count}} día",
+            "graceDays_other": "{{count}} días",
+            "calendar": "Calendario de pago",
+            "calendarRule": "Se paga del 1 al 10. Sin pago registrado, se suspende el 11.",
+            "unnamedPlan": "Plan sin nombre",
+            "unnamedComplement": "Complemento sin nombre"
+        },
+        "blocking": {
+            "title": "Qué impide el acuerdo",
+            "kind": {
+                "SUBSCRIPTION": "Suscripción",
+                "PERMANENT_GRANT": "Grant permanente"
+            },
+            "openSubscription": "Ver la suscripción",
+            "openGrants": "Ver los grants permanentes",
+            "unknownStatus": "Estado no reconocido"
+        },
+        "versions": {
+            "title": "Versiones del acuerdo",
+            "columns": {
+                "version": "Versión",
+                "changeKind": "Cambio",
+                "status": "Estado",
+                "paymentMethod": "Medio de pago",
+                "amount": "Importe",
+                "cycle": "Ciclo",
+                "createdAt": "Creada",
+                "activatedAt": "Vigente desde",
+                "closedAt": "Cerrada"
+            },
+            "changeKind": {
+                "INITIAL": "Inicial",
+                "DECREASE": "Rebaja"
+            }
         }
     },
     "planCatalogEditor": {
