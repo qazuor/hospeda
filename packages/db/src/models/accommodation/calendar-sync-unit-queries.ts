@@ -7,8 +7,9 @@
  * the model delegates to them and keeps the logging and the error contract.
  */
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
-import { and, eq, isNull, notInArray, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNull, notInArray, type SQL } from 'drizzle-orm';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
+import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { matchesUnit } from './unit-scope.ts';
@@ -319,4 +320,71 @@ export async function findAccountRevocationContext({
         ownDigest: own.digest,
         siblingDigests: siblings.map(({ digest }) => digest)
     };
+}
+
+/** The sync health of one connection, without its address, credential or digests. */
+export type UnitCalendarHealth = Pick<
+    AccommodationCalendarSync,
+    'provider' | 'isActive' | 'lastSyncAt' | 'lastSyncStatus' | 'lastErrorMessage'
+>;
+
+/** The calendars of one unit. */
+export interface UnitCalendarConnections {
+    readonly unitId: string;
+    /** Every connection it ever had, active or not; empty when it never had one. */
+    readonly connections: readonly UnitCalendarHealth[];
+}
+
+/**
+ * Reads the calendars of every live unit of a listing, in ONE query (HOS-4088).
+ *
+ * It names the columns one by one: a secret column added to the table later cannot get out.
+ *
+ * @param input.db - The client to run on.
+ * @param input.accommodationId - The listing, already authorized.
+ * @returns The units in the owner's order, also the ones without a calendar.
+ */
+export async function findUnitCalendarConnections({
+    db,
+    accommodationId
+}: {
+    readonly db: DrizzleClient;
+    readonly accommodationId: string;
+}): Promise<UnitCalendarConnections[]> {
+    const sync = accommodationCalendarSync;
+    const rows = await db
+        .select({
+            unitId: accommodationUnits.id,
+            connection: {
+                provider: sync.provider,
+                isActive: sync.isActive,
+                lastSyncAt: sync.lastSyncAt,
+                lastSyncStatus: sync.lastSyncStatus,
+                lastErrorMessage: sync.lastErrorMessage
+            }
+        })
+        .from(accommodationUnits)
+        .leftJoin(
+            sync,
+            and(
+                eq(sync.unitId, accommodationUnits.id),
+                eq(sync.accommodationId, accommodationUnits.accommodationId),
+                isNull(sync.remoteDeletionPendingAt)
+            )
+        )
+        .where(
+            and(
+                eq(accommodationUnits.accommodationId, accommodationId),
+                isNull(accommodationUnits.deletedAt)
+            )
+        )
+        .orderBy(asc(accommodationUnits.sortOrder), asc(accommodationUnits.id), asc(sync.provider));
+
+    const units = new Map<string, UnitCalendarHealth[]>();
+    for (const { unitId, connection } of rows) {
+        const connections = units.get(unitId) ?? [];
+        if (connection !== null) connections.push(connection as UnitCalendarHealth);
+        units.set(unitId, connections);
+    }
+    return [...units].map(([unitId, connections]) => ({ unitId, connections }));
 }

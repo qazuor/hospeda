@@ -18,7 +18,9 @@ export {
     type CredentialMark,
     deleteConnectionByCredential,
     fillProviderAccountDigest,
-    findAccountRevocationContext
+    findAccountRevocationContext,
+    findUnitCalendarConnections,
+    type UnitCalendarConnections
 } from './calendar-sync-unit-queries.ts';
 export * from './feature.model.ts';
 export * from './occupancy-unit-queries.ts';
