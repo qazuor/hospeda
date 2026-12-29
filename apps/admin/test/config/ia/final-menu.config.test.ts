@@ -27,18 +27,18 @@ const FINAL_SECTIONS: Readonly<
         label: 'Catálogo',
         entries: [
             [null, 'Alojamientos', '/accommodations', ['ACCOMMODATION_VIEW_ALL']],
-            [null, 'Comer y salir', '/venues', ['VENUE_VIEW_ALL']],
-            [null, 'Experiencias', '/experiences', ['EXPERIENCE_VIEW_ALL']],
-            ['Lugares', 'Destinos', '/destinations', ['DESTINATION_VIEW_ALL']],
-            ['Lugares', 'Atracciones', '/content/destination-attractions', ['ATTRACTION_VIEW']],
+            [null, 'Comer y salir', '/catalogo/comer-y-salir', ['VENUE_VIEW_ALL']],
+            [null, 'Experiencias', '/catalogo/experiencias', ['EXPERIENCE_VIEW_ALL']],
+            ['Lugares', 'Destinos', '/catalogo/destinos', ['DESTINATION_VIEW_ALL']],
+            ['Lugares', 'Atracciones', '/catalogo/atracciones', ['ATTRACTION_VIEW']],
             [
                 'Lugares',
                 'Puntos de interés',
-                '/content/points-of-interest',
+                '/catalogo/puntos-de-interes',
                 ['POINT_OF_INTEREST_VIEW']
             ],
-            ['Detalles', 'Amenidades', '/content/accommodation-amenities', ['AMENITY_VIEW']],
-            ['Detalles', 'Características', '/content/accommodation-features', ['FEATURE_VIEW']]
+            ['Detalles', 'Amenidades', '/catalogo/amenidades', ['AMENITY_VIEW']],
+            ['Detalles', 'Características', '/catalogo/caracteristicas', ['FEATURE_VIEW']]
         ]
     },
     contenido: {
@@ -201,9 +201,9 @@ const WAITING_IN_PLATFORM = [
 /** The «Crear ...» entries that left the menu: the + button and the search keep them. */
 const CREATE_SCREENS = [
     '/accommodations/new',
-    '/destinations/new',
-    '/venues/new',
-    '/experiences/new',
+    '/catalogo/destinos/new',
+    '/catalogo/comer-y-salir/new',
+    '/catalogo/experiencias/new',
     '/posts/new',
     '/events/new',
     '/newsletter/campaigns/new',

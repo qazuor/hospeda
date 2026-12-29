@@ -11,22 +11,22 @@
 /** Alphabetical, separated by white space. */
 const SEGMENTS = `
     accept access accommodation-amenities accommodation-features accommodations account
-    activate activity addon-catalog addons admin ai alliance alliance-leads amenities
+    activate activity addon-catalog addons admin ai alliance alliance-leads amenidades amenities
     analytics ancestors anchors announcements api approve approve-and-provision-partner
-    archive assign-owner attendees attractions audience-count audiences audit audit-log
+    archive assign-owner attendees atracciones attractions audience-count audiences audit audit-log
     audit-logs auth authorization authorization-preview authorize autocomplete backfill ban
     batch batches billing billing-addon-products billing-deadlines billing-permanent-grants
     billing-prices billing-promo-codes billing-reconciliation billing-refunds billing-setup
     billing-subscription business business-lines by-beneficiary by-feature by-feature-model
     by-model by-preference by-provider by-user cache calendar callback campaigns cancel
-    cancel-wait cancellation categories change-password check-recipients children clients
-    close close-on-request cloudinary cloudinary-usage comments config configuration confirm
+    cancel-wait cancellation caracteristicas catalogo categories change-password check-recipients children clients
+    close close-on-request cloudinary cloudinary-usage comer-y-salir comments config configuration confirm
     contact content content-moderation conversations cost-report courtesy credentials critical
     cron daily daily-series dashboard data deadlines debug declaration-suspension
-    declare-unpaid decline deliveries departures descendants destination-attractions destinations
+    declare-unpaid decline deliveries departures descendants destination-attractions destinations destinos
     direct-email-suppressions direct-email-templates direct-emails disable download duplicate
     dynamic-sources edit effective-set email-previews emails empty-presence end entities
-    entity errors event-locations event-organizers events exchange-rates experiences extend
+    entity errors event-locations event-organizers events exchange-rates experiencias experiences extend
     external external-charge external-reputation facets faqs feature-flags featured features
     fetch-now fix-requests footers forbidden forward gallery geocoding gpt-action-schema grant
     grant-preview hard hashtag-sets hashtags health history host-trade-categories
@@ -43,7 +43,7 @@ const SEGMENTS = `
     playground poi-categories points-of-interest post-generate post-sponsors post-tags posts
     preferences presence-moderation preview pricing profile program prometheus promo-codes
     promote-hashtag prompts proposed protected provider-watch provision public public-stats
-    publish-logs publish-now publish-state purge qr-code-tags qr-codes quarantined quota
+    publish-logs publish-now publish-state puntos-de-interes purge qr-code-tags qr-codes quarantined quota
     recent reconciliation recurrence referrals refunds register register-late reject render
     reopen reorder replace-email replies request-changes requeue reset resolve-preview
     resolved restore resume retired-versions retirement retry retry-provider-calls revalidate

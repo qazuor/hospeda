@@ -97,7 +97,7 @@ export const experienceListConfig = createListingListConfig<ExperienceListItem>(
     entityType: EntityType.EXPERIENCE,
     apiEndpoint: '/api/v1/admin/experiences',
     basePath: ADMIN_ROUTES.experiences.list,
-    detailPath: '/experiences/[id]',
+    detailPath: '/catalogo/experiencias/[id]',
     // Use the admin LIST schema, which keeps the eager-loaded `owner` and
     // `destination` relation summaries. The base admin schema strips them, so the
     // grid could only show raw FK UUIDs in the Destino / Propietario columns.

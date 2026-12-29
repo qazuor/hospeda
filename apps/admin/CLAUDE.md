@@ -653,7 +653,7 @@ Destinations and accommodations expose an admin **"FAQs" sub-tab** to create, ed
 
 ## Points of Interest — relation-manager patterns (HOS-144)
 
-Points of interest (`/content/points-of-interest`) expose two admin sub-tabs on
+Points of interest (`/catalogo/puntos-de-interes`) expose two admin sub-tabs on
 the VIEW/EDIT pages — **Categories** and **Destinations** — that each pioneer a
 reusable relation-management pattern for future many-to-many / relation-heavy
 entities. Both live under `features/points-of-interest/components/` and are

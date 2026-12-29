@@ -68,7 +68,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new destination. Gated by DESTINATION_CREATE.
-     * Real route: apps/admin/src/routes/_authed/destinations/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/destinos/new.tsx
      */
     newDestination: {
         id: 'newDestination',
@@ -80,7 +80,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new attraction. Gated by ATTRACTION_CREATE.
-     * Real route: apps/admin/src/routes/_authed/content/destination-attractions/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/atracciones/new.tsx
      */
     newAttraction: {
         id: 'newAttraction',
@@ -92,7 +92,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new point of interest. Gated by POINT_OF_INTEREST_CREATE.
-     * Real route: apps/admin/src/routes/_authed/content/points-of-interest/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/puntos-de-interes/new.tsx
      */
     newPointOfInterest: {
         id: 'newPointOfInterest',
@@ -104,7 +104,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new amenity. Gated by AMENITY_CREATE.
-     * Real route: apps/admin/src/routes/_authed/content/accommodation-amenities/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/amenidades/new.tsx
      */
     newAmenity: {
         id: 'newAmenity',
@@ -116,7 +116,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new feature. Gated by FEATURE_CREATE.
-     * Real route: apps/admin/src/routes/_authed/content/accommodation-features/new.tsx
+     * Real route: apps/admin/src/routes/_authed/catalogo/caracteristicas/new.tsx
      */
     newFeature: {
         id: 'newFeature',

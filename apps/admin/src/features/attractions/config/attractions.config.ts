@@ -34,7 +34,7 @@ export const attractionsConfig: EntityConfig<Attraction> = {
 
     // Routes
     basePath: ADMIN_ROUTES.attractions.list,
-    detailPath: '/content/destination-attractions/[id]',
+    detailPath: '/catalogo/atracciones/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Attraction>, but AttractionListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.

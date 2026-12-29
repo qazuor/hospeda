@@ -39,10 +39,10 @@
 | 17 | `/accommodations/:id/gallery` | `routes/_authed/accommodations/$id.gallery.tsx` | **Yes** | **TanStack Query** .. accommodation image gallery management | Tab on accommodation detail page |
 | 18 | `/accommodations/:id/pricing` | `routes/_authed/accommodations/$id.pricing.tsx` | **Yes** | **TanStack Query** .. accommodation pricing tiers management | Tab on accommodation detail page |
 | 19 | `/accommodations/:id/reviews` | `routes/_authed/accommodations/$id.reviews.tsx` | **Yes** | **TanStack Query** .. accommodation reviews list | Tab on accommodation detail page |
-| 20 | `/destinations` | `routes/_authed/destinations/index.tsx` | **Yes** | **Feature config** .. imports `DestinationsRoute` + `DestinationsPageComponent` from feature config (TanStack Query + TanStack Table) | Sidebar "Listado" under Destinos |
-| 21 | `/destinations/new` | `routes/_authed/destinations/new.tsx` | **Yes** | **TanStack Query** .. `useCreateDestinationMutation()`, smart entity form with `LimitGate` | Sidebar "Crear Nuevo", list page action button |
-| 22 | `/destinations/:id` | `routes/_authed/destinations/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `destinationId`, `useDestinationPage(id)` fetches entity data | Row click in destinations list |
-| 23 | `/destinations/:id/edit` | `routes/_authed/destinations/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on detail page |
+| 20 | `/catalogo/destinos` | `routes/_authed/catalogo/destinos/index.tsx` | **Yes** | **Feature config** .. imports `DestinationsRoute` + `DestinationsPageComponent` from feature config (TanStack Query + TanStack Table) | Sidebar "Listado" under Destinos |
+| 21 | `/catalogo/destinos/new` | `routes/_authed/catalogo/destinos/new.tsx` | **Yes** | **TanStack Query** .. `useCreateDestinationMutation()`, smart entity form with `LimitGate` | Sidebar "Crear Nuevo", list page action button |
+| 22 | `/catalogo/destinos/:id` | `routes/_authed/catalogo/destinos/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `destinationId`, `useDestinationPage(id)` fetches entity data | Row click in destinations list |
+| 23 | `/catalogo/destinos/:id/edit` | `routes/_authed/catalogo/destinos/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on detail page |
 | 24 | `/destinations/:id/accommodations` | `routes/_authed/destinations/$id.accommodations.tsx` | **Yes** | **TanStack Query** .. accommodations linked to this destination | Tab on destination detail page |
 | 25 | `/destinations/:id/attractions` | `routes/_authed/destinations/$id.attractions.tsx` | **Yes** | **TanStack Query** .. attractions linked to this destination | Tab on destination detail page |
 | 26 | `/destinations/:id/events` | `routes/_authed/destinations/$id.events.tsx` | **Yes** | **TanStack Query** .. events linked to this destination | Tab on destination detail page |
@@ -89,15 +89,15 @@
 | 69 | `/access/users/:id/activity` | `routes/_authed/access/users/$id.activity.tsx` | **Yes** | **TanStack Query** .. user activity log | Tab on user detail page |
 | 70 | `/access/roles` | `routes/_authed/access/roles.tsx` | **Yes** | **Feature config** .. imports `RolesRoute` from feature config (TanStack Query) | Sidebar "Roles" under Control de Acceso |
 | 71 | `/access/permissions` | `routes/_authed/access/permissions.tsx` | **Yes** | **Feature config** .. imports `PermissionsRoute` from feature config (TanStack Query) | Sidebar "Permisos" under Control de Acceso |
-| 72 | `/content/accommodation-amenities` | `routes/_authed/content/accommodation-amenities/index.tsx` | **Yes** | **Feature config** .. imports from feature config (TanStack Query + TanStack Table) | Sidebar "Amenidades" under Catalogos |
-| 73 | `/content/accommodation-amenities/new` | `routes/_authed/content/accommodation-amenities/new.tsx` | **Yes** | **TanStack Query** .. `useCreateAccommodationAmenityMutation()` | Action button on amenities list |
-| 74 | `/content/accommodation-amenities/:id` | `routes/_authed/content/accommodation-amenities/$id.tsx` | **Yes** | **TanStack Query** .. loader passes amenity ID, fetches entity data | Row click in amenities list |
-| 75 | `/content/accommodation-amenities/:id/edit` | `routes/_authed/content/accommodation-amenities/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on amenity detail |
-| 76 | `/content/accommodation-features` | `routes/_authed/content/accommodation-features/index.tsx` | **Yes** | **Feature config** .. imports from feature config (TanStack Query + TanStack Table) | Sidebar "Caracteristicas" under Catalogos |
-| 77 | `/content/accommodation-features/new` | `routes/_authed/content/accommodation-features/new.tsx` | **Yes** | **TanStack Query** .. `useCreateAccommodationFeatureMutation()` | Action button on features list |
-| 78 | `/content/accommodation-features/:id` | `routes/_authed/content/accommodation-features/$id.tsx` | **Yes** | **TanStack Query** .. loader passes feature ID, fetches entity data | Row click in features list |
-| 79 | `/content/accommodation-features/:id/edit` | `routes/_authed/content/accommodation-features/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on feature detail |
-| 80 | `/content/destination-attractions` | `routes/_authed/content/destination-attractions/index.tsx` | **Yes** | **Feature config** .. imports from feature config (TanStack Query + TanStack Table) | Sidebar "Atracciones de Destino" under Catalogos |
+| 72 | `/catalogo/amenidades` | `routes/_authed/catalogo/amenidades/index.tsx` | **Yes** | **Feature config** .. imports from feature config (TanStack Query + TanStack Table) | Sidebar "Amenidades" under Catalogos |
+| 73 | `/catalogo/amenidades/new` | `routes/_authed/catalogo/amenidades/new.tsx` | **Yes** | **TanStack Query** .. `useCreateAccommodationAmenityMutation()` | Action button on amenities list |
+| 74 | `/catalogo/amenidades/:id` | `routes/_authed/catalogo/amenidades/$id.tsx` | **Yes** | **TanStack Query** .. loader passes amenity ID, fetches entity data | Row click in amenities list |
+| 75 | `/catalogo/amenidades/:id/edit` | `routes/_authed/catalogo/amenidades/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on amenity detail |
+| 76 | `/catalogo/caracteristicas` | `routes/_authed/catalogo/caracteristicas/index.tsx` | **Yes** | **Feature config** .. imports from feature config (TanStack Query + TanStack Table) | Sidebar "Caracteristicas" under Catalogos |
+| 77 | `/catalogo/caracteristicas/new` | `routes/_authed/catalogo/caracteristicas/new.tsx` | **Yes** | **TanStack Query** .. `useCreateAccommodationFeatureMutation()` | Action button on features list |
+| 78 | `/catalogo/caracteristicas/:id` | `routes/_authed/catalogo/caracteristicas/$id.tsx` | **Yes** | **TanStack Query** .. loader passes feature ID, fetches entity data | Row click in features list |
+| 79 | `/catalogo/caracteristicas/:id/edit` | `routes/_authed/catalogo/caracteristicas/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on feature detail |
+| 80 | `/catalogo/atracciones` | `routes/_authed/catalogo/atracciones/index.tsx` | **Yes** | **Feature config** .. imports from feature config (TanStack Query + TanStack Table) | Sidebar "Atracciones de Destino" under Catalogos |
 | 81 | `/settings/tags` | `routes/_authed/settings/tags.tsx` | **Yes** | **Feature config** .. imports `TagsRoute` from feature config (TanStack Query + TanStack Table) | Sidebar "Etiquetas" under Catalogos |
 | 82 | `/settings/tags/new` | `routes/_authed/settings/tags.new.tsx` | **Yes** | **TanStack Query** .. `useCreateTagMutation()` | Action button on tags list |
 | 83 | `/settings/tags/:id` | `routes/_authed/settings/tags.$id.tsx` | **Yes** | **TanStack Query** .. loader passes tag ID, fetches entity data | Row click in tags list |
@@ -147,10 +147,10 @@
 
 | # | Missing Route | Severity | Reason |
 |---|--------------|----------|--------|
-| 1 | `/attractions` (index) | **High** | Sidebar under "Contenido" links to `/attractions` for the attractions list, but **no `attractions/index.tsx` exists**. The actual attraction list is at `/content/destination-attractions`. This is a navigation mismatch .. the sidebar link would 404 or show a blank page. Either add the index route or fix the sidebar link. |
-| 2 | `/content/destination-attractions/new` | **High** | Destination attractions has only a list page (`index.tsx`). There is no `new.tsx`, `$id.tsx`, or `$id_.edit.tsx`. This means attractions can be listed but **not created, viewed, or edited** from the admin UI. Incomplete CRUD. |
-| 3 | `/content/destination-attractions/:id` | **High** | Same as above .. no detail view for destination attractions. |
-| 4 | `/content/destination-attractions/:id/edit` | **High** | Same as above .. no edit form for destination attractions. |
+| 1 | `/attractions` (index) | **High** | Sidebar under "Contenido" links to `/attractions` for the attractions list, but **no `attractions/index.tsx` exists**. The actual attraction list is at `/catalogo/atracciones`. This is a navigation mismatch .. the sidebar link would 404 or show a blank page. Either add the index route or fix the sidebar link. |
+| 2 | `/catalogo/atracciones/new` | **High** | Destination attractions has only a list page (`index.tsx`). There is no `new.tsx`, `$id.tsx`, or `$id_.edit.tsx`. This means attractions can be listed but **not created, viewed, or edited** from the admin UI. Incomplete CRUD. |
+| 3 | `/catalogo/atracciones/:id` | **High** | Same as above .. no detail view for destination attractions. |
+| 4 | `/catalogo/atracciones/:id/edit` | **High** | Same as above .. no edit form for destination attractions. |
 | 5 | `/billing/dashboard` | **Medium** | Billing has 14 sub-routes but no overview/dashboard page. A billing summary with KPIs (MRR, active subscriptions, churn rate) would reduce context switching between metrics, payments, and subscriptions pages. |
 | 6 | `/access/audit-log` | **Medium** | User activity page (`/access/users/:id/activity`) references an "audit log system" as "coming soon". A centralized audit log page under Access would be the natural home for cross-user activity tracking. |
 | 7 | `/settings/general` | **Low** | Settings section has tags, SEO, and critical .. but no general/site settings page for things like site name, logo, timezone, default language. These may live elsewhere but are expected under settings. |

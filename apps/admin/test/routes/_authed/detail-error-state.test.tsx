@@ -81,7 +81,7 @@ describe.each([
     ['partner edit', () => import('@/routes/_authed/partners/$id_.edit'), 'Editar partner'],
     [
         'destination faqs',
-        () => import('@/routes/_authed/destinations/$id_.faqs'),
+        () => import('@/routes/_authed/catalogo/destinos/$id_.faqs'),
         'admin-pages.faqs.empty'
     ],
     [

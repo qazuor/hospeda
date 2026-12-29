@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROUTES = [
-    ['venue', '../src/routes/_authed/venues/$id_.reviews.tsx'],
-    ['experience', '../src/routes/_authed/experiences/$id_.reviews.tsx']
+    ['venue', '../src/routes/_authed/catalogo/comer-y-salir/$id_.reviews.tsx'],
+    ['experience', '../src/routes/_authed/catalogo/experiencias/$id_.reviews.tsx']
 ] as const;
 
 const SCANNED = [

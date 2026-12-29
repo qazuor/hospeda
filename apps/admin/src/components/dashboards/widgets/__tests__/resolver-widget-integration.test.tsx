@@ -231,7 +231,7 @@ describe('resolver → widget integration (shape contract)', () => {
                         key: 'destinations',
                         label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' },
                         value: 45,
-                        href: '/destinations'
+                        href: '/catalogo/destinos'
                     }
                 ]
             });

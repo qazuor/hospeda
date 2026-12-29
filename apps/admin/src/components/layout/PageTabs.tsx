@@ -185,7 +185,7 @@ export const pointOfInterestTabs: TabConfig[] = [
         id: 'destinations',
         label: 'Destinos',
         labelKey: 'admin-tabs.destinations',
-        href: '/destinations'
+        href: '/catalogo/destinos'
     },
     { id: 'edit', label: 'Editar', labelKey: 'admin-tabs.edit', href: '/edit' }
 ];

@@ -450,7 +450,7 @@ describe('KpiWidget', () => {
                     key: 'destinations',
                     label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' },
                     value: 45,
-                    href: '/destinations'
+                    href: '/catalogo/destinos'
                 },
                 {
                     key: 'events',
@@ -468,7 +468,7 @@ describe('KpiWidget', () => {
                     key: 'attractions',
                     label: { es: 'Atracciones', en: 'Attractions', pt: 'Atrações' },
                     value: 17,
-                    href: '/content/destination-attractions'
+                    href: '/catalogo/atracciones'
                 },
                 {
                     key: 'users',

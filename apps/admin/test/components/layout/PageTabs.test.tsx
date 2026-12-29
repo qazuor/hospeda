@@ -352,7 +352,7 @@ describe('PageTabs', () => {
         });
 
         it('links every remaining destination tab to a route that exists (HOS-4181)', () => {
-            const basePath = '/destinations/test-id';
+            const basePath = '/catalogo/destinos/test-id';
             for (const tab of destinationTabs) {
                 const href = `${basePath}${tab.href}`;
                 expect(

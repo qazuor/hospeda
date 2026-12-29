@@ -4,7 +4,7 @@
 - **Operator:** <superadmin@hospeda.com> (SUPER_ADMIN)
 - **Branch:** `fix/admin-pages-audit`
 
-These three entities share dialog/page-based create UI (vs the consolidated EntityFormSection family used by /destinations, /events, etc.). All three loaded list views cleanly post-A-* + M-2 fixes (B-5 + N-1 + N-2 retry-storm closed via M-2). Findings below cover what BROKE in the create path.
+These three entities share dialog/page-based create UI (vs the consolidated EntityFormSection family used by /catalogo/destinos, /events, etc.). All three loaded list views cleanly post-A-* + M-2 fixes (B-5 + N-1 + N-2 retry-storm closed via M-2). Findings below cover what BROKE in the create path.
 
 ## Sponsorships (D-15)
 

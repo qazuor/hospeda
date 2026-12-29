@@ -79,7 +79,7 @@ The 503 is the **root** error (likely "billing service not configured" or DB clu
 
 Every `*/new` page uses the title template `"Nuevo {entity} <Entity name>"` — the `{entity}` literal placeholder leaks into the rendered DOM. Confirmed on:
 
-- `/destinations/new` → "Nuevo {entity} Destino"
+- `/catalogo/destinos/new` → "Nuevo {entity} Destino"
 - `/events/new` → "Nuevo {entity} Evento"
 - `/posts/new` → "Nuevo {entity} Publicación"
 - `/access/users/new` → "Nuevo {entity} Usuario"
@@ -90,7 +90,7 @@ Single root cause in the shared `EntityCreateContent` component (or its i18n key
 
 Detail pages (`/<entity>/{id}`) render headers and action buttons in English even when the rest of the page is Spanish:
 
-- `/destinations/{id}` → "View Destino details", "Back", "Edit"
+- `/catalogo/destinos/{id}` → "View Destino details", "Back", "Edit"
 - `/events/{id}` → same
 - `/access/users/{id}` → same
 
@@ -104,7 +104,7 @@ Page `/access/roles` lists roles with their names and descriptions in English ("
 
 ### B6. 🟡 Tabular column headers in English on Spanish pages
 
-Sortable column buttons render localized labels but a few static `<th>` cells leak English: `Destination`, `Owner`, `Attractions` (visible on `/accommodations`, `/destinations`).
+Sortable column buttons render localized labels but a few static `<th>` cells leak English: `Destination`, `Owner`, `Attractions` (visible on `/accommodations`, `/catalogo/destinos`).
 
 ### B7. 🟢 Vite dev warnings on every page load
 
@@ -133,9 +133,9 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/accommodations` | ✅ | 20 rows, paginated 6 pages. Column headers `Destination` / `Owner` in English (B6). |
 | `/accommodations/new` | 🟡 | Shows "Límite de alojamientos alcanzado" for SUPER_ADMIN. Plan-limit gating ignores admin role — bug. |
 | `/accommodations/{id}` | 🟠 | Stuck on "Cargando…". `GET /api/v1/admin/accommodations/{id}` → 500 with "Response payload does not match declared schema" (B1). 4 retries in React Query. |
-| `/destinations` | ✅ | 10 rows. Default filter `destinationType=CITY` is applied silently — non-obvious to user. Column header `Attractions` in English (B6). |
-| `/destinations/new` | 🟡 | Form renders, 18 inputs. Title "Nuevo {entity} Destino" — placeholder leak (B3). |
-| `/destinations/{id}` | 🟡 | Loads with full data + 4 tabs (General/Atracciones/Alojamientos/Eventos). Header "View Destino details / Back / Edit" in English (B4). |
+| `/catalogo/destinos` | ✅ | 10 rows. Default filter `destinationType=CITY` is applied silently — non-obvious to user. Column header `Attractions` in English (B6). |
+| `/catalogo/destinos/new` | 🟡 | Form renders, 18 inputs. Title "Nuevo {entity} Destino" — placeholder leak (B3). |
+| `/catalogo/destinos/{id}` | 🟡 | Loads with full data + 4 tabs (General/Atracciones/Alojamientos/Eventos). Header "View Destino details / Back / Edit" in English (B4). |
 | `/events` | ✅ | 15 rows. |
 | `/events/new` | 🟡 | Form renders, 22 inputs. "Nuevo {entity} Evento" (B3). |
 | `/events/{id}` | ✅ | Loads with full data + 3 tabs. Same English-header leak (B4). |
@@ -143,9 +143,9 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/events/organizers` | ✅ | 5 rows. |
 | `/posts` | 🟠 | Empty body. `GET /api/v1/admin/posts?page=1&pageSize=15` → 500 (B1). Console: "ApiError: Response payload does not match declared schema". |
 | `/posts/new` | 🟡 | Form renders, 15 inputs. "Nuevo {entity} Publicación" (B3). |
-| `/content/accommodation-amenities` | ✅ | 20 rows. |
-| `/content/accommodation-features` | ✅ | 20 rows. |
-| `/content/destination-attractions` | ✅ | 20 rows. |
+| `/catalogo/amenidades` | ✅ | 20 rows. |
+| `/catalogo/caracteristicas` | ✅ | 20 rows. |
+| `/catalogo/atracciones` | ✅ | 20 rows. |
 | `/conversations` | ✅ | Empty state expected ("No tenés mensajes de huéspedes todavía"). |
 
 ### Access / Admin
@@ -244,7 +244,7 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 
 - **Super-admin password unknown locally**. The DB had `superadmin@hospeda.com` with a bcrypt hash that did **not** match `SuperAdmin123!` (the value in `SEED_SUPER_ADMIN_PASSWORD`). To run the audit I generated a fresh bcrypt hash with `bcryptjs` and ran `UPDATE account SET password='...' WHERE provider_id='credential' AND account_id='54710741-cbad-47ef-9b57-a708dd56220a'`. Better Auth's `requirePasswordChange` flow then forced a change on first login. **Action**: either re-seed in a deterministic way so the documented password works, or drop the password and use a one-time email-link reset for the super admin.
 - **Posts endpoint 4-retry storm**. React Query is configured with default retry behavior (3-4 retries on any error). When schema-mismatch 500s happen, the user sees the same 500 hit 4 times in 5 seconds before the page settles into "Loading…". Suggest a custom retry policy that does `retry: (failureCount, err) => failureCount < 1 && err.status >= 500 && !err.isSchemaError`.
-- **Default `destinationType=CITY` filter on `/destinations`** is silently applied via URL search params on first load. There IS an "active filters" chip + "Limpiar todo" button visible — so this is intentional, but worth noting for QA: if you don't see your destinations, check the chip.
+- **Default `destinationType=CITY` filter on `/catalogo/destinos`** is silently applied via URL search params on first load. There IS an "active filters" chip + "Limpiar todo" button visible — so this is intentional, but worth noting for QA: if you don't see your destinations, check the chip.
 
 ---
 

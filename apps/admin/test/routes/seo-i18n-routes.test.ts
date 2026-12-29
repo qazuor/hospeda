@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROUTES = [
-    { folder: 'destinations', entity: 'destination', mutation: 'updateDestination' },
+    { folder: 'catalogo/destinos', entity: 'destination', mutation: 'updateDestination' },
     { folder: 'events', entity: 'event', mutation: 'updateEvent' },
     { folder: 'posts', entity: 'post', mutation: 'updatePost' }
 ] as const;

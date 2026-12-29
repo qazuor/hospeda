@@ -138,7 +138,7 @@ describe('LocationExceptionRequestsPage', () => {
         fireEvent.click(screen.getByText(`${KEY}.verticals.venues`));
         expect(screen.getByText('Cabana Sol').closest('a')).toHaveAttribute(
             'href',
-            '/venues/aaaaaaaa-0000-4000-8000-000000000001'
+            '/catalogo/comer-y-salir/aaaaaaaa-0000-4000-8000-000000000001'
         );
     });
 
