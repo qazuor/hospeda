@@ -19,6 +19,11 @@ export const MANUAL_VERTICALS = ['accommodation', 'partner', 'venue'] as const;
 
 const seededUsers: string[] = [];
 
+/** Registers an agreement seeded by a test, so it is retired with the others. */
+export function trackManualAgreement(agreement: { readonly userId: string }): void {
+    seededUsers.push(agreement.userId);
+}
+
 /** An `ACTIVE` MANUAL agreement over three verticals whose next installment is due on the 1st. */
 export async function activeManualAgreement(input: { readonly cycle?: 'monthly' | 'annual' } = {}) {
     const db = getServiceTestDb();
@@ -31,7 +36,7 @@ export async function activeManualAgreement(input: { readonly cycle?: 'monthly' 
             lines: threeLines
         })
     );
-    seededUsers.push(agreement.userId);
+    trackManualAgreement(agreement);
     await db
         .update(subscriptions)
         .set({ nextChargeAt: MANUAL_DUE })

@@ -26,7 +26,16 @@ import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertNotAgreementChild } from '../agreement/agreement-errors';
+import { lockAgreementScopeForPayer } from '../agreement/agreement-scope-lock';
 import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
+import {
+    activateAgreementRegistration,
+    type ManualAgreementActivationPorts,
+    planFirstAgreementRegistration,
+    recordFirstInstallmentRedating,
+    requireAgreementActivationPorts
+} from '../agreement/register-agreement-installment';
 import { isAgreementChild } from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
@@ -71,6 +80,8 @@ export interface RegisterManualPaymentPorts {
             readonly succeedsId: string | null;
         };
     }) => Promise<unknown>;
+    /** Required to register the first installment of an agreement, which activates it. */
+    readonly agreementActivation?: ManualAgreementActivationPorts;
 }
 
 function reject(code: ServiceErrorCode, reason: RegisterManualPaymentRejection): never {
@@ -87,11 +98,40 @@ type Checked = {
     readonly subscription: typeof subscriptions.$inferSelect;
     readonly installment: typeof manualPayments.$inferSelect;
     readonly effect: ManualPaymentRegistrationEffect;
+    readonly periodStart: Date;
     readonly nextChargeAt: Date;
 };
 
-async function check(input: Input, tx: DrizzleClient, lock: boolean): Promise<Checked> {
-    // Lock order is subscription, then installment, including on concurrent MP1 calls.
+/** The next charge of a subscription of its own: one cycle of its option after the installment. */
+async function principalNextChargeAt(input: {
+    readonly tx: DrizzleClient;
+    readonly subscription: Checked['subscription'];
+    readonly installment: Checked['installment'];
+}): Promise<Date> {
+    const { tx, subscription, installment } = input;
+    const [option] = subscription.billingOptionId
+        ? await tx
+              .select({ cycle: billingOptions.cycle })
+              .from(billingOptions)
+              .where(eq(billingOptions.id, subscription.billingOptionId))
+              .limit(1)
+        : [];
+    if (!option || !Object.hasOwn(BILLING_CYCLE_MONTHS, option.cycle))
+        reject(ServiceErrorCode.INTERNAL_ERROR, 'MANUAL_PAYMENT_CONDITION_FAILED');
+    const everyMonths = BILLING_CYCLE_MONTHS[option.cycle as keyof typeof BILLING_CYCLE_MONTHS];
+    return billingPeriodEnd({ periodStart: installment.periodStart, everyMonths }).periodEnd;
+}
+
+/** @param registeringAt - The instant of the act; `null` on the read-only preview, which locks nothing */
+async function check(
+    input: Input,
+    tx: DrizzleClient,
+    registeringAt: Date | null
+): Promise<Checked> {
+    const lock = registeringAt !== null;
+    // Lock order is subscription, then installment, including on concurrent MP1 calls. An
+    // agreement payer takes its agreement and versions first.
+    if (lock) await lockAgreementScopeForPayer({ tx, payerSubscriptionId: input.subscriptionId });
     const query = tx
         .select()
         .from(subscriptions)
@@ -100,6 +140,8 @@ async function check(input: Input, tx: DrizzleClient, lock: boolean): Promise<Ch
     const [subscription] = lock ? await query.for('update') : await query;
     if (!subscription) reject(ServiceErrorCode.NOT_FOUND, 'SUBSCRIPTION_NOT_FOUND');
     assertAgreementStaffAccess({ actor: input.actor, subject: subscription });
+    // A child has no installment, so it is redirected to its payer before looking for one.
+    assertNotAgreementChild(subscription);
     const [installment] = lock
         ? [await manualPaymentModel.lockInstallment({ manualPaymentId: input.manualPaymentId, tx })]
         : await tx
@@ -121,7 +163,14 @@ async function check(input: Input, tx: DrizzleClient, lock: boolean): Promise<Ch
         isSystemActor: isSystemActor(input.actor)
     });
     if (!step.allowed) reject(ServiceErrorCode.FORBIDDEN, 'ADMINISTRATIVE_ACTION_FORBIDDEN');
-    if (subscription.paymentMethod !== 'MANUAL' || subscription.class !== 'PRINCIPAL')
+    const isAgreement = subscription.class === 'ACUERDO';
+    if (
+        subscription.paymentMethod !== 'MANUAL' ||
+        (subscription.class !== 'PRINCIPAL' && !isAgreement)
+    )
+        reject(ServiceErrorCode.VALIDATION_ERROR, 'MANUAL_PAYMENT_NOT_MANUAL');
+    // The preview of an agreement is HOS-3405's follow-up (A4b.11): until then it is refused.
+    if (isAgreement && !registeringAt)
         reject(ServiceErrorCode.VALIDATION_ERROR, 'MANUAL_PAYMENT_NOT_MANUAL');
     if (installment.status !== 'AWAITING')
         reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_NOT_AWAITING');
@@ -138,27 +187,30 @@ async function check(input: Input, tx: DrizzleClient, lock: boolean): Promise<Ch
         reject(ServiceErrorCode.VALIDATION_ERROR, 'MANUAL_PAYMENT_STATE_NOT_ALLOWED');
     let effect: ManualPaymentRegistrationEffect =
         subscription.status === 'PENDING_AUTHORIZATION' ? 'S29' : 'S5';
-    if (subscription.status === 'GRACE_PERIOD') {
+    // An agreement payer has no succession and no vertical of its own.
+    if (subscription.status === 'GRACE_PERIOD' && !isAgreement) {
         if (await isLiveSuccessionPredecessor({ subscriptionId: subscription.id, tx }))
             effect = 'S19';
         else if (subscription.succeededById || (await hasOtherLivePrincipal({ subscription, tx })))
             reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_CONDITION_FAILED');
     }
     if (subscription.status === 'ACTIVE') effect = 'NONE';
-    const [option] = subscription.billingOptionId
-        ? await tx
-              .select({ cycle: billingOptions.cycle })
-              .from(billingOptions)
-              .where(eq(billingOptions.id, subscription.billingOptionId))
-              .limit(1)
-        : [];
-    if (!option || !Object.hasOwn(BILLING_CYCLE_MONTHS, option.cycle))
-        reject(ServiceErrorCode.INTERNAL_ERROR, 'MANUAL_PAYMENT_CONDITION_FAILED');
-    const everyMonths = BILLING_CYCLE_MONTHS[option.cycle as keyof typeof BILLING_CYCLE_MONTHS];
-    const nextChargeAt = billingPeriodEnd({
-        periodStart: installment.periodStart,
-        everyMonths
-    }).periodEnd;
+    let period: { readonly periodStart: Date; readonly nextChargeAt: Date };
+    if (isAgreement && registeringAt) {
+        // Only the first installment of an agreement is registered here (HOS-3405).
+        if (effect !== 'S29')
+            reject(ServiceErrorCode.VALIDATION_ERROR, 'MANUAL_PAYMENT_NOT_MANUAL');
+        period = await planFirstAgreementRegistration({
+            tx,
+            payer: subscription,
+            now: registeringAt
+        });
+    } else {
+        period = {
+            periodStart: installment.periodStart,
+            nextChargeAt: await principalNextChargeAt({ tx, subscription, installment })
+        };
+    }
     if (!lock) {
         const [conflict] = await tx
             .select({ id: coveredPeriods.id })
@@ -173,7 +225,7 @@ async function check(input: Input, tx: DrizzleClient, lock: boolean): Promise<Ch
             .limit(1);
         if (conflict) reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_COVERAGE_CONFLICT');
     }
-    return { subscription, installment, effect, nextChargeAt };
+    return { subscription, installment, effect, ...period };
 }
 
 /** Read-only MP1 preview with the same business rejection checks as registration. */
@@ -186,7 +238,7 @@ export async function previewManualPaymentRegistration(input: Input): Promise<{
 }> {
     const parsed = inputSchema.parse(input);
     const checked = await getDb().transaction((tx) =>
-        check({ ...parsed, actor: input.actor }, tx, false)
+        check({ ...parsed, actor: input.actor }, tx, null)
     );
     return {
         subscriptionId: checked.subscription.id,
@@ -211,21 +263,34 @@ export async function registerManualPayment(
     const parsed = inputSchema.parse(input);
     const now = ports.clock.now();
     const committed = await getDb().transaction(async (tx) => {
-        const checked = await check({ ...parsed, actor: input.actor }, tx, true);
-        const { subscription, installment, effect, nextChargeAt } = checked;
+        const checked = await check({ ...parsed, actor: input.actor }, tx, now);
+        const { subscription, installment, effect, periodStart, nextChargeAt } = checked;
+        const activationPorts =
+            effect === 'S29' && subscription.class === 'ACUERDO'
+                ? requireAgreementActivationPorts({ ports: ports.agreementActivation })
+                : undefined;
+        const redated = periodStart.getTime() !== installment.periodStart.getTime();
         const wrote = await manualPaymentModel.markRegistered({
             manualPaymentId: installment.id,
             registeredBy: input.actor.id,
             registeredAt: now,
             proofRef: parsed.proofRef,
+            ...(redated ? { periodStart } : {}),
             tx
         });
         if (!wrote) reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_NOT_AWAITING');
+        if (redated)
+            await recordFirstInstallmentRedating({
+                tx,
+                installment,
+                periodStart,
+                actorId: input.actor.id
+            });
         try {
             await tx.transaction(async (savepoint) => {
                 await savepoint.insert(coveredPeriods).values({
                     subscriptionId: subscription.id,
-                    periodStart: installment.periodStart,
+                    periodStart,
                     manualPaymentId: installment.id,
                     creditedAt: now
                 });
@@ -245,7 +310,7 @@ export async function registerManualPayment(
                     tx: savepoint,
                     subscription,
                     priceAt: installment.periodStart,
-                    periodStart: installment.periodStart
+                    periodStart
                 })
         });
         const receipt = await issueReceipt({
@@ -259,7 +324,19 @@ export async function registerManualPayment(
             .update(subscriptions)
             .set({ nextChargeAt, updatedAt: now })
             .where(eq(subscriptions.id, subscription.id));
-        if (effect === 'S29') {
+        let agreementAfterCommit: (() => Promise<unknown>) | undefined;
+        if (activationPorts) {
+            const activation = await activateAgreementRegistration(
+                { tx, subscriptionId: subscription.id, now, nextChargeAt },
+                {
+                    ...activationPorts,
+                    clock: ports.clock,
+                    coverageNotices: ports.coverageNotices,
+                    billingFacts: ports.billingFacts
+                }
+            );
+            agreementAfterCommit = activation.afterCommit;
+        } else if (effect === 'S29') {
             const activated = await subscriptionModel.activatePendingAuthorization({
                 subscriptionId: subscription.id,
                 now,
@@ -289,10 +366,12 @@ export async function registerManualPayment(
         }
         return {
             result: { outcome: 'REGISTERED' as const, effect, ...receipt, nextChargeAt },
-            subscription
+            subscription,
+            agreementAfterCommit
         };
     });
-    if (committed.result.effect === 'S29') {
+    if (committed.agreementAfterCommit) await committed.agreementAfterCommit();
+    else if (committed.result.effect === 'S29') {
         if (ports.afterActivation)
             await ports.afterActivation({ subscription: committed.subscription });
         else

@@ -271,6 +271,8 @@ export class ManualPaymentModel {
         readonly registeredBy: string;
         readonly registeredAt: Date;
         readonly proofRef?: string;
+        /** Only an agreement's first installment moves to its registration instant. */
+        readonly periodStart?: Date;
         readonly tx: DrizzleClient;
     }): Promise<boolean> {
         const [row] = await input.tx
@@ -280,6 +282,7 @@ export class ManualPaymentModel {
                 registeredBy: input.registeredBy,
                 registeredAt: input.registeredAt,
                 proofRef: input.proofRef ?? null,
+                ...(input.periodStart ? { periodStart: input.periodStart } : {}),
                 updatedAt: input.registeredAt
             })
             .where(

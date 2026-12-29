@@ -25,6 +25,7 @@ import {
 } from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
 import type { Context } from 'hono';
+import { sendClaimLinkAfterActivation } from '../../../services/agreement-offer/send-claim-link-after-activation';
 import { getActorFromContext } from '../../../utils/actor';
 import { getAnalyticsFactSink } from '../../../utils/analytics/analytics-facts';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
@@ -214,6 +215,12 @@ export const adminRegisterManualPaymentRoute = createAdminRoute({
                     clock,
                     coverageNotices,
                     billingFacts,
+                    agreementActivation: {
+                        provider: getPaymentProvider(),
+                        beforeCancelNotice,
+                        touristVipInheritance,
+                        afterAgreementActivatedForCustomer: sendClaimLinkAfterActivation
+                    },
                     afterActivation: (activation) =>
                         afterSubscriptionActivated(activation, {
                             provider: getPaymentProvider(),
