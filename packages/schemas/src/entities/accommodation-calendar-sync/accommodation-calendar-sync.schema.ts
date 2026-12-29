@@ -71,6 +71,13 @@ export const AccommodationCalendarSyncSchema = z.object({
      */
     isActive: z.boolean({ message: 'zodError.accommodationCalendarSync.isActive.required' }),
 
+    /**
+     * When set, the remote calendar is queued for deletion and the row is a
+     * cleanup task: the admin list hides it and the panel must not retry it
+     * (HOS-3809, HOS-3819).
+     */
+    remoteDeletionPendingAt: z.coerce.date().nullable(),
+
     /** AES-256-GCM ciphertext (base64) of the OAuth access token. Opaque. */
     accessTokenCiphertext: z.string({
         message: 'zodError.accommodationCalendarSync.accessTokenCiphertext.required'

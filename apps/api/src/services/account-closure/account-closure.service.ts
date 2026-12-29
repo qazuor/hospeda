@@ -17,8 +17,10 @@ import {
     acquireIntegrationRelayLock,
     CANNOT_DELETE_LAST_SUPER_ADMIN,
     lockActiveSuperAdminIds,
+    permissionsActorLacks,
     pseudonymiseIntegrationDataOfUser,
-    ServiceError
+    ServiceError,
+    SUBJECT_OUTRANKS_ACTOR
 } from '@repo/service-core';
 import { trialMachineLockKey } from '@repo/verticals';
 import { getRequestCorrelationId } from '../../lib/request-context';
@@ -34,11 +36,7 @@ import {
     selectAccountClosureRejection
 } from './account-closure-rejection';
 import { assertAction24Step3 } from './account-closure-step3';
-import {
-    permissionsActorLacks,
-    readSubjectEffectivePermissions,
-    SUBJECT_OUTRANKS_ACTOR
-} from './account-closure-subject-permissions';
+import { readSubjectEffectivePermissions } from './account-closure-subject-permissions';
 
 /**
  * The three listing verticals whose trial-machine lock action 24 takes, in this

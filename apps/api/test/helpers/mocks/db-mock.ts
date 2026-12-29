@@ -2015,6 +2015,23 @@ export function createDbMock() {
         // helpers which accept an ExperienceModel instance and internally call a new
         // ExperienceFaqModel for FAQ CRUD). Expose both the class and singleton.
         ExperienceFaqModel: GenericMockModel,
-        experienceFaqModel: new GenericMockModel()
+        experienceFaqModel: new GenericMockModel(),
+
+        // HOS-3775: the notifications chain reads this constant of the outbox
+        // `last_error` vocabulary at module scope. Keep the values in sync with
+        // `packages/db/src/schemas/email-outbox/email_outbox.dbschema.ts`.
+        OUTBOX_LAST_ERROR_MARKERS: {
+            HARD_BOUNCE: 'undeliverable:hard_bounce',
+            RETRIES_EXHAUSTED: 'undeliverable:retries_exhausted',
+            ACCOUNT_DELETED: 'suppressed:account_deleted',
+            OPT_OUT: 'suppressed:opt_out',
+            DAILY_CAP: 'suppressed:daily_cap',
+            RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
+        },
+        // HOS-3775 / HOS-3783 / HOS-3771: the mail delivery notice model, bound
+        // at module scope by the webhook route and its job.
+        mailDeliveryEventModel: new GenericMockModel(),
+        // HOS-3771: the outgoing-mail list model.
+        outgoingMailModel: new GenericMockModel()
     };
 }

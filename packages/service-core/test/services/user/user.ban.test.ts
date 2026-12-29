@@ -19,7 +19,12 @@
  */
 
 import { UserModel } from '@repo/db';
-import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    PermissionEnum,
+    RoleEnum,
+    ServiceErrorCode,
+    SUPER_ADMIN_ONLY_PERMISSIONS
+} from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 const { assertNotLastSuperAdminMock, revokeUserSessionsMock, withServiceTransactionMock, FAKE_TX } =
@@ -78,7 +83,7 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
     });
     const superAdmin = createActor({
         roles: [RoleEnum.SUPER_ADMIN],
-        permissions: [PermissionEnum.USER_BLOCK, PermissionEnum.USER_BLOCK_PRIVILEGED]
+        permissions: [PermissionEnum.USER_BLOCK, ...SUPER_ADMIN_ONLY_PERMISSIONS]
     });
     const future = () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     /** Target permission sets, as the effective-permission resolver returns them. */
@@ -499,6 +504,28 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
             // Assert
             expectSuccess(result);
             expect(readTargetPermissions).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([
+            'banUser',
+            'unbanUser'
+        ] as const)('%s refuses a target granted a reserved permission the actor lacks (HOS-4498)', async (operation) => {
+            // Arrange
+            readTargetPermissions.mockResolvedValue({
+                permissions: new Set([PermissionEnum.ACCOUNT_ACT_AS])
+            });
+
+            // Act
+            const target = { readTargetPermissions, actor: blocker, userId: targetId };
+            const result =
+                operation === 'banUser'
+                    ? await service.banUser({ ...target, reason: 'Spam' })
+                    : await service.unbanUser(target);
+
+            // Assert
+            expectForbiddenError(result);
+            expect(result.error?.reason).toBe('SUBJECT_OUTRANKS_ACTOR');
+            expect(asMock(userModelMock.update)).not.toHaveBeenCalled();
         });
 
         it('checks the self-ban rule before the privileged-target rule', async () => {

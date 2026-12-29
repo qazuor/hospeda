@@ -200,6 +200,7 @@ export function useSetDeclarationSuspension() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: setDeclarationSuspension,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: hostTradeUsageQueryKeys.all });

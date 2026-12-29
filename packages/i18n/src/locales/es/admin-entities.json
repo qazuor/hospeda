@@ -810,6 +810,7 @@
             "emptyHint": "Hacé click en el mapa o ingresá las coordenadas para ubicar el alojamiento",
             "activationHint": "Hacé click para activar el zoom",
             "clearLabel": "Quitar coordenadas",
+            "invalidPair": "Completá la latitud y la longitud con números, o dejá las dos vacías.",
             "geocodingForwardLabel": "Ubicar en el mapa",
             "geocodingReverseLabel": "Obtener dirección",
             "geocodingForwardFound": "Punto ubicado en: {address}",

@@ -23,12 +23,14 @@ export interface UpdateStatusMutationInput {
 /**
  * Update the status of a conversation (close, reopen, block).
  *
+ * @param options.errorNotice - Pass `'silent'` only from a screen that shows the error
  * @returns TanStack Mutation object
  */
-export function useUpdateStatusMutation() {
+export function useUpdateStatusMutation({ errorNotice }: { readonly errorNotice?: 'silent' } = {}) {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice },
         mutationFn: async ({ conversationId, status, blockReason }: UpdateStatusMutationInput) => {
             const response = await fetchApi<{ success: boolean; data: unknown }>({
                 path: `/api/v1/admin/conversations/${conversationId}/status`,

@@ -28,7 +28,20 @@ vi.mock('../../../src/lib/email-open-analytics', () => ({ captureEmailOpen: vi.f
 vi.mock('../../../src/routes/direct-email/_singletons', () => ({
     getDirectEmailMessageService: () => ({ applyProviderEvent: mocks.applyProviderEvent })
 }));
-vi.mock('@repo/db', () => ({ notificationLogModel: {} }));
+vi.mock('@repo/db', async () => {
+    // Same inventory the global setup uses (brevo.ts pulls @repo/notifications;
+    // since HOS-3775 review round 2 the outbox markers live as a literal in
+    // notifications again), with the notification log model swapped in. The
+    // delivery-notice recording now also writes `mail_delivery_event` for
+    // every notice (HOS-3775): a generic model without `record` would turn the
+    // `spam` case into write_failed / 503, so it gets the happy write.
+    const { createDbMock } = await import('../../helpers/mocks/db-mock');
+    return {
+        ...createDbMock(),
+        notificationLogModel: {},
+        mailDeliveryEventModel: { record: vi.fn().mockResolvedValue({ inserted: true }) }
+    };
+});
 vi.mock('@repo/notifications', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/notifications')>()),
     recordProviderHardBounce: mocks.recordBounce

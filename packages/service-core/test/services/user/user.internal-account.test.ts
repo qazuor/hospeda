@@ -8,13 +8,15 @@
  *   route order is 403 → 400 → 404.
  * - The model records the actor as the one who set the flag.
  * - A missing or deleted user is NOT_FOUND.
+ * - A privileged account follows the rule of editing, banning and deleting it (HOS-4498).
  */
 
 import { UserModel } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, type Mock } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { UserService } from '../../../src/services/user/user.service';
 import { createActor } from '../../factories/actorFactory';
+import { createUser } from '../../factories/userFactory';
 import { getMockId } from '../../factories/utilsFactory';
 import {
     expectForbiddenError,
@@ -22,7 +24,6 @@ import {
     expectSuccess,
     expectValidationError
 } from '../../helpers/assertions';
-import { createServiceTestInstance } from '../../helpers/serviceTestFactory';
 import { createLoggerMock, createTypedModelMock } from '../../utils/modelMockFactory';
 
 const asMock = <T>(fn: T) => fn as unknown as Mock;
@@ -30,6 +31,7 @@ const asMock = <T>(fn: T) => fn as unknown as Mock;
 describe('UserService.setInternalAccount (HOS-3026)', () => {
     let service: UserService;
     let userModelMock: UserModel;
+    const readTargetPermissions = vi.fn();
     const targetId = getMockId('user', 'target') as string;
     const markedAt = new Date('2026-12-13T12:00:00.000Z');
     const manager = createActor({
@@ -42,7 +44,12 @@ describe('UserService.setInternalAccount (HOS-3026)', () => {
     });
 
     beforeEach(() => {
-        userModelMock = createTypedModelMock(UserModel, ['setInternalAccount']);
+        userModelMock = createTypedModelMock(UserModel, ['findById', 'setInternalAccount']);
+        readTargetPermissions.mockReset();
+        readTargetPermissions.mockResolvedValue({ permissions: new Set<string>() });
+        asMock(userModelMock.findById).mockResolvedValue(
+            createUser({ id: targetId, deletedAt: null })
+        );
         asMock(userModelMock.setInternalAccount).mockImplementation(
             async (input: { readonly internal: boolean; readonly markedById: string }) => ({
                 marker: {
@@ -53,7 +60,10 @@ describe('UserService.setInternalAccount (HOS-3026)', () => {
                 changed: true
             })
         );
-        service = createServiceTestInstance(UserService, userModelMock, createLoggerMock());
+        service = new UserService(
+            { logger: createLoggerMock(), readTargetPermissions },
+            userModelMock
+        );
     });
 
     it.each([true, false])('sets internal=%s and records the actor', async (internal) => {
@@ -147,5 +157,56 @@ describe('UserService.setInternalAccount (HOS-3026)', () => {
 
         // Assert
         expectNotFoundError(result);
+    });
+
+    it('NOT_FOUND for a missing or deleted user, before reading its permissions', async () => {
+        for (const found of [null, createUser({ id: targetId, deletedAt: new Date() })]) {
+            asMock(userModelMock.findById).mockResolvedValue(found);
+
+            const result = await service.setInternalAccount({
+                actor: manager,
+                userId: targetId,
+                internal: true
+            });
+
+            expectNotFoundError(result);
+        }
+        expect(readTargetPermissions).not.toHaveBeenCalled();
+        expect(asMock(userModelMock.setInternalAccount)).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [PermissionEnum.USER_BLOCK, 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED'],
+        [PermissionEnum.ACCOUNT_ACT_AS, 'SUBJECT_OUTRANKS_ACTOR']
+    ])('refuses a target holding %s with %s (HOS-4498)', async (permission, reason) => {
+        // Arrange
+        readTargetPermissions.mockResolvedValue({ permissions: new Set([permission]) });
+
+        // Act
+        const results = [
+            await service.setInternalAccount({ actor: manager, userId: targetId, internal: true }),
+            await service.setInternalAccount({ actor: manager, userId: targetId, internal: false })
+        ];
+
+        // Assert
+        for (const result of results) {
+            expectForbiddenError(result);
+            expect(result.error?.reason).toBe(reason);
+        }
+        expect(asMock(userModelMock.setInternalAccount)).not.toHaveBeenCalled();
+    });
+
+    it('lets the actor mark its own account', async () => {
+        readTargetPermissions.mockResolvedValue({
+            permissions: new Set([PermissionEnum.USER_BLOCK])
+        });
+
+        expectSuccess(
+            await service.setInternalAccount({
+                actor: manager,
+                userId: manager.id,
+                internal: true
+            })
+        );
     });
 });

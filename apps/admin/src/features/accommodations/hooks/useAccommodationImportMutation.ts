@@ -72,6 +72,7 @@ export function isAsyncImportStart(
  */
 export const useAccommodationImportMutation = () => {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (
             input: AccommodationImportInput
         ): Promise<AccommodationImportResponse | AccommodationImportAsyncStartResponse> => {

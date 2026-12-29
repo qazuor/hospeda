@@ -284,6 +284,7 @@ export function useUpdatePlatformSetting<K extends PlatformSettingsKey>({
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (value: PlatformSettingValue<K>): Promise<PlatformSettingRow<K>> => {
             const response = await fetchApi<unknown>({
                 path: `/api/v1/admin/platform-settings/${encodeURIComponent(key)}`,

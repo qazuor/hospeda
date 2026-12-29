@@ -4,7 +4,8 @@
  *
  * The refusal ORDER is the contract (apps/api/docs/error-contract.md):
  * 401 (no session) → 403 `FORBIDDEN` (no `MANAGE_USERS`) → 400
- * `VALIDATION_ERROR` (id not a UUID, invalid body) → 404 `NOT_FOUND`.
+ * `VALIDATION_ERROR` (id not a UUID, invalid body) → 404 `NOT_FOUND` → 403 with the
+ * reason of the privileged-target rule (HOS-4498).
  *
  * `UserService` is mocked so the assertions are about the ROUTE: the gate, the
  * validation, the forwarding and the status mapping. The write itself is covered
@@ -210,5 +211,26 @@ describe('Admin internal-account route (HOS-3026)', () => {
         // Assert
         expect(status).toBe(404);
         expect(errorOf(body)?.code).toBe(ServiceErrorCode.NOT_FOUND);
+    });
+
+    it.each([
+        'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED',
+        'SUBJECT_OUTRANKS_ACTOR'
+    ])('403 FORBIDDEN with %s, and no audit entry (HOS-4498)', async (reason) => {
+        // Arrange
+        mockSetInternalAccount.mockResolvedValue({
+            error: { code: ServiceErrorCode.FORBIDDEN, message: 'refused', reason }
+        });
+
+        // Act
+        const { status, body } = await put(path(TARGET_ID), {
+            headers: headers(MANAGER_PERMS),
+            body: { internal: true }
+        });
+
+        // Assert
+        expect(status).toBe(403);
+        expect(body.error).toMatchObject({ code: ServiceErrorCode.FORBIDDEN, reason });
+        expect(mockAuditLog).not.toHaveBeenCalled();
     });
 });

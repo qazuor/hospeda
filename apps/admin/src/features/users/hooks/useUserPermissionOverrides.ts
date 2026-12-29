@@ -91,6 +91,7 @@ export const useAssignUserPermission = (userId: string) => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (body: AssignUserPermissionOverrideBody) => assignOverride(userId, body),
         onSuccess: () => {
             queryClient.invalidateQueries({
@@ -110,6 +111,7 @@ export const useRevokeUserPermission = (userId: string) => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (permission: PermissionEnum) => revokeOverride(userId, permission),
         onSuccess: () => {
             queryClient.invalidateQueries({
@@ -138,6 +140,7 @@ export const useSetTrustedEditor = (userId: string) => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (trusted: boolean) => setTrustedEditor(userId, { trusted }),
         onSuccess: () => {
             queryClient.invalidateQueries({

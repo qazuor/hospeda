@@ -13,7 +13,7 @@ export const createBasicInfoConsolidatedSection = (): ConsolidatedSectionConfig 
     modes: ['view', 'edit', 'create'],
     permissions: {
         view: [PermissionEnum.USER_READ_ALL],
-        edit: [PermissionEnum.USER_UPDATE_ROLES]
+        edit: [PermissionEnum.MANAGE_USERS]
     },
     fields: [
         {

@@ -72,6 +72,7 @@ export function useProviderWatchAuthorizationPreview(args: { readonly enabled: b
 export function useAuthorizeProviderWatch() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (input: ProviderWatchAuthorizeInput) =>
             send<unknown>({
                 path: '/api/v1/admin/provider-watch/authorization',
@@ -107,6 +108,7 @@ export function useProviderWatchShapes(args: { readonly enabled: boolean }) {
 export function useAcceptProviderWatchShape() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (input: { readonly measurementId: string } & ProviderWatchAcceptShapeInput) =>
             send<{ acceptedAt: string }>({
                 path: `/api/v1/admin/provider-watch/shapes/${encodeURIComponent(input.measurementId)}/accept`,

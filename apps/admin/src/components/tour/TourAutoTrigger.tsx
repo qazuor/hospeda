@@ -26,12 +26,11 @@
  * twice. React 19 strict mode mounts effects twice in development; the latch
  * ensures the second run is a no-op.
  *
- * ## Dashboard route resolution
+ * ## Home route resolution
  *
- * The dashboard route is `/dashboard` (sourced from `sections.inicio.defaultRoute`
- * in the config). It is exposed via the constant `DASHBOARD_ROUTE` below — the
- * validated config does not expose it directly as a getter, so we define the
- * constant with a comment pointing to the config source.
+ * The home route comes from `ADMIN_HOME_PATH` (`lib/nav/admin-home-path.ts`),
+ * the one place that defines where the panel opens (HOS-4206). It is passed to
+ * `decideAutoTrigger` as `dashboardRoute`.
  *
  * @module components/tour/TourAutoTrigger
  * @see apps/admin/src/lib/tour/decide-auto-trigger.ts — decision function
@@ -48,21 +47,8 @@ import { useTour } from '@/contexts/tour-context';
 import { useAdminTourState } from '@/hooks/use-admin-tour-state';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { resolvePrimaryTourRole } from '@/hooks/use-tours';
+import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
 import { decideAutoTrigger } from '@/lib/tour/decide-auto-trigger';
-
-// ---------------------------------------------------------------------------
-// Dashboard route constant
-// ---------------------------------------------------------------------------
-
-/**
- * Canonical dashboard route for the admin panel.
- *
- * Source: `sections.inicio.defaultRoute` in `apps/admin/src/config/ia/sections.ts`.
- * That section definition has `route: '/dashboard', defaultRoute: '/dashboard'`.
- * The validated config does not expose individual section routes as top-level
- * getters, so we define this constant directly.
- */
-const DASHBOARD_ROUTE = '/dashboard';
 
 // ---------------------------------------------------------------------------
 // Component
@@ -106,7 +92,7 @@ export function TourAutoTrigger() {
 
         const decision = decideAutoTrigger({
             pathname,
-            dashboardRoute: DASHBOARD_ROUTE,
+            dashboardRoute: ADMIN_HOME_PATH,
             role,
             tours: validatedConfig.tours,
             hasSeen
@@ -118,10 +104,12 @@ export function TourAutoTrigger() {
         firedForPathname.current.add(pathname);
 
         if (decision.kind === 'welcome-redirect') {
-            // D13: navigate to dashboard. The NEXT effect invocation (on /dashboard)
-            // will call decideAutoTrigger again — this time with kind 'welcome' —
-            // and fire the tour there. We do NOT call startTour here.
-            void router.navigate({ to: DASHBOARD_ROUTE });
+            // D13: navigate to the panel home (HOS-4206: the home comes from
+            // ADMIN_HOME_PATH, never a dashboard literal). The NEXT effect
+            // invocation (on the home path) will call decideAutoTrigger again —
+            // this time with kind 'welcome' — and fire the tour there. We do
+            // NOT call startTour here.
+            void router.navigate({ to: ADMIN_HOME_PATH });
             return;
         }
 

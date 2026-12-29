@@ -9,11 +9,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // ---------------------------------------------------------------------------
 
 vi.mock('@repo/i18n', () => ({
-    useTranslations: () => ({ t: (key: string) => key })
+    useTranslations: () => ({
+        t: (key: string) => key,
+        tPlural: (key: string) => key
+    })
 }));
 
 vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({ t: (key: string) => key })
+    useTranslations: () => ({
+        t: (key: string) => key,
+        tPlural: (key: string) => key
+    })
 }));
 
 vi.mock('@/features/billing/use-effective-set', () => ({
@@ -77,7 +83,8 @@ const basicSection: SectionConfig = {
         {
             id: 'title',
             type: FieldTypeEnum.TEXT,
-            label: 'Title'
+            label: 'Title',
+            required: true
         }
     ]
 };
@@ -139,5 +146,26 @@ describe('EntityEditContent collapsed-section apply (SPEC-223 edit-mode regressi
         // stale original value.
         const input = screen.getByRole('textbox') as HTMLInputElement;
         expect(input.value).toBe('EXTERNAL');
+    });
+
+    it('opens the section holding a client validation error after a failed save (HOS-3900)', async () => {
+        // Arrange — required `title` empty: client validation fails BEFORE
+        // any save, the provider tags the thrown error with the field map.
+        renderEdit({});
+        expect(screen.queryByRole('textbox')).toBeNull();
+
+        // Act — submit the edit form.
+        await act(async () => {
+            fireEvent.submit(document.querySelector('form') as HTMLFormElement);
+        });
+
+        // Assert — basic-info is forced open and its input is mounted with
+        // the error beside it. Before HOS-3900 only API errors expanded
+        // sections, so the operator had to find the collapsed field by hand.
+        const input = screen.getByRole('textbox') as HTMLInputElement;
+        expect(input).toBeDefined();
+        expect(screen.getByTestId('form-error-summary')).toBeDefined();
+        // The message shows twice: in the summary and in the field's own slot.
+        expect(screen.getAllByText(/error\.field\.required/).length).toBeGreaterThanOrEqual(1);
     });
 });

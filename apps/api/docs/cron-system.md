@@ -939,6 +939,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `email-outbox-sender` | notifications | `* * * * *` | `apps/api/src/cron/jobs/email-outbox-sender.job.ts` |
 | `host-trade-usage-reminder` | notifications | `30 4 * * *` | `apps/api/src/cron/jobs/host-trade-usage-reminder.job.ts` |
 | `lead-intake-backstop` | notifications | `20 */4 * * *` | `apps/api/src/cron/jobs/lead-intake-backstop.job.ts` |
+| `mail-delivery-event-retention` | notifications | `40 4 * * *` | `apps/api/src/cron/jobs/mail-delivery-event-retention.job.ts` (HOS-3783: hard-deletes `mail_delivery_event` rows received more than 180 days ago, in batches of 1000; `email_outbox` and its unique `dedup_key` are never touched, and neither are the webhook-born bounces of `notification_log`) |
 | `newsletter-close-campaigns` | notifications | `*/5 * * * *` | `apps/api/src/cron/jobs/newsletter-close-campaigns.job.ts` |
 | `newsletter-schedule-tick` | notifications | `*/5 * * * *` | `apps/api/src/cron/jobs/newsletter-schedule-tick.job.ts` |
 | `notification-log-purge` | notifications | `0 3 * * *` | `apps/api/src/cron/jobs/notification-log-purge.job.ts` |

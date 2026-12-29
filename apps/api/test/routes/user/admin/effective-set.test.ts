@@ -107,9 +107,45 @@ describe('TEST:B13a:23 AC:B13a:23 admin effective set route', () => {
             ).status
         ).toBe(401);
     });
-    it('returns 403 without the inspect permission', async () => {
+    it('returns 403 without the inspect nor the accommodation edit permission', async () => {
         expect(
-            (await app.request(`${base}?vertical=accommodation`, { headers: headers([]) })).status
+            (
+                await app.request(`${base}?vertical=accommodation`, {
+                    headers: headers([PermissionEnum.ACCOMMODATION_UPDATE_OWN])
+                })
+            ).status
         ).toBe(403);
+    });
+
+    describe('for whoever edits the accommodations of others (HOS-4498)', () => {
+        const editor = headers([PermissionEnum.ACCOMMODATION_UPDATE_ANY]);
+
+        it('answers the capabilities, without the subscription fact', async () => {
+            const response = await app.request(`${base}?vertical=accommodation`, {
+                headers: editor
+            });
+
+            expect(response.status).toBe(200);
+            expect(((await response.json()) as { data: unknown }).data).toStrictEqual({
+                userId: USER_ID,
+                vertical: 'accommodation',
+                entitlements: { respond_reviews: 1 },
+                limits: { max_accommodations: 'Infinity' }
+            });
+        });
+
+        it.each([
+            VerticalEnum.VENUE,
+            VerticalEnum.EXPERIENCE,
+            VerticalEnum.TOURIST,
+            VerticalEnum.PARTNER
+        ])('refuses the %s vertical and reads nothing', async (vertical) => {
+            const response = await app.request(`${base}?vertical=${vertical}`, {
+                headers: editor
+            });
+
+            expect(response.status).toBe(403);
+            expect(effectiveSet).not.toHaveBeenCalled();
+        });
     });
 });

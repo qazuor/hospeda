@@ -135,6 +135,7 @@ export function useQrCodeTagsOf(id: string | undefined) {
 export function useSetQrCodeTags() {
     const invalidateAll = useInvalidateQrCodes();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: {
             readonly id: string;
             readonly tagIds: readonly string[];
@@ -162,6 +163,7 @@ export function useSetQrCodeTags() {
 export function useCommitQrCodeTagEdit() {
     const invalidateAll = useInvalidateQrCodes();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: {
             readonly id: string;
             readonly before: readonly string[];
@@ -194,6 +196,7 @@ export function useCommitQrCodeTagEdit() {
 export function useCreateQrCodeTag() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: QrCodeTagCreateInput): Promise<QrCodeTag> => {
             const response = await fetchApi<{ data?: QrCodeTag }>({
                 path: QR_CODE_TAGS_ENDPOINT,
@@ -217,6 +220,7 @@ export function useCreateQrCodeTag() {
 export function useUpdateQrCodeTag() {
     const invalidateAll = useInvalidateQrCodes();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: {
             readonly id: string;
             readonly data: QrCodeTagUpdateInput;
@@ -243,6 +247,7 @@ export function useUpdateQrCodeTag() {
 export function useDeleteQrCodeTag() {
     const invalidateAll = useInvalidateQrCodes();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (id: string): Promise<string> => {
             const response = await fetchApi<{ data?: { success?: boolean } }>({
                 path: `${QR_CODE_TAGS_ENDPOINT}/${id}`,

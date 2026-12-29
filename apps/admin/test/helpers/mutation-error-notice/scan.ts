@@ -141,9 +141,13 @@ export function scanMutationUses({ files }: { readonly files: SourceFiles }): Mu
         /** The hook itself, not its result, is given to a component. */
         const visitReference = (node: ts.Identifier): void => {
             const isDefault = ts.isBindingElement(node.parent) && node.parent.initializer === node;
-            const receiver = receiverOf(node);
+            // `MUTATIONS.useSave`: the hook is a member of the object that a factory returned.
+            const { parent } = node;
+            const value =
+                ts.isPropertyAccessExpression(parent) && parent.name === node ? parent : node;
+            const receiver = receiverOf(value);
             if (!isDefault && !receiver) return;
-            const hook = graph.resolve({ file, expression: node });
+            const hook = graph.resolve({ file, expression: value });
             const actions = hook ? actionsOf(hook) : [];
             if (actions.length === 0) return;
             const owner = ownerOf(node);

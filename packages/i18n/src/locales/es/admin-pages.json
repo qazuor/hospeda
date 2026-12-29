@@ -1105,7 +1105,15 @@
             }
         }
     },
+    "eventLocations": {
+        "related": {
+            "events": "Ver los eventos de esta ubicación"
+        }
+    },
     "eventOrganizers": {
+        "related": {
+            "events": "Ver los eventos de este organizador"
+        },
         "contact": {
             "contactSection": "Contacto",
             "contactInfo": "Información de Contacto",

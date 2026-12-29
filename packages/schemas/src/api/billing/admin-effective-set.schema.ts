@@ -8,11 +8,15 @@ export const EffectiveSetValueSchema = z.union([
     z.number().finite().nonnegative(),
     z.literal('Infinity')
 ]);
-/** HOS-1638 AC:B13a:23 Coord-7: resolved values for one user and vertical. */
+/**
+ * HOS-1638 AC:B13a:23 Coord-7: resolved values for one user and vertical. The admin route
+ * leaves `hasLiveNonTrialTitle` out for whoever may not inspect subscriptions (HOS-4498):
+ * it says whether the person has a live subscription.
+ */
 export const AdminEffectiveSetResponseSchema = z.object({
     userId: z.string().uuid(),
     vertical: VerticalEnumSchema,
-    hasLiveNonTrialTitle: z.boolean(),
+    hasLiveNonTrialTitle: z.boolean().optional(),
     entitlements: z.record(z.string(), EffectiveSetValueSchema),
     limits: z.record(z.string(), EffectiveSetValueSchema)
 });

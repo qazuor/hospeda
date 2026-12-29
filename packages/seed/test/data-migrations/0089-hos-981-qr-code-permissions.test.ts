@@ -12,8 +12,8 @@
  *      live ones end up with different access and nothing complains.
  *   2. **Nobody gains or loses access.** The permissions are a SPLIT of what
  *      `SETTINGS_MANAGE` already opened, not a re-shuffle of who can do what, so
- *      the grant list must be exactly the roles that already hold
- *      `SETTINGS_MANAGE`. A widened grant here is invisible — no other test in
+ *      the grant list must be exactly the roles that held
+ *      `SETTINGS_MANAGE` at the time. A widened grant here is invisible — no other test in
  *      the repo fails when a permission reaches one more role.
  *   3. `SETTINGS_MANAGE` is NOT revoked. It gates far more than QR codes, and a
  *      migration that tidied it away would take SEO defaults and system tags
@@ -140,30 +140,20 @@ describe('0089-hos-981 QR-code permissions — no drift against the seed', () =>
 
     /**
      * The invariant the owner asked for in so many words: this release makes the
-     * QR manager DELEGABLE, it does not change who can reach it today. So the
-     * set of roles granted the QR verbs must be exactly the set that already
-     * holds `SETTINGS_MANAGE` — computed from the seed, not restated, so the
-     * assertion tracks the seed if `SETTINGS_MANAGE` ever moves.
+     * QR manager DELEGABLE, it does not change who can reach it. The roles that
+     * held `SETTINGS_MANAGE` then were SUPER_ADMIN and ADMIN; they are named here
+     * because HOS-4498 took it from ADMIN afterwards, and ADMIN keeps the QR verbs.
      */
-    it('is granted to exactly the roles that already hold SETTINGS_MANAGE', () => {
-        const settingsRoles = Object.values(RoleEnum).filter((role) =>
+    it('is granted to exactly the roles that held SETTINGS_MANAGE at the time', () => {
+        expect([...GRANTED_ROLES].sort()).toEqual([RoleEnum.ADMIN, RoleEnum.SUPER_ADMIN]);
+    });
+
+    it('leaves SETTINGS_MANAGE to SUPER_ADMIN alone since HOS-4498', () => {
+        const holders = Object.values(RoleEnum).filter((role) =>
             (ROLE_PERMISSIONS[role] ?? []).includes(PermissionEnum.SETTINGS_MANAGE)
         );
 
-        expect(settingsRoles.length).toBeGreaterThan(0);
-        expect([...GRANTED_ROLES].sort()).toEqual([...settingsRoles].sort());
-    });
-
-    /**
-     * The routes stopped asking for `SETTINGS_MANAGE`, but the permission itself
-     * must stay exactly where it was: it gates SEO defaults, system tags and
-     * more. A migration that "tidied up" by revoking it would take all of that
-     * with it, and this is the assertion that would notice.
-     */
-    it('does not revoke SETTINGS_MANAGE from anyone', () => {
-        for (const role of [RoleEnum.SUPER_ADMIN, RoleEnum.ADMIN]) {
-            expect(ROLE_PERMISSIONS[role] ?? []).toContain(PermissionEnum.SETTINGS_MANAGE);
-        }
+        expect(holders).toEqual([RoleEnum.SUPER_ADMIN]);
     });
 });
 

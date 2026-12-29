@@ -76,6 +76,7 @@ export function usePurgeListingOnRequestMutation() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             vertical,
             id,
