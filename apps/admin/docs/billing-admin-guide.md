@@ -57,7 +57,7 @@ Manage the 9 subscription plans (3 owner tiers, 3 complex tiers, 3 tourist tiers
 - Configure trial days
 - Toggle active status
 
-### Subscriptions (`/billing/subscriptions`)
+### Subscriptions (`/clientes/suscripciones`)
 
 Monitor and manage all active subscriptions across the platform.
 

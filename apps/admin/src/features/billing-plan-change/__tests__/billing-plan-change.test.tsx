@@ -260,7 +260,7 @@ describe('ACC_10 admin plan change screen', () => {
     });
     it('requires the action 10 permission in beforeLoad', async () => {
         const { Route } = await import(
-            '@/routes/_authed/billing/subscriptions/$subscriptionId.plan-change'
+            '@/routes/_authed/clientes/suscripciones/$subscriptionId.plan-change'
         );
         const beforeLoad = Route.options.beforeLoad as (input: unknown) => unknown;
         expect(

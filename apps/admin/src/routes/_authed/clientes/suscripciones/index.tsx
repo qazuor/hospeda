@@ -13,7 +13,7 @@ const searchText = z.preprocess(
 );
 
 /** Administrative subscription finder and list. */
-export const Route = createFileRoute('/_authed/billing/subscriptions/')({
+export const Route = createFileRoute('/_authed/clientes/suscripciones/')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_SUBSCRIPTION_INSPECT),
     validateSearch: (search: Record<string, unknown> & SearchSchemaInput) =>

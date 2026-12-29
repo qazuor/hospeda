@@ -142,7 +142,7 @@ describe('TEST:B8b:22 AC:B8b:22 panel pause screen and hook', () => {
     });
     it('allows action 9 permission at the action 9 route', async () => {
         const { Route } = await import(
-            '@/routes/_authed/billing/subscriptions/$subscriptionId.pause'
+            '@/routes/_authed/clientes/suscripciones/$subscriptionId.pause'
         );
         expect(
             (Route.options.beforeLoad as (input: unknown) => unknown)({
@@ -157,7 +157,7 @@ describe('TEST:B8b:22 AC:B8b:22 panel pause screen and hook', () => {
     });
     it('rejects action 10 permission at the action 9 route', async () => {
         const { Route } = await import(
-            '@/routes/_authed/billing/subscriptions/$subscriptionId.pause'
+            '@/routes/_authed/clientes/suscripciones/$subscriptionId.pause'
         );
         let error: unknown;
         try {

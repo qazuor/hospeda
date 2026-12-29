@@ -61,7 +61,7 @@ describe('manual installment notice renderer', () => {
         });
         const html = renderToStaticMarkup(mail.react);
         expect(html).toContain(
-            'href="https://admin.hospeda.test/billing/subscriptions/subscription-1"'
+            'href="https://admin.hospeda.test/clientes/suscripciones/subscription-1"'
         );
         expect(html).toContain('Ana Pérez');
         expect(reader).toHaveBeenCalledTimes(1);
@@ -127,7 +127,7 @@ describe('manual installment notice renderer', () => {
         const html = renderToStaticMarkup(mail.react);
         expect(html).not.toContain('Titular');
         expect(html).not.toContain('Aliado');
-        expect(html).toContain('/billing/subscriptions/subscription-1');
+        expect(html).toContain('/clientes/suscripciones/subscription-1');
         expect(onEnrichmentError).toHaveBeenCalledTimes(1);
     });
 

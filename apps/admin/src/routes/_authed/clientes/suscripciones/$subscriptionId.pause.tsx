@@ -5,7 +5,7 @@ import { BillingPauseScreen } from '@/features/billing-pause/components/BillingP
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
 /** Direct action 9 page for support. */
-export const Route = createFileRoute('/_authed/billing/subscriptions/$subscriptionId/pause')({
+export const Route = createFileRoute('/_authed/clientes/suscripciones/$subscriptionId/pause')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_PAUSE_SUBSCRIPTION),
     component: BillingPausePage

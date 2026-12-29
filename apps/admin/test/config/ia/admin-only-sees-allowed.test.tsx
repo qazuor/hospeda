@@ -11,10 +11,10 @@ import { buildNavigationIndex } from '@/components/search/build-navigation-index
 import { validatedConfig } from '@/config/ia/validate';
 import { useVisibleSidebarItems } from '@/hooks/use-visible-sidebar-items';
 import { hasSidebarAccessibleItem } from '@/lib/nav/permission-visibility';
-import { Route as SubscriptionsRoute } from '@/routes/_authed/billing/subscriptions/index';
 import { Route as BillingSettingsRoute } from '@/routes/_authed/clientes/ajustes-de-cobro';
 import { Route as PlanCatalogRoute } from '@/routes/_authed/clientes/planes';
 import { Route as AnalyticsBusinessRoute } from '@/routes/_authed/clientes/resumen';
+import { Route as SubscriptionsRoute } from '@/routes/_authed/clientes/suscripciones/index';
 import { Route as AiSettingsRoute } from '@/routes/_authed/ia/ajustes';
 import { Route as AiUsageRoute } from '@/routes/_authed/ia/consumo';
 import { Route as AiCredentialsRoute } from '@/routes/_authed/ia/credenciales';
@@ -54,7 +54,7 @@ const drawn = (sectionId: string, permissions: readonly PermissionEnum[]): strin
 
 /** What only SUPER_ADMIN can use: charging, critical settings, roles and AI settings. */
 const RESTRICTED = [
-    '/billing/subscriptions',
+    '/clientes/suscripciones',
     '/clientes/conciliacion',
     '/clientes/devoluciones',
     '/clientes/planes',
@@ -134,7 +134,7 @@ describe('the menu of an ADMIN (HOS-4497)', () => {
 
     it('comes from the permission: an ADMIN who is given one sees its entry', () => {
         const given = [...ADMIN, PermissionEnum.BILLING_SUBSCRIPTION_INSPECT];
-        expect(drawn('clientes', given)).toContain('/billing/subscriptions');
+        expect(drawn('clientes', given)).toContain('/clientes/suscripciones');
     });
 });
 
@@ -178,7 +178,7 @@ describe('an address typed by hand (HOS-4497)', () => {
         ['/ia/playground', AiPlaygroundRoute],
         ['/ia/consumo', AiUsageRoute],
         ['/ia/gasto-whatsapp', WhatsappSpendRoute],
-        ['/billing/subscriptions', SubscriptionsRoute],
+        ['/clientes/suscripciones', SubscriptionsRoute],
         ['/clientes/planes', PlanCatalogRoute],
         ['/clientes/ajustes-de-cobro', BillingSettingsRoute],
         ['/plataforma/ajustes-criticos', CriticalRoute],

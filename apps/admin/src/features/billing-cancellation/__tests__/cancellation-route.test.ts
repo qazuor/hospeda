@@ -10,7 +10,7 @@ vi.mock('@/features/billing-cancellation/components/SubscriptionCancellationScre
 }));
 vi.mock('@/components/layout/SidebarPageLayout', () => ({ SidebarPageLayout: () => null }));
 const { Route } = await import(
-    '@/routes/_authed/billing/subscriptions/$subscriptionId.cancellation'
+    '@/routes/_authed/clientes/suscripciones/$subscriptionId.cancellation'
 );
 type GateFn = (input: {
     readonly context: { readonly permissions: readonly PermissionEnum[] };

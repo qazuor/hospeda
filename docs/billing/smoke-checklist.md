@@ -417,7 +417,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 - **Preconditions:** A monthly `ACTIVE` card principal in staging with a sandbox preapproval; a test customer and a `SUPER_ADMIN`.
 - **Steps:**
   1. Grant one month of temporary courtesy through the service or console until HOS-1592 supplies its route. Read the sandbox preapproval as `paused`, check whether Mercado Pago sent its pause email, and confirm the row is `PAUSED · COURTESY`.
-     From HOS-1592, perform this grant in `/billing/subscriptions/<id>/courtesy`:
+     From HOS-1592, perform this grant in `/clientes/suscripciones/<id>/courtesy`:
      confirm the end date in the panel and an `ACC_1` / `GRANT_COURTESY` audit entry with the grant id.
      Grant another two months and confirm the panel says they are added, the new end date is stored, and MP receives no second pause request.
      On an annual subscription, confirm the panel says unavailable and offers permanent courtesy and a renewal promo.
@@ -674,7 +674,7 @@ This part is TEST:B13a:15 and TEST:U1:20.
 
 - **Preconditions:** The owner's internal production account has an `ACTIVE` monthly card subscription and an approved amount.
 - **Steps:** Grant one month of temporary courtesy through the service or console until HOS-1592 supplies its route; read the Mercado Pago preapproval as `paused` and check its provider email. Confirm revocation through the admin route; read the preapproval as `authorized`, compare its `next_payment_date` with the date in our `billing.courtesy-revoked` email, and check the provider resume email.
-  From HOS-1592, perform the grant and revocation in `/billing/subscriptions/<id>/courtesy` with the internal monthly account: verify the grant end date and audit entry, the loss/no-refund/`ACTIVE`/predicted-date confirmation, the confirmed result date, and both provider emails.
+  From HOS-1592, perform the grant and revocation in `/clientes/suscripciones/<id>/courtesy` with the internal monthly account: verify the grant end date and audit entry, the loss/no-refund/`ACTIVE`/predicted-date confirmation, the confirmed result date, and both provider emails.
 - **Expected:** The subscription moves `PAUSED · COURTESY` → `ACTIVE`; the next charge dates agree, and both provider emails are observed.
 - **Evidence:** Read-only subscription, pause, grant and outbox rows; read-only provider preapproval reads; both provider emails and our notice.
 - **Covers:** AC:B9b:11, AC:B9b:13, AC:B9b:14; TEST:B9b:11, TEST:B9b:13, TEST:B9b:14, TEST:B9b:15.

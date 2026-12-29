@@ -16,7 +16,7 @@ const SEGMENTS = `
     terminos umbrales uso vistas
     accesos-permanentes actividad-mcp ajustes-de-cobro auditoria codigos-promocionales complementos conciliacion
     cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
-    categorias oficios patrocinadores patrocinios usos
+    categorias oficios patrocinadores patrocinios suscripciones usos
     ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa
     activate activity addon-catalog addons admin ai alliance alliance-leads amenidades amenities
     analytics ancestors anchors announcements api approve approve-and-provision-partner

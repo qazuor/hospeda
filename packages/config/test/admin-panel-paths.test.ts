@@ -50,7 +50,7 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             proposedRefunds: '/clientes/devoluciones',
             reconciliation: '/clientes/conciliacion',
             reconciliationMark: `/clientes/conciliacion/${ID}/events`,
-            subscription: `/billing/subscriptions/${ID}`,
+            subscription: `/clientes/suscripciones/${ID}`,
             whatsappSpend: '/ia/gasto-whatsapp'
         });
     });
@@ -99,13 +99,13 @@ describe('buildAdminPanelUrl', () => {
     it('should build an address with an id', () => {
         expect(
             buildAdminPanelUrl({ adminUrl: ADMIN_URL, target: { screen: 'subscription', id: ID } })
-        ).toBe(`${ADMIN_URL}/billing/subscriptions/${ID}`);
+        ).toBe(`${ADMIN_URL}/clientes/suscripciones/${ID}`);
     });
 
     it('should encode the id', () => {
         const target = { screen: 'subscription', id: 'a/b?c#d e' } as const;
         expect(buildAdminPanelUrl({ adminUrl: ADMIN_URL, target })).toBe(
-            `${ADMIN_URL}/billing/subscriptions/a%2Fb%3Fc%23d%20e`
+            `${ADMIN_URL}/clientes/suscripciones/a%2Fb%3Fc%23d%20e`
         );
     });
 

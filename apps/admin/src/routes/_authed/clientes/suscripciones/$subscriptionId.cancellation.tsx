@@ -9,13 +9,13 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { SubscriptionCancellationScreen } from '@/features/billing-cancellation/components/SubscriptionCancellationScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/billing/subscriptions/$subscriptionId/cancellation')(
-    {
-        beforeLoad: ({ context }) =>
-            requireAdminPermission(context, PermissionEnum.BILLING_CANCEL_SUBSCRIPTION),
-        component: SubscriptionCancellationPage
-    }
-);
+export const Route = createFileRoute(
+    '/_authed/clientes/suscripciones/$subscriptionId/cancellation'
+)({
+    beforeLoad: ({ context }) =>
+        requireAdminPermission(context, PermissionEnum.BILLING_CANCEL_SUBSCRIPTION),
+    component: SubscriptionCancellationPage
+});
 
 function SubscriptionCancellationPage() {
     const { subscriptionId } = Route.useParams();

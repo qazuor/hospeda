@@ -11,13 +11,13 @@
  * is a dynamic id.
  *
  * Keys are route patterns, not concrete pathnames: a `$name` segment accepts
- * any value (e.g. `/billing/subscriptions/<uuid>` resolves through
- * `/billing/subscriptions/$subscriptionId` to show «Suscripción» instead of
+ * any value (e.g. `/clientes/suscripciones/<uuid>` resolves through
+ * `/clientes/suscripciones/$subscriptionId` to show «Suscripción» instead of
  * the raw uuid). Consulted after the menu index and before the
  * trailing-segment dictionary.
  */
 export const breadcrumbRoutePatternLabels: Readonly<Record<string, string>> = {
-    '/billing/subscriptions/$subscriptionId': 'admin-menu.billing.subscription'
+    '/clientes/suscripciones/$subscriptionId': 'admin-menu.billing.subscription'
 };
 
 /**
