@@ -83,7 +83,10 @@ describe('AC-F7b-7.3: the retry runs the sync now', () => {
         >;
 
         // Assert
-        expect(mocks.syncGoogle).toHaveBeenCalledWith({ accommodationId: PARAMS.accommodationId });
+        expect(mocks.syncGoogle).toHaveBeenCalledWith({
+            accommodationId: PARAMS.accommodationId,
+            unitId: null
+        });
         expect(mocks.syncIcal).not.toHaveBeenCalled();
         expect(result).toEqual({ status: 'ok' });
         expect(Object.keys(result).sort()).toEqual(['status']);
@@ -109,6 +112,7 @@ describe('AC-F7b-7.3: the retry runs the sync now', () => {
         expect(mocks.syncGoogle).not.toHaveBeenCalled();
         expect(mocks.syncIcal).toHaveBeenCalledWith({
             accommodationId: PARAMS.accommodationId,
+            unitId: null,
             provider: 'AIRBNB'
         });
         expect(airbnb).toEqual({ status: 'ok' });
@@ -200,6 +204,22 @@ describe('the refusals before any provider is touched', () => {
         expect(mocks.syncIcal).not.toHaveBeenCalled();
     });
 
+    it('looks up the connection of the listing itself, never the one of a unit (HOS-55)', async () => {
+        // Arrange
+        mocks.findByAccommodationAndProvider.mockResolvedValue(null);
+
+        // Act / Assert
+        await expect(handler({}, PARAMS, { provider: 'airbnb' })).rejects.toMatchObject({
+            code: 'NOT_FOUND'
+        });
+        expect(mocks.findByAccommodationAndProvider).toHaveBeenCalledWith({
+            accommodationId: PARAMS.accommodationId,
+            unitId: null,
+            provider: 'AIRBNB'
+        });
+        expect(mocks.syncIcal).not.toHaveBeenCalled();
+    });
+
     it('a connection waiting for its remote deletion is hidden from the list and answers 404 (M6)', async () => {
         // Arrange: the purge queue owns this row; the panel never shows it.
         mocks.findByAccommodationAndProvider.mockResolvedValue({
@@ -270,6 +290,7 @@ describe('the refusals before any provider is touched', () => {
         // Assert
         expect(mocks.findByAccommodationAndProvider).toHaveBeenCalledWith({
             accommodationId: PARAMS.accommodationId,
+            unitId: null,
             provider: 'OTHER'
         });
     });

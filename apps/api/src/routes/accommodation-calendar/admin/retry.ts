@@ -101,8 +101,11 @@ export const adminRetryAccommodationCalendarRoute = createAdminRoute({
         // connection the list hides — its accommodation is gone, or it only
         // waits for its remote deletion (revision 1, M6) — does not exist for
         // the panel either, so it answers 404, never a sync.
+        // `unitId: null` is the listing's own connection: the body names no unit, so
+        // the connection of one unit (HOS-55) answers 404 instead of a guess.
         const connection = await accommodationCalendarSyncModel.findByAccommodationAndProvider({
             accommodationId,
+            unitId: null,
             provider
         });
         if (!connection) {
@@ -141,9 +144,10 @@ export const adminRetryAccommodationCalendarRoute = createAdminRoute({
 
         const result =
             providerToken === 'google'
-                ? await syncAccommodationCalendar({ accommodationId })
+                ? await syncAccommodationCalendar({ accommodationId, unitId: null })
                 : await syncAccommodationIcalCalendar({
                       accommodationId,
+                      unitId: null,
                       provider: ICAL_PROVIDER_BY_TOKEN[providerToken]
                   });
         return toAdminRetryResult(result);
