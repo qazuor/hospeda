@@ -880,6 +880,15 @@ jobs:
       # live term must be queried completely and with the correct subject's status set.
       - name: Check live succession terms and subject sets (GUARD:G-R1-E)
         run: pnpm check:live-term-inventories
+      # HOS-3603 (AC-6.5). Its own step, like every guard here. Every id handed to the payment
+      # provider must be a provider-side one, which an agreement child never has.
+      - name: Check no provider call is keyed by an agreement child (HOS-3603)
+        run: pnpm check:agreement-children-never-call-provider
+      # HOS-3594 (AC-6.6, AC-6.8). Its own step, like every guard here. Every status or
+      # service_ends_at writer propagates or refuses agreements, and every class selector has a
+      # decision (rule 5).
+      - name: Check every agreement payer writer propagates and every class selector decides (HOS-3594)
+        run: pnpm check:agreement-propagation-coverage
       # GUARD:G-R1-C (HOS-1579, AC:B8b:21). Its own step, like every guard here.
       # The two close links and the three retained effects must stay together.
       - name: Check succession close completeness (GUARD:G-R1-C)
