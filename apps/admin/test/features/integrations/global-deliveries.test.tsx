@@ -3,7 +3,7 @@ import { fireEvent, renderHook, screen, waitFor, within } from '@testing-library
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { useIntegrationDeliveries } from '@/features/integrations/hooks/useIntegrations';
-import { Route } from '@/routes/_authed/platform/integrations';
+import { Route } from '@/routes/_authed/plataforma/integraciones';
 import { mountListRoute } from '../mount-list-route';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
@@ -59,7 +59,7 @@ it('opens global deliveries from the URL and requeues exactly the selected row',
     const Page = Route.options.component!;
     const { validateSearch } = Route.options;
     if (typeof validateSearch !== 'function') throw new Error('Missing route search validator');
-    const path = '/platform/integrations/';
+    const path = '/plataforma/integraciones/';
     const history = mountListRoute({
         path,
         url: `${path}?solapa=entregas&estado=dead`,
@@ -85,7 +85,7 @@ it('opens global deliveries from the URL and requeues exactly the selected row',
     expect(screen.queryByTestId('integration-requeue-all-dead')).not.toBeInTheDocument();
 
     const link = await screen.findByRole('link', { name: 'Client 1' });
-    expect(link).toHaveAttribute('href', '/platform/integrations/client-1');
+    expect(link).toHaveAttribute('href', '/plataforma/integraciones/client-1');
     const row = screen.getByRole('row', { name: /Client 1/ });
     fireEvent.click(within(row).getByTestId('integration-requeue-row'));
     await waitFor(() =>

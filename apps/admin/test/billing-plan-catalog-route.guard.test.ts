@@ -19,7 +19,7 @@ describe('billing plan catalog route guard', () => {
             .find((item) => item.type === 'link' && item.id === 'plan-catalog');
         expect(link).toBeDefined();
         expect(link).toMatchObject({
-            route: '/billing/plan-catalog',
+            route: '/clientes/planes',
             permissions: ['MAINTENANCE_MODE_WRITE']
         });
     });

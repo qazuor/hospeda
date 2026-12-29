@@ -113,6 +113,30 @@
             "address": "/tags/user-moderation",
             "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
             "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/02-navigation.md",
+            "address": "/billing/exchange-rates",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/05-dashboard-settings.md",
+            "address": "/billing/settings",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/proposals/04-settings.md",
+            "address": "/billing/settings",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/proposals/04b-mi-facturacion-verification.md",
+            "address": "/billing/settings",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
         }
     ]
 }

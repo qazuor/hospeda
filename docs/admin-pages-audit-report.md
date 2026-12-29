@@ -66,8 +66,8 @@ Three billing pages hit the `/protected/` tier (not `/admin/`) and the response 
 
 - `/billing/payments` → `GET /api/v1/protected/billing/payments?` 503/429 → "Error al cargar pagos / Verifica que la API esté disponible"
 - `/billing/invoices` → same pattern
-- `/billing/promo-codes` → "Mostrando datos de ejemplo como fallback" (graceful: falls back to local sample data)
-- `/billing/settings` → 503 from `GET /api/v1/admin/billing/settings` ("Billing service is not configured / Mostrando configuración por defecto")
+- `/clientes/codigos-promocionales` → "Mostrando datos de ejemplo como fallback" (graceful: falls back to local sample data)
+- `/clientes/ajustes-de-cobro` → 503 from `GET /api/v1/admin/billing/settings` ("Billing service is not configured / Mostrando configuración por defecto")
 - `/sponsor/invoices` → 503 + "Too many requests" → "Error al cargar facturas. Verifica que la API esté funcionando"
 
 The 503 is the **root** error (likely "billing service not configured" or DB cluster not reachable). The 429 is a **secondary** symptom of the per-endpoint rate limiter triggering on the immediate retry. Two issues to file:
@@ -167,15 +167,15 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/billing/subscriptions` | 🔴 | Same exact crash signature as `/billing/addons` — same root cause likely. No API calls before crash. |
 | `/billing/payments` | 🟠 | Shell + filters render. "Error al cargar pagos". `/protected/billing/payments?` → 503 then 429 (B2). |
 | `/billing/invoices` | 🟠 | Shell renders. "Error al cargar facturas". `/protected/billing/invoices?` → 503 then 429 (B2). |
-| `/billing/exchange-rates` | ✅ | Empty list expected (no rates seeded). |
-| `/billing/promo-codes` | 🟡 | Falls back to sample data after `/protected/billing/promo-codes` 503/429. UX message is graceful: "Mostrando datos de ejemplo como fallback". |
+| `/clientes/cotizaciones` | ✅ | Empty list expected (no rates seeded). |
+| `/clientes/codigos-promocionales` | 🟡 | Falls back to sample data after `/protected/billing/promo-codes` 503/429. UX message is graceful: "Mostrando datos de ejemplo como fallback". |
 | `/billing/sponsorships` | ✅ | Empty list expected. 200 from API. |
-| `/billing/owner-promotions` | ✅ | Empty list expected. 200 from API. |
+| `/clientes/promociones` | ✅ | Empty list expected. 200 from API. |
 | `/billing/cron` | ✅ | 17 cron jobs listed, all "Activo". Job descriptions in English ("Check and expire trials...", "Send scheduled notifications..."). |
 | `/billing/metrics` | ✅ | Renders ("Total de Clientes 0", "Cerca del Límite 0"). No data because no billing customers. |
 | `/billing/notification-logs` | ✅ | Empty state expected. |
 | `/billing/webhook-events` | ✅ | Empty state expected. |
-| `/billing/settings` | 🟠 | "Error al cargar la configuración / Billing service is not configured. Mostrando configuración por defecto". `/admin/billing/settings` → 503 (B2). |
+| `/clientes/ajustes-de-cobro` | 🟠 | "Error al cargar la configuración / Billing service is not configured. Mostrando configuración por defecto". `/admin/billing/settings` → 503 (B2). |
 
 ### Analytics
 

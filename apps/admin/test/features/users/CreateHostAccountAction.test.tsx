@@ -12,11 +12,13 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreateHostAccountAction } from '@/features/users/components/CreateHostAccountAction';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
+import { expectDraftIsGuarded, UNSAVED_CHANGES_KEYS } from '../../helpers/expect-draft-is-guarded';
 
 vi.mock('@/hooks/use-user-permissions', () => ({
     useHasPermission: vi.fn()
@@ -124,5 +126,29 @@ describe('CreateHostAccountAction', () => {
             body: { name: 'New Host', email: 'host@example.com', password: 'password123' }
         });
         expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['nameLabel', 'Ana'],
+        ['emailLabel', 'ana@example.com'],
+        ['passwordLabel', 'password123']
+    ])('asks before discarding a typed %s and opens empty afterwards', async (label, value) => {
+        mockUseHasPermission.mockReturnValue(true);
+        const user = userEvent.setup({ delay: null });
+        renderWithClient(<CreateHostAccountAction />);
+        await user.click(screen.getByRole('button', { name: `${K}.trigger` }));
+        const field = () => screen.getByLabelText(`${K}.${label}`);
+        await user.type(field(), value);
+        await expectDraftIsGuarded({
+            user,
+            field,
+            value,
+            cancelName: `${K}.cancel`,
+            names: UNSAVED_CHANGES_KEYS
+        });
+        await user.click(screen.getByRole('button', { name: `${K}.trigger` }));
+        expect(field()).toHaveValue('');
     });
 });

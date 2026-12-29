@@ -35,8 +35,8 @@ const OPEN_PARAMS: ReadonlyMap<string, RegExp> = new Map([
  *
  * @example
  * ```ts
- * cleanUmamiAddress({ value: '/platform/ops/logs?path=ana%40example.test&page=2' });
- * // => '/platform/ops/logs?path=[oculto]&page=2'
+ * cleanUmamiAddress({ value: '/plataforma/logs?path=ana%40example.test&page=2' });
+ * // => '/plataforma/logs?path=[oculto]&page=2'
  * ```
  */
 export function cleanUmamiAddress({ value }: { readonly value: string }): string {

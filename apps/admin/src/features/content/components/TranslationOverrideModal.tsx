@@ -17,6 +17,7 @@ import {
     DialogTitle
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui-wrapped/Button';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 
 // ---------------------------------------------------------------------------
@@ -54,10 +55,15 @@ export function TranslationOverrideModal({
         }
     }, [value, onSave]);
 
-    const handleClose = useCallback(() => {
-        setValue(currentValue);
-        onClose();
-    }, [currentValue, onClose]);
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => value !== currentValue,
+        onOpenChange: (next) => {
+            if (next) return;
+            setValue(currentValue);
+            onClose();
+        }
+    });
 
     const localeLabel = locale === 'en' ? 'English' : 'Português';
     const fieldLabels: Record<string, string> = {
@@ -75,9 +81,7 @@ export function TranslationOverrideModal({
     return (
         <Dialog
             open={open}
-            onOpenChange={(isOpen) => {
-                if (!isOpen) handleClose();
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-w-lg">
                 <DialogHeader>
@@ -120,7 +124,7 @@ export function TranslationOverrideModal({
                 <DialogFooter>
                     <Button
                         variant="outline"
-                        onClick={handleClose}
+                        onClick={() => handleOpenChange(false)}
                     >
                         {t('admin-common.aiTranslate.overrideCancel')}
                     </Button>
@@ -132,6 +136,7 @@ export function TranslationOverrideModal({
                     </Button>
                 </DialogFooter>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

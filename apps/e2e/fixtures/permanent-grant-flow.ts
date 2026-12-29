@@ -71,7 +71,7 @@ export async function openPermanentGrantsScreen(args: {
     readonly userId: string;
 }): Promise<void> {
     const response = await args.page.goto(
-        `${args.adminUrl}/billing/permanent-grants?userId=${encodeURIComponent(args.userId)}`,
+        `${args.adminUrl}/clientes/accesos-permanentes?userId=${encodeURIComponent(args.userId)}`,
         { waitUntil: 'domcontentloaded' }
     );
     if (response && response.status() >= 500)

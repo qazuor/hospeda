@@ -32,7 +32,7 @@ equal to the registry by `test/mcp/tool-names-registry.guard.test.ts`; a typo is
 Unknown params are a 400. Rows add the user's display name and email while the
 account is live (`all` scope only; the owner's history never reads `users`), and
 the raw `errorCode`. Items carry no portal link: those are owner links. The admin
-screen is `apps/admin/src/routes/_authed/platform/ops/mcp-activity.tsx`, and its
+screen is `apps/admin/src/routes/_authed/plataforma/actividad-mcp.tsx`, and its
 header says which calls leave no row (R-16). Its tool filter is a select over
 `MCP_TOOL_NAMES`; its user filter sends `userId` only once it is a complete UUID;
 its date range is in UTC days.

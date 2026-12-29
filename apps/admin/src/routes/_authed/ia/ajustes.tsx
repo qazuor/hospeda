@@ -7,7 +7,7 @@
  * packages/schemas/src/entities/ai/ai-settings.schema.ts).
  *
  * This is a single-page settings surface (NOT 4-page CRUD), matching the
- * pattern established by `billing/settings.tsx`.
+ * pattern established by `clientes/ajustes-de-cobro.tsx`.
  */
 
 import { AlertCircleIcon, LoaderIcon, SaveIcon } from '@repo/icons';

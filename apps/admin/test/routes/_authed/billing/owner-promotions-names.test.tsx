@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import type { OwnerPromotion } from '@/features/owner-promotions/types';
 import { fetchApi } from '@/lib/api/client';
-import { Route } from '@/routes/_authed/billing/owner-promotions';
+import { Route } from '@/routes/_authed/clientes/promociones';
 import { mountListRoute } from '../../../features/mount-list-route';
 import { createTestQueryClient } from '../../../helpers/create-test-query-client';
 
@@ -55,8 +55,8 @@ function mount(overrides: Partial<OwnerPromotion>) {
     if (!Page) throw new Error('Missing owner promotions page');
     const client = createTestQueryClient();
     mountListRoute({
-        path: '/billing/owner-promotions',
-        url: '/billing/owner-promotions',
+        path: '/clientes/promociones',
+        url: '/clientes/promociones',
         validateSearch: () => ({}),
         component: () => (
             <QueryClientProvider client={client}>

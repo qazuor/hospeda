@@ -269,7 +269,7 @@ describe('PageTabs', () => {
     });
 
     describe('pre-defined tab configurations', () => {
-        /** One pattern per page file of the panel: `billing/settings.tsx` matches `/billing/settings`. */
+        /** One pattern per page file of the panel: `clientes/ajustes-de-cobro.tsx` matches `/clientes/ajustes-de-cobro`. */
         const PANEL_PAGES: readonly RegExp[] = readdirSync(
             resolve(import.meta.dirname, '../../../src/routes/_authed'),
             { recursive: true, encoding: 'utf8' }

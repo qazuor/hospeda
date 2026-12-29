@@ -32,13 +32,13 @@ export const QUEUE_CATALOG = {
     proposedRefunds: {
         labelKey: 'admin-pages.pendingWork.queues.proposedRefunds',
         urgency: 'money',
-        to: ADMIN_ROUTES.reconciliation.refunds,
+        to: ADMIN_ROUTES.proposedRefunds.list,
         search: {}
     },
     stuckRefunds: {
         labelKey: 'admin-pages.pendingWork.queues.stuckRefunds',
         urgency: 'money',
-        to: ADMIN_ROUTES.reconciliation.refunds,
+        to: ADMIN_ROUTES.proposedRefunds.list,
         search: {},
         hash: 'trabadas'
     },
@@ -94,7 +94,7 @@ export const QUEUE_CATALOG = {
     failedJobs: {
         labelKey: 'admin-pages.pendingWork.queues.failedJobs',
         urgency: 'rest',
-        to: '/platform/ops/cron',
+        to: ADMIN_ROUTES.cronJobs.list,
         search: { estado: 'con-fallas' }
     },
     fixRequests: {

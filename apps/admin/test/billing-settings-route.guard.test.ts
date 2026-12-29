@@ -10,7 +10,7 @@ describe('HOS-1749 billing settings route guard', () => {
             .find((entry) => entry.type === 'link' && entry.id === 'billing-settings');
         expect(item).toBeDefined();
         expect(item).toMatchObject({
-            route: '/billing/settings',
+            route: '/clientes/ajustes-de-cobro',
             permissions: ['BILLING_SETTINGS_VIEW']
         });
     });

@@ -157,7 +157,9 @@ test.describe('TEST:B12:12 AC:B12:11 la migración de un plan retirado, de punta
         const { applicationDay } = cohort;
 
         await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/billing/plan-migration`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/clientes/migracion-de-planes`, {
+            waitUntil: 'domcontentloaded'
+        });
         await expect(page.getByTestId('plan-migration-screen')).toBeVisible();
         const sourceSelect = page.getByTestId('plan-migration-source');
         await expect(sourceSelect).toBeVisible({ timeout: 30_000 });

@@ -57,7 +57,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'reconciliation-marks',
                     label: 'Conciliación',
                     icon: 'DollarSignIcon',
-                    route: '/billing/reconciliation',
+                    route: '/clientes/conciliacion',
                     permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
                     onMissing: 'hide'
                 },
@@ -66,7 +66,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'proposed-refunds',
                     label: 'Devoluciones',
                     icon: 'DollarSignIcon',
-                    route: '/billing/reconciliation/refunds',
+                    route: '/clientes/devoluciones',
                     permissions: ['BILLING_REFUND'],
                     onMissing: 'hide',
                     aliases: ['Devoluciones propuestas']
@@ -86,7 +86,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'plan-catalog',
                     label: 'Planes',
                     icon: 'PriceIcon',
-                    route: '/billing/plan-catalog',
+                    route: '/clientes/planes',
                     permissions: ['MAINTENANCE_MODE_WRITE'],
                     onMissing: 'hide',
                     aliases: ['Planes y claves']
@@ -96,7 +96,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'addon-catalog',
                     label: 'Complementos',
                     icon: 'SettingsIcon',
-                    route: '/billing/addon-catalog',
+                    route: '/clientes/complementos',
                     permissions: ['BILLING_PUBLISH_ADDON_VERSION'],
                     onMissing: 'hide'
                 },
@@ -105,7 +105,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'plan-migration',
                     label: 'Migración de planes',
                     icon: 'RefreshIcon',
-                    route: '/billing/plan-migration',
+                    route: '/clientes/migracion-de-planes',
                     permissions: ['BILLING_MIGRATE_PLAN'],
                     onMissing: 'hide',
                     aliases: ['Migrar plan retirado']
@@ -115,7 +115,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'deadlines',
                     label: 'Plazos',
                     icon: 'ClockIcon',
-                    route: '/billing/deadlines',
+                    route: '/clientes/plazos',
                     permissions: ['MAINTENANCE_MODE_WRITE'],
                     onMissing: 'hide'
                 },
@@ -124,7 +124,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'billing-settings',
                     label: 'Ajustes de cobro',
                     icon: 'SettingsIcon',
-                    route: '/billing/settings',
+                    route: '/clientes/ajustes-de-cobro',
                     permissions: ['BILLING_SETTINGS_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Configuración de cobros']
@@ -134,7 +134,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'exchange-rates',
                     label: 'Cotizaciones',
                     icon: 'DollarSignIcon',
-                    route: '/billing/exchange-rates',
+                    route: '/clientes/cotizaciones',
                     permissions: ['EXCHANGE_RATE_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Tipos de cambio']
@@ -154,7 +154,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'permanent-grants',
                     label: 'Accesos permanentes',
                     icon: 'DollarSignIcon',
-                    route: '/billing/permanent-grants',
+                    route: '/clientes/accesos-permanentes',
                     permissions: ['BILLING_GRANT_COMPLIMENTARY'],
                     onMissing: 'hide',
                     aliases: ['Grants permanentes']
@@ -164,7 +164,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'promo-codes',
                     label: 'Códigos promocionales',
                     icon: 'CouponsIcon',
-                    route: '/billing/promo-codes',
+                    route: '/clientes/codigos-promocionales',
                     permissions: ['BILLING_MANAGE_PROMO_CODES'],
                     onMissing: 'hide'
                 },
@@ -173,7 +173,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'owner-promotions',
                     label: 'Promociones',
                     icon: 'OffersIcon',
-                    route: '/billing/owner-promotions',
+                    route: '/clientes/promociones',
                     permissions: ['OWNER_PROMOTION_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Promos para hosts']
@@ -183,7 +183,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'referrals',
                     label: 'Referidos',
                     icon: 'UsersIcon',
-                    route: '/billing/referrals',
+                    route: '/clientes/referidos',
                     permissions: ['BILLING_MANAGE_REFERRALS'],
                     onMissing: 'hide'
                 }

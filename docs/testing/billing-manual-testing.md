@@ -471,7 +471,7 @@ pnpm db:studio     # Visual verification (optional)
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
-| 1 | Navigate to `/billing/promo-codes` | Promo code list loads |
+| 1 | Navigate to `/clientes/codigos-promocionales` | Promo code list loads |
 | 2 | Click "Crear codigo" | Creation form/dialog opens |
 | 3 | Fill: code "TEST20", type "percentage", value 20 | Form accepts values |
 | 4 | Set max uses: 100, per user: 1 | Limits configured |
@@ -495,7 +495,7 @@ pnpm db:studio     # Visual verification (optional)
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
-| 1 | Navigate to `/billing/owner-promotions` | Promotions list loads |
+| 1 | Navigate to `/clientes/promociones` | Promotions list loads |
 | 2 | Click "Crear promocion" | Form opens |
 | 3 | Select type (%, fixed, free night, special price) | Type options available |
 | 4 | Fill details and save | Promotion created |
@@ -522,7 +522,7 @@ pnpm db:studio     # Visual verification (optional)
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
-| 1 | Navigate to `/billing/settings` | Settings page loads |
+| 1 | Navigate to `/clientes/ajustes-de-cobro` | Settings page loads |
 | 2 | Check Trial section | Owner trial days (14), complex trial days (28), auto-block toggle |
 | 3 | Check Payment section | Grace period (3 days), retry count (3), interval, currency (ARS) |
 | 4 | Check Webhook section | URL, secret (read-only), last received timestamp |
@@ -535,7 +535,7 @@ pnpm db:studio     # Visual verification (optional)
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
-| 1 | Navigate to `/billing/cron` | Cron panel loads |
+| 1 | Navigate to `/plataforma/tareas` | Cron panel loads |
 | 2 | Check job list | Scheduled tasks listed with status |
 | 3 | Check execution log | Recent executions visible |
 

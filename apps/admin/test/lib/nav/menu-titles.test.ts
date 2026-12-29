@@ -12,21 +12,25 @@ const SRC = resolve(__dirname, '../../../src');
 /** File that draws the title, address of the screen, name in the menu. */
 const RENAMED = [
     ['routes/_authed/clientes/resumen.tsx', '/clientes/resumen', 'Resumen del negocio'],
+    ['routes/_authed/clientes/devoluciones.tsx', '/clientes/devoluciones', 'Devoluciones'],
+    ['routes/_authed/clientes/planes.tsx', '/clientes/planes', 'Planes'],
     [
-        'routes/_authed/billing/reconciliation/refunds.tsx',
-        '/billing/reconciliation/refunds',
-        'Devoluciones'
+        'routes/_authed/clientes/migracion-de-planes.tsx',
+        '/clientes/migracion-de-planes',
+        'Migración de planes'
     ],
-    ['routes/_authed/billing/plan-catalog.tsx', '/billing/plan-catalog', 'Planes'],
-    ['routes/_authed/billing/plan-migration.tsx', '/billing/plan-migration', 'Migración de planes'],
-    ['routes/_authed/billing/settings.tsx', '/billing/settings', 'Ajustes de cobro'],
-    ['routes/_authed/billing/exchange-rates.tsx', '/billing/exchange-rates', 'Cotizaciones'],
     [
-        'routes/_authed/billing/permanent-grants.tsx',
-        '/billing/permanent-grants',
+        'routes/_authed/clientes/ajustes-de-cobro.tsx',
+        '/clientes/ajustes-de-cobro',
+        'Ajustes de cobro'
+    ],
+    ['routes/_authed/clientes/cotizaciones.tsx', '/clientes/cotizaciones', 'Cotizaciones'],
+    [
+        'routes/_authed/clientes/accesos-permanentes.tsx',
+        '/clientes/accesos-permanentes',
         'Accesos permanentes'
     ],
-    ['routes/_authed/billing/owner-promotions.tsx', '/billing/owner-promotions', 'Promociones'],
+    ['routes/_authed/clientes/promociones.tsx', '/clientes/promociones', 'Promociones'],
     [
         'routes/_authed/platform/partner-applications/index.tsx',
         '/platform/partner-applications',

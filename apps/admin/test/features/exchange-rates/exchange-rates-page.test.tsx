@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { RateHistoryView } from '@/features/exchange-rates/components/RateHistoryView';
 import { fetchApi } from '@/lib/api/client';
-import { Route } from '@/routes/_authed/billing/exchange-rates';
+import { Route } from '@/routes/_authed/clientes/cotizaciones';
 
 vi.unmock('@/hooks/use-translations');
 vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));

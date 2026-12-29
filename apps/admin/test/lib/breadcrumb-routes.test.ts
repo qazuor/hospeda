@@ -21,7 +21,7 @@ const REVOCATION_PATTERN = '/billing/subscriptions/$subscriptionId/revocation';
 const SUBSCRIPTION_PATTERN = '/billing/subscriptions/$subscriptionId';
 
 const ISSUE_ROUTE_PATHS: readonly string[] = [
-    '/billing/exchange-rates',
+    '/clientes/cotizaciones',
     CANCELLATION_PATTERN,
     REVOCATION_PATTERN,
     '/access/users'
@@ -31,8 +31,8 @@ describe('matchesRoutePattern', () => {
     it('matches an identical literal path', () => {
         expect(
             matchesRoutePattern({
-                path: '/billing/exchange-rates',
-                pattern: '/billing/exchange-rates'
+                path: '/clientes/cotizaciones',
+                pattern: '/clientes/cotizaciones'
             })
         ).toBe(true);
     });
@@ -40,14 +40,14 @@ describe('matchesRoutePattern', () => {
     it('treats a trailing slash as irrelevant on both sides', () => {
         expect(
             matchesRoutePattern({
-                path: '/billing/exchange-rates/',
-                pattern: '/billing/exchange-rates'
+                path: '/clientes/cotizaciones/',
+                pattern: '/clientes/cotizaciones'
             })
         ).toBe(true);
         expect(
             matchesRoutePattern({
-                path: '/billing/exchange-rates',
-                pattern: '/billing/exchange-rates/'
+                path: '/clientes/cotizaciones',
+                pattern: '/clientes/cotizaciones/'
             })
         ).toBe(true);
     });
@@ -122,7 +122,7 @@ describe('matchesRoutePattern', () => {
         expect(
             matchesRoutePattern({
                 path: '/Billing/Exchange-Rates',
-                pattern: '/billing/exchange-rates'
+                pattern: '/clientes/cotizaciones'
             })
         ).toBe(false);
     });
@@ -165,7 +165,7 @@ describe('isRegisteredPath', () => {
             })
         ).toBe(true);
         expect(
-            isRegisteredPath({ path: '/billing/exchange-rates', routePaths: ISSUE_ROUTE_PATHS })
+            isRegisteredPath({ path: '/clientes/cotizaciones', routePaths: ISSUE_ROUTE_PATHS })
         ).toBe(true);
         expect(isRegisteredPath({ path: '/access/users', routePaths: ISSUE_ROUTE_PATHS })).toBe(
             true
@@ -182,8 +182,8 @@ describe('getRoutePaths', () => {
     it('recognizes the permanent grants page when registered', () => {
         expect(
             isRegisteredPath({
-                path: '/billing/permanent-grants',
-                routePaths: ['/billing/permanent-grants']
+                path: '/clientes/accesos-permanentes',
+                routePaths: ['/clientes/accesos-permanentes']
             })
         ).toBe(true);
     });

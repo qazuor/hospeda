@@ -5,7 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { PersonFilterChip } from '@/components/entity-list/filters/PersonFilterChip';
-import type { DataTableColumn, DataTableSort } from '@/components/table/DataTable';
+import type { DataTableColumn } from '@/components/table/DataTable';
 import { DataTable } from '@/components/table/DataTable';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatDateWithTime } from '@/lib/format-helpers';
@@ -61,7 +61,6 @@ function SubscriptionsBody({
 }: Parameters<typeof SubscriptionsListScreen>[0]) {
     const { t, locale } = useTranslations();
     const { page, pageSize, userId, vertical, status } = filters;
-    const [sort, setSort] = useState<DataTableSort>([]);
     const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({});
 
     const query = useAdminSubscriptions(filters);
@@ -256,8 +255,6 @@ function SubscriptionsBody({
                     onPageSizeChange={(size) => {
                         onFiltersChange({ page: 1, pageSize: size });
                     }}
-                    sort={sort}
-                    onSortChange={setSort}
                     columnVisibility={columnVisibility}
                     onColumnVisibilityChange={setColumnVisibility}
                 />

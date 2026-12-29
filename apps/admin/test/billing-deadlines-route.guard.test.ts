@@ -11,7 +11,7 @@ describe('AC:1704:13 TEST:1704:12 billing deadlines route guard', () => {
             .find((entry) => entry.type === 'link' && entry.id === 'deadlines');
         expect(item).toBeDefined();
         expect(item).toMatchObject({
-            route: '/billing/deadlines',
+            route: '/clientes/plazos',
             permissions: ['MAINTENANCE_MODE_WRITE']
         });
         const root = resolve('src/features/billing-deadlines');

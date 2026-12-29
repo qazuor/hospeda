@@ -22,6 +22,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
 import { CRON_CATEGORY_LABELS, CRON_CATEGORY_ORDER } from '@/lib/cron-presentation';
 import { translateAdminApiError } from '@/lib/errors';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useCronJobsQuery } from '../hooks';
 import { CronJobCard } from './CronJobCard';
 
@@ -85,7 +86,7 @@ export function CronJobsPanel({ failuresOnly = false }: { readonly failuresOnly?
 
     const showAllLink = failuresOnly ? (
         <Link
-            to="/platform/ops/cron"
+            to={ADMIN_ROUTES.cronJobs.list}
             search={{}}
             className="text-primary text-sm underline"
         >

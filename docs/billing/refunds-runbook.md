@@ -384,7 +384,7 @@ of `refund-moved-money.ts:21-32`, and then the existing actions apply.
    (`decline-refund.service.ts:40-151`). It works on a held page charge too (`:99-118`). The
    answer carries `warning: 'VERIFY_NO_PROVIDER_REFUND'` (`:142-148`).
    - A `MARK_PROPOSAL` refund now shows in the admin under **Billing → Reconciliation → Refunds**
-     (`apps/admin/src/routes/_authed/billing/reconciliation/refunds.tsx:7`). That list includes a
+     (`apps/admin/src/routes/_authed/clientes/devoluciones.tsx:7`). That list includes a
      `CONFIRMED` refund only when it has no live call
      (`list-proposed-refunds.service.ts:83-88`). Use its **Decline** button.
    - Any other reason has no decline button. Call the route directly:

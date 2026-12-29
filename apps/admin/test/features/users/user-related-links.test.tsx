@@ -16,9 +16,9 @@ const destinations = [
     ['/catalogo/comer-y-salir', 'ownerId', PermissionEnum.VENUE_VIEW_ALL],
     ['/catalogo/experiencias', 'ownerId', PermissionEnum.EXPERIENCE_VIEW_ALL],
     ['/billing/subscriptions', 'userId', PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],
-    ['/billing/permanent-grants', 'userId', PermissionEnum.BILLING_GRANT_COMPLIMENTARY],
+    ['/clientes/accesos-permanentes', 'userId', PermissionEnum.BILLING_GRANT_COMPLIMENTARY],
     ['/pendientes/consultas', 'guestUserId', PermissionEnum.CONVERSATION_VIEW_ALL],
-    ['/platform/ops/audit-logs', 'actorId', PermissionEnum.AUDIT_LOG_VIEW]
+    ['/plataforma/auditoria', 'actorId', PermissionEnum.AUDIT_LOG_VIEW]
 ] as const;
 
 function show(userId: string, permissions: readonly PermissionEnum[]) {

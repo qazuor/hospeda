@@ -32,6 +32,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -60,6 +61,7 @@ import {
     useSyncModelsPreflightMutation,
     useUpdateAiCredentialMutation
 } from '@/features/ai-settings';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { requireAiAccess } from '@/lib/ai-access';
 import { getFriendlyErrorInfo, reportError } from '@/lib/errors';
@@ -162,7 +164,7 @@ function CreateCredentialDialog() {
     const known = getKnownProvider(effectiveProvider);
 
     // Reset form when dialog opens/closes
-    const handleOpenChange = (nextOpen: boolean) => {
+    const changeOpen = (nextOpen: boolean) => {
         setOpen(nextOpen);
         if (!nextOpen) {
             setSelectedProvider('');
@@ -172,9 +174,17 @@ function CreateCredentialDialog() {
             setBaseURL('');
             setSelectedModels([]);
             setDisabledModels([]);
+            setNewModel('');
             preflightMutation.reset();
         }
     };
+
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        // Every other field only shows up once a provider is chosen.
+        isDirty: () => selectedProvider !== '',
+        onOpenChange: changeOpen
+    });
 
     // Auto-fill when a known provider is selected
     const handleProviderSelect = (value: string) => {
@@ -269,7 +279,7 @@ function CreateCredentialDialog() {
                 message: `Credencial de ${getProviderLabel(effectiveProvider)} creada correctamente.`,
                 variant: 'success'
             });
-            handleOpenChange(false);
+            changeOpen(false);
         } catch (err) {
             addToast({
                 title: 'Error al crear',
@@ -663,6 +673,7 @@ function CreateCredentialDialog() {
                     </Button>
                 </DialogFooter>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }
@@ -680,6 +691,17 @@ function RotateCredentialDialog({
     const [open, setOpen] = useState(false);
     const [newKey, setNewKey] = useState('');
 
+    const changeOpen = (nextOpen: boolean) => {
+        setOpen(nextOpen);
+        setNewKey('');
+    };
+
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => newKey !== '',
+        onOpenChange: changeOpen
+    });
+
     const handleSubmit = async () => {
         try {
             await rotateMutation.mutateAsync({
@@ -691,8 +713,7 @@ function RotateCredentialDialog({
                 message: `La clave de ${getProviderLabel(providerId)} se actualizó correctamente.`,
                 variant: 'success'
             });
-            setOpen(false);
-            setNewKey('');
+            changeOpen(false);
         } catch (err) {
             addToast({
                 title: 'Error al rotar',
@@ -705,7 +726,7 @@ function RotateCredentialDialog({
     return (
         <Dialog
             open={open}
-            onOpenChange={setOpen}
+            onOpenChange={handleOpenChange}
         >
             <DialogTrigger asChild>
                 <Button
@@ -738,7 +759,7 @@ function RotateCredentialDialog({
                 <DialogFooter>
                     <Button
                         variant="outline"
-                        onClick={() => setOpen(false)}
+                        onClick={() => handleOpenChange(false)}
                         disabled={rotateMutation.isPending}
                     >
                         Cancelar
@@ -754,6 +775,7 @@ function RotateCredentialDialog({
                     </Button>
                 </DialogFooter>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }
@@ -781,19 +803,37 @@ export function EditCredentialDialog({ credential }: { readonly credential: AiCr
     const needsKey = fieldError === 'key' || origin(storedURL) !== origin(baseURL.trim());
     const keyHint = t('admin-ai.credentials.edit.newHostKey');
 
+    const storedLabel = credential.label ?? '';
+    const storedBaseURL = typeof stored === 'string' ? stored : '';
+    const storedModels = Array.isArray(credential.metadata?.models)
+        ? (credential.metadata.models as string[])
+        : [];
+
     // Pre-fill from credential metadata when dialog opens
-    const handleOpenChange = (nextOpen: boolean) => {
+    const changeOpen = (nextOpen: boolean) => {
         if (isSaving) return;
         setOpen(nextOpen);
         setNewApiKey('');
         setFieldError(null);
         if (nextOpen) {
-            setLabel(credential.label ?? '');
-            const meta = credential.metadata ?? {};
-            setBaseURL(typeof meta.baseURL === 'string' ? meta.baseURL : '');
-            setSelectedModels(Array.isArray(meta.models) ? (meta.models as string[]) : []);
+            setLabel(storedLabel);
+            setBaseURL(storedBaseURL);
+            setSelectedModels(storedModels);
         }
     };
+
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        // While saving, `changeOpen` refuses to close: nothing to ask.
+        isDirty: () =>
+            !isSaving &&
+            (label !== storedLabel ||
+                baseURL !== storedBaseURL ||
+                newApiKey !== '' ||
+                selectedModels.length !== storedModels.length ||
+                selectedModels.some((model) => !storedModels.includes(model))),
+        onOpenChange: changeOpen
+    });
 
     const handleSubmit = async () => {
         if (isSaving || (needsKey && !newApiKey.trim())) return;
@@ -945,6 +985,7 @@ export function EditCredentialDialog({ credential }: { readonly credential: AiCr
                     </Button>
                 </DialogFooter>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }
@@ -1003,13 +1044,14 @@ function DeleteCredentialDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
-                    <Button
-                        variant="outline"
-                        onClick={() => setOpen(false)}
-                        disabled={deleteMutation.isPending}
-                    >
-                        Cancelar
-                    </Button>
+                    <DialogClose asChild>
+                        <Button
+                            variant="outline"
+                            disabled={deleteMutation.isPending}
+                        >
+                            Cancelar
+                        </Button>
+                    </DialogClose>
                     <Button
                         variant="destructive"
                         onClick={handleDelete}
