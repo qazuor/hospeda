@@ -29,6 +29,20 @@
             "why": "HOS-3596 check (a): compares every live agreement payer with its children; it only marks."
         },
         {
+            "file": "packages/db/src/models/agreement/agreement-link.model.ts",
+            "symbol": "findByTokenHash",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3359 (AC-4.14): joins the live payer of the version behind a link token, to tell a used link from one that still authorizes; it only reads."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/close-offered-card-payer.ts",
+            "symbol": "hasLivePayer",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3383 (AC-8.18): after another path abandoned the payer being closed, a newer live payer of the same version refuses the act; it only reads."
+        },
+        {
             "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
             "symbol": "findLiveChildrenOfTerminalAgreementPayers",
             "row": null,
