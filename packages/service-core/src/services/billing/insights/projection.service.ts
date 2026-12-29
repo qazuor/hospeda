@@ -10,7 +10,7 @@ import { readMoneySubscriptions } from './read-money-subscriptions.js';
 const PROJECTION_MONTHS = 6;
 const EMPTY_TOTAL = 0;
 
-/** Projects the next six local months for the current charging population. */
+/** Projects six local months and reports eligible subscriptions without a next charge date. */
 export async function readChargeProjection(
     { actor, executor }: { readonly actor: Actor; readonly executor?: DrizzleClient },
     { clock }: { readonly clock: Clock }
@@ -25,9 +25,12 @@ export async function readChargeProjection(
         months.set(month, { month, amountMinor: EMPTY_TOTAL, charges: 0 });
         until = window.nextMonthStart;
     }
-    const rows = (
-        await readMoneySubscriptions({ statuses: ['ACTIVE', 'GRACE_PERIOD'], executor })
-    ).flatMap((row) =>
+    const population = await readMoneySubscriptions({
+        statuses: ['ACTIVE', 'GRACE_PERIOD'],
+        executor
+    });
+    const unscheduledCount = population.filter(({ nextChargeAt }) => nextChargeAt === null).length;
+    const rows = population.flatMap((row) =>
         row.nextChargeAt && row.nextChargeAt < until
             ? [{ ...row, nextChargeAt: row.nextChargeAt }]
             : []
@@ -59,5 +62,5 @@ export async function readChargeProjection(
             month.charges++;
         }
     }
-    return { months: [...months.values()], unpricedCount };
+    return { months: [...months.values()], unpricedCount, unscheduledCount };
 }
