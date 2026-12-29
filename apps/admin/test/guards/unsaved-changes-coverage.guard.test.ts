@@ -55,14 +55,6 @@ const exceptions = [
     {
         prefix: 'routes/_authed/plataforma/flags/',
         reason: 'Feature-flag editors are covered in phase F3.'
-    },
-    {
-        prefix: detailEditors[0],
-        reason: 'Editing a schedule neither autosaves nor asks yet: left to a separate leaf.'
-    },
-    {
-        prefix: detailEditors[1],
-        reason: 'Editing a campaign autosaves after 3 s without asking: left to a separate leaf. Its guard only runs on create.'
     }
 ];
 

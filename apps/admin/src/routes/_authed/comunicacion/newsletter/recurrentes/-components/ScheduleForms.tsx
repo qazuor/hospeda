@@ -11,7 +11,15 @@ import {
     UpdateNewsletterScheduleRecurrenceRequestSchema
 } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import {
+    type FormEvent,
+    type Ref,
+    useEffect,
+    useId,
+    useImperativeHandle,
+    useRef,
+    useState
+} from 'react';
 import type { RichTextEditorHandle } from '@/components/newsletter/RichTextEditor';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
@@ -29,6 +37,12 @@ import { SoftCapWarning } from './SoftCapWarning';
 import { contentDraft, inspectContent, versionPayload } from './schedule-content';
 import { scheduleErrorMessage, scheduleKey } from './schedule-ui';
 
+/** Lets the edit screen, which has several forms, ask about all of them only once. */
+export interface ScheduleFormHandle {
+    /** Whether leaving now would lose something typed in the form. */
+    readonly hasUnsavedChanges: () => boolean;
+}
+
 type Existing = Readonly<{
     schedule: NewsletterSchedule;
     version: NewsletterScheduleVersion;
@@ -39,6 +53,7 @@ type EditorProps =
     | (Existing &
           Readonly<{
               mode: 'edit';
+              ref?: Ref<ScheduleFormHandle>;
               disabled: boolean;
               save: (value: CreateNewsletterScheduleVersionRequest) => Promise<Existing>;
               audience?: Pick<
@@ -115,6 +130,11 @@ export function ScheduleEditor(props: EditorProps) {
             }
         }
     });
+    const hasUnsavedChanges = () =>
+        JSON.stringify(form.state.values) !== JSON.stringify(form.options.defaultValues) ||
+        JSON.stringify(draft) !== JSON.stringify(base.content) ||
+        fields.current?.hasPendingChanges() === true;
+    useImperativeHandle(existing?.ref, () => ({ hasUnsavedChanges }));
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (flushing || disabled) return;
@@ -135,12 +155,7 @@ export function ScheduleEditor(props: EditorProps) {
         >
             {props.mode === 'create' && (
                 <UnsavedChangesGuard
-                    isDirty={() =>
-                        JSON.stringify(form.state.values) !==
-                            JSON.stringify(form.options.defaultValues) ||
-                        JSON.stringify(draft) !== JSON.stringify(base.content) ||
-                        fields.current?.hasPendingChanges() === true
-                    }
+                    isDirty={hasUnsavedChanges}
                     isSaving={() => form.state.isSubmitting}
                 />
             )}
@@ -228,11 +243,15 @@ export function ScheduleEditor(props: EditorProps) {
 }
 
 /** Rename a template independently from editing its content. */
-export function ScheduleNameForm({ schedule }: Readonly<{ schedule: NewsletterSchedule }>) {
+export function ScheduleNameForm({
+    ref,
+    schedule
+}: Readonly<{ ref?: Ref<ScheduleFormHandle>; schedule: NewsletterSchedule }>) {
     const { t } = useTranslations();
     const nameId = useId();
     const { addToast } = useToast();
     const mutation = useRenameSchedule({ scheduleId: schedule.id });
+    const savedName = useRef(schedule.name);
     const [invalid, setInvalid] = useState(false);
     const form = useForm({
         defaultValues: { name: schedule.name },
@@ -242,6 +261,7 @@ export function ScheduleNameForm({ schedule }: Readonly<{ schedule: NewsletterSc
             if (parsed.success) {
                 try {
                     await mutation.mutateAsync(parsed.data);
+                    savedName.current = value.name;
                     addToast({ variant: 'success', message: t(`${scheduleKey}.saved`) });
                 } catch (error) {
                     addToast({ variant: 'error', message: scheduleErrorMessage({ error, t }) });
@@ -249,6 +269,11 @@ export function ScheduleNameForm({ schedule }: Readonly<{ schedule: NewsletterSc
             }
         }
     });
+    useImperativeHandle(ref, () => ({
+        // An untouched form can still change: it takes what a refetch brings.
+        hasUnsavedChanges: () =>
+            form.state.isTouched && form.state.values.name !== savedName.current
+    }));
     return (
         <form
             className="space-y-2"
@@ -291,12 +316,18 @@ export function ScheduleNameForm({ schedule }: Readonly<{ schedule: NewsletterSc
 
 /** Display or update recurrence, independently of write access to content. */
 export function ScheduleRecurrenceForm({
+    ref,
     schedule,
     canManage
-}: Readonly<{ schedule: NewsletterSchedule; canManage: boolean }>) {
+}: Readonly<{
+    ref?: Ref<ScheduleFormHandle>;
+    schedule: NewsletterSchedule;
+    canManage: boolean;
+}>) {
     const { t } = useTranslations();
     const { addToast } = useToast();
     const mutation = useChangeScheduleRecurrence({ scheduleId: schedule.id });
+    const savedRecurrence = useRef(JSON.stringify(recurrenceDraft({ schedule })));
     const [invalid, setInvalid] = useState(false);
     const form = useForm({
         defaultValues: { recurrence: recurrenceDraft({ schedule }) },
@@ -309,6 +340,7 @@ export function ScheduleRecurrenceForm({
             if (parsed.success) {
                 try {
                     await mutation.mutateAsync(parsed.data);
+                    savedRecurrence.current = JSON.stringify(value.recurrence);
                     addToast({ variant: 'success', message: t(`${scheduleKey}.saved`) });
                 } catch (error) {
                     addToast({ variant: 'error', message: scheduleErrorMessage({ error, t }) });
@@ -316,6 +348,12 @@ export function ScheduleRecurrenceForm({
             }
         }
     });
+    useImperativeHandle(ref, () => ({
+        // An untouched form can still change: it takes what a refetch brings.
+        hasUnsavedChanges: () =>
+            form.state.isTouched &&
+            JSON.stringify(form.state.values.recurrence) !== savedRecurrence.current
+    }));
     return (
         <form
             className="space-y-2"

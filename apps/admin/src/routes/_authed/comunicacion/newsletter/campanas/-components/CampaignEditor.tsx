@@ -308,14 +308,17 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
     // ── Render ────────────────────────────────────────────────────────────────
     return (
         <div className="flex flex-col gap-6">
-            {isCreate && (
+            {!isReadOnly && (
                 <UnsavedChangesGuard
+                    // An untouched form can still change: it takes what a refetch brings.
                     isDirty={() =>
-                        campaignSnapshot({ value: form.state.values }) !==
-                            lastSavedSnapshotRef.current ||
+                        (form.state.isTouched &&
+                            campaignSnapshot({ value: form.state.values }) !==
+                                lastSavedSnapshotRef.current) ||
                         editorRef.current?.hasPendingChanges() === true
                     }
-                    isSaving={() => form.state.isSubmitting}
+                    // Only creating navigates by itself once saved.
+                    isSaving={() => isCreate && form.state.isSubmitting}
                 />
             )}
             {/* Title bar */}
