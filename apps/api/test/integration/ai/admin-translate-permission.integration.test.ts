@@ -193,8 +193,17 @@ describe('HOS-4519 AI translation permission', () => {
         expect(generateText).not.toHaveBeenCalled();
         expect(await readRecord()).toEqual({ es: 'Colón', en: '', pt: '' });
 
-        const permissions = Object.values(PermissionEnum);
-        const allowed = await send({ ...batch, role: RoleEnum.SUPER_ADMIN, permissions });
+        const everyOther = Object.values(PermissionEnum).filter(
+            (permission) => permission !== PermissionEnum.AI_SETTINGS_MANAGE
+        );
+        const refused = await send({ ...batch, role: RoleEnum.ADMIN, permissions: everyOther });
+        expect(refused.status).toBe(403);
+
+        const permissions = [
+            ...(held.get(RoleEnum.ADMIN) ?? []),
+            PermissionEnum.AI_SETTINGS_MANAGE
+        ];
+        const allowed = await send({ ...batch, role: RoleEnum.ADMIN, permissions });
         expect(allowed.status).toBe(200);
     });
 
