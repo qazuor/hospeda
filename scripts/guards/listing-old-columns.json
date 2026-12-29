@@ -274,6 +274,20 @@
             "reason": "Editor section visibility map (which editor sections show), not a listing column."
         },
         {
+            "file": "apps/api/src/routes/accommodation/protected/units/visibility.ts",
+            "name": "visibility",
+            "count": 1,
+            "table": "accommodation_unit (status)",
+            "reason": "The path POST /units/visibility, which publishes and hides units (HOS-4483), not a listing column."
+        },
+        {
+            "file": "apps/api/test/routes/accommodation/protected/unit-visibility.test.ts",
+            "name": "visibility",
+            "count": 3,
+            "table": "accommodation_unit (status)",
+            "reason": "The path POST /units/visibility under test, not a listing column."
+        },
+        {
             "file": "apps/web/src/components/host/host-trades/merge-saved-reply.ts",
             "name": "moderationState",
             "count": 1,
