@@ -740,6 +740,11 @@ export interface AssertOccupancyAccessInput {
     readonly actor: Actor;
     /** The accommodation the actor is trying to act on. */
     readonly accommodationId: string;
+    /**
+     * Whether the operation does not say which unit it is for, so it only fits a common listing
+     * (HOS-4088). Any other family answers `UNIT_REQUIRED`, once the access is granted.
+     */
+    readonly withoutUnit?: boolean;
 }
 
 /**
@@ -757,13 +762,15 @@ export interface AssertOccupancyAccessInput {
  * @param input - Actor and accommodation id.
  * @returns The fetched accommodation (owner resolved).
  * @throws {ServiceError} `NOT_FOUND` when the accommodation does not exist or is
- * soft-deleted. `FORBIDDEN` when the actor lacks manage access.
+ * soft-deleted. `FORBIDDEN` when the actor lacks manage access. `UNIT_REQUIRED` with
+ * `withoutUnit` in a multi-unit listing.
  */
 export async function assertOccupancyManageAccess(
     input: AssertOccupancyAccessInput
 ): Promise<Accommodation> {
     const accommodation = await getAccommodationOrThrow(input.accommodationId);
     assertManageAccess(input.actor, accommodation);
+    if (input.withoutUnit) assertUnitNotRequired({ accommodation });
     return accommodation;
 }
 
@@ -775,12 +782,14 @@ export async function assertOccupancyManageAccess(
  *
  * @param input - Actor and accommodation id.
  * @returns The fetched accommodation (owner resolved).
- * @throws {ServiceError} `NOT_FOUND` when missing, soft-deleted, or inaccessible without inspection permission.
+ * @throws {ServiceError} `NOT_FOUND` when missing, soft-deleted, or inaccessible without inspection
+ * permission. `UNIT_REQUIRED` with `withoutUnit` in a multi-unit listing.
  */
 export async function assertOccupancyReadAccess(
     input: AssertOccupancyAccessInput
 ): Promise<Accommodation> {
     const accommodation = await getAccommodationOrThrow(input.accommodationId);
     assertOwnerReadAccess(input.actor, accommodation);
+    if (input.withoutUnit) assertUnitNotRequired({ accommodation });
     return accommodation;
 }
