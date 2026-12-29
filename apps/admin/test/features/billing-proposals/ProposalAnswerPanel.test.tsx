@@ -156,7 +156,7 @@ it('offers renewal and rejection for an expired proposal, never acceptance', asy
     await user.click(screen.getByRole('button', { name: 'Renovar' }));
     expect(mocks.version).toHaveBeenCalledWith({ id: ID });
     expect(mocks.navigate).toHaveBeenCalledWith({
-        to: '/billing/proposals/$id/edit',
+        to: '/clientes/propuestas/$id/edit',
         params: { id: ID }
     });
 });
@@ -172,7 +172,7 @@ it('opens an existing draft instead of offering another version or an answer', (
     );
     expect(screen.getByRole('link', { name: 'Editar borrador' })).toHaveAttribute(
         'href',
-        `/billing/proposals/${ID}/edit`
+        `/clientes/propuestas/${ID}/edit`
     );
     expect(screen.queryByRole('button', { name: 'Marcar aceptada' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nueva versión' })).not.toBeInTheDocument();
@@ -183,7 +183,7 @@ it('creates a new version and opens its builder', async () => {
     await user.click(screen.getByRole('button', { name: 'Nueva versión' }));
     expect(mocks.version).toHaveBeenCalledTimes(1);
     expect(mocks.navigate).toHaveBeenCalledWith({
-        to: '/billing/proposals/$id/edit',
+        to: '/clientes/propuestas/$id/edit',
         params: { id: ID }
     });
 });

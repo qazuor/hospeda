@@ -18,10 +18,10 @@
  */
 export const breadcrumbRoutePatternLabels: Readonly<Record<string, string>> = {
     // Literal entries go before `$id`, which would also match them.
-    '/billing/agreements': 'admin-menu.billing.agreements',
-    '/billing/agreements/settings': 'admin-menu.billing.agreementSettings',
-    '/billing/proposals/settings': 'admin-menu.billing.proposalSettings',
-    '/billing/proposals/$id': 'admin-menu.billing.proposal',
+    '/clientes/acuerdos': 'admin-menu.billing.agreements',
+    '/clientes/acuerdos/ajustes': 'admin-menu.billing.agreementSettings',
+    '/clientes/propuestas/ajustes': 'admin-menu.billing.proposalSettings',
+    '/clientes/propuestas/$id': 'admin-menu.billing.proposal',
     '/billing/subscriptions/$subscriptionId': 'admin-menu.billing.subscription'
 };
 

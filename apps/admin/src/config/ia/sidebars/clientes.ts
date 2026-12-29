@@ -57,7 +57,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'commercial-proposals',
                     label: 'Propuestas',
                     icon: 'FileTextIcon',
-                    route: '/billing/proposals',
+                    route: '/clientes/propuestas',
                     permissions: ['COMMERCIAL_PROPOSAL_MANAGE'],
                     onMissing: 'hide'
                 },

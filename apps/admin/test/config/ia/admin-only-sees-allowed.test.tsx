@@ -54,6 +54,7 @@ const drawn = (sectionId: string, permissions: readonly PermissionEnum[]): strin
 
 /** What only SUPER_ADMIN can use: charging, critical settings, roles and AI settings. */
 const RESTRICTED = [
+    '/clientes/propuestas',
     '/billing/subscriptions',
     '/clientes/conciliacion',
     '/clientes/devoluciones',

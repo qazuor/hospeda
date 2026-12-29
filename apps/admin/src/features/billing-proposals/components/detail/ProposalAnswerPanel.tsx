@@ -99,7 +99,10 @@ export function ProposalAnswerPanel({
         try {
             if (operation.action === 'newVersion') {
                 await version.mutateAsync({ id: proposal.id });
-                await navigate({ to: '/billing/proposals/$id/edit', params: { id: proposal.id } });
+                await navigate({
+                    to: '/clientes/propuestas/$id/edit',
+                    params: { id: proposal.id }
+                });
             } else if (operation.action === 'undo') {
                 await undo.mutateAsync({ id: proposal.id });
             } else if ('versionNumber' in operation) {
@@ -149,7 +152,7 @@ export function ProposalAnswerPanel({
                 {hasDraft && (
                     <Button asChild>
                         <Link
-                            to="/billing/proposals/$id/edit"
+                            to="/clientes/propuestas/$id/edit"
                             params={{ id: proposal.id }}
                         >
                             {t('admin-commercial-proposals.editor.editDraft')}

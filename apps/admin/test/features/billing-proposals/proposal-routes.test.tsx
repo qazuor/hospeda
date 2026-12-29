@@ -2,9 +2,9 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
-import { Route as DetailRoute } from '@/routes/_authed/billing/proposals/$id';
-import { Route as ListRoute } from '@/routes/_authed/billing/proposals/index';
-import { Route as SettingsRoute } from '@/routes/_authed/billing/proposals/settings';
+import { Route as DetailRoute } from '@/routes/_authed/clientes/propuestas/$id';
+import { Route as SettingsRoute } from '@/routes/_authed/clientes/propuestas/ajustes';
+import { Route as ListRoute } from '@/routes/_authed/clientes/propuestas/index';
 
 vi.unmock('@tanstack/react-router');
 

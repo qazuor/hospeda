@@ -165,9 +165,9 @@ export const ADMIN_ROUTES = {
         list: '/clientes/codigos-promocionales'
     },
     proposals: {
-        list: '/billing/proposals',
-        detail: '/billing/proposals/$id',
-        settings: '/billing/proposals/settings'
+        list: '/clientes/propuestas',
+        detail: '/clientes/propuestas/$id',
+        settings: '/clientes/propuestas/ajustes'
     },
     publicStats: {
         list: '/plataforma/estadisticas-publicas'
