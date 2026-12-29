@@ -3,7 +3,9 @@ import {
     buildEmailDedupKey,
     buildEventOccurrence,
     emailOutboxModel,
-    listSuperAdminRecipients
+    eq,
+    listSuperAdminRecipients,
+    subscriptions
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject.ts';
@@ -34,14 +36,25 @@ export type ManualInstallmentNoticeSubject =
           readonly agreementDueAt: Date;
       };
 
-/** The part of the payload that says what is paid. An agreement that cannot be read throws. */
+/**
+ * The part of the payload that says what is paid. An agreement that cannot be read throws, and so
+ * does an agreement payer told without its due date: it has no vertical to name.
+ */
 async function subjectFactsOf(input: {
     readonly tx: DrizzleClient;
     readonly subscriptionId: string;
     readonly subject: ManualInstallmentNoticeSubject;
 }): Promise<Record<string, unknown>> {
     const { tx, subscriptionId, subject } = input;
-    if (subject.agreementDueAt === undefined) return { vertical: subject.vertical };
+    if (subject.agreementDueAt === undefined) {
+        const [row] = await tx
+            .select({ class: subscriptions.class })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, subscriptionId));
+        if (row?.class === 'ACUERDO')
+            throw new Error('Agreement installment notice needs its due date');
+        return { vertical: subject.vertical };
+    }
     const notice = await readAgreementNoticeSubject({ tx, payerSubscriptionId: subscriptionId });
     if (!notice) throw new Error('Agreement installment has no agreement to name');
     return {
@@ -58,7 +71,7 @@ async function subjectFactsOf(input: {
  * @param input - The installment and what it pays for
  * @param ports.recipients - Reader of the staff recipients
  * @returns How many recipients were notified
- * @throws For an agreement payer whose agreement cannot be read
+ * @throws For an agreement payer without `agreementDueAt`, or whose agreement cannot be read
  */
 export async function enqueueManualInstallmentUnpaidNotice(
     input: {

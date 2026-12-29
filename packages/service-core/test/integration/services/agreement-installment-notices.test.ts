@@ -71,7 +71,7 @@ async function openInstallment(
         return row;
     };
     const opened = async (
-        extra: { readonly firstInstallment?: boolean } = {},
+        extra: { readonly firstInstallment?: boolean; readonly dueAt?: Date } = {},
         ports?: Parameters<typeof enqueueManualInstallmentOpenedNotice>[1]
     ) => {
         const subscription = await payer();
@@ -148,6 +148,16 @@ describe('the installment mail of an agreement (AC-12.4, AC-12.22)', () => {
             lastPayableDay: '2027-01-10',
             firstInstallment: true
         });
+    });
+
+    // The offer's window can end at any hour, not only at midnight like a later installment.
+    it.each([
+        ['21:00', '2027-01-11T00:00:00.000Z'],
+        ['23:59', '2027-01-11T02:59:59.999Z']
+    ])('due at %s of January 10 in Argentina, its last day is the 9th', async (_time, due) => {
+        const f = await openInstallment({ state: 'PENDING' });
+        await f.opened({ firstInstallment: true, dueAt: new Date(due) });
+        expect((await f.mails())[0]?.payload).toMatchObject({ lastPayableDay: '2027-01-09' });
     });
 
     it('takes the amount of the version in force when the installment opened', async () => {
@@ -282,7 +292,7 @@ describe('the staff notice of an installment', () => {
             .where(and(eq(emailOutbox.recipientUserId, staffId), eq(emailOutbox.template, UNPAID)));
         return row?.payload;
     }
-    const facts = (f: Awaited<ReturnType<typeof openInstallment>>) => ({
+    const facts = (f: Parameters<typeof staffPayload>[0]) => ({
         manualPaymentId: f.installmentId,
         subscriptionId: f.payerId,
         periodStart: f.periodStart.toISOString(),
@@ -304,10 +314,19 @@ describe('the staff notice of an installment', () => {
 
     it('keeps the vertical of any other subscription', async () => {
         const f = await openInstallment();
-        expect(await staffPayload(f, { vertical: 'partner' })).toEqual({
-            ...facts(f),
+        const ordinary = { ...f, payerId: f.childIds[0] ?? '' };
+        expect(await staffPayload(ordinary, { vertical: 'partner' })).toEqual({
+            ...facts(ordinary),
             vertical: 'partner'
         });
+    });
+
+    it.each([
+        '',
+        'partner'
+    ])('throws for an agreement payer told with the vertical "%s" and no due date', async (vertical) => {
+        const f = await openInstallment();
+        await expect(staffPayload(f, { vertical })).rejects.toThrow('needs its due date');
     });
 
     it('throws when the subscription is not an agreement payer', async () => {
