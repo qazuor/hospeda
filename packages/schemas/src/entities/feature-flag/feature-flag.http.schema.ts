@@ -47,9 +47,14 @@ export const FeatureFlagCreateHttpSchema = z.object({
 
 export type FeatureFlagCreateHttp = z.infer<typeof FeatureFlagCreateHttpSchema>;
 
+/**
+ * Body of a flag edit. `key` is refused, not ignored (HOS-3687): renaming a flag
+ * would detach it from the code that reads it.
+ */
 export const FeatureFlagUpdateHttpSchema = z
-    .object(stripShapeDefaults(FeatureFlagCreateHttpSchema.shape))
-    .partial();
+    .object(stripShapeDefaults(FeatureFlagCreateHttpSchema.omit({ key: true }).shape))
+    .partial()
+    .strict();
 
 export type FeatureFlagUpdateHttp = z.infer<typeof FeatureFlagUpdateHttpSchema>;
 
@@ -66,22 +71,18 @@ export const FeatureFlagDeleteResponseSchema = z.object({
 
 export type FeatureFlagDeleteResponse = z.infer<typeof FeatureFlagDeleteResponseSchema>;
 
-export const FeatureFlagAdminListResponseSchema = z.object({
-    items: z.array(FeatureFlagAdminSchema),
-    total: z.number()
-});
-
-export type FeatureFlagAdminListResponse = z.infer<typeof FeatureFlagAdminListResponseSchema>;
-
+/**
+ * One entry of a flag's history. It names the fields that changed and never
+ * carries their values (HOS-3687).
+ */
 export const FeatureFlagAuditLogEntrySchema = z.object({
     id: z.string().uuid(),
-    flagId: z.string().uuid(),
     action: z.string(),
-    previousValue: z.record(z.string(), z.unknown()).nullable(),
-    newValue: z.record(z.string(), z.unknown()).nullable(),
+    /** Empty for the entries written before the names were recorded. */
+    changedFields: z.array(z.string()),
     reason: z.string().nullable(),
     performedById: z.string().uuid(),
-    createdAt: z.string().datetime()
+    createdAt: z.coerce.date()
 });
 
 export const FeatureFlagAuditLogResponseSchema = z.array(FeatureFlagAuditLogEntrySchema);
