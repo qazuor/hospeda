@@ -26,6 +26,7 @@ export async function seedAgreement({
     cycle = 'monthly',
     amountMinor = 1500,
     graceDays = 7,
+    planGraceDays,
     lines = [{ vertical: 'venue' }],
     state = 'ACTIVE',
     userId: explicitUserId
@@ -35,6 +36,8 @@ export async function seedAgreement({
     readonly cycle?: 'monthly' | 'annual';
     readonly amountMinor?: number;
     readonly graceDays?: number;
+    /** Grace days of the private plan versions; the column default when omitted. */
+    readonly planGraceDays?: number;
     readonly lines?: readonly {
         readonly vertical: VerticalValue;
         readonly inheritsTouristVip?: boolean;
@@ -126,6 +129,7 @@ export async function seedAgreement({
             current: false,
             sellable: false,
             trialDays: 0,
+            ...(planGraceDays === undefined ? {} : { graceDays: planGraceDays }),
             allowsPause: false,
             inheritsTouristVip: line.inheritsTouristVip ?? false
         });
