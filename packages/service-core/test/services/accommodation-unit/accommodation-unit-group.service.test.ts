@@ -27,7 +27,10 @@ vi.mock('@repo/db', async (importOriginal) => ({
                     return { returning: async () => [...rows] };
                 }
             }),
-            select: () => ({ from: () => ({ where: () => ({ for: db.lockedGroup }) }) })
+            select: () => ({
+                // `limit` looks for a published unit: there is none.
+                from: () => ({ where: () => ({ for: db.lockedGroup, limit: async () => [] }) })
+            })
         })
     )
 }));
