@@ -16,6 +16,8 @@ const SRC_ROOT = resolve(import.meta.dirname, '../../../../src');
 const CALLER_NOTES: Readonly<Record<string, string>> = {
     'services/billing/agreement/manual-agreement-calendar.ts':
         'the agreementPeriodEnd bridge: CARD delegates to billingPeriodEnd, MANUAL uses the calendar (D29)',
+    'services/billing/insights/charge-projection.ts':
+        'never reached by an agreement: priceSubscriptions leaves payer and child unpriced',
     'services/billing/payment/receipt-snapshot.ts':
         'PRINCIPAL branch only; an ACUERDO row diverts to agreementPeriodEnd (A4b.2)',
     'services/billing/payment/card-next-charge-advance.ts': 'CARD payers only',
