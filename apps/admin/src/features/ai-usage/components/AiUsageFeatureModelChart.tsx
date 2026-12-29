@@ -30,7 +30,7 @@
  *
  * ## Charting approach
  *
- * Mirrors `apps/admin/src/routes/_authed/analytics/views.tsx`: uses raw recharts
+ * Mirrors `apps/admin/src/routes/_authed/plataforma/metricas/vistas.tsx`: uses raw recharts
  * primitives (`ResponsiveContainer`, `BarChart`, `Bar`, `XAxis`, `YAxis`,
  * `Tooltip`, `Legend`) imported directly from `recharts`. No `ChartContainer`
  * wrapper — that is the established pattern for data-driven charts in this codebase.

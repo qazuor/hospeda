@@ -8,7 +8,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { fetchApi } from '@/lib/api/client';
 
-export const Route = createFileRoute('/_authed/analytics/usage')({
+export const Route = createFileRoute('/_authed/plataforma/metricas/uso')({
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.ANALYTICS_VIEW),
     component: AnalyticsUsagePage
 });

@@ -87,8 +87,8 @@
 | 67 | `/access/users/:id/edit` | `routes/_authed/access/users/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on user detail |
 | 68 | `/access/users/:id/permissions` | `routes/_authed/access/users/$id.permissions.tsx` | **Yes** | **TanStack Query** .. user permissions management | Tab on user detail page |
 | 69 | `/access/users/:id/activity` | `routes/_authed/access/users/$id.activity.tsx` | **Yes** | **TanStack Query** .. user activity log | Tab on user detail page |
-| 70 | `/access/roles` | `routes/_authed/access/roles.tsx` | **Yes** | **Feature config** .. imports `RolesRoute` from feature config (TanStack Query) | Sidebar "Roles" under Control de Acceso |
-| 71 | `/access/permissions` | `routes/_authed/access/permissions.tsx` | **Yes** | **Feature config** .. imports `PermissionsRoute` from feature config (TanStack Query) | Sidebar "Permisos" under Control de Acceso |
+| 70 | `/plataforma/roles` | `routes/_authed/plataforma/roles.tsx` | **Yes** | **Feature config** .. imports `RolesRoute` from feature config (TanStack Query) | Sidebar "Roles" under Control de Acceso |
+| 71 | `/plataforma/permisos` | `routes/_authed/plataforma/permisos.tsx` | **Yes** | **Feature config** .. imports `PermissionsRoute` from feature config (TanStack Query) | Sidebar "Permisos" under Control de Acceso |
 | 72 | `/catalogo/amenidades` | `routes/_authed/catalogo/amenidades/index.tsx` | **Yes** | **Feature config** .. imports from feature config (TanStack Query + TanStack Table) | Sidebar "Amenidades" under Catalogos |
 | 73 | `/catalogo/amenidades/new` | `routes/_authed/catalogo/amenidades/new.tsx` | **Yes** | **TanStack Query** .. `useCreateAccommodationAmenityMutation()` | Action button on amenities list |
 | 74 | `/catalogo/amenidades/:id` | `routes/_authed/catalogo/amenidades/$id.tsx` | **Yes** | **TanStack Query** .. loader passes amenity ID, fetches entity data | Row click in amenities list |
@@ -112,9 +112,9 @@
 | 92 | `/sponsor/analytics` | `routes/_authed/sponsor/analytics.tsx` | **Yes** | **TanStack Query** .. sponsor analytics data | Sidebar "Analiticas" (sponsor view) |
 | 93 | `/sponsor/invoices` | `routes/_authed/sponsor/invoices.tsx` | **Yes** | **TanStack Query** .. sponsor invoices list | Sidebar "Facturas" (sponsor view) |
 | 94 | `/sponsor/sponsorships` | `routes/_authed/sponsor/sponsorships.tsx` | **Yes** | **TanStack Query** .. sponsor sponsorships list | Sidebar "Patrocinios" (sponsor view) |
-| 95 | `/analytics/usage` | `routes/_authed/analytics/usage.tsx` | **Yes** | **TanStack Query** .. usage metrics data | Sidebar "Uso" under Analiticas |
-| 96 | `/analytics/business` | `routes/_authed/analytics/business.tsx` | **Yes** | **TanStack Query** .. business analytics data | Sidebar "Negocio" under Analiticas |
-| 97 | `/analytics/debug` | `routes/_authed/analytics/debug.tsx` | **Yes** | **TanStack Query** .. system debug info (development tool) | Sidebar "Debug" (dev section) |
+| 95 | `/plataforma/metricas/uso` | `routes/_authed/plataforma/metricas/uso.tsx` | **Yes** | **TanStack Query** .. usage metrics data | Sidebar "Uso" under Analiticas |
+| 96 | `/clientes/resumen` | `routes/_authed/clientes/resumen.tsx` | **Yes** | **TanStack Query** .. business analytics data | Sidebar "Negocio" under Analiticas |
+| 97 | `/plataforma/metricas/diagnostico` | `routes/_authed/plataforma/metricas/diagnostico.tsx` | **Yes** | **TanStack Query** .. system debug info (development tool) | Sidebar "Debug" (dev section) |
 
 ---
 
@@ -139,7 +139,7 @@
 | Contenido | ContentIcon | `/accommodations` | Alojamientos (CRUD), Destinos (CRUD), Atracciones (CRUD), Eventos (CRUD + locations + organizers), Blog (CRUD + SEO + sponsorship) |
 | Facturacion | CreditCardIcon | `/billing/plans` | Planes, Suscripciones, Add-ons, Pagos, Facturas, Codigos Promo, Patrocinios, Promociones, Tasas de Cambio, Metricas, Config, Cron, Webhooks, Notification Logs |
 | Administracion | AdminIcon | `/access/users` | Control de Acceso (Users, Roles, Permissions), Catalogos (Amenities, Features, Attractions, Tags), Config (SEO, Critical), Patrocinadores |
-| Analiticas | AnalyticsIcon | `/analytics/usage` | Uso, Negocio, Debug |
+| Analiticas | AnalyticsIcon | `/plataforma/metricas/uso` | Uso, Negocio, Debug |
 
 ---
 
@@ -167,7 +167,7 @@ These routes exist but have incomplete or placeholder functionality:
 | 1 | `/dashboard` | **Partial** | KPI cards use `useDashboardStats()` with real API data (accommodation/destination/event/post counts). KPI card config is hardcoded in component. | Traffic chart section shows "Connect analytics provider" placeholder. Recent activity feed shows "available once audit log system is implemented". |
 | 2 | `/notifications` | **Placeholder** | Renders notification list UI with mark-read/delete actions. | Uses `localStorage` key `hospeda-admin-notifications` only. No API integration. Content is always empty ("No new notifications") unless manually seeded in localStorage. |
 | 5 | `/access/users/:id/activity` | **Partial** | Shows `createdAt` and `updatedAt` from real user data via `useUserQuery(id)`. | Activity history section is "Coming Soon" placeholder. Depends on audit log system that doesn't exist yet. |
-| 6 | `/analytics/debug` | **Dev tool** | Real API calls to `/api/v1/health` and `/api/v1/health/db` via TanStack Query. Reset metrics mutation works. | Functional but is a **dev/debug tool** that should be restricted in production. |
+| 6 | `/plataforma/metricas/diagnostico` | **Dev tool** | Real API calls to `/api/v1/health` and `/api/v1/health/db` via TanStack Query. Reset metrics mutation works. | Functional but is a **dev/debug tool** that should be restricted in production. |
 | 7 | `/billing/cron` | **Dev tool** | Uses `CronJobsPanel` feature component with `useTranslations()` for i18n. Shows cron job configuration. | Informational panel about scheduled tasks. Developer-oriented tool .. should be restricted in production. |
 
 > `/dev/icon-comparison` (formerly row 6 here, a fully functional 143-icon comparison grid with no
@@ -196,7 +196,7 @@ Currently, only `/dashboard` uses the `.lazy.tsx` pattern for code splitting. Ot
 |---|-------|----------------|----------|
 | 1 | **Hardcoded permission arrays** | All `/*/new` routes (accommodations, destinations, attractions, events, posts, sponsors, tags, amenities, features, event-locations, event-organizers, users) | **High** .. Every create route has `PermissionEnum` arrays hardcoded directly in the component with comments like "hardcoded for now". These should come from the auth session or a permissions service. If permissions change, every create route must be manually updated. |
 | 2 | **No route-level permission checks** | Most detail/edit routes | **Medium** .. The `_authed` layout only checks if the user IS authenticated, but does not check if the user HAS permissions for the specific section. A user with only "view accommodations" permission can navigate to `/billing/settings` or `/settings/critical`. Permission checks happen at the API level, but the UI still renders the page and shows an error. |
-| 3 | **Dev tools accessible without production gating** | `/analytics/debug`, `/billing/cron` | **Medium** .. These routes are dev/debug tools that require auth but no specific permission. In production, these should be restricted to super-admin. (`/dev/icon-comparison`, which used to head this list with NO auth at all, was removed in HOS-609 rather than gated.) |
+| 3 | **Dev tools accessible without production gating** | `/plataforma/metricas/diagnostico`, `/billing/cron` | **Medium** .. These routes are dev/debug tools that require auth but no specific permission. In production, these should be restricted to super-admin. (`/dev/icon-comparison`, which used to head this list with NO auth at all, was removed in HOS-609 rather than gated.) |
 | 4 | **LimitGate wraps create forms but not edit forms** | All `/*/edit` routes | **Low** .. `LimitGate` (billing plan limits) is used on create routes but not on edit routes. If a user exceeds their plan limit, they can still edit existing entities. This may be intentional (allow editing but not creating) but should be explicit. |
 
 ---

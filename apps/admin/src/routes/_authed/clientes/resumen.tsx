@@ -10,7 +10,7 @@ import { requireAdminPermission } from '@/lib/admin-api-access';
 import { fetchApi } from '@/lib/api/client';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
-export const Route = createFileRoute('/_authed/analytics/business')({
+export const Route = createFileRoute('/_authed/clientes/resumen')({
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.ANALYTICS_VIEW),
     component: AnalyticsBusinessPage
 });
@@ -49,7 +49,7 @@ function AnalyticsBusinessPage() {
     });
 
     return (
-        <SidebarPageLayout title={menuTitle({ route: '/analytics/business' })}>
+        <SidebarPageLayout title={menuTitle({ route: '/clientes/resumen' })}>
             <div className="space-y-6">
                 <div>
                     <h2 className="mb-2 font-bold text-2xl">

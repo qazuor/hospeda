@@ -40,7 +40,7 @@ interface KpiPresentation {
  * Non-textual presentation per type; `Record<TrackableEntityType, ...>` forces a
  * new schema type to be added here. Visible copy is NOT held here: labels come
  * from `@repo/i18n` through {@link VIEW_ENTITY_LABEL_KEYS}, shared with the
- * `/analytics/views` page.
+ * `/plataforma/metricas/vistas` page.
  */
 const KPI_PRESENTATION = {
     ACCOMMODATION: { accent: 'river', icon: 'buildings' },

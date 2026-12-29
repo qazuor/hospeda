@@ -21,7 +21,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
 
-export const Route = createFileRoute('/_authed/analytics/debug')({
+export const Route = createFileRoute('/_authed/plataforma/metricas/diagnostico')({
     component: () => (
         <RoutePermissionGuard permissions={[PermissionEnum.DEBUG_TOOLS_ACCESS]}>
             <AnalyticsDebugPage />

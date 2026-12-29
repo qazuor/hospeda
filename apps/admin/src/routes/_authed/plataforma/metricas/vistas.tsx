@@ -1,5 +1,5 @@
 /**
- * Analytics Views Page — `/analytics/views`
+ * Analytics Views Page — `/plataforma/metricas/vistas`
  *
  * Three independent sections, each with its own loading skeleton so none
  * blocks the others (AC-38):
@@ -65,7 +65,7 @@ function requireAnalyticsViewAccess(context: unknown): void {
 // ROUTE
 // ============================================================================
 
-export const Route = createFileRoute('/_authed/analytics/views')({
+export const Route = createFileRoute('/_authed/plataforma/metricas/vistas')({
     beforeLoad: ({ context }) => requireAnalyticsViewAccess(context),
     component: AnalyticsViewsPage
 });
@@ -571,7 +571,7 @@ function DailySeriesChartSection() {
 // ============================================================================
 
 /**
- * Full `/analytics/views` page.
+ * Full `/plataforma/metricas/vistas` page.
  *
  * Renders three fully-independent sections (summary tiles, top-10, chart).
  * Each section manages its own loading state; a failure in one section does

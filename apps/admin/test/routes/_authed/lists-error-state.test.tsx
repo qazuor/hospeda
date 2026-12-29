@@ -103,8 +103,8 @@ function renderScreen(node: React.ReactNode) {
 
 const qrRoute = (await import('@/routes/_authed/contenido/codigos-qr/index')).Route;
 const commentsRoute = (await import('@/routes/_authed/contenido/comentarios/index')).Route;
-const conversationsRoute = (await import('@/routes/_authed/conversations/index')).Route;
-const analyticsRoute = (await import('@/routes/_authed/analytics/business')).Route;
+const conversationsRoute = (await import('@/routes/_authed/pendientes/consultas/index')).Route;
+const analyticsRoute = (await import('@/routes/_authed/clientes/resumen')).Route;
 const { InboxList } = await import('@/features/conversations/components/InboxList');
 
 type ScreenComponent = () => React.ReactNode;

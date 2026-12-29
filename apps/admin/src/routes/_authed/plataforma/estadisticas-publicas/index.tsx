@@ -11,7 +11,7 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { PublicStatsAdminPage } from '@/features/public-stats/components/PublicStatsAdminPage';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/platform/public-stats/')({
+export const Route = createFileRoute('/_authed/plataforma/estadisticas-publicas/')({
     beforeLoad: ({ context }) => {
         requireAdminPermission(context, PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE);
     },

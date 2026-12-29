@@ -13,7 +13,7 @@ import { AccessLinksPage } from '@/features/public-stats/components/AccessLinksP
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/platform/public-stats/links')({
+export const Route = createFileRoute('/_authed/plataforma/estadisticas-publicas/enlaces')({
     beforeLoad: ({ context }) => {
         requireAdminPermission(context, PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE);
     },
