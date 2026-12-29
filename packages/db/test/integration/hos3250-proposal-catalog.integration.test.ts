@@ -35,6 +35,27 @@ beforeAll(() => {
 
 afterAll(closeTestPool);
 
+it('batches historical grants in three queries regardless of duplicate or missing ids', async () => {
+    await withRecordedSql(async (tx, statements) => {
+        const { retiredVersion, highVersion } = await seedPlans(tx);
+        statements.length = 0;
+        const rows = await model.findPlanVersions({
+            planVersionIds: [retiredVersion.id, highVersion.id, retiredVersion.id, randomUUID()],
+            tx
+        });
+        expect(rows).toHaveLength(2);
+        expect(rows.find((row) => row.planVersionId === retiredVersion.id)).toMatchObject({
+            current: false,
+            entitlements: [{ key: 'view_basic_stats', quota: null }],
+            limits: [{ key: 'max_favorites', value: 9 }]
+        });
+        expect(statements).toHaveLength(3);
+        statements.length = 0;
+        expect(await model.findPlanVersions({ planVersionIds: [], tx })).toEqual([]);
+        expect(statements).toEqual([]);
+    });
+});
+
 class Rollback extends Error {}
 
 /** Runs `fn` in a rolled back transaction that records every SQL statement. */

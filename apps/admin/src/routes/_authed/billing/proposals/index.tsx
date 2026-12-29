@@ -70,14 +70,21 @@ function ProposalsRoute() {
         <SidebarPageLayout
             titleKey="admin-commercial-proposals.common.title"
             actions={
-                <Button
-                    asChild
-                    variant="outline"
-                >
-                    <Link to={ADMIN_ROUTES.proposals.settings}>
-                        {t('admin-commercial-proposals.settings.title')}
-                    </Link>
-                </Button>
+                <div className="flex gap-2">
+                    <Button asChild>
+                        <Link to="/billing/proposals/new">
+                            {t('admin-commercial-proposals.editor.newProposal')}
+                        </Link>
+                    </Button>
+                    <Button
+                        asChild
+                        variant="outline"
+                    >
+                        <Link to={ADMIN_ROUTES.proposals.settings}>
+                            {t('admin-commercial-proposals.settings.title')}
+                        </Link>
+                    </Button>
+                </div>
             }
         >
             <ProposalsListPage

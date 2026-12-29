@@ -15,6 +15,7 @@ export interface ProposalTermsSectionProps extends ProposalFormSectionProps {
 export function ProposalTermsSection({
     form,
     currentConditionsText,
+    errors,
     onChange
 }: ProposalTermsSectionProps) {
     const { t } = useTranslations();
@@ -38,6 +39,7 @@ export function ProposalTermsSection({
                         min={1}
                         max={365}
                         value={form.validityDays}
+                        invalid={Boolean(errors?.validityDays)}
                         onChange={(value) => {
                             if (value !== null) onChange({ ...form, validityDays: value });
                         }}
@@ -54,19 +56,24 @@ export function ProposalTermsSection({
                     />
                 </div>
                 {canUseCurrent ? (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                            onChange({
-                                ...form,
-                                conditionsText: currentConditionsText,
-                                conditions: 'current'
-                            })
-                        }
-                    >
-                        {t('admin-commercial-proposals.builder.terms.useCurrent')}
-                    </Button>
+                    <div className="space-y-2">
+                        <p role="status">
+                            {t('admin-commercial-proposals.catalog.CONDITIONS_CHANGED')}
+                        </p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                                onChange({
+                                    ...form,
+                                    conditionsText: currentConditionsText,
+                                    conditions: 'current'
+                                })
+                            }
+                        >
+                            {t('admin-commercial-proposals.builder.terms.useCurrent')}
+                        </Button>
+                    </div>
                 ) : null}
             </CardContent>
         </Card>

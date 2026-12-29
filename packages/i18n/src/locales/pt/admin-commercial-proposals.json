@@ -1,4 +1,87 @@
 {
+    "send": {
+        "title": "Enviar proposta",
+        "submit": "Enviar",
+        "issueAndSend": "Emitir e enviar",
+        "to": "Destinatário",
+        "subject": "Assunto",
+        "message": "Mensagem",
+        "help": "O PDF é anexado automaticamente. Não inclua o nome do plano nem comparações de preço na mensagem.",
+        "attachment": "Anexo: {{name}} ({{size}} bytes)",
+        "replyTo": "As respostas serão enviadas para {{email}}",
+        "preview": "Prévia do email",
+        "previewLoading": "Preparando a prévia…",
+        "issuedLoading": "A proposta já foi emitida. Carregando os dados para enviá-la.",
+        "invalid": "Confira o destinatário, o assunto e a mensagem antes de enviar.",
+        "retry": "Tentar novamente",
+        "checkAgain": "Consultar novamente",
+        "sendAgain": "Enviar novamente mesmo assim",
+        "close": "Fechar",
+        "uncertainTitle": "O email pode ter sido enviado",
+        "historyLoading": "Consultando os envios anteriores…",
+        "historyUnavailable": "Não foi possível consultar os envios anteriores. O email pode ter sido enviado. Confira antes de continuar: o destinatário pode recebê-lo duas vezes. Enviar mesmo assim?",
+        "historyAttempt": "Houve uma tentativa de envio para {email} em {date}. O email pode ter sido enviado.",
+        "previouslySent": "Já foi enviada para {email} em {date}. Você pode enviar novamente.",
+        "closeConfirmation": "O envio está em andamento ou o resultado não foi confirmado. Ao reabrir, você pode consultar a mesma tentativa. Fechar?",
+        "againConfirmation": "O destinatário pode receber o email duas vezes. Confira a tentativa anterior antes de continuar. Preparar outro envio?",
+        "result": {
+            "sending": "Enviando proposta…",
+            "sent": "Proposta enviada.",
+            "failed": "Não foi possível enviar. Confira o motivo e tente novamente.",
+            "suppressed": "Não enviado porque este endereço não recebe nossos emails. Você pode baixar o PDF.",
+            "skipped": "Não enviado: endereço não permitido neste ambiente.",
+            "unknown": "Pode ter sido enviado. Confira antes de enviar novamente."
+        }
+    },
+    "actions": {
+        "preview": "Prévia do PDF",
+        "issue": "Emitir proposta",
+        "issueConfirmation": "Depois de emitida, esta versão não pode ser editada. Continuar?"
+    },
+    "catalog": {
+        "baseUnavailable": "Não foi possível recuperar o plano original para identificar seus ajustes. Todos os valores foram mantidos: revise esta linha antes de escolher outro plano.",
+        "PLAN_REPUBLISHED": "O plano tem uma nova versão. Seus valores são mantidos até você atualizar.",
+        "PLAN_RENAMED": "O nome do plano mudou no catálogo.",
+        "PLAN_RETIRED": "Este plano não está mais disponível. Você pode manter o rascunho ou escolher outro plano.",
+        "COMPLEMENT_RETIRED": "Um complemento mudou ou não está mais disponível. Ele é mantido até você atualizar a linha.",
+        "updateComplement": "“{name}” será atualizado, mantendo sua quantidade ({quantity}) em uma única entrada, mesmo que você já o tenha adicionado novamente.",
+        "removeComplement": "“{name}” será removido porque não está mais disponível.",
+        "CONDITIONS_CHANGED": "As condições mudaram. Este rascunho mantém o texto até você escolher as condições atuais.",
+        "refresh": "Atualizar pelo catálogo",
+        "choosePlan": "Escolher outro plano",
+        "removeConfirmation": "A atualização removerá os complementos que não estão mais disponíveis. Continuar?"
+    },
+    "answer": {
+        "accept": "Marcar como aceita",
+        "reject": "Marcar como rejeitada",
+        "undo": "Desfazer resposta",
+        "renew": "Renovar proposta",
+        "newVersion": "Nova versão",
+        "note": "Observação (opcional)",
+        "noteLimit": "A observação pode conter até 500 caracteres.",
+        "confirmHelp": "Registrar a resposta para esta versão. Nenhum email será enviado.",
+        "expiredUndo": "A validade terminou. Depois de desfazer a aceitação, será necessário renovar a proposta antes de aceitá-la novamente."
+    },
+    "editor": {
+        "remoteChanged": "O rascunho mudou em outra aba. Suas alterações não salvas foram preservadas; revise a proposta antes de continuar.",
+        "draftUnavailable": "O rascunho não está mais disponível para salvar. Suas alterações continuam na tela.",
+        "retryOptions": "Tentar novamente",
+        "optionsLoading": "Carregando as opções deste idioma. Aguarde para salvar.",
+        "optionsError": "Não foi possível carregar as opções deste idioma. Tente novamente para salvar.",
+        "newProposal": "Nova proposta",
+        "editDraft": "Editar rascunho",
+        "save": "Salvar rascunho",
+        "discard": "Descartar rascunho",
+        "reload": "Recarregar rascunho",
+        "confirmLoss": "As alterações não salvas serão perdidas. Continuar?",
+        "discardNew": "Esta proposta não salva será descartada. Continuar?",
+        "discardProposal": "A proposta inteira, incluindo o rascunho salvo, será excluída porque nunca foi emitida. Continuar?",
+        "discardDraft": "O rascunho salvo e suas alterações não salvas serão excluídos. As versões emitidas serão mantidas. Continuar?",
+        "deleteProposal": "Excluir proposta",
+        "deleteDraft": "Excluir rascunho",
+        "incomplete": "Escolha um plano para cada linha e preencha os campos numéricos antes de salvar.",
+        "invalid": "Revise os campos destacados antes de salvar."
+    },
     "common": {
         "title": "Propostas comerciais",
         "cancel": "Cancelar",
@@ -30,7 +113,7 @@
         "sent": "Enviado",
         "failed": "Falhou",
         "suppressed": "Suprimido",
-        "skipped": "Não enviado",
+        "skipped": "Não enviado: endereço não permitido neste ambiente",
         "unknown": "Não confirmado",
         "delivered": "Entregue",
         "opened": "Aberto",
@@ -62,7 +145,7 @@
         "generic": "Não foi possível concluir a ação. Atualize a página e tente novamente."
     },
     "list": {
-        "search": "Buscar",
+        "search": "Pesquisar",
         "searchPlaceholder": "Nome, empresa, email ou número",
         "statusFilter": "Status",
         "allStatuses": "Todos os status",
@@ -171,12 +254,12 @@
             "ACCEPTED": "Versão {{version}} aceita em {{date}}. Registrado por {{author}}.",
             "REJECTED": "Versão {{version}} recusada em {{date}}. Registrado por {{author}}."
         },
-        "outcomeNote": "Nota",
+        "outcomeNote": "Observação",
         "currentVersion": "Versão atual: {{version}}",
         "draftVersion": "Versão atual: {{version}} (rascunho)",
         "internalHelp": "O que está marcado como interno não aparece no PDF nem é visto pelo cliente.",
         "internalPlan": "Interno · Plano base: {{plan}}",
-        "internalAdjusted": "Interno · Ajustado",
+        "internalAdjusted": "Interno · Personalizado",
         "total": "Total",
         "download": "Baixar PDF",
         "downloading": "Baixando...",
@@ -185,10 +268,10 @@
         "columns": {
             "version": "Versão",
             "issuedAt": "Emitida",
-            "author": "Autor",
+            "author": "Criado por",
             "total": "Total",
             "validUntil": "Válida até",
-            "pdf": "PDF"
+            "pdf": "Arquivo PDF"
         },
         "sends": "Envios",
         "noSends": "Sem envios.",
@@ -196,7 +279,6 @@
         "erasedNeverIssued": "Nenhuma versão chegou a ser emitida.",
         "erasedSends": "Os envios são apagados junto com os dados pessoais."
     },
-    "send": {},
     "settings": {
         "title": "Configurações de propostas",
         "help": "As mudanças valem para as propostas novas. As que já existem mantêm a validade e o texto.",

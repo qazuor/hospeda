@@ -377,6 +377,18 @@ export const CommercialProposalDetailSchema = z.object({
     updatedAt: z.coerce.date(),
     versions: z.array(CommercialProposalVersionSchema),
     warnings: z.array(CommercialProposalWarningSchema),
+    /** Admin-only historical bases, indexed like the draft lines; never part of content. */
+    draftLineBases: z
+        .array(
+            z
+                .object({
+                    planVersionId: z.string().uuid(),
+                    entitlements: CommercialProposalDraftLineInputSchema.shape.entitlements,
+                    limits: CommercialProposalDraftLineInputSchema.shape.limits
+                })
+                .nullable()
+        )
+        .optional(),
     /** Prefill of the send dialog. `null` until the email phase. */
     defaultEmail: z.object({ subject: z.string(), bodyJson: TiptapDocumentSchema }).nullable()
 });

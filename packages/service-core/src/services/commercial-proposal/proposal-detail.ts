@@ -52,7 +52,7 @@ function toSend({
 }
 
 /** Warnings of the open draft, none without one or once erased. */
-async function readWarnings({
+async function readDraftCatalog({
     deps,
     proposal,
     versions
@@ -60,14 +60,31 @@ async function readWarnings({
     readonly deps: CommercialProposalServiceDeps;
     readonly proposal: SelectCommercialProposal;
     readonly versions: readonly SelectCommercialProposalVersion[];
-}): Promise<CommercialProposalWarning[]> {
+}): Promise<{
+    warnings: CommercialProposalWarning[];
+    draftLineBases: NonNullable<CommercialProposalDetail['draftLineBases']>;
+}> {
     const draft = versions.find((version) => version.status === 'DRAFT');
-    if (!draft || proposal.erasedAt) return [];
-    const [catalog, defaults] = await Promise.all([
+    if (!draft || proposal.erasedAt) return { warnings: [], draftLineBases: [] };
+    const [catalog, defaults, bases] = await Promise.all([
         deps.catalogReader.readCatalog(),
-        deps.settingsReader.getProposalDefaults()
+        deps.settingsReader.getProposalDefaults(),
+        deps.catalogReader.readPlanVersions({
+            planVersionIds: [...new Set(draft.content.lines.map((line) => line.planVersionId))]
+        })
     ]);
-    return buildProposalCatalogWarnings({
+    const byId = new Map(bases.map((base) => [base.planVersionId, base]));
+    const draftLineBases = draft.content.lines.map((line) => {
+        const base = byId.get(line.planVersionId);
+        return base
+            ? {
+                  planVersionId: base.planVersionId,
+                  entitlements: base.entitlements.map(({ key, quota }) => ({ key, quota })),
+                  limits: base.limits.map(({ key, value }) => ({ key, value }))
+              }
+            : null;
+    });
+    const warnings = buildProposalCatalogWarnings({
         draft,
         catalog,
         labels: deps.labelResolver,
@@ -76,6 +93,7 @@ async function readWarnings({
             locale: draft.locale
         })
     });
+    return { warnings, draftLineBases };
 }
 
 /**
@@ -106,11 +124,11 @@ export async function readProposalDetail({
         proposal.outcomeBy,
         ...versions.flatMap((version) => [version.createdBy, version.issuedBy])
     ].filter((userId): userId is string => userId !== null);
-    const [documents, sends, names, warnings] = await Promise.all([
+    const [documents, sends, names, draftCatalog] = await Promise.all([
         deps.documentModel.findMetaByVersionIds({ versionIds, tx }),
         deps.sendsModel.findByVersionIds({ versionIds, tx }),
         deps.proposalModel.findStaffNames({ userIds: [...new Set(authorIds)], tx }),
-        readWarnings({ deps, proposal, versions })
+        readDraftCatalog({ deps, proposal, versions })
     ]);
     const nameOf = (userId: string | null): string | null =>
         userId === null ? null : (names.get(userId) ?? null);
@@ -166,7 +184,7 @@ export async function readProposalDetail({
                     .map((row) => toSend({ row, erased }))
             };
         }),
-        warnings,
+        ...draftCatalog,
         defaultEmail
     });
 }

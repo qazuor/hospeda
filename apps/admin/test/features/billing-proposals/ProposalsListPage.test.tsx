@@ -153,6 +153,10 @@ describe('columns', () => {
             'href',
             '/billing/proposals/settings'
         );
+        expect(screen.getByRole('link', { name: 'Nueva propuesta' })).toHaveAttribute(
+            'href',
+            '/billing/proposals/new'
+        );
     });
 });
 

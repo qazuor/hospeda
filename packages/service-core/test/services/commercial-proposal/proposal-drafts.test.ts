@@ -73,6 +73,7 @@ function world({ proposal = { erasedAt: null }, draft: hasDraft = true, issued }
     };
     const catalogReader = {
         readCatalog: vi.fn(async () => catalog()),
+        readPlanVersions: vi.fn(async () => []),
         readPlanVersion: vi.fn(async () => ({
             ...catalogPlan(),
             vertical: 'accommodation',

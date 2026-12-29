@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import {
     COMMERCIAL_PROPOSAL_REASONS,
     CommercialProposalAdminSearchSchema,
+    CommercialProposalContentSchema,
     CommercialProposalCreateInputSchema,
     CommercialProposalDetailSchema,
     CommercialProposalDraftInputSchema,
@@ -229,6 +230,19 @@ function keysOf(schema: unknown, seen = new Set<unknown>()): string[] {
 }
 
 describe('commercial proposal responses (HOS-3268)', () => {
+    it('accepts nullable historical bases only in admin detail, not the stored content', () => {
+        const schema = CommercialProposalDetailSchema.shape.draftLineBases;
+        const base = {
+            planVersionId: ID,
+            entitlements: [{ key: 'feature', quota: 0 }],
+            limits: [{ key: 'limit', value: 3 }]
+        };
+        expect(schema.parse([base, null])).toEqual([base, null]);
+        expect(schema.safeParse(undefined).success).toBe(true);
+        expect(schema.safeParse([{ ...base, planVersionId: 'invalid' }]).success).toBe(false);
+        expect(keysOf(CommercialProposalContentSchema)).not.toContain('draftLineBases');
+        expect(keysOf(CommercialProposalListItemSchema)).not.toContain('draftLineBases');
+    });
     it.each([
         ['options', CommercialProposalOptionsSchema],
         ['list item', CommercialProposalListItemSchema],

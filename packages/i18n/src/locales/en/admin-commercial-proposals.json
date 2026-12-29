@@ -1,4 +1,87 @@
 {
+    "send": {
+        "title": "Send proposal",
+        "submit": "Send",
+        "issueAndSend": "Issue and send",
+        "to": "To",
+        "subject": "Subject",
+        "message": "Message",
+        "help": "The PDF is attached automatically. Do not include the plan name or price comparisons in the message.",
+        "attachment": "Attachment: {{name}} ({{size}} bytes)",
+        "replyTo": "Replies will go to {{email}}",
+        "preview": "Preview email",
+        "previewLoading": "Preparing preview…",
+        "issuedLoading": "The proposal has been issued. Loading its details for sending.",
+        "invalid": "Check the recipient, subject and message before sending.",
+        "retry": "Try again",
+        "checkAgain": "Check again",
+        "sendAgain": "Send again anyway",
+        "close": "Close",
+        "uncertainTitle": "The email may have been sent",
+        "historyLoading": "Checking previous sends…",
+        "historyUnavailable": "We could not check previous sends. The email may have been sent. Check before continuing: the recipient could receive it twice. Send anyway?",
+        "historyAttempt": "A send to {email} was attempted on {date}. It may have been sent.",
+        "previouslySent": "Already sent to {email} on {date}. You can send it again.",
+        "closeConfirmation": "Sending is in progress or the result is unconfirmed. You can check the same attempt when you reopen. Close?",
+        "againConfirmation": "The recipient may receive this email twice. Check the previous attempt first. Prepare another send?",
+        "result": {
+            "sending": "Sending…",
+            "sent": "Proposal sent.",
+            "failed": "Sending failed. Review the reason and try again.",
+            "suppressed": "Not sent because this address does not receive our emails. You can download the PDF.",
+            "skipped": "Not sent: this address is not allowed in this environment.",
+            "unknown": "It may have been sent. Check before sending again."
+        }
+    },
+    "actions": {
+        "preview": "Preview PDF",
+        "issue": "Issue",
+        "issueConfirmation": "Once issued, this version cannot be edited. Continue?"
+    },
+    "catalog": {
+        "baseUnavailable": "We could not retrieve the original plan to identify your adjustments. All values have been kept: review this line before choosing another plan.",
+        "PLAN_REPUBLISHED": "The plan has a new version. Your values are kept until you choose to refresh.",
+        "PLAN_RENAMED": "The plan name changed in the catalog.",
+        "PLAN_RETIRED": "This plan is no longer available. You can keep the draft or choose another plan.",
+        "COMPLEMENT_RETIRED": "A complement changed or is no longer available. It is kept until you refresh the line.",
+        "updateComplement": "“{name}” will be updated, keeping its quantity ({quantity}) in a single entry, even if you already added it again.",
+        "removeComplement": "“{name}” will be removed because it is no longer available.",
+        "CONDITIONS_CHANGED": "Conditions changed. This draft keeps its text until you choose the current conditions.",
+        "refresh": "Refresh from catalog",
+        "choosePlan": "Choose another plan",
+        "removeConfirmation": "Refreshing will remove complements that are no longer available. Continue?"
+    },
+    "answer": {
+        "accept": "Mark accepted",
+        "reject": "Mark rejected",
+        "undo": "Undo answer",
+        "renew": "Renew",
+        "newVersion": "New version",
+        "note": "Note (optional)",
+        "noteLimit": "The note can contain up to 500 characters.",
+        "confirmHelp": "Record the answer for this version. No email will be sent.",
+        "expiredUndo": "Validity has ended. After undoing acceptance, you must renew the proposal before accepting it again."
+    },
+    "editor": {
+        "remoteChanged": "The draft changed in another tab. Your unsaved changes are preserved; review the proposal before continuing.",
+        "draftUnavailable": "The draft is no longer available to save. Your changes remain on screen.",
+        "retryOptions": "Retry",
+        "optionsLoading": "Loading options for this language. Please wait before saving.",
+        "optionsError": "We could not load options for this language. Retry before saving.",
+        "newProposal": "New proposal",
+        "editDraft": "Edit draft",
+        "save": "Save draft",
+        "discard": "Discard draft",
+        "reload": "Reload draft",
+        "confirmLoss": "Your unsaved changes will be lost. Continue?",
+        "discardNew": "This unsaved proposal will be discarded. Continue?",
+        "discardProposal": "The entire proposal, including its saved draft, will be deleted because it was never issued. Continue?",
+        "discardDraft": "The saved draft and its unsaved changes will be deleted. Issued versions will be kept. Continue?",
+        "deleteProposal": "Delete proposal",
+        "deleteDraft": "Delete draft",
+        "incomplete": "Choose a plan for every line and complete the numeric fields before saving.",
+        "invalid": "Check the highlighted fields before saving."
+    },
     "common": {
         "title": "Commercial proposals",
         "cancel": "Cancel",
@@ -30,7 +113,7 @@
         "sent": "Sent",
         "failed": "Failed",
         "suppressed": "Suppressed",
-        "skipped": "Skipped",
+        "skipped": "Not sent: address not allowed in this environment",
         "unknown": "Unconfirmed",
         "delivered": "Delivered",
         "opened": "Opened",
@@ -188,7 +271,7 @@
             "author": "Author",
             "total": "Total",
             "validUntil": "Valid until",
-            "pdf": "PDF"
+            "pdf": "PDF file"
         },
         "sends": "Emails",
         "noSends": "No emails sent.",
@@ -196,7 +279,6 @@
         "erasedNeverIssued": "No version was ever issued.",
         "erasedSends": "The emails are erased together with the personal data."
     },
-    "send": {},
     "settings": {
         "title": "Proposal settings",
         "help": "Changes apply to new proposals. Existing ones keep their validity and their text.",

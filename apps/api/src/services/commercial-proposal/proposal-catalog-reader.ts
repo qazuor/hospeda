@@ -23,7 +23,10 @@ export function createProposalCatalogReader({
 }: {
     readonly model?: Pick<
         ProposalCatalogModel,
-        'findQuotablePlanVersions' | 'findPlanVersion' | 'findSellableAddonVersions'
+        | 'findQuotablePlanVersions'
+        | 'findPlanVersion'
+        | 'findPlanVersions'
+        | 'findSellableAddonVersions'
     >;
 } = {}): ProposalCatalogReaderPort {
     return {
@@ -37,6 +40,10 @@ export function createProposalCatalogReader({
         async readPlanVersion({ planVersionId }) {
             const row = await model.findPlanVersion({ planVersionId });
             return row === null ? null : toProposalPlanVersion({ row });
+        },
+        async readPlanVersions({ planVersionIds }) {
+            const rows = await model.findPlanVersions({ planVersionIds });
+            return rows.map((row) => toProposalPlanVersion({ row }));
         }
     };
 }
