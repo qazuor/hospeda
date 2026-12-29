@@ -5,7 +5,7 @@ import { sidebars } from '../src/config/ia/sidebars';
 
 describe('HOS-1749 billing settings route guard', () => {
     it('adds the permission-gated billing settings menu link', () => {
-        const item = sidebars.comercialSidebar.items
+        const item = sidebars.clientesSidebar.items
             .flatMap((entry) => (entry.type === 'group' ? entry.items : [entry]))
             .find((entry) => entry.type === 'link' && entry.id === 'billing-settings');
         expect(item).toBeDefined();

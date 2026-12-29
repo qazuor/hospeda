@@ -9,6 +9,7 @@ import {
     useRouterState
 } from '@tanstack/react-router';
 import type * as React from 'react';
+import type { ErrorInfo } from 'react';
 import { useEffect, useState } from 'react';
 import { UmamiPageviews } from '@/components/analytics/UmamiPageviews';
 import { BrowserGateBanner } from '@/components/BrowserGateBanner';
@@ -21,6 +22,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { initUmami } from '@/lib/analytics/umami-client';
 import { useSession } from '@/lib/auth-client';
 import { GlobalErrorBoundary } from '@/lib/error-boundaries';
+import { reportComponentError } from '@/lib/errors/error-reporter';
 import { BASE_TITLE, getDocumentTitle } from '@/lib/nav/document-title';
 import { initSentry } from '@/lib/sentry';
 import '@repo/feedback/styles.css';
@@ -219,6 +221,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                     <ToastProvider>
                         <GlobalErrorBoundary>
                             <FeedbackErrorBoundary
+                                onError={reportScreenError}
                                 appSource="admin"
                                 apiUrl={env.VITE_API_URL}
                                 feedbackPageUrl={`${env.VITE_SITE_URL}/es/feedback`}
@@ -261,4 +264,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             </body>
         </html>
     );
+}
+
+function reportScreenError(error: Error, info: ErrorInfo): void {
+    reportComponentError(error, info.componentStack ?? undefined);
 }

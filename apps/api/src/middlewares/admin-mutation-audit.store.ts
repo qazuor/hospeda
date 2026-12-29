@@ -27,6 +27,7 @@ export interface AdminMutationRecord {
     readonly statusCode: number | null;
     /** On the result row, the id of its intent row. */
     readonly intentId?: string;
+    readonly revokedCount?: number;
 }
 
 let service: Promise<AuditLogEntryService> | null = null;
@@ -53,7 +54,10 @@ export const recordAdminMutation = async (
     const { id } = await (await getService()).recordEntry({
         data: {
             logType: 'audit',
-            eventType: AuditEventType.ADMIN_MUTATION,
+            eventType:
+                record.revokedCount === undefined
+                    ? AuditEventType.ADMIN_MUTATION
+                    : AuditEventType.AUTH_OTHER_SESSIONS_REVOKED,
             severity: 'info',
             actorId: record.actorId,
             entity: record.entity,
@@ -64,6 +68,9 @@ export const recordAdminMutation = async (
             path: record.routePath,
             statusCode: record.statusCode,
             intentId: record.intentId ?? null,
+            ...(record.revokedCount === undefined
+                ? {}
+                : { data: { revokedCount: record.revokedCount } }),
             message: `${record.method} ${record.routePath}`,
             loggedAt: new Date()
         }

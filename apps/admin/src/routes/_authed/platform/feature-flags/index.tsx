@@ -4,6 +4,7 @@
 
 import { AddIcon } from '@repo/icons';
 import type { FeatureFlag } from '@repo/schemas';
+import { PermissionEnum } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -11,6 +12,7 @@ import type { DataTableColumn } from '@/components/table/DataTable';
 import { DataTable } from '@/components/table/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { requireAdminPermission } from '@/lib/admin-api-access';
 import { fetchApi } from '@/lib/api/client';
 
 type FeatureFlagListResponse = {
@@ -148,6 +150,8 @@ function FeatureFlagsList() {
 }
 
 export const Route = createFileRoute('/_authed/platform/feature-flags/')({
+    beforeLoad: ({ context }) =>
+        requireAdminPermission(context, PermissionEnum.FEATURE_FLAG_MANAGE),
     component: FeatureFlagsList,
     loader: async () => undefined
 });

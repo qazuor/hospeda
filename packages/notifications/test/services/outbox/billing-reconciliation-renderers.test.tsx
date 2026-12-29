@@ -350,7 +350,7 @@ describe('HOS-2565 staff notices: admin link, holder rows and reason label', () 
         // Assert
         expect(withAdmin).toContain(`href="${ADMIN_URL}/billing/reconciliation/refunds"`);
         expect(withoutAdmin).not.toContain('class="hospeda-btn"');
-        expect(withoutAdmin).toContain('Comercial → Devoluciones propuestas');
+        expect(withoutAdmin).toContain('Clientes y cobros → Devoluciones');
         expect(withAdmin).toContain('Complemento sin suscripción');
         expect(withAdmin).toContain('Pago manual');
         expect(withAdmin).toContain('(moneda no registrada)');

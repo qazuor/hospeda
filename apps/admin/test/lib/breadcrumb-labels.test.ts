@@ -44,7 +44,7 @@ const MENU_LABELS = menuLabelIndex({ config: validatedConfig });
 
 describe('subscription breadcrumb label maps', () => {
     it('names permanent grants from the menu, not from a path map (HOS-4241)', () => {
-        expect(MENU_LABELS.get('/billing/permanent-grants')).toBe('Grants permanentes');
+        expect(MENU_LABELS.get('/billing/permanent-grants')).toBe('Accesos permanentes');
         for (const locale of LOCALES) {
             expect(readBilling(locale).permanentGrants).toEqual(expect.any(String));
         }

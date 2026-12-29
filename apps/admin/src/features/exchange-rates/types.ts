@@ -25,6 +25,8 @@ export { ExchangeRateSourceEnum, ExchangeRateTypeEnum, PriceCurrencyEnum };
  * Filter interface for exchange rates list
  */
 export interface ExchangeRateFilters {
+    page?: number;
+    pageSize?: number;
     fromCurrency?: string;
     toCurrency?: string;
     rateType?: string;
@@ -42,7 +44,7 @@ export interface ExchangeRateHistoryFilters {
     from?: string; // ISO date
     to?: string; // ISO date
     page?: number;
-    limit?: number;
+    pageSize?: number;
 }
 
 /**

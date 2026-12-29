@@ -126,8 +126,20 @@ export interface PartnerBillingSetupCardProps {
     readonly ownerUserId?: string | null;
 }
 
+/**
+ * The billing part of the partner record. Without permission to inspect subscriptions it is not
+ * mounted, so the record never asks the API for data it would refuse. AC:V7:17; ACC:6.
+ */
+export function PartnerBillingSetupCard(props: PartnerBillingSetupCardProps) {
+    return (
+        <PermissionGate permissions={[PermissionEnum.BILLING_SUBSCRIPTION_INSPECT]}>
+            <PartnerBillingSetupContent {...props} />
+        </PermissionGate>
+    );
+}
+
 /** Shows the action 6 entry point only to users with its dedicated permission. AC:V7:17; ACC:6. */
-export function PartnerBillingSetupCard({ partnerId, ownerUserId }: PartnerBillingSetupCardProps) {
+function PartnerBillingSetupContent({ partnerId, ownerUserId }: PartnerBillingSetupCardProps) {
     const { t, locale } = useTranslations();
     const [open, setOpen] = useState(false);
     const [notes, setNotes] = useState<Record<string, string>>({});

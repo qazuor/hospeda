@@ -475,7 +475,15 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/audit-logs/facets"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/auth/cache/stats"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/auth/sessions/revoke-others"
         },
         {
             "method": "POST",
@@ -1964,6 +1972,10 @@
         {
             "method": "PATCH",
             "path": "/api/v1/admin/partners/:partnerId/mentions/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/pending-work"
         },
         {
             "method": "GET",

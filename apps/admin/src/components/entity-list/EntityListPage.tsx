@@ -37,7 +37,7 @@ type DynamicNavigateOptions = NavigateOptions<RegisteredRouter, string, string>;
  * Default configurations
  */
 const DEFAULT_SEARCH_CONFIG = {
-    minChars: 5,
+    minChars: 3,
     debounceMs: 500,
     // placeholder is computed dynamically using translations
     enabled: true
@@ -57,8 +57,8 @@ const DEFAULT_VIEW_CONFIG = {
 } as const;
 
 const DEFAULT_PAGINATION_CONFIG = {
-    defaultPageSize: 10,
-    allowedPageSizes: [10, 20, 30, 50] as const
+    defaultPageSize: 25,
+    allowedPageSizes: [10, 25, 50, 100] as const
 } as const;
 
 /**
@@ -514,15 +514,25 @@ export const createEntityListPage = <TData extends { id: string }>(
         }, [t, navigate]);
 
         const searchInput = searchConfig.enabled ? (
-            <TableSearchInput
-                key={`search-config-${searchConfig.minChars}`}
-                query={localQuery}
-                onQueryChange={handleQueryChange}
-                isSearching={isSearching}
-                onClearSearch={handleClearSearch}
-                searchMinChars={searchConfig.minChars}
-                searchPlaceholder={translatedSearchPlaceholder}
-            />
+            <div>
+                <TableSearchInput
+                    key={`search-config-${searchConfig.minChars}`}
+                    query={localQuery}
+                    onQueryChange={handleQueryChange}
+                    isSearching={isSearching}
+                    onClearSearch={handleClearSearch}
+                    searchMinChars={searchConfig.minChars}
+                    searchPlaceholder={translatedSearchPlaceholder}
+                />
+                {searchConfig.minChars === 3 && localQuery.length > 0 && localQuery.length < 3 && (
+                    <p
+                        role="status"
+                        className="mt-1 text-muted-foreground text-xs"
+                    >
+                        {t('admin-common.table.searchMinimum', { minChars: 3 })}
+                    </p>
+                )}
+            </div>
         ) : null;
 
         // SPEC-182: opt-in entity-specific header actions (e.g. the users list's

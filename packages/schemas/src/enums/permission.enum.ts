@@ -899,6 +899,7 @@ export enum PermissionEnum {
     BILLING_MANAGE_REFERRALS = 'billing.manageReferrals', // Allows listing referrals, voiding a referral or a pending reward, and editing the referral program values (HOS-3059). SUPER_ADMIN-only by role grant.
     USER_UPDATE_SELF = 'user.update.self', // Umbrella gate for the Mi cuenta area (Perfil, Preferencias, Notificaciones, Seguridad, Etiquetas). Distinct from USER_UPDATE_ANY (admin-on-other) and USER_UPDATE_PROFILE (legacy alias kept for back-compat).
     AI_SETTINGS_MANAGE = 'ai.settings.manage', // Allows managing AI provider credentials, settings, prompts, and usage reports (Plataforma → IA). SUPER_ADMIN-only (SPEC-173).
+    AI_TRANSLATION_MANAGE = 'ai.translation.manage', // Allows translating records with AI and correcting those translations from the admin panel (HOS-4519). Separate from AI_SETTINGS_MANAGE, which covers the AI configuration.
     AI_CONVERSATION_VIEW_ANY = 'aiConversation.viewAny', // Allows reading the listing AI chat conversations of any listing, anonymised and with personal data redacted (HOS-2075).
     MCP_ACTIVITY_VIEW = 'mcpActivity.view', // Allows reading every user's assistant (MCP) tool calls in the admin log: user, tool, outcome, client and raw error code (HOS-2349, decision D-15).
     WHATSAPP_LINK_REVIEW_MANAGE = 'whatsapp.linkReview.manage', // Allows reviewing the WhatsApp link review requests (a number linked to another account asks to be freed) and revoking the old link or rejecting the request, with a mandatory reason (HOS-2939 D-4).

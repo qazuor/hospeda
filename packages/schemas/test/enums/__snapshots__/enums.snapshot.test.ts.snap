@@ -772,6 +772,7 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "AD_SLOT_VIEW": "adSlot.view",
     "AI_CONVERSATION_VIEW_ANY": "aiConversation.viewAny",
     "AI_SETTINGS_MANAGE": "ai.settings.manage",
+    "AI_TRANSLATION_MANAGE": "ai.translation.manage",
     "ALLIANCE_LEAD_MANAGE": "allianceLead.manage",
     "ALLIANCE_LEAD_VIEW_ALL": "allianceLead.viewAll",
     "AMENITY_CREATE": "amenity.create",

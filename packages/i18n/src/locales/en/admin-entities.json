@@ -1023,7 +1023,6 @@
     },
     "allianceLeads": {
         "page": {
-            "title": "Alliance leads",
             "empty": "No leads to display.",
             "loadError": "Failed to load leads. Please try again."
         },
@@ -1333,7 +1332,6 @@
         "page": "Page {page} of {totalPages}"
     },
     "partnerApplicationPanel": {
-        "title": "Partner applications",
         "intro": "Review Partner applications. Pending applications do not expire; overdue ones are marked for visibility.",
         "views": "Application views",
         "pending": "Pending",

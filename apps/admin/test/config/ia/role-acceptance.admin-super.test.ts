@@ -46,7 +46,7 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
     ])('%s can see and create recurring templates', (role) => {
         const userPermissions =
             role === RoleEnum.ADMIN ? ADMIN_PERMISSIONS : SUPER_ADMIN_PERMISSIONS;
-        const group = validatedConfig.sidebars.marketingSidebar.items.find(
+        const group = validatedConfig.sidebars.comunicacionSidebar.items.find(
             (item) => item.id === 'newsletter'
         );
         const schedules =
@@ -75,10 +75,10 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
     const EXPECTED_MAIN_MENU = [
         'inicio',
         'catalogo',
-        'editorial',
-        'marketing',
-        'comunidad',
-        'comercial',
+        'contenido',
+        'comunicacion',
+        'clientes',
+        'ia',
         'plataforma',
         'analisis'
     ] as const;
@@ -119,7 +119,7 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
         expect(role?.topbar?.accountInMenu).toBe(false);
     });
 
-    it('mobile.bottomNav is all 7 non-marketing sections (icon-only compact nav on mobile)', () => {
+    it('mobile.bottomNav is the same 8 sections (icon-only compact nav on mobile)', () => {
         // Arrange
         const role = validatedConfig.roles[RoleEnum.SUPER_ADMIN];
 
@@ -127,9 +127,10 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
         expect(role?.mobile?.bottomNav).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
-            'comunidad',
-            'comercial',
+            'contenido',
+            'comunicacion',
+            'clientes',
+            'ia',
             'plataforma',
             'analisis'
         ]);
@@ -183,10 +184,10 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
     const EXPECTED_MAIN_MENU = [
         'inicio',
         'catalogo',
-        'editorial',
-        'marketing',
-        'comunidad',
-        'comercial',
+        'contenido',
+        'comunicacion',
+        'clientes',
+        'ia',
         'plataforma',
         'analisis'
     ] as const;
@@ -227,7 +228,7 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
         expect(role?.topbar?.accountInMenu).toBe(false);
     });
 
-    it('mobile.bottomNav is all 7 non-marketing sections (icon-only compact nav on mobile)', () => {
+    it('mobile.bottomNav is the same 8 sections (icon-only compact nav on mobile)', () => {
         // Arrange
         const role = validatedConfig.roles[RoleEnum.ADMIN];
 
@@ -235,9 +236,10 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
         expect(role?.mobile?.bottomNav).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
-            'comunidad',
-            'comercial',
+            'contenido',
+            'comunicacion',
+            'clientes',
+            'ia',
             'plataforma',
             'analisis'
         ]);

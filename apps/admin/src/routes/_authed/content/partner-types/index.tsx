@@ -12,6 +12,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { PartnerTypesScreen } from '@/features/partner-types/components/PartnerTypesScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
+import { menuTitle } from '@/lib/nav/menu-labels';
 
 export const Route = createFileRoute('/_authed/content/partner-types/')({
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.PARTNER_TYPE_VIEW),
@@ -20,7 +21,7 @@ export const Route = createFileRoute('/_authed/content/partner-types/')({
 
 function PartnerTypesPage() {
     return (
-        <SidebarPageLayout titleKey="admin-pages.partnerTypes.title">
+        <SidebarPageLayout title={menuTitle({ route: '/content/partner-types' })}>
             <PartnerTypesScreen />
         </SidebarPageLayout>
     );

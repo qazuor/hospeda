@@ -49,6 +49,7 @@ export type AllianceLeadsPage = {
 /** Query parameters for the alliance leads list. */
 export type AllianceLeadsQueryParams = {
     readonly status?: AllianceLeadStatus | '';
+    readonly unresolved?: boolean;
     readonly kind?: AllianceLeadKind | '';
     readonly page: number;
     readonly pageSize: number;
@@ -94,6 +95,7 @@ async function fetchAllianceLeads(params: AllianceLeadsQueryParams): Promise<All
     });
 
     if (params.status) searchParams.set('status', params.status);
+    if (params.unresolved !== undefined) searchParams.set('unresolved', String(params.unresolved));
     if (params.kind) searchParams.set('kind', params.kind);
 
     const result = await fetchApi<{

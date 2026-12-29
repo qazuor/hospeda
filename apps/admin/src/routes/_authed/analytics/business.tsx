@@ -1,13 +1,17 @@
 import type { TranslationKey } from '@repo/i18n';
+import { PermissionEnum } from '@repo/schemas';
 import { useQueries } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
+import { requireAdminPermission } from '@/lib/admin-api-access';
 import { fetchApi } from '@/lib/api/client';
+import { menuTitle } from '@/lib/nav/menu-labels';
 
 export const Route = createFileRoute('/_authed/analytics/business')({
+    beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.ANALYTICS_VIEW),
     component: AnalyticsBusinessPage
 });
 
@@ -45,7 +49,7 @@ function AnalyticsBusinessPage() {
     });
 
     return (
-        <SidebarPageLayout titleKey="admin-pages.titles.analyticsBusiness">
+        <SidebarPageLayout title={menuTitle({ route: '/analytics/business' })}>
             <div className="space-y-6">
                 <div>
                     <h2 className="mb-2 font-bold text-2xl">

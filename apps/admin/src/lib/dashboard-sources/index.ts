@@ -24,15 +24,11 @@
  *
  * @module dashboard-sources/index
  * @see apps/admin/src/lib/dashboard-sources.ts — T-017 built-ins + registry API
- * @see apps/admin/src/lib/dashboard-sources/host.ts — T-018: HOST sources
- * @see apps/admin/src/lib/dashboard-sources/editor.ts — T-019: EDITOR sources
  * @see apps/admin/src/lib/dashboard-sources/admin.ts — T-020: ADMIN/SUPER base sources
  * @see apps/admin/src/lib/dashboard-sources/super.ts — deferred SUPER slots
  */
 
 // Side-effect imports — each module registers its sources at load time.
-import './host';
-import './editor';
 import './admin';
 import './super';
 // Shared sources (span all four roles) — must be imported last to avoid

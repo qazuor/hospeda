@@ -35,7 +35,6 @@
         "settingsCritical": "Configuración - Portal (Crítico)",
         "analyticsUsage": "Analíticas - Uso",
         "analyticsDebug": "Analíticas - Debug",
-        "analyticsBusiness": "Analíticas - Negocio",
         "analyticsViews": "Analíticas - Vistas"
     },
     "auth": {
@@ -1338,7 +1337,6 @@
         }
     },
     "exchangeRates": {
-        "title": "Tasas de Cambio",
         "subtitle": "Gestiona las tasas de cambio entre divisas con actualizaciones automáticas y overrides manuales",
         "confirmDelete": "¿Estás seguro de que deseas eliminar este override manual?",
         "ratesAvailable_one": "{{count}} tasa de cambio disponible",
@@ -1513,13 +1511,19 @@
             "title": "Acciones disponibles",
             "subtitle": "Lo que podés gestionar hoy"
         },
+        "revokeOthers": {
+            "title": "Cerrar las demás sesiones",
+            "description": "Vas a cerrar las demás sesiones de tu cuenta en el panel y en la web.",
+            "confirm": "Confirmar cierre",
+            "result": "Sesiones cerradas: {{count}}",
+            "error": "No se pudieron cerrar las sesiones. Intentá de nuevo."
+        },
         "changePassword": {
             "title": "Cambiar contraseña",
             "subtitle": "Actualizá tu contraseña para mantener tu cuenta segura"
         }
     },
     "announcements": {
-        "title": "Anuncios globales",
         "subtitle": "Mensajes que se muestran en la web para todos los visitantes",
         "list": {
             "loading": "Cargando anuncios…",
@@ -1577,7 +1581,6 @@
         }
     },
     "planMigration": {
-        "title": "Migrar un plan retirado",
         "intro": "Elegí la versión retirada y la versión destino. Revisá cada cliente antes de confirmar.",
         "loading": "Cargando opciones…",
         "source": "Versión retirada",
@@ -1884,6 +1887,13 @@
             }
         }
     },
+    "allianceLeadUnresolved": "Sin resolver",
+    "partnerContentReview": {
+        "label": "Revisión de contenido",
+        "pending": "Por revisar",
+        "approved": "Aprobado",
+        "rejected": "Rechazado"
+    },
     "partnerMentions": {
         "title": "Bitácora de menciones",
         "description": "Registro de las acciones de difusión que el equipo hizo por este aliado, con el enlace a cada publicación.",
@@ -2050,7 +2060,6 @@
         }
     },
     "hostTradeCategories": {
-        "title": "Categorías de proveedores",
         "subtitle": "Catálogo de rubros que los proveedores pueden ofrecer, agrupados por encabezado.",
         "tabs": {
             "groups": "Grupos",
@@ -2379,7 +2388,6 @@
         }
     },
     "partnerTypes": {
-        "title": "Tipos de partner",
         "subtitle": "Catálogo de tipos que se pueden asignar a un partner.",
         "loading": "Cargando…",
         "error": "No se pudo cargar el catálogo.",

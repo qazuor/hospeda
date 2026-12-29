@@ -21,6 +21,7 @@ export const Route = createFileRoute('/_authed/billing/subscriptions/')({
             page: AdminSubscriptionListQuerySchema.shape.page.catch(1),
             pageSize: AdminSubscriptionListQuerySchema.shape.pageSize.catch(20),
             q: searchText,
+            userId: AdminSubscriptionListQuerySchema.shape.userId.catch(undefined),
             vertical: AdminSubscriptionListQuerySchema.shape.vertical.catch(undefined),
             status: AdminSubscriptionListQuerySchema.shape.status.catch(undefined)
         })
@@ -33,7 +34,7 @@ const normalizeSearch = (text: string) => text.trim().slice(0, 254).trimEnd();
 const readSearch = (value: unknown) => searchText.parse(value) ?? '';
 
 function SubscriptionsPage() {
-    const { q, vertical, status, page, pageSize } = Route.useSearch();
+    const { q, userId, vertical, status, page, pageSize } = Route.useSearch();
     const navigate = Route.useNavigate();
     const commitSearch = useCallback(
         (text: string) => {
@@ -54,7 +55,7 @@ function SubscriptionsPage() {
     return (
         <SidebarPageLayout titleKey="admin-billing.subscriptionAdmin.title">
             <SubscriptionsListScreen
-                filters={{ q, vertical, status, page, pageSize }}
+                filters={{ q, userId, vertical, status, page, pageSize }}
                 search={draft}
                 onSearchChange={editDraft}
                 onFiltersChange={(next) => {

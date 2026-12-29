@@ -6,6 +6,7 @@ import { ProviderWatchAuthorizationCard } from '@/features/billing-provider-watc
 import { ProviderWatchShapesCard } from '@/features/billing-provider-watch/components/ProviderWatchShapesCard';
 import { SignupFreezeCard } from '@/features/billing-signup-freeze/components/SignupFreezeCard';
 import { requireAdminPermission } from '@/lib/admin-api-access';
+import { menuTitle } from '@/lib/nav/menu-labels';
 
 export const Route = createFileRoute('/_authed/billing/settings')({
     beforeLoad: ({ context }) =>
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/_authed/billing/settings')({
 /** Billing settings page for signup and addon purchase controls. */
 export function BillingSettingsPage() {
     return (
-        <SidebarPageLayout titleKey="admin-billing.settings.title">
+        <SidebarPageLayout title={menuTitle({ route: '/billing/settings' })}>
             <SignupFreezeCard />
             <AddonPurchasesFreezeCard />
             <ProviderWatchAuthorizationCard />

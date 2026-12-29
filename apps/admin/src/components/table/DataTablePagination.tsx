@@ -8,6 +8,8 @@ export interface DataTablePaginationProps {
     readonly page: number;
     readonly pageSize: number;
     readonly pageCount: number;
+    readonly total: number;
+    readonly visibleRows: number;
     readonly onPageChange: (page: number) => void;
     readonly onPageSizeChange: (pageSize: number) => void;
     /** Sizes the list accepts; defaults to `[10, 20, 30, 50]`. */
@@ -19,11 +21,14 @@ export function DataTablePagination({
     page,
     pageSize,
     pageCount,
+    total,
+    visibleRows,
     onPageChange,
     onPageSizeChange,
     pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS
 }: DataTablePaginationProps) {
     const { t } = useTranslations();
+    const offset = (page - 1) * pageSize;
 
     // If the current size is not among the offered ones, add it: the selector
     // would otherwise show a size the list is not using.
@@ -35,7 +40,15 @@ export function DataTablePagination({
     return (
         <div className="flex items-center justify-between">
             <div className="text-muted-foreground text-sm">
-                {t('ui.table.pageInfo', { page, pageCount })}
+                {visibleRows === 0 || offset >= total
+                    ? t('ui.table.pageInfo', { page, pageCount })
+                    : total === 1
+                      ? t('admin-common.table.singleResult')
+                      : t('admin-common.table.resultRange', {
+                            from: offset + 1,
+                            to: Math.min(offset + visibleRows, total),
+                            total
+                        })}
             </div>
             <div className="flex items-center gap-2">
                 <label className="flex items-center gap-2 text-sm">

@@ -61,16 +61,16 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             menuPath
         ]);
         expect(Object.fromEntries(names)).toEqual({
-            aiSettings: 'Plataforma → Configuración IA',
-            allianceLeads: 'Catálogo → Leads de aliados',
-            billingSettings: 'Comercial → Configuración',
+            aiSettings: 'IA → Ajustes',
+            allianceLeads: 'Clientes y cobros → Contactos de aliados',
+            billingSettings: 'Clientes y cobros → Ajustes de cobro',
             cloudinaryUsage: 'Plataforma → Uso de Cloudinary',
-            partner: 'Comercial → Partners',
-            proposedRefunds: 'Comercial → Devoluciones propuestas',
-            reconciliation: 'Comercial → Conciliación',
-            reconciliationMark: 'Comercial → Conciliación',
-            subscription: 'Comercial → Suscripciones',
-            whatsappSpend: 'Plataforma → Gasto de WhatsApp'
+            partner: 'Clientes y cobros → Aliados',
+            proposedRefunds: 'Clientes y cobros → Devoluciones',
+            reconciliation: 'Clientes y cobros → Conciliación',
+            reconciliationMark: 'Clientes y cobros → Conciliación',
+            subscription: 'Clientes y cobros → Suscripciones',
+            whatsappSpend: 'IA → Gasto de WhatsApp'
         });
     });
 

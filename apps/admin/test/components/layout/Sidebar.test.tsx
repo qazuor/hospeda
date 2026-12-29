@@ -148,13 +148,14 @@ describe('Sidebar', () => {
         ['/platform/host-trades/usages/abc', 'host-trade-usages']
     ])('marks only the owning entry on %s', (pathname, activeId) => {
         mockPathname = pathname;
-        mockCurrentSidebar = validatedConfig.sidebars.plataformaSidebar;
-        mockVisibleItems = (validatedConfig.sidebars.plataformaSidebar?.items ?? []).flatMap(
-            (item) =>
+        mockCurrentSidebar = validatedConfig.sidebars.clientesSidebar;
+        mockVisibleItems = (validatedConfig.sidebars.clientesSidebar?.items ?? [])
+            .flatMap((item) => (item.type === 'group' ? item.items : [item]))
+            .flatMap((item) =>
                 item.type === 'link' && ['host-trades', 'host-trade-usages'].includes(item.id)
-                    ? [{ ...item, disabled: false }]
+                    ? [{ ...item, disabled: false as const }]
                     : []
-        );
+            );
 
         render(<Sidebar />);
         expect(
@@ -213,6 +214,34 @@ describe('Sidebar', () => {
 
             expect(screen.getByText('Inicio')).toBeInTheDocument();
             expect(screen.getByText('Acerca')).toBeInTheDocument();
+        });
+
+        it('draws a divider only between two visible entries (HOS-4497)', () => {
+            const link = (id: string): MockVisibleItem => ({
+                type: 'link',
+                id,
+                label: id,
+                route: `/${id}`,
+                exact: false,
+                onMissing: 'hide',
+                disabled: false
+            });
+            const divider = (id: string): MockVisibleItem => ({
+                type: 'separator',
+                id,
+                disabled: false
+            });
+            mockCurrentSidebar = { items: [] };
+            mockVisibleItems = [
+                divider('first'),
+                link('one'),
+                divider('second'),
+                divider('third'),
+                link('two'),
+                divider('last')
+            ];
+            render(<Sidebar />);
+            expect(document.querySelectorAll('hr')).toHaveLength(1);
         });
 
         it('should render separator items', () => {

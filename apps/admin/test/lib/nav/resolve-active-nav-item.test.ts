@@ -4,16 +4,16 @@ import { validatedConfig } from '@/config/ia/validate';
 import { resolveActiveNavItem } from '@/lib/nav/resolve-active-nav-item';
 
 it.each([
-    ['/platform/host-trades', 'host-trades'],
-    ['/platform/host-trades/abc/edit', 'host-trades'],
-    ['/platform/host-trades/usages', 'host-trade-usages'],
-    ['/platform/host-trades/usages/abc/', 'host-trade-usages'],
-    ['/platform/host-trades/moderation', 'host-trade-moderation'],
-    ['/platform/critical', 'critical-settings'],
-    ['/platform/critical/announcements/abc/edit', 'announcements']
-])('resolves %s using the current menu', (pathname, itemId) => {
+    ['/platform/host-trades', 'clientes', 'host-trades'],
+    ['/platform/host-trades/abc/edit', 'clientes', 'host-trades'],
+    ['/platform/host-trades/usages', 'clientes', 'host-trade-usages'],
+    ['/platform/host-trades/usages/abc/', 'clientes', 'host-trade-usages'],
+    ['/platform/host-trades/moderation', 'clientes', 'host-trade-moderation'],
+    ['/platform/critical', 'plataforma', 'critical-settings'],
+    ['/platform/critical/announcements/abc/edit', 'comunicacion', 'announcements']
+])('resolves %s using the current menu', (pathname, sectionId, itemId) => {
     expect(resolveActiveNavItem({ pathname, config: validatedConfig })).toEqual({
-        sectionId: 'plataforma',
+        sectionId,
         itemId
     });
 });

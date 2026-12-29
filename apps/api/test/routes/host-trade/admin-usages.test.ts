@@ -265,7 +265,7 @@ describe('POST /{id}/declaration-suspension', () => {
 /**
  * HOS-884: the lift dialog promises "se registra quién lo hizo", but only the
  * row's `updated_by_id` recorded it, and the next edit overwrites that.
- * `auditMiddleware` is mounted nowhere, so these calls are the only record.
+ * These calls keep the business detail, apart from the admin change register.
  */
 describe('audit trail', () => {
     it('records who lifted a suspension, against which listing', async () => {

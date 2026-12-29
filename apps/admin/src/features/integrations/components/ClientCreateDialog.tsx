@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { adminLogger } from '@/utils/logger';
 import { useCreateIntegrationClient } from '../hooks/useIntegrations';
@@ -90,16 +91,21 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
         }
     });
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => form.state.isDirty,
+        onOpenChange: (next) => {
+            if (!next) {
+                setError(null);
+                form.reset();
+            }
+            onOpenChange(next);
+        }
+    });
     return (
         <Dialog
             open={open}
-            onOpenChange={(next) => {
-                if (!next) {
-                    setError(null);
-                    form.reset();
-                }
-                onOpenChange(next);
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent
                 className="max-h-[90dvh] overflow-y-auto"
@@ -229,7 +235,7 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t('admin-integrations.common.cancel')}
                         </Button>
@@ -245,6 +251,7 @@ export function ClientCreateDialog({ open, onOpenChange, onCreated }: ClientCrea
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

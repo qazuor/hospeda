@@ -29,7 +29,7 @@ import { useCurrentRoleConfig } from '@/hooks/use-current-role-config';
 import { useCurrentSection } from '@/hooks/use-current-section';
 import { useLocalizedLabel } from '@/hooks/use-localized-label';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-import { hasSidebarAccessibleItem } from '@/lib/nav/permission-visibility';
+import { hasSidebarAccessibleItem, resolveSectionLanding } from '@/lib/nav/permission-visibility';
 import { resolveNavIcon } from '@/lib/nav-icon-map';
 import { cn } from '@/lib/utils';
 
@@ -82,7 +82,12 @@ interface MainMenuItemProps {
 function MainMenuItem({ section, isActive }: MainMenuItemProps) {
     const label = useLocalizedLabel(section.label);
     const IconComponent = section.icon ? resolveNavIcon({ iconName: section.icon }) : undefined;
-    const href = section.defaultRoute ?? section.route;
+    const userPermissions = useUserPermissions();
+    const href = resolveSectionLanding({
+        section,
+        items: section.sidebar ? (validatedConfig.sidebars[section.sidebar]?.items ?? []) : [],
+        userPermissions
+    });
 
     return (
         <Link

@@ -303,6 +303,18 @@ describe('getRegisteredSourceIds', () => {
         // value is a stable snapshot (not the internal Map's iterator).
         expect(Array.isArray(ids)).toBe(true);
     });
+
+    it('returns no host.* or editor.* ids once every source module has loaded', async () => {
+        // The HOST and EDITOR panels are gone; loading the full
+        // registration barrel must not bring back any host.* or editor.*
+        // source. The admin and shared sources must still register.
+        await import('@/lib/dashboard-sources/index');
+        const ids = getRegisteredSourceIds();
+        expect(ids.filter((id) => id.startsWith('host.'))).toEqual([]);
+        expect(ids.filter((id) => id.startsWith('editor.'))).toEqual([]);
+        expect(ids).toContain('admin.entities.counts');
+        expect(ids).toContain('whats-new.recent');
+    });
 });
 
 // ============================================================================

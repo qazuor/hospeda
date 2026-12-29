@@ -16,32 +16,24 @@ const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
 const ALL_SIDEBAR_IDS = [
     'inicioSidebar',
     'catalogoSidebar',
-    'editorialSidebar',
-    'marketingSidebar',
-    'comunidadSidebar',
-    'comercialSidebar',
+    'contenidoSidebar',
+    'comunicacionSidebar',
+    'iaSidebar',
+    'clientesSidebar',
     'plataformaSidebar',
     'analisisSidebar',
     'miCuentaSidebar'
 ] as const;
 
 // Original 7 section IDs
-const ORIGINAL_SECTION_IDS = [
-    'inicio',
-    'catalogo',
-    'editorial',
-    'comunidad',
-    'comercial',
-    'plataforma',
-    'analisis'
-] as const;
+const ORIGINAL_SECTION_IDS = ['inicio', 'catalogo', 'contenido', 'plataforma', 'analisis'] as const;
 
 // Sections added after the original 7
-const ADDED_SECTION_IDS = ['miCuenta', 'marketing'] as const;
+const ADDED_SECTION_IDS = ['miCuenta', 'comunicacion', 'clientes', 'ia'] as const;
 
 describe('sections', () => {
     describe('registry shape', () => {
-        it('should export exactly 9 sections (7 original + miCuenta + marketing)', () => {
+        it('should export exactly 9 sections', () => {
             // Arrange
             const keys = Object.keys(sections);
 
@@ -130,16 +122,16 @@ describe('sections', () => {
             // Assert exact pairings for original 7
             expect(sections.inicio.sidebar).toBe('inicioSidebar');
             expect(sections.catalogo.sidebar).toBe('catalogoSidebar');
-            expect(sections.editorial.sidebar).toBe('editorialSidebar');
-            expect(sections.comunidad.sidebar).toBe('comunidadSidebar');
-            expect(sections.comercial.sidebar).toBe('comercialSidebar');
+            expect(sections.contenido.sidebar).toBe('contenidoSidebar');
             expect(sections.plataforma.sidebar).toBe('plataformaSidebar');
             expect(sections.analisis.sidebar).toBe('analisisSidebar');
         });
 
         it('should map each added section to its matching sidebar', () => {
             expect(sections.miCuenta.sidebar).toBe('miCuentaSidebar');
-            expect(sections.marketing.sidebar).toBe('marketingSidebar');
+            expect(sections.comunicacion.sidebar).toBe('comunicacionSidebar');
+            expect(sections.clientes.sidebar).toBe('clientesSidebar');
+            expect(sections.ia.sidebar).toBe('iaSidebar');
         });
     });
 

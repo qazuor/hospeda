@@ -25,7 +25,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import type {
-    ExchangeRate,
     ExchangeRateConfig,
     ExchangeRateConfigUpdateInput,
     ExchangeRateCreateInput
@@ -45,6 +44,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
+import { menuTitle } from '@/lib/nav/menu-labels';
 
 export const Route = createFileRoute('/_authed/billing/exchange-rates')({
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.EXCHANGE_RATE_VIEW),
@@ -62,7 +62,13 @@ function ExchangeRatesPage() {
     const [overrideToDelete, setOverrideToDelete] = useState<string | null>(null);
 
     // Queries
-    const { data: rates, isLoading: isLoadingRates } = useExchangeRatesQuery();
+    const [pagination, setPagination] = useState({ page: 1, pageSize: 50 });
+    const {
+        data: rates,
+        isLoading: isLoadingRates,
+        error,
+        refetch
+    } = useExchangeRatesQuery(pagination);
     const { data: configData } = useExchangeRateConfigQuery();
 
     // Mutations
@@ -113,7 +119,7 @@ function ExchangeRatesPage() {
         tPlural: tPlural as (key: string, count: number) => string
     });
 
-    const ratesList = (Array.isArray(rates) ? rates : []) as ExchangeRate[];
+    const ratesList = rates?.items ?? [];
 
     return (
         <SidebarPageLayout>
@@ -121,7 +127,7 @@ function ExchangeRatesPage() {
                 {/* Header */}
                 <div>
                     <h1 className="mb-2 font-bold text-2xl">
-                        {t('admin-pages.exchangeRates.title')}
+                        {menuTitle({ route: '/billing/exchange-rates' })}
                     </h1>
                     <p className="text-muted-foreground">
                         {t('admin-pages.exchangeRates.subtitle')}
@@ -196,13 +202,15 @@ function ExchangeRatesPage() {
                         <DataTable
                             columns={columns}
                             data={ratesList}
-                            total={ratesList.length}
+                            total={rates?.pagination.total ?? 0}
                             rowId={(row) => row.id}
                             loading={isLoadingRates}
-                            page={1}
-                            pageSize={50}
-                            onPageChange={() => {}}
-                            onPageSizeChange={() => {}}
+                            error={error}
+                            onRetry={() => void refetch()}
+                            page={pagination.page}
+                            pageSize={pagination.pageSize}
+                            onPageChange={(page) => setPagination((prev) => ({ ...prev, page }))}
+                            onPageSizeChange={(pageSize) => setPagination({ page: 1, pageSize })}
                             sort={[]}
                             onSortChange={() => {}}
                             columnVisibility={{}}

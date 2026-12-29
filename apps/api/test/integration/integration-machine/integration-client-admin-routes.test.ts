@@ -164,10 +164,18 @@ describe('admin integration client routes', () => {
         ]) {
             expect(audited).not.toContain(value ?? 'x');
         }
-        // The webhook URL is audited without its query string (it may carry a token).
-        expect(audited).not.toContain('crm-create-token');
-        expect(audited).not.toContain('crm-patch-token');
-        expect(audited).toContain('https://crm.example.com/hook?[REDACTED]');
+        // Which client and which fields, never a value that was sent (HOS-3803).
+        expect(
+            calls.map((entry) => ('target' in entry ? [entry.target, entry.fieldNames] : null))
+        ).toEqual([
+            [{ clientId: client.id }, ['slug', 'name', 'webhookUrl', 'eventTypes', 'scopes']],
+            [{ clientId: client.id }, ['name', 'webhookUrl']],
+            [{ clientId: client.id }, ['graceHours']],
+            [{ clientId: client.id }, []]
+        ]);
+        for (const value of ['crm.example.com', 'CRM', `crm-${suffix}`, 'user.created']) {
+            expect(audited).not.toContain(value);
+        }
     });
 
     it('refuses a viewer on a mutation, a bad body, a missing client and a duplicate slug', async () => {

@@ -1,4 +1,4 @@
-import { RoleEnum } from '@repo/schemas';
+import { PermissionEnum, RoleEnum } from '@repo/schemas';
 /**
  * Create Feature Flag page — admin panel.
  */
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
+import { requireAdminPermission } from '@/lib/admin-api-access';
 import { fetchApi } from '@/lib/api/client';
 
 const OVERRIDE_ROLES = [
@@ -243,6 +244,8 @@ function CreateFeatureFlag() {
 }
 
 export const Route = createFileRoute('/_authed/platform/feature-flags/new')({
+    beforeLoad: ({ context }) =>
+        requireAdminPermission(context, PermissionEnum.FEATURE_FLAG_MANAGE),
     component: CreateFeatureFlag
 });
 

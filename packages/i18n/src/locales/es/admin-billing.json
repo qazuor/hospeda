@@ -1,6 +1,5 @@
 {
     "planCatalogEditor": {
-        "title": "Planes y claves",
         "intro": "Cada cambio publica una versión nueva e inmutable del plan. Sólo SUPER_ADMIN.",
         "vertical": "Vertical",
         "loading": "Leyendo el catálogo…",
@@ -633,7 +632,6 @@
         "statusDeleted": "Eliminado"
     },
     "settings": {
-        "title": "Configuración de Facturación",
         "description": "Configura parámetros y opciones del sistema de facturación",
         "saveChanges": "Guardar cambios",
         "noteLabel": "Nota:",
@@ -1070,7 +1068,9 @@
         }
     },
     "ownerPromotions": {
-        "title": "Promociones de Propietarios",
+        "ownerDeleted": "Usuario eliminado",
+        "ownerUnnamed": "Usuario sin nombre",
+        "entityDeleted": "Ficha eliminada",
         "description": "Gestiona promociones especiales ofrecidas por propietarios de alojamientos",
         "confirmDelete": "¿Estás seguro de eliminar la promoción",
         "columns": {
@@ -2288,7 +2288,6 @@
         "howToWrite": "Escribí el importe con coma para los centavos, por ejemplo 1.234,56."
     },
     "proposedRefunds": {
-        "title": "Devoluciones propuestas",
         "description": "Devoluciones que el sistema propuso desde una marca de conciliación y esperan que una persona las confirme o las rechace.",
         "loading": "Cargando devoluciones propuestas...",
         "error": "No se pudieron cargar las devoluciones propuestas.",
@@ -2582,7 +2581,6 @@
         "copied": "Enlace copiado."
     },
     "permanentGrants": {
-        "title": "Grants permanentes",
         "beneficiary": "ID del beneficiario",
         "search": "Buscar",
         "invalidUserId": "Ingresá un UUID válido.",

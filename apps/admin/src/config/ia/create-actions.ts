@@ -48,6 +48,24 @@ export const createActions: Record<string, CreateAction> = {
         permissions: ['ACCOMMODATION_CREATE']
     },
 
+    /** Create a new Comer y salir listing. Gated by VENUE_CREATE. */
+    newVenue: {
+        id: 'newVenue',
+        label: 'Nueva ficha de Comer y salir',
+        route: ADMIN_ROUTES.venues.create,
+        icon: 'OffersIcon',
+        permissions: ['VENUE_CREATE']
+    },
+
+    /** Create a new experience. Gated by EXPERIENCE_CREATE. */
+    newExperience: {
+        id: 'newExperience',
+        label: 'Nueva experiencia',
+        route: ADMIN_ROUTES.experiences.create,
+        icon: 'OffersIcon',
+        permissions: ['EXPERIENCE_CREATE']
+    },
+
     /**
      * Create a new destination. Gated by DESTINATION_CREATE.
      * Real route: apps/admin/src/routes/_authed/destinations/new.tsx
@@ -108,7 +126,7 @@ export const createActions: Record<string, CreateAction> = {
         permissions: ['FEATURE_CREATE']
     },
 
-    // ── Editorial ───────────────────────────────────────────────────────────
+    // ── Contenido ───────────────────────────────────────────────────────────
 
     /**
      * Create a new blog post. Gated by POST_CREATE.
@@ -140,7 +158,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newEventLocation: {
         id: 'newEventLocation',
-        label: 'Nueva locación',
+        label: 'Nuevo lugar',
+        aliases: ['Nueva locación'],
         route: ADMIN_ROUTES.eventLocations.create,
         icon: 'EventLocationIcon',
         permissions: ['EVENT_LOCATION_CREATE']
@@ -197,13 +216,14 @@ export const createActions: Record<string, CreateAction> = {
      */
     newPostTag: {
         id: 'newPostTag',
-        label: 'Nuevo post tag',
+        label: 'Nueva etiqueta del blog',
+        aliases: ['Nuevo post tag'],
         route: ADMIN_ROUTES.postTags.create,
         icon: 'TagIcon',
         permissions: ['POST_TAG_CREATE']
     },
 
-    // ── Comunidad ───────────────────────────────────────────────────────────
+    // ── Clientes y cobros: personas ───────────────────────────────────────────────────────────
 
     /**
      * Create a new user. Gated by USER_CREATE.
@@ -212,12 +232,13 @@ export const createActions: Record<string, CreateAction> = {
     newUser: {
         id: 'newUser',
         label: 'Nuevo usuario',
+        aliases: ['Invitar usuario'],
         route: ADMIN_ROUTES.users.create,
         icon: 'UsersManagementIcon',
         permissions: ['USER_CREATE']
     },
 
-    // ── Comercial ───────────────────────────────────────────────────────────
+    // ── Clientes y cobros: aliados y beneficios ───────────────────────────────────────────────────────────
 
     /**
      * Create a new sponsor (entity). Gated by POST_SPONSOR_CREATE.
@@ -225,7 +246,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newSponsor: {
         id: 'newSponsor',
-        label: 'Nuevo sponsor',
+        label: 'Nuevo patrocinador',
+        aliases: ['Nuevo sponsor'],
         route: ADMIN_ROUTES.sponsors.create,
         icon: 'PostSponsorIcon',
         permissions: ['POST_SPONSOR_CREATE']
@@ -236,7 +258,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newPartner: {
         id: 'newPartner',
-        label: 'Nuevo partner',
+        label: 'Nuevo aliado',
+        aliases: ['Nuevo partner'],
         route: ADMIN_ROUTES.partners.create,
         icon: 'UsersManagementIcon',
         permissions: ['PARTNER_MANAGE']
@@ -265,7 +288,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newSystemTag: {
         id: 'newSystemTag',
-        label: 'Nuevo tag de sistema',
+        label: 'Nueva etiqueta del sistema',
+        aliases: ['Nuevo tag de sistema'],
         route: ADMIN_ROUTES.systemTags.create,
         icon: 'TagIcon',
         permissions: ['TAG_SYSTEM_CREATE']
@@ -277,7 +301,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newInternalTag: {
         id: 'newInternalTag',
-        label: 'Nuevo tag interno',
+        label: 'Nueva etiqueta interna',
+        aliases: ['Nuevo tag interno'],
         route: ADMIN_ROUTES.internalTags.create,
         icon: 'TagIcon',
         permissions: ['TAG_INTERNAL_CREATE']

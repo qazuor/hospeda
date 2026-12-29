@@ -38,7 +38,9 @@ import {
 } from '@/features/ai-settings';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { requireAiAccess } from '@/lib/ai-access';
 import { getFriendlyErrorInfo, reportError } from '@/lib/errors';
+import { menuTitle } from '@/lib/nav/menu-labels';
 import {
     ALL_FEATURES,
     CLEARED_PARAM,
@@ -60,6 +62,7 @@ import {
 } from './-components/ai-settings-save-guard.utils';
 
 export const Route = createFileRoute('/_authed/ai/settings')({
+    beforeLoad: ({ context }) => requireAiAccess(context),
     component: AiSettingsPage
 });
 
@@ -97,7 +100,9 @@ function AiSettingsPage() {
             <SidebarPageLayout>
                 <div className="space-y-6">
                     <div>
-                        <h1 className="mb-2 font-bold text-2xl">Configuración IA</h1>
+                        <h1 className="mb-2 font-bold text-2xl">
+                            {menuTitle({ route: '/ai/settings' })}
+                        </h1>
                         <p className="text-muted-foreground">
                             Gestiona los proveedores, ruteo de funciones y costos de IA.
                         </p>
@@ -242,7 +247,9 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                 {/* Header + Save */}
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="mb-2 font-bold text-2xl">Configuración IA</h1>
+                        <h1 className="mb-2 font-bold text-2xl">
+                            {menuTitle({ route: '/ai/settings' })}
+                        </h1>
                         <p className="text-muted-foreground">
                             Gestiona los proveedores, ruteo de funciones y costos de IA.
                         </p>

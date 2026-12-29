@@ -104,6 +104,7 @@ router.get('/', async (c) => {
             pageSize: query.pageSize,
             status: query.conversationStatus,
             search: query.guestEmail ?? query.search,
+            guestUserId: query.guestUserId,
             // Guest email search needs the scope that sees every conversation.
             // A VIEW_OWN actor on this route is host-inbox-shaped: it only
             // resolves its own accommodations, so letting it look guests up by

@@ -71,21 +71,25 @@ function PermissionsBody({ userId }: { readonly userId: string }) {
                             {t('admin-pages.access.users.permissions.inheritedFromRolesDesc')}
                         </p>
 
-                        <div className="rounded-lg border border-info/30 bg-info/10 p-4">
-                            <p className="text-foreground text-sm">
-                                <strong>
-                                    {t('admin-pages.access.users.permissions.viewRoleDetails')}
-                                </strong>{' '}
-                                {t('admin-pages.access.users.permissions.viewRoleDetailsRolesDesc')}{' '}
-                                <a
-                                    href="/access/roles"
-                                    className="underline hover:text-info"
-                                >
-                                    {t('admin-pages.access.users.permissions.rolesPageLink')}
-                                </a>
-                                .
-                            </p>
-                        </div>
+                        <PermissionGate permissions={[PermissionEnum.ACCESS_PERMISSIONS_MANAGE]}>
+                            <div className="rounded-lg border border-info/30 bg-info/10 p-4">
+                                <p className="text-foreground text-sm">
+                                    <strong>
+                                        {t('admin-pages.access.users.permissions.viewRoleDetails')}
+                                    </strong>{' '}
+                                    {t(
+                                        'admin-pages.access.users.permissions.viewRoleDetailsRolesDesc'
+                                    )}{' '}
+                                    <a
+                                        href="/access/roles"
+                                        className="underline hover:text-info"
+                                    >
+                                        {t('admin-pages.access.users.permissions.rolesPageLink')}
+                                    </a>
+                                    .
+                                </p>
+                            </div>
+                        </PermissionGate>
                     </div>
                 </CardContent>
             </Card>
