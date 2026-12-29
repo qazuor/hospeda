@@ -73,7 +73,7 @@ const columns: readonly DataTableColumn<FeatureFlag>[] = [
                     asChild
                 >
                     <Link
-                        to="/platform/feature-flags/$id"
+                        to="/plataforma/flags/$id"
                         params={{ id: row.id }}
                     >
                         View
@@ -85,7 +85,7 @@ const columns: readonly DataTableColumn<FeatureFlag>[] = [
                     asChild
                 >
                     <Link
-                        to="/platform/feature-flags/$id/edit"
+                        to="/plataforma/flags/$id/edit"
                         params={{ id: row.id }}
                     >
                         Edit
@@ -123,7 +123,7 @@ function FeatureFlagsList() {
                     </p>
                 </div>
                 <Button asChild>
-                    <Link to="/platform/feature-flags/new">
+                    <Link to="/plataforma/flags/new">
                         <AddIcon className="mr-2 h-4 w-4" />
                         Create Flag
                     </Link>
@@ -149,7 +149,7 @@ function FeatureFlagsList() {
     );
 }
 
-export const Route = createFileRoute('/_authed/platform/feature-flags/')({
+export const Route = createFileRoute('/_authed/plataforma/flags/')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.FEATURE_FLAG_MANAGE),
     component: FeatureFlagsList,

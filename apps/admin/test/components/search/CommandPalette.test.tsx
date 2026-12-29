@@ -142,7 +142,7 @@ describe('CommandPalette (HOS-4208)', () => {
         await userEvent.keyboard('{Enter}');
         await waitFor(() => {
             expect(navigateMock).toHaveBeenCalledWith({
-                to: '/platform/cache/revalidation'
+                to: '/plataforma/cache'
             });
         });
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

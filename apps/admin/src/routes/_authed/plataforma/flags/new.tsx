@@ -64,7 +64,7 @@ function CreateFeatureFlag() {
                 body: data
             });
             addToast({ message: 'Feature flag created', variant: 'success' });
-            navigate({ to: '/platform/feature-flags' });
+            navigate({ to: '/plataforma/flags' });
         } catch (error) {
             addToast({ message: 'Failed to create feature flag', variant: 'error' });
             console.error(error);
@@ -233,7 +233,7 @@ function CreateFeatureFlag() {
                     <Button
                         type="button"
                         variant="outline"
-                        onClick={() => navigate({ to: '/platform/feature-flags' })}
+                        onClick={() => navigate({ to: '/plataforma/flags' })}
                     >
                         Cancel
                     </Button>
@@ -243,7 +243,7 @@ function CreateFeatureFlag() {
     );
 }
 
-export const Route = createFileRoute('/_authed/platform/feature-flags/new')({
+export const Route = createFileRoute('/_authed/plataforma/flags/new')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.FEATURE_FLAG_MANAGE),
     component: CreateFeatureFlag

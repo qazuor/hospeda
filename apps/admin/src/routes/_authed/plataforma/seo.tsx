@@ -17,7 +17,7 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/platform/configuration/seo')({
+export const Route = createFileRoute('/_authed/plataforma/seo')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.SETTINGS_GENERAL_VIEW),
     component: SeoSettingsPage

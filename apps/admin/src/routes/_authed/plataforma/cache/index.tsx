@@ -69,7 +69,7 @@ import {
     updateRevalidationConfig
 } from '@/lib/revalidation-http-adapter';
 
-export const Route = createFileRoute('/_authed/platform/cache/revalidation/')({
+export const Route = createFileRoute('/_authed/plataforma/cache/')({
     beforeLoad: ({ context }) => requireAdminApiAccess(context),
     component: RevalidationPage
 });

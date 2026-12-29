@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { fetchApi } from '@/lib/api/client';
 
-export const Route = createFileRoute('/_authed/platform/feature-flags/$id_/edit')({
+export const Route = createFileRoute('/_authed/plataforma/flags/$id_/edit')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.FEATURE_FLAG_MANAGE),
     component: EditFeatureFlag,
@@ -65,7 +65,7 @@ function EditFeatureFlag() {
             queryClient.invalidateQueries({ queryKey: ['feature-flag', id] });
             queryClient.invalidateQueries({ queryKey: ['feature-flags', 'list'] });
             addToast({ message: 'Feature flag updated', variant: 'success' });
-            navigate({ to: '/platform/feature-flags' });
+            navigate({ to: '/plataforma/flags' });
         },
         onError: () => {
             addToast({ message: 'Failed to update feature flag', variant: 'error' });
@@ -262,7 +262,7 @@ function EditFeatureFlag() {
                     <Button
                         type="button"
                         variant="outline"
-                        onClick={() => navigate({ to: '/platform/feature-flags' })}
+                        onClick={() => navigate({ to: '/plataforma/flags' })}
                     >
                         Cancel
                     </Button>

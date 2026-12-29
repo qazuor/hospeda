@@ -168,7 +168,7 @@ selector `[data-umami-block]`. The privacy rules around it are in
 - It sends only `replayConfig` with the seven declared keys, never `name`, `domain` or any
   other website field. Keys it does not declare are listed as unmanaged.
 - This config does not switch recording on. The operational on/off is the Hospeda switch on
-  `/platform/critical`; while it is off, the web never loads `recorder.js`.
+  `/plataforma/ajustes-criticos`; while it is off, the web never loads `recorder.js`.
 - Umami has no retention setting for recordings and never deletes them. See the privacy doc.
 
 ## Email opens

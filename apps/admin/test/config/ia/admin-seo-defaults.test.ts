@@ -9,14 +9,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SidebarItem } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
 import { isPermissionGateGranted, resolveSectionLanding } from '@/lib/nav/permission-visibility';
-import { Route } from '@/routes/_authed/platform/configuration/seo';
+import { Route } from '@/routes/_authed/plataforma/seo';
 import { ROLE_PERMISSIONS } from '../../../../../packages/seed/src/required/rolePermissions.seed';
 
 vi.unmock('@tanstack/react-router');
 
 const ADMIN: readonly PermissionEnum[] = ROLE_PERMISSIONS[RoleEnum.ADMIN];
 const SUPER_ADMIN: readonly PermissionEnum[] = Object.values(PermissionEnum);
-const SEO_ROUTE = '/platform/configuration/seo';
+const SEO_ROUTE = '/plataforma/seo';
 
 /** Every link of a sidebar, whatever group it is in. */
 const linksOf = (items: readonly SidebarItem[]): Extract<SidebarItem, { type: 'link' }>[] =>

@@ -13,7 +13,7 @@ import { requireAdminPermission } from '@/lib/admin-api-access';
 import { fetchApi } from '@/lib/api/client';
 import { formatShortDate } from '@/lib/format-helpers';
 
-export const Route = createFileRoute('/_authed/platform/feature-flags/$id')({
+export const Route = createFileRoute('/_authed/plataforma/flags/$id')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.FEATURE_FLAG_MANAGE),
     component: ViewFeatureFlag,
@@ -42,13 +42,13 @@ function ViewFeatureFlag() {
                 </div>
                 <div className="flex gap-2">
                     <Button asChild>
-                        <a href={`/platform/feature-flags/${flag.id}/edit`}>Edit</a>
+                        <a href={`/plataforma/flags/${flag.id}/edit`}>Edit</a>
                     </Button>
                     <Button
                         variant="outline"
                         asChild
                     >
-                        <a href="/platform/feature-flags">Back to List</a>
+                        <a href="/plataforma/flags">Back to List</a>
                     </Button>
                 </div>
             </div>
@@ -134,7 +134,7 @@ function ViewFeatureFlag() {
                             size="sm"
                             asChild
                         >
-                            <a href={`/platform/feature-flags/${flag.id}/audit`}>View Audit Log</a>
+                            <a href={`/plataforma/flags/${flag.id}/audit`}>View Audit Log</a>
                         </Button>
                     </CardContent>
                 </Card>

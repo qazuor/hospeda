@@ -14,7 +14,7 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
 
-export const Route = createFileRoute('/_authed/platform/critical/')({
+export const Route = createFileRoute('/_authed/plataforma/ajustes-criticos/')({
     beforeLoad: ({ context }) => {
         // TYPE-WORKAROUND: TanStack Router types `beforeLoad` context as a generic
         // `Record<string, unknown>`; the `_authed` layout injects `AuthState` at runtime

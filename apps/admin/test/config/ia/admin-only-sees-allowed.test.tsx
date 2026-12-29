@@ -11,24 +11,24 @@ import { buildNavigationIndex } from '@/components/search/build-navigation-index
 import { validatedConfig } from '@/config/ia/validate';
 import { useVisibleSidebarItems } from '@/hooks/use-visible-sidebar-items';
 import { hasSidebarAccessibleItem } from '@/lib/nav/permission-visibility';
-import { Route as PermissionsRoute } from '@/routes/_authed/access/permissions';
-import { Route as RolesRoute } from '@/routes/_authed/access/roles';
-import { Route as AnalyticsBusinessRoute } from '@/routes/_authed/analytics/business';
-import { Route as AnalyticsUsageRoute } from '@/routes/_authed/analytics/usage';
 import { Route as PlanCatalogRoute } from '@/routes/_authed/billing/plan-catalog';
 import { Route as BillingSettingsRoute } from '@/routes/_authed/billing/settings';
 import { Route as SubscriptionsRoute } from '@/routes/_authed/billing/subscriptions/index';
+import { Route as AnalyticsBusinessRoute } from '@/routes/_authed/clientes/resumen';
 import { Route as AiSettingsRoute } from '@/routes/_authed/ia/ajustes';
 import { Route as AiUsageRoute } from '@/routes/_authed/ia/consumo';
 import { Route as AiCredentialsRoute } from '@/routes/_authed/ia/credenciales';
 import { Route as WhatsappSpendRoute } from '@/routes/_authed/ia/gasto-whatsapp';
 import { Route as AiPlaygroundRoute } from '@/routes/_authed/ia/playground';
 import { Route as AiPromptsRoute } from '@/routes/_authed/ia/prompts';
-import { Route as CriticalRoute } from '@/routes/_authed/platform/critical/index';
-import { Route as FlagRoute } from '@/routes/_authed/platform/feature-flags/$id';
-import { Route as FlagEditRoute } from '@/routes/_authed/platform/feature-flags/$id_.edit';
-import { Route as FlagsRoute } from '@/routes/_authed/platform/feature-flags/index';
-import { Route as FlagNewRoute } from '@/routes/_authed/platform/feature-flags/new';
+import { Route as CriticalRoute } from '@/routes/_authed/plataforma/ajustes-criticos/index';
+import { Route as FlagRoute } from '@/routes/_authed/plataforma/flags/$id';
+import { Route as FlagEditRoute } from '@/routes/_authed/plataforma/flags/$id_.edit';
+import { Route as FlagsRoute } from '@/routes/_authed/plataforma/flags/index';
+import { Route as FlagNewRoute } from '@/routes/_authed/plataforma/flags/new';
+import { Route as AnalyticsUsageRoute } from '@/routes/_authed/plataforma/metricas/uso';
+import { Route as PermissionsRoute } from '@/routes/_authed/plataforma/permisos';
+import { Route as RolesRoute } from '@/routes/_authed/plataforma/roles';
 import { Route as CloudinaryRoute } from '@/routes/_authed/platform/ops/cloudinary';
 import { Route as CronRoute } from '@/routes/_authed/platform/ops/cron';
 import { Route as AppLogsRoute } from '@/routes/_authed/platform/ops/logs';
@@ -66,16 +66,16 @@ const RESTRICTED = [
     '/billing/permanent-grants',
     '/billing/promo-codes',
     '/billing/referrals',
-    '/platform/critical',
+    '/plataforma/ajustes-criticos',
     '/comunicacion/avisos',
-    '/platform/configuration/seo',
-    '/platform/public-stats',
-    '/platform/public-stats/links',
+    '/plataforma/seo',
+    '/plataforma/estadisticas-publicas',
+    '/plataforma/estadisticas-publicas/enlaces',
     '/platform/ops/cron',
     '/platform/ops/logs',
     '/platform/ops/cloudinary',
-    '/access/roles',
-    '/access/permissions',
+    '/plataforma/roles',
+    '/plataforma/permisos',
     '/ia/ajustes',
     '/ia/credenciales',
     '/ia/prompts',
@@ -98,7 +98,7 @@ describe('the menu of an ADMIN (HOS-4497)', () => {
     it('keeps people and allies, and leaves charging out', () => {
         expect(drawn('clientes', ADMIN)).toEqual([
             '/access/users',
-            '/analytics/business',
+            '/clientes/resumen',
             '/billing/owner-promotions',
             '/partners',
             '/platform/alliance-leads',
@@ -170,8 +170,8 @@ describe('an address typed by hand (HOS-4497)', () => {
     };
 
     it.each([
-        ['/access/roles', RolesRoute],
-        ['/access/permissions', PermissionsRoute],
+        ['/plataforma/roles', RolesRoute],
+        ['/plataforma/permisos', PermissionsRoute],
         ['/ia/ajustes', AiSettingsRoute],
         ['/ia/credenciales', AiCredentialsRoute],
         ['/ia/prompts', AiPromptsRoute],
@@ -181,11 +181,11 @@ describe('an address typed by hand (HOS-4497)', () => {
         ['/billing/subscriptions', SubscriptionsRoute],
         ['/billing/plan-catalog', PlanCatalogRoute],
         ['/billing/settings', BillingSettingsRoute],
-        ['/platform/critical', CriticalRoute],
-        ['/platform/feature-flags', FlagsRoute],
-        ['/platform/feature-flags/new', FlagNewRoute],
-        ['/platform/feature-flags/$id', FlagRoute],
-        ['/platform/feature-flags/$id/edit', FlagEditRoute],
+        ['/plataforma/ajustes-criticos', CriticalRoute],
+        ['/plataforma/flags', FlagsRoute],
+        ['/plataforma/flags/new', FlagNewRoute],
+        ['/plataforma/flags/$id', FlagRoute],
+        ['/plataforma/flags/$id/edit', FlagEditRoute],
         ['/platform/ops/cloudinary', CloudinaryRoute],
         ['/platform/ops/cron', CronRoute],
         ['/platform/ops/logs', AppLogsRoute]
@@ -195,8 +195,8 @@ describe('an address typed by hand (HOS-4497)', () => {
     });
 
     it.each([
-        ['/analytics/usage', AnalyticsUsageRoute],
-        ['/analytics/business', AnalyticsBusinessRoute]
+        ['/plataforma/metricas/uso', AnalyticsUsageRoute],
+        ['/clientes/resumen', AnalyticsBusinessRoute]
     ])('%s opens with ANALYTICS_VIEW and nothing else', (_address, route) => {
         const without = SUPER_ADMIN.filter((held) => held !== PermissionEnum.ANALYTICS_VIEW);
         expect(sentTo(route, without)).toBe('/auth/forbidden');

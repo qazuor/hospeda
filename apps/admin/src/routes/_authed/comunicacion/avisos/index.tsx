@@ -13,7 +13,7 @@
  * `useUpdatePlatformSetting`. The full editor (create / edit forms) lives
  * in T-039 / T-040.
  *
- * Permission gate (AC-23): same as /platform/critical — requires
+ * Permission gate (AC-23): same as /plataforma/ajustes-criticos — requires
  * MAINTENANCE_MODE_WRITE (SUPER_ADMIN-only). Lower roles redirect to
  * /auth/forbidden.
  */

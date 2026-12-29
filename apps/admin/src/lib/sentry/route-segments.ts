@@ -11,6 +11,9 @@
 /** Alphabetical, separated by white space. */
 const SEGMENTS = `
     accept access accommodation-amenities accommodation-features accommodations account
+    ajustes-criticos cambiar-clave clientes consultas cuenta diagnostico enlaces estadisticas-publicas
+    flags metricas moderacion notificaciones perfil permisos plataforma preferencias resumen roles seguridad
+    terminos umbrales uso vistas
     ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa
     activate activity addon-catalog addons admin ai alliance alliance-leads amenidades amenities
     analytics ancestors anchors announcements api approve approve-and-provision-partner
