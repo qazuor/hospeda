@@ -7,21 +7,9 @@ const pending = new Set([
     'components/entity-form/fields/ImageField.tsx',
     'components/entity-form/fields/ImageSearchModal.tsx',
     'components/entity-form/fields/SortableGalleryItem.tsx',
-    'features/accommodations/components/GalleryPhotoTextDialog.tsx',
-    'features/alliance-leads/components/AllianceLeadInbox.tsx',
-    'features/billing-referrals/components/ReferralStuckRewardDialog.tsx',
-    'features/billing-referrals/components/ReferralVoidDialog.tsx',
-    'features/content/components/TranslationOverrideModal.tsx',
     'features/host-trade-categories/components/HostTradeCategoryGroupDialog.tsx',
-    'features/integrations/components/RotateCredentialDialog.tsx',
     'features/location-exception-requests/components/LocationExceptionReasonDialog.tsx',
     'features/moderation-queue/components/RejectReasonDialog.tsx',
-    'features/public-stats/components/AccessLinksPage.tsx',
-    'features/qr-codes/components/QrCodeTagManagerDialog.tsx',
-    'features/users/components/CreateHostAccountAction.tsx',
-    'features/users/components/GrantTrialDaysDialog.tsx',
-    'features/whatsapp-link-reviews/components/LinkReviewReasonDialog.tsx',
-    'routes/_authed/ia/credenciales.tsx',
     'routes/_authed/comunicacion/correos/-components/DirectEmailTestSendDialog.tsx',
     'routes/_authed/comunicacion/newsletter/campanas/-components/SendConfirmDialog.tsx',
     'routes/_authed/comunicacion/newsletter/campanas/-components/TestSendDialog.tsx',
@@ -31,6 +19,13 @@ const pending = new Set([
 
 const writableDialog =
     /<(?:Dialog|Sheet)\b[\s\S]*?<(?:Input|Textarea|Select|Checkbox|Switch|RadioGroup|input|textarea|select|form|form\.Field)\b/;
+
+/** Each dialog of the file, on its own: a guarded one must not vouch for its neighbour. */
+const dialogBlock = /<(Dialog|Sheet)\b[\s\S]*?<\/\1>/g;
+
+/** Closes from a click without going through `handleOpenChange`. */
+const directClose =
+    /onClick\s*=\s*\{[^\n]*(?:onOpenChange|setOpen|changeOpen)\(false\)|onClick\s*=\s*\{(?:[^\n]*onClose\(|onClose\})/;
 
 it('guards the close paths of dialogs with editable fields', () => {
     const violations: string[] = [];
@@ -47,9 +42,11 @@ it('guards the close paths of dialogs with editable fields', () => {
         if (
             !/useDirtyDialog\s*\(/.test(source) ||
             !source.includes('onOpenChange={handleOpenChange}') ||
-            /onClick\s*=\s*\{[^\n]*(?:onOpenChange|setOpen)\(false\)|onClick\s*=\s*\{[^\n]*onClose\(/.test(
-                source
-            )
+            [...source.matchAll(dialogBlock)].some(
+                ([block]) =>
+                    writableDialog.test(block) && !block.includes('onOpenChange={handleOpenChange}')
+            ) ||
+            directClose.test(source)
         ) {
             violations.push(path);
         }

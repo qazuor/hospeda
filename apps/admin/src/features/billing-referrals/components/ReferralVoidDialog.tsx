@@ -17,6 +17,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
 import { adminLogger } from '@/utils/logger';
@@ -94,16 +95,22 @@ export function ReferralVoidDialog({
 
     const pending = voidReferral.isPending || voidReward.isPending;
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: target !== null,
+        isDirty: () => form.state.isDirty,
+        onOpenChange: (open) => {
+            if (!open) {
+                setErrorMessage(null);
+                form.reset();
+            }
+            onOpenChange(open);
+        }
+    });
+
     return (
         <Dialog
             open={target !== null}
-            onOpenChange={(open) => {
-                if (!open) {
-                    setErrorMessage(null);
-                    form.reset();
-                }
-                onOpenChange(open);
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent data-testid="referral-void-dialog">
                 <DialogHeader>
@@ -138,7 +145,7 @@ export function ReferralVoidDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {key('admin-billing.referrals.cancel')}
                         </Button>
@@ -152,6 +159,7 @@ export function ReferralVoidDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }
