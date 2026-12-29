@@ -80,6 +80,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'accommodation/protected/units/unitGroupMedia.ts': { operation: 'EDIT' },
     'accommodation/protected/units/unitGroups.ts': { operation: 'EDIT' },
     'accommodation/protected/units/units.ts': { operation: 'EDIT' },
+    'accommodation/protected/units/visibility.ts': { operation: 'EDIT' },
     'accommodation/protected/unpublish.ts': { operation: 'UNPUBLISH' },
     'accommodation/protected/update.ts': { operation: 'EDIT' },
     'accommodation/protected/updateFaq.ts': { operation: 'EDIT' },
