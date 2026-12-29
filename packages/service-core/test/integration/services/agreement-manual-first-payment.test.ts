@@ -78,6 +78,7 @@ async function offered(offeredAt = new Date('2027-03-01T15:00:00.000Z')) {
     const input = { actor, subscriptionId: f.payerId, manualPaymentId: installment.id };
     const ports = (at: Date) => ({
         clock: { now: () => at },
+        beforeCancelNotice: outboxBeforeCancelNotice(),
         coverageNotices: {
             emitCoverageChanged: async (event: CoverageChangedEvent) => void coverage.push(event)
         },

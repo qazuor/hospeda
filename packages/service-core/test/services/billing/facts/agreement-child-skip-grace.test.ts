@@ -195,7 +195,7 @@ describe('grace facts of an agreement child (HOS-3547)', () => {
                 },
                 ports
             )
-        ).rejects.toMatchObject({ reason: 'MANUAL_PAYMENT_NOT_MANUAL' });
+        ).rejects.toMatchObject({ reason: 'AGREEMENT_CHILD_ACT_ON_PAYER' });
         expect(ports.billingFacts.emit).not.toHaveBeenCalled();
     });
 });
