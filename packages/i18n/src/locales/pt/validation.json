@@ -2225,10 +2225,10 @@
         "requestedUnits": {
             "count": {
                 "invalid": "A quantidade de unidades deve ser um número inteiro",
-                "max": "Não é possível pedir mais de {{max}} unidades iguais",
+                "max": "A quantidade de unidades iguais não pode ultrapassar {{max}}",
                 "min": "Deve haver pelo menos uma unidade"
             },
-            "max": "A consulta não pode mencionar mais de {{max}} unidades",
+            "max": "A quantidade de unidades diferentes não pode ultrapassar {{max}}",
             "unitGroupId": {
                 "invalid": "A unidade escolhida não é válida"
             }
