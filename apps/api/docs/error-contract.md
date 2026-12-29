@@ -436,7 +436,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `FAMILY_INCOMPATIBLE_GROUPS` | `{ groupNames }` | The owner sees which existing groups block the category change. |
 | `PUBLISHED_UNIT_REQUIREMENT` | `{ missing }` | The owner sees which required field cannot be removed from a published group. |
 | `LISTING_NOT_PUBLISHED` | `{ status }` | The client explains that the listing must be published before its units. |
-| `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` | The confirmation shows the future ranges blocking the delete, and the token gates the forced retry. |
+| `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges: [{ unitId, name, source, from, to }] (≤20), total, occupancyToken }` | The confirmation shows the future ranges blocking the delete, `to` being the check-out, and the token gates the forced retry. `total` counts every range. Never who booked nor the note. |
 | `UNIT_DATES_TAKEN` | `{ units: [{ unitId, name, dates }] }` | The calendar shows which units (with their dates) already hold the dates being blocked. Never who booked nor the note. |
 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName, listingIds? }` | The connect dialog names the unit/listing that already owns the calendar. `listingIds` only comes from a conversion that joins listings: the ones of its owner that share a calendar. |
 | `UNIT_INCOMPLETE` | `{ units: [{ id, missing }] }` | The publish review lists every unit and the fields it still lacks. |
