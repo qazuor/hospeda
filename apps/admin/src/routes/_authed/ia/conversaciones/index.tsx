@@ -1,7 +1,7 @@
 /**
  * AI conversations list (HOS-2075). Staff-only, read-only.
  *
- * Route: /ai/conversations
+ * Route: /ia/conversaciones
  * Guard: AI_CONVERSATION_VIEW_ANY
  */
 
@@ -17,7 +17,7 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAiConversationsAccess } from '@/lib/ai-access';
 
-export const Route = createFileRoute('/_authed/ai/conversations/')({
+export const Route = createFileRoute('/_authed/ia/conversaciones/')({
     beforeLoad: ({ context }) => requireAiConversationsAccess(context),
     validateSearch: AiConversationsSearchSchema,
     component: AiConversationsPage

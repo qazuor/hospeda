@@ -67,7 +67,7 @@ import { readApiRefusal } from '@/lib/errors/read-api-refusal';
 import { resolveCredentialModelsToPersist } from './-components/credential-models.utils';
 import { describeSyncError, SyncModelsSection } from './-components/SyncModelsSection';
 
-export const Route = createFileRoute('/_authed/ai/credentials')({
+export const Route = createFileRoute('/_authed/ia/credenciales')({
     beforeLoad: ({ context }) => requireAiAccess(context),
     component: AiCredentialsPage
 });

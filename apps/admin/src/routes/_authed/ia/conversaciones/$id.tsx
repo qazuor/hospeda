@@ -1,7 +1,7 @@
 /**
  * AI conversation transcript (HOS-2075). Staff-only, read-only.
  *
- * Route: /ai/conversations/$id
+ * Route: /ia/conversaciones/$id
  * Guard: AI_CONVERSATION_VIEW_ANY
  */
 
@@ -11,7 +11,7 @@ import { AiConversationTranscript } from '@/features/ai-conversations';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAiConversationsAccess } from '@/lib/ai-access';
 
-export const Route = createFileRoute('/_authed/ai/conversations/$id')({
+export const Route = createFileRoute('/_authed/ia/conversaciones/$id')({
     beforeLoad: ({ context }) => requireAiConversationsAccess(context),
     component: AiConversationDetailPage
 });
@@ -25,7 +25,7 @@ export function AiConversationDetailPage() {
         <div className="flex flex-col gap-6 p-6">
             <div>
                 <Link
-                    to="/ai/conversations"
+                    to="/ia/conversaciones"
                     className="inline-flex items-center gap-1.5 text-muted-foreground text-sm hover:text-foreground"
                 >
                     <ArrowLeftIcon className="h-4 w-4" />

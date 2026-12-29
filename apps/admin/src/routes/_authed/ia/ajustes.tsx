@@ -61,7 +61,7 @@ import {
     validateSettingsForSave
 } from './-components/ai-settings-save-guard.utils';
 
-export const Route = createFileRoute('/_authed/ai/settings')({
+export const Route = createFileRoute('/_authed/ia/ajustes')({
     beforeLoad: ({ context }) => requireAiAccess(context),
     component: AiSettingsPage
 });
@@ -101,7 +101,7 @@ function AiSettingsPage() {
                 <div className="space-y-6">
                     <div>
                         <h1 className="mb-2 font-bold text-2xl">
-                            {menuTitle({ route: '/ai/settings' })}
+                            {menuTitle({ route: '/ia/ajustes' })}
                         </h1>
                         <p className="text-muted-foreground">
                             Gestiona los proveedores, ruteo de funciones y costos de IA.
@@ -248,7 +248,7 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="mb-2 font-bold text-2xl">
-                            {menuTitle({ route: '/ai/settings' })}
+                            {menuTitle({ route: '/ia/ajustes' })}
                         </h1>
                         <p className="text-muted-foreground">
                             Gestiona los proveedores, ruteo de funciones y costos de IA.

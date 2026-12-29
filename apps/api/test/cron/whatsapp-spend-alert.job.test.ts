@@ -282,7 +282,7 @@ describe('buildSpendAlertPayload', () => {
             estimatedSpendMicroUsd: 4_326_000,
             unpricedMessages: 3,
             categories: estimate.categories,
-            adminUrl: 'https://admin.example.com/ai/whatsapp-spend'
+            adminUrl: 'https://admin.example.com/ia/gasto-whatsapp'
         });
     });
 
@@ -298,7 +298,7 @@ describe('buildSpendAlertPayload', () => {
         expect(mockTrySend).toHaveBeenCalledTimes(1);
         expect(mockTrySend.mock.calls[0]?.[0]).toMatchObject({
             type: 'whatsapp_spend_alert',
-            adminUrl: 'http://localhost:3000/ai/whatsapp-spend'
+            adminUrl: 'http://localhost:3000/ia/gasto-whatsapp'
         });
     });
 

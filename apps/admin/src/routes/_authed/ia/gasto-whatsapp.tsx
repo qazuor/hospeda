@@ -3,7 +3,7 @@
  *
  * Estimated Meta spend of the month and the alert settings.
  *
- * Route: /ai/whatsapp-spend
+ * Route: /ia/gasto-whatsapp
  * Guard: AI_SETTINGS_MANAGE permission
  */
 import { createFileRoute } from '@tanstack/react-router';
@@ -17,7 +17,7 @@ import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platfo
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAiAccess } from '@/lib/ai-access';
 
-export const Route = createFileRoute('/_authed/ai/whatsapp-spend')({
+export const Route = createFileRoute('/_authed/ia/gasto-whatsapp')({
     beforeLoad: ({ context }) => requireAiAccess(context),
     component: WhatsAppSpendPage
 });

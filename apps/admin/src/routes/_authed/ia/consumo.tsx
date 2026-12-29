@@ -9,7 +9,7 @@
  *   GET /api/v1/admin/ai/usage/by-feature-model
  *   GET /api/v1/admin/ai/usage/daily
  *
- * Route: /ai/usage
+ * Route: /ia/consumo
  * Guard: AI_SETTINGS_MANAGE permission (SUPER_ADMIN only in practice)
  * Search params: AiUsageDailySearchSchema (superset of all four endpoint filters)
  * i18n: all user-facing strings via admin-pages.ai.usage.* (T-018)
@@ -46,7 +46,7 @@ import { requireAiAccess } from '@/lib/ai-access';
 // Route definition
 // ---------------------------------------------------------------------------
 
-export const Route = createFileRoute('/_authed/ai/usage')({
+export const Route = createFileRoute('/_authed/ia/consumo')({
     beforeLoad: ({ context }) => requireAiAccess(context),
     validateSearch: AiUsageDailySearchSchema,
     component: AiUsagePage

@@ -50,7 +50,7 @@ import {
 } from './-components/playground-features.utils';
 import { streamChat } from './-components/stream-chat';
 
-export const Route = createFileRoute('/_authed/ai/playground')({
+export const Route = createFileRoute('/_authed/ia/playground')({
     beforeLoad: ({ context }) => requireAiAccess(context),
     component: AiPlaygroundPage
 });

@@ -10,7 +10,7 @@ export const iaSidebar: SidebarInput = {
             id: 'ai-settings',
             label: 'Ajustes',
             icon: 'SettingsIcon',
-            route: '/ai/settings',
+            route: '/ia/ajustes',
             permissions: ['AI_SETTINGS_MANAGE'],
             onMissing: 'hide',
             aliases: ['Configuración IA']
@@ -20,7 +20,7 @@ export const iaSidebar: SidebarInput = {
             id: 'ai-credentials',
             label: 'Credenciales',
             icon: 'ShieldIcon',
-            route: '/ai/credentials',
+            route: '/ia/credenciales',
             permissions: ['AI_SETTINGS_MANAGE'],
             onMissing: 'hide',
             aliases: ['Credenciales IA']
@@ -30,7 +30,7 @@ export const iaSidebar: SidebarInput = {
             id: 'ai-prompts',
             label: 'Prompts',
             icon: 'FileTextIcon',
-            route: '/ai/prompts',
+            route: '/ia/prompts',
             permissions: ['AI_SETTINGS_MANAGE'],
             onMissing: 'hide',
             aliases: ['Prompts IA']
@@ -40,7 +40,7 @@ export const iaSidebar: SidebarInput = {
             id: 'ai-playground',
             label: 'Playground',
             icon: 'SparkleIcon',
-            route: '/ai/playground',
+            route: '/ia/playground',
             permissions: ['AI_SETTINGS_MANAGE'],
             onMissing: 'hide',
             aliases: ['Playground IA']
@@ -50,7 +50,7 @@ export const iaSidebar: SidebarInput = {
             id: 'ai-usage',
             label: 'Consumo',
             icon: 'MetricsIcon',
-            route: '/ai/usage',
+            route: '/ia/consumo',
             permissions: ['AI_SETTINGS_MANAGE'],
             onMissing: 'hide',
             aliases: ['Consumo de IA']
@@ -60,7 +60,7 @@ export const iaSidebar: SidebarInput = {
             id: 'ai-whatsapp-spend',
             label: 'Gasto de WhatsApp',
             icon: 'MetricsIcon',
-            route: '/ai/whatsapp-spend',
+            route: '/ia/gasto-whatsapp',
             permissions: ['AI_SETTINGS_MANAGE'],
             onMissing: 'hide'
         },
@@ -69,7 +69,7 @@ export const iaSidebar: SidebarInput = {
             id: 'ai-conversations',
             label: 'Conversaciones',
             icon: 'ChatIcon',
-            route: '/ai/conversations',
+            route: '/ia/conversaciones',
             permissions: ['AI_CONVERSATION_VIEW_ANY'],
             onMissing: 'hide',
             aliases: ['Conversaciones IA']

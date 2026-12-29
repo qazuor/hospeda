@@ -5,7 +5,7 @@ import {
     isPlaygroundSupportedFeature,
     PLAYGROUND_SUPPORTED_FEATURES,
     PLAYGROUND_UNSUPPORTED_REASON
-} from '../../../../src/routes/_authed/ai/-components/playground-features.utils';
+} from '../../../../src/routes/_authed/ia/-components/playground-features.utils';
 
 /**
  * Derived from the enum, never hand-listed.

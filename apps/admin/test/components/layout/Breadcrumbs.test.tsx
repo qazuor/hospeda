@@ -130,7 +130,7 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
     it('no real screen falls back to the raw segment', () => {
         const cases: readonly string[] = [
             '/account/security/change-password',
-            '/ai/usage',
+            '/ia/gasto-whatsapp',
             '/contenido/organizadores/00000000-0000-4000-8000-000000000001/contact',
             '/billing/reconciliation/00000000-0000-4000-8000-000000000001/events'
         ];

@@ -38,8 +38,8 @@ vi.mock('@/features/ai-settings', async (importActual) => ({
     useUpdateAiSettingsMutation: () => ({ mutateAsync, isPending: false })
 }));
 
-import { ALL_FEATURES } from '@/routes/_authed/ai/-components/ai-settings-features.utils';
-import { Route } from '@/routes/_authed/ai/settings';
+import { ALL_FEATURES } from '@/routes/_authed/ia/-components/ai-settings-features.utils';
+import { Route } from '@/routes/_authed/ia/ajustes';
 
 const feature = (overrides: Record<string, unknown> = {}) => ({
     enabled: true,
