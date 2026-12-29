@@ -27,7 +27,7 @@ export function ProposalActionBar({
     readonly onPrepare?: () => Promise<CommercialProposalDraftSaved | undefined>;
     readonly onIssued?: (id: string, sending?: boolean) => Promise<void>;
     readonly onBusyChange?: (busy: boolean) => void;
-    readonly onConflict?: () => Promise<unknown>;
+    readonly onConflict?: (error: unknown) => Promise<unknown>;
 }) {
     const { t } = useTranslations();
     const pdf = useProposalPdf();
@@ -78,7 +78,7 @@ export function ProposalActionBar({
                 key === 'admin-commercial-proposals.errors.proposalDraftChanged' ||
                 key === 'admin-commercial-proposals.errors.proposalNoDraft'
             )
-                await onConflict?.();
+                await onConflict?.(failure);
         } finally {
             running.current = false;
             setWorking(false);

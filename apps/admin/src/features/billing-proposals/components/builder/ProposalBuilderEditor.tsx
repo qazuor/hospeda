@@ -85,7 +85,9 @@ export function ProposalBuilderEditor({
     const linked = useRef(initial.linkedUserId);
     const persistedLocale = useRef(initial.locale);
     const leaving = useRef(false);
-    const savedTarget = useRef<CommercialProposalDraftSaved | undefined>(undefined);
+    const savedTarget = useRef<Omit<CommercialProposalDraftSaved, 'updatedAt'> | undefined>(
+        undefined
+    );
     const actionSave = useRef(false);
     const saveSucceeded = useRef(false);
     const saveFailure = useRef<unknown>(undefined);
@@ -263,6 +265,11 @@ export function ProposalBuilderEditor({
                     draft.updatedAt instanceof Date
                         ? draft.updatedAt.toISOString()
                         : draft.updatedAt;
+                savedTarget.current = {
+                    id: fresh.id,
+                    number: fresh.number,
+                    versionNumber: draft.versionNumber
+                };
                 linked.current = fresh.linkedUserId;
                 persistedLocale.current = next.locale;
                 setError(undefined);
@@ -366,7 +373,8 @@ export function ProposalBuilderEditor({
                     const dirty =
                         JSON.stringify(form.state.values.proposal) !==
                         JSON.stringify(form.options.defaultValues?.proposal);
-                    if (!dirty && savedTarget.current) return savedTarget.current;
+                    if (!dirty && savedTarget.current)
+                        return { ...savedTarget.current, updatedAt: new Date(expected.current) };
                     if (!dirty && detail && remoteDraft)
                         return {
                             id: detail.id,
@@ -378,7 +386,9 @@ export function ProposalBuilderEditor({
                     try {
                         await form.handleSubmit();
                         if (saveFailure.current) throw saveFailure.current;
-                        return saveSucceeded.current ? savedTarget.current : undefined;
+                        return saveSucceeded.current && savedTarget.current
+                            ? { ...savedTarget.current, updatedAt: new Date(expected.current) }
+                            : undefined;
                     } finally {
                         actionSave.current = false;
                     }
@@ -390,7 +400,10 @@ export function ProposalBuilderEditor({
                     await navigate({ to: '/billing/proposals/$id', params: { id } });
                 }}
                 onBusyChange={setWorking}
-                onConflict={onReload}
+                onConflict={async (failure) => {
+                    setError(failure);
+                    await onReload?.();
+                }}
                 busy={busy}
                 blocked={
                     draftUnavailable
