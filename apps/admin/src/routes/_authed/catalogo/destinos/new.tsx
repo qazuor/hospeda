@@ -8,7 +8,7 @@ import { useCreateDestinationMutation } from '@/features/destinations/hooks/useD
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/destinations/new')({
+export const Route = createFileRoute('/_authed/catalogo/destinos/new')({
     component: DestinationCreatePage,
     errorComponent: createErrorComponent('Destination'),
     pendingComponent: createPendingComponent()
@@ -28,7 +28,7 @@ function DestinationCreatePage() {
         description: t('admin-entities.entities.destination.description'),
         entityName,
         entityNamePlural,
-        basePath: '/destinations',
+        basePath: '/catalogo/destinos',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         // SPEC-117 D-TOAST.1 — title ≠ body.

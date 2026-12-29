@@ -171,7 +171,7 @@ describe('CommandPalette (HOS-4208)', () => {
         // Selecting it navigates to the create page.
         await userEvent.keyboard('{Enter}');
         await waitFor(() => {
-            expect(navigateMock).toHaveBeenCalledWith({ to: '/destinations/new' });
+            expect(navigateMock).toHaveBeenCalledWith({ to: '/catalogo/destinos/new' });
         });
         view.unmount();
 

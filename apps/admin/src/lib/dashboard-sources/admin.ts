@@ -564,7 +564,7 @@ registerDataSource('admin.moderation.pending', (ctx) => ({
                 key: 'destinations',
                 label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' },
                 value: byEntity.destinations ?? 0,
-                href: '/destinations',
+                href: '/catalogo/destinos',
                 accent: 'forest',
                 icon: 'compass'
             },

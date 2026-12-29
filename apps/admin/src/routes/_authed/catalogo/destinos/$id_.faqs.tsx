@@ -19,7 +19,7 @@ import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { DestinationSubTabLayout } from '@/features/destinations/components/DestinationSubTabLayout';
 import { useDestinationQuery } from '@/features/destinations/hooks/useDestinationQuery';
 
-export const Route = createFileRoute('/_authed/destinations/$id_/faqs')({
+export const Route = createFileRoute('/_authed/catalogo/destinos/$id_/faqs')({
     component: DestinationFaqsPage
 });
 

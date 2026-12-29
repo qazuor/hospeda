@@ -253,7 +253,7 @@ export function createBooleanColumn<TData>(config: {
  *       header: 'Destination',
  *       accessorKey: 'destination.name',
  *       entityType: EntityType.DESTINATION,
- *       linkPath: '/destinations/$slug',
+ *       linkPath: '/catalogo/destinos/$slug',
  *       linkParamKey: 'slug',
  *       getLinkValue: (row) => row.destination?.slug
  *     })

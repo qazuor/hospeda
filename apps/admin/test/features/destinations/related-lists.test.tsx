@@ -51,7 +51,7 @@ import { Route as AccommodationsIndex } from '@/routes/_authed/accommodations/in
 import {
     Route as DestinationDetail,
     DestinationRelatedLists
-} from '@/routes/_authed/destinations/$id';
+} from '@/routes/_authed/catalogo/destinos/$id';
 import { Route as EventsIndex } from '@/routes/_authed/events/index';
 
 const DESTINATION_A = '0b6f1d0e-53a1-4f0e-9b57-6a1c2d3e4f50';
@@ -69,7 +69,7 @@ const pagination = {
 /** Mounts the record links with a real router so the Link hrefs are the real ones. */
 async function renderRelatedLists(id: string): Promise<void> {
     const root = createRootRoute({ component: () => <DestinationRelatedLists id={id} /> });
-    const stubs = ['/accommodations', '/events', '/content/destination-attractions'].map((path) =>
+    const stubs = ['/accommodations', '/events', '/catalogo/atracciones'].map((path) =>
         createRoute({ getParentRoute: () => root, path })
     );
     const router = createRouter({
@@ -102,7 +102,7 @@ describe('the destination record links its related lists (HOS-4181)', () => {
         const attractionsLink = screen
             .getByText('admin-pages.destinations.related.attractions')
             .closest('a');
-        expect(attractionsLink).toHaveAttribute('href', '/content/destination-attractions');
+        expect(attractionsLink).toHaveAttribute('href', '/catalogo/atracciones');
     });
 
     it('names the attractions catalog, which has no destination filter', async () => {
@@ -113,7 +113,7 @@ describe('the destination record links its related lists (HOS-4181)', () => {
         const attractionsLink = screen
             .getAllByRole('link')
             .find((link) => link.textContent === 'admin-pages.destinations.related.attractions');
-        expect(attractionsLink).toHaveAttribute('href', '/content/destination-attractions');
+        expect(attractionsLink).toHaveAttribute('href', '/catalogo/atracciones');
     });
 });
 

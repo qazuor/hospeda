@@ -14,7 +14,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Destination Edit Route Configuration
  */
-export const Route = createFileRoute('/_authed/destinations/$id_/edit')({
+export const Route = createFileRoute('/_authed/catalogo/destinos/$id_/edit')({
     component: DestinationEditPage,
     loader: async ({ params }) => ({ destinationId: params.id }),
     errorComponent: createErrorComponent('Destination'),
@@ -73,7 +73,7 @@ function DestinationEditPage() {
                     {/* Level 3 Navigation: Page Tabs */}
                     <PageTabs
                         tabs={destinationTabs}
-                        basePath={`/destinations/${id}`}
+                        basePath={`/catalogo/destinos/${id}`}
                     />
                     <RevalidateEntityButton
                         entityType="destination"

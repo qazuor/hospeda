@@ -52,10 +52,10 @@ The admin dashboard will be available at `http://localhost:3000`
 /accommodations/new        # Create accommodation
 /accommodations/:id        # View accommodation
 /accommodations/:id/edit   # Edit accommodation
-/destinations              # Destination management
-/destinations/new          # Create destination
-/destinations/:id          # View destination
-/destinations/:id/edit     # Edit destination
+/catalogo/destinos              # Destination management
+/catalogo/destinos/new          # Create destination
+/catalogo/destinos/:id          # View destination
+/catalogo/destinos/:id/edit     # Edit destination
 /events                    # Event management
 /posts                     # Blog post management
 /users                     # User management

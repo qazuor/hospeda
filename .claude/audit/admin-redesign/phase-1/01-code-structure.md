@@ -26,7 +26,7 @@ Exhaustive route inventory of `apps/admin` (TanStack Start, file-based routing i
 - **`/accommodations`** — list
   - `$id` view, `$id_.edit`, `$id_.amenities`, `$id_.gallery`, `$id_.pricing`, `$id_.reviews`
   - `new` create
-- **`/destinations`** — list
+- **`/catalogo/destinos`** — list
   - `$id` view, `$id_.edit`, `$id_.accommodations`, `$id_.attractions`, `$id_.events`
   - `new` create
 - **`/events`** — list

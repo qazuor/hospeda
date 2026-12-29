@@ -432,7 +432,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 name: 'destinations',
                 path: '/admin/destinations',
                 countQuery: '',
-                href: '/destinations',
+                href: '/catalogo/destinos',
                 accent: 'forest',
                 icon: 'compass',
                 label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' }

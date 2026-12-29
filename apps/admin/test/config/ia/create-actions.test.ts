@@ -167,8 +167,8 @@ describe('createActions', () => {
             expect(createActions.newUser.route).toBe('/access/users/new');
         });
 
-        it('newDestination should point to /destinations/new', () => {
-            expect(createActions.newDestination.route).toBe('/destinations/new');
+        it('newDestination should point to /catalogo/destinos/new', () => {
+            expect(createActions.newDestination.route).toBe('/catalogo/destinos/new');
         });
     });
 });

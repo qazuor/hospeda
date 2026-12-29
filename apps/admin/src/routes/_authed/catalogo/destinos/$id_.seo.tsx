@@ -12,7 +12,7 @@ import {
     useUpdateDestinationMutation
 } from '@/features/destinations/hooks/useDestinationQuery';
 
-export const Route = createFileRoute('/_authed/destinations/$id_/seo')({
+export const Route = createFileRoute('/_authed/catalogo/destinos/$id_/seo')({
     component: DestinationSeoPage
 });
 

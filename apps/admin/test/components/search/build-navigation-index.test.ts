@@ -166,6 +166,6 @@ describe('build-navigation-index (HOS-4208)', () => {
         const destinationAction = adminIndex.actions.find(
             (action) => action.id === 'newDestination'
         );
-        expect(destinationAction?.route).toBe('/destinations/new');
+        expect(destinationAction?.route).toBe('/catalogo/destinos/new');
     });
 });

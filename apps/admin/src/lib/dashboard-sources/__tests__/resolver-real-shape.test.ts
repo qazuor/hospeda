@@ -429,7 +429,7 @@ describe('resolver real-shape contract', () => {
 
             expect(result.value).toBe(6);
             expect(result.kpis.map(({ key, value, href }) => ({ key, value, href }))).toEqual([
-                { key: 'destinations', value: 1, href: '/destinations' },
+                { key: 'destinations', value: 1, href: '/catalogo/destinos' },
                 { key: 'posts', value: 2, href: '/posts' },
                 { key: 'events', value: 3, href: '/events' }
             ]);

@@ -11,7 +11,7 @@ import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 /**
  * Destination View Route Configuration
  */
-export const Route = createFileRoute('/_authed/destinations/$id')({
+export const Route = createFileRoute('/_authed/catalogo/destinos/$id')({
     component: DestinationViewPage,
     loader: async ({ params }) => ({ destinationId: params.id }),
     errorComponent: createErrorComponent('Destination'),
@@ -82,7 +82,7 @@ function DestinationViewPage() {
             {/* Level 3 Navigation: Page Tabs */}
             <PageTabs
                 tabs={destinationTabs}
-                basePath={`/destinations/${id}`}
+                basePath={`/catalogo/destinos/${id}`}
             />
 
             <DestinationRelatedLists id={id} />
