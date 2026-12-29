@@ -22,7 +22,9 @@ export function SendProposalResult({
         <div className="space-y-2">
             <p role="status">{t(`admin-commercial-proposals.send.result.${session.status}`)}</p>
             {session.status === 'failed' && session.error && <p role="alert">{session.error}</p>}
-            {session.status === 'failed' && (
+            {(session.status === 'failed' ||
+                session.status === 'suppressed' ||
+                session.status === 'skipped') && (
                 <Button
                     type="button"
                     onClick={onRetry}

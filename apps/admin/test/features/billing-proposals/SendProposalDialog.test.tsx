@@ -179,18 +179,27 @@ it.each([
     }
 });
 
-it('retries a reported failure with a new key', async () => {
+it.each([
+    'failed',
+    'suppressed',
+    'skipped'
+] as const)('retries %s with an editable recipient and a new key without duplicate confirmation', async (status) => {
     mocks.request
-        .mockResolvedValueOnce({ data: { status: 'failed', error: 'Rejected' } })
+        .mockResolvedValueOnce({ data: { status, error: 'Rejected' } })
         .mockResolvedValue({ data: { status: 'sent', error: null } });
     setup();
     submit();
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    fireEvent.change(screen.getByLabelText('Para'), {
+        target: { value: 'corrected@example.test' }
+    });
     submit();
     await screen.findByText('Propuesta enviada.');
     expect(mocks.request.mock.calls[1]?.[0].body.idempotencyKey).not.toBe(
         mocks.request.mock.calls[0]?.[0].body.idempotencyKey
     );
+    expect(mocks.request.mock.calls[1]?.[0].body.to).toBe('corrected@example.test');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });
 
 it('keeps the uncertain request after closing and reopening, and requires explicit resend confirmation', async () => {

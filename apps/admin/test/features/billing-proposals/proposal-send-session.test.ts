@@ -118,7 +118,7 @@ describe('proposal send session', () => {
         'unknown'
     ] as const)('rejects inappropriate key rotation in %s', (status) => {
         const session: ProposalSendSession = { ...sending, status };
-        if (status !== 'failed')
+        if (status !== 'failed' && status !== 'suppressed' && status !== 'skipped')
             expect(transition({ session, event: { type: 'retry', newKey: 'key-2' } })).toBe(
                 session
             );

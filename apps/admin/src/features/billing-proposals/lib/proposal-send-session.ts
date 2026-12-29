@@ -76,7 +76,10 @@ export function transitionProposalSendSession({
                 ? { ...session, status: 'sending', error: null }
                 : session;
         case 'retry':
-            return session.status === 'failed' && event.newKey !== session.idempotencyKey
+            return (session.status === 'failed' ||
+                session.status === 'suppressed' ||
+                session.status === 'skipped') &&
+                event.newKey !== session.idempotencyKey
                 ? createProposalSendSession({ idempotencyKey: event.newKey })
                 : session;
         case 'sendAgain':
