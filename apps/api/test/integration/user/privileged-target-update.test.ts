@@ -92,6 +92,13 @@ const account = async ({
 const rowOf = async ({ userId }: { readonly userId: string }) =>
     (await testDb.getDb().select().from(users).where(eq(users.id, userId)))[0];
 
+/** Email verification may update the timestamp after account creation. */
+const withoutUpdatedAt = (row: Awaited<ReturnType<typeof rowOf>>) => {
+    if (!row) return row;
+    const { updatedAt: _updatedAt, ...fields } = row;
+    return fields;
+};
+
 const edit = ({
     jar,
     userId,
@@ -188,7 +195,7 @@ describe('editing a privileged account (HOS-4498)', () => {
                 details: { reason: REASON }
             });
             expect(before?.email).toBe(target.email);
-            expect(await rowOf(target)).toEqual(before);
+            expect(withoutUpdatedAt(await rowOf(target))).toEqual(withoutUpdatedAt(before));
         });
 
         it('refuses an ADMIN editing another ADMIN', async () => {
@@ -260,7 +267,7 @@ describe('editing a privileged account (HOS-4498)', () => {
 
             expect(res.status).toBe(403);
             expect(await reasonOf(res)).toBe(OUTRANKS);
-            expect(await rowOf(target)).toEqual(before);
+            expect(withoutUpdatedAt(await rowOf(target))).toEqual(withoutUpdatedAt(before));
         });
 
         it('applies the same rule on the protected tier, which calls the same service', async () => {
@@ -368,7 +375,7 @@ describe('editing a privileged account (HOS-4498)', () => {
 
             expect(res.status).toBe(403);
             expect(await reasonOf(res)).toBe(OUTRANKS);
-            expect(after).toEqual(before);
+            expect(withoutUpdatedAt(after)).toEqual(withoutUpdatedAt(before));
         });
 
         it('is allowed over an ordinary CLIENT_MANAGER', async () => {
