@@ -72,7 +72,7 @@ const pages = [
     ['venues', () => import('@/routes/_authed/catalogo/comer-y-salir/$id_.gallery')],
     ['experiences', () => import('@/routes/_authed/catalogo/experiencias/$id_.gallery')],
     ['events', () => import('@/routes/_authed/events/$id_.gallery')],
-    ['posts', () => import('@/routes/_authed/posts/$id_.gallery')]
+    ['posts', () => import('@/routes/_authed/contenido/blog/$id_.gallery')]
 ] as const;
 
 describe('entity of a gallery that did not load', () => {
@@ -126,7 +126,7 @@ describe('photos of a gallery that did not load', () => {
 
 describe('sponsorship tab of a post that did not load', () => {
     it('does not claim there is no sponsor, and Reintentar loads it', async () => {
-        await renderPage(() => import('@/routes/_authed/posts/$id_.sponsorship'));
+        await renderPage(() => import('@/routes/_authed/contenido/blog/$id_.sponsorship'));
 
         expect(await screen.findByText(LOAD_ERROR)).toBeInTheDocument();
         expect(screen.queryByText(NO_SPONSOR)).not.toBeInTheDocument();

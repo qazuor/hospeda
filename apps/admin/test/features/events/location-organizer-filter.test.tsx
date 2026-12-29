@@ -41,15 +41,15 @@ vi.mock('@/components/entity-pages/EntityViewContent', () => ({
 }));
 
 import { fetchApi } from '@/lib/api/client';
-import { Route as EventsIndex } from '@/routes/_authed/events/index';
 import {
     Route as EventLocationDetail,
     EventLocationRelatedLists
-} from '@/routes/_authed/events/locations/$id';
+} from '@/routes/_authed/contenido/lugares/$id';
 import {
     Route as EventOrganizerDetail,
     EventOrganizerRelatedLists
-} from '@/routes/_authed/events/organizers/$id';
+} from '@/routes/_authed/contenido/organizadores/$id';
+import { Route as EventsIndex } from '@/routes/_authed/events/index';
 
 const LOCATION_A = '1b6f1d0e-53a1-4f0e-9b57-6a1c2d3e4f50';
 const LOCATION_B = '2b6f1d0e-53a1-4f0e-9b57-6a1c2d3e4f50';

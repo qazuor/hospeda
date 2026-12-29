@@ -98,7 +98,7 @@ export const Route = createFileRoute("/users/$userId")({
 ### Basic Loader
 
 ```typescript
-export const Route = createFileRoute("/posts")({
+export const Route = createFileRoute("/articles")({
   loader: async () => {
     const posts = await fetchPosts();
     return { posts };
@@ -128,7 +128,7 @@ const postsQueryOptions = queryOptions({
   queryFn: fetchPosts,
 });
 
-export const Route = createFileRoute("/posts")({
+export const Route = createFileRoute("/articles")({
   loader: ({ context: { queryClient } }) =>
     queryClient.ensureQueryData(postsQueryOptions),
   component: PostsPage,
@@ -182,7 +182,7 @@ const postsSearchSchema = z.object({
   tag: z.string().optional(),
 });
 
-export const Route = createFileRoute("/posts")({
+export const Route = createFileRoute("/articles")({
   validateSearch: postsSearchSchema,
   component: PostsPage,
 });
@@ -279,7 +279,7 @@ export const Route = createFileRoute("/dashboard")({
 ## Pending and Error States
 
 ```typescript
-export const Route = createFileRoute("/posts")({
+export const Route = createFileRoute("/articles")({
   loader: fetchPosts,
   pendingComponent: () => <div>Loading posts...</div>,
   errorComponent: ({ error }) => (

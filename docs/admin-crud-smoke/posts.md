@@ -21,25 +21,25 @@
 - **Symptom:** rendered `[MISSING: ...]` placeholders on list table:
   - `admin-entities.columns.sponsorship`, `admin-entities.columns.sponsor` (column headers)
   - `admin-entities.types.postCategory.{general,rural,beach,family,traditions,nightlife,sport,art,festivals,culture,events,tips,history,nature,wellness}` (15 category badges)
-- **Surface:** `/posts` list.
+- **Surface:** `/contenido/blog` list.
 - **Fix direction:** add the 17 missing keys to `packages/i18n/src/locales/{es,en,pt}/admin-entities.json`.
 
 ### D-POSTS.2 🟡 MED — Boolean columns render `image "True"` / `image "False"` as label
 
 - **Symptom:** column "Destacado" or "Noticia" renders icon with `image "True"` / `image "False"` accessibility label. Should be a checkmark/cross with localized label.
-- **Surface:** `/posts` list.
+- **Surface:** `/contenido/blog` list.
 - **Fix direction:** route the boolean → icon component through i18n keys for screen readers (e.g. `t('admin-common.boolean.true')` / `false`).
 
 ### D-POSTS.3 🟢 LOW — Header reads "Nuevo Publicación" instead of "Nueva Publicación"
 
 - **Symptom:** create page header shows "Nuevo Publicación" — masculine "Nuevo" on feminine noun "Publicación". Same D-TOAST.2 family (gender mismatch).
-- **Surface:** `/posts/new`.
+- **Surface:** `/contenido/blog/new`.
 - **Fix direction:** localize the "Nuevo X" template per-entity using gendered keys, or hardcode the correct article ("Nueva Publicación") in the posts feature config.
 
 ### D-POSTS.4 🟡 MED — Category combo options shown in English (D-DROPDOWN.1 surface)
 
 - **Symptom:** 18 options of the Categoría combo (Events, Culture, Food, Nature, Tourism, General, Sport, Carnival, Nightlife, History, Traditions, Wellness, Family, Tips, Art, Beach, Rural, Festivals) all in English.
-- **Surface:** `/posts/new` Categoría field.
+- **Surface:** `/contenido/blog/new` Categoría field.
 - **Suspected root cause:** enum option labels hardcoded; same family as D-DROPDOWN.1 (destinations Visibilidad), D-USERS.3 (users Visibilidad/Estado de Cuenta).
 - **Fix direction:** consolidated i18n sweep across all entity form combos. File together with D-DROPDOWN.1.
 
@@ -56,9 +56,9 @@ The Author combo failing to load options was the trigger for the broader cross-c
 
 ### D-RELATIONS.1 🔴 CRITICAL — EntitySelect combos (Author, Location, Organizer, Destination, Accommodation, Event) open with empty listbox; no fetch ever fires (cross-cutting)
 
-- **Symptom:** clicking any `EntitySelectField` / `UserSelectField` / `DestinationSelectField` combo (e.g. Autor on `/posts/new`, Ubicación / Organizador / Destino on `/events/new`) opens an empty Radix listbox. Network panel shows ZERO requests to the related-entity admin endpoint (`/api/v1/admin/users`, `/api/v1/admin/event-locations`, etc.) — neither at mount time nor on open.
+- **Symptom:** clicking any `EntitySelectField` / `UserSelectField` / `DestinationSelectField` combo (e.g. Autor on `/contenido/blog/new`, Ubicación / Organizador / Destino on `/events/new`) opens an empty Radix listbox. Network panel shows ZERO requests to the related-entity admin endpoint (`/api/v1/admin/users`, `/api/v1/admin/event-locations`, etc.) — neither at mount time nor on open.
 - **Surface confirmed on:**
-  - `/posts/new` → Autor (required), Destino Relacionado, Alojamiento Relacionado, Evento Relacionado
+  - `/contenido/blog/new` → Autor (required), Destino Relacionado, Alojamiento Relacionado, Evento Relacionado
   - `/events/new` → Ubicación, Organizador, Destino
 - **Surface predicted on:** `/accommodations/new` (owner + destination), `/billing/sponsorships/new` (sponsor + post), and any consolidated form with an entity relation.
 - **Impact:** **BLOCKS** Create flow on every entity that has a required relation combo. The Posts smoke (T-033) cannot complete Step 2; the Events smoke (T-025, previously partially run) cannot pick a location/organizer; Accommodations smoke (T-035) is at risk for the same reason.
@@ -73,7 +73,7 @@ The Author combo failing to load options was the trigger for the broader cross-c
     1. Reproduce the empty listbox in dev tools, verify `useQuery` enabled flag + onOpenChange wire-up.
     2. Add a `onOpenChange={(open) => open && refetch()}` (or similar) on the Radix `Popover.Root` so the first open triggers the fetch.
     3. Add a loading state in the combo so the user sees "Cargando…" instead of an empty listbox.
-- **Acceptance:** clicking the Autor combo on `/posts/new` opens a populated listbox with users (paginated or search-as-you-type). Network shows `GET /api/v1/admin/users?...` returning 200. Submitting a Post with Autor + min fields succeeds.
+- **Acceptance:** clicking the Autor combo on `/contenido/blog/new` opens a populated listbox with users (paginated or search-as-you-type). Network shows `GET /api/v1/admin/users?...` returning 200. Submitting a Post with Autor + min fields succeeds.
 
 ## Pending follow-ups
 

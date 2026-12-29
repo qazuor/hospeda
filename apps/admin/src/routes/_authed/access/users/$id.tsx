@@ -14,6 +14,7 @@ import { PageTabs, userTabs } from '@/components/layout/PageTabs';
 import { AccountCloseOnRequestCard } from '@/features/users/components/AccountCloseOnRequestCard';
 import { UserAccommodationsCard } from '@/features/users/components/UserAccommodationsCard';
 import { UserPublicationsCard } from '@/features/users/components/UserPublicationsCard';
+import { UserRelatedLinksCard } from '@/features/users/components/UserRelatedLinksCard';
 import { UserTrialSummaryCard } from '@/features/users/components/UserTrialSummaryCard';
 import { useUserHeaderProps } from '@/features/users/hooks/useUserHeaderProps';
 import { useUserPage } from '@/features/users/hooks/useUserPage';
@@ -83,6 +84,10 @@ function UserViewPage() {
                     userPermissions={entityData.userPermissions}
                 />
                 <UserAccommodationsCard userId={id} />
+                <UserRelatedLinksCard
+                    userId={id}
+                    permissions={entityData.userPermissions}
+                />
                 <UserTrialSummaryCard userId={id} />
                 <UserPublicationsCard
                     userId={id}

@@ -20,7 +20,7 @@ function segment({ name, value }: { readonly name: string; readonly value: strin
 /** The panel screens that something outside the panel links to. */
 export const ADMIN_PANEL_PATHS = {
     aiSettings: {
-        path: () => '/ai/settings',
+        path: () => '/ia/ajustes',
         menuPath: 'IA → Ajustes'
     },
     allianceLeads: {
@@ -59,7 +59,7 @@ export const ADMIN_PANEL_PATHS = {
         menuPath: 'Clientes y cobros → Suscripciones'
     },
     whatsappSpend: {
-        path: () => '/ai/whatsapp-spend',
+        path: () => '/ia/gasto-whatsapp',
         menuPath: 'IA → Gasto de WhatsApp'
     }
 } as const;

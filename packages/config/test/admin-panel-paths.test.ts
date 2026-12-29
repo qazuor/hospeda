@@ -24,7 +24,7 @@ const PATHS: Readonly<Record<AdminPanelScreenName, string>> = {
     whatsappSpend: ADMIN_PANEL_PATHS.whatsappSpend.path()
 };
 
-/** One pattern per page file of the panel: `ai/settings.tsx` matches `/ai/settings`. */
+/** One pattern per page file of the panel: `ai/settings.tsx` matches `/ia/ajustes`. */
 const PANEL_PAGES: readonly RegExp[] = readdirSync(
     resolve(import.meta.dirname, '../../../apps/admin/src/routes/_authed'),
     { recursive: true, encoding: 'utf8' }
@@ -42,7 +42,7 @@ const PANEL_PAGES: readonly RegExp[] = readdirSync(
 describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
     it('should keep the current address of each screen', () => {
         expect(PATHS).toEqual({
-            aiSettings: '/ai/settings',
+            aiSettings: '/ia/ajustes',
             allianceLeads: '/platform/alliance-leads',
             billingSettings: '/billing/settings',
             cloudinaryUsage: '/platform/ops/cloudinary',
@@ -51,7 +51,7 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             reconciliation: '/billing/reconciliation',
             reconciliationMark: `/billing/reconciliation/${ID}/events`,
             subscription: `/billing/subscriptions/${ID}`,
-            whatsappSpend: '/ai/whatsapp-spend'
+            whatsappSpend: '/ia/gasto-whatsapp'
         });
     });
 
@@ -85,7 +85,7 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
 describe('buildAdminPanelUrl', () => {
     it('should join the panel URL and the address', () => {
         expect(buildAdminPanelUrl({ adminUrl: ADMIN_URL, target: { screen: 'aiSettings' } })).toBe(
-            `${ADMIN_URL}/ai/settings`
+            `${ADMIN_URL}/ia/ajustes`
         );
     });
 

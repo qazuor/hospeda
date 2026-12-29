@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import en from '../../../../packages/i18n/src/locales/en/admin-newsletter.json';
 import es from '../../../../packages/i18n/src/locales/es/admin-newsletter.json';
 import pt from '../../../../packages/i18n/src/locales/pt/admin-newsletter.json';
-import { SubscriberFilters } from '../../src/routes/_authed/newsletter/subscribers/-components/SubscriberFilters';
+import { SubscriberFilters } from '../../src/routes/_authed/comunicacion/newsletter/suscriptores/-components/SubscriberFilters';
 
 const translate = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ t: translate }) }));

@@ -21,11 +21,11 @@ const pending = new Set([
     'features/users/components/CreateHostAccountAction.tsx',
     'features/users/components/GrantTrialDaysDialog.tsx',
     'features/whatsapp-link-reviews/components/LinkReviewReasonDialog.tsx',
-    'routes/_authed/ai/credentials.tsx',
-    'routes/_authed/direct-emails/-components/DirectEmailTestSendDialog.tsx',
-    'routes/_authed/newsletter/campaigns/-components/SendConfirmDialog.tsx',
-    'routes/_authed/newsletter/campaigns/-components/TestSendDialog.tsx',
-    'routes/_authed/newsletter/schedules/-components/ScheduleControls.tsx',
+    'routes/_authed/ia/credenciales.tsx',
+    'routes/_authed/comunicacion/correos/-components/DirectEmailTestSendDialog.tsx',
+    'routes/_authed/comunicacion/newsletter/campanas/-components/SendConfirmDialog.tsx',
+    'routes/_authed/comunicacion/newsletter/campanas/-components/TestSendDialog.tsx',
+    'routes/_authed/comunicacion/newsletter/recurrentes/-components/ScheduleControls.tsx',
     'routes/_authed/platform/host-trades/usages/-components/SuspendDeclarationDialog.tsx'
 ]);
 

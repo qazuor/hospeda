@@ -101,8 +101,8 @@ export const sections: Record<string, Section> = {
         id: 'ia',
         label: 'IA',
         icon: 'SparkleIcon',
-        route: '/ai/settings',
-        defaultRoute: '/ai/settings',
+        route: '/ia/ajustes',
+        defaultRoute: '/ia/ajustes',
         sidebar: 'iaSidebar'
     },
 

@@ -60,12 +60,12 @@ describe('createActions', () => {
 
     it.each([
         ['Invitar usuario', '/access/users/new'],
-        ['Nueva locación', '/events/locations/new'],
-        ['Nuevo post tag', '/tags/post-tags/new'],
+        ['Nueva locación', '/contenido/lugares/new'],
+        ['Nuevo post tag', '/contenido/etiquetas/blog/new'],
         ['Nuevo sponsor', '/sponsors/new'],
         ['Nuevo partner', '/partners/new'],
-        ['Nuevo tag de sistema', '/platform/tags/system/new'],
-        ['Nuevo tag interno', '/platform/tags/internal/new']
+        ['Nuevo tag de sistema', '/contenido/etiquetas/sistema/new'],
+        ['Nuevo tag interno', '/contenido/etiquetas/internas/new']
     ])('the search finds «%s» by its old name', (name, route) => {
         const { actions } = buildNavigationIndex({
             config: validatedConfig,
@@ -151,16 +151,16 @@ describe('createActions', () => {
             expect(createActions.newAccommodation.route).toBe('/accommodations/new');
         });
 
-        it('newPost should point to /posts/new', () => {
-            expect(createActions.newPost.route).toBe('/posts/new');
+        it('newPost should point to /contenido/blog/new', () => {
+            expect(createActions.newPost.route).toBe('/contenido/blog/new');
         });
 
         it('newEvent should point to /events/new', () => {
             expect(createActions.newEvent.route).toBe('/events/new');
         });
 
-        it('newCampaign should point to /newsletter/campaigns/new', () => {
-            expect(createActions.newCampaign.route).toBe('/newsletter/campaigns/new');
+        it('newCampaign should point to /comunicacion/newsletter/campanas/new', () => {
+            expect(createActions.newCampaign.route).toBe('/comunicacion/newsletter/campanas/new');
         });
 
         it('newUser should point to /access/users/new', () => {

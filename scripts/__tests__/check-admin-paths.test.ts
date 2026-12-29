@@ -191,6 +191,40 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         ).toEqual([expect.objectContaining({ rule: 2, address })]);
     });
 
+    it.each([
+        '/posts',
+        '/newsletter/campaigns',
+        '/newsletter/schedules',
+        '/newsletter/subscribers',
+        '/direct-emails',
+        '/platform/critical/announcements',
+        '/platform/emails',
+        '/ai/conversations',
+        '/ai/credentials',
+        '/ai/playground',
+        '/ai/prompts',
+        '/ai/settings',
+        '/ai/usage',
+        '/ai/whatsapp-spend',
+        '/comments',
+        '/platform/qr-codes',
+        '/platform/tags/internal',
+        '/platform/tags/system',
+        '/tags/post-tags',
+        '/tags/user-moderation',
+        '/events/locations',
+        '/events/organizers'
+    ])('rejects stale content links under %s', (prefix) => {
+        const address = `${prefix}/example`;
+        const file = 'apps/admin/src/example.ts';
+        expect(
+            rule2Violations({
+                files: [{ path: file, content: `const href = '${address}';` }],
+                retiredPrefixes: RETIRED_PREFIXES
+            })
+        ).toEqual([expect.objectContaining({ file, address, rule: 2 })]);
+    });
+
     it('fails on a template-built link to a retired destination sub-tab (HOS-4181)', () => {
         const violations = rule2Violations({
             files: [

@@ -4,7 +4,7 @@
  * Displays event information with tabs for tickets and attendees.
  */
 
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, notFound } from '@tanstack/react-router';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
 import { EntityViewContent } from '@/components/entity-pages/EntityViewContent';
 import { eventTabs, PageTabs } from '@/components/layout/PageTabs';
@@ -14,7 +14,11 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
 export const Route = createFileRoute('/_authed/events/$id')({
     component: EventViewPage,
-    loader: async ({ params }) => ({ eventId: params.id }),
+    loader: async ({ params }) => {
+        // Retired static list addresses would otherwise be treated as event IDs.
+        if (params.id === 'locations' || params.id === 'organizers') throw notFound();
+        return { eventId: params.id };
+    },
     errorComponent: createErrorComponent('Event'),
     pendingComponent: createPendingComponent()
 });

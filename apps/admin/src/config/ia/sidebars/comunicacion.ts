@@ -18,7 +18,7 @@ export const comunicacionSidebar: SidebarInput = {
                     id: 'campanas',
                     label: 'Campañas',
                     icon: 'ListIcon',
-                    route: '/newsletter/campaigns',
+                    route: '/comunicacion/newsletter/campanas',
                     permissions: ['NEWSLETTER_CAMPAIGN_VIEW'],
                     onMissing: 'hide'
                 },
@@ -27,7 +27,7 @@ export const comunicacionSidebar: SidebarInput = {
                     id: 'plantillas-recurrentes',
                     label: 'Envíos recurrentes',
                     icon: 'NewsletterIcon',
-                    route: '/newsletter/schedules',
+                    route: '/comunicacion/newsletter/recurrentes',
                     permissions: ['NEWSLETTER_SCHEDULE_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Plantillas recurrentes']
@@ -37,7 +37,7 @@ export const comunicacionSidebar: SidebarInput = {
                     id: 'suscriptores',
                     label: 'Suscriptores',
                     icon: 'UsersIcon',
-                    route: '/newsletter/subscribers',
+                    route: '/comunicacion/newsletter/suscriptores',
                     permissions: ['NEWSLETTER_SUBSCRIBER_VIEW'],
                     onMissing: 'hide'
                 }
@@ -56,7 +56,7 @@ export const comunicacionSidebar: SidebarInput = {
                     id: 'direct-emails-history',
                     label: 'Historial',
                     icon: 'ListIcon',
-                    route: '/direct-emails',
+                    route: '/comunicacion/correos',
                     permissions: ['DIRECT_EMAIL_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Correos directos']
@@ -66,7 +66,7 @@ export const comunicacionSidebar: SidebarInput = {
                     id: 'direct-emails-new',
                     label: 'Nuevo',
                     icon: 'AddIcon',
-                    route: '/direct-emails/new',
+                    route: '/comunicacion/correos/new',
                     permissions: ['DIRECT_EMAIL_SEND'],
                     onMissing: 'hide',
                     aliases: ['Nuevo correo']
@@ -76,7 +76,7 @@ export const comunicacionSidebar: SidebarInput = {
                     id: 'direct-emails-templates',
                     label: 'Plantillas',
                     icon: 'FileTextIcon',
-                    route: '/direct-emails/templates',
+                    route: '/comunicacion/correos/plantillas',
                     permissions: ['DIRECT_EMAIL_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Plantillas de correos']
@@ -86,7 +86,7 @@ export const comunicacionSidebar: SidebarInput = {
                     id: 'direct-emails-suppressions',
                     label: 'Bajas',
                     icon: 'ShieldIcon',
-                    route: '/direct-emails/suppressions',
+                    route: '/comunicacion/correos/bajas',
                     permissions: ['DIRECT_EMAIL_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Bajas de correos']
@@ -98,7 +98,7 @@ export const comunicacionSidebar: SidebarInput = {
             id: 'announcements',
             label: 'Avisos globales',
             icon: 'NotificationIcon',
-            route: '/platform/critical/announcements',
+            route: '/comunicacion/avisos',
             permissions: ['MAINTENANCE_MODE_WRITE'],
             onMissing: 'hide',
             aliases: ['Anuncios globales']
@@ -108,7 +108,7 @@ export const comunicacionSidebar: SidebarInput = {
             id: 'email-previews',
             label: 'Vista previa de correos',
             icon: 'MailIcon',
-            route: '/platform/emails',
+            route: '/comunicacion/vista-previa',
             permissions: ['NOTIFICATION_TEMPLATE_PREVIEW'],
             onMissing: 'hide',
             aliases: ['Emails']

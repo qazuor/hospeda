@@ -144,7 +144,7 @@ vi.mock('@/config/ia/validate', () => ({
             newPost: {
                 id: 'newPost',
                 label: { es: 'Nueva entrada', en: 'New post', pt: 'Nova publicação' },
-                route: '/posts/new',
+                route: '/contenido/blog/new',
                 icon: 'PostIcon',
                 permissions: ['POST_CREATE']
             },

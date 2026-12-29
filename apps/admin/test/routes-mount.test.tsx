@@ -9,8 +9,8 @@
  * throwing.
  *
  * Modules already imported by a dedicated route test are not listed here:
- * catalogo/destinos/$id_.edit, events/$id_.edit, events/organizers/$id_.edit,
- * platform/critical/index, posts/$id_.edit and sponsors/$id_.edit.
+ * catalogo/destinos/$id_.edit, events/$id_.edit, contenido/organizadores/$id_.edit,
+ * platform/critical/index, contenido/blog/$id_.edit and sponsors/$id_.edit.
  */
 
 import { cleanup } from '@testing-library/react';
@@ -92,21 +92,21 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['catalogo/destinos/new', 'admin-entities.list.new'],
     ['events/$id', null],
     ['events/index', 'admin-entities.list.title'],
-    ['events/locations/$id', null],
-    ['events/locations/$id_.edit', null],
-    ['events/locations/index', 'admin-entities.list.title'],
-    ['events/locations/new', 'Nueva Ubicación'],
+    ['contenido/lugares/$id', null],
+    ['contenido/lugares/$id_.edit', null],
+    ['contenido/lugares/index', 'admin-entities.list.title'],
+    ['contenido/lugares/new', 'Nueva Ubicación'],
     ['events/new', 'admin-entities.list.new'],
-    ['events/organizers/$id', null],
-    ['events/organizers/$id_.contact', 'admin-pages.titles.eventOrganizers'],
-    ['events/organizers/index', 'admin-entities.list.title'],
-    ['events/organizers/new', 'admin-entities.list.new'],
+    ['contenido/organizadores/$id', null],
+    ['contenido/organizadores/$id_.contact', 'admin-pages.titles.eventOrganizers'],
+    ['contenido/organizadores/index', 'admin-entities.list.title'],
+    ['contenido/organizadores/new', 'admin-entities.list.new'],
     ['platform/configuration/seo', 'admin-pages.titles.settingsSeo'],
-    ['posts/$id', null],
-    ['posts/$id_.seo', 'admin-pages.titles.postsView'],
-    ['posts/$id_.sponsorship', 'admin-pages.titles.postsView'],
-    ['posts/index', 'admin-entities.list.title'],
-    ['posts/new', 'Nueva Publicación'],
+    ['contenido/blog/$id', null],
+    ['contenido/blog/$id_.seo', 'admin-pages.titles.postsView'],
+    ['contenido/blog/$id_.sponsorship', 'admin-pages.titles.postsView'],
+    ['contenido/blog/index', 'admin-entities.list.title'],
+    ['contenido/blog/new', 'Nueva Publicación'],
     ['sponsors/$id', null],
     ['sponsors/index', 'admin-entities.list.title'],
     ['sponsors/new', 'admin-entities.list.new'],

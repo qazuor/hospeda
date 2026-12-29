@@ -67,15 +67,15 @@ function renderAt({ path }: { readonly path: string }) {
 describe('admin document and navigation', () => {
     it('sets Spanish on the actual admin document when opening a page', async () => {
         vi.spyOn(navigator, 'language', 'get').mockReturnValueOnce('en-US');
-        renderAt({ path: '/newsletter/campaigns' });
+        renderAt({ path: '/comunicacion/newsletter/campanas' });
 
         await screen.findByRole('heading', { name: 'admin-newsletter.campaigns.title' });
         expect(document.documentElement).toHaveAttribute('lang', 'es');
     });
 
     it.each([
-        '/events/locations?search=example',
-        '/events/locations/example/edit'
+        '/contenido/lugares?search=example',
+        '/contenido/lugares/example/edit'
     ])('marks only Lugares, not Eventos, at %s', async (path) => {
         renderAt({ path });
 
@@ -99,8 +99,8 @@ describe('retired admin routes', () => {
         '/sponsor/analytics',
         '/events/example/tickets',
         '/events/example/attendees',
-        '/events/locations/example/events',
-        '/events/organizers/example/events',
+        '/contenido/lugares/example/events',
+        '/contenido/organizadores/example/events',
         '/social',
         '/social/posts',
         '/social/posts/example',
@@ -123,8 +123,8 @@ describe('retired admin routes', () => {
 
     it.each([
         '/events',
-        '/events/locations',
-        '/events/organizers'
+        '/contenido/lugares',
+        '/contenido/organizadores'
     ])('still resolves the detail route under %s as SUPER_ADMIN', async (basePath) => {
         const path = `${basePath}/example`;
         const router = renderAt({ path });
@@ -167,7 +167,7 @@ describe('retired admin routes', () => {
     });
 
     it('still opens newsletter campaigns', async () => {
-        const path = '/newsletter/campaigns';
+        const path = '/comunicacion/newsletter/campanas';
         const router = renderAt({ path });
 
         expect(

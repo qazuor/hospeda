@@ -117,24 +117,24 @@ describe('useCurrentSection', () => {
         expect(result.current?.id).toBe('plataforma');
     });
 
-    it('resolves /posts to the "contenido" section', () => {
-        setPathname('/posts');
+    it('resolves /contenido/blog to the "contenido" section', () => {
+        setPathname('/contenido/blog');
         const { result } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('contenido');
     });
 
     it.each([
-        '/newsletter/campaigns',
-        '/newsletter/campaigns/123',
-        '/newsletter/schedules',
-        '/newsletter/subscribers',
-        '/direct-emails'
+        '/comunicacion/newsletter/campanas',
+        '/comunicacion/newsletter/campanas/123',
+        '/comunicacion/newsletter/recurrentes',
+        '/comunicacion/newsletter/suscriptores',
+        '/comunicacion/correos'
     ])('resolves %s to the "comunicacion" section', (pathname) => {
         setPathname(pathname);
         const { result } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('comunicacion');
-        expect(result.current?.route).toBe('/newsletter/campaigns');
-        expect(result.current?.defaultRoute).toBe('/newsletter/campaigns');
+        expect(result.current?.route).toBe('/comunicacion/newsletter/campanas');
+        expect(result.current?.defaultRoute).toBe('/comunicacion/newsletter/campanas');
     });
 
     it('memoizes result — does not change on re-render with same pathname', () => {
@@ -150,7 +150,7 @@ describe('useCurrentSection', () => {
         const { result, rerender } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('catalogo');
 
-        setPathname('/posts');
+        setPathname('/contenido/blog');
         rerender();
         expect(result.current?.id).toBe('contenido');
     });
@@ -195,8 +195,8 @@ describe('useCurrentSidebar', () => {
         expect(hasAccommodationLink).toBe(true);
     });
 
-    it('returns the sidebar for "contenido" (/posts)', () => {
-        setPathname('/posts');
+    it('returns the sidebar for "contenido" (/contenido/blog)', () => {
+        setPathname('/contenido/blog');
         const { result } = renderHook(() => useCurrentSidebar());
         expect(result.current).toBeDefined();
         expect(result.current?.items.length).toBeGreaterThan(0);

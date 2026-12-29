@@ -2,7 +2,7 @@
  * Tests for apps/admin/src/config/ia/sidebars.ts (T-008, T-009, T-010, extended T-039)
  *
  * Verifies that all sidebars parse correctly against
- * SidebarSchema, that the inicioSidebar has exactly 2 items with the correct routes,
+ * SidebarSchema, that the inicioSidebar items have the correct routes,
  * that there are no nested groups, that SUPER_ADMIN-only items carry onMissing:'hide',
  * and that miCuentaSidebar uses real PermissionEnum keys.
  */
@@ -135,7 +135,10 @@ describe('sidebars', () => {
 
             const links = collectAllLinks(items);
             expect(links.map(({ route }) => route)).toEqual(
-                expect.arrayContaining(['/newsletter/campaigns', '/direct-emails'])
+                expect.arrayContaining([
+                    '/comunicacion/newsletter/campanas',
+                    '/comunicacion/correos'
+                ])
             );
             for (const { id, route } of links) {
                 expect(id).not.toMatch(/^social(?:-|$)/);
@@ -145,12 +148,12 @@ describe('sidebars', () => {
     });
 
     describe('inicioSidebar', () => {
-        it('should have exactly 2 items', () => {
+        it('should have exactly 3 items', () => {
             // Arrange + Act
             const items = sidebars.inicioSidebar.items;
 
             // Assert
-            expect(items).toHaveLength(2);
+            expect(items).toHaveLength(3);
         });
 
         it('should have first item as link to /dashboard', () => {
@@ -271,9 +274,9 @@ describe('sidebars', () => {
             expect(allLinks.map((l) => l.route)).toContain('/catalogo/destinos');
         });
 
-        it('should contain /posts somewhere', () => {
+        it('should contain /contenido/blog somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/posts');
+            expect(allLinks.map((l) => l.route)).toContain('/contenido/blog');
         });
 
         it('should contain /events somewhere', () => {

@@ -19,8 +19,8 @@ export const ADMIN_ROUTES = {
         list: '/account/profile'
     },
     aiConversations: {
-        list: '/ai/conversations',
-        detail: '/ai/conversations/$id'
+        list: '/ia/conversaciones',
+        detail: '/ia/conversaciones/$id'
     },
     amenities: {
         list: '/catalogo/amenidades',
@@ -41,7 +41,7 @@ export const ADMIN_ROUTES = {
         list: '/platform/ops/audit-logs'
     },
     comments: {
-        list: '/comments'
+        list: '/contenido/comentarios'
     },
     conversations: {
         list: '/conversations',
@@ -56,21 +56,21 @@ export const ADMIN_ROUTES = {
         create: '/catalogo/destinos/new'
     },
     directEmails: {
-        list: '/direct-emails',
-        detail: '/direct-emails/$messageId',
-        create: '/direct-emails/new'
+        list: '/comunicacion/correos',
+        detail: '/comunicacion/correos/$messageId',
+        create: '/comunicacion/correos/new'
     },
     eventLocations: {
-        list: '/events/locations',
-        detail: '/events/locations/$id',
-        edit: '/events/locations/$id/edit',
-        create: '/events/locations/new'
+        list: '/contenido/lugares',
+        detail: '/contenido/lugares/$id',
+        edit: '/contenido/lugares/$id/edit',
+        create: '/contenido/lugares/new'
     },
     eventOrganizers: {
-        list: '/events/organizers',
-        detail: '/events/organizers/$id',
-        edit: '/events/organizers/$id/edit',
-        create: '/events/organizers/new'
+        list: '/contenido/organizadores',
+        detail: '/contenido/organizadores/$id',
+        edit: '/contenido/organizadores/$id/edit',
+        create: '/contenido/organizadores/new'
     },
     events: {
         list: '/events',
@@ -101,9 +101,9 @@ export const ADMIN_ROUTES = {
         detail: '/platform/integrations/$id'
     },
     internalTags: {
-        list: '/platform/tags/internal',
-        edit: '/platform/tags/internal/$id/edit',
-        create: '/platform/tags/internal/new'
+        list: '/contenido/etiquetas/internas',
+        edit: '/contenido/etiquetas/internas/$id/edit',
+        create: '/contenido/etiquetas/internas/new'
     },
     mcpActivity: {
         list: '/platform/ops/mcp-activity'
@@ -116,17 +116,20 @@ export const ADMIN_ROUTES = {
         list: '/content/moderation-thresholds'
     },
     newsletterCampaigns: {
-        list: '/newsletter/campaigns',
-        detail: '/newsletter/campaigns/$campaignId',
-        create: '/newsletter/campaigns/new'
+        list: '/comunicacion/newsletter/campanas',
+        detail: '/comunicacion/newsletter/campanas/$campaignId',
+        create: '/comunicacion/newsletter/campanas/new'
     },
     newsletterSchedules: {
-        list: '/newsletter/schedules',
-        detail: '/newsletter/schedules/$scheduleId',
-        create: '/newsletter/schedules/new'
+        list: '/comunicacion/newsletter/recurrentes',
+        detail: '/comunicacion/newsletter/recurrentes/$scheduleId',
+        create: '/comunicacion/newsletter/recurrentes/new'
     },
     ownerPromotions: {
         list: '/billing/owner-promotions'
+    },
+    permanentGrants: {
+        list: '/billing/permanent-grants'
     },
     partners: {
         list: '/partners',
@@ -143,15 +146,15 @@ export const ADMIN_ROUTES = {
         create: '/catalogo/puntos-de-interes/new'
     },
     posts: {
-        list: '/posts',
-        detail: '/posts/$id',
-        edit: '/posts/$id/edit',
-        create: '/posts/new'
+        list: '/contenido/blog',
+        detail: '/contenido/blog/$id',
+        edit: '/contenido/blog/$id/edit',
+        create: '/contenido/blog/new'
     },
     postTags: {
-        list: '/tags/post-tags',
-        edit: '/tags/post-tags/$id/edit',
-        create: '/tags/post-tags/new'
+        list: '/contenido/etiquetas/blog',
+        edit: '/contenido/etiquetas/blog/$id/edit',
+        create: '/contenido/etiquetas/blog/new'
     },
     promoCodes: {
         list: '/billing/promo-codes'
@@ -160,10 +163,10 @@ export const ADMIN_ROUTES = {
         list: '/platform/public-stats'
     },
     qrCodes: {
-        list: '/platform/qr-codes',
-        detail: '/platform/qr-codes/$id',
-        edit: '/platform/qr-codes/$id/edit',
-        create: '/platform/qr-codes/new'
+        list: '/contenido/codigos-qr',
+        detail: '/contenido/codigos-qr/$id',
+        edit: '/contenido/codigos-qr/$id/edit',
+        create: '/contenido/codigos-qr/new'
     },
     reconciliation: {
         list: '/billing/reconciliation'
@@ -194,14 +197,14 @@ export const ADMIN_ROUTES = {
         revocation: '/billing/subscriptions/$subscriptionId/revocation'
     },
     systemTags: {
-        list: '/platform/tags/system',
-        create: '/platform/tags/system/new'
+        list: '/contenido/etiquetas/sistema',
+        create: '/contenido/etiquetas/sistema/new'
     },
     usageAnalytics: {
         list: '/analytics/usage'
     },
     userModerationTags: {
-        list: '/tags/user-moderation'
+        list: '/contenido/etiquetas/usuarios'
     },
     users: {
         list: '/access/users',
@@ -216,6 +219,6 @@ export const ADMIN_ROUTES = {
         create: '/catalogo/comer-y-salir/new'
     },
     whatsappSpend: {
-        list: '/ai/whatsapp-spend'
+        list: '/ia/gasto-whatsapp'
     }
 } as const;

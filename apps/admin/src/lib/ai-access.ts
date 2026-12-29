@@ -16,7 +16,7 @@
  * ```ts
  * import { requireAiAccess } from '@/lib/ai-access';
  *
- * export const Route = createFileRoute('/_authed/ai/usage')({
+ * export const Route = createFileRoute('/_authed/ia/consumo')({
  *     beforeLoad: ({ context }) => requireAiAccess(context),
  *     component: AiUsagePage,
  * });

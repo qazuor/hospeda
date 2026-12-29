@@ -49,9 +49,9 @@ vi.mock('@/lib/nav/menu-labels', async (importActual) => ({
     createActionTitle: ({ id }: { id: string }) => `name of ${id}`
 }));
 
-import { Route as AiSettingsRoute } from '@/routes/_authed/ai/settings';
+import { Route as AnnouncementsRoute } from '@/routes/_authed/comunicacion/avisos/index';
+import { Route as AiSettingsRoute } from '@/routes/_authed/ia/ajustes';
 import { Route as NewPartnerRoute } from '@/routes/_authed/partners/new';
-import { Route as AnnouncementsRoute } from '@/routes/_authed/platform/critical/announcements/index';
 
 const draw = (route: unknown): void => {
     const Page = (route as { options: { component: ComponentType } }).options.component;

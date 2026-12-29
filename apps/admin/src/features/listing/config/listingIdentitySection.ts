@@ -5,6 +5,7 @@
  * overall contract of the shared listing sections.
  */
 
+import { RoleEnum } from '@repo/schemas';
 import {
     FieldTypeEnum,
     LayoutTypeEnum,
@@ -198,7 +199,11 @@ export function createListingIdentitySection(
                     minCharToSearch: 2,
                     searchDebounce: 300,
                     showAvatar: true,
-                    clearable: true
+                    clearable: true,
+                    roleFilter: [
+                        vertical === 'venue' ? RoleEnum.VENUE_OWNER : RoleEnum.EXPERIENCE_OWNER
+                    ],
+                    allowShowAll: true
                 }
             },
 

@@ -1,4 +1,5 @@
 import { Text } from '@react-email/components';
+import { ADMIN_PANEL_PATHS } from '@repo/config';
 import { Button, Callout, EmailLayout, emailPalette } from '@repo/email';
 import type { WhatsAppSpendAlertCategory } from '../../types/notification.types.js';
 import { Heading } from '../components/heading.js';
@@ -225,7 +226,11 @@ export function WhatsAppSpendAlert({
                 panel. No se bloquea nada.
             </Text>
 
-            <Button href={adminUrl}>Ver el gasto de WhatsApp</Button>
+            {adminUrl ? (
+                <Button href={adminUrl}>Ver el gasto de WhatsApp</Button>
+            ) : (
+                <Text>Consultá el panel en {ADMIN_PANEL_PATHS.whatsappSpend.menuPath}.</Text>
+            )}
         </EmailLayout>
     );
 }

@@ -2,7 +2,7 @@
  * HOS-2519 AC-7.1: the entry of the email previews, in Comunicación since HOS-4182.
  *
  * The menu gate must equal the route gate (`RoutePermissionGuard` on
- * `/platform/emails` and both API routes use `NOTIFICATION_TEMPLATE_PREVIEW`,
+ * `/comunicacion/vista-previa` and both API routes use `NOTIFICATION_TEMPLATE_PREVIEW`,
  * the HOS-981 rule), and the link is hidden (not disabled) without it.
  */
 
@@ -22,10 +22,10 @@ function findEmailPreviewsLink() {
 }
 
 describe('HOS-2519 email previews sidebar entry', () => {
-    it('points to /platform/emails with its label', () => {
+    it('points to /comunicacion/vista-previa with its label', () => {
         const link = findEmailPreviewsLink();
 
-        expect(link.route).toBe('/platform/emails');
+        expect(link.route).toBe('/comunicacion/vista-previa');
         expect(link.label).toBe('Vista previa de correos');
     });
 

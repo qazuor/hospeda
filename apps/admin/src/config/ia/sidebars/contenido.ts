@@ -10,7 +10,7 @@ export const contenidoSidebar: SidebarInput = {
             id: 'posts-list',
             label: 'Blog',
             icon: 'PostIcon',
-            route: '/posts',
+            route: '/contenido/blog',
             permissions: ['POST_VIEW_ALL'],
             onMissing: 'hide',
             aliases: ['Posts', 'Notas']
@@ -29,7 +29,7 @@ export const contenidoSidebar: SidebarInput = {
             id: 'locaciones',
             label: 'Lugares',
             icon: 'EventLocationIcon',
-            route: '/events/locations',
+            route: '/contenido/lugares',
             permissions: ['EVENT_LOCATION_VIEW', 'EVENT_LOCATION_CREATE'],
             onMissing: 'hide',
             aliases: ['Locaciones']
@@ -39,7 +39,7 @@ export const contenidoSidebar: SidebarInput = {
             id: 'organizadores',
             label: 'Organizadores',
             icon: 'EventOrganizerIcon',
-            route: '/events/organizers',
+            route: '/contenido/organizadores',
             permissions: ['EVENT_ORGANIZER_VIEW', 'EVENT_ORGANIZER_CREATE'],
             onMissing: 'hide'
         },
@@ -48,7 +48,7 @@ export const contenidoSidebar: SidebarInput = {
             id: 'comments',
             label: 'Comentarios',
             icon: 'ChatIcon',
-            route: '/comments',
+            route: '/contenido/comentarios',
             permissions: ['EVENT_COMMENT_VIEW', 'POST_COMMENT_VIEW'],
             onMissing: 'hide'
         },
@@ -57,7 +57,7 @@ export const contenidoSidebar: SidebarInput = {
             id: 'qr-codes',
             label: 'Códigos QR',
             icon: 'QrCodeIcon',
-            route: '/platform/qr-codes',
+            route: '/contenido/codigos-qr',
             permissions: ['QR_CODE_VIEW'],
             onMissing: 'hide'
         },
@@ -74,7 +74,7 @@ export const contenidoSidebar: SidebarInput = {
                     id: 'post-tags',
                     label: 'Etiquetas del blog',
                     icon: 'TagsIcon',
-                    route: '/tags/post-tags',
+                    route: '/contenido/etiquetas/blog',
                     permissions: ['POST_TAG_VIEW', 'POST_TAG_CREATE'],
                     onMissing: 'hide',
                     aliases: ['Tags de blog']
@@ -84,7 +84,7 @@ export const contenidoSidebar: SidebarInput = {
                     id: 'system-tags',
                     label: 'Etiquetas del sistema',
                     icon: 'TagIcon',
-                    route: '/platform/tags/system',
+                    route: '/contenido/etiquetas/sistema',
                     permissions: ['TAG_SYSTEM_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Tags de sistema']
@@ -94,7 +94,7 @@ export const contenidoSidebar: SidebarInput = {
                     id: 'internal-tags',
                     label: 'Etiquetas internas',
                     icon: 'TagIcon',
-                    route: '/platform/tags/internal',
+                    route: '/contenido/etiquetas/internas',
                     permissions: ['TAG_INTERNAL_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Tags internos']
@@ -104,7 +104,7 @@ export const contenidoSidebar: SidebarInput = {
                     id: 'user-tag-moderation',
                     label: 'Etiquetas de usuarios',
                     icon: 'TagsIcon',
-                    route: '/tags/user-moderation',
+                    route: '/contenido/etiquetas/usuarios',
                     permissions: ['TAG_VIEW_ALL_USER_TAGS'],
                     onMissing: 'hide',
                     aliases: ['Moderación de tags']

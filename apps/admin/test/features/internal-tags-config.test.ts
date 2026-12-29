@@ -19,7 +19,7 @@ import {
 } from '../../src/features/tags/internal/config/internal-tags.config';
 
 const routeSrc = readFileSync(
-    resolve(__dirname, '../../src/routes/_authed/platform/tags/internal/index.tsx'),
+    resolve(__dirname, '../../src/routes/_authed/contenido/etiquetas/internas/index.tsx'),
     'utf8'
 );
 
@@ -39,8 +39,8 @@ describe('T-014 — internalTagsConfig shape', () => {
             expect(internalTagsConfig.name).toBe('internal-tags');
         });
 
-        it('basePath is "/platform/tags/internal"', () => {
-            expect(internalTagsConfig.basePath).toBe('/platform/tags/internal');
+        it('basePath is "/contenido/etiquetas/internas"', () => {
+            expect(internalTagsConfig.basePath).toBe('/contenido/etiquetas/internas');
         });
 
         it('entityKey is "tag"', () => {
@@ -105,9 +105,9 @@ describe('T-014 — internalTagsConfig shape', () => {
             expect(internalTagsConfig.layoutConfig.showCreateButton).toBe(true);
         });
 
-        it('createButtonPath navigates to /platform/tags/internal/new', () => {
+        it('createButtonPath navigates to /contenido/etiquetas/internas/new', () => {
             expect(internalTagsConfig.layoutConfig.createButtonPath).toBe(
-                '/platform/tags/internal/new'
+                '/contenido/etiquetas/internas/new'
             );
         });
     });

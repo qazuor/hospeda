@@ -57,7 +57,7 @@ The admin dashboard will be available at `http://localhost:3000`
 /catalogo/destinos/:id          # View destination
 /catalogo/destinos/:id/edit     # Edit destination
 /events                    # Event management
-/posts                     # Blog post management
+/contenido/blog                     # Blog post management
 /users                     # User management
 /settings                  # Admin settings
 ```
@@ -134,7 +134,7 @@ src/
 │   ├── accommodations/    # Accommodation routes
 │   ├── destinations/      # Destination routes
 │   ├── events/            # Event routes
-│   ├── posts/             # Post routes
+│   ├── contenido/         # Blog, comments, QR codes, tags, locations and organizers
 │   └── users/             # User routes
 ├── features/          # Feature-specific modules
 ├── components/        # Reusable components
