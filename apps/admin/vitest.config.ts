@@ -17,6 +17,8 @@ export default mergeConfig(
             // HOS-2799 T-9.2: CI shards split by measured duration (test-durations/).
             sequence: { sequencer: DurationSequencer },
             globals: true,
+            // Same cap as apps/web: 5 s is not enough for a full form on a loaded CI shard.
+            testTimeout: 15_000,
             setupFiles: ['./test/setup.tsx'],
             // HOS-2809 T-8.2: logic-only `*.test.ts` files run in `node`, without
             // paying for jsdom; components and the listed DOM files run in jsdom.
