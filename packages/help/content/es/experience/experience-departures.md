@@ -40,7 +40,7 @@ covers:
 entryFor:
   - "section:experience.salidas"
   - "page:mi-cuenta/comercio/guias"
-reviewedAt: "2026-12-27"
+reviewedAt: "2026-12-29"
 ---
 
 ## Qué podés hacer
