@@ -16,16 +16,18 @@ import {
     type AccommodationMedia,
     type AccommodationPublicUnitFields,
     ModerationStatusEnum,
+    PublicationStatusEnum,
     type PublicUnitPhoto,
     partitionGalleryByCap,
     type UnitNoun
 } from '@repo/schemas';
 import { readPhotoCommonAreaId, readPhotoUnitGroupId } from '@repo/service-core';
 
-/** The two columns of the listing row that say what it is. */
+/** The columns of the listing row that say what it is and whether it was published. */
 interface ListingFamilyColumns {
     readonly family?: AccommodationFamily;
     readonly unitNoun?: UnitNoun | null;
+    readonly publicationStatus?: string;
 }
 
 /** Keeps only what a visitor may know of a photo. */
@@ -77,6 +79,8 @@ function groupPhotos({
  * of a common area belong to the general gallery and share its cap, so an area shows only those
  * the projected gallery still has.
  *
+ * A listing in DRAFT only gets here through its preview link, and shows the units it would publish.
+ *
  * @param input.listing - The listing row with its gallery already projected for the public.
  * @param input.unitPhotoCap - The owner's effective `max_photos_per_unit`; 0 without the key.
  * @returns The five public fields.
@@ -88,15 +92,22 @@ export async function buildPublicUnitFields({
     readonly listing: { readonly id: string; readonly media?: unknown };
     readonly unitPhotoCap: number;
 }): Promise<AccommodationPublicUnitFields> {
-    // TYPE-WORKAROUND: the row carries both columns, which the entity schema does not declare.
-    const { family = 'SINGLE', unitNoun = null } = listing as ListingFamilyColumns;
+    // TYPE-WORKAROUND: the row carries these columns, which the entity schema does not declare.
+    const {
+        family = 'SINGLE',
+        unitNoun = null,
+        publicationStatus
+    } = listing as ListingFamilyColumns;
     if (family === 'SINGLE') {
         return { family, unitNoun: null, unitCount: 0, unitGroups: [], commonAreas: [] };
     }
 
     const accommodationId = listing.id;
     const [groups, areas, media] = await Promise.all([
-        findPublicUnitGroups({ accommodationId }),
+        findPublicUnitGroups({
+            accommodationId,
+            forDraftPreview: publicationStatus === PublicationStatusEnum.DRAFT
+        }),
         accommodationCommonAreaModel.findByAccommodation({ accommodationId }),
         accommodationMediaModel.findByAccommodations({
             accommodationIds: [accommodationId],

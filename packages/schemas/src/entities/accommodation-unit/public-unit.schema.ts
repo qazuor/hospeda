@@ -56,7 +56,10 @@ export const PublicUnitGroupSchema = z.object({
     bathroomKind: z.enum(UNIT_BATHROOM_KINDS),
     beds: z.array(z.object({ kind: z.enum(BED_KINDS), count: z.number().int() })),
     areaM2: z.number().int().nullable(),
-    /** Units published and in service. The only count of the group that is public. */
+    /**
+     * Units published and in service, or the ones a draft would publish in its preview. The only
+     * count of the group that is public.
+     */
     operativeCount: z.number().int().positive(),
     amenities: z.array(PublicUnitGroupAmenitySchema),
     photos: z.array(PublicUnitPhotoSchema)

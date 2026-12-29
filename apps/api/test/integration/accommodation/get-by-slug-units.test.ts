@@ -463,17 +463,43 @@ describe('GET /public/accommodations/slug/:slug with units (HOS-55)', () => {
             return { status: res.status, listing: body.data.listing };
         }
 
-        it('a draft shows its family and areas, and no unit that is not published yet', async () => {
+        const COMPLETE = { capacity: 4, bedrooms: 0, bathrooms: 1 };
+
+        it('a draft shows the units it would publish, so the owner sees something', async () => {
             const { id } = await seedComplex(common, PublicationStatusEnum.DRAFT);
-            const groupId = await addGroup(id);
+            const groupId = await addGroup(id, COMPLETE);
             await addUnits(id, groupId, 3, { status: 'DRAFT' });
+            await addUnits(id, groupId, 1, { status: 'DRAFT', outOfService: true });
+            await addUnits(id, groupId, 1, { status: 'STORED', storedAt: new Date() });
+            await addUnits(id, groupId, 1, { status: 'DRAFT', deletedAt: new Date() });
             const areaId = await addArea(id);
 
             const { status, listing } = await preview(id);
 
             expect(status).toBe(200);
-            expect(listing).toMatchObject({ family: 'COMPLEX', unitCount: 0, unitGroups: [] });
+            expect(listing).toMatchObject({ family: 'COMPLEX', unitCount: 3 });
+            expect(listing.unitGroups).toEqual([
+                expect.objectContaining({ id: groupId, operativeCount: 3, price: 50_000.5 })
+            ]);
+            expect(JSON.stringify(listing)).not.toContain(SECRET);
             expect(listing.commonAreas.map((area) => area.id)).toEqual([areaId]);
+        });
+
+        it.each([
+            ['price', { priceMinor: null }],
+            ['capacity', { capacity: null }],
+            ['bedrooms', { bedrooms: null }],
+            ['bathrooms', { bathrooms: null }],
+            ['name', { name: ' ' }]
+        ])('a draft leaves out a group without %s', async (_missing, values) => {
+            const { id } = await seedComplex(common, PublicationStatusEnum.DRAFT);
+            await addUnits(id, await addGroup(id, { ...COMPLETE, ...values }), 1, {
+                status: 'DRAFT'
+            });
+
+            const { listing } = await preview(id);
+
+            expect(listing).toMatchObject({ unitCount: 0, unitGroups: [] });
         });
 
         it('an archived complex shows the same units its public page would', async () => {

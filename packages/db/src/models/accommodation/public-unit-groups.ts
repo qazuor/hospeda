@@ -26,17 +26,29 @@ export type PublicUnitGroupRow = Omit<PublicUnitGroup, 'photos'>;
  * is the condition of the search and of the listing cards.
  *
  * @param input.accommodationId - The complex or hotel.
+ * @param input.forDraftPreview - Only for the preview of a listing in DRAFT: its units are drafts
+ *   until it is published, so it reads the complete groups with a draft or published unit in
+ *   service. "Complete" is the rule of the price the preview shows (`computeUnitDerivedFields`).
  * @param input.tx - Optional transaction client.
  * @returns The groups, each with its count of operative units and its own amenities.
  * @throws DbError when the read fails. Never read a failure as "no units".
  */
 export async function findPublicUnitGroups({
     accommodationId,
+    forDraftPreview = false,
     tx
 }: {
     readonly accommodationId: string;
+    readonly forDraftPreview?: boolean;
     readonly tx?: DrizzleClient;
 }): Promise<PublicUnitGroupRow[]> {
+    const countedUnit = forDraftPreview
+        ? sql`u.deleted_at IS NULL AND u.status IN ('DRAFT', 'PUBLISHED') AND u.out_of_service = false`
+        : buildFreeUnitCondition({ params: {} });
+    const completeGroup = forDraftPreview
+        ? sql`AND btrim(g.name) <> '' AND g.price_minor IS NOT NULL AND g.capacity IS NOT NULL
+              AND g.bedrooms IS NOT NULL AND g.bathrooms IS NOT NULL`
+        : sql``;
     try {
         const { rows } = await (tx ?? getDb()).execute<
             Omit<PublicUnitGroupRow, 'price'> & { readonly priceMinor: number | null }
@@ -69,11 +81,12 @@ export async function findPublicUnitGroups({
             CROSS JOIN LATERAL (
                 SELECT COUNT(*)::int AS units
                 FROM ${accommodationUnits} u
-                WHERE u.unit_group_id = g.id AND ${buildFreeUnitCondition({ params: {} })}
+                WHERE u.unit_group_id = g.id AND ${countedUnit}
             ) operative
             WHERE g.accommodation_id = ${accommodationId}
               AND g.deleted_at IS NULL
               AND operative.units > 0
+              ${completeGroup}
             ORDER BY g.sort_order, g.id
         `);
         return rows.map(({ priceMinor, ...group }) => ({
