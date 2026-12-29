@@ -28,7 +28,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { adminFetch } from '@/lib/api/admin-fetch';
 
-export const Route = createFileRoute('/_authed/account/security/change-password')({
+export const Route = createFileRoute('/_authed/cuenta/seguridad/cambiar-clave')({
     component: ChangePasswordPage
 });
 

@@ -15,7 +15,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const notificacionesSrc = readFileSync(
-    resolve(__dirname, '../../src/routes/_authed/account/notifications.tsx'),
+    resolve(__dirname, '../../src/routes/_authed/cuenta/notificaciones.tsx'),
     'utf8'
 );
 
@@ -25,7 +25,7 @@ describe('account/notifications.tsx (T-014)', () => {
     describe('route wiring', () => {
         it('registers the new route path', () => {
             expect(notificacionesSrc).toContain(
-                "createFileRoute('/_authed/account/notifications')"
+                "createFileRoute('/_authed/cuenta/notificaciones')"
             );
         });
 

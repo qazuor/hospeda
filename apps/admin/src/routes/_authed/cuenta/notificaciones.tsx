@@ -24,7 +24,7 @@ import {
     useUserProfile
 } from '@/hooks/use-user-profile';
 
-export const Route = createFileRoute('/_authed/account/notifications')({
+export const Route = createFileRoute('/_authed/cuenta/notificaciones')({
     component: MyNotificationsPage
 });
 

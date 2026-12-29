@@ -29,7 +29,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUpdateUserProfile, useUserProfile } from '@/hooks/use-user-profile';
 
-export const Route = createFileRoute('/_authed/account/profile')({
+export const Route = createFileRoute('/_authed/cuenta/perfil')({
     component: MyProfilePage
 });
 

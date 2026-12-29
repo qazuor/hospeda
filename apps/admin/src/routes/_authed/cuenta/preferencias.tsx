@@ -27,7 +27,7 @@ import {
 
 type TranslateFn = (key: TranslationKey, params?: Record<string, unknown>) => string;
 
-export const Route = createFileRoute('/_authed/account/preferences')({
+export const Route = createFileRoute('/_authed/cuenta/preferencias')({
     component: MyPreferencesPage
 });
 

@@ -24,7 +24,7 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { fetchApi } from '@/lib/api/client';
 
-export const Route = createFileRoute('/_authed/account/security/')({
+export const Route = createFileRoute('/_authed/cuenta/seguridad/')({
     component: SecurityLandingPage
 });
 
@@ -73,7 +73,7 @@ function SecurityLandingPage() {
                     </CardHeader>
                     <CardContent>
                         <Link
-                            to="/account/security/change-password"
+                            to="/cuenta/seguridad/cambiar-clave"
                             className="flex items-center justify-between rounded-lg border bg-card p-4 transition-colors hover:bg-accent"
                         >
                             <div className="flex items-center gap-3">
