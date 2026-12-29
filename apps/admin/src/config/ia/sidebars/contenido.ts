@@ -20,7 +20,7 @@ export const contenidoSidebar: SidebarInput = {
             id: 'eventos-list',
             label: 'Eventos',
             icon: 'EventIcon',
-            route: '/events',
+            route: '/contenido/eventos',
             permissions: ['EVENT_VIEW_ALL'],
             onMissing: 'hide'
         },

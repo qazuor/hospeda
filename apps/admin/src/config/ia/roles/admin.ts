@@ -44,14 +44,13 @@ export const adminRole: z.input<typeof RoleConfigSchema> = {
     enabled: true,
     label: 'Admin',
     mainMenu: [
-        'inicio',
+        'pendientes',
+        'clientes',
         'catalogo',
         'contenido',
         'comunicacion',
-        'clientes',
         'ia',
-        'plataforma',
-        'analisis'
+        'plataforma'
     ],
     dashboard: 'adminBaseDashboard',
     topbar: {
@@ -60,16 +59,7 @@ export const adminRole: z.input<typeof RoleConfigSchema> = {
         accountInMenu: false
     },
     mobile: {
-        bottomNav: [
-            'inicio',
-            'catalogo',
-            'contenido',
-            'comunicacion',
-            'clientes',
-            'ia',
-            'plataforma',
-            'analisis'
-        ],
+        bottomNav: ['pendientes', 'clientes', 'catalogo'],
         fab: null
     }
 };

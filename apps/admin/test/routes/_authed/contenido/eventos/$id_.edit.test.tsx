@@ -8,7 +8,7 @@
 
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import * as mod from '../../../../src/routes/_authed/events/$id_.edit';
+import * as mod from '../../../../../src/routes/_authed/contenido/eventos/$id_.edit';
 
 // -- Mocks ------------------------------------------------------------------
 
@@ -89,7 +89,9 @@ vi.mock('@tanstack/react-router', () => ({
             options,
             useParams: () => ({ id: '550e8400-e29b-41d4-a716-446655440000' })
         }),
-    useLocation: () => ({ pathname: '/events/550e8400-e29b-41d4-a716-446655440000/edit' }),
+    useLocation: () => ({
+        pathname: '/contenido/eventos/550e8400-e29b-41d4-a716-446655440000/edit'
+    }),
     Link: ({
         to,
         children,
@@ -115,7 +117,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 // -- Test -------------------------------------------------------------------
 
-describe('Route /_authed/events/$id_/edit', () => {
+describe('Route /_authed/contenido/eventos/$id_/edit', () => {
     it("wires EntityEditContent with fieldHandlers that upload as entityType='event'", async () => {
         const Page = (mod.Route as unknown as { options: { component: React.ComponentType } })
             .options.component;

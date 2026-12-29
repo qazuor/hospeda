@@ -47,13 +47,12 @@ src/
 │   ├── _authed/               # Authenticated routes wrapper
 │   │   ├── accommodations/    # Accommodation CRUD pages
 │   │   ├── destinations/      # Destination CRUD pages
-│   │   ├── events/            # Events
 │   │   ├── content/           # Amenities, features, attractions
 │   │   ├── sponsors/          # Sponsor pages (nested folder)
 │   │   ├── settings/          # Tags, critical settings
 │   │   ├── access/            # User management
 │   │   ├── billing/           # Billing pages
-│   │   └── contenido/         # Blog, comments, QR codes, tags, locations and organizers
+│   │   └── contenido/         # Blog, events, comments, QR codes, tags, locations and organizers
 ├── features/              # Feature-specific modules
 │   ├── accommodations/        # config/, hooks/, utils/
 │   ├── destinations/

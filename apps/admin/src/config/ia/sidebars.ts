@@ -16,115 +16,14 @@
  * @see apps/admin/src/config/ia/schema.ts  — Sidebar / SidebarItem type contracts
  */
 
-import adminPages from '@repo/i18n/locales/es/admin-pages.json';
 import { catalogoSidebar } from './sidebars/catalogo';
 import { clientesSidebar } from './sidebars/clientes';
 import { comunicacionSidebar } from './sidebars/comunicacion';
 import { contenidoSidebar } from './sidebars/contenido';
 import { iaSidebar } from './sidebars/ia';
+import { pendientesSidebar } from './sidebars/pendientes';
 import { plataformaSidebar } from './sidebars/plataforma';
 import type { SidebarInput } from './sidebars/sidebar-input';
-
-// ---------------------------------------------------------------------------
-// T-008 — inicioSidebar
-// ---------------------------------------------------------------------------
-
-/**
- * Inicio sidebar — Personal work hub.
- *
- * - Dashboard link (label overridden per role in role config)
- * - Mi inbox (beta) using the existing /notifications route
- * - Pending work inbox
- *
- * @example
- * ```ts
- * import { sidebars } from '@/config/ia/sidebars';
- * const items = sidebars.inicioSidebar.items;
- * ```
- */
-const inicioSidebar: SidebarInput = {
-    items: [
-        {
-            type: 'link',
-            id: 'dashboard',
-            label: 'Dashboard',
-            icon: 'DashboardIcon',
-            route: '/dashboard',
-            exact: true,
-            permissions: ['ACCESS_PANEL_ADMIN'],
-            onMissing: 'hide'
-        },
-        {
-            type: 'link',
-            id: 'inbox',
-            label: 'Mi inbox (beta)',
-            icon: 'NotificationIcon',
-            route: '/notifications',
-            exact: true,
-            permissions: ['ACCESS_PANEL_ADMIN'],
-            onMissing: 'hide'
-        },
-        {
-            type: 'link',
-            id: 'pending-work',
-            label: adminPages.pendingWork.title,
-            icon: 'LogsIcon',
-            route: '/pendientes',
-            exact: true,
-            permissions: ['ACCESS_PANEL_ADMIN'],
-            onMissing: 'hide'
-        }
-    ]
-};
-
-// ---------------------------------------------------------------------------
-// T-010 — analisisSidebar
-// ---------------------------------------------------------------------------
-
-/**
- * Análisis sidebar — Business analytics, system usage, content metrics, SEO, debug.
- *
- * The Debug item (7.6) is gated on DEBUG_TOOLS_ACCESS and uses `onMissing: 'hide'`.
- *
- * @example
- * ```ts
- * import { sidebars } from '@/config/ia/sidebars';
- * const debug = sidebars.analisisSidebar.items[3]; // debug link (hidden for non-SUPER)
- * ```
- */
-const analisisSidebar: SidebarInput = {
-    items: [
-        {
-            type: 'link',
-            id: 'analytics-usage',
-            label: 'Uso del sistema',
-            icon: 'MetricsIcon',
-            route: '/analytics/usage',
-            permissions: ['ANALYTICS_VIEW'],
-            onMissing: 'hide'
-        },
-        {
-            type: 'link',
-            id: 'analytics-views',
-            label: 'Vistas',
-            icon: 'EyeIcon',
-            route: '/analytics/views',
-            permissions: ['ANALYTICS_VIEW'],
-            onMissing: 'hide'
-        },
-        { type: 'separator', id: 'sep-debug' },
-        // ── Debug (onMissing: 'hide') ─────────────────
-        {
-            type: 'link',
-            id: 'debug',
-            label: 'Debug',
-            icon: 'DebugIcon',
-            route: '/analytics/debug',
-            permissions: ['DEBUG_TOOLS_ACCESS'],
-            onMissing: 'hide'
-        }
-    ]
-};
 
 // ---------------------------------------------------------------------------
 // T-039 — miCuentaSidebar
@@ -211,17 +110,16 @@ const miCuentaSidebar: SidebarInput = {
  * @example
  * ```ts
  * import { sidebars } from '@/config/ia/sidebars';
- * const sidebar = sidebars['inicioSidebar'];
+ * const sidebar = sidebars['pendientesSidebar'];
  * ```
  */
 export const sidebars: Record<string, SidebarInput> = {
-    inicioSidebar,
+    pendientesSidebar,
     catalogoSidebar,
     contenidoSidebar,
     comunicacionSidebar,
     clientesSidebar,
     iaSidebar,
     plataformaSidebar,
-    analisisSidebar,
     miCuentaSidebar
 };

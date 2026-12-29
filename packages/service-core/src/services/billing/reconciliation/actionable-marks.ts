@@ -115,6 +115,24 @@ export function actionableReconciliationMarkMetadata(
     };
 }
 
+function openMarksWhere() {
+    return isNull(reconciliationMarks.liftedAt);
+}
+
+/** Reads the size and oldest opening of the actionable list without an audit write. */
+export async function summarizeActionableReconciliationMarks() {
+    const [row] = await getDb()
+        .select({
+            count: count(),
+            oldestAt: sql<Date | null>`min(${reconciliationMarks.placedAt})`.mapWith(
+                reconciliationMarks.placedAt
+            )
+        })
+        .from(reconciliationMarks)
+        .where(openMarksWhere());
+    return { count: row?.count ?? 0, oldestAt: row?.oldestAt ?? null };
+}
+
 /** Lists open reconciliation marks with real subject state, all hung payments, and catalog defaults. */
 export async function listActionableReconciliationMarks(input: {
     readonly page: number;
@@ -129,7 +147,7 @@ export async function listActionableReconciliationMarks(input: {
             .filter(([, catalog]) => catalog.refundConfirmation)
             .map(([reason]) => reason);
         const refundOrder = sql`CASE WHEN ${inArray(reconciliationMarks.reason, refundReasons)} THEN 0 ELSE 1 END`;
-        const open = isNull(reconciliationMarks.liftedAt);
+        const open = openMarksWhere();
         const [{ total = 0 } = {}] = await tx
             .select({ total: count() })
             .from(reconciliationMarks)

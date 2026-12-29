@@ -93,10 +93,6 @@ describe('build-navigation-index (HOS-4208)', () => {
     });
 
     it('a screen without permission is not listed, with either bundle (F6.4a)', () => {
-        const debugGate = validatedConfig.sidebars['analisisSidebar'].items.find(
-            (item) => item.id === 'debug'
-        );
-        if (debugGate?.type !== 'link') throw new Error('debug link missing');
         const superIndex = buildNavigationIndex({
             config: validatedConfig,
             userPermissions: SUPER_ADMIN_PERMISSIONS
@@ -104,9 +100,10 @@ describe('build-navigation-index (HOS-4208)', () => {
         expect(superIndex.screens.some((screen) => screen.id === 'debug')).toBe(true);
         const adminIndex = buildNavigationIndex({
             config: validatedConfig,
-            userPermissions: ADMIN_PERMISSIONS
+            userPermissions: ADMIN_PERMISSIONS.filter(
+                (permission) => permission !== PermissionEnum.DEBUG_TOOLS_ACCESS
+            )
         });
-        expect(ADMIN_PERMISSIONS.includes(PermissionEnum.DEBUG_TOOLS_ACCESS)).toBe(false);
         expect(adminIndex.screens.some((screen) => screen.id === 'debug')).toBe(false);
     });
 

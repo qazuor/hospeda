@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 const ROUTES = [
     { folder: 'catalogo/destinos', entity: 'destination', mutation: 'updateDestination' },
-    { folder: 'events', entity: 'event', mutation: 'updateEvent' },
+    { folder: 'contenido/eventos', entity: 'event', mutation: 'updateEvent' },
     { folder: 'contenido/blog', entity: 'post', mutation: 'updatePost' }
 ] as const;
 

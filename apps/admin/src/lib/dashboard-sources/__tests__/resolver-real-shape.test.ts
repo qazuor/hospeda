@@ -203,9 +203,13 @@ describe('resolver real-shape contract', () => {
             ]);
             // No legacy routes; events/posts links resolve to the real lists.
             expect(
-                result.kpis.every((k) => k.href === '/events' || k.href === '/contenido/blog')
+                result.kpis.every(
+                    (k) => k.href === '/contenido/eventos' || k.href === '/contenido/blog'
+                )
             ).toBe(true);
-            expect(result.kpis.find((k) => k.key === 'featuredEvents')?.href).toBe('/events');
+            expect(result.kpis.find((k) => k.key === 'featuredEvents')?.href).toBe(
+                '/contenido/eventos'
+            );
             expect(result.kpis.find((k) => k.key === 'draftPosts')?.href).toBe('/contenido/blog');
         });
     });
@@ -429,7 +433,7 @@ describe('resolver real-shape contract', () => {
             expect(result.kpis.map(({ key, value, href }) => ({ key, value, href }))).toEqual([
                 { key: 'destinations', value: 1, href: '/catalogo/destinos' },
                 { key: 'posts', value: 2, href: '/contenido/blog' },
-                { key: 'events', value: 3, href: '/events' }
+                { key: 'events', value: 3, href: '/contenido/eventos' }
             ]);
         });
     });

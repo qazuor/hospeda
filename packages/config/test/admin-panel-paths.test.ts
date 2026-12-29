@@ -64,7 +64,7 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             aiSettings: 'IA → Ajustes',
             allianceLeads: 'Clientes y cobros → Contactos de aliados',
             billingSettings: 'Clientes y cobros → Ajustes de cobro',
-            cloudinaryUsage: 'Plataforma → Uso de Cloudinary',
+            cloudinaryUsage: 'Plataforma → Cloudinary',
             partner: 'Clientes y cobros → Aliados',
             proposedRefunds: 'Clientes y cobros → Devoluciones',
             reconciliation: 'Clientes y cobros → Conciliación',

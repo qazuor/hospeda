@@ -14,7 +14,7 @@ import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { ContentGalleryManager } from '@/features/content-media';
 import { useEventQuery } from '@/features/events/hooks/useEventQuery';
 
-export const Route = createFileRoute('/_authed/events/$id_/gallery')({
+export const Route = createFileRoute('/_authed/contenido/eventos/$id_/gallery')({
     component: EventGalleryPage
 });
 
@@ -33,7 +33,7 @@ function EventGalleryPage() {
             <div className="space-y-4">
                 <PageTabs
                     tabs={eventTabs}
-                    basePath={`/events/${id}`}
+                    basePath={`/contenido/eventos/${id}`}
                 />
 
                 <div className="rounded-lg border bg-card p-6">

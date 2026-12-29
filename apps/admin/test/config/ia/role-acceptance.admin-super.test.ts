@@ -75,14 +75,13 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
         ).toBe(true);
     });
     const EXPECTED_MAIN_MENU = [
-        'inicio',
+        'pendientes',
+        'clientes',
         'catalogo',
         'contenido',
         'comunicacion',
-        'clientes',
         'ia',
-        'plataforma',
-        'analisis'
+        'plataforma'
     ] as const;
 
     it('mainMenu is exactly the 8 platform sections in order', () => {
@@ -126,19 +125,10 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
         const role = validatedConfig.roles[RoleEnum.SUPER_ADMIN];
 
         // Act / Assert
-        expect(role?.mobile?.bottomNav).toEqual([
-            'inicio',
-            'catalogo',
-            'contenido',
-            'comunicacion',
-            'clientes',
-            'ia',
-            'plataforma',
-            'analisis'
-        ]);
+        expect(role?.mobile?.bottomNav).toEqual(['pendientes', 'clientes', 'catalogo']);
     });
 
-    it('all 8 sections have ≥1 accessible sidebar item for SUPER_ADMIN', () => {
+    it('all seven sections have ≥1 accessible sidebar item for SUPER_ADMIN', () => {
         // SUPER_ADMIN holds all permissions — every item is accessible.
         for (const sectionId of EXPECTED_MAIN_MENU) {
             // Arrange
@@ -162,8 +152,10 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
 
     it('SUPER_ADMIN-only debug item in analisisSidebar is visible (DEBUG_TOOLS_ACCESS)', () => {
         // Arrange — the debug link in analisisSidebar has onMissing:'hide'
-        const analisisSidebar = validatedConfig.sidebars.analisisSidebar;
-        const debugItem = analisisSidebar.items.find((item) => item.id === 'debug');
+        const analisisSidebar = validatedConfig.sidebars.plataformaSidebar;
+        const debugItem = analisisSidebar.items
+            .flatMap((item) => (item.type === 'group' ? item.items : []))
+            .find((item) => item.id === 'debug');
         expect(debugItem).toBeDefined();
         expect(debugItem?.type).toBe('link');
 
@@ -184,14 +176,13 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
 
 describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
     const EXPECTED_MAIN_MENU = [
-        'inicio',
+        'pendientes',
+        'clientes',
         'catalogo',
         'contenido',
         'comunicacion',
-        'clientes',
         'ia',
-        'plataforma',
-        'analisis'
+        'plataforma'
     ] as const;
 
     it('mainMenu is exactly the same 8-section list as SUPER_ADMIN', () => {
@@ -235,16 +226,7 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
         const role = validatedConfig.roles[RoleEnum.ADMIN];
 
         // Act / Assert
-        expect(role?.mobile?.bottomNav).toEqual([
-            'inicio',
-            'catalogo',
-            'contenido',
-            'comunicacion',
-            'clientes',
-            'ia',
-            'plataforma',
-            'analisis'
-        ]);
+        expect(role?.mobile?.bottomNav).toEqual(['pendientes', 'clientes', 'catalogo']);
     });
 
     // ── AC-12 KEY ASSERTIONS — SUPER_ADMIN-only item visibility ─────────────
@@ -289,7 +271,9 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
          */
         // Arrange
         const plataformaSidebar = validatedConfig.sidebars.plataformaSidebar;
-        const auditLogItem = plataformaSidebar.items.find((item) => item.id === 'audit-log');
+        const auditLogItem = plataformaSidebar.items
+            .flatMap((item) => (item.type === 'group' ? item.items : []))
+            .find((item) => item.id === 'audit-log');
         expect(auditLogItem).toBeDefined();
         expect(auditLogItem?.type).toBe('link');
 
@@ -307,8 +291,10 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
 
     it('[HOS-4498] debug item in analisisSidebar IS visible to ADMIN (ADMIN holds DEBUG_TOOLS_ACCESS)', () => {
         // Arrange
-        const analisisSidebar = validatedConfig.sidebars.analisisSidebar;
-        const debugItem = analisisSidebar.items.find((item) => item.id === 'debug');
+        const analisisSidebar = validatedConfig.sidebars.plataformaSidebar;
+        const debugItem = analisisSidebar.items
+            .flatMap((item) => (item.type === 'group' ? item.items : []))
+            .find((item) => item.id === 'debug');
         expect(debugItem).toBeDefined();
         expect(debugItem?.type).toBe('link');
 
@@ -334,7 +320,7 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
         expect(adminHasMaintenance).toBe(false);
     });
 
-    it('all 8 sections have ≥1 accessible sidebar item for ADMIN', () => {
+    it('all seven sections have ≥1 accessible sidebar item for ADMIN', () => {
         for (const sectionId of EXPECTED_MAIN_MENU) {
             // Arrange
             const section = validatedConfig.sections[sectionId];

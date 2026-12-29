@@ -4,7 +4,17 @@ import { z } from 'zod';
 export const PendingQueueKeySchema = z.enum([
     'destinationModeration',
     'postModeration',
-    'eventModeration'
+    'eventModeration',
+    'reconciliationMarks',
+    'proposedRefunds',
+    'stuckRefunds',
+    'allianceLeads',
+    'whatsappLinkReviews',
+    'failedIntegrations',
+    'postComments',
+    'eventComments',
+    'partnerApplications',
+    'partnerContent'
 ]);
 
 /** A registered queue key. */

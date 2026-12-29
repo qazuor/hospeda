@@ -38,6 +38,9 @@
         "analyticsViews": "Analíticas - Vistas"
     },
     "pendingWork": {
+        "bellTotal": "Pendientes: {{count}}",
+        "bellIncomplete": "Pendientes: al menos {{count}}, hay colas sin datos",
+        "bellUnavailable": "Pendientes: no pudimos cargar el total",
         "title": "Pendientes",
         "total_other": "{count} cosas esperan una decisión",
         "total_one": "1 cosa espera una decisión",
@@ -63,8 +66,19 @@
         "queues": {
             "destinationModeration": "Destinos para moderar",
             "postModeration": "Notas para moderar",
-            "eventModeration": "Eventos para moderar"
-        }
+            "eventModeration": "Eventos para moderar",
+            "reconciliationMarks": "Marcas de conciliación abiertas",
+            "proposedRefunds": "Devoluciones propuestas",
+            "stuckRefunds": "Devoluciones trabadas",
+            "allianceLeads": "Contactos de aliados sin resolver",
+            "whatsappLinkReviews": "Vínculos de WhatsApp para revisar",
+            "failedIntegrations": "Entregas de integraciones sin reintentos",
+            "postComments": "Comentarios de notas para moderar",
+            "eventComments": "Comentarios de eventos para moderar",
+            "partnerApplications": "Postulaciones de aliados",
+            "partnerContent": "Contenido de aliados para revisar"
+        },
+        "approximateAge": "aprox."
     },
     "auth": {
         "signin": {

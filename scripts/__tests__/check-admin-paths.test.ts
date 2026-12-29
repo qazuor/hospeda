@@ -212,6 +212,7 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         '/platform/tags/system',
         '/tags/post-tags',
         '/tags/user-moderation',
+        '/events',
         '/events/locations',
         '/events/organizers'
     ])('rejects stale content links under %s', (prefix) => {

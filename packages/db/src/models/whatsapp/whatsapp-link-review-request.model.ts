@@ -9,7 +9,19 @@
  * Logs carry ids only, never the phone.
  */
 
-import { and, count, desc, eq, gte, inArray, isNull, notExists, type SQL, sql } from 'drizzle-orm';
+import {
+    and,
+    count,
+    desc,
+    eq,
+    exists,
+    gte,
+    inArray,
+    isNull,
+    notExists,
+    type SQL,
+    sql
+} from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { users } from '../../schemas/user/user.dbschema.ts';
 import { whatsappLinks } from '../../schemas/whatsapp/whatsapp-link.dbschema.ts';
@@ -20,6 +32,18 @@ import {
 } from '../../schemas/whatsapp/whatsapp-link-review-request.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { failWhatsappModel, findUniqueViolation, logWhatsappOk } from './whatsapp-model-support.ts';
+
+function activeReviewTarget(db: DrizzleClient) {
+    return db
+        .select({ one: sql`1` })
+        .from(whatsappLinks)
+        .where(
+            and(
+                eq(whatsappLinks.id, whatsappLinkReviewRequests.targetLinkId),
+                isNull(whatsappLinks.revokedAt)
+            )
+        );
+}
 
 /** Input of {@link WhatsappLinkReviewRequestModel.createPending}. */
 export interface CreatePendingLinkReviewInput {
@@ -383,15 +407,6 @@ export class WhatsappLinkReviewRequestModel extends BaseModelImpl<SelectWhatsapp
     }): Promise<number> {
         try {
             const db = this.getClient(input.tx);
-            const targetStillActive = db
-                .select({ one: sql`1` })
-                .from(whatsappLinks)
-                .where(
-                    and(
-                        eq(whatsappLinks.id, whatsappLinkReviewRequests.targetLinkId),
-                        isNull(whatsappLinks.revokedAt)
-                    )
-                );
             const rows = await db
                 .update(whatsappLinkReviewRequests)
                 .set({ status: 'SUPERSEDED', resolvedAt: input.now, updatedAt: input.now })
@@ -399,7 +414,7 @@ export class WhatsappLinkReviewRequestModel extends BaseModelImpl<SelectWhatsapp
                     and(
                         eq(whatsappLinkReviewRequests.status, 'PENDING'),
                         input.id ? eq(whatsappLinkReviewRequests.id, input.id) : undefined,
-                        notExists(targetStillActive)
+                        notExists(activeReviewTarget(db))
                     )
                 )
                 .returning({ id: whatsappLinkReviewRequests.id });
@@ -418,6 +433,20 @@ export class WhatsappLinkReviewRequestModel extends BaseModelImpl<SelectWhatsapp
                 error
             });
         }
+    }
+
+    /** Reads pending reviews which would remain pending after the list's sweep. */
+    async summarizeActivePending() {
+        const db = this.getClient();
+        const table = whatsappLinkReviewRequests;
+        const [row] = await db
+            .select({
+                count: count(),
+                oldestAt: sql<Date | null>`min(${table.requestedAt})`.mapWith(table.requestedAt)
+            })
+            .from(table)
+            .where(and(eq(table.status, 'PENDING'), exists(activeReviewTarget(db))));
+        return { count: row?.count ?? 0, oldestAt: row?.oldestAt ?? null };
     }
 
     /**

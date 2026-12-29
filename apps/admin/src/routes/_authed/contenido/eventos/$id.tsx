@@ -4,7 +4,7 @@
  * Displays event information with tabs for tickets and attendees.
  */
 
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
 import { EntityViewContent } from '@/components/entity-pages/EntityViewContent';
 import { eventTabs, PageTabs } from '@/components/layout/PageTabs';
@@ -12,13 +12,9 @@ import { EventQualityScore } from '@/features/events/components/EventQualityScor
 import { useEventPage } from '@/features/events/hooks/useEventPage';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/events/$id')({
+export const Route = createFileRoute('/_authed/contenido/eventos/$id')({
     component: EventViewPage,
-    loader: async ({ params }) => {
-        // Retired static list addresses would otherwise be treated as event IDs.
-        if (params.id === 'locations' || params.id === 'organizers') throw notFound();
-        return { eventId: params.id };
-    },
+    loader: ({ params }) => ({ eventId: params.id }),
     errorComponent: createErrorComponent('Event'),
     pendingComponent: createPendingComponent()
 });
@@ -32,7 +28,7 @@ function EventViewPage() {
         <div className="space-y-4">
             <PageTabs
                 tabs={eventTabs}
-                basePath={`/events/${id}`}
+                basePath={`/contenido/eventos/${id}`}
             />
 
             <EntityPageBase

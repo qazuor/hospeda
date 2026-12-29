@@ -50,6 +50,18 @@
         },
         {
             "file": "docs/admin-pages-audit-report.md",
+            "address": "/events/new",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "docs/admin-pages-audit-report.md",
+            "address": "/events/{id}",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "docs/admin-pages-audit-report.md",
             "address": "/events/locations",
             "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
             "expiresAt": "2027-06-30"

@@ -12,7 +12,8 @@ import {
     reconciliationMarkPayments,
     reconciliationMarks,
     refundCalls,
-    refunds
+    refunds,
+    sql
 } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
@@ -32,6 +33,28 @@ export type ProposedRefundMark = {
         readonly id: string;
     };
 };
+
+function proposedRefundsWhere() {
+    return and(
+        eq(refunds.reason, 'MARK_PROPOSAL'),
+        or(
+            eq(refunds.status, 'REQUESTED'),
+            and(eq(refunds.status, 'CONFIRMED'), noLiveProviderCallSql(refunds.id))
+        )
+    );
+}
+
+/** Reads the proposed refund backlog without auditing or querying the provider. */
+export async function summarizeProposedRefunds() {
+    const [row] = await getDb()
+        .select({
+            count: count(),
+            oldestAt: sql<Date | null>`min(${refunds.createdAt})`.mapWith(refunds.createdAt)
+        })
+        .from(refunds)
+        .where(proposedRefundsWhere());
+    return { count: row?.count ?? 0, oldestAt: row?.oldestAt ?? null };
+}
 
 /** One proposed refund still awaiting administrative action 13. */
 export type ProposedRefund = {
@@ -80,13 +103,7 @@ export async function listProposedRefunds(input: {
     return getDb().transaction(async (tx) => {
         // `noLiveProviderCallSql` is the same rule decline applies, so the list and the action
         // cannot disagree; the database filters, counts and paginates.
-        const waiting = and(
-            eq(refunds.reason, 'MARK_PROPOSAL'),
-            or(
-                eq(refunds.status, 'REQUESTED'),
-                and(eq(refunds.status, 'CONFIRMED'), noLiveProviderCallSql(refunds.id))
-            )
-        );
+        const waiting = proposedRefundsWhere();
         const [{ total = 0 } = {}] = await tx
             .select({ total: count() })
             .from(refunds)

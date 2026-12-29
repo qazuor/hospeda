@@ -137,7 +137,7 @@ describe('CommandPalette (HOS-4208)', () => {
             'Buscá una pantalla, una persona o una ficha'
         );
         await userEvent.type(input, 'ISR');
-        const item = await screen.findByText('Revalidación ISR');
+        const item = await screen.findByText('Caché');
         expect(item).toBeInTheDocument();
         await userEvent.keyboard('{Enter}');
         await waitFor(() => {
@@ -198,6 +198,6 @@ describe('CommandPalette (HOS-4208)', () => {
             'Buscá una pantalla, una persona o una ficha'
         );
         await userEvent.type(input, 'debug');
-        expect(await screen.findByText('Debug')).toBeInTheDocument();
+        expect(await screen.findByText('Diagnóstico')).toBeInTheDocument();
     });
 });

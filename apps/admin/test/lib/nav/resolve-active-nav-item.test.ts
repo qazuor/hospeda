@@ -10,6 +10,7 @@ it.each([
     ['/platform/host-trades/usages/abc/', 'clientes', 'host-trade-usages'],
     ['/platform/host-trades/moderation', 'clientes', 'host-trade-moderation'],
     ['/platform/critical', 'plataforma', 'critical-settings'],
+    ['/conversations/abc', 'pendientes', 'conversations-inbox'],
     ['/comunicacion/avisos/abc/edit', 'comunicacion', 'announcements']
 ])('resolves %s using the current menu', (pathname, sectionId, itemId) => {
     expect(resolveActiveNavItem({ pathname, config: validatedConfig })).toEqual({

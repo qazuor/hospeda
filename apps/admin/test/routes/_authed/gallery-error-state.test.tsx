@@ -71,7 +71,7 @@ const uploadInputs = () => document.querySelectorAll('input[type="file"]').lengt
 const pages = [
     ['venues', () => import('@/routes/_authed/catalogo/comer-y-salir/$id_.gallery')],
     ['experiences', () => import('@/routes/_authed/catalogo/experiencias/$id_.gallery')],
-    ['events', () => import('@/routes/_authed/events/$id_.gallery')],
+    ['events', () => import('@/routes/_authed/contenido/eventos/$id_.gallery')],
     ['posts', () => import('@/routes/_authed/contenido/blog/$id_.gallery')]
 ] as const;
 

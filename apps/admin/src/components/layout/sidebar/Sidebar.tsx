@@ -27,6 +27,8 @@ import { SidebarItem } from './SidebarItem';
 /** ID of the conversations-inbox link item in the IA config. */
 const CONVERSATIONS_INBOX_ITEM_ID = 'conversations-inbox';
 
+import { MainMenu } from '../main-menu/MainMenu';
+
 export interface SidebarProps {
     /** Additional CSS classes */
     className?: string;
@@ -55,7 +57,7 @@ function SidebarInner({
     const visibleItems = useVisibleSidebarItems({ items: rawItems });
     const activeItemId = useActiveNavItem()?.itemId;
 
-    if (!sidebar) {
+    if (!sidebar && !isMobileOpen) {
         return null;
     }
 
@@ -91,7 +93,8 @@ function SidebarInner({
                     // Mobile: fixed drawer
                     'fixed inset-y-0 top-14 left-0 w-64 transition-transform duration-200 ease-out md:sticky md:top-14 md:translate-x-0',
                     // Mobile open/closed state
-                    isMobileOpen ? 'translate-x-0' : '-translate-x-full',
+                    isMobileOpen ? 'translate-x-0' : 'invisible -translate-x-full md:visible',
+                    !sidebar && 'md:hidden',
                     // Desktop collapsed state
                     isCollapsed && 'md:w-0 md:overflow-hidden md:border-r-0',
                     // Height
@@ -120,6 +123,12 @@ function SidebarInner({
                     className="flex-1 overflow-y-auto p-3"
                     aria-label="Secondary navigation"
                 >
+                    {isMobileOpen && (
+                        <MainMenu
+                            mobile
+                            onSelect={closeMobile}
+                        />
+                    )}
                     <div className="space-y-0.5">
                         {itemsWithBadge.map((item, index) => {
                             if (item.type === 'separator') {

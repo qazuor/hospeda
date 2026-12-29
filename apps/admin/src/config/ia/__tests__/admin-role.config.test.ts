@@ -29,14 +29,13 @@ import { AdminIAConfigSchema } from '../schema';
 
 /** Sections expected to be in the ADMIN menu. */
 const EXPECTED_ADMIN_MAIN_MENU = [
-    'inicio',
+    'pendientes',
+    'clientes',
     'catalogo',
     'contenido',
     'comunicacion',
-    'clientes',
     'ia',
-    'plataforma',
-    'analisis'
+    'plataforma'
 ] as const;
 
 // ============================================================================
@@ -55,13 +54,8 @@ describe('ADMIN role IA config (SPEC-164 T-004)', () => {
         }
     });
 
-    it('mobile.bottomNav still contains every expected section', () => {
-        for (const section of EXPECTED_ADMIN_MAIN_MENU) {
-            expect(
-                adminRole.mobile?.bottomNav,
-                `Expected section '${section}' to be in ADMIN mobile.bottomNav`
-            ).toContain(section);
-        }
+    it('mobile.bottomNav keeps the three primary shortcuts', () => {
+        expect(adminRole.mobile?.bottomNav).toEqual(['pendientes', 'clientes', 'catalogo']);
     });
 
     // ── 2. mainMenu and bottomNav are in sync (boot-validation invariant) ────

@@ -45,7 +45,7 @@ const FINAL_SECTIONS: Readonly<
         label: 'Contenido',
         entries: [
             [null, 'Blog', '/contenido/blog', ['POST_VIEW_ALL']],
-            [null, 'Eventos', '/events', ['EVENT_VIEW_ALL']],
+            [null, 'Eventos', '/contenido/eventos', ['EVENT_VIEW_ALL']],
             [
                 null,
                 'Lugares',
@@ -210,17 +210,16 @@ const FINAL_SECTIONS: Readonly<
 };
 
 /** Sections of the old menu that no longer exist anywhere in the config. */
-const RETIRED_SECTIONS = ['editorial', 'marketing', 'comunidad', 'comercial'];
+const RETIRED_SECTIONS = ['inicio', 'editorial', 'marketing', 'comunidad', 'comercial', 'analisis'];
 
-/** Screens that left a final section and wait in Plataforma for F6.2d. */
-const WAITING_IN_PLATFORM = [
-    '/content/fix-requests',
-    '/content/moderation-terms',
-    '/content/moderation-thresholds',
-    '/ai/whatsapp-link-reviews',
-    '/conversations',
-    '/access/roles',
-    '/access/permissions'
+const MENU_ORDER = [
+    'pendientes',
+    'clientes',
+    'catalogo',
+    'contenido',
+    'comunicacion',
+    'ia',
+    'plataforma'
 ];
 
 /** The «Crear ...» entries that left the menu: the + button and the search keep them. */
@@ -230,7 +229,7 @@ const CREATE_SCREENS = [
     '/catalogo/comer-y-salir/new',
     '/catalogo/experiencias/new',
     '/contenido/blog/new',
-    '/events/new',
+    '/contenido/eventos/new',
     '/comunicacion/newsletter/campanas/new',
     '/access/users/new'
 ];
@@ -302,7 +301,6 @@ describe.each(Object.entries(FINAL_SECTIONS))('section %s of the menu', (section
     it('is in the menu of every role and opens on one of its own entries', () => {
         for (const [, role] of ROLES) {
             expect(role.mainMenu).toContain(sectionId);
-            expect(role.mobile?.bottomNav).toContain(sectionId);
         }
         const section = validatedConfig.sections[sectionId];
         expect(expected.entries.map(([, , route]) => route)).toContain(section?.defaultRoute);
@@ -352,9 +350,33 @@ describe('the whole menu', () => {
         }
     });
 
-    it('keeps in Plataforma the screens that wait for F6.2d', () => {
-        const platform = linksOf({ sectionId: 'plataforma' }).map(({ link }) => link.route);
-        expect(platform).toEqual(expect.arrayContaining(WAITING_IN_PLATFORM));
+    it('orders the seven sections and reserves two slots for search and menu on mobile', () => {
+        for (const [, role] of ROLES) {
+            expect(role.mainMenu).toEqual(MENU_ORDER);
+            expect(role.mobile?.bottomNav).toEqual(['pendientes', 'clientes', 'catalogo']);
+        }
+    });
+
+    it('keeps every operator queue in Pendientes and metrics in Plataforma', () => {
+        expect(linksOf({ sectionId: 'pendientes' }).map(({ link }) => link.route)).toEqual([
+            '/pendientes',
+            '/conversations',
+            '/content/fix-requests',
+            '/platform/location-exception-requests',
+            '/platform/location-duplicates',
+            '/ai/whatsapp-link-reviews'
+        ]);
+        expect(
+            linksOf({ sectionId: 'plataforma' })
+                .filter(({ group }) => group === 'Métricas')
+                .map(({ link }) => link.route)
+        ).toEqual([
+            '/analytics/usage',
+            '/analytics/views',
+            '/analytics/debug',
+            '/platform/public-stats',
+            '/platform/public-stats/links'
+        ]);
     });
 
     it('gives emails the name each screen has in the menu', () => {

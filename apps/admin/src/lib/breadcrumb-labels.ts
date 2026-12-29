@@ -28,6 +28,7 @@ export const breadcrumbRoutePatternLabels: Readonly<Record<string, string>> = {
  * segments of real routes.
  */
 export const breadcrumbSegmentLabels: Readonly<Record<string, string>> = {
+    dashboard: 'admin-nav.topbar.admin',
     edit: 'admin-menu.accommodations.edit',
     new: 'admin-menu.accommodations.add',
     amenities: 'admin-menu.accommodations.amenities',
