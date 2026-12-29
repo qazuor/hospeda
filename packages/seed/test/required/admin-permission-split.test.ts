@@ -109,7 +109,8 @@ describe('HOS-4498 ADMIN / SUPER_ADMIN permission split', () => {
                 'SUPER_ADMIN_ONLY_PERMISSIONS (@repo/schemas). Anything else belongs to ADMIN: ship a ' +
                 'data-migration (pnpm db:seed:make) that exports GRANTS with { role: ADMIN, permission }.'
         ).toEqual([]);
-    });
+        // Imports every data-migration from 0261 on: slow with a cold cache in CI.
+    }, 60_000);
 
     it('covers every permission locked to the SUPER_ADMIN role', () => {
         const uncovered = SUPER_ADMIN_EXCLUSIVE_PERMISSIONS.filter(
