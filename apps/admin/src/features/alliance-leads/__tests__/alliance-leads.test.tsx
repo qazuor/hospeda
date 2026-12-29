@@ -100,9 +100,18 @@ function createWrapper() {
     };
 }
 
+/** Holds the status the way the route does with its URL. */
+function InboxWithStatus() {
+    const [statusFilter, setStatusFilter] = React.useState('');
+    return React.createElement(AllianceLeadInbox, {
+        statusFilter,
+        onStatusChange: setStatusFilter
+    });
+}
+
 /** Renders `AllianceLeadInbox` inside the QueryClientProvider wrapper. */
 function renderInbox() {
-    return render(React.createElement(AllianceLeadInbox), { wrapper: createWrapper() });
+    return render(React.createElement(InboxWithStatus), { wrapper: createWrapper() });
 }
 
 afterEach(() => {
