@@ -104,7 +104,7 @@ describe('createVenueColumns — column details', () => {
             createdAt: new Date()
         });
         expect(link).toMatchObject({
-            to: '/venues/$id',
+            to: '/catalogo/comer-y-salir/$id',
             params: { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' }
         });
     });

@@ -71,8 +71,8 @@ function mount(overrides: Partial<OwnerPromotion>) {
 
 it.each([
     ['accommodation', '/accommodations/listing'],
-    ['venue', '/venues/listing'],
-    ['experience', '/experiences/listing']
+    ['venue', '/catalogo/comer-y-salir/listing'],
+    ['experience', '/catalogo/experiencias/listing']
 ] as const)('links an active owner and a %s listing', async (entityType, href) => {
     const row = await mount({ entityType, ownerExists: true });
     expect(row.getByRole('link', { name: 'Ana' })).toHaveAttribute('href', '/access/users/owner');

@@ -15,7 +15,7 @@ import { createVenueConsolidatedConfig, useCreateVenueMutation } from '@/feature
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/venues/new')({
+export const Route = createFileRoute('/_authed/catalogo/comer-y-salir/new')({
     component: VenueCreatePage,
     errorComponent: createErrorComponent('Venue'),
     pendingComponent: createPendingComponent()
@@ -50,7 +50,7 @@ function VenueCreatePage() {
         description: t('admin-entities.entities.venue.description'),
         entityName,
         entityNamePlural,
-        basePath: '/venues',
+        basePath: '/catalogo/comer-y-salir',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         successToastTitle: t('admin-entities.venue.create.successTitle'),

@@ -20,7 +20,7 @@ export const catalogoSidebar: SidebarInput = {
             id: 'venue-list',
             label: 'Comer y salir',
             icon: 'OffersIcon',
-            route: '/venues',
+            route: '/catalogo/comer-y-salir',
             permissions: ['VENUE_VIEW_ALL'],
             onMissing: 'hide',
             aliases: ['Gastronomía']
@@ -30,7 +30,7 @@ export const catalogoSidebar: SidebarInput = {
             id: 'experience-list',
             label: 'Experiencias',
             icon: 'OffersIcon',
-            route: '/experiences',
+            route: '/catalogo/experiencias',
             permissions: ['EXPERIENCE_VIEW_ALL'],
             onMissing: 'hide'
         },
@@ -47,7 +47,7 @@ export const catalogoSidebar: SidebarInput = {
                     id: 'destinos-list',
                     label: 'Destinos',
                     icon: 'DestinationIcon',
-                    route: '/destinations',
+                    route: '/catalogo/destinos',
                     permissions: ['DESTINATION_VIEW_ALL'],
                     onMissing: 'hide'
                 },
@@ -56,7 +56,7 @@ export const catalogoSidebar: SidebarInput = {
                     id: 'atracciones',
                     label: 'Atracciones',
                     icon: 'MapIcon',
-                    route: '/content/destination-attractions',
+                    route: '/catalogo/atracciones',
                     permissions: ['ATTRACTION_VIEW'],
                     onMissing: 'hide'
                 },
@@ -65,7 +65,7 @@ export const catalogoSidebar: SidebarInput = {
                     id: 'puntos-de-interes',
                     label: 'Puntos de interés',
                     icon: 'LocationIcon',
-                    route: '/content/points-of-interest',
+                    route: '/catalogo/puntos-de-interes',
                     permissions: ['POINT_OF_INTEREST_VIEW'],
                     onMissing: 'hide'
                 }
@@ -84,7 +84,7 @@ export const catalogoSidebar: SidebarInput = {
                     id: 'amenidades',
                     label: 'Amenidades',
                     icon: 'SettingsIcon',
-                    route: '/content/accommodation-amenities',
+                    route: '/catalogo/amenidades',
                     permissions: ['AMENITY_VIEW'],
                     onMissing: 'hide'
                 },
@@ -93,7 +93,7 @@ export const catalogoSidebar: SidebarInput = {
                     id: 'caracteristicas',
                     label: 'Características',
                     icon: 'CheckCircleIcon',
-                    route: '/content/accommodation-features',
+                    route: '/catalogo/caracteristicas',
                     permissions: ['FEATURE_VIEW'],
                     onMissing: 'hide'
                 }

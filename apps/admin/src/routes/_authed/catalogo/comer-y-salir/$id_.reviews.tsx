@@ -10,7 +10,7 @@ import {
 import { venueHooks } from '@/features/venue/hooks/useVenueQuery';
 
 /** Moderation route for reviews and owner replies on one venue. */
-export const Route = createFileRoute('/_authed/venues/$id_/reviews')({
+export const Route = createFileRoute('/_authed/catalogo/comer-y-salir/$id_/reviews')({
     component: VenueReviewsPage
 });
 
@@ -38,7 +38,7 @@ function VenueReviews({ id }: { readonly id: string }) {
             <div className="space-y-4">
                 <PageTabs
                     tabs={venueTabs}
-                    basePath={`/venues/${id}`}
+                    basePath={`/catalogo/comer-y-salir/${id}`}
                 />
 
                 <ListingReviewsSection

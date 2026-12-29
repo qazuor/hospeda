@@ -171,6 +171,26 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         ]);
     });
 
+    it.each([
+        '/venues',
+        '/destinations',
+        '/content/accommodation-amenities',
+        '/content/accommodation-features',
+        '/content/destination-attractions',
+        '/content/points-of-interest',
+        '/experiences'
+    ])('rejects stale catalog links under %s', (prefix) => {
+        const address = `${prefix}/example/edit`;
+        expect(
+            rule2Violations({
+                files: [
+                    { path: 'apps/admin/src/example.tsx', content: `const to = '${address}';` }
+                ],
+                retiredPrefixes: RETIRED_PREFIXES
+            })
+        ).toEqual([expect.objectContaining({ rule: 2, address })]);
+    });
+
     it('fails on a template-built link to a retired destination sub-tab (HOS-4181)', () => {
         const violations = rule2Violations({
             files: [
@@ -180,7 +200,7 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
                         "const href = `/destinations/${id}/accommodations`; const typed = '/destinations/$id/attractions';"
                 }
             ],
-            retiredPrefixes: RETIRED_PREFIXES
+            retiredPrefixes: ['/destinations/$id/accommodations', '/destinations/$id/attractions']
         });
         expect(violations).toHaveLength(2);
         expect(violations[0]).toMatchObject({

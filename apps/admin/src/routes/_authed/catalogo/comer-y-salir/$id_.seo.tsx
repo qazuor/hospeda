@@ -6,7 +6,7 @@ import { buildSeoPreviewUrl, SEO_DEFAULT_LOCALE } from '@/components/seo/seo-edi
 import { env } from '@/env';
 import { useUpdateVenueMutation, useVenueQuery } from '@/features/venue';
 
-export const Route = createFileRoute('/_authed/venues/$id_/seo')({
+export const Route = createFileRoute('/_authed/catalogo/comer-y-salir/$id_/seo')({
     component: VenueSeoPage
 });
 
@@ -27,7 +27,7 @@ function VenueSeoPage() {
             <div className="space-y-4">
                 <PageTabs
                     tabs={venueTabs}
-                    basePath={`/venues/${id}`}
+                    basePath={`/catalogo/comer-y-salir/${id}`}
                 />
 
                 {isLoading ? (

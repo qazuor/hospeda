@@ -23,19 +23,19 @@ export const ADMIN_ROUTES = {
         detail: '/ai/conversations/$id'
     },
     amenities: {
-        list: '/content/accommodation-amenities',
-        detail: '/content/accommodation-amenities/$id',
-        edit: '/content/accommodation-amenities/$id/edit',
-        create: '/content/accommodation-amenities/new'
+        list: '/catalogo/amenidades',
+        detail: '/catalogo/amenidades/$id',
+        edit: '/catalogo/amenidades/$id/edit',
+        create: '/catalogo/amenidades/new'
     },
     appLogs: {
         list: '/platform/ops/logs'
     },
     attractions: {
-        list: '/content/destination-attractions',
-        detail: '/content/destination-attractions/$id',
-        edit: '/content/destination-attractions/$id/edit',
-        create: '/content/destination-attractions/new'
+        list: '/catalogo/atracciones',
+        detail: '/catalogo/atracciones/$id',
+        edit: '/catalogo/atracciones/$id/edit',
+        create: '/catalogo/atracciones/new'
     },
     auditLogs: {
         list: '/platform/ops/audit-logs'
@@ -51,9 +51,9 @@ export const ADMIN_ROUTES = {
         list: '/dashboard'
     },
     destinations: {
-        list: '/destinations',
-        detail: '/destinations/$id',
-        create: '/destinations/new'
+        list: '/catalogo/destinos',
+        detail: '/catalogo/destinos/$id',
+        create: '/catalogo/destinos/new'
     },
     directEmails: {
         list: '/direct-emails',
@@ -79,16 +79,16 @@ export const ADMIN_ROUTES = {
         create: '/events/new'
     },
     experiences: {
-        list: '/experiences',
-        detail: '/experiences/$id',
-        edit: '/experiences/$id/edit',
-        create: '/experiences/new'
+        list: '/catalogo/experiencias',
+        detail: '/catalogo/experiencias/$id',
+        edit: '/catalogo/experiencias/$id/edit',
+        create: '/catalogo/experiencias/new'
     },
     features: {
-        list: '/content/accommodation-features',
-        detail: '/content/accommodation-features/$id',
-        edit: '/content/accommodation-features/$id/edit',
-        create: '/content/accommodation-features/new'
+        list: '/catalogo/caracteristicas',
+        detail: '/catalogo/caracteristicas/$id',
+        edit: '/catalogo/caracteristicas/$id/edit',
+        create: '/catalogo/caracteristicas/new'
     },
     hostTrades: {
         list: '/platform/host-trades',
@@ -137,10 +137,10 @@ export const ADMIN_ROUTES = {
         list: '/billing/plan-migration'
     },
     pointsOfInterest: {
-        list: '/content/points-of-interest',
-        detail: '/content/points-of-interest/$id',
-        edit: '/content/points-of-interest/$id/edit',
-        create: '/content/points-of-interest/new'
+        list: '/catalogo/puntos-de-interes',
+        detail: '/catalogo/puntos-de-interes/$id',
+        edit: '/catalogo/puntos-de-interes/$id/edit',
+        create: '/catalogo/puntos-de-interes/new'
     },
     posts: {
         list: '/posts',
@@ -210,10 +210,10 @@ export const ADMIN_ROUTES = {
         create: '/access/users/new'
     },
     venues: {
-        list: '/venues',
-        detail: '/venues/$id',
-        edit: '/venues/$id/edit',
-        create: '/venues/new'
+        list: '/catalogo/comer-y-salir',
+        detail: '/catalogo/comer-y-salir/$id',
+        edit: '/catalogo/comer-y-salir/$id/edit',
+        create: '/catalogo/comer-y-salir/new'
     },
     whatsappSpend: {
         list: '/ai/whatsapp-spend'

@@ -9,7 +9,7 @@
  * PATCH, but the `media` JSONB column was dropped (HOS-372) and the update
  * schema silently strips that key — every photo uploaded through this form
  * was orphaned in Cloudinary with no DB row. Photos are now managed via the
- * dedicated Gallery tab (`/venues/:id/gallery`, `ListingGalleryManager`),
+ * dedicated Gallery tab (`/catalogo/comer-y-salir/:id/gallery`, `ListingGalleryManager`),
  * reachable from the `PageTabs` bar below, mirroring accommodations.
  */
 
@@ -29,7 +29,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
 /** Route configuration for the venue edit page. */
-export const Route = createFileRoute('/_authed/venues/$id_/edit')({
+export const Route = createFileRoute('/_authed/catalogo/comer-y-salir/$id_/edit')({
     component: VenueEditPage,
     loader: async ({ params }) => ({ venueId: params.id }),
     errorComponent: createErrorComponent('Venue'),
@@ -52,7 +52,7 @@ function VenueEditPage() {
                 <div className="flex items-center justify-between gap-4">
                     <PageTabs
                         tabs={venueTabs}
-                        basePath={`/venues/${id}`}
+                        basePath={`/catalogo/comer-y-salir/${id}`}
                     />
                     <RevalidateEntityButton
                         entityType="venue"

@@ -143,6 +143,13 @@ export const MIN_BASE_PATH_ADDRESSES = 20;
  * too.
  */
 export const RETIRED_PREFIXES: readonly string[] = [
+    '/experiences',
+    '/content/points-of-interest',
+    '/content/destination-attractions',
+    '/content/accommodation-features',
+    '/content/accommodation-amenities',
+    '/destinations',
+    '/venues',
     '/destinations/$id/accommodations',
     '/destinations/$id/events',
     '/destinations/$id/attractions',

@@ -27,7 +27,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
 /** Route configuration for the venue view page. */
-export const Route = createFileRoute('/_authed/venues/$id')({
+export const Route = createFileRoute('/_authed/catalogo/comer-y-salir/$id')({
     component: VenueViewPage,
     loader: async ({ params }) => ({ venueId: params.id }),
     errorComponent: createErrorComponent('Venue'),
@@ -116,7 +116,7 @@ function VenueViewPage() {
         <div className="space-y-4">
             <PageTabs
                 tabs={venueTabs}
-                basePath={`/venues/${id}`}
+                basePath={`/catalogo/comer-y-salir/${id}`}
             />
 
             {/* px-6 mirrors the EntityPageBase content inset so the delete row
@@ -129,7 +129,7 @@ function VenueViewPage() {
                         vertical="venue"
                         entityId={id}
                         entityName={venue?.name ?? id}
-                        onPurged={() => navigate({ to: '/venues' })}
+                        onPurged={() => navigate({ to: '/catalogo/comer-y-salir' })}
                         publicationStatus={venue?.publicationStatus}
                     />
                 </div>

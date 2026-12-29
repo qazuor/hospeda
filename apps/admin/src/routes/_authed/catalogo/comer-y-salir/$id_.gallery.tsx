@@ -21,7 +21,7 @@ import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { ListingGalleryManager } from '@/features/listing';
 import { useVenueQuery } from '@/features/venue';
 
-export const Route = createFileRoute('/_authed/venues/$id_/gallery')({
+export const Route = createFileRoute('/_authed/catalogo/comer-y-salir/$id_/gallery')({
     component: VenueGalleryPage
 });
 
@@ -49,7 +49,7 @@ function VenueGalleryPage() {
             <div className="space-y-4">
                 <PageTabs
                     tabs={venueTabs}
-                    basePath={`/venues/${id}`}
+                    basePath={`/catalogo/comer-y-salir/${id}`}
                 />
 
                 <div className="rounded-lg border bg-card p-6">
