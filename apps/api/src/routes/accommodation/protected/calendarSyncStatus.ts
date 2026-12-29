@@ -82,7 +82,8 @@ export const protectedCalendarSyncStatusRoute = createProtectedRoute({
         const actor = getActorFromContext(ctx);
         const accommodationId = params.id as string;
 
-        await assertOccupancyReadAccess({ actor, accommodationId });
+        // A multi-unit listing answers UNIT_REQUIRED: `/units/calendar-sync/status` has them all.
+        await assertOccupancyReadAccess({ actor, accommodationId, withoutUnit: true });
 
         const rows = await Promise.all(
             ALL_PROVIDERS.map((provider) =>

@@ -265,10 +265,11 @@ describe('one calendar feeds one unit (HOS-4085)', () => {
         const feed = nextFeed();
         await connectIcal({ accommodationId, unitId: coral }, feed);
         const error = await refusal(connectIcal({ accommodationId, unitId: ceibo }, feed));
-        // A real failure of the save: the database refuses a unit that does not exist.
+        // A real failure of the save: the database refuses an author that does not exist.
         const failure = await connectIcal(
-            { accommodationId, unitId: '99999999-9999-4999-8999-999999999999' },
-            nextFeed()
+            { accommodationId, unitId: ceibo },
+            nextFeed(),
+            '99999999-9999-4999-8999-999999999999'
         ).catch((reason: unknown) => reason);
         vi.restoreAllMocks();
 

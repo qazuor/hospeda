@@ -3159,6 +3159,22 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/:provider"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId/calendar-sync/connect-ical"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/units/calendar-sync/status"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/units/occupancy/batch"
         },
         {

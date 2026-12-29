@@ -15,10 +15,8 @@ import {
     UnitHttpParamsSchema,
     VerticalEnum
 } from '@repo/schemas';
-import { entityNotFoundError } from '@repo/service-core';
 import {
     getCalendarExportState,
-    isLiveUnitOfListing,
     issueCalendarExport,
     revokeCalendarExport
 } from '../../../../services/calendar-export/calendar-export.service';
@@ -30,21 +28,9 @@ import {
     requireExportOwner,
     toIssueResponse
 } from '../calendarExport.shared';
+import { requireLiveUnit, toUnitScope } from './live-unit.shared';
 
 const path = '/{id}/units/{unitId}/calendar-export';
-
-/** The path of the request, already validated. */
-const toScope = (params: Record<string, unknown>) => ({
-    accommodationId: params.id as string,
-    unitId: params.unitId as string
-});
-
-/** Requires a live unit of that listing. Call it after checking the owner. */
-async function requireLiveUnit(scope: ReturnType<typeof toScope>): Promise<void> {
-    if (!(await isLiveUnitOfListing(scope))) {
-        throw entityNotFoundError({ entityName: 'accommodationUnit' });
-    }
-}
 
 /** GET: whether the unit has a live link, never the URL. */
 export const protectedUnitCalendarExportStatusRoute = createProtectedRoute({
@@ -60,7 +46,7 @@ export const protectedUnitCalendarExportStatusRoute = createProtectedRoute({
     responseSchema: CalendarExportStatusResponseSchema,
     handler: async (ctx, params) => {
         ctx.header('Cache-Control', NO_STORE);
-        const scope = toScope(params);
+        const scope = toUnitScope(params);
         const { ownerId } = await requireExportOwner(ctx, scope.accommodationId);
         await requireLiveUnit(scope);
         return getCalendarExportState({ ...scope, ownerId });
@@ -91,7 +77,7 @@ export const protectedUnitCalendarExportIssueRoute = createProtectedRoute({
     responseSchema: CalendarExportIssueResponseSchema,
     handler: async (ctx, params) => {
         ctx.header('Cache-Control', NO_STORE);
-        const scope = toScope(params);
+        const scope = toUnitScope(params);
         const accommodation = await requireExportOwner(ctx, scope.accommodationId);
         assertExportableListing({ accommodation });
         await requireLiveUnit(scope);
@@ -116,7 +102,7 @@ export const protectedUnitCalendarExportRevokeRoute = createProtectedRoute({
     responseSchema: CalendarExportRevokeResponseSchema,
     handler: async (ctx, params) => {
         ctx.header('Cache-Control', NO_STORE);
-        const scope = toScope(params);
+        const scope = toUnitScope(params);
         await requireExportOwner(ctx, scope.accommodationId);
         await requireLiveUnit(scope);
         return revokeCalendarExport(scope);

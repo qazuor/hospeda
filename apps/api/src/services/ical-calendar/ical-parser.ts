@@ -101,6 +101,7 @@ import {
     enumerateHalfOpenDates,
     markerToDate
 } from '../calendar-sync/date-range.js';
+import { redactFeedUrl } from './redact-feed-url.js';
 
 /**
  * IANA timezone used to resolve a TIMED VEVENT's wall-clock day. Matches the
@@ -407,7 +408,12 @@ export const fetchAndParseIcsFeed = async (input: {
     });
 
     if (!fetchResult.ok) {
-        return { ok: false, kind: 'fetch_error', message: fetchResult.error };
+        // The message is stored on the connection and answered to the owner (HOS-4088).
+        return {
+            ok: false,
+            kind: 'fetch_error',
+            message: redactFeedUrl({ message: fetchResult.error, feedUrl })
+        };
     }
 
     // `safeExternalFetch` returns `ok: true` for ANY HTTP status. An error page

@@ -39,65 +39,24 @@
  * unexpected throw from the sync call itself (not its own typed error
  * result — that never throws) is caught and logged, never propagated.
  *
+ * Everything after the access check lives in `calendarSync.shared.ts`, shared with the units.
+ *
  * @module routes/accommodation/protected/calendarConnectIcal
  */
 
-import { accommodationCalendarSyncModel } from '@repo/db';
 import {
     AccommodationIdSchema,
     type CalendarConnectionResponse,
     CalendarConnectionResponseSchema,
+    type ConnectIcalBody,
     ConnectIcalBodySchema,
-    OccupancySourceEnum,
-    ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
-import { assertOccupancyManageAccess, ServiceError } from '@repo/service-core';
+import { assertOccupancyManageAccess } from '@repo/service-core';
 import type { Context } from 'hono';
-
-import { assertNotOwnExport } from '../../../services/calendar-sync/calendar-feed-digest';
-import { getTodayInMarketTimezone } from '../../../services/calendar-sync/date-range';
-import { syncAccommodationIcalCalendar } from '../../../services/ical-calendar/ical-calendar-sync.service';
-import type { IcalProvider } from '../../../services/ical-calendar/ical-credential.repository';
-import { saveIcalConnection } from '../../../services/ical-calendar/ical-credential.repository';
-import { fetchAndParseIcsFeed } from '../../../services/ical-calendar/ical-parser';
 import { getActorFromContext } from '../../../utils/actor';
-import { hideQueryValues } from '../../../utils/hide-query-values';
-import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
-
-/** Maps the public `provider` body token to the internal iCal occupancy source. */
-const ICAL_PROVIDER_BY_TOKEN: Record<'airbnb' | 'booking' | 'other', IcalProvider> = {
-    airbnb: OccupancySourceEnum.AIRBNB,
-    booking: OccupancySourceEnum.BOOKING,
-    other: OccupancySourceEnum.OTHER
-};
-
-/** `error.reason` when the feed URL could not be retrieved (web translates it). */
-const ICAL_FEED_UNREACHABLE_REASON = 'ICAL_FEED_UNREACHABLE';
-
-/** `error.reason` when the URL answered but the body is not iCalendar data. */
-const ICAL_FEED_NOT_CALENDAR_REASON = 'ICAL_FEED_NOT_CALENDAR';
-
-/** Hostname of a feed URL, or `undefined` when it does not parse. Never the path/query (secret). */
-function safeHostOf(feedUrl: string): string | undefined {
-    try {
-        return new URL(feedUrl).hostname;
-    } catch {
-        return undefined;
-    }
-}
-
-/** Replaces every occurrence of the (secret) feed URL in a message. */
-function redactFeedUrl({
-    message,
-    feedUrl
-}: {
-    readonly message: string;
-    readonly feedUrl: string;
-}): string {
-    return message.split(feedUrl).join('[redacted-url]');
-}
+import { connectIcalFeed } from './calendarSync.shared';
 
 /**
  * POST /api/v1/protected/accommodations/:id/calendar-sync/connect-ical
@@ -140,92 +99,15 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
     ): Promise<CalendarConnectionResponse> => {
         const actor = getActorFromContext(ctx);
         const accommodationId = params.id as string;
-        const { provider: providerToken, feedUrl } = body as {
-            provider: 'airbnb' | 'booking' | 'other';
-            feedUrl: string;
-        };
 
-        // Ownership + MANAGE (throws ServiceError NOT_FOUND / FORBIDDEN).
-        await assertOccupancyManageAccess({ actor, accommodationId });
+        // Ownership + MANAGE (throws ServiceError NOT_FOUND / FORBIDDEN). A multi-unit listing
+        // answers UNIT_REQUIRED: its calendars are connected per unit (HOS-4088).
+        await assertOccupancyManageAccess({ actor, accommodationId, withoutUnit: true });
 
-        // Before any request: Hospeda must not even fetch its own export (HOS-4085).
-        assertNotOwnExport({ feedUrl });
-
-        const provider = ICAL_PROVIDER_BY_TOKEN[providerToken];
-
-        // Probe BEFORE persisting: an unreadable feed never gets saved.
-        const fromDate = getTodayInMarketTimezone();
-        const probeResult = await fetchAndParseIcsFeed({ feedUrl, fromDate });
-        if (!probeResult.ok) {
-            // The feed URL is a secret (it embeds a token), so the log carries
-            // only the host and a message with every URL occurrence redacted.
-            apiLogger.warn(
-                {
-                    accommodationId,
-                    provider,
-                    kind: probeResult.kind,
-                    feedHost: safeHostOf(feedUrl),
-                    error: redactFeedUrl({ message: probeResult.message, feedUrl })
-                },
-                'calendarConnectIcal: feed probe failed (nothing saved)'
-            );
-            throw new ServiceError(
-                ServiceErrorCode.VALIDATION_ERROR,
-                'We could not read that calendar feed. Double-check the URL and try again.',
-                { kind: probeResult.kind },
-                probeResult.kind === 'fetch_error'
-                    ? ICAL_FEED_UNREACHABLE_REASON
-                    : ICAL_FEED_NOT_CALENDAR_REASON
-            );
-        }
-
-        await saveIcalConnection({
-            accommodationId,
-            unitId: null,
-            provider,
-            feedUrl,
+        return connectIcalFeed({
+            scope: { accommodationId, unitId: null },
+            body: body as ConnectIcalBody,
             createdById: actor.id
         });
-
-        // Immediate first sync (Fix #5): failure here never fails the
-        // connect response — the connection is already saved, and the sync
-        // service's own ERROR state + host notification handle it.
-        try {
-            await syncAccommodationIcalCalendar({ accommodationId, unitId: null, provider });
-        } catch (error) {
-            apiLogger.warn(
-                {
-                    accommodationId,
-                    provider,
-                    error: hideQueryValues({ error }).message
-                },
-                'calendarConnectIcal: immediate first sync threw unexpectedly (connection still saved)'
-            );
-        }
-
-        // Re-read after the sync so the response reflects the fresh
-        // lastSyncAt / lastSyncStatus, not the just-upserted PENDING row.
-        const row = await accommodationCalendarSyncModel.findByAccommodationAndProvider({
-            accommodationId,
-            unitId: null,
-            provider
-        });
-
-        if (row === null) {
-            // Defensive — saveIcalConnection just upserted this row.
-            return { connected: false, status: null };
-        }
-
-        return {
-            connected: row.isActive,
-            status: {
-                provider: row.provider,
-                externalCalendarId: row.externalCalendarId ?? null,
-                lastSyncAt: row.lastSyncAt ?? null,
-                lastSyncStatus: row.lastSyncStatus,
-                lastErrorMessage: row.lastErrorMessage ?? null,
-                isActive: row.isActive
-            }
-        };
     }
 });

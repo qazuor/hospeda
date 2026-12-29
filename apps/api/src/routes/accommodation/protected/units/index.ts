@@ -5,7 +5,13 @@
  * `/unit-groups/:groupId`, and any `/units/<word>` before `/units/:unitId`.
  */
 import { createRouter } from '../../../../utils/create-app';
+import { protectedUnitCalendarConnectIcalRoute } from './calendarConnectIcal';
 import { protectedUnitCalendarExportRoutes } from './calendarExport';
+import {
+    protectedUnitCalendarDisconnectRoute,
+    protectedUnitCalendarSyncRoute,
+    protectedUnitCalendarSyncStatusRoute
+} from './calendarSync';
 import {
     protectedCreateCommonAreaRoute,
     protectedDeleteCommonAreaRoute,
@@ -39,11 +45,15 @@ app.route('/', protectedAddUnitGroupPhotoRoute);
 app.route('/', protectedReorderUnitGroupPhotosRoute);
 app.route('/', protectedAddUnitsRoute);
 app.route('/', protectedUnitOccupancyBatchRoute);
+app.route('/', protectedUnitCalendarSyncStatusRoute);
 app.route('/', protectedPatchUnitRoute);
 app.route('/', protectedGetCommonAreasRoute);
 app.route('/', protectedCreateCommonAreaRoute);
 app.route('/', protectedPatchCommonAreaRoute);
 app.route('/', protectedDeleteCommonAreaRoute);
 for (const route of protectedUnitCalendarExportRoutes) app.route('/', route);
+app.route('/', protectedUnitCalendarConnectIcalRoute);
+app.route('/', protectedUnitCalendarSyncRoute);
+app.route('/', protectedUnitCalendarDisconnectRoute);
 
 export { app as protectedAccommodationUnitRoutes };
