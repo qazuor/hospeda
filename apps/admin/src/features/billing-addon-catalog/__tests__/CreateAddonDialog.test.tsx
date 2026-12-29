@@ -135,3 +135,99 @@ describe('CreateAddonDialog dismissal (HOS-3928)', () => {
         expect(screen.getByLabelText(es.addonCatalogEditor.price)).toHaveValue(100);
     });
 });
+
+describe('HOS-4280 CreateAddonDialog sends the same bodies, with the price in whole centavos', () => {
+    const ids = {
+        addonId: '11111111-1111-4111-8111-111111111111',
+        versionId: '22222222-2222-4222-8222-222222222222'
+    };
+    const texts = es.addonCatalogEditor;
+    const change = (label: string, value: string) =>
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+    async function submitAndGetBodies({ fill }: { readonly fill: () => void }) {
+        fetchApi.mockReset();
+        fetchApi.mockResolvedValueOnce({
+            data: { data: { addon: { id: ids.addonId }, version: { id: ids.versionId } } }
+        });
+        fetchApi.mockRejectedValueOnce(new Error('stop after the product request'));
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <CreateAddonDialog
+                    open
+                    onOpenChange={vi.fn()}
+                    onCreated={vi.fn()}
+                />
+            </QueryClientProvider>
+        );
+        change(texts.slug, 'featured');
+        change(texts.name, 'Featured');
+        fill();
+        fireEvent.click(screen.getByTestId('addon-create-submit'));
+        await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(2));
+        return fetchApi.mock.calls.map(([request]) => request.body);
+    }
+
+    it('sends a recurring add-on with its cycle', async () => {
+        const [addon, product] = await submitAndGetBodies({
+            fill: () => {
+                change(texts.price, '150050');
+                change(texts.cycle, 'annual');
+            }
+        });
+        expect(addon).toEqual({
+            slug: 'featured',
+            name: 'Featured',
+            description: null,
+            firstVersion: {
+                validity: 'WHILE_SUBSCRIPTION_ALIVE',
+                validityDays: null,
+                scopeType: 'VERTICAL_SUBSCRIPTION',
+                entitlements: [],
+                limits: []
+            }
+        });
+        expect(product).toEqual({
+            ...ids,
+            price: 150050,
+            chargeKind: 'PERIODICO',
+            cycle: 'annual',
+            compatibleVerticals: ['accommodation']
+        });
+    });
+
+    it('sends a one-time add-on without a cycle, with its days, keys and verticals', async () => {
+        const [addon, product] = await submitAndGetBodies({
+            fill: () => {
+                change(texts.description, 'Más fotos');
+                change(texts.validity, 'FIXED_DAYS');
+                change(texts.validityDays, '30');
+                fireEvent.click(screen.getByRole('button', { name: texts.addLimit }));
+                change(`${texts.limitKey} 1`, 'max_accommodations');
+                change(`${texts.limitValue} 1`, '5');
+                change(texts.price, '9900');
+                change(texts.chargeKind, 'UNA_VEZ');
+                fireEvent.click(screen.getByLabelText(texts.verticalNames.experience));
+            }
+        });
+        expect(addon).toEqual({
+            slug: 'featured',
+            name: 'Featured',
+            description: 'Más fotos',
+            firstVersion: {
+                validity: 'FIXED_DAYS',
+                validityDays: 30,
+                scopeType: 'VERTICAL_SUBSCRIPTION',
+                entitlements: [],
+                limits: [{ key: 'max_accommodations', value: 5 }]
+            }
+        });
+        expect(product).toEqual({
+            ...ids,
+            price: 9900,
+            chargeKind: 'UNA_VEZ',
+            cycle: null,
+            compatibleVerticals: ['accommodation', 'experience']
+        });
+    });
+});

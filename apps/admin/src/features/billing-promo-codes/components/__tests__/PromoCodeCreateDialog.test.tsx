@@ -293,3 +293,124 @@ describe('PromoCodeCreateDialog Cancel (HOS-3928)', () => {
         expect(onOpenChange).not.toHaveBeenCalled();
     });
 });
+
+describe('HOS-4279 PromoCodeCreateDialog sends the same body for every effect and scope', () => {
+    const change = (label: string, value: string) =>
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    const check = (label: string) => fireEvent.click(screen.getByLabelText(label));
+
+    const openEnded = {
+        code: 'BODY1',
+        allVerticals: true,
+        verticals: null,
+        totalQuota: null,
+        validUntil: null,
+        stackable: false,
+        usableWithAnotherActive: false
+    };
+    const percentage = {
+        kind: 'DISCOUNT',
+        discountKind: 'PERCENTAGE',
+        value: 15,
+        durationKind: 'N_CHARGES',
+        durationCharges: 3
+    };
+
+    beforeEach(() => {
+        fetchApi.mockReset();
+        fetchApi.mockResolvedValue({ data: { data: {} } });
+    });
+
+    it.each([
+        {
+            name: 'a percentage over a number of charges',
+            fill: () => {
+                change('Valor', '15');
+                fireEvent.change(document.getElementById('durationCharges') as HTMLElement, {
+                    target: { value: '6' }
+                });
+            },
+            body: { ...openEnded, effect: { ...percentage, durationCharges: 6 } }
+        },
+        {
+            name: 'a percentage forever',
+            fill: () => {
+                change('Valor', '15');
+                change('Duración', 'FOREVER');
+            },
+            body: {
+                ...openEnded,
+                effect: { ...percentage, durationKind: 'FOREVER', durationCharges: null }
+            }
+        },
+        {
+            name: 'a fixed amount, in whole centavos',
+            fill: () => {
+                change('Tipo de descuento', 'FIXED');
+                change('Valor', '1500.5');
+                change('Duración', 'FIRST_CHARGE');
+            },
+            body: {
+                ...openEnded,
+                effect: {
+                    kind: 'DISCOUNT',
+                    discountKind: 'FIXED',
+                    value: 150050,
+                    durationKind: 'FIRST_CHARGE',
+                    durationCharges: null
+                }
+            }
+        },
+        {
+            name: 'a trial extension',
+            fill: () => {
+                change('Efecto', 'TRIAL_EXTENSION');
+                change('Días de extensión', '45');
+            },
+            body: { ...openEnded, effect: { kind: 'TRIAL_EXTENSION', extensionDays: 45 } }
+        },
+        {
+            name: 'chosen verticals, a quota, dates and both stacking options',
+            fill: () => {
+                change('Valor', '15');
+                check('Todas las verticales, incluidas las futuras');
+                check('Alojamientos');
+                check('Partners');
+                check('Experiencias');
+                check('Partners');
+                change('Cupo total de canjes', '50');
+                change('Válido desde (opcional)', '2030-06-01');
+                change('Válido hasta', '2030-06-30');
+                check('Se puede apilar con otra promo activa');
+                check('Usable con otra promo activa');
+            },
+            body: {
+                code: 'BODY1',
+                effect: percentage,
+                allVerticals: false,
+                verticals: ['accommodation', 'experience'],
+                totalQuota: 50,
+                validFrom: '2030-06-01T03:00:00.000Z',
+                validUntil: '2030-07-01T02:59:59.999Z',
+                stackable: true,
+                usableWithAnotherActive: true
+            }
+        }
+    ])('sends $name', async ({ fill, body }) => {
+        // Arrange
+        renderDialog();
+        change('Código (mayúsculas)', 'body1');
+        fill();
+        // Act
+        fireEvent.click(screen.getByRole('button', { name: 'Revisar' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Crear' }));
+        await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(1));
+        // Assert: through JSON, as it travels.
+        const request = fetchApi.mock.calls[0]?.[0];
+        expect(request).toMatchObject({
+            path: '/api/v1/admin/billing-promo-codes',
+            method: 'POST'
+        });
+        expect(JSON.parse(JSON.stringify(request.body))).toEqual(body);
+    });
+});

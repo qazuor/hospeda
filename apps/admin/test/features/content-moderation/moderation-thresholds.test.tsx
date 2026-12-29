@@ -1,0 +1,104 @@
+/**
+ * The moderation thresholds screen against the answers of the real API (HOS-3966): only the
+ * HTTP layer is a double, so the method and the envelope of each call count.
+ */
+import { PermissionEnum } from '@repo/schemas';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/components/ui/ToastProvider';
+import { Route } from '@/routes/_authed/plataforma/moderacion/umbrales';
+import { createTestQueryClient } from '../../helpers/create-test-query-client';
+import { mountListRoute } from '../mount-list-route';
+
+vi.unmock('@tanstack/react-router');
+
+const { adminFetch } = vi.hoisted(() => ({ adminFetch: vi.fn() }));
+vi.mock('@/lib/api/admin-fetch', () => ({ adminFetch }));
+vi.mock('@/components/auth/RoutePermissionGuard', () => ({
+    RoutePermissionGuard: ({ children }: { readonly children: React.ReactNode }) => children
+}));
+vi.mock('@/hooks/use-user-permissions', () => ({
+    useHasPermission: (permission: PermissionEnum) =>
+        permission === PermissionEnum.MODERATION_THRESHOLD_UPDATE
+}));
+
+const row = {
+    id: '00000000-0000-4000-8000-000000000001',
+    context: 'default',
+    pending: 0.4,
+    reject: 0.8
+};
+const LIST = '/api/v1/admin/content-moderation/thresholds';
+
+beforeEach(() => {
+    adminFetch.mockReset();
+    adminFetch.mockImplementation(
+        async ({ url, init }: { readonly url: string; readonly init?: RequestInit }) => {
+            const { pathname, searchParams } = new URL(url, 'https://example.test');
+            const method = init?.method ?? 'GET';
+            const ok = (data: unknown) => Response.json({ success: true, data });
+            if (method === 'GET' && pathname === `${LIST}/resolved`) {
+                const context = searchParams.get('context');
+                return ok({ context, pending: 0.4, reject: 0.8, source: 'default-row' });
+            }
+            if (method === 'GET' && pathname === LIST) {
+                return ok({
+                    items: [row],
+                    pagination: { page: 1, pageSize: 100, total: 1, totalPages: 1 }
+                });
+            }
+            if (method === 'PATCH' && pathname === `${LIST}/${row.id}`) {
+                return ok({ ...row, ...JSON.parse(String(init?.body)) });
+            }
+            return Response.json(
+                { success: false, error: { code: 'NOT_FOUND', message: 'Route not found' } },
+                { status: 404 }
+            );
+        }
+    );
+    const Page = Route.options.component;
+    if (!Page) throw new Error('Missing thresholds page');
+    const client = createTestQueryClient();
+    mountListRoute({
+        path: '/plataforma/moderacion/umbrales',
+        url: '/plataforma/moderacion/umbrales',
+        validateSearch: () => ({}),
+        component: () => (
+            <QueryClientProvider client={client}>
+                <ToastProvider>
+                    <Page />
+                </ToastProvider>
+            </QueryClientProvider>
+        )
+    });
+});
+
+const writes = () =>
+    adminFetch.mock.calls
+        .map(([call]) => call)
+        .filter(({ init }) => init?.method && init.method !== 'GET')
+        .map(({ url, init }) => ({
+            method: init.method,
+            path: new URL(url, 'https://example.test').pathname,
+            body: JSON.parse(String(init.body))
+        }));
+
+it('shows the threshold in force for each context', async () => {
+    expect((await screen.findAllByText('0.400')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('0.800').length).toBeGreaterThan(0);
+});
+
+it('saves an edited threshold on the route the API has', async () => {
+    await screen.findAllByText('0.400');
+    const pending = screen.getByRole('spinbutton', { name: /pend|revis/i });
+    fireEvent.change(pending, { target: { value: '0.5' } });
+    const form = pending.closest('form');
+    if (!form) throw new Error('Missing form');
+    fireEvent.submit(form);
+    await waitFor(() =>
+        expect(writes()).toEqual([
+            { method: 'PATCH', path: `${LIST}/${row.id}`, body: { pending: 0.5, reject: 0.8 } }
+        ])
+    );
+});

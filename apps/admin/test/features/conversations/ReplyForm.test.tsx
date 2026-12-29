@@ -140,4 +140,25 @@ describe('ReplyForm', () => {
         const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
         expect(textarea.maxLength).toBe(5000);
     });
+
+    it.each([
+        ['', 'conversations.errors.messageRequired'],
+        ['x'.repeat(5001), 'conversations.errors.messageTooLong']
+    ])('shows the readable validation message (HOS-4276)', async (value, message) => {
+        // Arrange
+        mockUseReplyMutation.mockReturnValue(makeMutation());
+        const { container } = render(
+            <ReplyForm
+                conversationId="conv-001"
+                status="OPEN"
+            />
+        );
+        const textarea = screen.getByRole('textbox');
+        // Act
+        fireEvent.change(textarea, { target: { value: 'Hola' } });
+        fireEvent.change(textarea, { target: { value } });
+        // Assert
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(container).not.toHaveTextContent('[object Object]');
+    });
 });

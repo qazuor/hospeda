@@ -112,10 +112,10 @@ function ModerationThresholdsForm({
         try {
             const results = await Promise.all(
                 MODERATION_EXAMPLE_CONTEXTS.map(async (context) => {
-                    const response = await fetchApi({
+                    const response = await fetchApi<{ readonly data: ResolvedThreshold }>({
                         path: `/api/v1/admin/content-moderation/thresholds/resolved?context=${context}`
                     });
-                    return response.data as ResolvedThreshold;
+                    return response.data.data;
                 })
             );
             setResolvedThresholds(results);
