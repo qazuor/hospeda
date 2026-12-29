@@ -32,6 +32,7 @@ const LARGE_POPULATION = 5000;
 /** A charge the customer has running in the vertical. */
 export interface SubscriberCharge {
     readonly subscriptionId: string;
+    readonly status: string;
     readonly kind: 'PLAN' | 'ADDON';
     /** The next charge in centavos, with its discounts; null when its price is not known. */
     readonly amountMinor: number | null;
@@ -137,6 +138,7 @@ function chargeOf(
         amountMinor: known?.amountMinor ?? null,
         everyMonths: known?.everyMonths ?? null,
         cycle: known?.cycle ?? null,
+        status: row.status,
         nextChargeAt: effectiveNextCharge(row)
     };
 }
