@@ -87,7 +87,7 @@ async function offeredManual() {
             provider: untouchedProvider,
             clock: { now: () => at },
             beforeCancelNotice: { beforeCancel },
-            touristVipInheritance: { inheritsTouristVip: async () => false }
+            touristVipInheritance: { inherits: async () => false }
         });
     return {
         ...offered,
