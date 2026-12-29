@@ -53,11 +53,11 @@ export interface ToggleFlagInput {
     performedById: string;
 }
 
+/** One history entry. It takes the names of the fields that changed, never their values. */
 export interface CreateAuditLogInput {
     flagId: string;
     action: string;
-    previousValue?: Record<string, unknown>;
-    newValue?: Record<string, unknown>;
+    changedFields: readonly string[];
     reason?: string;
     performedById: string;
 }
@@ -241,8 +241,8 @@ export class FeatureFlagModel {
             .values({
                 flagId: input.flagId,
                 action: input.action,
-                previousValue: input.previousValue ?? null,
-                newValue: input.newValue ?? null,
+                previousValue: null,
+                newValue: { changedFields: [...input.changedFields] },
                 reason: input.reason ?? null,
                 performedById: input.performedById
             })
