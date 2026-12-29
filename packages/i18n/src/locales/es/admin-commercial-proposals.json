@@ -17,6 +17,11 @@
         "discard": "Descartar borrador",
         "reload": "Recargar borrador",
         "confirmLoss": "Vas a perder los cambios sin guardar. ¿Querés continuar?",
+        "discardNew": "Vas a descartar esta propuesta sin guardar. ¿Querés continuar?",
+        "discardProposal": "Se va a borrar la propuesta entera, incluido el borrador guardado, porque nunca se emitió. ¿Querés continuar?",
+        "discardDraft": "Se va a borrar el borrador guardado y sus cambios sin guardar. Las versiones emitidas se conservan. ¿Querés continuar?",
+        "deleteProposal": "Borrar propuesta",
+        "deleteDraft": "Borrar borrador",
         "incomplete": "Elegí un plan para cada línea y completá los campos numéricos antes de guardar.",
         "invalid": "Revisá los campos marcados antes de guardar."
     },

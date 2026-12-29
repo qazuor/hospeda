@@ -17,6 +17,11 @@
         "discard": "Descartar rascunho",
         "reload": "Recarregar rascunho",
         "confirmLoss": "As alterações não salvas serão perdidas. Continuar?",
+        "discardNew": "Esta proposta não salva será descartada. Continuar?",
+        "discardProposal": "A proposta inteira, incluindo o rascunho salvo, será excluída porque nunca foi emitida. Continuar?",
+        "discardDraft": "O rascunho salvo e suas alterações não salvas serão excluídos. As versões emitidas serão mantidas. Continuar?",
+        "deleteProposal": "Excluir proposta",
+        "deleteDraft": "Excluir rascunho",
         "incomplete": "Escolha um plano para cada linha e preencha os campos numéricos antes de salvar.",
         "invalid": "Revise os campos destacados antes de salvar."
     },

@@ -244,9 +244,26 @@ it('requires confirmation before discarding a saved draft', async () => {
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(opener).toHaveFocus());
     await user.click(opener);
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Se va a borrar la propuesta entera');
+    await user.click(screen.getByRole('button', { name: 'Borrar propuesta' }));
     expect(mocks.discard).toHaveBeenCalledWith({ id: ID });
     expect(mocks.navigate).toHaveBeenCalledWith({ to: '/billing/proposals' });
+});
+it('explains that discarding a later draft preserves issued versions', async () => {
+    mocks.detail = {
+        ...detail,
+        versions: [
+            ...detail.versions,
+            { ...detail.versions[0], status: 'ISSUED', versionNumber: 0 }
+        ]
+    };
+    renderWithProviders(<ProposalBuilder id={ID} />);
+    await user.click(screen.getByRole('button', { name: 'Descartar borrador' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+        'Las versiones emitidas se conservan'
+    );
+    await user.click(screen.getByRole('button', { name: 'Borrar borrador' }));
+    expect(mocks.discard).toHaveBeenCalledWith({ id: ID });
 });
 it('keeps unsaved text after conflict until reloading is confirmed', async () => {
     mocks.detail = detail;

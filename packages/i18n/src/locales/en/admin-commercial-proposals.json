@@ -17,6 +17,11 @@
         "discard": "Discard draft",
         "reload": "Reload draft",
         "confirmLoss": "Your unsaved changes will be lost. Continue?",
+        "discardNew": "This unsaved proposal will be discarded. Continue?",
+        "discardProposal": "The entire proposal, including its saved draft, will be deleted because it was never issued. Continue?",
+        "discardDraft": "The saved draft and its unsaved changes will be deleted. Issued versions will be kept. Continue?",
+        "deleteProposal": "Delete proposal",
+        "deleteDraft": "Delete draft",
         "incomplete": "Choose a plan for every line and complete the numeric fields before saving.",
         "invalid": "Check the highlighted fields before saving."
     },

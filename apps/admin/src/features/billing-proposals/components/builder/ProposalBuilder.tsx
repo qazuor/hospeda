@@ -219,6 +219,17 @@ function BuilderEditor({
     const catalog = useProposalOptions({ locale: values.locale });
     const options = catalog.data ?? initialOptions;
     const busy = state.isSubmitting || working;
+    const hasIssued = detail?.versions.some((version) => version.status === 'ISSUED');
+    const discardDescription = detail
+        ? hasIssued
+            ? 'admin-commercial-proposals.editor.discardDraft'
+            : 'admin-commercial-proposals.editor.discardProposal'
+        : 'admin-commercial-proposals.editor.discardNew';
+    const discardLabel = detail
+        ? hasIssued
+            ? 'admin-commercial-proposals.editor.deleteDraft'
+            : 'admin-commercial-proposals.editor.deleteProposal'
+        : 'admin-commercial-proposals.editor.discard';
     const fieldErrors = errorPath
         ? {
               [errorPath]: invalid
@@ -403,7 +414,11 @@ function BuilderEditor({
                             )}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            {t('admin-commercial-proposals.editor.confirmLoss')}
+                            {t(
+                                confirm === 'reload'
+                                    ? 'admin-commercial-proposals.editor.confirmLoss'
+                                    : discardDescription
+                            )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -417,7 +432,11 @@ function BuilderEditor({
                                 void confirmed();
                             }}
                         >
-                            {t('admin-commercial-proposals.common.confirm')}
+                            {t(
+                                confirm === 'reload'
+                                    ? 'admin-commercial-proposals.common.confirm'
+                                    : discardLabel
+                            )}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
