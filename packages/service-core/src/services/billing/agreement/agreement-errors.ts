@@ -15,6 +15,7 @@ export type AgreementRefusalReason =
     | 'AGREEMENT_VERSION_NOT_OFFERED'
     | 'AGREEMENT_ALREADY_OFFERED'
     | 'AGREEMENT_ALREADY_LIVE'
+    | 'AGREEMENT_CUSTOMER_EXISTS'
     | 'VERTICAL_IN_AGREEMENT'
     | 'PERMANENT_GRANT_VERTICAL_IN_AGREEMENT'
     | 'AGREEMENT_TOURIST_VIP_REDUNDANT'
@@ -28,6 +29,7 @@ function conflict(
     details?:
         | { readonly payerSubscriptionId: string }
         | { readonly existingAgreementId: string }
+        | { readonly userId: string }
         | { readonly offeredVersionId: string | null }
         | { readonly blocking: readonly AgreementBlockingRow[] }
 ): ServiceError {
@@ -73,6 +75,15 @@ export const agreementAlreadyOffered = (input?: {
 export const agreementAlreadyLive = (input: {
     readonly existingAgreementId: string;
 }): ServiceError => conflict('AGREEMENT_ALREADY_LIVE', input);
+/**
+ * The email of a `NEW` customer already has an account (AC-18.3). The details carry its id and
+ * nothing else of it; there is none when the taken row cannot be named.
+ */
+export const agreementCustomerExists = (input: { readonly userId: string | null }): ServiceError =>
+    conflict(
+        'AGREEMENT_CUSTOMER_EXISTS',
+        input.userId === null ? undefined : { userId: input.userId }
+    );
 /** The chosen account is closed, banned or a system account (AC-18.9). */
 export const agreementCustomerUnavailable = (): ServiceError =>
     new ServiceError(

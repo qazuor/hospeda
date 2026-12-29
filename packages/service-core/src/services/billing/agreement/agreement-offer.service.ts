@@ -15,6 +15,7 @@ import { isAccountUsable } from '../../accountAccess/account-access.policy';
 import {
     agreementAlreadyLive,
     agreementAlreadyOffered,
+    agreementCustomerExists,
     agreementCustomerUnavailable,
     agreementStaffForbidden
 } from './agreement-errors.ts';
@@ -39,7 +40,8 @@ export type NewAgreementCustomer = Extract<AgreementCustomer, { readonly kind: '
 export type CreateAgreementCustomerAccount = (input: {
     readonly tx: DrizzleClient;
     readonly operatorId: string;
-    readonly customer: NewAgreementCustomer;
+    /** The parsed `NEW` customer: the email is already normalized by the request schema. */
+    readonly data: NewAgreementCustomer;
     readonly now: Date;
 }) => Promise<
     | { readonly userId: string }
@@ -94,14 +96,40 @@ async function assertNoAgreementInTheWay(input: {
     if (live) throw agreementAlreadyLive({ existingAgreementId: live.agreementId });
 }
 
+/**
+ * Creates the unclaimed account of a `NEW` customer inside the offer's transaction (D47). A taken
+ * email refuses the whole offer with the id alone: the server never carries on with the existing
+ * account, whose subscriptions could change what may be offered.
+ */
+async function createNewCustomer(input: {
+    readonly tx: DrizzleClient;
+    readonly actor: Actor;
+    readonly customer: NewAgreementCustomer;
+    readonly now: Date;
+    readonly createCustomerAccount: CreateAgreementCustomerAccount;
+}): Promise<string> {
+    const { tx, actor, customer, now, createCustomerAccount } = input;
+    const account = await createCustomerAccount({
+        tx,
+        operatorId: actor.id,
+        data: customer,
+        now
+    });
+    if ('conflict' in account) throw agreementCustomerExists({ userId: account.userId });
+    assertNotOwnAgreement({ actor, customerUserId: account.userId });
+    return account.userId;
+}
+
 /** Turns the lost race on the `OFFERED` index into the refusal of the ordinary check. */
 async function mapOfferWriteError(input: {
     readonly error: unknown;
-    readonly customerUserId: string;
+    /** `null` for a new customer, whose account no other offer can see. */
+    readonly customerUserId: string | null;
 }): Promise<never> {
     const { error, customerUserId } = input;
     const cause = extractPostgresErrorCause(error);
-    if (cause?.code !== '23505' || cause.constraint !== ONE_OFFERED_INDEX) throw error;
+    if (customerUserId === null || cause?.code !== '23505') throw error;
+    if (cause.constraint !== ONE_OFFERED_INDEX) throw error;
     // The offer's transaction is already rolled back: this reads what the winner committed.
     const open = await readCustomerOpenAgreements({ customerUserId });
     const winner = open.find(({ status }) => status === 'OFFERED');
@@ -110,8 +138,9 @@ async function mapOfferWriteError(input: {
 }
 
 /**
- * Offers a CARD agreement to an existing customer (AG1, AV1; US-1): one transaction writes the
- * agreement, its `INITIAL` version, its lines and its free items, or nothing at all.
+ * Offers a CARD agreement (AG1, AV1; US-1): one transaction writes the agreement, its `INITIAL`
+ * version, its lines and its free items, or nothing at all. For a `NEW` customer the same
+ * transaction first creates the unclaimed account (D47), and no account mail leaves.
  *
  * It writes no subscription (the customer's authorization does, AC-3.2) and sends no mail. It
  * never reads the paid-signups freeze (D36) nor the payment methods of a plan version (D27).
@@ -124,8 +153,9 @@ async function mapOfferWriteError(input: {
  * @returns The new agreement and version ids
  * @throws ServiceError 403 without the permission or for the actor's own account; 404 for an
  *   unknown customer; 422 `AGREEMENT_CUSTOMER_UNAVAILABLE` or a term problem; 409 `AGREEMENT_ALREADY_OFFERED`,
- *   `AGREEMENT_ALREADY_LIVE` or a blocked vertical; `INTERNAL_ERROR` for a MANUAL offer or a new
- *   customer, which no route reaches yet
+ *   `AGREEMENT_ALREADY_LIVE`, `AGREEMENT_CUSTOMER_EXISTS` or a blocked vertical;
+ *   `CONFIGURATION_ERROR` for a new customer without the account port; `INTERNAL_ERROR` for a
+ *   MANUAL offer, which no route reaches yet
  */
 export async function createAgreementOffer(
     input: { readonly actor: Actor; readonly request: AgreementCreateRequest },
@@ -146,18 +176,29 @@ export async function createAgreementOffer(
             ServiceErrorCode.INTERNAL_ERROR,
             'MANUAL agreement offers are not available yet'
         );
-    if (customer.kind !== 'EXISTING')
+    const existingUserId = customer.kind === 'EXISTING' ? customer.userId : null;
+    if (existingUserId !== null) assertNotOwnAgreement({ actor, customerUserId: existingUserId });
+    else if (typeof ports.createCustomerAccount !== 'function')
         throw new ServiceError(
-            ServiceErrorCode.INTERNAL_ERROR,
-            'Agreement offers to a new customer are not available yet'
+            ServiceErrorCode.CONFIGURATION_ERROR,
+            'Offering to a new customer needs the account creation port'
         );
-    const customerUserId = customer.userId;
-    assertNotOwnAgreement({ actor, customerUserId });
     try {
         return await getDb().transaction(async (tx) => {
-            await lockCustomerRow({ tx, userId: customerUserId });
+            if (existingUserId !== null) await lockCustomerRow({ tx, userId: existingUserId });
             // Read under the lock: a timed ban may have ended while the offer waited.
             const now = ports.clock.now();
+            // A new account is a row of this transaction: nothing to lock or to check yet.
+            const customerUserId =
+                customer.kind === 'NEW'
+                    ? await createNewCustomer({
+                          tx,
+                          actor,
+                          customer,
+                          now,
+                          createCustomerAccount: ports.createCustomerAccount
+                      })
+                    : customer.userId;
             await assertCustomerAvailable({ tx, userId: customerUserId, now });
             await assertNoAgreementInTheWay({ tx, customerUserId });
             assertAgreementTermsValid(
@@ -174,6 +215,6 @@ export async function createAgreementOffer(
             });
         });
     } catch (error) {
-        return await mapOfferWriteError({ error, customerUserId });
+        return await mapOfferWriteError({ error, customerUserId: existingUserId });
     }
 }
