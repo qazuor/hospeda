@@ -17,10 +17,10 @@ const SCREENS = [
         permissions: [PermissionEnum.HOST_TRADE_REVIEW_VIEW_ALL]
     },
     {
-        route: '/platform/critical/announcements',
+        route: '/comunicacion/avisos',
         permissions: [PermissionEnum.MAINTENANCE_MODE_WRITE]
     },
-    { route: '/ai/usage', permissions: [PermissionEnum.AI_SETTINGS_MANAGE] }
+    { route: '/ia/consumo', permissions: [PermissionEnum.AI_SETTINGS_MANAGE] }
 ] as const;
 const ROUTES = [...new Set<string>(SCREENS.map(({ route }) => route))];
 

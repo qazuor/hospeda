@@ -45,18 +45,18 @@ const ACCOUNT_PAGES: ReadonlyArray<GatedPage> = [];
 
 const ANNOUNCEMENTS_PAGES: ReadonlyArray<GatedPage> = [
     {
-        label: '/platform/critical/announcements — list (T-038)',
-        file: `${ADMIN_SRC_ROOT}/platform/critical/announcements/index.tsx`,
+        label: '/comunicacion/avisos — list (T-038)',
+        file: `${ADMIN_SRC_ROOT}/comunicacion/avisos/index.tsx`,
         mustReferencePermissions: ['MAINTENANCE_MODE_WRITE']
     },
     {
-        label: '/platform/critical/announcements/new — create (T-039)',
-        file: `${ADMIN_SRC_ROOT}/platform/critical/announcements/new.tsx`,
+        label: '/comunicacion/avisos/new — create (T-039)',
+        file: `${ADMIN_SRC_ROOT}/comunicacion/avisos/new.tsx`,
         mustReferencePermissions: ['MAINTENANCE_MODE_WRITE']
     },
     {
-        label: '/platform/critical/announcements/$id/edit — edit (T-040)',
-        file: `${ADMIN_SRC_ROOT}/platform/critical/announcements/$id_.edit.tsx`,
+        label: '/comunicacion/avisos/$id/edit — edit (T-040)',
+        file: `${ADMIN_SRC_ROOT}/comunicacion/avisos/$id_.edit.tsx`,
         mustReferencePermissions: ['MAINTENANCE_MODE_WRITE']
     }
 ];

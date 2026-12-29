@@ -17,7 +17,7 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { EmailPreviewsScreen } from './-components/EmailPreviewsScreen';
 
-export const Route = createFileRoute('/_authed/platform/emails/')({
+export const Route = createFileRoute('/_authed/comunicacion/vista-previa/')({
     component: EmailPreviewsPage,
     errorComponent: createErrorComponent('EmailPreviews'),
     pendingComponent: createPendingComponent()

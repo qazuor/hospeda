@@ -1,7 +1,7 @@
 /**
  * Announcements editor — create form (SPEC-156 PR-4 T-039).
  *
- * Route: /platform/critical/announcements/new
+ * Route: /comunicacion/avisos/new
  *
  * Generates a fresh UUID, mounts the shared <AnnouncementForm>, and on
  * submit appends the new item to the announcements.global array via
@@ -20,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
 
-export const Route = createFileRoute('/_authed/platform/critical/announcements/new')({
+export const Route = createFileRoute('/_authed/comunicacion/avisos/new')({
     beforeLoad: ({ context }) => {
         // TYPE-WORKAROUND: TanStack Router types `beforeLoad` context as a generic
         // `Record<string, unknown>`; the `_authed` layout injects `AuthState` at runtime
@@ -59,7 +59,7 @@ function NewAnnouncementPage() {
                     message: t('admin-pages.announcements.list.newAnnouncement'),
                     variant: 'success'
                 });
-                navigate({ to: '/platform/critical/announcements' });
+                navigate({ to: '/comunicacion/avisos' });
             },
             onError: () => {
                 saving.current = false;
@@ -87,7 +87,7 @@ function NewAnnouncementPage() {
                 submitting={mutation.isPending}
                 isSaving={() => saving.current}
                 submitLabel={t('admin-pages.announcements.form.submitCreate')}
-                cancelHref="/platform/critical/announcements"
+                cancelHref="/comunicacion/avisos"
                 onSubmit={handleSubmit}
             />
         </div>

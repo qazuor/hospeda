@@ -1,5 +1,5 @@
 /**
- * HOS-2519 US-7: the admin email previewer page (`/platform/emails`).
+ * HOS-2519 US-7: the admin email previewer page (`/comunicacion/vista-previa`).
  *
  * AC-7.1 list + count and the guard's no-access state, AC-7.2 accent/case-
  * insensitive search and the domain filter, AC-7.3 the scenario selector,
@@ -30,7 +30,7 @@ vi.mock('@/components/auth/RoutePermissionGuard', async () =>
 vi.mock('@tanstack/react-router', () => ({
     useNavigate: () => mocks.navigate,
     useRouter: () => ({ navigate: mocks.navigate }),
-    useLocation: () => ({ pathname: '/platform/emails', search: '', hash: '' }),
+    useLocation: () => ({ pathname: '/comunicacion/vista-previa', search: '', hash: '' }),
     Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
     Outlet: () => null,
     createFileRoute: () => (options: Record<string, unknown>) => ({ options })
@@ -50,7 +50,7 @@ vi.mock('@/hooks/use-translations', () => ({
     })
 }));
 
-import { Route } from '../../../../src/routes/_authed/platform/emails/index';
+import { Route } from '../../../../src/routes/_authed/comunicacion/vista-previa/index';
 
 const ENTRIES: EmailPreviewEntrySummary[] = [
     {
@@ -124,7 +124,7 @@ function renderPage() {
     return renderWithProviders(<Page />);
 }
 
-describe('/platform/emails (HOS-2519)', () => {
+describe('/comunicacion/vista-previa (HOS-2519)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.permissions = [PermissionEnum.NOTIFICATION_TEMPLATE_PREVIEW];

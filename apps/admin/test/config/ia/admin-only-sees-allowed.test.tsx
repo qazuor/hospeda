@@ -13,17 +13,17 @@ import { useVisibleSidebarItems } from '@/hooks/use-visible-sidebar-items';
 import { hasSidebarAccessibleItem } from '@/lib/nav/permission-visibility';
 import { Route as PermissionsRoute } from '@/routes/_authed/access/permissions';
 import { Route as RolesRoute } from '@/routes/_authed/access/roles';
-import { Route as AiCredentialsRoute } from '@/routes/_authed/ai/credentials';
-import { Route as AiPlaygroundRoute } from '@/routes/_authed/ai/playground';
-import { Route as AiPromptsRoute } from '@/routes/_authed/ai/prompts';
-import { Route as AiSettingsRoute } from '@/routes/_authed/ai/settings';
-import { Route as AiUsageRoute } from '@/routes/_authed/ai/usage';
-import { Route as WhatsappSpendRoute } from '@/routes/_authed/ai/whatsapp-spend';
 import { Route as AnalyticsBusinessRoute } from '@/routes/_authed/analytics/business';
 import { Route as AnalyticsUsageRoute } from '@/routes/_authed/analytics/usage';
 import { Route as PlanCatalogRoute } from '@/routes/_authed/billing/plan-catalog';
 import { Route as BillingSettingsRoute } from '@/routes/_authed/billing/settings';
 import { Route as SubscriptionsRoute } from '@/routes/_authed/billing/subscriptions/index';
+import { Route as AiSettingsRoute } from '@/routes/_authed/ia/ajustes';
+import { Route as AiUsageRoute } from '@/routes/_authed/ia/consumo';
+import { Route as AiCredentialsRoute } from '@/routes/_authed/ia/credenciales';
+import { Route as WhatsappSpendRoute } from '@/routes/_authed/ia/gasto-whatsapp';
+import { Route as AiPlaygroundRoute } from '@/routes/_authed/ia/playground';
+import { Route as AiPromptsRoute } from '@/routes/_authed/ia/prompts';
 import { Route as CriticalRoute } from '@/routes/_authed/platform/critical/index';
 import { Route as FlagRoute } from '@/routes/_authed/platform/feature-flags/$id';
 import { Route as FlagEditRoute } from '@/routes/_authed/platform/feature-flags/$id_.edit';
@@ -67,7 +67,7 @@ const RESTRICTED = [
     '/billing/promo-codes',
     '/billing/referrals',
     '/platform/critical',
-    '/platform/critical/announcements',
+    '/comunicacion/avisos',
     '/platform/configuration/seo',
     '/platform/public-stats',
     '/platform/public-stats/links',
@@ -76,12 +76,12 @@ const RESTRICTED = [
     '/platform/ops/cloudinary',
     '/access/roles',
     '/access/permissions',
-    '/ai/settings',
-    '/ai/credentials',
-    '/ai/prompts',
-    '/ai/playground',
-    '/ai/usage',
-    '/ai/whatsapp-spend'
+    '/ia/ajustes',
+    '/ia/credenciales',
+    '/ia/prompts',
+    '/ia/playground',
+    '/ia/consumo',
+    '/ia/gasto-whatsapp'
 ] as const;
 
 const sectionIds = Object.keys(validatedConfig.sections);
@@ -111,7 +111,7 @@ describe('the menu of an ADMIN (HOS-4497)', () => {
             '/sponsors',
             '/billing/sponsorships'
         ]);
-        expect(drawn('ia', ADMIN)).toEqual(['/ai/conversations']);
+        expect(drawn('ia', ADMIN)).toEqual(['/ia/conversaciones']);
     });
 
     it('no entry of the menu is ever greyed out: what is not allowed is hidden', () => {
@@ -172,12 +172,12 @@ describe('an address typed by hand (HOS-4497)', () => {
     it.each([
         ['/access/roles', RolesRoute],
         ['/access/permissions', PermissionsRoute],
-        ['/ai/settings', AiSettingsRoute],
-        ['/ai/credentials', AiCredentialsRoute],
-        ['/ai/prompts', AiPromptsRoute],
-        ['/ai/playground', AiPlaygroundRoute],
-        ['/ai/usage', AiUsageRoute],
-        ['/ai/whatsapp-spend', WhatsappSpendRoute],
+        ['/ia/ajustes', AiSettingsRoute],
+        ['/ia/credenciales', AiCredentialsRoute],
+        ['/ia/prompts', AiPromptsRoute],
+        ['/ia/playground', AiPlaygroundRoute],
+        ['/ia/consumo', AiUsageRoute],
+        ['/ia/gasto-whatsapp', WhatsappSpendRoute],
         ['/billing/subscriptions', SubscriptionsRoute],
         ['/billing/plan-catalog', PlanCatalogRoute],
         ['/billing/settings', BillingSettingsRoute],

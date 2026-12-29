@@ -1,7 +1,7 @@
 /**
  * Announcements editor — edit form (SPEC-156 PR-4 T-040).
  *
- * Route: /platform/critical/announcements/$id/edit
+ * Route: /comunicacion/avisos/$id/edit
  *
  * Loads the current array from announcements.global, finds the row whose
  * `id` matches the route param, seeds the shared <AnnouncementForm> with
@@ -21,7 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
 
-export const Route = createFileRoute('/_authed/platform/critical/announcements/$id_/edit')({
+export const Route = createFileRoute('/_authed/comunicacion/avisos/$id_/edit')({
     beforeLoad: ({ context }) => {
         // TYPE-WORKAROUND: TanStack Router types `beforeLoad` context as a generic
         // `Record<string, unknown>`; the `_authed` layout injects `AuthState` at runtime
@@ -81,7 +81,7 @@ function EditAnnouncementPage() {
                     message: t('admin-pages.announcements.form.editTitle'),
                     variant: 'success'
                 });
-                navigate({ to: '/platform/critical/announcements' });
+                navigate({ to: '/comunicacion/avisos' });
             },
             onError: () => {
                 saving.current = false;
@@ -112,7 +112,7 @@ function EditAnnouncementPage() {
                 submitting={mutation.isPending}
                 isSaving={() => saving.current}
                 submitLabel={t('admin-pages.announcements.form.submitEdit')}
-                cancelHref="/platform/critical/announcements"
+                cancelHref="/comunicacion/avisos"
                 onSubmit={handleSubmit}
                 initial={{
                     textEs: target.text.es,

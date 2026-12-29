@@ -1,7 +1,7 @@
 /**
  * Announcements editor — list view (SPEC-156 PR-4 T-038).
  *
- * Route: /platform/critical/announcements
+ * Route: /comunicacion/avisos
  *
  * Reads the current global announcements from the `announcements.global`
  * platform-setting key (shipped in PR-1) via the `usePlatformSetting` hook
@@ -38,7 +38,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
-export const Route = createFileRoute('/_authed/platform/critical/announcements/')({
+export const Route = createFileRoute('/_authed/comunicacion/avisos/')({
     beforeLoad: ({ context }) => {
         // TYPE-WORKAROUND: TanStack Router types `beforeLoad` context as a generic
         // `Record<string, unknown>`; the `_authed` layout injects `AuthState` at runtime
@@ -92,7 +92,7 @@ function AnnouncementsListPage() {
             <div className="flex items-center justify-between gap-4">
                 <div>
                     <h2 className="mb-2 font-bold text-2xl">
-                        {menuTitle({ route: '/platform/critical/announcements' })}
+                        {menuTitle({ route: '/comunicacion/avisos' })}
                     </h2>
                     <p className="text-muted-foreground">
                         {t('admin-pages.announcements.subtitle')}
@@ -102,7 +102,7 @@ function AnnouncementsListPage() {
                     asChild
                     data-testid="new-announcement-link"
                 >
-                    <Link to="/platform/critical/announcements/new">
+                    <Link to="/comunicacion/avisos/new">
                         <AddIcon className="mr-2 h-4 w-4" />
                         {t('admin-pages.announcements.list.newAnnouncement')}
                     </Link>
@@ -112,7 +112,7 @@ function AnnouncementsListPage() {
             <Card>
                 <CardHeader>
                     <CardTitle className="text-lg">
-                        {menuTitle({ route: '/platform/critical/announcements' })}
+                        {menuTitle({ route: '/comunicacion/avisos' })}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -242,7 +242,7 @@ function AnnouncementRow({ item, locale, onDelete, deleting, t }: AnnouncementRo
                     data-testid="edit-announcement-link"
                 >
                     <Link
-                        to="/platform/critical/announcements/$id/edit"
+                        to="/comunicacion/avisos/$id/edit"
                         params={{ id: item.id }}
                     >
                         <EditIcon className="mr-2 h-4 w-4" />
