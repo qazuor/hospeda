@@ -12,6 +12,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { HostTradeCategoriesScreen } from '@/features/host-trade-categories/components/HostTradeCategoriesScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
+import { menuTitle } from '@/lib/nav/menu-labels';
 
 export const Route = createFileRoute('/_authed/content/host-trade-categories/')({
     beforeLoad: ({ context }) =>
@@ -21,7 +22,7 @@ export const Route = createFileRoute('/_authed/content/host-trade-categories/')(
 
 function HostTradeCategoriesPage() {
     return (
-        <SidebarPageLayout titleKey="admin-pages.hostTradeCategories.title">
+        <SidebarPageLayout title={menuTitle({ route: '/content/host-trade-categories' })}>
             <HostTradeCategoriesScreen />
         </SidebarPageLayout>
     );

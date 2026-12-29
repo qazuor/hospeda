@@ -121,8 +121,18 @@ function SidebarInner({
                     aria-label="Secondary navigation"
                 >
                     <div className="space-y-0.5">
-                        {itemsWithBadge.map((item) => {
+                        {itemsWithBadge.map((item, index) => {
                             if (item.type === 'separator') {
+                                // Hidden entries leave their dividers behind: draw one only
+                                // between two visible entries.
+                                const next = itemsWithBadge[index + 1];
+                                const divides =
+                                    next !== undefined &&
+                                    next.type !== 'separator' &&
+                                    itemsWithBadge
+                                        .slice(0, index)
+                                        .some(({ type }) => type !== 'separator');
+                                if (!divides) return null;
                                 return (
                                     <hr
                                         key={item.id}

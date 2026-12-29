@@ -19,14 +19,14 @@ const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
 /** Input type for sidebar items (fields with .default() are optional). */
 type SidebarItemInput = z.input<typeof SidebarItemSchema>;
 
-// All canonical sidebar IDs (7 original + miCuenta + marketing)
+// All canonical sidebar IDs
 const CANONICAL_SIDEBAR_IDS = [
     'inicioSidebar',
     'catalogoSidebar',
-    'editorialSidebar',
-    'marketingSidebar',
-    'comunidadSidebar',
-    'comercialSidebar',
+    'contenidoSidebar',
+    'comunicacionSidebar',
+    'iaSidebar',
+    'clientesSidebar',
     'plataformaSidebar',
     'analisisSidebar',
     'miCuentaSidebar'
@@ -99,7 +99,7 @@ function collectHiddenItems(items: SidebarItemInput[]): SidebarItemInput[] {
 
 describe('sidebars', () => {
     describe('registry shape', () => {
-        it('should export exactly 9 sidebars (7 original + miCuenta + marketing)', () => {
+        it('should export exactly 9 sidebars', () => {
             expect(Object.keys(sidebars)).toHaveLength(9);
         });
 
@@ -123,13 +123,14 @@ describe('sidebars', () => {
         });
     });
 
-    describe('marketingSidebar', () => {
+    describe('comunicacionSidebar', () => {
         it('keeps newsletter and direct email navigation without social publishing', () => {
-            const { items } = sidebars.marketingSidebar;
+            const { items } = sidebars.comunicacionSidebar;
             expect(items.map(({ id }) => id)).toEqual([
                 'newsletter',
-                'sep-direct-emails-mk',
-                'direct-emails'
+                'direct-emails',
+                'announcements',
+                'email-previews'
             ]);
 
             const links = collectAllLinks(items);

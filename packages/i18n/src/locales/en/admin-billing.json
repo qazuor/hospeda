@@ -1,6 +1,5 @@
 {
     "planCatalogEditor": {
-        "title": "Plans and keys",
         "intro": "Every change publishes a new, immutable version of the plan. SUPER_ADMIN only.",
         "vertical": "Vertical",
         "loading": "Loading the catalog…",
@@ -633,7 +632,6 @@
         "statusDeleted": "Deleted"
     },
     "settings": {
-        "title": "Billing Configuration",
         "description": "Configure billing system parameters and options",
         "saveChanges": "Save changes",
         "noteLabel": "Note:",
@@ -1070,7 +1068,6 @@
         }
     },
     "ownerPromotions": {
-        "title": "Owner Promotions",
         "description": "Manage special promotions offered by accommodation owners",
         "confirmDelete": "Are you sure you want to delete the promotion",
         "columns": {
@@ -2284,7 +2281,6 @@
         }
     },
     "proposedRefunds": {
-        "title": "Proposed refunds",
         "description": "Refunds the system proposed from a reconciliation mark. They wait for a person to confirm or decline them.",
         "loading": "Loading proposed refunds...",
         "error": "Proposed refunds could not be loaded.",
@@ -2578,7 +2574,6 @@
         "copied": "Link copied."
     },
     "permanentGrants": {
-        "title": "Permanent grants",
         "beneficiary": "Beneficiary ID",
         "search": "Search",
         "invalidUserId": "Enter a valid UUID.",

@@ -1036,7 +1036,6 @@
     },
     "allianceLeads": {
         "page": {
-            "title": "Leads de aliados",
             "empty": "No hay leads para mostrar.",
             "loadError": "Error al cargar los leads. Intentá de nuevo."
         },
@@ -1346,7 +1345,6 @@
         "page": "Página {page} de {totalPages}"
     },
     "partnerApplicationPanel": {
-        "title": "Postulaciones de aliados",
         "intro": "Revisá las postulaciones de Partner. Las pendientes no vencen: las atrasadas se marcan para darles visibilidad.",
         "views": "Vistas de postulaciones",
         "pending": "Pendientes",

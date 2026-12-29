@@ -6,8 +6,8 @@ import { menuLabelIndex } from '../src/lib/nav/menu-label-index';
 const MENU_LABELS = menuLabelIndex({ config: validatedConfig });
 
 describe('TEST:1704:8 AC:1704:9 pending fix requests route and navigation', () => {
-    it('exposes the catalog entry with its required route and permission', () => {
-        const items = sidebars.catalogoSidebar.items.flatMap((item) =>
+    it('exposes the menu entry with its required route and permission', () => {
+        const items = sidebars.plataformaSidebar.items.flatMap((item) =>
             item.type === 'group' ? item.items : [item]
         );
         const entry = items.find((item) => item.id === 'fix-requests');

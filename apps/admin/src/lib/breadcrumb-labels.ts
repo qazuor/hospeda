@@ -43,6 +43,7 @@ export const breadcrumbSegmentLabels: Readonly<Record<string, string>> = {
     categories: 'admin-tabs.categories',
     destinations: 'admin-tabs.destinations',
     events: 'admin-tabs.events',
+    marketing: 'admin-pages.marketing.title',
     runs: 'admin-pages.marketing.newsletter.schedules.runs',
     'change-password': 'admin-pages.me.changePassword.title',
     'feature-flags': 'admin-menu.platform.featureFlags',

@@ -14,7 +14,7 @@ function sourceFiles({ path }: { path: string }): string[] {
 
 describe('TEST:B13b:3 AC:B13b:3 the action 20 editor route requires publication permission', () => {
     it('registers a hidden-when-missing commercial link', () => {
-        const link = sidebars.comercialSidebar.items
+        const link = sidebars.clientesSidebar.items
             .flatMap((item) => (item.type === 'group' ? item.items : [item]))
             .find((item) => item.type === 'link' && item.id === 'addon-catalog');
         expect(link).toMatchObject({

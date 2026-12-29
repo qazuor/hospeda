@@ -39,6 +39,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { menuTitle } from '@/lib/nav/menu-labels';
 import {
     type AllianceLeadsQueryParams,
     useAllianceLeadsQuery,
@@ -319,7 +320,7 @@ export function AllianceLeadInbox() {
             {/* Page header */}
             <div className="flex items-center justify-between">
                 <h1 className="font-semibold text-2xl">
-                    {t('admin-entities.allianceLeads.page.title')}
+                    {menuTitle({ route: '/platform/alliance-leads' })}
                 </h1>
             </div>
 

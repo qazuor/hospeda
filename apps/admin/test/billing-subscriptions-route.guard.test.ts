@@ -7,8 +7,8 @@ const ROUTES_DIR = 'src/routes/_authed/billing/subscriptions';
 
 describe('HOS-2081 subscription finder route guard', () => {
     it('registers the gated subscriptions sidebar entry before reconciliation', () => {
-        const comercialSidebar = sidebars.comercialSidebar;
-        const links = comercialSidebar.items.flatMap((entry) =>
+        const clientesSidebar = sidebars.clientesSidebar;
+        const links = clientesSidebar.items.flatMap((entry) =>
             entry.type === 'group' ? entry.items : [entry]
         );
         const item = links.find((entry) => entry.type === 'link' && entry.id === 'subscriptions');

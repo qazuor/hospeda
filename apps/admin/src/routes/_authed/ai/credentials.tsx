@@ -61,11 +61,13 @@ import {
     useUpdateAiCredentialMutation
 } from '@/features/ai-settings';
 import { useToast } from '@/hooks/use-toast';
+import { requireAiAccess } from '@/lib/ai-access';
 import { getFriendlyErrorInfo, reportError } from '@/lib/errors';
 import { resolveCredentialModelsToPersist } from './-components/credential-models.utils';
 import { describeSyncError, SyncModelsSection } from './-components/SyncModelsSection';
 
 export const Route = createFileRoute('/_authed/ai/credentials')({
+    beforeLoad: ({ context }) => requireAiAccess(context),
     component: AiCredentialsPage
 });
 

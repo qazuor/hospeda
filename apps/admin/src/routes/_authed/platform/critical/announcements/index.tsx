@@ -36,6 +36,7 @@ import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platfo
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
+import { menuTitle } from '@/lib/nav/menu-labels';
 
 export const Route = createFileRoute('/_authed/platform/critical/announcements/')({
     beforeLoad: ({ context }) => {
@@ -91,7 +92,7 @@ function AnnouncementsListPage() {
             <div className="flex items-center justify-between gap-4">
                 <div>
                     <h2 className="mb-2 font-bold text-2xl">
-                        {t('admin-pages.announcements.title')}
+                        {menuTitle({ route: '/platform/critical/announcements' })}
                     </h2>
                     <p className="text-muted-foreground">
                         {t('admin-pages.announcements.subtitle')}
@@ -111,7 +112,7 @@ function AnnouncementsListPage() {
             <Card>
                 <CardHeader>
                     <CardTitle className="text-lg">
-                        {t('admin-pages.announcements.title')}
+                        {menuTitle({ route: '/platform/critical/announcements' })}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>

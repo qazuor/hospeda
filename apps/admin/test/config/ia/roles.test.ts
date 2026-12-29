@@ -38,10 +38,10 @@ describe('superAdminRole', () => {
         expect(result.mainMenu).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
-            'marketing',
-            'comunidad',
-            'comercial',
+            'contenido',
+            'comunicacion',
+            'clientes',
+            'ia',
             'plataforma',
             'analisis'
         ]);
@@ -63,16 +63,17 @@ describe('superAdminRole', () => {
         expect(result.topbar?.accountInMenu).toBe(false);
     });
 
-    it('should have mobile with bottomNav = all 7 sections and fab=null', () => {
+    it('should have mobile with bottomNav = all 8 sections and fab=null', () => {
         // Arrange
         const result = RoleConfigSchema.parse(superAdminRole);
         // Assert
         expect(result.mobile?.bottomNav).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
-            'comunidad',
-            'comercial',
+            'contenido',
+            'comunicacion',
+            'clientes',
+            'ia',
             'plataforma',
             'analisis'
         ]);
@@ -111,10 +112,10 @@ describe('adminRole', () => {
         expect(result.mainMenu).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
-            'marketing',
-            'comunidad',
-            'comercial',
+            'contenido',
+            'comunicacion',
+            'clientes',
+            'ia',
             'plataforma',
             'analisis'
         ]);
@@ -138,16 +139,17 @@ describe('adminRole', () => {
         expect(result.topbar?.accountInMenu).toBe(false);
     });
 
-    it('should have mobile with bottomNav = all 7 sections and fab=null', () => {
+    it('should have mobile with bottomNav = all 8 sections and fab=null', () => {
         // Arrange
         const result = RoleConfigSchema.parse(adminRole);
         // Assert
         expect(result.mobile?.bottomNav).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
-            'comunidad',
-            'comercial',
+            'contenido',
+            'comunicacion',
+            'clientes',
+            'ia',
             'plataforma',
             'analisis'
         ]);

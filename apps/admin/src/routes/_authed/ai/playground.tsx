@@ -40,6 +40,7 @@ import {
     useUpdateAiSettingsMutation
 } from '@/features/ai-settings';
 import { useToast } from '@/hooks/use-toast';
+import { requireAiAccess } from '@/lib/ai-access';
 import { AccommodationCombobox } from './-components/AccommodationCombobox';
 import { AdvancedSettingsPanel } from './-components/AdvancedSettingsPanel';
 import { MessagesArea } from './-components/MessagesArea';
@@ -50,6 +51,7 @@ import {
 import { streamChat } from './-components/stream-chat';
 
 export const Route = createFileRoute('/_authed/ai/playground')({
+    beforeLoad: ({ context }) => requireAiAccess(context),
     component: AiPlaygroundPage
 });
 

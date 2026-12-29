@@ -66,7 +66,7 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
         // `/billing` serves no page: it reads as the section of the screen.
-        expect(screen.getAllByText('Comercial').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Clientes y cobros').length).toBeGreaterThan(0);
         expect(screen.getByText('Códigos promocionales')).toBeInTheDocument();
     });
 
@@ -75,11 +75,10 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
         // `/access` serves no page: the section of the current screen.
-        expect(screen.getByText('Comunidad')).toBeInTheDocument();
-        // The menu link wins for its own route: the menu says «Todos los
-        // usuarios», so the crumb does too — not the section's name again.
-        expect(screen.getByText('Todos los usuarios')).toBeInTheDocument();
-        expect(screen.getAllByText('Comunidad')).toHaveLength(1);
+        expect(screen.getByText('Clientes y cobros')).toBeInTheDocument();
+        // The menu link wins for its own route: the menu says «Usuarios», so the crumb does too — not the section's name again.
+        expect(screen.getByText('Usuarios')).toBeInTheDocument();
+        expect(screen.getAllByText('Clientes y cobros')).toHaveLength(1);
     });
 
     it('a first segment shared by several sections reads as the section of the screen (H2)', () => {
@@ -106,8 +105,8 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         pathnameHolder.current = '/access/users/00000000-0000-4000-8000-000000000001';
         render(<Breadcrumbs />);
         // `/access` reads as the section; `/access/users` as the menu link.
-        expect(screen.getAllByText('Comunidad')).toHaveLength(1);
-        expect(screen.getByText('Todos los usuarios')).toBeInTheDocument();
+        expect(screen.getAllByText('Clientes y cobros')).toHaveLength(1);
+        expect(screen.getByText('Usuarios')).toBeInTheDocument();
         expect(screen.getByText('Detalle')).toBeInTheDocument();
     });
 
@@ -123,7 +122,7 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         render(<Breadcrumbs />);
         // `/accommodations` is a sidebar link's own route: the menu name wins
         // over the section that lands there.
-        expect(screen.getByText('Listado')).toBeInTheDocument();
+        expect(screen.getByText('Alojamientos')).toBeInTheDocument();
         expect(screen.getByText('Detalle')).toBeInTheDocument();
         expect(screen.getByText('Galería')).toBeInTheDocument();
     });

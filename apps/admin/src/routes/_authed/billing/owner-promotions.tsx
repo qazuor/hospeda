@@ -39,6 +39,7 @@ import type { OwnerPromotion } from '@/features/owner-promotions/types';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { formatCalendarShortDate } from '@/lib/format-helpers';
+import { menuTitle } from '@/lib/nav/menu-labels';
 
 // HOS-1352: transitional until V3 (HOS-1357), see PR — removed CREATE_PROMOTIONS entitlement gate.
 export const Route = createFileRoute('/_authed/billing/owner-promotions')({
@@ -276,7 +277,7 @@ function BillingOwnerPromotionsPage() {
                 {/* Page header */}
                 <div>
                     <h1 className="mb-2 font-bold text-2xl">
-                        {t('admin-billing.ownerPromotions.title')}
+                        {menuTitle({ route: '/billing/owner-promotions' })}
                     </h1>
                     <p className="text-muted-foreground">
                         {t('admin-billing.ownerPromotions.description')}

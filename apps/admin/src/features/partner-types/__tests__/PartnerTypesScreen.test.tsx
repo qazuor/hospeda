@@ -219,7 +219,7 @@ describe('PartnerTypesScreen', () => {
 });
 
 describe('partner type menu entry (AC-3.6)', () => {
-    const items = (sidebars.plataformaSidebar?.items ?? []).flatMap((item) =>
+    const items = (sidebars.clientesSidebar?.items ?? []).flatMap((item) =>
         item.type === 'group' ? item.items : [item]
     );
 

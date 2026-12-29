@@ -76,18 +76,14 @@ describe('admin document and navigation', () => {
     it.each([
         '/events/locations?search=example',
         '/events/locations/example/edit'
-    ])('opens the Events group and marks only Locations at %s', async (path) => {
+    ])('marks only Lugares, not Eventos, at %s', async (path) => {
         renderAt({ path });
 
         const navigation = await screen.findByRole('navigation', { name: 'Secondary navigation' });
-        expect(within(navigation).getByRole('button', { name: 'Eventos' })).toHaveAttribute(
-            'aria-expanded',
-            'true'
-        );
-        expect(within(navigation).getByRole('link', { name: 'Listado' })).not.toHaveAttribute(
+        expect(within(navigation).getByRole('link', { name: 'Eventos' })).not.toHaveAttribute(
             'aria-current'
         );
-        expect(within(navigation).getByRole('link', { name: 'Locaciones' })).toHaveAttribute(
+        expect(within(navigation).getByRole('link', { name: 'Lugares' })).toHaveAttribute(
             'aria-current',
             'page'
         );

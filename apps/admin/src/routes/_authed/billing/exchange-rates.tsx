@@ -45,6 +45,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
+import { menuTitle } from '@/lib/nav/menu-labels';
 
 export const Route = createFileRoute('/_authed/billing/exchange-rates')({
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.EXCHANGE_RATE_VIEW),
@@ -121,7 +122,7 @@ function ExchangeRatesPage() {
                 {/* Header */}
                 <div>
                     <h1 className="mb-2 font-bold text-2xl">
-                        {t('admin-pages.exchangeRates.title')}
+                        {menuTitle({ route: '/billing/exchange-rates' })}
                     </h1>
                     <p className="text-muted-foreground">
                         {t('admin-pages.exchangeRates.subtitle')}

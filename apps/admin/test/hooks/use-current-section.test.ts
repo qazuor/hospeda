@@ -111,16 +111,16 @@ describe('useCurrentSection', () => {
         expect(() => result.current).not.toThrow();
     });
 
-    it('resolves /conversations to the "comunidad" section', () => {
+    it('resolves /conversations to the "plataforma" section', () => {
         setPathname('/conversations');
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('comunidad');
+        expect(result.current?.id).toBe('plataforma');
     });
 
-    it('resolves /posts to the "editorial" section', () => {
+    it('resolves /posts to the "contenido" section', () => {
         setPathname('/posts');
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('editorial');
+        expect(result.current?.id).toBe('contenido');
     });
 
     it.each([
@@ -129,10 +129,10 @@ describe('useCurrentSection', () => {
         '/newsletter/schedules',
         '/newsletter/subscribers',
         '/direct-emails'
-    ])('resolves %s to the marketing section', (pathname) => {
+    ])('resolves %s to the "comunicacion" section', (pathname) => {
         setPathname(pathname);
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('marketing');
+        expect(result.current?.id).toBe('comunicacion');
         expect(result.current?.route).toBe('/newsletter/campaigns');
         expect(result.current?.defaultRoute).toBe('/newsletter/campaigns');
     });
@@ -152,7 +152,7 @@ describe('useCurrentSection', () => {
 
         setPathname('/posts');
         rerender();
-        expect(result.current?.id).toBe('editorial');
+        expect(result.current?.id).toBe('contenido');
     });
 });
 
@@ -195,7 +195,7 @@ describe('useCurrentSidebar', () => {
         expect(hasAccommodationLink).toBe(true);
     });
 
-    it('returns the sidebar for "editorial" (/posts)', () => {
+    it('returns the sidebar for "contenido" (/posts)', () => {
         setPathname('/posts');
         const { result } = renderHook(() => useCurrentSidebar());
         expect(result.current).toBeDefined();

@@ -1,14 +1,11 @@
 /**
- * IA config tests for the ADMIN role (SPEC-164 T-004 / AC-4 / AC-18)
+ * IA config tests for the ADMIN role (SPEC-164 T-004 / AC-18)
  *
  * Asserts:
- *   1. 'comercial' is absent from adminRole.mainMenu — ADMIN does not see the
- *      Comercial section in the top-level nav (AC-4).
- *   2. 'comercial' is absent from adminRole.mobile.bottomNav — ADMIN does not
- *      see the Comercial shortcut on mobile (AC-4).
- *   3. All remaining mainMenu entries are still present (regression guard).
- *   4. The boot-time AdminIAConfigSchema validation still passes after removing
- *      'comercial' from both arrays (boot-validation contract).
+ *   1. The menu and the phone bar hold every section; which ones an ADMIN sees is a matter of
+ *      permissions, checked in `test/config/ia/final-menu.config.test.ts`.
+ *   2. The phone bar holds nothing the menu does not.
+ *   3. The full config passes the boot validation.
  *
  * Strategy:
  *   - Import adminRole directly (pure config, no side effects).
@@ -30,12 +27,14 @@ import { AdminIAConfigSchema } from '../schema';
 // CONSTANTS
 // ============================================================================
 
-/** Sections expected to remain in the ADMIN mainMenu after SPEC-164 T-004. */
+/** Sections expected to be in the ADMIN menu. */
 const EXPECTED_ADMIN_MAIN_MENU = [
     'inicio',
     'catalogo',
-    'editorial',
-    'comunidad',
+    'contenido',
+    'comunicacion',
+    'clientes',
+    'ia',
     'plataforma',
     'analisis'
 ] as const;
@@ -45,27 +44,9 @@ const EXPECTED_ADMIN_MAIN_MENU = [
 // ============================================================================
 
 describe('ADMIN role IA config (SPEC-164 T-004)', () => {
-    // ── 1. comercial present in mainMenu (SPEC-156 T-026 re-added it) ────────
-    //
-    // SPEC-164 T-004/AC-4 originally removed 'comercial' from the ADMIN nav to
-    // hide the billing section. SPEC-156 T-026 (commit e12e4cacb) deliberately
-    // re-added it, fixing a config drift: ADMIN has access to all 7 top-level
-    // sections including 'comercial' (which covers more than billing). The
-    // test below reflects the current intended state.
+    // ── 1. Expected sections are still present ───────────────────────────────
 
-    it('mainMenu includes "comercial" (SPEC-156 T-026 restored all 7 sections)', () => {
-        expect(adminRole.mainMenu).toContain('comercial');
-    });
-
-    // ── 2. comercial present in mobile.bottomNav (same SPEC-156 T-026 change) ─
-
-    it('mobile.bottomNav includes "comercial" (SPEC-156 T-026 restored all 7 sections)', () => {
-        expect(adminRole.mobile?.bottomNav).toContain('comercial');
-    });
-
-    // ── 3. Expected sections are still present ───────────────────────────────
-
-    it('mainMenu still contains all expected non-billing sections', () => {
+    it('mainMenu still contains every expected section', () => {
         for (const section of EXPECTED_ADMIN_MAIN_MENU) {
             expect(
                 adminRole.mainMenu,
@@ -74,7 +55,7 @@ describe('ADMIN role IA config (SPEC-164 T-004)', () => {
         }
     });
 
-    it('mobile.bottomNav still contains all expected non-billing sections', () => {
+    it('mobile.bottomNav still contains every expected section', () => {
         for (const section of EXPECTED_ADMIN_MAIN_MENU) {
             expect(
                 adminRole.mobile?.bottomNav,
@@ -83,7 +64,7 @@ describe('ADMIN role IA config (SPEC-164 T-004)', () => {
         }
     });
 
-    // ── 4. mainMenu and bottomNav are in sync (boot-validation invariant) ────
+    // ── 2. mainMenu and bottomNav are in sync (boot-validation invariant) ────
 
     it('every bottomNav entry is present in mainMenu (schema superRefine contract)', () => {
         const mainMenuSet = new Set(adminRole.mainMenu);
@@ -95,7 +76,7 @@ describe('ADMIN role IA config (SPEC-164 T-004)', () => {
         }
     });
 
-    // ── 5. Boot-time AdminIAConfigSchema validation passes ───────────────────
+    // ── 3. Boot-time AdminIAConfigSchema validation passes ───────────────────
 
     it('full rawConfig passes AdminIAConfigSchema validation after T-004 change', () => {
         const result = AdminIAConfigSchema.safeParse(rawConfig);

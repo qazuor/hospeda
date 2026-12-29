@@ -2402,6 +2402,13 @@
       "when": 1798372549323,
       "tag": "0343_strange_bushwacker",
       "breakpoints": true
+    },
+    {
+      "idx": 344,
+      "version": "7",
+      "when": 1798515759329,
+      "tag": "0344_hos4519_ai_translation_permission",
+      "breakpoints": true
     }
   ]
 }
