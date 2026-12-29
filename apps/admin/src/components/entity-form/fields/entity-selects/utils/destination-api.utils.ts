@@ -62,7 +62,7 @@ export const searchDestinations = async (query: string): Promise<SelectOption[]>
             'Error searching destinations (options):',
             error instanceof Error ? error.message : String(error)
         );
-        return [];
+        throw error;
     }
 };
 

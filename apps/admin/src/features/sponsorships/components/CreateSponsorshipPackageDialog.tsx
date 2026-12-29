@@ -28,6 +28,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Textarea } from '@/components/ui/textarea';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { translateAdminApiError } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
@@ -140,13 +141,23 @@ export function CreateSponsorshipPackageDialog({
         }
     };
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () =>
+            Object.keys(INITIAL_STATE).some((key) => {
+                const field = key as keyof FormState;
+                return values[field] !== INITIAL_STATE[field];
+            }),
+        onOpenChange: (next) => {
+            if (!next) reset();
+            onOpenChange(next);
+        }
+    });
+
     return (
         <Dialog
             open={open}
-            onOpenChange={(next) => {
-                if (!next) reset();
-                onOpenChange(next);
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
@@ -269,7 +280,7 @@ export function CreateSponsorshipPackageDialog({
                 <DialogFooter>
                     <Button
                         variant="outline"
-                        onClick={() => onOpenChange(false)}
+                        onClick={() => handleOpenChange(false)}
                         disabled={mutation.isPending}
                     >
                         Cancelar
@@ -282,6 +293,7 @@ export function CreateSponsorshipPackageDialog({
                     </Button>
                 </DialogFooter>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

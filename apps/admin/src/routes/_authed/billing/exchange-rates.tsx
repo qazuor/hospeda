@@ -25,7 +25,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import type {
-    ExchangeRate,
     ExchangeRateConfig,
     ExchangeRateConfigUpdateInput,
     ExchangeRateCreateInput
@@ -63,7 +62,13 @@ function ExchangeRatesPage() {
     const [overrideToDelete, setOverrideToDelete] = useState<string | null>(null);
 
     // Queries
-    const { data: rates, isLoading: isLoadingRates } = useExchangeRatesQuery();
+    const [pagination, setPagination] = useState({ page: 1, pageSize: 50 });
+    const {
+        data: rates,
+        isLoading: isLoadingRates,
+        error,
+        refetch
+    } = useExchangeRatesQuery(pagination);
     const { data: configData } = useExchangeRateConfigQuery();
 
     // Mutations
@@ -114,7 +119,7 @@ function ExchangeRatesPage() {
         tPlural: tPlural as (key: string, count: number) => string
     });
 
-    const ratesList = (Array.isArray(rates) ? rates : []) as ExchangeRate[];
+    const ratesList = rates?.items ?? [];
 
     return (
         <SidebarPageLayout>
@@ -197,13 +202,15 @@ function ExchangeRatesPage() {
                         <DataTable
                             columns={columns}
                             data={ratesList}
-                            total={ratesList.length}
+                            total={rates?.pagination.total ?? 0}
                             rowId={(row) => row.id}
                             loading={isLoadingRates}
-                            page={1}
-                            pageSize={50}
-                            onPageChange={() => {}}
-                            onPageSizeChange={() => {}}
+                            error={error}
+                            onRetry={() => void refetch()}
+                            page={pagination.page}
+                            pageSize={pagination.pageSize}
+                            onPageChange={(page) => setPagination((prev) => ({ ...prev, page }))}
+                            onPageSizeChange={(pageSize) => setPagination({ page: 1, pageSize })}
                             sort={[]}
                             onSortChange={() => {}}
                             columnVisibility={{}}

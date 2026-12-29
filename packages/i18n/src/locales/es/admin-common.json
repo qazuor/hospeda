@@ -1,4 +1,9 @@
 {
+    "table": {
+        "searchMinimum": "La búsqueda empieza con {minChars} caracteres.",
+        "singleResult": "1 resultado",
+        "resultRange": "{{from}} a {{to}} de {{total}}"
+    },
     "actions": {
         "seeAll": "Ver todo",
         "tryAgain": "Intentar de nuevo",

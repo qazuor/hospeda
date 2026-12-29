@@ -3,18 +3,21 @@
  * pickers are the same piece with the functions of their entity.
  */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import type { FieldConfig } from '@/components/entity-form/types/field-config.types';
 import { AccommodationSelectField } from '../../../src/components/entity-form/fields/entity-selects/AccommodationSelectField';
+import { DestinationSelectField } from '../../../src/components/entity-form/fields/entity-selects/DestinationSelectField';
 import { EventLocationSelectField } from '../../../src/components/entity-form/fields/entity-selects/EventLocationSelectField';
+import { EventOrganizerSelectField } from '../../../src/components/entity-form/fields/entity-selects/EventOrganizerSelectField';
 import { EventSelectField } from '../../../src/components/entity-form/fields/entity-selects/EventSelectField';
 
 const { fetchApi, addToast } = vi.hoisted(() => ({ fetchApi: vi.fn(), addToast: vi.fn() }));
 
 vi.mock('@repo/i18n', () => {
-    const t = (key: string) => key;
+    const t = (key: string, params?: { readonly minChars?: number }) =>
+        key === 'admin-common.table.searchMinimum' ? `${key}:${params?.minChars}` : key;
     const tPlural = (key: string, count: number) => `${key}:${count}`;
     return { useTranslations: () => ({ t, tPlural }) };
 });
@@ -39,6 +42,16 @@ const config = (typeConfig?: Record<string, unknown>): FieldConfig =>
     }) as unknown as FieldConfig;
 
 const PICKERS = [
+    {
+        name: 'DestinationSelectField',
+        Field: DestinationSelectField,
+        base: '/api/v1/admin/destinations'
+    },
+    {
+        name: 'EventOrganizerSelectField',
+        Field: EventOrganizerSelectField,
+        base: '/api/v1/admin/event-organizers'
+    },
     { name: 'EventSelectField', Field: EventSelectField, base: '/api/v1/admin/events' },
     {
         name: 'AccommodationSelectField',
@@ -90,8 +103,24 @@ describe.each(PICKERS)('$name', ({ name, Field, base }) => {
         await screen.findByText('Opción 0');
         expect(screen.queryByText('Opción 149')).toBeNull();
 
+        const hint = 'admin-common.table.searchMinimum:3';
+        expect(screen.queryByText(hint)).not.toBeInTheDocument();
+        fetchApi.mockClear();
+        vi.useFakeTimers();
+        try {
+            for (const shortQuery of ['1', '14']) {
+                type(shortQuery);
+                await act(() => vi.advanceTimersByTimeAsync(300));
+                expect(screen.getByText(hint)).toBeVisible();
+                expect(fetchApi).not.toHaveBeenCalled();
+            }
+        } finally {
+            vi.useRealTimers();
+        }
         type('149');
-        fireEvent.click(await screen.findByText('Opción 149'));
+        const result = await screen.findByText('Opción 149');
+        expect(screen.queryByText(hint)).not.toBeInTheDocument();
+        fireEvent.click(result);
 
         expect(onChange).toHaveBeenCalledWith('id-149');
         expect(Field.displayName).toBe(name);

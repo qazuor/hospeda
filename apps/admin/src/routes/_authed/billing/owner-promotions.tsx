@@ -6,7 +6,7 @@
 
 import { AddIcon } from '@repo/icons';
 import { LifecycleStatusEnum, OwnerPromotionDiscountTypeEnum, PermissionEnum } from '@repo/schemas';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import {
@@ -39,9 +39,16 @@ import type { OwnerPromotion } from '@/features/owner-promotions/types';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { formatCalendarShortDate } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
 // HOS-1352: transitional until V3 (HOS-1357), see PR — removed CREATE_PROMOTIONS entitlement gate.
+const promotionEntityRoutes = {
+    accommodation: ADMIN_ROUTES.accommodations.detail,
+    venue: ADMIN_ROUTES.venues.detail,
+    experience: ADMIN_ROUTES.experiences.detail
+};
+
 export const Route = createFileRoute('/_authed/billing/owner-promotions')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.OWNER_PROMOTION_VIEW),
@@ -124,6 +131,18 @@ function BillingOwnerPromotionsPage() {
             id: 'ownerId',
             header: t('admin-billing.ownerPromotions.columns.owner'),
             accessorKey: 'ownerId',
+            cell: ({ row }) =>
+                (row.ownerExists ?? Boolean(row.ownerName)) ? (
+                    <Link
+                        to={ADMIN_ROUTES.users.detail}
+                        params={{ id: row.ownerId }}
+                        className="underline"
+                    >
+                        {row.ownerName ?? t('admin-billing.ownerPromotions.ownerUnnamed')}
+                    </Link>
+                ) : (
+                    t('admin-billing.ownerPromotions.ownerDeleted')
+                ),
             enableSorting: false,
             columnType: ColumnType.STRING
         },
@@ -131,6 +150,25 @@ function BillingOwnerPromotionsPage() {
             id: 'entityId',
             header: t('admin-billing.ownerPromotions.columns.accommodation'),
             accessorKey: 'entityId',
+            cell: ({ row }) => {
+                if (!row.entityId) {
+                    // Only accommodation promotions can legally have no target ID.
+                    return row.entityType === 'accommodation'
+                        ? t('admin-billing.ownerPromotions.form.allAccommodations')
+                        : '—';
+                }
+                return row.entityName ? (
+                    <Link
+                        to={promotionEntityRoutes[row.entityType]}
+                        params={{ id: row.entityId }}
+                        className="underline"
+                    >
+                        {row.entityName}
+                    </Link>
+                ) : (
+                    t('admin-billing.ownerPromotions.entityDeleted')
+                );
+            },
             enableSorting: false,
             columnType: ColumnType.STRING
         },

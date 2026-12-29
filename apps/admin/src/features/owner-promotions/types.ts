@@ -8,6 +8,9 @@ export interface OwnerPromotion {
     id: string;
     slug: string;
     ownerId: string;
+    ownerExists?: boolean;
+    ownerName?: string | null;
+    entityName?: string | null;
     entityType: 'accommodation' | 'venue' | 'experience';
     entityId: string | null;
     title: string;

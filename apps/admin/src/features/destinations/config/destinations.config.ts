@@ -86,12 +86,6 @@ export const destinationsConfig: EntityConfig<Destination> = {
     listItemSchema: DestinationListItemSchema as unknown as z.ZodSchema<Destination>,
 
     // Search configuration
-    searchConfig: {
-        minChars: 5,
-        debounceMs: 500,
-        enabled: true
-    },
-
     // View configuration
     viewConfig: {
         defaultView: 'table',
@@ -107,11 +101,6 @@ export const destinationsConfig: EntityConfig<Destination> = {
     },
 
     // Pagination configuration
-    paginationConfig: {
-        defaultPageSize: 10,
-        allowedPageSizes: [10, 20, 30, 50]
-    },
-
     // Layout configuration
     layoutConfig: {
         showBreadcrumbs: true,

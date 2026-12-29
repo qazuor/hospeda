@@ -67,6 +67,8 @@ export interface EntitySelectFieldProps {
     sourceKey?: string;
     /** Shown instead of the generic "no results" text. */
     noResultsMessage?: string;
+    /** Explains why a short remote query has not run yet. */
+    readonly showSearchMinimum?: boolean;
     /** Rendered under the option list, inside the popover. */
     listFooter?: React.ReactNode;
 }
@@ -89,6 +91,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
             modalPopover = false,
             sourceKey = '',
             noResultsMessage,
+            showSearchMinimum,
             listFooter,
             ...props
         },
@@ -101,6 +104,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
             config.type === FieldTypeEnum.ENTITY_SELECT ||
             config.type === FieldTypeEnum.ENTITY_MULTISELECT;
         const entityConfig = isEntitySelectType ? (typeConfig as EntitySelectFieldConfig) : null;
+        const searchMinimum = (entityConfig?.minSearchLength || 1) + 1;
 
         // Hooks
         const { addToast } = useToast();
@@ -244,8 +248,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                     return;
                 }
 
-                const minLength = entityConfig.minSearchLength || 1;
-                if (query.length <= minLength) {
+                if (query.length < searchMinimum) {
                     // Show all options when empty if configured and we have them
                     if (
                         query.length === 0 &&
@@ -282,7 +285,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                     if (sequence === searchSequenceRef.current) setIsSearching(false);
                 }
             },
-            [entityConfig, allOptions, addToast, t]
+            [entityConfig, searchMinimum, allOptions, addToast, t]
         );
 
         // Load all options for client-side search or initial options for server-side search
@@ -459,6 +462,12 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
         }, [searchOptions, selectedOptions, searchQuery]);
 
         const noResultsText = noResultsMessage ?? t('ui.entitySelect.noResultsFound');
+        const queryLength = searchQuery.trim().length;
+        const showMinimumHint =
+            showSearchMinimum &&
+            entityConfig?.searchMode !== 'client' &&
+            queryLength > 0 &&
+            queryLength < searchMinimum;
 
         return (
             <div className={cn('space-y-2', className)}>
@@ -537,17 +546,29 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                                 value={searchQuery}
                                 onValueChange={handleQueryChange}
                             />
+                            {showMinimumHint && (
+                                <p
+                                    role="status"
+                                    className="px-3 py-2 text-muted-foreground text-xs"
+                                >
+                                    {t('admin-common.table.searchMinimum', {
+                                        minChars: searchMinimum
+                                    })}
+                                </p>
+                            )}
                             <CommandList className={listFooter ? 'max-h-[210px]' : undefined}>
-                                <CommandEmpty>
-                                    {isSearching ? (
-                                        <div className="flex items-center justify-center py-6">
-                                            <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />
-                                            {t('ui.entitySelect.searching')}
-                                        </div>
-                                    ) : (
-                                        noResultsText
-                                    )}
-                                </CommandEmpty>
+                                {!showMinimumHint && (
+                                    <CommandEmpty>
+                                        {isSearching ? (
+                                            <div className="flex items-center justify-center py-6">
+                                                <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />
+                                                {t('ui.entitySelect.searching')}
+                                            </div>
+                                        ) : (
+                                            noResultsText
+                                        )}
+                                    </CommandEmpty>
+                                )}
                                 <CommandGroup>
                                     {/* Loading indicator */}
                                     {isSearching && (
@@ -577,15 +598,18 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                                         )}
 
                                     {/* No results message when search has no results */}
-                                    {!isSearching && searchQuery && searchOptions.length === 0 && (
-                                        <CommandItem disabled>
-                                            <div className="flex w-full items-center justify-center py-2">
-                                                <span className="text-muted-foreground">
-                                                    {noResultsText}
-                                                </span>
-                                            </div>
-                                        </CommandItem>
-                                    )}
+                                    {!showMinimumHint &&
+                                        !isSearching &&
+                                        searchQuery &&
+                                        searchOptions.length === 0 && (
+                                            <CommandItem disabled>
+                                                <div className="flex w-full items-center justify-center py-2">
+                                                    <span className="text-muted-foreground">
+                                                        {noResultsText}
+                                                    </span>
+                                                </div>
+                                            </CommandItem>
+                                        )}
 
                                     {/* Options */}
                                     {!isSearching &&

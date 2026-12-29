@@ -73,6 +73,12 @@ export function createEntitySelectField<
                     loadByIdsFn: loadByIds,
                     loadAllFn: loadInitial,
                     multiple,
+                    maxItems:
+                        config.typeConfig &&
+                        'maxItems' in config.typeConfig &&
+                        typeof config.typeConfig.maxItems === 'number'
+                            ? config.typeConfig.maxItems
+                            : undefined,
                     searchable: true,
                     clearable,
                     minSearchLength: minCharToSearch,
@@ -90,6 +96,7 @@ export function createEntitySelectField<
                     onChange={onChange}
                     hasError={!!error}
                     errorMessage={error}
+                    showSearchMinimum
                     className={cn(className, itemClassName)}
                 />
             );

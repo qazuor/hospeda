@@ -596,6 +596,23 @@ function renderWithErrorBoundary(
 }
 
 describe('FeedbackErrorBoundary (RTL render)', () => {
+    it('reports a caught render error once, even when the reporter throws', () => {
+        const onError = vi.fn(() => {
+            throw new Error('Reporter unavailable');
+        });
+
+        renderWithErrorBoundary(<ThrowingComponent message="Render crash" />, { onError });
+
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledWith(
+            new Error('Render crash'),
+            expect.objectContaining({
+                componentStack: expect.stringContaining('ThrowingComponent')
+            })
+        );
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+
     it('renders children when no error occurs', () => {
         render(
             <FeedbackErrorBoundary
