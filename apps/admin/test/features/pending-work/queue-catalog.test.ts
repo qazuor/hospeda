@@ -7,7 +7,7 @@ import { QUEUE_CATALOG } from '@/features/pending-work/queue-catalog';
 describe('Pending work queue catalog', () => {
     it('opens guest conversations and cron jobs with actionable filters', () => {
         expect(QUEUE_CATALOG.conversations).toMatchObject({
-            to: '/conversations',
+            to: '/pendientes/consultas',
             search: { conversationStatus: 'PENDING_OWNER' },
             urgency: 'money'
         });
