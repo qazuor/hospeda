@@ -1,10 +1,13 @@
 // HOS-3573 (A2.34): cancelling an agreement in grace or suspended ends it at once (S23/S24, S49).
+import { FakePaymentProvider } from '@repo/payments/fake';
 import { CancellationReasonEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { cancelActiveSubscription } from '../../../src/services/billing/subscription/cancel-active-subscription.service.js';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
 import { resolveChargesStopped } from '../../../src/services/billing/subscription/charges-stopped.js';
 import { providerLinkCancellationSeen } from '../../../src/services/billing/subscription/provider-link-cancellation-seen.js';
 import { readOwnEndedSubscriptions } from '../../../src/services/billing/subscription/read-own-ended-subscriptions.js';
+import { serviceEndS12ForPayer } from '../../../src/services/billing/subscription/service-end-s12-agreement.js';
 import { driftChild, seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
@@ -23,9 +26,18 @@ import {
     readAgreementEnd,
     waitForBlockedWriter
 } from './support/agreement-end-fixtures.js';
-import { agreementState, retireAgreements } from './support/agreement-lifecycle-fixtures.js';
+import {
+    agreementState,
+    creditedCharge,
+    retireAgreements
+} from './support/agreement-lifecycle-fixtures.js';
+import {
+    retireCancelDirectRows,
+    seedDirectCancellation
+} from './support/cancel-direct-fixtures.js';
 
 afterEach(retireAgreements);
+afterEach(retireCancelDirectRows);
 afterAll(closeServiceTestPool);
 
 const template = 'billing.direct-cancellation';
@@ -222,13 +234,75 @@ describe('S23/S24 on an agreement payer', () => {
         expect(await stopped()).toEqual([true, true, true]);
     });
 
-    it('a child is never told as an ended subscription to sign up for again', async () => {
-        const { f, ports } = await endableAgreement({ state: 'SUSPENDED' });
+    it('a live agreement leaves no vertical with an unconfirmed charge', async () => {
+        const { f } = await endableAgreement({ state: 'ACTIVE' });
+        for (const vertical of lineVerticals)
+            expect(await resolveChargesStopped({ userId: f.userId, vertical })).toBe(true);
+    });
+
+    it('answers for every vertical of the agreement, whatever the order of its lines', async () => {
+        // Arrange: a common subscription of accommodation ended without a confirmed cancellation.
+        const { f: base, ports } = await endableAgreement({ lines: [{ vertical: 'partner' }] });
+        const fake = new FakePaymentProvider({
+            idNamespace: crypto.randomUUID(),
+            clock: base.clock
+        });
+        const common = await seedDirectCancellation({
+            fake,
+            status: 'SUSPENDED',
+            preapproval: 'LIVE'
+        });
+        vi.spyOn(fake, 'cancel').mockRejectedValue(new Error('provider down'));
+        const { userId } = common;
         await cancelDirectSubscription(
+            { actor: ownerActor(userId), subscriptionId: common.subscriptionId },
+            { ...ports, provider: fake, cancellationSeen: providerLinkCancellationSeen }
+        );
+        const endAgreement = async (
+            lines: NonNullable<Parameters<typeof endableAgreement>[0]>['lines']
+        ) => {
+            const other = await endableAgreement({ userId, lines, state: 'GRACE' });
+            return cancelDirectSubscription(
+                { actor: ownerActor(userId), subscriptionId: other.f.payerId },
+                { ...other.ports, cancellationSeen: providerLinkCancellationSeen }
+            );
+        };
+
+        // Act and assert
+        const venue = { vertical: 'venue' } as const;
+        const accommodation = { vertical: 'accommodation' } as const;
+        expect(await endAgreement([venue, accommodation])).toMatchObject({ chargesStopped: false });
+        expect(await endAgreement([accommodation, venue])).toMatchObject({ chargesStopped: false });
+        expect(await endAgreement([venue, { vertical: 'partner' }])).toMatchObject({
+            chargesStopped: true
+        });
+    });
+
+    it('a child is never told as an ended subscription to sign up for again', async () => {
+        // Arrange: only a scheduled end copies the end of the service to the children.
+        const { f, ports } = await endableAgreement({ state: 'ACTIVE' });
+        await creditedCharge(f, ports);
+        const scheduled = await cancelActiveSubscription(
             { actor: ownerActor(f.userId), subscriptionId: f.payerId },
             ports
         );
+        if (scheduled.outcome !== 'SCHEDULED') throw new Error('Expected a scheduled end');
+
+        // Act
+        await getServiceTestDb().transaction((tx) =>
+            serviceEndS12ForPayer({
+                tx,
+                subscriptionId: f.payerId,
+                now: scheduled.serviceEndsAt
+            })
+        );
+
+        // Assert
         expect(await statusesOf(f)).toEqual(ENDED);
+        const { children } = await agreementState(f);
+        expect(children.map((child) => child.serviceEndsAt)).toEqual(
+            children.map(() => scheduled.serviceEndsAt)
+        );
         expect(await readOwnEndedSubscriptions({ userId: f.userId })).toEqual([]);
     });
 

@@ -1,6 +1,6 @@
-import { addonInstances, domainEventModel, eq } from '@repo/db';
+import { addonInstances, and, domainEventModel, eq, isNotNull } from '@repo/db';
 import { VerticalEnum } from '@repo/schemas';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expireAddonInstances } from '../../../src/services/billing/addon/expire-addon-instances.service';
 import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addon.service';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
@@ -8,6 +8,14 @@ import { payingPrincipal } from './support/addon-a2-fixtures';
 import { purchaseFixture, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import { activatePagePurchase } from './support/one-time-page-fixtures';
 
+// The sweep reads the whole table and the worker database is shared: an ending instance that another
+// suite left alive would be counted here too, depending on which files ran first.
+beforeEach(async () => {
+    await getServiceTestDb()
+        .update(addonInstances)
+        .set({ status: 'ABANDONED' })
+        .where(and(eq(addonInstances.status, 'ACTIVE'), isNotNull(addonInstances.endsAt)));
+});
 afterEach(async () => {
     vi.restoreAllMocks();
     await retirePurchaseFixtures();

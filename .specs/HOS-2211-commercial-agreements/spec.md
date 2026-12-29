@@ -2168,33 +2168,31 @@ sequenceDiagram
 
 ### Data Model Changes
 
-All structural changes go in Drizzle migration **0335** (`pnpm db:generate`). The new
-permission value goes in its own migration **0345** (pattern
+Structural changes go in Drizzle migrations **0343** (private plans) and **0344** (agreements), both
+from `pnpm db:generate`. The new permission value goes in its own migration **0345** (pattern
 `0223_hos1612_migrate_plan_permission.sql`: `ALTER TYPE ... ADD VALUE` cannot share a
 transaction with its use). Triggers go in extras **070-073**. The role grant goes in seed
-data-migration **0263** (pattern `0176-hos1612-migrate-plan-permission.ts`). These numbers are
-indicative (the next free ones at 2026-12-26): each is taken at implementation, and whoever of
-this spec and HOS-3250 lands second takes the following ones. As landed: structure in **0343** and
-**0344**, the permission in **0345**, triggers in extras **070-073** and the grant in seed **0263**.
+data-migration **0263** (pattern `0176-hos1612-migrate-plan-permission.ts`). These are the
+landed numbers.
 
 | Table | Change | Carril |
 |---|---|---|
-| `plan` | `visibility`, `origin_plan_id` + CHECKs + `uq_plan_id_visibility` | 0335 |
-| `plan_version` | `visibility` + composite FK + unique + rank index change | 0335 |
-| `private_plan_complement` | new | 0335 |
+| `plan` | `visibility`, `origin_plan_id` + CHECKs + `uq_plan_id_visibility` | 0343 |
+| `plan_version` | `visibility` + composite FK + unique + rank index change | 0343 |
+| `private_plan_complement` | new | 0343 |
 | `plan`, `plan_version` | visibility and origin immutable, origin always PUBLIC; `billing_option` insert refused on PRIVATE | extras 070 |
-| `agreement`, `agreement_version`, `agreement_version_line`, `agreement_version_item` | new | 0335 |
+| `agreement`, `agreement_version`, `agreement_version_line`, `agreement_version_item` | new | 0344 |
 | `private_plan_complement` | terms immutable | extras 071 |
 | `agreement_version`, `agreement_version_line`, `agreement_version_item` | terms immutable | extras 072 |
-| `agreement_link` | new | 0335 |
-| `subscription` | class `ACUERDO`, method `AGREEMENT`, `payer_subscription_id`, `agreement_version_id`, CHECKs, indexes | 0335 |
+| `agreement_link` | new | 0344 |
+| `subscription` | class `ACUERDO`, method `AGREEMENT`, `payer_subscription_id`, `agreement_version_id`, CHECKs, indexes | 0344 |
 | `subscription`, `provider_link` | agreement shape triggers | extras 073 |
-| `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0335 |
-| `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0335 |
+| `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0344 |
+| `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0344 |
 | `permission_enum` | `billing.manageAgreements` | 0345 |
 | `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0263 |
-| `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0335 |
-| `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0335 |
+| `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0344 |
+| `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0344 |
 | `subscription`, `plan_version` | integration capture lists: `agreement_version_id` watched, `visibility` in the keys | extras 061 (edited) |
 | `plan_version_entitlement`, `plan_version_limit` | a PRIVATE version admits a signalled raise in place (D45) | extras 041 (edited) |
 | `platform_settings` | keys `billing.agreementDefaults`, `billing.manualPaymentInstructions` (rows written by the app) | none |
@@ -2416,7 +2414,7 @@ state machine and children never run it) and no pause (D15), so:
 - `ck_agreement_version_closed_at`: `(status IN ('SUPERSEDED','WITHDRAWN','FAILED','ENDED')) =
   (closed_at IS NOT NULL)`; `ck_agreement_version_activated_at`: `(status IN
   ('ACTIVE','SUPERSEDED','ENDED')) = (activated_at IS NOT NULL)` (`SUPERSEDED` and `ENDED` are
-  reached only from `ACTIVE`; `WITHDRAWN` and `FAILED` never were active). Both in 0335; they
+  reached only from `ACTIVE`; `WITHDRAWN` and `FAILED` never were active). Both in 0344; they
   pin the AV timestamp rule.
 - `uq_agreement_version_one_offered ... WHERE status = 'OFFERED'`,
   `uq_agreement_version_one_applying ... WHERE status = 'APPLYING'`,
@@ -2678,7 +2676,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   `admin-billing.reconciliationMarks.reasons.*` keys in `packages/i18n` es/en/pt) and the
   summary copy (`packages/notifications/src/templates/billing/reconciliation-summary-enrichment.ts:107`).
 - `packages/db/test/integration/reconciliation-mark-from-empty.test.ts:115` (CHECK literals
-  equal the list; passes once 0335 regenerates the CHECK) and
+  equal the list; passes once 0344 regenerates the CHECK) and
   `packages/service-core/test/services/billing/reconciliation/actionable-marks.test.ts:9`
   (`it.each` over the reasons, picks up the new ones).
 - The "MOT:1–MOT:24" docblocks (`reconciliation-mark.dbschema.ts:23`,
@@ -2688,7 +2686,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   requires catalog literals at every S14 call: the new call sites pass the literals.
 - `04-catalogos.md` gains MOT:25-29.
 
-**Migrations needed**: 0335, 0345, extras 070-073, seed 0263. The from-empty suites in
+**Migrations needed**: 0343, 0344, 0345, extras 070-073, seed 0263. The from-empty suites in
 `packages/db/test/integration/` (for example `migrate-from-scratch-single-transaction.test.ts`)
 build with all of them; `check-catalog-sql` (G18) stays green.
 
@@ -3488,7 +3486,7 @@ never AV5 without AV4 or AV9), and the flow answers as on a re-validation mismat
 their own rule: child UPDATEs inside the propagation MARK and never abort (propagation rule 1),
 and the funnel's payer UPDATE treats 0 rows as the resolved no-op (AC-5.7). Invariant: an
 `ACTIVE` agreement has exactly one `ACTIVE` version: at most one by
-`uq_agreement_version_one_active` (0335), at least one because AG2 commits with AV3, AV5 never
+`uq_agreement_version_one_active` (0344), at least one because AG2 commits with AV3, AV5 never
 commits without AV4 or AV9, and AG4 leaves `ACTIVE` together with AV8.
 
 #### Writers that must refuse an AGREEMENT child or the payer
@@ -5185,7 +5183,7 @@ raise. PUBLIC versions keep the rule they have, and adding an absent key needs n
 
 `propagateAdditionsToPrivatePlans` sets the signal to `private-plans:<launchKey>` and resets it to empty
 before returning. The function reads `plan_version.visibility`, so the edited file ships with migration
-0335 or later.
+0343 or later.
 
 #### Each path, and how a launch opts out
 
@@ -6547,7 +6545,7 @@ there. It is an operational gate the owner checks, not a CI check.
 
 ### Phase 1: Schema and private plans
 
-1. [ ] Migrations 0335 (incl. `agreement_version.payment_method`, `agreement_version_item`,
+1. [ ] Migrations 0343 and 0344 (incl. `agreement_version.payment_method`, `agreement_version_item`,
    `private_plan_complement`, `plan.origin_plan_id`, `referral.first_charge_manual_payment_id` and
    `agreement_version.failed` in `DOMAIN_EVENT_TYPES`, and `agreement.version_changed` in the
    integration event types, whose two CHECKs move with it), 0345,
@@ -6863,7 +6861,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-8.11 | PERIOD comparison for an INITIAL version uses the payer's `created_at` as `effective_from` (CARD); `agreementAmountAt` with a `period_start` earlier than a MANUAL payer's `created_at` answers the `INITIAL` amount, never `NO_VERSION` (unit, integration) |
 | AC-11.5, AC-11.6 | activation through each of the four sites yields exactly one `SUBSCRIPTION_ACTIVATED` (payer, `ACUERDO`) and none for children; a 3-line agreement entering grace yields exactly one `GRACE_STARTED` in total (`line_count: 3`) (integration) |
 | Notices (verticals) | grace started/reminder, arrears and chargeback suspension, renewal, cancellation confirmed, first charge declined, paid after cancellation (S7 to `CANCEL_SCHEDULED`), signup incomplete and the before-cancel kinds list the verticals for a payer and never send a NULL vertical (email template render, integration) |
-| Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0335 CHECK accepts 25-29 (unit, integration) |
+| Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0344 CHECK accepts 25-29 (unit, integration) |
 | AC-5.6 | declined payer with a `DEFERRED` cancel (fake keeps the preapproval live): re-authorize -> 409 `PREVIOUS_ATTEMPT_CLOSING`, one before-cancel notice and one fake cancel, nothing written; next press after the fake reports `cancelled` -> P2 created; never two live preapprovals; the same through a regenerated link, while P1's consumed link answers 410 `USED`; a standalone PRINCIPAL declined (cancel deferred) between step 2b and step 3 -> 409 `PREVIOUS_ATTEMPT_CLOSING`, nothing written (integration, fake) |
 | AC-5.7 | two activations of one pending payer run concurrently (notice and credited-pending sweep): exactly one activation, the other returns `{ activated: false, terminal: true }`; zero fake cancels, zero MOT:26, version and agreement `ACTIVE`, one `SUBSCRIPTION_ACTIVATED`; activation of an `ABANDONED` payer on a still-`OFFERED` version -> no-op, no AV3/AG2, links untouched, no email (integration, fake) |
 | AC-5.8 | withdraw with a failed fake cancel, then the fake charges and the charge is credited: the payment hangs on MOT:2 on the payer, the mark cannot be lifted while it is unresolved, staff refund from the mark resolves it; the same after an AC-5.5 abandon (a second, later charge), on a payer `CHARGE_DECLINED` by S16 with a `DEFERRED` and with a `FAILED` cancel, and on one `CANCELLED` by S36 with a failed cancel; a `PRINCIPAL` row in each of those cases keeps today's `NONE` (unit on `cancellation-crossing-rule.ts`, integration, fake) |
@@ -7811,6 +7809,6 @@ Four fixes from a scoped review of the seventh pass:
 | 2026-12-25 | spec-realign against `f0bfe55712` | Owner decisions D27-D43: manual payment and its calendar, required MercadoPago email, referrals, complements, free items, CRM feed, origin plan. P and D6 removed. New US-12 to US-15 and their technical sections. Code references, migration numbers, guards and frozen counts updated; `signed_action_link` became `agreement_link`. |
 | 2026-12-26 | consistency pass | One rule each for the omitted MercadoPago email, the ten payable days of an installment (late opening included), the lock order of manual acts, the MANUAL branch of withdraw and replace, and the refusal of changed free items. |
 | 2026-12-26 | two review reports (money; API and UI) | Every closed `ACUERDO` payer marks a later credited charge. A MANUAL decrease is refused while an installment is due. The public link gives one generic refusal and no reason. A missing payer email is 422 `PAYER_EMAIL_REQUIRED`. A lapsed MANUAL offer shows no amount due nor how to pay. Added customer eligibility, "Replace offer" with its preview, S1 reason wiring, the staff gate rule, 404 rows, admin payer price, the single-row emitters, the paid-after-cancellation notice and the missing frozen tests. Admin schemas use `AdminSubscriptionStatusSchema`. |
-| 2026-12-26 | owner decisions D44-D48 (epic HOS-3258) | New US-16 (automatic notices), US-17 (public launches reach private plans, replaces D38) and US-18 (customer without an account), AC-1.12, AC-1.13 and AC-10.6. AC-2.11 and AC-10.5 changed: access goes by `BILLING_MANAGE_AGREEMENTS`, in no SUPER_ADMIN-exclusive list. New Phase 6b, plan options, customer lookup and claim link endpoints. Migrations are 0335 and 0336. Phases merge into the umbrella `epic/HOS-3258-acuerdos-comerciales`. ACs without a Given or a When were completed, with no change of meaning. |
+| 2026-12-26 | owner decisions D44-D48 (epic HOS-3258) | New US-16 (automatic notices), US-17 (public launches reach private plans, replaces D38) and US-18 (customer without an account), AC-1.12, AC-1.13 and AC-10.6. AC-2.11 and AC-10.5 changed: access goes by `BILLING_MANAGE_AGREEMENTS`, in no SUPER_ADMIN-exclusive list. New Phase 6b, plan options, customer lookup and claim link endpoints. Phases merge into the umbrella `epic/HOS-3258-acuerdos-comerciales`. ACs without a Given or a When were completed, with no change of meaning. |
 | 2026-12-27 | owner decision D49 and third integration batch | D49: a private plan's own limit of 0 is kept when a public launch raises that limit (AC-17.5, rule table). `end_reason`: no V1 transition writes `ARREARS`. The AC-11.1 test row says that the S48 mirror emits its fact, as the criterion does. The permission numbers are the landed ones. |
 | 2026-12-27 | third merge of staging | Staging took schema 0340 and seed 0260, so ours moved up by one: schema 0343 to 0345 and seed 0263. The extras are cited as landed: 071 private plan complements, 072 agreement version, 073 subscription and `provider_link`. |
