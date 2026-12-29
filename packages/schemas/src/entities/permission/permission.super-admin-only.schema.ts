@@ -43,6 +43,9 @@ export const SUPER_ADMIN_ONLY_PERMISSIONS = [
     PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_PLAN,
     PermissionEnum.BILLING_MANAGE_REFERRALS,
     PermissionEnum.PARTNER_CONFIGURE_BILLING,
+    // HOS-2211 and HOS-3250: grantable to one person, never part of ADMIN by role.
+    PermissionEnum.BILLING_MANAGE_AGREEMENTS,
+    PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE,
 
     // Payments, refunds, invoices, credit notes, purchases, prices and discount codes.
     // No code reads these today; they are charging by name.

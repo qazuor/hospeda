@@ -110,7 +110,7 @@ Left for V2:
 | P13 | Replaced 2026-12-26 by P16. |
 | P14 | Independent of billing: buildable before HOS-2211 and without waiting for the billing epic. |
 | P15 | A proposal that never became an agreement loses its personal data 24 months after its last activity (last version, send or status change), even if it was accepted. A record without personal data stays. Converted proposals are excluded and follow the customer's retention. |
-| P16 | (replaces P13) Access is decided by the permission `COMMERCIAL_PROPOSAL_MANAGE`, never by role. It is seeded to SUPER_ADMIN only and can be granted later to any role or user without code. |
+| P16 | (replaces P13) Access is decided by the permission `COMMERCIAL_PROPOSAL_MANAGE`, never by role. It is seeded to SUPER_ADMIN only and can be granted later to any role or user without code. Only a superadministrator grants it (HOS-4498), and whoever does not hold it cannot edit, block or delete the account of a person who does. |
 | P17 | (completes P2 and P12) A proposal never creates an account. At conversion the customer is the linked account or, without one, the account of the recipient's email. If none exists, the agreement's offer creates it as HOS-2211 D47 defines. |
 | P18 | A new proposal starts with a Partner line that staff can remove. |
 
@@ -1023,3 +1023,4 @@ emails, reused). Only the PR that completes the issue carries `Closes HOS-3250`.
 | 2026-12-26 | AC-5.4 split by target: a user grant works from the next request; a role grant works after the role-permissions cache is refreshed, and any future role-grant screen or endpoint must invalidate it. |
 | 2026-12-27 | The conversion columns land in migration `0346`, after the permission and agreement migrations. Section 14 names the register of panel changes. |
 | 2026-12-27 | The account of a converted proposal cannot be linked or unlinked (section 11, section 12): it is refused like every other change to a converted proposal. The subject and the message of an email reject text the database cannot store. |
+| 2026-12-29 | P16: only a superadministrator grants the permission, and the account of its holder is protected (HOS-4498). After the merge of staging the migrations are 0345, 0346 and 0350, extras 076 and seed 0263 and 0264. The admin screens live under `/clientes/propuestas`; API routes are unchanged. |

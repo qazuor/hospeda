@@ -1352,7 +1352,9 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   granted to a role or to one user other than SUPER_ADMIN, **Then** the assignment is accepted, and
   from the next request that person can list, build and offer agreements, publish private plans and
   edit the two settings, with no code change. **Given** the seeded database, **When** the grants are
-  read, **Then** only SUPER_ADMIN holds it.
+  read, **Then** only SUPER_ADMIN holds it. Only a superadministrator grants it (HOS-4498): it is in
+  `SUPER_ADMIN_ONLY_PERMISSIONS` and in no SUPER_ADMIN-exclusive list, so whoever does not hold it
+  cannot edit, block or delete the account of a person who does.
 - **AC-10.6** (no hidden second permission, D46) **Given** a non-SUPER_ADMIN with panel access and
   only that permission, **When** they complete the wizard for a CARD agreement, private plan and
   complements included, **Then** no request answers 403. **When** they open a MANUAL agreement,
@@ -7877,3 +7879,4 @@ Four fixes from a scoped review of the seventh pass:
 | 2026-12-27 | owner decision D49 and third integration batch | D49: a private plan's own limit of 0 is kept when a public launch raises that limit (AC-17.5, rule table). `end_reason`: no V1 transition writes `ARREARS`. The AC-11.1 test row says that the S48 mirror emits its fact, as the criterion does. The permission numbers are the landed ones. |
 | 2026-12-27 | third merge of staging | Staging took schema 0340 and seed 0260, so ours moved up by one: schema 0343 to 0345 and seed 0263. The extras are cited as landed: 071 private plan complements, 072 agreement version, 073 subscription and `provider_link`. |
 | 2026-12-27 | fifth integration batch | D49 and AC-17.5: an own 0 rises when the old public value was also 0. The MercadoPago `reason` is `Hospeda · <trade_name>`. A cancelled MANUAL agreement blocks the account closure until its service ends (I-4). |
+| 2026-12-29 | merge of staging (HOS-4498, HOS-4231) | AC-10.5: only a superadministrator grants `BILLING_MANAGE_AGREEMENTS`, and the account of its holder is protected. Schema 0347, 0348, 0349 and 0351, extras 072-075 and seed 0265 replace the numbers of the rows above. The admin screens live under `/clientes`; API routes are unchanged. |
