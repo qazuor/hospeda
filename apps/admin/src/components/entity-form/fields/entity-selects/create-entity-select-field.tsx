@@ -96,6 +96,7 @@ export function createEntitySelectField<
                     onChange={onChange}
                     hasError={!!error}
                     errorMessage={error}
+                    showSearchMinimum
                     className={cn(className, itemClassName)}
                 />
             );
