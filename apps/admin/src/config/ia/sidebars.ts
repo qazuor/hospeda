@@ -11,11 +11,12 @@
  * Design source of truth: `.claude/audit/admin-redesign/proposals/01-information-architecture.md` §13.
  *
  * IMPORTANT: All `link.route` values point to existing router files under
- * `apps/admin/src/routes/_authed/`. No new routes are created (SPEC-154 §11.2).
+ * `apps/admin/src/routes/_authed/`.
  *
  * @see apps/admin/src/config/ia/schema.ts  — Sidebar / SidebarItem type contracts
  */
 
+import adminPages from '@repo/i18n/locales/es/admin-pages.json';
 import { catalogoSidebar } from './sidebars/catalogo';
 import { clientesSidebar } from './sidebars/clientes';
 import { comunicacionSidebar } from './sidebars/comunicacion';
@@ -31,14 +32,14 @@ import type { SidebarInput } from './sidebars/sidebar-input';
 /**
  * Inicio sidebar — Personal work hub.
  *
- * V1 is scoped to 2 items only (per doc 01 §19 V1-scope decision):
  * - Dashboard link (label overridden per role in role config)
  * - Mi inbox (beta) using the existing /notifications route
+ * - Pending work inbox
  *
  * @example
  * ```ts
  * import { sidebars } from '@/config/ia/sidebars';
- * const items = sidebars.inicioSidebar.items; // 2 items
+ * const items = sidebars.inicioSidebar.items;
  * ```
  */
 const inicioSidebar: SidebarInput = {
@@ -59,6 +60,16 @@ const inicioSidebar: SidebarInput = {
             label: 'Mi inbox (beta)',
             icon: 'NotificationIcon',
             route: '/notifications',
+            exact: true,
+            permissions: ['ACCESS_PANEL_ADMIN'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'pending-work',
+            label: adminPages.pendingWork.title,
+            icon: 'LogsIcon',
+            route: '/pendientes',
             exact: true,
             permissions: ['ACCESS_PANEL_ADMIN'],
             onMissing: 'hide'

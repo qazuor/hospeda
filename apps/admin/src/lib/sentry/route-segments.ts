@@ -38,7 +38,7 @@ const SEGMENTS = `
     metrics moderate moderation moderation-terms moderation-thresholds monthly new newsletter
     notifications occupancy open-refunds ops options organizadores organizers override overview own
     owner-promotions partner-applications partner-types partners pause pause-preview payments
-    pending-count permanent-grants permissions plan-catalog plan-change plan-change-options
+    pendientes pending-count permanent-grants permissions plan-catalog plan-change plan-change-options
     plan-migration plan-migrations plans platform platform-formats platform-settings
     playground poi-categories points-of-interest post-generate post-sponsors post-tags posts
     preferences presence-moderation preview pricing profile program prometheus promo-codes

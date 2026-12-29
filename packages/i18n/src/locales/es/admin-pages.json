@@ -37,6 +37,35 @@
         "analyticsDebug": "Analíticas - Debug",
         "analyticsViews": "Analíticas - Vistas"
     },
+    "pendingWork": {
+        "title": "Pendientes",
+        "total": "{count} cosas esperan una decisión",
+        "totalOne": "1 cosa espera una decisión",
+        "incomplete": "Al menos {total}. Hay {count} colas que no pudimos leer.",
+        "incompleteOne": "Al menos {total}. Hay 1 cola que no pudimos leer.",
+        "money": "Plata y huéspedes",
+        "rest": "Lo demás",
+        "clear": "Al día",
+        "empty": "No hay nada pendiente",
+        "loading": "Cargando pendientes…",
+        "error": "No pudimos cargar los pendientes",
+        "retry": "Reintentar",
+        "noData": "sin datos",
+        "noAge": "sin antigüedad",
+        "view": "Ver",
+        "openAnyway": "Abrir igual",
+        "columns": {
+            "queue": "Cola",
+            "count": "Cantidad",
+            "oldest": "Lo más viejo",
+            "action": "Acción"
+        },
+        "queues": {
+            "destinationModeration": "Destinos para moderar",
+            "postModeration": "Notas para moderar",
+            "eventModeration": "Eventos para moderar"
+        }
+    },
     "auth": {
         "signin": {
             "checkingSession": "Verificando sesión...",
