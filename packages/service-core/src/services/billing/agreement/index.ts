@@ -37,6 +37,7 @@ export * from './read-customer-open-agreements.ts';
 export * from './read-own-agreements.service';
 export * from './realign-agreement-children.service.ts';
 export * from './reject-activation-over-closed-version.ts';
+export * from './resolve-agreement-link.service';
 export * from './resolve-agreement-payer.ts';
 export * from './resolve-agreement-payer-reuse.ts';
 export * from './resolve-authorization-terms.ts';

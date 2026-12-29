@@ -67,6 +67,7 @@ import { publicAuthorRoutes } from './author/public/index.js';
 import { protectedAddonPurchaseRoutes } from './billing-addon/index.js';
 import { adminBillingAddonProductRoutes } from './billing-addon-product/admin/index.js';
 import { adminBillingAgreementRoutes } from './billing-agreement/admin/index.js';
+import { publicBillingAgreementLinkRoutes } from './billing-agreement/public/index.js';
 import { adminBillingDeadlineRoutes } from './billing-deadlines/admin/index.js';
 import { adminBillingInsightsRoutes } from './billing-insights/admin/index.js';
 import { adminBillingPermanentGrantRoutes } from './billing-permanent-grant/admin/index.js';
@@ -918,6 +919,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // HOS-354: an unpublished listing read with its secret preview token (in the body).
         app.route('/api/v1/public/listing-preview', publicListingPreviewRoutes);
         app.route('/api/v1/public/account-claim', publicAccountClaimRoutes);
+        app.route('/api/v1/public/billing/agreement-links', publicBillingAgreementLinkRoutes);
 
         // SPEC-101 T-101-32: Brevo email-event webhook. Public + token-gated
         // (the URL path token is matched against HOSPEDA_BREVO_WEBHOOK_SECRET and
