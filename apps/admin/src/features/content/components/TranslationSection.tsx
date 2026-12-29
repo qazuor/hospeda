@@ -43,7 +43,7 @@ export function TranslationSection({ entityType, entityId, entity }: Translation
     const { t } = useTranslations();
     const { addToast } = useToast();
     // What the translate API asks for: without it the section only shows the state.
-    const canTranslate = useHasPermission(PermissionEnum.AI_SETTINGS_MANAGE);
+    const canTranslate = useHasPermission(PermissionEnum.AI_TRANSLATION_MANAGE);
 
     // Derive translation states from entity data
     const fieldStates = useMemo(

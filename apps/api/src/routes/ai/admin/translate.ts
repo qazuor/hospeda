@@ -2,7 +2,8 @@
  * Admin AI translation routes (SPEC-212 T-009, T-010).
  *
  * Mounted at `/api/v1/admin/ai/translate/*` by the main router.
- * Provides batch translation and manual override endpoints for SUPER_ADMINs.
+ * Translates records and corrects their translations. Gated by `AI_TRANSLATION_MANAGE`
+ * (ADMIN and SUPER_ADMIN, HOS-4519); the AI configuration keeps `AI_SETTINGS_MANAGE`.
  *
  * Routes:
  * - POST /         — translate a single entity's fields ("Translate now")
@@ -81,7 +82,7 @@ const OverrideRequestSchema = z.object({
 export const adminAiTranslateRoute = createRouter();
 
 // Auth middleware for all routes
-adminAiTranslateRoute.use('*', adminAuthMiddleware([PermissionEnum.AI_SETTINGS_MANAGE]));
+adminAiTranslateRoute.use('*', adminAuthMiddleware([PermissionEnum.AI_TRANSLATION_MANAGE]));
 
 // Per-user cost guard (HOS-325).
 //

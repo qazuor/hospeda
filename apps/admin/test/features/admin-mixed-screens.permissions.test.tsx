@@ -112,15 +112,16 @@ describe('the translations of a record', () => {
             .queryAllByText(/aiTranslate\.(translateNow|editButton|retryButton)/)
             .map(({ textContent }) => textContent);
 
-    it('shows an ADMIN the state, without the buttons the API would refuse', () => {
-        show(section, ADMIN);
+    it('without the translation permission shows the state and no buttons (HOS-4519)', () => {
+        const without = SUPER_ADMIN.filter((held) => held !== PermissionEnum.AI_TRANSLATION_MANAGE);
+        show(section, without);
         fireEvent.click(screen.getByTestId('accordion-header-translations'));
         expect(screen.getByText('Hello')).toBeInTheDocument();
         expect(buttons()).toEqual([]);
     });
 
-    it('lets SUPER_ADMIN translate and edit', () => {
-        show(section, SUPER_ADMIN);
+    it('lets an ADMIN translate and edit (HOS-4519)', () => {
+        show(section, ADMIN);
         fireEvent.click(screen.getByTestId('accordion-header-translations'));
         expect(buttons().length).toBeGreaterThan(0);
     });
