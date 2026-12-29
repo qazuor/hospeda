@@ -16,7 +16,13 @@ import {
     lockCalendarFeedsOfOwner,
     sql
 } from '@repo/db';
-import { LimitKeyEnum, PublicationStatusEnum, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
+import {
+    DRAFT_DESCRIPTION_PLACEHOLDER,
+    LimitKeyEnum,
+    PublicationStatusEnum,
+    ServiceErrorCode,
+    VerticalEnum
+} from '@repo/schemas';
 import { APPLY_CONVERSION_STEPS } from '@repo/service-core';
 import { trialMachineLockKey } from '@repo/verticals';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -231,6 +237,33 @@ describe('the places of the plan', () => {
         ]);
         // The unit that was already visible never makes room.
         expect(await unitsOf(taken.listingId)).toMatchObject([{ status: 'PUBLISHED' }]);
+    });
+});
+
+describe('a listing the plan had hidden', () => {
+    it('comes back for what it is now, not for what it lacked as a common one', async () => {
+        const ownerId = await ownerWithUnits(3);
+        const listingId = await commonListing(ownerId, UNPUBLISHED_BY_BILLING);
+        const { extraInfo } = await listingRow(listingId);
+        await getDb()
+            .update(accommodations)
+            .set({ extraInfo: { ...extraInfo, capacity: undefined } as never })
+            .where(eq(accommodations.id, listingId));
+        await (await acceptedConversion(ownerId, listingId, { capacity: 4 })).apply();
+        expect((await listingRow(listingId)).publicationStatus).toBe(PUBLISHED);
+        expect(await unitsOf(listingId)).toMatchObject([{ status: 'PUBLISHED' }]);
+    });
+
+    it('stays hidden, with its unit stored, while it lacks something of its own', async () => {
+        const ownerId = await ownerWithUnits(3);
+        const listingId = await commonListing(ownerId, UNPUBLISHED_BY_BILLING);
+        await getDb()
+            .update(accommodations)
+            .set({ description: DRAFT_DESCRIPTION_PLACEHOLDER })
+            .where(eq(accommodations.id, listingId));
+        await (await acceptedConversion(ownerId, listingId)).apply();
+        expect((await listingRow(listingId)).publicationStatus).toBe(UNPUBLISHED_BY_BILLING);
+        expect(await unitsOf(listingId)).toMatchObject([{ status: 'STORED' }]);
     });
 });
 

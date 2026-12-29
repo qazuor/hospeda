@@ -154,7 +154,12 @@ export async function addPrivateRows(ownerId: string, accommodationId: string): 
 }
 
 /** The conversion of a listing, accepted by its owner. Its second photo goes to the group. */
-export async function acceptedConversion(ownerId: string, targetId: string) {
+export async function acceptedConversion(
+    ownerId: string,
+    targetId: string,
+    /** What the admin completes of the group. */
+    completed: { readonly capacity?: number } = {}
+) {
     const { id: adminId } = await createOwner();
     const actor = {
         id: adminId,
@@ -173,7 +178,13 @@ export async function acceptedConversion(ownerId: string, targetId: string) {
             ? photo
             : { destination: 'GROUP', photoId: photo.photoId, groupId: group?.id }
     );
-    await service.savePlan({ actor, conversionId, input: { plan: { ...plan, photos } } });
+    await service.savePlan({
+        actor,
+        conversionId,
+        input: {
+            plan: { ...plan, photos, groups: plan.groups.map((row) => ({ ...row, ...completed })) }
+        }
+    });
     const { planHash } = await service.send({ actor, conversionId });
     await service.accept({
         actor: { id: ownerId, roles: [RoleEnum.HOST], permissions: [] },
