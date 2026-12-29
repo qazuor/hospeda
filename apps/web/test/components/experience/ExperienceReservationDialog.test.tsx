@@ -82,6 +82,41 @@ describe('ExperienceReservationDialog', () => {
         expect(screen.queryByRole('button', { name: 'Enviar pedido' })).not.toBeInTheDocument();
     });
 
+    it('opens the form before an earlier document listener can navigate away', () => {
+        // Astro's ClientRouter registers its bubble-phase click listener on
+        // `document` before any island mounts, and navigates unless the event
+        // is already defaultPrevented by then (staging smoke, HOS-1040).
+        let routerNavigated = false;
+        const router = (event: MouseEvent) => {
+            routerNavigated = !event.defaultPrevented;
+        };
+        document.addEventListener('click', router);
+        try {
+            fireEvent.click(renderDialog());
+
+            expect(routerNavigated).toBe(false);
+            expect(screen.getByRole('button', { name: 'Enviar pedido' })).toBeInTheDocument();
+        } finally {
+            document.removeEventListener('click', router);
+        }
+    });
+
+    it('lets an earlier document listener take a guest to sign in', () => {
+        mockUser.value = null;
+        let routerNavigated = false;
+        const router = (event: MouseEvent) => {
+            routerNavigated = !event.defaultPrevented;
+        };
+        document.addEventListener('click', router);
+        try {
+            fireEvent.click(renderDialog());
+
+            expect(routerNavigated).toBe(true);
+        } finally {
+            document.removeEventListener('click', router);
+        }
+    });
+
     it('refuses more seats than are left without calling the API', () => {
         fireEvent.click(renderDialog());
 
