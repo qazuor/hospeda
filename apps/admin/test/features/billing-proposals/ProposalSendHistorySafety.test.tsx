@@ -113,6 +113,7 @@ it('blocks sends while loading and requires confirmation if history cannot be re
             reject = fail;
         })
     );
+    mocks.read.mockRejectedValue(new Error('Unavailable'));
     setup(true);
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
     await act(async () => reject(new Error('Unavailable')));
@@ -149,6 +150,83 @@ it('does not authorize a reopened dialog with cached history while its second re
 it('removes personal fields when the fresh detail is erased', async () => {
     mocks.read.mockResolvedValueOnce({ data: { ...sendProposal, erasedAt: new Date() } });
     setup(true);
+    await waitFor(() => expect(screen.queryByLabelText('Para')).not.toBeInTheDocument());
+    expect(mocks.send).not.toHaveBeenCalled();
+});
+
+it('rechecks before a new send and confirms an uncertain attempt created while open', async () => {
+    mocks.read.mockResolvedValueOnce({ data: sendProposal });
+    setup(true);
+    await submit();
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('previous@example.test');
+    expect(mocks.send).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(mocks.send).toHaveBeenCalledOnce());
+});
+
+it('requires confirmation if the pre-send read fails', async () => {
+    mocks.read
+        .mockResolvedValueOnce({ data: sendProposal })
+        .mockRejectedValue(new Error('offline'));
+    setup(true);
+    await submit();
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(
+        'No pudimos consultar los envíos anteriores'
+    );
+    expect(mocks.send).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(mocks.send).toHaveBeenCalledOnce());
+});
+
+it('does not reread history for a same-key uncertain retry', async () => {
+    mocks.read.mockResolvedValue({ data: sendProposal });
+    mocks.send.mockResolvedValue({ data: { status: 'unknown', error: null } });
+    setup(true);
+    await submit();
+    await screen.findByRole('button', { name: 'Volver a consultar' });
+    const reads = mocks.read.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a consultar' }));
+    await waitFor(() => expect(mocks.send).toHaveBeenCalledTimes(2));
+    expect(mocks.read).toHaveBeenCalledTimes(reads);
+    expect(mocks.send.mock.calls[1]?.[0].body).toEqual(mocks.send.mock.calls[0]?.[0].body);
+});
+
+it('requires another confirmation for a different uncertain attempt arriving during confirmation', async () => {
+    setup(true);
+    await submit();
+    await screen.findByRole('alertdialog');
+    mocks.read.mockResolvedValue({
+        data: {
+            ...uncertain,
+            versions: [
+                {
+                    ...sendVersion,
+                    sends: [
+                        {
+                            ...uncertain.versions[0]!.sends[0]!,
+                            id: '123e4567-e89b-42d3-a456-426614174099',
+                            to: 'new@example.test'
+                        }
+                    ]
+                }
+            ]
+        }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() =>
+        expect(screen.getByRole('alertdialog')).toHaveTextContent('new@example.test')
+    );
+    expect(mocks.send).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(mocks.send).toHaveBeenCalledOnce());
+});
+
+it('does not send if the pre-send read discovers erasure', async () => {
+    mocks.read
+        .mockResolvedValueOnce({ data: sendProposal })
+        .mockResolvedValue({ data: { ...sendProposal, erasedAt: new Date() } });
+    setup(true);
+    await submit();
     await waitFor(() => expect(screen.queryByLabelText('Para')).not.toBeInTheDocument());
     expect(mocks.send).not.toHaveBeenCalled();
 });

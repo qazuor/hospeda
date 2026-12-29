@@ -69,9 +69,17 @@ export function SendProposalDialog({
     const editor = useRef<RichTextEditorHandle>(null);
     const [confirm, setConfirm] = useState<'close' | 'sendAgain' | 'history' | null>(null);
     const historyConfirmed = useRef(false);
+    const confirmedAttempts = useRef(new Set<string>());
+    const preparing = useRef(false);
+    const [checking, setChecking] = useState(false);
+    const isOpen = useRef(open);
+    isOpen.current = open;
     const uncertainSends = version.sends.filter((attempt) => attempt.status === 'unknown');
     useEffect(() => {
-        if (!open) historyConfirmed.current = false;
+        if (!open) {
+            historyConfirmed.current = false;
+            confirmedAttempts.current.clear();
+        }
     }, [open]);
     const [preview, setPreview] = useState<CommercialProposalEmailPreviewInput | null>(null);
     const [error, setError] = useState<unknown>();
@@ -88,7 +96,7 @@ export function SendProposalDialog({
             )
         },
         onSubmit: async ({ value }) => {
-            if (unavailable || send.isLocked) return;
+            if (unavailable || send.isLocked || preparing.current) return;
             if (
                 !historyConfirmed.current &&
                 (history.status !== 'ready' || uncertainSends.length > 0)
@@ -96,7 +104,6 @@ export function SendProposalDialog({
                 setConfirm('history');
                 return;
             }
-            historyConfirmed.current = false;
             const parsed = CommercialProposalSendInputSchema.safeParse({
                 to: value.to,
                 subject: value.subject,
@@ -107,10 +114,48 @@ export function SendProposalDialog({
             if (!parsed.success) return;
             setError(undefined);
             setPreview(null);
+            preparing.current = true;
+            setChecking(true);
             try {
+                const latest = await history.refresh();
+                if (!isOpen.current) return;
+                if (latest.status === 'ready') {
+                    const latestVersion = latest.detail.versions.find(
+                        (item) => item.versionNumber === initialVersion.versionNumber
+                    );
+                    if (
+                        latest.detail.erasedAt ||
+                        !latestVersion ||
+                        latestVersion.status !== 'ISSUED' ||
+                        (latestVersion.validUntil &&
+                            getLocalDateString({ instant: new Date() }) > latestVersion.validUntil)
+                    )
+                        return;
+                    if (
+                        latestVersion.sends.some(
+                            (attempt) =>
+                                attempt.status === 'unknown' &&
+                                !confirmedAttempts.current.has(attempt.id)
+                        )
+                    ) {
+                        setConfirm('history');
+                        return;
+                    }
+                } else if (isProposalGone({ error: latest.error })) {
+                    setGone(true);
+                    return;
+                } else if (!historyConfirmed.current) {
+                    setConfirm('history');
+                    return;
+                }
+                historyConfirmed.current = false;
+                confirmedAttempts.current.clear();
                 await send.send({ fields: parsed.data });
             } catch (failure) {
                 setError(failure);
+            } finally {
+                preparing.current = false;
+                setChecking(false);
             }
         }
     });
@@ -193,7 +238,7 @@ export function SendProposalDialog({
                         }}
                     >
                         <fieldset
-                            disabled={send.isLocked || unavailable}
+                            disabled={send.isLocked || unavailable || checking}
                             className="space-y-4"
                         >
                             <div>
@@ -229,7 +274,7 @@ export function SendProposalDialog({
                                     form.setFieldValue('body', JSON.stringify(value))
                                 }
                                 enableDynamicBlocks={false}
-                                disabled={send.isLocked || unavailable}
+                                disabled={send.isLocked || unavailable || checking}
                                 ariaLabel={t('admin-commercial-proposals.send.message')}
                             />
                         </fieldset>
@@ -307,7 +352,7 @@ export function SendProposalDialog({
                             </Button>
                             <Button
                                 type="submit"
-                                disabled={send.isLocked || unavailable || !user?.email}
+                                disabled={send.isLocked || unavailable || checking || !user?.email}
                             >
                                 {t('admin-commercial-proposals.send.submit')}
                             </Button>
@@ -398,9 +443,15 @@ export function SendProposalDialog({
                                 if (confirm === 'close') onOpenChange(false, true);
                                 else if (confirm === 'history') {
                                     historyConfirmed.current = true;
+                                    confirmedAttempts.current = new Set(
+                                        uncertainSends.map((attempt) => attempt.id)
+                                    );
                                     void form.handleSubmit();
                                 } else {
                                     historyConfirmed.current = true;
+                                    confirmedAttempts.current = new Set(
+                                        uncertainSends.map((attempt) => attempt.id)
+                                    );
                                     send.sendAgain({ confirmed: true });
                                 }
                                 setConfirm(null);

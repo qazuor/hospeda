@@ -34,5 +34,17 @@ export function useProposalSendHistory({
             active = false;
         };
     }, [id, open]);
-    return history;
+    const refresh = async () => {
+        try {
+            const detail = await readProposalDetail({ id });
+            const next = { status: 'ready' as const, detail };
+            setHistory(next);
+            return next;
+        } catch (error) {
+            const next = { status: 'error' as const, error };
+            setHistory(next);
+            return next;
+        }
+    };
+    return { ...history, refresh };
 }

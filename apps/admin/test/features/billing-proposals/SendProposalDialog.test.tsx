@@ -12,7 +12,10 @@ import { sendProposal, sendVersion } from './send-fixtures';
 
 vi.unmock('@/hooks/use-translations');
 vi.mock('@/features/billing-proposals/hooks/use-proposal-send-history', () => ({
-    useProposalSendHistory: () => ({ status: 'ready' })
+    useProposalSendHistory: () => ({
+        status: 'ready',
+        refresh: async () => ({ status: 'ready', detail: sendProposal })
+    })
 }));
 const mocks = vi.hoisted(() => ({
     request: vi.fn(),
