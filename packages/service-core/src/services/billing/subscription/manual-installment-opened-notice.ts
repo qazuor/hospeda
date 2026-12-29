@@ -10,6 +10,9 @@ import {
     users
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
+import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject.ts';
+import { lastPayableDayBefore } from '../agreement/manual-agreement-calendar.ts';
+import { readAgreementHowToPay } from '../agreement/read-agreement-how-to-pay.ts';
 import type {
     ExpectedAmount,
     ExpectedAmountPolicy
@@ -74,16 +77,75 @@ export function buildManualInstallmentOpenedPayload(input: {
     };
 }
 
-/** Enqueues the owner mail inside the caller's installment transaction (HOS-2130). */
+/** The installment a mail is about, inside the transaction that opens it. */
+interface OpenedInstallment {
+    readonly tx: DrizzleClient;
+    readonly subscription: SelectSubscription;
+    readonly manualPaymentId: string;
+    readonly periodStart: Date;
+    /** Exclusive end of the term to pay. */
+    readonly dueAt: Date;
+    readonly firstInstallment: boolean;
+}
+
+/**
+ * The mail of an agreement (HOS-3396): one for its payer, never one per child. It has no plan, so
+ * it names the trade name and the lines. Whatever it cannot read throws and undoes the opening:
+ * an installment nobody was told about ends in a suspension.
+ */
+async function enqueueAgreementInstallmentOpenedNotice(input: {
+    readonly installment: OpenedInstallment;
+    readonly expectedAmounts: ExpectedAmountPolicy;
+}): Promise<{ readonly enqueued: boolean }> {
+    const { tx, subscription, manualPaymentId, periodStart, dueAt, firstInstallment } =
+        input.installment;
+    const notice = await readAgreementNoticeSubject({ tx, payerSubscriptionId: subscription.id });
+    if (!notice) throw new Error('Agreement installment has no agreement or recipient to notify');
+    const expected = await input.expectedAmounts.expectedAmount({
+        subscription,
+        purpose: { kind: 'PERIOD', chargeCreatedAt: periodStart },
+        executor: tx
+    });
+    const amount = resolveInstallmentAmountSnapshot({ expected });
+    if (!amount) throw new Error('Agreement installment has no amount in ARS');
+    const { recipient, locale, subject } = notice;
+    const template = MANUAL_INSTALLMENT_OPENED_TEMPLATE;
+    const { enqueued } = await emailOutboxModel.enqueue(
+        {
+            recipientUserId: recipient.userId,
+            recipientEmail: recipient.email,
+            template,
+            payload: {
+                manualPaymentId,
+                subscriptionId: subscription.id,
+                locale,
+                ...subject,
+                ...amount,
+                lastPayableDay: lastPayableDayBefore({ dueAt }),
+                howToPay: await readAgreementHowToPay({ tx }),
+                firstInstallment
+            },
+            dedupKey: buildEmailDedupKey({
+                recipient: recipient.userId,
+                template,
+                occurrence: buildEventOccurrence({ eventId: manualPaymentId })
+            })
+        },
+        tx
+    );
+    return { enqueued };
+}
+
+/**
+ * Enqueues the owner mail inside the caller's installment transaction (HOS-2130).
+ *
+ * @param input - The installment, its subscription and when its term ends
+ * @param ports.expectedAmounts - The policy that prices the installment
+ * @returns Whether a row was written
+ * @throws For an agreement payer whose agreement, recipient or amount cannot be read
+ */
 export async function enqueueManualInstallmentOpenedNotice(
-    input: {
-        readonly tx: DrizzleClient;
-        readonly subscription: SelectSubscription;
-        readonly manualPaymentId: string;
-        readonly periodStart: Date;
-        readonly dueAt: Date;
-        readonly firstInstallment: boolean;
-    },
+    input: OpenedInstallment,
     ports: {
         readonly expectedAmounts?: ExpectedAmountPolicy;
     } = {}
@@ -91,6 +153,10 @@ export async function enqueueManualInstallmentOpenedNotice(
     const { subscription, tx } = input;
     if (!isManualInstallmentOwnerNotified({ paymentMethod: subscription.paymentMethod }))
         return { enqueued: false };
+    const expectedAmounts =
+        ports.expectedAmounts ?? createCutExpectedAmountPolicy({ executor: tx });
+    if (subscription.class === 'ACUERDO')
+        return enqueueAgreementInstallmentOpenedNotice({ installment: input, expectedAmounts });
     const userId = subscription.userId;
     if (!userId) {
         logger.warn(
@@ -129,9 +195,7 @@ export async function enqueueManualInstallmentOpenedNotice(
     }
     let amount: { readonly amountMinor: number; readonly currency: 'ARS' } | null = null;
     try {
-        const expected = await (
-            ports.expectedAmounts ?? createCutExpectedAmountPolicy({ executor: tx })
-        ).expectedAmount({
+        const expected = await expectedAmounts.expectedAmount({
             subscription,
             purpose: { kind: 'PERIOD', chargeCreatedAt: input.periodStart },
             executor: tx

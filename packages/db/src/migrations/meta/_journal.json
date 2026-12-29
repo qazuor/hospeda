@@ -2423,6 +2423,13 @@
       "when": 1798420962697,
       "tag": "0346_hos3250_commercial_proposal_conversion",
       "breakpoints": true
+    },
+    {
+      "idx": 347,
+      "version": "7",
+      "when": 1798529457292,
+      "tag": "0347_hos2211_agreement_payment_event",
+      "breakpoints": true
     }
   ]
 }

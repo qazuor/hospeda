@@ -104,6 +104,7 @@ const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
     'outbox.billing.agreement-confirmed',
     'outbox.billing.agreement-features-added',
     'outbox.billing.agreement-link-used',
+    'outbox.billing.agreement-price-decreased',
     'outbox.billing.manual-installment-opened',
     'outbox.billing.one-time-addon-activated',
     'outbox.billing.redundant-addons-notice',

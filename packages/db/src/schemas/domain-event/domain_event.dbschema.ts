@@ -88,12 +88,19 @@ import {
  *   one: `canCharge` keeps counting it until the 16th deadline's window ends,
  *   and the `LIVE_PREAPPROVAL_ON_CLOSED_ROW` pair re-sends the cancellation on
  *   it (B11 §3; HOS-1676 H-2).
+ * - `agreement_payment.gave_service`: a card payment of an agreement payer paid for
+ *   service that is given (`entity_type = 'payment'`, `entity_id` = its id, `reason` =
+ *   `ACTIVE` when it was credited on an agreement in force, or `S5`, `S7` or `S50`, the
+ *   transition it caused). Written once per payment in the transaction of that act. A charge
+ *   without it goes back when its agreement has ended (HOS-2211, AC-5.8).
  * - `manual_payment.reimputed`: MP4 moved a late installment to the period
  *   beginning at reactivation (AC:B5:18); changes record both period starts.
  */
 export const DOMAIN_EVENT_TYPES = [
     /** An APPLYING agreement decrease failed (AV7, HOS-3526). */
     'agreement_version.failed',
+    /** A payment of an agreement paid for service that is given (HOS-2211, AC-5.8). */
+    'agreement_payment.gave_service',
     'email.undeliverable',
     'listing.created',
     'listing.edited',

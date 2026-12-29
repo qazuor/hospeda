@@ -174,6 +174,7 @@ export {
     type ResolvedAgreementLink,
     readAgreementLinkFacts,
     readAgreementNoticeSubject,
+    readAgreementReceiptLinesAt,
     requiresPayerEmail,
     resolveAgreementPayerReuse,
     resolveAuthorizationTerms,

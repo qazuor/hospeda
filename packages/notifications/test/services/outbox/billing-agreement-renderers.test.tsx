@@ -212,3 +212,93 @@ describe('HOS-3354 agreement link used', () => {
         );
     });
 });
+
+describe('HOS-3376 agreement price decreased (AC-8.1)', () => {
+    const decreasedTemplate = 'billing.agreement-price-decreased';
+    const decreasedRenderer = createBillingAgreementRenderers({ siteUrl: 'https://hospeda.test/' })[
+        decreasedTemplate
+    ]!;
+
+    function decreasedPayload(extra: Record<string, unknown> = {}) {
+        return {
+            agreementId: 'agreement-id',
+            locale: 'es',
+            agreement,
+            accountUnclaimed: false,
+            oldAmountMinor: 4_500_050,
+            newAmountMinor: 3_800_000,
+            fromChargeOn: '2027-02-01',
+            ...extra
+        };
+    }
+
+    async function renderDecreased(data: Record<string, unknown>) {
+        const result = await decreasedRenderer({
+            row: row({ template: decreasedTemplate, payload: data })
+        });
+        return { subject: result.subject, html: renderToStaticMarkup(result.react) };
+    }
+
+    it.each([
+        [
+            'es',
+            'Bajó el precio de tu acuerdo de Acuerdo Costa',
+            /Antes: \$\s?45\.000,50\. Ahora: \$\s?38\.000\./,
+            'desde el cobro del 1 de febrero de 2027',
+            'Alojamiento'
+        ],
+        [
+            'en',
+            'The price of your Acuerdo Costa agreement went down',
+            /Before: ARS\s?45,000\.50\. Now: ARS\s?38,000\./,
+            'from the charge of February 1, 2027',
+            'Accommodation'
+        ],
+        [
+            'pt',
+            'O preço do seu acordo de Acuerdo Costa baixou',
+            /Antes: ARS\s?45\.000,50\. Agora: ARS\s?38\.000\./,
+            'a partir da cobrança de 1 de fevereiro de 2027',
+            'Hospedagem'
+        ]
+    ] as const)('states both amounts, the first charge and the lines in %s', async (locale, subject, amounts, from, vertical) => {
+        const result = await renderDecreased(decreasedPayload({ locale }));
+
+        expect(result.subject).toBe(subject);
+        expect(result.html).toMatch(amounts);
+        expect(result.html).toContain(from);
+        expect(result.html).toContain(vertical);
+        expect(result.html).toContain('Costa Pro');
+        expect(result.html).toContain('Noche Plus');
+        expect(result.html).toContain(`/${locale}/mi-cuenta/suscripcion/`);
+    });
+
+    it.each([
+        ['es', 'desde tu próximo cobro'],
+        ['en', 'from your next charge'],
+        ['pt', 'a partir da sua próxima cobrança']
+    ] as const)('says «from your next charge» without a date in %s', async (locale, sentence) => {
+        const undated = await renderDecreased(decreasedPayload({ locale, fromChargeOn: null }));
+        const dated = await renderDecreased(decreasedPayload({ locale }));
+
+        expect(undated.html).toContain(sentence);
+        expect(undated.html).not.toContain('2027');
+        expect(dated.html).not.toContain(sentence);
+    });
+
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('has no way into My account for an unclaimed customer in %s (AC-18.10)', async (locale) => {
+        const result = await renderDecreased(decreasedPayload({ locale, accountUnclaimed: true }));
+
+        expect(result.html).not.toContain('/mi-cuenta/');
+    });
+
+    it('rejects amounts that are not integer centavos', async () => {
+        await expect(renderDecreased(decreasedPayload({ newAmountMinor: 380.5 }))).rejects.toThrow(
+            'Invalid agreement price decreased payload'
+        );
+    });
+});

@@ -122,6 +122,8 @@ function renderAgreementInstallment(payload: unknown, siteUrl: string) {
                 howToPayTitle={text('howToPayTitle')}
                 howToPay={data.howToPay?.trim() ? data.howToPay : defaultHowToPay}
                 accountUnclaimed={data.accountUnclaimed === true}
+                // The activation mail only goes out once the agreement is active.
+                showAccountAction={!(data.accountUnclaimed === true && data.firstInstallment)}
                 accountUrl={`${siteUrl.replace(/\/$/, '')}/${locale}/mi-cuenta/suscripcion/`}
                 activateAccount={account.activateAccount}
                 accountCta={trans[locale]['notifications.manualInstallmentOpened.cta'] ?? ''}

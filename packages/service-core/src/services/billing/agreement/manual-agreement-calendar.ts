@@ -43,6 +43,22 @@ export function nextInstallmentAt(input: {
 }
 
 /**
+ * The last day an installment can be paid: the Argentina day before the exclusive end of its term
+ * (AC-12.25), for the first installment and the later ones. It is the only date a customer reads.
+ *
+ * @param input.dueAt - Exclusive end: the offer's window, or the suspension of a later installment
+ * @returns `YYYY-MM-DD`
+ */
+export function lastPayableDayBefore(input: { readonly dueAt: Date }): string {
+    const dueDate = getLocalDateString({ instant: input.dueAt, timeZone: MARKET_TIMEZONE });
+    return toLocalDateString(
+        Number(dueDate.slice(0, 4)),
+        Number(dueDate.slice(5, 7)),
+        Number(dueDate.slice(8, 10)) - 1
+    );
+}
+
+/**
  * The payable term of one installment (AC-12.47, AC-12.25): `suspendsAt` is the
  * start of the opening day plus ten calendar days, `lastPayableDay` the Argentina
  * day before it. Always ten payable days, whatever day it opens.
@@ -57,18 +73,11 @@ export function installmentTerm(input: { readonly openedAt: Date }): {
         Number(openedDate.slice(5, 7)),
         Number(openedDate.slice(8, 10)) + INSTALLMENT_PAYABLE_DAYS
     );
-    const lastPayableDay = toLocalDateString(
-        Number(suspendsDate.slice(0, 4)),
-        Number(suspendsDate.slice(5, 7)),
-        Number(suspendsDate.slice(8, 10)) - 1
-    );
-    return {
-        suspendsAt: getUtcInstantForLocalMidnight({
-            date: suspendsDate,
-            timeZone: MARKET_TIMEZONE
-        }),
-        lastPayableDay
-    };
+    const suspendsAt = getUtcInstantForLocalMidnight({
+        date: suspendsDate,
+        timeZone: MARKET_TIMEZONE
+    });
+    return { suspendsAt, lastPayableDay: lastPayableDayBefore({ dueAt: suspendsAt }) };
 }
 
 /** Resolve the end of a period for both methods; MANUAL uses the calendar (D29). */

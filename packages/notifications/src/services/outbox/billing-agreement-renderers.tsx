@@ -2,11 +2,13 @@ import { AgreementNoticeSubjectSchema } from '@repo/schemas';
 import { z } from 'zod';
 import { AgreementConfirmed } from '../../templates/billing/agreement-confirmed.js';
 import { AgreementLinkUsed } from '../../templates/billing/agreement-link-used.js';
+import { AgreementPriceDecreased } from '../../templates/billing/agreement-price-decreased.js';
 import {
     AgreementNoticeLocaleSchema,
     agreementNoticeAccountCopy,
     agreementNoticeAmount,
     agreementNoticeDate,
+    agreementNoticeLines,
     agreementNoticeLinesWithComplements,
     agreementNoticeText
 } from './agreement-notice-copy.js';
@@ -34,6 +36,59 @@ const linkUsedPayloadSchema = z.strictObject({
     /** The activation day (market-local civil day), the only date the mail states. */
     authorizedOn: civilDay
 });
+
+const priceDecreasedPayloadSchema = z.strictObject({
+    agreementId: z.string().min(1),
+    locale: z.enum(AgreementNoticeLocaleSchema),
+    agreement: AgreementNoticeSubjectSchema.shape.agreement,
+    accountUnclaimed: AgreementNoticeSubjectSchema.shape.accountUnclaimed,
+    oldAmountMinor: z.number().int().positive(),
+    newAmountMinor: z.number().int().positive(),
+    /** Day of the first charge with the new amount (market-local); `null` when it is not known. */
+    fromChargeOn: civilDay.nullable()
+});
+
+function renderAgreementPriceDecreased(payload: unknown, siteUrl: string) {
+    const parsed = priceDecreasedPayloadSchema.safeParse(payload);
+    if (!parsed.success) throw new TypeError('Invalid agreement price decreased payload');
+    const data = parsed.data;
+    const { locale } = data;
+    const text = (key: string, values?: Readonly<Record<string, string>>) =>
+        agreementNoticeText({
+            locale,
+            key: `agreementPriceDecreased.${key}`,
+            ...(values ? { values } : {})
+        });
+    const values = { tradeName: data.agreement.tradeName };
+    const amounts = {
+        oldAmount: agreementNoticeAmount({ locale, amountMinor: data.oldAmountMinor }),
+        newAmount: agreementNoticeAmount({ locale, amountMinor: data.newAmountMinor })
+    };
+    const subject = text('subject', values);
+    return {
+        subject,
+        react: (
+            <AgreementPriceDecreased
+                locale={locale}
+                subject={subject}
+                heading={text('heading')}
+                paragraphs={[
+                    text('intro', values),
+                    text('amounts', amounts),
+                    data.fromChargeOn === null
+                        ? text('fromNextCharge')
+                        : text('fromChargeOn', {
+                              date: agreementNoticeDate({ locale, value: data.fromChargeOn })
+                          })
+                ]}
+                lines={agreementNoticeLines({ locale, subject: data })}
+                accountUnclaimed={data.accountUnclaimed}
+                accountUrl={`${siteUrl.replace(/\/$/, '')}/${locale}/mi-cuenta/suscripcion/`}
+                {...agreementNoticeAccountCopy(locale)}
+            />
+        )
+    };
+}
 
 function renderAgreementLinkUsed(payload: unknown) {
     const parsed = linkUsedPayloadSchema.safeParse(payload);
@@ -127,6 +182,8 @@ export function createBillingAgreementRenderers(input: {
     return {
         'billing.agreement-confirmed': ({ row }) =>
             renderAgreementConfirmed(row.payload, input.siteUrl),
-        'billing.agreement-link-used': ({ row }) => renderAgreementLinkUsed(row.payload)
+        'billing.agreement-link-used': ({ row }) => renderAgreementLinkUsed(row.payload),
+        'billing.agreement-price-decreased': ({ row }) =>
+            renderAgreementPriceDecreased(row.payload, input.siteUrl)
     };
 }

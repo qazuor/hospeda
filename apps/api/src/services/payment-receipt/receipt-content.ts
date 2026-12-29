@@ -256,7 +256,7 @@ export function buildReceiptContent(input: {
         (details.planTrusted ? clean(receipt.concept.name) : null);
     const kindLabel = isAddon ? RECEIPT_COPY.addon : RECEIPT_COPY.subscription;
     // An agreement has one price for several verticals: it is named by its trade name.
-    const agreement = snapshot?.agreement ?? null;
+    const agreement = snapshot?.agreement ?? details.agreement ?? null;
     const title = [kindLabel, agreement?.tradeName ?? vertical].filter(Boolean).join(' · ');
     const cycleId = snapshot?.cycle ?? details.cycle;
     const cycle = cycleId ? RECEIPT_CYCLE_LABELS[cycleId] : undefined;
