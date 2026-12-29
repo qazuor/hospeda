@@ -2,24 +2,10 @@
  * GET /api/v1/admin/conversations
  *
  * Returns a paginated list of conversations for admin actors.
- * - Actors with CONVERSATION_VIEW_ALL receive all conversations (all accommodations).
- * - Actors with only CONVERSATION_VIEW_OWN receive conversations scoped to their
- *   own accommodations (resolved at runtime via AccommodationModel).
- *
- * Scope resolution:
- * - VIEW_ALL → `accommodationIds = []` (service/model handles ALL scope with empty array
- *   treated as "no filter" at DB level). To avoid this ambiguity, we pass a special
- *   sentinel: when VIEW_ALL, we fetch ALL accommodation IDs via a dedicated DB query
- *   so `listForOwner` behaves consistently regardless of actor scope.
- *
- * Design decision: we reuse `ConversationService.listForOwner` for both scopes.
- * - For VIEW_ALL actors: we pass `accommodationIds = ['*']` as a signal is NOT viable
- *   because `listForOwner` validates UUIDs. Instead, for VIEW_ALL we do a separate
- *   `AccommodationModel.findAll()` to get all IDs and pass them. This avoids adding a
- *   new service method and keeps the service interface stable (T-011 decision).
+ * `listForOwner` applies the all/own scope before the route enriches the page.
  */
 
-import { MessageModel, readConversationListing, UserModel } from '@repo/db';
+import { MessageModel, readConversationListingNames, UserModel } from '@repo/db';
 import {
     AdminConversationListItemSchema,
     ConversationAdminSearchSchema,
@@ -138,14 +124,14 @@ router.get('/', async (c) => {
         // access them without losing other keys during enrichment.
         const itemsRaw = (result.data.items ?? []) as unknown as Array<{
             id: string;
-            accommodationId: string;
+            accommodationId: string | null;
+            venueId?: string | null;
+            experienceId?: string | null;
             userId: string | null;
             anonymousName: string | null;
             anonymousEmail: string | null;
             [k: string]: unknown;
         }>;
-
-        // Batch-resolve accommodation names (dedup'd, single findById per unique ID).
 
         // Batch-resolve registered user display names and emails (single findByIds call).
         const registeredUserIds = [
@@ -177,29 +163,28 @@ router.get('/', async (c) => {
                 ? await messageModel.countUnreadForOwnerByConversation(conversationIds)
                 : new Map<string, number>();
 
-        const items = await Promise.all(
-            itemsRaw.map(async (item) => {
-                const acc = await readConversationListing(item);
-                const ref = conversationListingRef(item);
-                const userRecord = item.userId ? (usersById.get(item.userId) ?? null) : null;
-                return {
-                    ...item,
-                    guest: {
-                        anonName: item.anonymousName ?? null,
-                        name: userRecord?.name ?? null,
-                        email: item.anonymousEmail ?? userRecord?.email ?? null
-                    },
-                    accommodation: ref
-                        ? {
-                              id: ref.id,
-                              vertical: ref.vertical,
-                              name: acc?.name ?? null
-                          }
-                        : null,
-                    unreadCountByOwner: unreadMap.get(item.id) ?? 0
-                };
-            })
-        );
+        // Read names only for the scoped page, at most once per listing table.
+        const names = await readConversationListingNames({ items: itemsRaw });
+        const items = itemsRaw.map((item) => {
+            const ref = conversationListingRef(item);
+            const userRecord = item.userId ? (usersById.get(item.userId) ?? null) : null;
+            return {
+                ...item,
+                guest: {
+                    anonName: item.anonymousName ?? null,
+                    name: userRecord?.name ?? null,
+                    email: item.anonymousEmail ?? userRecord?.email ?? null
+                },
+                accommodation: ref
+                    ? {
+                          id: ref.id,
+                          vertical: ref.vertical,
+                          name: names.get(`${ref.vertical}:${ref.id}`)?.name ?? null
+                      }
+                    : null,
+                unreadCountByOwner: unreadMap.get(item.id) ?? 0
+            };
+        });
 
         return createPaginatedResponse(
             items as unknown[],

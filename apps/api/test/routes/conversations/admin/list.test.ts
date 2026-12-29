@@ -5,6 +5,7 @@
  * (400) and the paginated list response.
  */
 
+import { PermissionEnum } from '@repo/schemas';
 import { ConversationService } from '@repo/service-core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
@@ -90,6 +91,33 @@ describe('GET /api/v1/admin/conversations', () => {
         expect(listForOwner).toHaveBeenCalledWith(
             expect.anything(),
             expect.objectContaining({ page: 2, pageSize: 10 })
+        );
+    });
+
+    it.each([
+        [PermissionEnum.CONVERSATION_VIEW_ALL, 'all', true],
+        [PermissionEnum.CONVERSATION_VIEW_OWN, 'own', false]
+    ] as const)('keeps %s scope when filtering by guest ID', async (permission, listingScope, searchGuestEmails) => {
+        const guestUserId = crypto.randomUUID();
+        const listForOwner = vi
+            .spyOn(ConversationService.prototype, 'listForOwner')
+            .mockResolvedValue(emptyPage() as never);
+        const res = await get(
+            `${base}?guestUserId=${guestUserId}`,
+            actorHeaders({
+                role: 'HOST',
+                permissions: [PermissionEnum.ACCESS_PANEL_ADMIN, permission]
+            })
+        );
+        expect(res.status).toBe(200);
+        expect(listForOwner).toHaveBeenCalledWith(
+            expect.objectContaining({ id: ACTOR_ID }),
+            expect.objectContaining({
+                userId: ACTOR_ID,
+                listingScope,
+                searchGuestEmails,
+                guestUserId
+            })
         );
     });
 

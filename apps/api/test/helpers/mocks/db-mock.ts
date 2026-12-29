@@ -334,6 +334,7 @@ export function createDbMock() {
         // HOS-2186: owner scope across the three inquiry verticals. Owns nothing
         // by default; a test that needs listings overrides it per call.
         listOwnedConversationListingIds: vi.fn(async () => [] as string[]),
+        readConversationListingNames: vi.fn(async () => new Map()),
         // Resolves the conversation's listing through the model the route hands
         // in (its module-level `AccommodationModel`, which tests spy on), so a
         // route that switched from `accommodationModel.findById` keeps its stubs.
