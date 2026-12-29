@@ -22,9 +22,14 @@ import {
     type ConversionSource,
     isPublishedByOwner
 } from './conversion-source-reader';
+import { findStateProblem } from './source-validation';
 
 /** The impediments, in the order they are reported: the first one is the error of a refusal. */
 export const CONVERSION_IMPEDIMENT_CODES = [
+    'DELETED',
+    'MODERATED',
+    'ARCHIVED',
+    'NOT_SINGLE',
     'CONVERSION_ADDRESS_MISMATCH',
     'CONVERSION_CURRENCY_MISMATCH',
     'PAID_ADDON',
@@ -190,7 +195,18 @@ export function findConversionImpediments(
     const own = new Set(
         source.listings.filter(({ ownerId }) => ownerId === source.ownerId).map(({ id }) => id)
     );
+    const inState = (state: ReturnType<typeof findStateProblem>) =>
+        source.listings
+            .filter((listing) => findStateProblem(listing) === state)
+            .map(({ id }) => id);
     const found: Readonly<Record<ConversionImpedimentCode, readonly string[]>> = {
+        // Checked when the conversion was requested, but a listing can change while it is open.
+        DELETED: inState('DELETED'),
+        MODERATED: inState('MODERATED'),
+        ARCHIVED: inState('ARCHIVED'),
+        NOT_SINGLE: source.listings
+            .filter(({ id, family }) => family !== 'SINGLE' && id !== source.targetId)
+            .map(({ id }) => id),
         CONVERSION_ADDRESS_MISMATCH: addressMismatches(input),
         CONVERSION_CURRENCY_MISMATCH: currencyMismatches(input),
         // Only an origin disappears: the add-on of the target stays where it is.
@@ -215,6 +231,10 @@ export function findConversionImpediments(
 
 /** The message of each refusal. */
 const MESSAGES: Readonly<Record<ConversionImpedimentCode, string>> = {
+    DELETED: 'A listing is deleted',
+    MODERATED: 'A listing is moderated',
+    ARCHIVED: 'A listing is archived',
+    NOT_SINGLE: 'A listing that would disappear already has units',
     CONVERSION_ADDRESS_MISMATCH: 'The listings do not share one address',
     CONVERSION_CURRENCY_MISMATCH: 'The prices do not share one currency',
     PAID_ADDON: 'A listing that would disappear has a paid add-on',

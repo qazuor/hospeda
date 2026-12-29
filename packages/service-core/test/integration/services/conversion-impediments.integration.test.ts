@@ -252,6 +252,29 @@ describe('impediments of a conversion', () => {
                 code: ServiceErrorCode.CONVERSION_SOURCES_INVALID,
                 details: { reason: 'PAID_ADDON', listingIds: [world.sourceId] }
             });
+            const { preview } = await world.preview();
+            expect(preview.impediments.map(({ code }) => code)).toEqual(['PAID_ADDON']);
+        }));
+
+    it.each([
+        ['DELETED', { deletedAt: new Date() }],
+        ['MODERATED', { publicationStatus: 'MODERATED' }],
+        ['ARCHIVED', { publicationStatus: 'ARCHIVED' }]
+    ] as const)('blocks a listing %s after the plan was saved', (reason, state) =>
+        withServiceTestTransaction(async (tx) => {
+            const world = await arrange(tx);
+            await world.save();
+            await tx
+                .update(accommodations)
+                .set(state as never)
+                .where(eq(accommodations.id, world.sourceId));
+
+            await expectBlocked(tx, world, {
+                code: ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+                details: { reason, listingIds: [world.sourceId] }
+            });
+            const { preview } = await world.preview();
+            expect(preview.impediments.map(({ code }) => code)).toContain(reason);
         }));
 
     it('does not block with an expired add-on, one of the target', () =>

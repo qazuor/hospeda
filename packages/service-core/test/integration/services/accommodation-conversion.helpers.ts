@@ -97,6 +97,13 @@ export async function seedListings(
     return { ownerId, destinationId, listingIds };
 }
 
+/**
+ * Listings the owner never published. They need no photo, so nothing stops their conversion:
+ * for the tests that are about moving it, not about what blocks it.
+ */
+export const seedDraftListings = (tx: DrizzleClient, count: number): Promise<SeedScenario> =>
+    seedListings(tx, count, { publicationStatus: PublicationStatusEnum.DRAFT });
+
 /** Inserts a user row (a real actor for the audit FKs). */
 export async function seedUser(
     tx: DrizzleClient,

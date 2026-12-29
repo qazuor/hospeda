@@ -61,18 +61,30 @@ export function invalidSources(reason: string): ServiceError {
 }
 
 /**
+ * Why the state of a listing forbids the conversion, or `null` if it does not.
+ *
+ * @param listing - The listing to check.
+ */
+export function findStateProblem({
+    deletedAt,
+    publicationStatus
+}: Pick<ListingSource, 'deletedAt' | 'publicationStatus'>):
+    | 'DELETED'
+    | 'MODERATED'
+    | 'ARCHIVED'
+    | null {
+    if (deletedAt !== null) return 'DELETED';
+    if (publicationStatus === PublicationStatusEnum.MODERATED) return 'MODERATED';
+    if (publicationStatus === PublicationStatusEnum.ARCHIVED) return 'ARCHIVED';
+    return null;
+}
+
+/**
  * Refuses a listing whose state forbids the conversion.
  *
  * @param listing - The listing to check.
  */
 export function assertConvertibleState(listing: ListingSource): void {
-    if (listing.deletedAt !== null) {
-        throw invalidSources('DELETED');
-    }
-    if (listing.publicationStatus === PublicationStatusEnum.MODERATED) {
-        throw invalidSources('MODERATED');
-    }
-    if (listing.publicationStatus === PublicationStatusEnum.ARCHIVED) {
-        throw invalidSources('ARCHIVED');
-    }
+    const problem = findStateProblem(listing);
+    if (problem !== null) throw invalidSources(problem);
 }

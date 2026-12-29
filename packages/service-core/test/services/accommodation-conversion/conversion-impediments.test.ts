@@ -187,6 +187,30 @@ describe('add-on, owner and group data (AC-18.13)', () => {
     });
 });
 
+describe('state of the listings', () => {
+    it.each([
+        ['DELETED', { deletedAt: new Date() }],
+        ['MODERATED', { publicationStatus: 'MODERATED' }],
+        ['ARCHIVED', { publicationStatus: 'ARCHIVED' }]
+    ] as const)('blocks a listing that is %s, origin or target', (code, state) => {
+        const expected = (id: string) => [
+            { code, listingIds: [id], details: { reason: code, listingIds: [id] } }
+        ];
+        expect(found(sourceOf([listing(1), listing(2, state as never)]))).toEqual(
+            expected(uuid(2))
+        );
+        expect(found(sourceOf([listing(1, state as never), listing(2)]))).toEqual(
+            expected(uuid(1))
+        );
+    });
+
+    it('blocks an origin that already has units, not a target', () => {
+        const origin = sourceOf([listing(1), listing(2, { family: 'HOTEL' })]);
+        expect(found(origin)).toMatchObject([{ code: 'NOT_SINGLE', listingIds: [uuid(2)] }]);
+        expect(found(sourceOf([listing(1, { family: 'HOTEL' }), listing(2)]))).toEqual([]);
+    });
+});
+
 describe('order', () => {
     const source = sourceOf([
         listing(1),
@@ -196,12 +220,20 @@ describe('order', () => {
             hasPaidAddon: true
         }),
         listing(3, { photos: [photo(uuid(301))], price: null }),
-        listing(4, { ownerId: uuid(901) })
+        listing(4, { ownerId: uuid(901) }),
+        listing(5, { deletedAt: new Date() }),
+        listing(6, { publicationStatus: 'MODERATED' }),
+        listing(7, { publicationStatus: 'ARCHIVED' }),
+        listing(8, { family: 'HOTEL' })
     ]);
 
     it('is always the same, whatever order the listings were read in', () => {
         const plan = planOf(source);
         const codes = [
+            'DELETED',
+            'MODERATED',
+            'ARCHIVED',
+            'NOT_SINGLE',
             'CONVERSION_ADDRESS_MISMATCH',
             'CONVERSION_CURRENCY_MISMATCH',
             'PAID_ADDON',
@@ -215,7 +247,10 @@ describe('order', () => {
 
     it('refuses with the error of the first one', () => {
         expect(() => assertNoImpediments({ source, plan: planOf(source) })).toThrow(
-            expect.objectContaining({ code: ServiceErrorCode.CONVERSION_ADDRESS_MISMATCH })
+            expect.objectContaining({
+                code: ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+                details: { reason: 'DELETED', listingIds: [uuid(5)] }
+            })
         );
     });
 });
