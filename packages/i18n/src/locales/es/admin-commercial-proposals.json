@@ -219,7 +219,8 @@
         "saved": "Ajustes guardados.",
         "loading": "Cargando los ajustes...",
         "loadError": "No pudimos cargar los ajustes de propuestas",
-        "saveError": "No pudimos guardar los ajustes. Lo que escribiste sigue acá: intentá de nuevo."
+        "saveError": "No pudimos guardar los ajustes. Lo que escribiste sigue acá: intentá de nuevo.",
+        "invalid": "No se guardó. Revisá los campos marcados."
     },
     "convert": {}
 }

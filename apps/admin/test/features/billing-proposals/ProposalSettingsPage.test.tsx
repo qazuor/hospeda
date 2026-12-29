@@ -150,6 +150,9 @@ it('should require the Spanish text and take the person to its tab', async () =>
     await save();
 
     expect(tab(/^Español/)).toHaveAttribute('data-state', 'active');
+    await waitFor(() => expect(conditions()).toHaveFocus());
+    expect(conditions()).toBeInvalid();
+    expect(screen.getByRole('alert')).toHaveTextContent('No se guardó');
     expect(saves()).toEqual([]);
 });
 
@@ -178,6 +181,8 @@ it('should reject an emoji and mark its tab', async () => {
 
     await replaceText(conditions(), 'Welcome');
     expect(screen.queryByText('(tiene un error)')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(conditions()).toBeValid();
 });
 
 it('should count the characters and stop at 5000', async () => {
@@ -196,7 +201,14 @@ it.each(['0', '366', ''])('should not save a validity of "%s" days', async (text
     await open();
     await replaceText(validity(), text);
     expect(validity()).toBeInvalid();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await save();
+    await waitFor(() => expect(validity()).toHaveFocus());
+    expect(screen.getByRole('alert')).toHaveTextContent('No se guardó');
+    // The second attempt takes the person back to the field.
+    screen.getByRole('button', { name: 'Guardar ajustes' }).focus();
+    await save();
+    await waitFor(() => expect(validity()).toHaveFocus());
     expect(saves()).toEqual([]);
 });
 
@@ -217,6 +229,7 @@ it('should keep what was typed and say so when saving fails', async () => {
     await replaceText(conditions(), 'Nuevas');
     await save();
     expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos guardar los ajustes');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
     expect(conditions()).toHaveValue('Nuevas');
     expect(conditions()).toBeEnabled();
     expect(blocker.isDirty()).toBe(true);

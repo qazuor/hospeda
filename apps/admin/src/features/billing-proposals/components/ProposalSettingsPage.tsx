@@ -12,7 +12,7 @@ import {
     PROPOSAL_MIN_VALIDITY_DAYS
 } from '@repo/schemas';
 import { useForm, useStore } from '@tanstack/react-form';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
@@ -84,6 +84,13 @@ function SettingsEditor({ initial }: { readonly initial: CommercialProposalDefau
     const { addToast } = useToast();
     const update = useUpdatePlatformSetting({ key: SETTING_KEY });
     const [tab, setTab] = useState<CommercialProposalLocale>('es');
+    const [failedSaves, setFailedSaves] = useState(0);
+    const needsFocus = useRef(false);
+    const formRef = useRef<HTMLFormElement>(null);
+    const markFailedSave = () => {
+        needsFocus.current = true;
+        setFailedSaves((count) => count + 1);
+    };
     const defaultValues: SettingsForm = initial;
     const form = useForm({
         defaultValues,
@@ -93,15 +100,18 @@ function SettingsEditor({ initial }: { readonly initial: CommercialProposalDefau
                 const errors = findConditionErrors({ values: value });
                 const failing = COMMERCIAL_PROPOSAL_LOCALES.find((locale) => errors[locale]);
                 if (failing && !errors[tab]) setTab(failing);
+                markFailedSave();
                 return;
             }
             try {
                 await update.mutateAsync(parsed.data);
             } catch {
                 // `update.isError` shows it; what was typed stays in the form.
+                markFailedSave();
                 return;
             }
             form.reset(parsed.data);
+            setFailedSaves(0);
             addToast({
                 message: t('admin-commercial-proposals.settings.saved'),
                 variant: 'success'
@@ -114,6 +124,21 @@ function SettingsEditor({ initial }: { readonly initial: CommercialProposalDefau
     const values = useStore(formStore, (state) => (state as FormState).values);
     const isSaving = useStore(formStore, (state) => (state as FormState).isSubmitting);
     const errors = findConditionErrors({ values });
+    const isInvalid = !CommercialProposalDefaultsSchema.safeParse(values).success;
+
+    // Takes the person to the first problem, once the fields can hold the focus again.
+    useEffect(() => {
+        if (failedSaves === 0 || isSaving || !needsFocus.current) return;
+        // The tab mounts its content one render after it opens.
+        const timer = setTimeout(() => {
+            needsFocus.current = false;
+            const target =
+                formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+                formRef.current?.querySelector<HTMLElement>('[role="alert"]');
+            target?.focus();
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [failedSaves, isSaving]);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -122,6 +147,7 @@ function SettingsEditor({ initial }: { readonly initial: CommercialProposalDefau
 
     return (
         <form
+            ref={formRef}
             className="space-y-6"
             noValidate
             onSubmit={submit}
@@ -222,9 +248,18 @@ function SettingsEditor({ initial }: { readonly initial: CommercialProposalDefau
                     </Tabs>
                 </CardContent>
             </Card>
-            {update.isError && (
+            {failedSaves > 0 && isInvalid && (
                 <p
                     role="alert"
+                    className="text-destructive text-sm"
+                >
+                    {t('admin-commercial-proposals.settings.invalid')}
+                </p>
+            )}
+            {update.isError && !isInvalid && (
+                <p
+                    role="alert"
+                    tabIndex={-1}
                     className="text-destructive text-sm"
                 >
                     {t('admin-commercial-proposals.settings.saveError')}

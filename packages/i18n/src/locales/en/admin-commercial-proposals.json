@@ -219,7 +219,8 @@
         "saved": "Settings saved.",
         "loading": "Loading the settings...",
         "loadError": "We could not load the proposal settings",
-        "saveError": "We could not save the settings. What you typed is still here: try again."
+        "saveError": "We could not save the settings. What you typed is still here: try again.",
+        "invalid": "Not saved. Check the marked fields."
     },
     "convert": {}
 }
