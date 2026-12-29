@@ -231,6 +231,7 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "PHONE_CLICK": "PHONE_CLICK",
     "PROVIDER_CONTACT_CLICK": "PROVIDER_CONTACT_CLICK",
     "TICKET_CLICK": "TICKET_CLICK",
+    "UNIT_GROUP_VIEW": "UNIT_GROUP_VIEW",
     "WEBSITE_CLICK": "WEBSITE_CLICK",
     "WHATSAPP_CLICK": "WHATSAPP_CLICK",
   },

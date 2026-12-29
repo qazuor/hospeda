@@ -643,6 +643,36 @@
             "name": "Premium",
             "description": "Anúncio em destaque, tudo do plano Profissional, identidade visual personalizada (em breve), selo de verificação e promoções ilimitadas."
         },
+        "complejo-basico": {
+            "name": "Complexo Básico",
+            "tierName": "Básico",
+            "description": "Para um complexo pequeno, com o necessário para se apresentar bem."
+        },
+        "complejo-pro": {
+            "name": "Complexo Profissional",
+            "tierName": "Profissional",
+            "description": "Calendários conectados, estatísticas por unidade e mais consultas de IA."
+        },
+        "complejo-premium": {
+            "name": "Complexo Premium",
+            "tierName": "Premium",
+            "description": "Tudo do plano Profissional, com o limite de unidades mais alto e mais consultas de IA."
+        },
+        "hotel-basico": {
+            "name": "Hotel Básico",
+            "tierName": "Básico",
+            "description": "Para um hotel ou hostel pequeno, com o necessário para se apresentar bem."
+        },
+        "hotel-pro": {
+            "name": "Hotel Profissional",
+            "tierName": "Profissional",
+            "description": "Calendários conectados, estatísticas por quarto e mais consultas de IA."
+        },
+        "hotel-premium": {
+            "name": "Hotel Premium",
+            "tierName": "Premium",
+            "description": "Tudo do plano Profissional, com o limite de quartos mais alto e mais consultas de IA."
+        },
         "tourist-free": {
             "name": "Grátis",
             "description": "Salve favoritos, leia avaliações e planeje sua próxima viagem sem custo."
@@ -810,6 +840,11 @@
             "alertsOffers": "Alertas e ofertas",
             "aiSearch": "Busca inteligente com IA",
             "aiChat": "Consultas com IA sobre a hospedagem",
+            "hotelRooms": "Quartos",
+            "complexUnits": "Unidades do complexo",
+            "hotelComplexUnits": "Unidades de complexo",
+            "photosPerUnit": "Fotos por unidade",
+            "unitStats": "Estatísticas por unidade",
             "publish": "Hospedagens publicadas",
             "photos": "Fotos por hospedagem",
             "editInfo": "Editar informações da hospedagem",
@@ -875,6 +910,11 @@
             "alertsOffers": "Receba alertas quando surgirem ofertas em hospedagens de seu interesse.",
             "aiSearch": "Descreva o que procura em linguagem natural e a IA encontra opções.",
             "aiChat": "Faça perguntas sobre a hospedagem e receba respostas imediatas.",
+            "hotelRooms": "Soma de todos os que você cadastrou. Um dormitório compartilhado conta como um.",
+            "complexUnits": "Soma de todas as que você cadastrou, mesmo que sejam iguais.",
+            "hotelComplexUnits": "Se você também tem cabanas ou apartamentos em outro lugar.",
+            "photosPerUnit": "Somam-se às fotos gerais. As unidades iguais compartilham as mesmas.",
+            "unitStats": "Visitas, consultas e ocupação de cada unidade ou quarto.",
             "publish": "Quantidade de hospedagens que você pode ter publicadas simultaneamente.",
             "photos": "Quantidade de fotos que você pode enviar por hospedagem.",
             "editInfo": "Atualize dados, comodidades e detalhes da sua hospedagem quando quiser.",
@@ -1022,7 +1062,7 @@
     "addon": {
         "extra-accommodations-5": {
             "name": "Pacote de hospedagens extras (+5)",
-            "description": "Adiciona 5 hospedagens a mais ao seu plano. Renova todo mês."
+            "description": "Adiciona 5 hospedagens a mais ao seu plano. Renova todo mês. Não adiciona unidades em complexos nem quartos em hotéis."
         },
         "extra-photos-venue-20": {
             "name": "Pacote de fotos para estabelecimentos (+20)",
@@ -1034,7 +1074,7 @@
         },
         "extra-photos-20": {
             "name": "Pacote de fotos extras (+20 fotos)",
-            "description": "Adiciona 20 fotos a mais em cada hospedagem. Renova todo mês."
+            "description": "Adiciona 20 fotos a mais em cada hospedagem. Renova todo mês. Não adiciona fotos por unidade em complexos nem hotéis."
         },
         "extra-venues-1": {
             "name": "Anúncio extra de Comer y salir (+1)",
@@ -1098,7 +1138,7 @@
         },
         "extra-accommodations-1": {
             "name": "Hospedagem extra (+1)",
-            "description": "Adiciona mais 1 hospedagem ao seu plano. Renovação mensal."
+            "description": "Adiciona mais 1 hospedagem ao seu plano. Renovação mensal. Não adiciona unidades em complexos nem quartos em hotéis."
         },
         "extra-experiences-2": {
             "name": "Fichas extras de experiência (+2)",
@@ -1110,7 +1150,7 @@
         },
         "extra-photos-50": {
             "name": "Pacote de fotos extra (+50 fotos)",
-            "description": "Adiciona mais 50 fotos a cada hospedagem. Renovação mensal."
+            "description": "Adiciona mais 50 fotos a cada hospedagem. Renovação mensal. Não adiciona fotos por unidade em complexos nem hotéis."
         },
         "extra-photos-venue-50": {
             "name": "Pacote de fotos para estabelecimentos (+50)",

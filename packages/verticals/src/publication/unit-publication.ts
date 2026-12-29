@@ -5,7 +5,7 @@ import {
     type PublicationTransaction,
     UNIT_LIMIT_KEY_BY_FAMILY
 } from './publication-types';
-import type { PublicationUnit } from './unit-publication-types';
+import type { PublicationUnit, UnitFamily } from './unit-publication-types';
 
 /** Why the visibility of units was not changed. */
 export type UnitVisibilityDenial =
@@ -54,6 +54,110 @@ export async function writeUnitVisibility(args: {
 }
 
 /**
+ * Checks that the units a listing would keep published fit in the owner's cap of its family,
+ * next to the ones of the owner's other listings. Reads both numbers inside the lock.
+ *
+ * @param args.wanted - How many units of this listing would be published
+ * @param args.inUse - How many of them use the cap now
+ * @returns The refusal, or `null` when they fit
+ */
+async function refuseOverUnitCap(args: {
+    readonly tx: PublicationTransaction;
+    readonly listing: PublicationListing;
+    readonly family: UnitFamily;
+    readonly wanted: number;
+    readonly inUse: number;
+}): Promise<UnitVisibilityDenial | null> {
+    const { tx, listing, family } = args;
+    const maxAllowed = await tx.readUnitLimit({ userId: listing.ownerId, family });
+    const others = await tx.countPublishedUnits({
+        ownerId: listing.ownerId,
+        family,
+        exceptListingId: listing.id
+    });
+    if (maxAllowed === UNLIMITED_LIMIT_VALUE || others + args.wanted <= maxAllowed) return null;
+    return {
+        reason: 'LIMIT_REACHED',
+        limitKey: UNIT_LIMIT_KEY_BY_FAMILY[family],
+        currentCount: others + args.inUse,
+        maxAllowed
+    };
+}
+
+/** What publishing a complex or hotel does to its units. Nothing is written yet. */
+export interface UnitPublicationPlan {
+    /** Units that go to `PUBLISHED`. */
+    readonly publish: readonly PublicationUnit[];
+    /** Units that go to `DRAFT`. */
+    readonly hide: readonly PublicationUnit[];
+    /** Whether a guest would find some unit in service. */
+    readonly hasOperative: boolean;
+    /** Checks the cap of the family. Only for a covered owner: a trial starts without one. */
+    readonly refuseOverCap: () => Promise<UnitVisibilityDenial | null>;
+}
+
+/**
+ * Works out which units go out with a complex or hotel that is being published: the chosen ones;
+ * without a choice, the ones already `PUBLISHED`; and when there are none, every complete draft.
+ *
+ * A choice is the whole set: a published unit left out of it goes back to `DRAFT`. A stored unit
+ * only comes back when it is chosen.
+ *
+ * @param args.tx - The locked publication transaction
+ * @param args.listing - The listing, as read inside the lock
+ * @param args.family - Its family
+ * @param args.unitIds - The units the owner chose
+ * @returns The plan, or why these units cannot be published
+ */
+export async function planUnitPublication(args: {
+    readonly tx: PublicationTransaction;
+    readonly listing: PublicationListing;
+    readonly family: UnitFamily;
+    readonly unitIds?: readonly string[];
+}): Promise<
+    | { readonly ok: true; readonly plan: UnitPublicationPlan }
+    | { readonly ok: false; readonly denial: UnitVisibilityDenial }
+> {
+    const { tx, listing, family } = args;
+    const units = await tx.lockUnits({ listingId: listing.id });
+    const published = units.filter(({ status }) => status === 'PUBLISHED');
+    let wanted: readonly PublicationUnit[];
+    if (args.unitIds) {
+        const chosen = new Set(args.unitIds);
+        wanted = units.filter(({ id }) => chosen.has(id));
+        if (wanted.length !== chosen.size) return { ok: false, denial: { reason: 'NOT_FOUND' } };
+    } else if (published.length > 0) {
+        wanted = published;
+    } else {
+        wanted = units.filter(({ status, missing }) => status === 'DRAFT' && missing.length === 0);
+    }
+
+    const incomplete = wanted.filter(({ missing }) => missing.length > 0);
+    if (incomplete.length > 0) return { ok: false, denial: describeIncomplete(incomplete) };
+
+    const wantedIds = new Set(wanted.map(({ id }) => id));
+    return {
+        ok: true,
+        plan: {
+            publish: wanted.filter(({ status }) => status !== 'PUBLISHED'),
+            hide: published.filter(({ id }) => !wantedIds.has(id)),
+            hasOperative: wanted.some(({ outOfService }) => !outOfService),
+            // The listing is not published yet, so its own units do not use the cap now.
+            refuseOverCap: () =>
+                refuseOverUnitCap({ tx, listing, family, wanted: wanted.length, inUse: 0 })
+        }
+    };
+}
+
+/** The refusal that names what each incomplete unit is missing. */
+function describeIncomplete(units: readonly PublicationUnit[]): UnitVisibilityDenial {
+    return {
+        reason: 'UNIT_INCOMPLETE',
+        units: units.map(({ id, missing }) => ({ id, missing }))
+    };
+}
+
+/**
  * Publishes some units of a complex or hotel and hides others, as one change: all of it is
  * applied, or none. Must run inside `withPublicationLock` of the listing's owner, which is what
  * keeps two requests from passing the cap together.
@@ -98,33 +202,19 @@ export async function applyUnitVisibility(args: {
     if (publish.length + hide.length === 0) return { applied: true, changed: false };
 
     const incomplete = publish.filter(({ missing }) => missing.length > 0);
-    if (incomplete.length > 0) {
-        return {
-            applied: false,
-            reason: 'UNIT_INCOMPLETE',
-            units: incomplete.map(({ id, missing }) => ({ id, missing }))
-        };
-    }
+    if (incomplete.length > 0) return { applied: false, ...describeIncomplete(incomplete) };
 
     const published = units.filter(({ status }) => status === 'PUBLISHED');
     const final = [...published.filter(({ id }) => !hideIds.has(id)), ...publish];
     if (publish.length > 0) {
-        const { ownerId } = listing;
-        const maxAllowed = await tx.readUnitLimit({ userId: ownerId, family });
-        const others = await tx.countPublishedUnits({
-            ownerId,
+        const overCap = await refuseOverUnitCap({
+            tx,
+            listing,
             family,
-            exceptListingId: listing.id
+            wanted: final.length,
+            inUse: published.length
         });
-        if (maxAllowed !== UNLIMITED_LIMIT_VALUE && others + final.length > maxAllowed) {
-            return {
-                applied: false,
-                reason: 'LIMIT_REACHED',
-                limitKey: UNIT_LIMIT_KEY_BY_FAMILY[family],
-                currentCount: others + published.length,
-                maxAllowed
-            };
-        }
+        if (overCap) return { applied: false, ...overCap };
     }
 
     if (

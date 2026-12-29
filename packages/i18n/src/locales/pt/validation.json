@@ -158,6 +158,9 @@
             }
         },
         "media": {
+            "commonAreaId": {
+                "invalid": "Escolha uma área comum desta hospedagem"
+            },
             "photosNotCreatable": "As fotos não são carregadas ao criar a hospedagem. Adicione-as depois pelo editor de fotos.",
             "photosNotUpdatable": "As fotos não são atualizadas por aqui: use os endpoints de mídia da hospedagem",
             "reorder": {
@@ -393,6 +396,105 @@
             "success": {
                 "required": "El resultado exitoso es obligatorio"
             }
+        }
+    },
+    "accommodationUnit": {
+        "name": {
+            "invalid": "O nome da unidade deve ser um texto",
+            "min": "A unidade precisa de um nome",
+            "max": "O nome da unidade não pode passar de 60 caracteres"
+        },
+        "count": {
+            "invalid": "A quantidade de unidades deve ser um número inteiro",
+            "min": "Deve haver pelo menos 1 unidade",
+            "max": "É possível adicionar até 50 unidades por vez"
+        },
+        "outOfService": {
+            "invalid": "Informe se a unidade está em manutenção ou não"
+        },
+        "noun": {
+            "invalid": "Escolha uma das palavras disponíveis para as suas unidades"
+        }
+    },
+    "accommodationUnitGroup": {
+        "name": {
+            "invalid": "O nome deve ser um texto",
+            "min": "O grupo precisa de um nome",
+            "max": "O nome não pode passar de 80 caracteres"
+        },
+        "description": {
+            "invalid": "A descrição deve ser um texto",
+            "max": "A descrição não pode passar de 1000 caracteres"
+        },
+        "saleMode": {
+            "invalid": "Escolha se é alugada inteira ou por cama"
+        },
+        "bathroomKind": {
+            "invalid": "Escolha se o banheiro é privativo ou compartilhado"
+        },
+        "price": {
+            "invalid": "O preço deve ser um número",
+            "positive": "O preço deve ser maior que 0",
+            "decimals": "O preço pode ter até 2 casas decimais",
+            "max": "O preço é alto demais"
+        },
+        "capacity": {
+            "invalid": "A quantidade de pessoas deve ser um número inteiro",
+            "min": "Deve caber pelo menos 1 pessoa",
+            "max": "A quantidade de pessoas não pode passar de 100"
+        },
+        "bedrooms": {
+            "invalid": "A quantidade de quartos deve ser um número inteiro",
+            "min": "A quantidade de quartos não pode ser negativa",
+            "max": "A quantidade de quartos não pode passar de 50"
+        },
+        "bathrooms": {
+            "invalid": "A quantidade de banheiros deve ser um número inteiro",
+            "min": "A quantidade de banheiros não pode ser negativa",
+            "max": "A quantidade de banheiros não pode passar de 50",
+            "shared": "Com banheiro compartilhado não é possível informar banheiros privativos"
+        },
+        "beds": {
+            "kind": "Escolha um tipo de cama da lista",
+            "count": "Informe quantas camas há de cada tipo: 1 ou mais"
+        },
+        "areaM2": {
+            "invalid": "A área deve ser um número inteiro de metros quadrados",
+            "min": "A área deve ser maior que 0",
+            "max": "A área não pode passar de 32767 m²"
+        },
+        "version": {
+            "invalid": "Falta a versão do grupo que você está editando. Atualize a página"
+        },
+        "amenityIds": {
+            "invalid": "Alguma das comodidades escolhidas não é válida"
+        },
+        "groupIds": {
+            "invalid": "A ordem dos grupos não é válida"
+        },
+        "mediaIds": {
+            "invalid": "A ordem das fotos não é válida"
+        }
+    },
+    "accommodationCommonArea": {
+        "kind": {
+            "invalid": "Escolha um tipo de área da lista"
+        },
+        "name": {
+            "invalid": "O nome da área deve ser um texto",
+            "min": "A área precisa de um nome",
+            "max": "O nome da área não pode passar de 80 caracteres"
+        },
+        "description": {
+            "invalid": "A descrição da área deve ser um texto",
+            "max": "A descrição da área não pode passar de 500 caracteres"
+        },
+        "schedule": {
+            "invalid": "O horário deve ser um texto",
+            "max": "O horário não pode passar de 120 caracteres"
+        },
+        "isPaidExtra": {
+            "invalid": "Informe se a área é cobrada à parte ou não"
         }
     },
     "admin": {
@@ -5166,6 +5268,11 @@
         },
         "kind": {
             "notForEntityType": "Este tipo de interação não corresponde à entidade"
+        },
+        "unitGroupId": {
+            "forbidden": "O grupo de unidades não corresponde a este tipo de interação",
+            "invalidUuid": "O ID do grupo de unidades deve ser um UUID válido",
+            "required": "O ID do grupo de unidades é obrigatório para este tipo de interação"
         },
         "venueStats": {
             "window": {

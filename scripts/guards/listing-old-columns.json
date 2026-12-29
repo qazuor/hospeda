@@ -162,6 +162,13 @@
             "reason": "Mock review rows of review moderation."
         },
         {
+            "file": "apps/api/test/routes/accommodation/protected/common-areas.test.ts",
+            "name": "moderationState",
+            "count": 1,
+            "table": "accommodation_media",
+            "reason": "Fixture of the photo of a common area, which keeps its own moderationState."
+        },
+        {
             "file": "apps/api/test/routes/accommodation/protected/getById-junctions.test.ts",
             "name": "lifecycleState",
             "count": 5,

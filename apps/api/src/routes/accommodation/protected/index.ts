@@ -63,6 +63,7 @@ import { protectedAccommodationReportFixedRoute } from './reportFixed';
 import { protectedGetAccommodationSectionStatesRoute } from './sectionStates';
 import { protectedSetFeaturedMediaRoute } from './setFeaturedMedia';
 import { protectedAccommodationSupportEditsRoute } from './supportEdits';
+import { protectedAccommodationUnitRoutes } from './units/index';
 import { protectedUnpublishAccommodationRoute } from './unpublish';
 import { protectedUpdateAccommodationRoute } from './update';
 import { updateFaqRoute } from './updateFaq';
@@ -132,6 +133,9 @@ app.route('/', protectedGetAccommodationPhotoAllowanceRoute);
 app.route('/', protectedGetAccommodationVideoRoute);
 app.route('/', protectedUploadAccommodationVideoRoute);
 app.route('/', protectedDeleteAccommodationVideoRoute);
+
+// Units of a complex or hotel: /:id/units, /:id/unit-noun and /:id/unit-groups (HOS-55)
+app.route('/', protectedAccommodationUnitRoutes);
 
 // GET /:id - Get own accommodation by ID (ownership check in handler)
 app.route('/', protectedGetOwnAccommodationByIdRoute);

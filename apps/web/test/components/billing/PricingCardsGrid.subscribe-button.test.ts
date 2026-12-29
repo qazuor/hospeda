@@ -32,7 +32,7 @@ describe('PricingCardsGrid subscribe button (TEST:V8a:3 / TEST:V8a:4)', () => {
     });
     it('uses the same grid placement with empty and non-empty card branches', () => {
         expect(src.indexOf('<SubscribeButton')).toBeGreaterThan(
-            src.indexOf('</div>', src.indexOf('id="pricing-cards-grid"'))
+            src.indexOf('</div>', src.indexOf("'pricing-cards-grid'}"))
         );
     });
     it('mounts the CTA inside the padded container in a centered wrapper', () => {

@@ -11,6 +11,7 @@ import { AccommodationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 
 import { getActorFromContext } from '../../../utils/actor';
+import { readMultiUnitGalleryLimits } from '../../../utils/listing-access/photo-allowance';
 import { accommodationGalleryPhotoLimit } from '../../../utils/listing-access/photo-limit';
 import { apiLogger } from '../../../utils/logger';
 import { resolveOwnedUploadMedia } from '../../../utils/media/owned-upload-media';
@@ -82,10 +83,17 @@ export const protectedAddMediaRoute = createProtectedRoute({
             media
         };
 
-        const result = await accommodationService.addMedia(actor, input);
+        // HOS-55: a complex or hotel judges the cap again under the lock of the listing.
+        const limits = await readMultiUnitGalleryLimits({ listing: accommodation.data });
+        const result = await accommodationService.addMedia(actor, input, undefined, limits);
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
         return result.data;

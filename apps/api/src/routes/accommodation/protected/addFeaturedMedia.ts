@@ -31,10 +31,10 @@
  */
 
 import {
+    AccommodationCoverAddPayloadSchema,
     AccommodationFeaturedMediaAddOutputSchema,
     AccommodationIdSchema,
     type AccommodationMediaAddPayload,
-    AccommodationMediaAddPayloadSchema,
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
@@ -88,7 +88,7 @@ export const protectedAddFeaturedMediaRoute = createProtectedRoute({
     // The SAME payload the gallery endpoint accepts. A cover differs in what the
     // server does with it, not in what the caller sends — which is precisely why
     // neither `isFeatured` nor any cap is reachable from this body.
-    requestBody: AccommodationMediaAddPayloadSchema,
+    requestBody: AccommodationCoverAddPayloadSchema,
     responseSchema: AccommodationFeaturedMediaAddOutputSchema,
     handler: async (
         ctx: Context,

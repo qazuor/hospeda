@@ -1,7 +1,12 @@
 import type { CoverageSource } from '@repo/billing-verticals-contract';
 import { CoverageResponseSchema, coverageSourceClassOf } from '@repo/billing-verticals-contract';
-import type { AccommodationFamily } from '@repo/schemas';
-import { PublicationStatusEnum, TrialStatusEnum, VerticalEnum } from '@repo/schemas';
+import type { AccommodationFamily, UnitStatus } from '@repo/schemas';
+import {
+    PublicationStatusEnum,
+    TrialStatusEnum,
+    UNLIMITED_LIMIT_VALUE,
+    VerticalEnum
+} from '@repo/schemas';
 import { expect, vi } from 'vitest';
 import type {
     PublicationAfterCommit,
@@ -9,6 +14,7 @@ import type {
     PublicationTransaction,
     PublicationUnitOfWork
 } from '../../src/publication/publication-types';
+import type { PublicationUnit } from '../../src/publication/unit-publication-types';
 
 export const userId = '00000000-0000-4000-8000-000000000001';
 export const listingId = '00000000-0000-4000-8000-000000000002';
@@ -44,6 +50,12 @@ export function makeHarness(
         })[];
         /** Family of the listing `readListing` answers; `SINGLE` by default. */
         readonly family?: AccommodationFamily;
+        /** Units of the listing (HOS-55); a complex has one complete draft by default. */
+        readonly units?: readonly PublicationUnit[];
+        /** The cap of units of its family; unlimited by default. */
+        readonly unitLimit?: number;
+        /** Units that use the cap in the owner's other listings. */
+        readonly unitsElsewhere?: number;
         readonly publicationInstants?: ReadonlyMap<string, Date>;
         readonly incompleteListingIds?: readonly string[];
         readonly sources?: readonly CoverageSource[];
@@ -101,6 +113,12 @@ export function makeHarness(
         family: args.family ?? 'SINGLE'
     };
     const calls: string[] = [];
+    const units: PublicationUnit[] = [
+        ...(args.units ??
+            (listing.family === 'SINGLE'
+                ? []
+                : [{ id: 'unit', status: 'DRAFT' as const, outOfService: false, missing: [] }]))
+    ];
     const ownerActReads: Parameters<PublicationTransaction['readLastOwnerActAt']>[0][] = [];
     const statusWrites: Parameters<PublicationTransaction['setPublicationStatus']>[0][] = [];
     const statusEvents: Parameters<PublicationTransaction['insertStatusChangedEvent']>[0][] = [];
@@ -130,12 +148,30 @@ export function makeHarness(
                   }
               ]);
     const tx: PublicationTransaction = {
-        // No test of this harness reaches the units: `unit-publication.test.ts` has its own.
-        lockUnits: async () => [],
-        countPublishedUnits: async () => 0,
-        readUnitLimit: async () => 0,
-        writeUnitStatuses: async () => undefined,
-        recomputeDerivedFields: async () => undefined,
+        async lockUnits() {
+            expect(locked).toBe(true);
+            calls.push('lockUnits');
+            return [...units];
+        },
+        async countPublishedUnits(input) {
+            expect(input).toEqual({
+                ownerId: listing.ownerId,
+                family: listing.family,
+                exceptListingId: listingId
+            });
+            return args.unitsElsewhere ?? 0;
+        },
+        async readUnitLimit() {
+            return args.unitLimit ?? UNLIMITED_LIMIT_VALUE;
+        },
+        async writeUnitStatuses({ unitIds, status: next }) {
+            calls.push(`units:${next}`);
+            for (const [index, unit] of units.entries())
+                if (unitIds.includes(unit.id)) units[index] = { ...unit, status: next };
+        },
+        async recomputeDerivedFields() {
+            calls.push(`recompute:${status}`);
+        },
         async findActivationEvent() {
             return args.declaredEvent === undefined ? event : args.declaredEvent;
         },
@@ -415,6 +451,9 @@ export function makeHarness(
         listingNotices,
         retentionNotices,
         getStatus: () => status,
+        /** Ids of the units in each status, in order. */
+        unitsIn: (wanted: UnitStatus) =>
+            units.filter((unit) => unit.status === wanted).map(({ id }) => id),
         statusOf: (id: string) => statuses.get(id)
     };
 }

@@ -1,6 +1,7 @@
 export * from './accommodation.model.ts';
 export * from './accommodationCalendarSync.model.ts';
 export * from './accommodationCommonArea.model.ts';
+export * from './accommodationConversion.model.ts';
 export * from './accommodationFaq.model.ts';
 export * from './accommodationIaData.model.ts';
 export * from './accommodationMedia.model.ts';

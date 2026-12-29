@@ -21,7 +21,11 @@
  * without tapping it, or opening a link from the context menu, does not count.
  */
 
-import { EntityInteractionKindEnum, type TrackableInteractionEntityType } from '@repo/schemas';
+import {
+    CONTACT_INTERACTION_KINDS,
+    type EntityInteractionKind,
+    type TrackableInteractionEntityType
+} from '@repo/schemas';
 import { useEffect } from 'react';
 import { sendInteractionBeacon } from '@/lib/analytics/interaction-capture';
 
@@ -30,7 +34,11 @@ export const INTERACTION_KIND_ATTRIBUTE = 'data-interaction-kind';
 /** Attribute carrying the venue event id of an event interaction. */
 export const INTERACTION_EVENT_ID_ATTRIBUTE = 'data-interaction-event-id';
 
-const KINDS: ReadonlySet<string> = new Set(Object.values(EntityInteractionKindEnum));
+/**
+ * The kinds a tap may record: contacts only. An impression or a unit group view is
+ * not a tap on a contact link, and each has its own emitter.
+ */
+const KINDS: ReadonlySet<string> = new Set(CONTACT_INTERACTION_KINDS);
 
 /** Props for {@link ListingInteractionTracker}. */
 interface ListingInteractionTrackerProps {
@@ -66,7 +74,7 @@ export function ListingInteractionTracker({
             sendInteractionBeacon({
                 entityType,
                 entityId,
-                kind: kind as EntityInteractionKindEnum,
+                kind: kind as EntityInteractionKind,
                 eventId
             });
         };

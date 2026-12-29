@@ -1,0 +1,43 @@
+/**
+ * The owner's routes for the units of a complex or hotel (HOS-55).
+ *
+ * Literal paths go BEFORE the ones with a parameter: `/unit-groups/order` before
+ * `/unit-groups/:groupId`, and any `/units/<word>` before `/units/:unitId`.
+ */
+import { createRouter } from '../../../../utils/create-app';
+import {
+    protectedCreateCommonAreaRoute,
+    protectedDeleteCommonAreaRoute,
+    protectedPatchCommonAreaRoute
+} from './commonAreas';
+import { protectedGetCommonAreasRoute } from './getCommonAreas';
+import { protectedGetUnitsRoute } from './getUnits';
+import {
+    protectedAddUnitGroupPhotoRoute,
+    protectedReorderUnitGroupPhotosRoute
+} from './unitGroupMedia';
+import {
+    protectedCreateUnitGroupRoute,
+    protectedPatchUnitGroupRoute,
+    protectedReorderUnitGroupsRoute,
+    protectedSetUnitNounRoute
+} from './unitGroups';
+import { protectedAddUnitsRoute, protectedPatchUnitRoute } from './units';
+
+const app = createRouter();
+
+app.route('/', protectedGetUnitsRoute);
+app.route('/', protectedSetUnitNounRoute);
+app.route('/', protectedCreateUnitGroupRoute);
+app.route('/', protectedReorderUnitGroupsRoute);
+app.route('/', protectedPatchUnitGroupRoute);
+app.route('/', protectedAddUnitGroupPhotoRoute);
+app.route('/', protectedReorderUnitGroupPhotosRoute);
+app.route('/', protectedAddUnitsRoute);
+app.route('/', protectedPatchUnitRoute);
+app.route('/', protectedGetCommonAreasRoute);
+app.route('/', protectedCreateCommonAreaRoute);
+app.route('/', protectedPatchCommonAreaRoute);
+app.route('/', protectedDeleteCommonAreaRoute);
+
+export { app as protectedAccommodationUnitRoutes };

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+    allocateUnitSlots,
     comparePublicationOrder,
     orderRestorationCandidates,
     type PublicationQueueEntry,
-    selectSurplusToLower
+    selectSurplusToLower,
+    type UnitSlotEntry
 } from '../../src/publication/publication-order';
 
 const date = (value: string) => new Date(value);
@@ -152,5 +154,53 @@ describe('publication order', () => {
                 ({ id }) => id
             )
         ).toEqual(['d', 'c']);
+    });
+});
+
+describe('unit slots under a cap (HOS-55)', () => {
+    const unit = (
+        id: string,
+        status: UnitSlotEntry['status'],
+        firstPublishedAt: string | null
+    ): UnitSlotEntry => ({
+        id,
+        status,
+        firstPublishedAt: firstPublishedAt ? date(firstPublishedAt) : null
+    });
+    const units = [
+        unit('stored-old', 'STORED', '2020-01-01T00:00:00Z'),
+        unit('no-date', 'PUBLISHED', null),
+        unit('b', 'PUBLISHED', '2025-01-01T00:00:00Z'),
+        unit('a', 'PUBLISHED', '2025-01-01T00:00:00Z'),
+        unit('old', 'PUBLISHED', '2024-01-01T00:00:00Z')
+    ];
+    const ids = (list: readonly UnitSlotEntry[]) => list.map(({ id }) => id);
+
+    it('covers the published first, then the oldest, then by id', () => {
+        const result = allocateUnitSlots({ units, slots: 2 });
+        expect(ids(result.published)).toEqual(['old', 'a']);
+        expect(ids(result.stored)).toEqual(['b', 'no-date', 'stored-old']);
+    });
+
+    it('does not depend on the order it receives', () => {
+        expect(allocateUnitSlots({ units: [...units].reverse(), slots: 2 })).toEqual(
+            allocateUnitSlots({ units, slots: 2 })
+        );
+    });
+
+    it('puts the chosen ones first and ignores an unknown choice', () => {
+        const keep = new Set(['stored-old', 'foreign']);
+        expect(ids(allocateUnitSlots({ units, slots: 2, keep }).published)).toEqual([
+            'stored-old',
+            'old'
+        ]);
+    });
+
+    it('stores everything without slots, also below zero', () => {
+        for (const slots of [0, -3]) {
+            const result = allocateUnitSlots({ units, slots });
+            expect(result.published).toEqual([]);
+            expect(result.stored).toHaveLength(units.length);
+        }
     });
 });

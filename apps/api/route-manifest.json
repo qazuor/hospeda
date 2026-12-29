@@ -2903,6 +2903,22 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/common-areas"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/common-areas"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/common-areas/:areaId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/accommodations/:id/common-areas/:areaId"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/contact"
         },
         {
@@ -3072,6 +3088,42 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/translations/ai"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/media"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/media/order"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/units"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/order"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/unit-noun"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/units"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/accommodations/:id/units/:unitId"
         },
         {
             "method": "POST",

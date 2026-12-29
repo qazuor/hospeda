@@ -3,7 +3,6 @@
  * catalog and one connection per request. The rules themselves are in
  * `packages/verticals/test/publication/unit-publication.test.ts`.
  */
-import { randomUUID } from 'node:crypto';
 import {
     accommodationMedia,
     accommodationOccupancy,
@@ -13,9 +12,6 @@ import {
     asc,
     eq,
     getDb,
-    plans,
-    planVersionLimits,
-    planVersions,
     sql
 } from '@repo/db';
 import { LimitKeyEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
@@ -29,17 +25,11 @@ import { injectClock } from '../../../src/utils/clock';
 import { validateApiEnv } from '../../../src/utils/env';
 import { getListingPublicationPorts } from '../../../src/utils/listing-publication/ports';
 import { testDb } from '../../e2e/setup/test-database';
-import { seedGrant } from '../billing-permanent-grant/grant-fixtures';
-import {
-    createListing,
-    createOwner,
-    createVerticalDestination,
-    ensureAccommodationCatalog
-} from './publication-routes.helpers';
+import { createOwner, ensureAccommodationCatalog } from './publication-routes.helpers';
+import { FIRST_PUBLISHED, ownerWithPlan, seedUnits } from './unit-publication.helpers';
 
 const vertical = VerticalEnum.ACCOMMODATION;
 const NOW = new Date('2026-10-10T12:00:00.000Z');
-const FIRST_PUBLISHED = new Date('2026-01-01T00:00:00.000Z');
 let now = NOW;
 
 beforeAll(async () => {
@@ -53,121 +43,6 @@ beforeEach(async () => {
     await ensureAccommodationCatalog();
 });
 afterAll(async () => testDb.teardown());
-
-/** An owner whose permanent grant gives the limits of a plan. */
-async function ownerWithPlan(
-    limits: Partial<Record<LimitKeyEnum, number>>,
-    family: 'SINGLE' | 'COMPLEX' | 'HOTEL' = 'COMPLEX'
-): Promise<string> {
-    const { id } = await createOwner();
-    const anchor = await getDb().transaction(async (tx) => {
-        const [plan] = await tx
-            .insert(plans)
-            .values({ vertical, family, slug: `hos4480-${randomUUID()}`, name: 'Units plan' })
-            .returning({ id: plans.id });
-        if (!plan) throw new Error('Plan insert failed');
-        const [version] = await tx
-            .insert(planVersions)
-            .values({
-                planId: plan.id,
-                vertical,
-                rank: Math.floor(Math.random() * 1_000_000_000) + 1_000,
-                sellable: false,
-                current: true,
-                trialDays: 0,
-                allowsPause: false
-            })
-            .returning({ id: planVersions.id });
-        if (!version) throw new Error('Plan version insert failed');
-        await tx.insert(planVersionLimits).values(
-            Object.entries(limits).map(([key, value]) => ({
-                planVersionId: version.id,
-                key,
-                value
-            }))
-        );
-        return { vertical, planId: plan.id, floorPlanVersionId: version.id };
-    });
-    await seedGrant({ beneficiaryUserId: id, grantedBy: id, anchor });
-    return id;
-}
-
-interface SeededUnits {
-    readonly listingId: string;
-    readonly groupId: string;
-    readonly published: readonly string[];
-    readonly drafts: readonly string[];
-}
-
-/** A listing with one complete group and its units. */
-async function seedUnits(input: {
-    readonly ownerId: string;
-    readonly published?: number;
-    readonly drafts?: number;
-    readonly family?: 'COMPLEX' | 'HOTEL';
-    readonly status?: PublicationStatusEnum;
-    /** How many of the published ones are out of service. */
-    readonly broken?: number;
-    readonly photo?: boolean;
-}): Promise<SeededUnits> {
-    const db = getDb();
-    const { published = 0, drafts = 0, family = 'COMPLEX', broken = 0 } = input;
-    const listingId = await createListing({
-        ownerId: input.ownerId,
-        destinationId: await createVerticalDestination(),
-        status: input.status ?? PublicationStatusEnum.PUBLISHED,
-        complete: false
-    });
-    await db
-        .update(accommodations)
-        .set({ family, unitNoun: family === 'HOTEL' ? 'ROOM' : 'CABIN' })
-        .where(eq(accommodations.id, listingId));
-    const [group] = await db
-        .insert(accommodationUnitGroups)
-        .values({
-            accommodationId: listingId,
-            name: 'Para 4',
-            priceMinor: 100_000,
-            capacity: 4,
-            bedrooms: 1,
-            bathrooms: 1
-        })
-        .returning({ id: accommodationUnitGroups.id });
-    if (!group) throw new Error('Group insert failed');
-    if (input.photo !== false) {
-        await db.insert(accommodationMedia).values({
-            accommodationId: listingId,
-            unitGroupId: group.id,
-            url: 'https://example.test/unit.jpg',
-            moderationState: 'APPROVED',
-            state: 'visible',
-            sortOrder: 0
-        });
-    }
-    const rows = await db
-        .insert(accommodationUnits)
-        .values(
-            Array.from({ length: published + drafts }, (_, index) => ({
-                accommodationId: listingId,
-                unitGroupId: group.id,
-                name: `Unidad ${index}`,
-                sortOrder: index,
-                outOfService: index < broken,
-                ...(index < published
-                    ? { status: 'PUBLISHED' as const, firstPublishedAt: FIRST_PUBLISHED }
-                    : {})
-            }))
-        )
-        .returning({ id: accommodationUnits.id, status: accommodationUnits.status });
-    const idsIn = (status: string) =>
-        rows.filter((row) => row.status === status).map(({ id }) => id);
-    return {
-        listingId,
-        groupId: group.id,
-        published: idsIn('PUBLISHED'),
-        drafts: idsIn('DRAFT')
-    };
-}
 
 /** One request, in its own transaction and connection. */
 function change(input: {

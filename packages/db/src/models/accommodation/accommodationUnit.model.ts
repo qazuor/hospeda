@@ -137,7 +137,7 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
      *
      * @param input.ownerId - The owner of the listings.
      * @param input.family - The family the cap is about.
-     * @param input.exceptAccommodationId - A listing to leave out.
+     * @param input.exceptAccommodationId - A listing to leave out, when there is one.
      * @param input.tx - Optional transaction client.
      */
     async countUsingCap({
@@ -148,7 +148,7 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
     }: {
         readonly ownerId: string;
         readonly family: AccommodationFamily;
-        readonly exceptAccommodationId: string;
+        readonly exceptAccommodationId?: string;
         readonly tx?: DrizzleClient;
     }): Promise<number> {
         const db = this.getClient(tx);
@@ -178,7 +178,9 @@ export class AccommodationUnitModel extends BaseModelImpl<SelectAccommodationUni
                     and(
                         eq(accommodations.ownerId, ownerId),
                         eq(accommodations.family, family),
-                        ne(accommodations.id, exceptAccommodationId),
+                        exceptAccommodationId === undefined
+                            ? undefined
+                            : ne(accommodations.id, exceptAccommodationId),
                         isNull(accommodations.deletedAt),
                         isNull(accommodationUnits.deletedAt),
                         eq(accommodationUnits.status, 'PUBLISHED'),

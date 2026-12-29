@@ -13,9 +13,11 @@
 import {
     AskToAiIcon,
     BarChartIcon,
+    BedIcon,
     BellIcon,
     BookmarkIcon,
     BriefcaseIcon,
+    BuildingsIcon,
     CalendarIcon,
     ChatIcon,
     CheckCircleIcon,
@@ -26,6 +28,7 @@ import {
     EditIcon,
     FavoriteIcon,
     FileTextIcon,
+    GalleryIcon,
     GlobeIcon,
     HomeIcon,
     type IconProps,
@@ -40,6 +43,7 @@ import {
     ShieldIcon,
     SparkleIcon,
     StarIcon,
+    StatisticsIcon,
     TrendingUpIcon,
     UsersIcon,
     VenueIcon,
@@ -63,6 +67,13 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     // Tourist AI
     aiSearch: SearchIcon,
     aiChat: ChatIcon,
+    // Complexes and hotels (HOS-55). `complexUnits` and `hotelComplexUnits` are the same cap,
+    // never co-rendered.
+    hotelRooms: BedIcon,
+    complexUnits: BuildingsIcon,
+    hotelComplexUnits: BuildingsIcon,
+    photosPerUnit: GalleryIcon,
+    unitStats: StatisticsIcon,
     // Owner listing
     publish: HomeIcon,
     photos: ImageIcon,

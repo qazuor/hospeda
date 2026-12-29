@@ -1,4 +1,4 @@
-import { PublicationStatusEnum } from '@repo/schemas';
+import { PublicationStatusEnum, type UnitStatus } from '@repo/schemas';
 
 /** A listing's stable place in the publication and return queues. */
 export interface PublicationQueueEntry {
@@ -62,6 +62,40 @@ export function selectSurplusToLower(args: {
         ordered.splice(0, ordered.length, ...selected, ...unselected);
     }
     return ordered.slice(-excess).reverse();
+}
+
+/** What decides the place of a unit of a complex or hotel under the cap of its plan (HOS-55). */
+export interface UnitSlotEntry {
+    readonly id: string;
+    readonly status: Exclude<UnitStatus, 'DRAFT'>;
+    readonly firstPublishedAt: Date | null;
+}
+
+/**
+ * Splits units between the ones a cap covers and the ones that are stored. The only order of the
+ * program for lowering, raising and previewing: the ones the owner chose, then the published
+ * before the stored, then the oldest first publication, then the id. A unit with no recorded first
+ * publication goes last. Running it again on its own result changes nothing.
+ *
+ * @param args.units - The candidates of one family. A draft is never one
+ * @param args.slots - How many units fit
+ * @param args.keep - Ids the owner chose to keep
+ * @returns Both lists, in that order
+ */
+export function allocateUnitSlots<T extends UnitSlotEntry>(args: {
+    readonly units: readonly T[];
+    readonly slots: number;
+    readonly keep?: ReadonlySet<string>;
+}): { readonly published: readonly T[]; readonly stored: readonly T[] } {
+    const rank = (unit: T): number =>
+        args.keep?.has(unit.id) ? 0 : unit.status === 'PUBLISHED' ? 1 : 2;
+    const instant = (unit: T): number => unit.firstPublishedAt?.getTime() ?? Number.MAX_VALUE;
+    const ordered = [...args.units].sort(
+        (a, b) =>
+            rank(a) - rank(b) || instant(a) - instant(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    );
+    const slots = Math.max(0, args.slots);
+    return { published: ordered.slice(0, slots), stored: ordered.slice(slots) };
 }
 
 /**

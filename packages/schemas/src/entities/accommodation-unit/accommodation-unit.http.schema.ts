@@ -1,0 +1,137 @@
+/**
+ * What the owner's unit routes receive and answer (HOS-55). Prices travel in pesos both ways:
+ * centavos never leave the server.
+ *
+ * @module entities/accommodation-unit/http
+ */
+import { z } from 'zod';
+import { LimitKeyEnum } from '../../catalog/key-enums.js';
+import { PriceCurrencyEnumSchema, UNIT_NOUNS } from '../../enums/index.js';
+import { UnitCountSchema, UnitStatusSchema } from './unit.schema.js';
+import {
+    UnitGroupBedSchema,
+    UnitGroupInputBodySchema,
+    UnitGroupUpdateBodySchema
+} from './unit-group.schema.js';
+
+/** The word the owner uses for the units. */
+export const UnitNounSchema = z.enum(UNIT_NOUNS, {
+    message: 'zodError.accommodationUnit.noun.invalid'
+});
+
+const amenityIdsSchema = z.array(
+    z.uuid({ message: 'zodError.accommodationUnitGroup.amenityIds.invalid' }),
+    { message: 'zodError.accommodationUnitGroup.amenityIds.invalid' }
+);
+
+// ---------------------------------------------------------------------------
+// Requests
+// ---------------------------------------------------------------------------
+
+/** Path of a unit group. */
+export const UnitGroupHttpParamsSchema = z.object({
+    id: z.uuid({ message: 'zodError.common.id.invalidUuid' }),
+    groupId: z.uuid({ message: 'zodError.common.id.invalidUuid' })
+});
+
+/** Path of a unit. */
+export const UnitHttpParamsSchema = z.object({
+    id: z.uuid({ message: 'zodError.common.id.invalidUuid' }),
+    unitId: z.uuid({ message: 'zodError.common.id.invalidUuid' })
+});
+
+/** Body of `PUT /unit-noun`. */
+export const UnitNounHttpBodySchema = z.object({ unitNoun: UnitNounSchema }).strict();
+export type UnitNounHttpBody = z.infer<typeof UnitNounHttpBodySchema>;
+
+/** Body of `POST /unit-groups`: the group, how many units it has and what each one has. */
+export const UnitGroupCreateHttpBodySchema = UnitGroupInputBodySchema.safeExtend({
+    amenityIds: amenityIdsSchema.default([])
+});
+export type UnitGroupCreateHttpBody = z.output<typeof UnitGroupCreateHttpBodySchema>;
+
+/** Body of `PATCH /unit-groups/:groupId`: what changes, and the `version` it was read with. */
+export const UnitGroupPatchHttpBodySchema = UnitGroupUpdateBodySchema.safeExtend({
+    amenityIds: amenityIdsSchema.optional()
+});
+export type UnitGroupPatchHttpBody = z.output<typeof UnitGroupPatchHttpBodySchema>;
+
+/** Body of `PUT /unit-groups/order`, and its answer: every live group, once, in order. */
+export const UnitGroupOrderHttpSchema = z
+    .object({
+        groupIds: z.array(z.uuid({ message: 'zodError.accommodationUnitGroup.groupIds.invalid' }), {
+            message: 'zodError.accommodationUnitGroup.groupIds.invalid'
+        })
+    })
+    .strict();
+export type UnitGroupOrderHttp = z.infer<typeof UnitGroupOrderHttpSchema>;
+
+/** Body of `POST /unit-groups/:groupId/units`. */
+export const UnitAddHttpBodySchema = z.object({ count: UnitCountSchema }).strict();
+export type UnitAddHttpBody = z.infer<typeof UnitAddHttpBodySchema>;
+
+// ---------------------------------------------------------------------------
+// Answers
+// ---------------------------------------------------------------------------
+
+/** A unit, as its owner sees it. */
+export const OwnerUnitSchema = z.object({
+    id: z.uuid(),
+    unitGroupId: z.uuid(),
+    name: z.string(),
+    status: UnitStatusSchema,
+    outOfService: z.boolean(),
+    sortOrder: z.number().int()
+});
+export type OwnerUnit = z.infer<typeof OwnerUnitSchema>;
+
+/** A unit group, as its owner sees it. */
+export const OwnerUnitGroupSchema = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    description: z.string().nullable(),
+    saleMode: UnitGroupInputBodySchema.shape.saleMode.unwrap(),
+    bathroomKind: UnitGroupInputBodySchema.shape.bathroomKind.unwrap(),
+    /** In pesos. `null` while the owner has not set it. */
+    price: z.number().nullable(),
+    currency: PriceCurrencyEnumSchema,
+    capacity: z.number().int().nullable(),
+    bedrooms: z.number().int().nullable(),
+    bathrooms: z.number().int().nullable(),
+    beds: z.array(UnitGroupBedSchema),
+    areaM2: z.number().int().nullable(),
+    sortOrder: z.number().int(),
+    /** Sent back when editing, so a stale tab cannot overwrite a newer save. */
+    version: z.number().int(),
+    /** What each unit has for itself. The amenities of the whole listing are not here. */
+    amenityIds: z.array(z.uuid())
+});
+export type OwnerUnitGroup = z.infer<typeof OwnerUnitGroupSchema>;
+
+/** A unit group with its units, in the owner's order. */
+export const OwnerUnitGroupWithUnitsSchema = OwnerUnitGroupSchema.extend({
+    units: z.array(OwnerUnitSchema)
+});
+export type OwnerUnitGroupWithUnits = z.infer<typeof OwnerUnitGroupWithUnitsSchema>;
+
+/** Answer of `POST /unit-groups/:groupId/units`: only the new units. */
+export const OwnerUnitsAddedSchema = z.object({ units: z.array(OwnerUnitSchema) });
+
+/** How much of the plan the owner uses, among all their listings of the same family. */
+export const OwnerUnitUsageSchema = z.object({
+    limitKey: z.enum([LimitKeyEnum.MAX_COMPLEX_UNITS, LimitKeyEnum.MAX_HOTEL_ROOMS]),
+    published: z.number().int().min(0),
+    /** `null` when the plan has no maximum; `0` when it does not include the family. */
+    max: z.number().int().min(0).nullable()
+});
+export type OwnerUnitUsage = z.infer<typeof OwnerUnitUsageSchema>;
+
+/** Answer of `GET /units`. */
+export const OwnerUnitsSchema = z.object({
+    unitNoun: UnitNounSchema,
+    /** How many the owner said they have when they created the listing. */
+    plannedUnitCount: z.number().int().nullable(),
+    groups: z.array(OwnerUnitGroupWithUnitsSchema),
+    usage: OwnerUnitUsageSchema
+});
+export type OwnerUnits = z.infer<typeof OwnerUnitsSchema>;

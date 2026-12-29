@@ -57,7 +57,8 @@ export const entityInteractions = pgTable(
         eventId: uuid('event_id').references(() => venueEvents.id, { onDelete: 'set null' }),
         /**
          * The unit group the visitor was looking at (HOS-55); NULL for a common listing and
-         * for an interaction with the whole one. NO foreign key on purpose: deleting a group
+         * for an interaction with the whole one. Set on `UNIT_GROUP_VIEW`, and on the
+         * `WHATSAPP_CLICK` that came from a group (HOS-4128). NO foreign key on purpose: deleting a group
          * must not lower the totals of the listing (AC-13.6).
          */
         unitGroupId: uuid('unit_group_id'),

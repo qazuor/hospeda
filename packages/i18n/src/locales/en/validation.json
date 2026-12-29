@@ -158,6 +158,9 @@
             }
         },
         "media": {
+            "commonAreaId": {
+                "invalid": "Choose a common area of this accommodation"
+            },
             "photosNotCreatable": "Photos are not loaded when creating the accommodation. Add them later from the photo editor.",
             "photosNotUpdatable": "Photos cannot be updated here: use the accommodation media endpoints",
             "reorder": {
@@ -393,6 +396,105 @@
             "success": {
                 "required": "El resultado exitoso es obligatorio"
             }
+        }
+    },
+    "accommodationUnit": {
+        "name": {
+            "invalid": "The unit name must be text",
+            "min": "The unit needs a name",
+            "max": "The unit name cannot exceed 60 characters"
+        },
+        "count": {
+            "invalid": "The number of units must be a whole number",
+            "min": "There must be at least 1 unit",
+            "max": "You can add up to 50 units at a time"
+        },
+        "outOfService": {
+            "invalid": "Say whether the unit is out of service or not"
+        },
+        "noun": {
+            "invalid": "Choose one of the available words for your units"
+        }
+    },
+    "accommodationUnitGroup": {
+        "name": {
+            "invalid": "The name must be text",
+            "min": "The group needs a name",
+            "max": "The name cannot exceed 80 characters"
+        },
+        "description": {
+            "invalid": "The description must be text",
+            "max": "The description cannot exceed 1000 characters"
+        },
+        "saleMode": {
+            "invalid": "Choose whether it is rented whole or by the bed"
+        },
+        "bathroomKind": {
+            "invalid": "Choose whether the bathroom is private or shared"
+        },
+        "price": {
+            "invalid": "The price must be a number",
+            "positive": "The price must be greater than 0",
+            "decimals": "The price can have up to 2 decimal places",
+            "max": "The price is too high"
+        },
+        "capacity": {
+            "invalid": "The number of guests must be a whole number",
+            "min": "It must sleep at least 1 guest",
+            "max": "The number of guests cannot exceed 100"
+        },
+        "bedrooms": {
+            "invalid": "The number of bedrooms must be a whole number",
+            "min": "The number of bedrooms cannot be negative",
+            "max": "The number of bedrooms cannot exceed 50"
+        },
+        "bathrooms": {
+            "invalid": "The number of bathrooms must be a whole number",
+            "min": "The number of bathrooms cannot be negative",
+            "max": "The number of bathrooms cannot exceed 50",
+            "shared": "With a shared bathroom you cannot add private bathrooms"
+        },
+        "beds": {
+            "kind": "Choose a bed type from the list",
+            "count": "Say how many beds there are of each type: 1 or more"
+        },
+        "areaM2": {
+            "invalid": "The area must be a whole number of square metres",
+            "min": "The area must be greater than 0",
+            "max": "The area cannot exceed 32767 m²"
+        },
+        "version": {
+            "invalid": "The version of the group you are editing is missing. Refresh the page"
+        },
+        "amenityIds": {
+            "invalid": "One of the selected amenities is not valid"
+        },
+        "groupIds": {
+            "invalid": "The order of the groups is not valid"
+        },
+        "mediaIds": {
+            "invalid": "The order of the photos is not valid"
+        }
+    },
+    "accommodationCommonArea": {
+        "kind": {
+            "invalid": "Choose an area type from the list"
+        },
+        "name": {
+            "invalid": "The area name must be text",
+            "min": "The area needs a name",
+            "max": "The area name cannot exceed 80 characters"
+        },
+        "description": {
+            "invalid": "The area description must be text",
+            "max": "The area description cannot exceed 500 characters"
+        },
+        "schedule": {
+            "invalid": "The opening hours must be text",
+            "max": "The opening hours cannot exceed 120 characters"
+        },
+        "isPaidExtra": {
+            "invalid": "Say whether the area is charged separately or not"
         }
     },
     "admin": {
@@ -5166,6 +5268,11 @@
         },
         "kind": {
             "notForEntityType": "This interaction kind does not apply to the entity"
+        },
+        "unitGroupId": {
+            "forbidden": "The unit group does not apply to this interaction kind",
+            "invalidUuid": "The unit group ID must be a valid UUID",
+            "required": "The unit group ID is required for this interaction kind"
         },
         "venueStats": {
             "window": {

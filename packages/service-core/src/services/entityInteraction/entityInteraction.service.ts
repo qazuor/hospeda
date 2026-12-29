@@ -21,6 +21,7 @@
 
 import {
     AccommodationModel,
+    AccommodationUnitGroupModel,
     EntityInteractionModel,
     ExperienceModel,
     VenueEventModel,
@@ -47,6 +48,7 @@ export type InteractionDropReason =
     | 'LISTING_NOT_FOUND'
     | 'LISTING_NOT_PUBLISHED'
     | 'EVENT_NOT_OF_LISTING'
+    | 'UNIT_GROUP_NOT_OF_LISTING'
     | 'OWNER_INTERACTION'
     | 'CHANNEL_NOT_OFFERED'
     | 'SIGN_IN_REQUIRED'
@@ -76,6 +78,12 @@ export interface CaptureInteractionInput {
      * belong to the venue and are live, and drops the rest silently.
      */
     readonly eventIds?: readonly string[] | undefined;
+    /**
+     * Unit group of a complex or hotel (HOS-55), for `UNIT_GROUP_VIEW` and
+     * `WHATSAPP_CLICK`. One that is not a live group of the listing is dropped: the
+     * WhatsApp tap is kept without it, the view is not recorded.
+     */
+    readonly unitGroupId?: string | undefined;
     /** Server-computed visitor hash. Never accepted from the client. */
     readonly visitorHash: string;
     /**
@@ -94,12 +102,14 @@ export class EntityInteractionService {
     private accommodationModelLazy: AccommodationModel | undefined;
     private experienceModelLazy: ExperienceModel | undefined;
     private eventModelLazy: VenueEventModel | undefined;
+    private unitGroupModelLazy: AccommodationUnitGroupModel | undefined;
     private readonly overrides: {
         model?: EntityInteractionModel;
         venueModel?: VenueModel;
         accommodationModel?: AccommodationModel;
         experienceModel?: ExperienceModel;
         eventModel?: VenueEventModel;
+        unitGroupModel?: AccommodationUnitGroupModel;
     };
     private readonly logger: ServiceConfig['logger'];
 
@@ -115,6 +125,7 @@ export class EntityInteractionService {
             accommodationModel?: AccommodationModel;
             experienceModel?: ExperienceModel;
             eventModel?: VenueEventModel;
+            unitGroupModel?: AccommodationUnitGroupModel;
         } = {}
     ) {
         this.overrides = {
@@ -122,7 +133,8 @@ export class EntityInteractionService {
             ...(ctx.venueModel ? { venueModel: ctx.venueModel } : {}),
             ...(ctx.accommodationModel ? { accommodationModel: ctx.accommodationModel } : {}),
             ...(ctx.experienceModel ? { experienceModel: ctx.experienceModel } : {}),
-            ...(ctx.eventModel ? { eventModel: ctx.eventModel } : {})
+            ...(ctx.eventModel ? { eventModel: ctx.eventModel } : {}),
+            ...(ctx.unitGroupModel ? { unitGroupModel: ctx.unitGroupModel } : {})
         };
         this.logger = ctx.logger;
     }
@@ -151,6 +163,31 @@ export class EntityInteractionService {
     private get eventModel(): VenueEventModel {
         this.eventModelLazy ??= this.overrides.eventModel ?? new VenueEventModel();
         return this.eventModelLazy;
+    }
+
+    private get unitGroupModel(): AccommodationUnitGroupModel {
+        this.unitGroupModelLazy ??=
+            this.overrides.unitGroupModel ?? new AccommodationUnitGroupModel();
+        return this.unitGroupModelLazy;
+    }
+
+    /**
+     * The received unit group when it is a live group of THIS accommodation, else
+     * `undefined`. No group received means no query, so a common listing pays nothing.
+     */
+    private async resolveUnitGroupId(input: {
+        readonly entityType: TrackableInteractionEntityType;
+        readonly entityId: string;
+        readonly unitGroupId: string | undefined;
+    }): Promise<string | undefined> {
+        if (!input.unitGroupId || input.entityType !== EntityTypeEnum.ACCOMMODATION) {
+            return undefined;
+        }
+        const group = await this.unitGroupModel.findOne({
+            id: input.unitGroupId,
+            accommodationId: input.entityId
+        });
+        return group && !group.deletedAt ? group.id : undefined;
     }
 
     /**
@@ -207,7 +244,8 @@ export class EntityInteractionService {
      * (2) accommodations and experiences must actually publish the tapped
      * channel; (3) a WhatsApp tap needs a signed-in viewer when the link is
      * signed-in-only; (4) an `eventId` must belong to that listing; (5) the
-     * owner's own taps do not count; (6) insert.
+     * owner's own taps do not count; (6) a `unitGroupId` must be a live group of
+     * that accommodation, or it is dropped; (7) insert.
      *
      * Venue WhatsApp follows the public payload's visibility rule; every other
      * channel, venue included, must be one the listing publishes.
@@ -308,11 +346,31 @@ export class EntityInteractionService {
                 }
             }
 
+            const unitGroupId = await this.resolveUnitGroupId({
+                entityType,
+                entityId,
+                unitGroupId: input.unitGroupId
+            });
+            if (kind === EntityInteractionKindEnum.UNIT_GROUP_VIEW) {
+                // Without its group the view says nothing, so it is not recorded.
+                if (!unitGroupId) {
+                    return { recorded: false, reason: 'UNIT_GROUP_NOT_OF_LISTING' };
+                }
+                await this.model.insertUnitGroupView({
+                    accommodationId: entityId,
+                    unitGroupId,
+                    visitorHash: input.visitorHash
+                });
+                return { recorded: true };
+            }
+
             await this.model.insertInteraction({
                 entityType: input.entityType,
                 entityId,
                 kind,
                 eventId: input.eventId,
+                unitGroupId:
+                    kind === EntityInteractionKindEnum.WHATSAPP_CLICK ? unitGroupId : undefined,
                 visitorHash: input.visitorHash
             });
             return { recorded: true };

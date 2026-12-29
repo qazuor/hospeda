@@ -10,7 +10,7 @@
 
 import { EntitlementKeyEnum as EK } from '@repo/schemas';
 
-export { getPlanName } from './billing/plan-name';
+export { getPlanName, getPlanTierName } from './billing/plan-name';
 
 export type EntitlementKey = EK;
 type Translator = (key: string, fallback?: string) => string;

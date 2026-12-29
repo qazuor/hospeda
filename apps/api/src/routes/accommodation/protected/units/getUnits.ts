@@ -1,0 +1,58 @@
+/**
+ * GET /api/v1/protected/accommodations/:id/units (HOS-55)
+ *
+ * The groups and units of an owned complex or hotel, and how much of the plan they use. READ_OWN,
+ * so an owner without a plan reads them too; another owner's listing is a 404.
+ */
+import {
+    AccommodationIdSchema,
+    isUnlimitedLimit,
+    OwnerUnitsSchema,
+    VerticalEnum
+} from '@repo/schemas';
+import { UNIT_LIMIT_KEY_BY_FAMILY } from '../../../../../../../packages/verticals/src/publication/publication-types';
+import { getActorFromContext } from '../../../../utils/actor';
+import { readEffectiveLimit } from '../../../../utils/listing-access/user-gate';
+import { createProtectedRoute } from '../../../../utils/route-factory';
+import { toOwnerUnitGroupWithUnits, unitReadService, unitResult } from './unit-routes.shared';
+
+/** Reads the units of an owned complex or hotel. */
+export const protectedGetUnitsRoute = createProtectedRoute({
+    method: 'get',
+    emailUnverifiedOperation: 'READ_OWN',
+    path: '/{id}/units',
+    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },
+    summary: 'List the units of an own complex or hotel',
+    description:
+        'Returns the word the owner uses for the units, the unit groups in order with their units, ' +
+        'amenities and price in pesos, and how many units the owner publishes against the maximum ' +
+        'of the plan (null when it has none). A common listing answers 422 FAMILY_HAS_NO_UNITS.',
+    tags: ['Accommodations'],
+    requestParams: { id: AccommodationIdSchema },
+    responseSchema: OwnerUnitsSchema,
+    handler: async (ctx, params) => {
+        const { ownerId, family, unitNoun, plannedUnitCount, groups, publishedUnits } = unitResult(
+            await unitReadService.list({
+                actor: getActorFromContext(ctx),
+                accommodationId: params.id as string
+            })
+        );
+        const limitKey = UNIT_LIMIT_KEY_BY_FAMILY[family];
+        // The cap is the owner's, whoever reads.
+        const max = await readEffectiveLimit({
+            userId: ownerId,
+            vertical: VerticalEnum.ACCOMMODATION,
+            key: limitKey
+        });
+        return {
+            unitNoun,
+            plannedUnitCount,
+            groups: groups.map(toOwnerUnitGroupWithUnits),
+            usage: {
+                limitKey,
+                published: publishedUnits,
+                max: isUnlimitedLimit({ value: max }) ? null : max
+            }
+        };
+    }
+});

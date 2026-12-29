@@ -53,7 +53,7 @@ export const protectedUpdateMediaRoute = createProtectedRoute({
     path: '/{id}/media/{mediaId}',
     summary: 'Correct photo text metadata in accommodation gallery (owner)',
     description:
-        'Patch caption/description/alt/attribution on an existing media row. ' +
+        'Patch caption/description/alt/attribution, or the common area, on an existing media row. ' +
         'Each field is nullable: omit to leave unchanged, null to clear, a value ' +
         'to replace. At least one field must be present. Requires ' +
         'EDIT_ACCOMMODATION_INFO entitlement; the service layer enforces ' +
@@ -81,7 +81,8 @@ export const protectedUpdateMediaRoute = createProtectedRoute({
             caption: payload.caption,
             description: payload.description,
             alt: payload.alt,
-            attribution: payload.attribution
+            attribution: payload.attribution,
+            commonAreaId: payload.commonAreaId
         });
 
         if (result.error) {

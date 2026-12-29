@@ -292,6 +292,10 @@ export type AccommodationOccupancyIdType = z.infer<typeof AccommodationOccupancy
 export const AccommodationCalendarSyncIdSchema = BaseIdSchema;
 export type AccommodationCalendarSyncIdType = z.infer<typeof AccommodationCalendarSyncIdSchema>;
 
+// === Accommodation conversion (HOS-55) ===
+export const AccommodationConversionIdSchema = BaseIdSchema;
+export type AccommodationConversionIdType = z.infer<typeof AccommodationConversionIdSchema>;
+
 // === Redirectable QR codes (HOS-981) ===
 export const QrCodeIdSchema = BaseIdSchema;
 export type QrCodeIdType = z.infer<typeof QrCodeIdSchema>;

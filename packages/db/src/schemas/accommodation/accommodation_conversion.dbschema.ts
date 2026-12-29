@@ -57,6 +57,10 @@ export const accommodationConversions = pgTable(
         plan: jsonb('plan').$type<Record<string, unknown>>(),
         /** SHA-256 of the plan and the fingerprint of its listings: what the owner accepts. */
         planHash: varchar('plan_hash', { length: 64 }),
+        /** Who prepared the plan; written by `savePlan` and never overwritten by a later move. */
+        preparedById: uuid('prepared_by_id').references(() => users.id, { onDelete: 'set null' }),
+        /** When the plan was prepared; written by `savePlan` and never overwritten by a later move. */
+        preparedAt: timestamp('prepared_at', { withTimezone: true }),
         acceptedAt: timestamp('accepted_at', { withTimezone: true }),
         acceptedById: uuid('accepted_by_id').references(() => users.id, { onDelete: 'set null' }),
         appliedAt: timestamp('applied_at', { withTimezone: true }),
