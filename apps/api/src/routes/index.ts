@@ -199,6 +199,7 @@ import {
 } from './partners';
 import { adminEmptyPartnerPresenceRoute } from './partners/admin/empty-presence';
 import { adminModeratePartnerPresenceRoute } from './partners/admin/presence-moderation';
+import { adminPendingWorkRoutes } from './pending-work/admin';
 import { adminPlanCatalogRoutes } from './plan-catalog/admin/index.js';
 import { publicPlanCatalogRoutes } from './plan-catalog/public/index.js';
 import { adminPlatformSettingsRoutes } from './platform-settings/admin/index.js';
@@ -833,6 +834,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Admin webhooks and auth monitoring
         app.route('/api/v1/admin/webhooks', adminWebhookRouter);
         app.route('/api/v1/admin/auth', adminAuthRoutes);
+        app.route('/api/v1/admin/pending-work', adminPendingWorkRoutes);
 
         // Moderation aggregation — pending count across content entities (SPEC-155 T-010)
         app.route('/api/v1/admin/moderation', adminModerationRoutes);

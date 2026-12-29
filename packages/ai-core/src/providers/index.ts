@@ -52,6 +52,7 @@ export {
     listProviderModels,
     resolveProviderFamily
 } from './list-models.js';
+export { type ListModelsTransport, safeListModelsTransport } from './list-models.transport.js';
 export type { StubProviderOptions } from './stub.provider.js';
 export { StubProvider } from './stub.provider.js';
 export type { StubAgentStep, StubAgentToolCall } from './stub-agent.js';

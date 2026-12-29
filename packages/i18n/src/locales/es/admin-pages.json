@@ -1511,6 +1511,13 @@
             "title": "Acciones disponibles",
             "subtitle": "Lo que podés gestionar hoy"
         },
+        "revokeOthers": {
+            "title": "Cerrar las demás sesiones",
+            "description": "Vas a cerrar las demás sesiones de tu cuenta en el panel y en la web.",
+            "confirm": "Confirmar cierre",
+            "result": "Sesiones cerradas: {{count}}",
+            "error": "No se pudieron cerrar las sesiones. Intentá de nuevo."
+        },
         "changePassword": {
             "title": "Cambiar contraseña",
             "subtitle": "Actualizá tu contraseña para mantener tu cuenta segura"
@@ -1879,6 +1886,13 @@
                 "saveFailed": "No se pudieron guardar los textos. Intentá de nuevo."
             }
         }
+    },
+    "allianceLeadUnresolved": "Sin resolver",
+    "partnerContentReview": {
+        "label": "Revisión de contenido",
+        "pending": "Por revisar",
+        "approved": "Aprobado",
+        "rejected": "Rechazado"
     },
     "partnerMentions": {
         "title": "Bitácora de menciones",

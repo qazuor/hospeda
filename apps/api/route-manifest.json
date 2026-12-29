@@ -483,6 +483,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/admin/auth/sessions/revoke-others"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/admin/auth/signup-as-host"
         },
         {
@@ -1968,6 +1972,10 @@
         {
             "method": "PATCH",
             "path": "/api/v1/admin/partners/:partnerId/mentions/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/pending-work"
         },
         {
             "method": "GET",

@@ -76,6 +76,18 @@ export interface AdminMutationAuditDescriptor {
 
 /** Names a handler reported as really changed, by request. */
 const reportedFields = new WeakMap<Context, readonly string[]>();
+const revokedSessionCounts = new WeakMap<Context, number>();
+
+/** Reports the number revoked without recording any session identifier. */
+export const setAuditRevokedSessionCount = ({
+    c,
+    revokedCount
+}: {
+    readonly c: Context;
+    readonly revokedCount: number;
+}): void => {
+    revokedSessionCounts.set(c, revokedCount);
+};
 
 /**
  * Lets a handler that knows what really changed shorten the list of a form that sends the
@@ -206,6 +218,7 @@ export const adminMutationAudit = ({
         await next();
 
         const reported = reportedFields.get(c) ?? (effective && []);
+        const revokedCount = revokedSessionCounts.get(c);
         const record: AdminMutationRecord = {
             ...intent,
             ...(reported && {
@@ -214,6 +227,7 @@ export const adminMutationAudit = ({
                     declared: effective ?? declared
                 })
             }),
+            ...(revokedCount === undefined ? {} : { revokedCount }),
             statusCode: c.res.status,
             intentId
         };

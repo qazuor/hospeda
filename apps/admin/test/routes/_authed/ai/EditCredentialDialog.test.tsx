@@ -18,11 +18,16 @@
 import type { ReactElement, ReactNode } from 'react';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import adminAi from '../../../../../../packages/i18n/src/locales/es/admin-ai.json';
 
 vi.mock('@repo/i18n', () => ({
     useTranslations: () => ({
         t: (key: string, params?: Record<string, unknown>) =>
-            params ? `${key}::${JSON.stringify(params)}` : key
+            key === 'admin-ai.credentials.edit.description'
+                ? adminAi.credentials.edit.description
+                : params
+                  ? `${key}::${JSON.stringify(params)}`
+                  : key
     })
 }));
 
@@ -121,6 +126,7 @@ import {
     useSyncModelsMutation,
     useUpdateAiCredentialMutation
 } from '@/features/ai-settings';
+import { ApiError } from '@/lib/errors/api-error';
 import { EditCredentialDialog } from '../../../../src/routes/_authed/ai/credentials';
 
 const mockUseUpdateAiCredentialMutation = vi.mocked(useUpdateAiCredentialMutation);
@@ -155,6 +161,54 @@ describe('EditCredentialDialog — API key change (HOS-94 owner adjustment)', ()
         mockUseSyncModelsMutation.mockReturnValue(idleSyncMutation());
     });
 
+    it('clears the key on cancel and requires a fresh key after reopening', () => {
+        mockUseUpdateAiCredentialMutation.mockReturnValue({ mutateAsync: vi.fn() });
+        render(<EditCredentialDialog credential={MASKED_CREDENTIAL} />);
+        const open = () => fireEvent.click(screen.getByRole('button', { name: /Editar/ }));
+        const changeServer = () =>
+            fireEvent.change(screen.getByLabelText('Base URL'), {
+                target: { value: 'https://new.example/v1' }
+            });
+        const key = () => screen.getByLabelText('admin-ai.credentials.edit.hostKeyLabel');
+        open();
+        changeServer();
+        fireEvent.change(key(), { target: { value: 'invented-key' } });
+        expect(key()).toHaveValue('invented-key');
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        // The dialog stub keeps its contents mounted so this detects a missed close reset,
+        // even if a later edit of the server would also clear the key.
+        expect(key()).toHaveValue('');
+        open();
+        changeServer();
+        expect(key()).toHaveValue('');
+        expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    });
+
+    it('does not present the API key as an optional edit', () => {
+        mockUseUpdateAiCredentialMutation.mockReturnValue({ mutateAsync: vi.fn() });
+        render(<EditCredentialDialog credential={MASKED_CREDENTIAL} />);
+        fireEvent.click(screen.getByRole('button', { name: /Editar/ }));
+        expect(screen.getByText(/Actualizá la etiqueta/)).not.toHaveTextContent(/opcionalmente/i);
+    });
+
+    it.each([
+        ['AI_KEY_REQUIRED_FOR_NEW_HOST', 'newHostKey'],
+        ['AI_PROVIDER_URL_NOT_ALLOWED', 'urlNotAllowed']
+    ])('shows the field message for %s', async (reason, message) => {
+        mockUseUpdateAiCredentialMutation.mockReturnValue({
+            mutateAsync: vi.fn().mockRejectedValue(
+                new ApiError('Refused', {
+                    status: 400,
+                    body: { success: false, error: { code: 'VALIDATION_ERROR', reason } }
+                })
+            )
+        });
+        render(<EditCredentialDialog credential={MASKED_CREDENTIAL} />);
+        fireEvent.click(screen.getByRole('button', { name: /Editar/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        expect(await screen.findByText(`admin-ai.credentials.edit.${message}`)).toBeInTheDocument();
+    });
+
     it('persists label/metadata only and never calls rotate when the key field is left empty', async () => {
         const updateMutateAsync = vi.fn().mockResolvedValue({ id: 'x', providerId: 'openai' });
         const rotateMutateAsync = vi.fn().mockResolvedValue({ id: 'x', providerId: 'openai' });
@@ -169,6 +223,7 @@ describe('EditCredentialDialog — API key change (HOS-94 owner adjustment)', ()
 
         render(<EditCredentialDialog credential={MASKED_CREDENTIAL} />);
         fireEvent.click(screen.getByRole('button', { name: /Editar/ }));
+        expect(document.getElementById('edit-api-key-openai')).toBeNull();
 
         fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
@@ -180,7 +235,7 @@ describe('EditCredentialDialog — API key change (HOS-94 owner adjustment)', ()
         });
     });
 
-    it('rotates the key before persisting metadata when a new key is provided', async () => {
+    it('requires a key and saves it atomically when the origin changes', async () => {
         const updateMutateAsync = vi.fn().mockResolvedValue({ id: 'x', providerId: 'openai' });
         const rotateMutateAsync = vi.fn().mockResolvedValue({ id: 'x', providerId: 'openai' });
         mockUseUpdateAiCredentialMutation.mockReturnValue({
@@ -194,22 +249,24 @@ describe('EditCredentialDialog — API key change (HOS-94 owner adjustment)', ()
 
         render(<EditCredentialDialog credential={MASKED_CREDENTIAL} />);
         fireEvent.click(screen.getByRole('button', { name: /Editar/ }));
+        fireEvent.change(screen.getByLabelText('Base URL'), {
+            target: { value: 'https://new.example/v1' }
+        });
+        expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
 
         const newKeyInput = document.getElementById('edit-api-key-openai') as HTMLInputElement;
         fireEvent.change(newKeyInput, { target: { value: 'sk-new-secret' } });
         fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
         await vi.waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-        expect(rotateMutateAsync).toHaveBeenCalledWith({
+        expect(rotateMutateAsync).not.toHaveBeenCalled();
+        expect(updateMutateAsync).toHaveBeenCalledWith({
             providerId: 'openai',
-            payload: { newPlaintextKey: 'sk-new-secret' }
+            payload: {
+                label: 'Production key',
+                metadata: { baseURL: 'https://new.example/v1' },
+                plaintextKey: 'sk-new-secret'
+            }
         });
-
-        // Rotate must resolve before the metadata update fires (rotate-then-update).
-        const rotateOrder = rotateMutateAsync.mock.invocationCallOrder[0];
-        const updateOrder = updateMutateAsync.mock.invocationCallOrder[0];
-        expect(rotateOrder).toBeDefined();
-        expect(updateOrder).toBeDefined();
-        expect(rotateOrder as number).toBeLessThan(updateOrder as number);
     });
 });

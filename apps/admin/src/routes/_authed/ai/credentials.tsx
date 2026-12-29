@@ -63,6 +63,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { requireAiAccess } from '@/lib/ai-access';
 import { getFriendlyErrorInfo, reportError } from '@/lib/errors';
+import { readApiRefusal } from '@/lib/errors/read-api-refusal';
 import { resolveCredentialModelsToPersist } from './-components/credential-models.utils';
 import { describeSyncError, SyncModelsSection } from './-components/SyncModelsSection';
 
@@ -762,53 +763,53 @@ export function EditCredentialDialog({ credential }: { readonly credential: AiCr
     const { t } = useTranslations();
     const { addToast } = useToast();
     const updateMutation = useUpdateAiCredentialMutation();
-    const rotateMutation = useRotateAiCredentialMutation();
     const [open, setOpen] = useState(false);
     const [label, setLabel] = useState('');
     const [baseURL, setBaseURL] = useState('');
     const [selectedModels, setSelectedModels] = useState<string[]>([]);
     const [newApiKey, setNewApiKey] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+    const [fieldError, setFieldError] = useState<'key' | 'url' | null>(null);
 
     const known = getKnownProvider(credential.providerId);
-    const isSaving = updateMutation.isPending || rotateMutation.isPending;
+    const stored = credential.metadata?.baseURL;
+    const storedURL = typeof stored === 'string' ? stored.trim() : '';
+    const origin = (value: string) => {
+        const effective = value || known?.baseURL || '';
+        return URL.canParse(effective) ? new URL(effective).origin : effective;
+    };
+    const needsKey = fieldError === 'key' || origin(storedURL) !== origin(baseURL.trim());
+    const keyHint = t('admin-ai.credentials.edit.newHostKey');
 
     // Pre-fill from credential metadata when dialog opens
     const handleOpenChange = (nextOpen: boolean) => {
+        if (isSaving) return;
         setOpen(nextOpen);
+        setNewApiKey('');
+        setFieldError(null);
         if (nextOpen) {
             setLabel(credential.label ?? '');
             const meta = credential.metadata ?? {};
             setBaseURL(typeof meta.baseURL === 'string' ? meta.baseURL : '');
             setSelectedModels(Array.isArray(meta.models) ? (meta.models as string[]) : []);
-            setNewApiKey('');
         }
     };
 
     const handleSubmit = async () => {
+        if (isSaving || (needsKey && !newApiKey.trim())) return;
+        setIsSaving(true);
         try {
             const trimmedNewKey = newApiKey.trim();
-
-            // Rotate first (if requested), then persist label/metadata. The two
-            // mutations touch disjoint columns (ciphertext vs. label/metadata),
-            // so there is no write conflict either way — rotating first just
-            // means a failed metadata save never leaves the operator believing
-            // the key change also failed.
-            if (trimmedNewKey) {
-                await rotateMutation.mutateAsync({
-                    providerId: credential.providerId,
-                    payload: { newPlaintextKey: trimmedNewKey }
-                });
-            }
-
-            const metadata: Record<string, unknown> = {};
-            if (baseURL) metadata.baseURL = baseURL;
-            if (selectedModels.length > 0) metadata.models = selectedModels;
+            const metadata: Record<string, unknown> = { ...credential.metadata };
+            if (baseURL.trim() || storedURL) metadata.baseURL = baseURL.trim();
+            if (selectedModels.length > 0 || 'models' in metadata) metadata.models = selectedModels;
 
             await updateMutation.mutateAsync({
                 providerId: credential.providerId,
                 payload: {
                     label: label || undefined,
-                    metadata: Object.keys(metadata).length > 0 ? metadata : undefined
+                    metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
+                    ...(needsKey ? { plaintextKey: trimmedNewKey } : {})
                 }
             });
             addToast({
@@ -819,12 +820,21 @@ export function EditCredentialDialog({ credential }: { readonly credential: AiCr
             setOpen(false);
             setNewApiKey('');
         } catch (err) {
+            const reason = readApiRefusal(err)?.reason;
+            if (
+                reason === 'AI_KEY_REQUIRED_FOR_NEW_HOST' ||
+                reason === 'AI_PROVIDER_URL_NOT_ALLOWED'
+            ) {
+                setFieldError(reason === 'AI_KEY_REQUIRED_FOR_NEW_HOST' ? 'key' : 'url');
+                return;
+            }
             addToast({
                 title: 'Error al actualizar',
-                message:
-                    err instanceof Error ? err.message : 'No se pudieron actualizar los metadatos.',
+                message: t('admin-ai.credentials.edit.updateError'),
                 variant: 'error'
             });
+        } finally {
+            setIsSaving(false);
         }
     };
 
@@ -868,29 +878,45 @@ export function EditCredentialDialog({ credential }: { readonly credential: AiCr
                         <Input
                             id={`edit-base-url-${credential.providerId}`}
                             value={baseURL}
-                            onChange={(e) => setBaseURL(e.target.value)}
+                            onChange={(e) => {
+                                setBaseURL(e.target.value);
+                                setFieldError(null);
+                                setNewApiKey('');
+                            }}
+                            aria-invalid={fieldError === 'url'}
                             placeholder={known?.baseURL ?? 'https://api.example.com/v1'}
                             className="mt-2"
                         />
+                        {fieldError === 'url' && (
+                            <p role="alert">{t('admin-ai.credentials.edit.urlNotAllowed')}</p>
+                        )}
                     </div>
 
-                    {/* New API key (optional) — HOS-94 owner follow-up */}
-                    <div>
-                        <Label htmlFor={`edit-api-key-${credential.providerId}`}>
-                            {t('admin-ai.credentials.edit.newApiKeyLabel')}
-                        </Label>
-                        <Input
-                            id={`edit-api-key-${credential.providerId}`}
-                            type="password"
-                            value={newApiKey}
-                            onChange={(e) => setNewApiKey(e.target.value)}
-                            placeholder={known?.apiKeyPlaceholder ?? 'sk-...'}
-                            className="mt-2"
-                        />
-                        <p className="mt-1 text-muted-foreground text-xs">
-                            {t('admin-ai.credentials.edit.newApiKeyHint')}
-                        </p>
-                    </div>
+                    {needsKey && (
+                        <div>
+                            <Label htmlFor={`edit-api-key-${credential.providerId}`}>
+                                {t('admin-ai.credentials.edit.hostKeyLabel')}
+                            </Label>
+                            <Input
+                                id={`edit-api-key-${credential.providerId}`}
+                                type="password"
+                                required
+                                autoComplete="new-password"
+                                aria-invalid={fieldError === 'key'}
+                                aria-describedby={`edit-api-key-hint-${credential.providerId}`}
+                                value={newApiKey}
+                                onChange={(e) => setNewApiKey(e.target.value)}
+                                placeholder={known?.apiKeyPlaceholder ?? 'sk-...'}
+                                className="mt-2"
+                            />
+                            <p
+                                id={`edit-api-key-hint-${credential.providerId}`}
+                                className="mt-1 text-muted-foreground text-xs"
+                            >
+                                {keyHint}
+                            </p>
+                        </div>
+                    )}
 
                     {/* Model selector — sync + curated/detected/both list (HOS-94) */}
                     {known && (
@@ -905,14 +931,14 @@ export function EditCredentialDialog({ credential }: { readonly credential: AiCr
                 <DialogFooter>
                     <Button
                         variant="outline"
-                        onClick={() => setOpen(false)}
+                        onClick={() => handleOpenChange(false)}
                         disabled={isSaving}
                     >
                         Cancelar
                     </Button>
                     <Button
                         onClick={handleSubmit}
-                        disabled={isSaving}
+                        disabled={isSaving || (needsKey && !newApiKey.trim())}
                     >
                         {isSaving && <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />}
                         Guardar

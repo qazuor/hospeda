@@ -307,19 +307,20 @@ export const useDeleteAiCredentialMutation = () => {
 export const useUpdateAiCredentialMutation = () => {
     const queryClient = useQueryClient();
 
-    return useMutation({
-        meta: { errorNotice: 'silent' },
-        mutationFn: ({
+    return {
+        // The request may carry plaintext, which must not become Query mutation state.
+        mutateAsync: async ({
             providerId,
             payload
         }: {
             readonly providerId: string;
-            readonly payload: UpdateAiCredentialPayload;
-        }) => updateAiCredential(providerId, payload),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: aiSettingsQueryKeys.credentials });
+            readonly payload: UpdateAiCredentialPayload & { readonly plaintextKey?: string };
+        }) => {
+            const result = await updateAiCredential(providerId, payload);
+            void queryClient.invalidateQueries({ queryKey: aiSettingsQueryKeys.credentials });
+            return result;
         }
-    });
+    };
 };
 
 /**
