@@ -6,6 +6,7 @@
 
 import {
     accountAccessGrantModel,
+    accountClaimModel,
     buildEmailDedupKey,
     buildEventOccurrence,
     type DrizzleClient,
@@ -72,6 +73,8 @@ export async function sendClaimInviteMail(input: {
     readonly occurrence?: string;
 }): Promise<void> {
     const { tx, account, inviteId, expiresAt, listingNames, reminder, occurrence } = input;
+    // An active agreement selects the variant without "My account" links (HOS-3371).
+    const agreementActive = await accountClaimModel.hasActiveAgreement({ userId: account.id }, tx);
     await enqueue({
         recipient: account,
         template: ACCOUNT_CLAIM_INVITE_TEMPLATE,
@@ -82,7 +85,8 @@ export async function sendClaimInviteMail(input: {
             name: account.displayName,
             expiresAt: expiresAt.toISOString(),
             listingNames,
-            reminder
+            reminder,
+            ...(agreementActive ? { agreementActive } : {})
         }
     });
 }

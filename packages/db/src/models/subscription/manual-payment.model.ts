@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, isNull, lte, notExists } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNull, lte, notExists } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import {
     manualPayments,
@@ -85,7 +85,8 @@ export class ManualPaymentModel {
             .from(subscriptions)
             .where(
                 and(
-                    eq(subscriptions.class, 'PRINCIPAL'),
+                    // A subscription of its own or an agreement payer; never a child.
+                    inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
                     eq(subscriptions.paymentMethod, 'MANUAL'),
                     eq(subscriptions.status, 'ACTIVE'),
                     lte(subscriptions.nextChargeAt, input.now),

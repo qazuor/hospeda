@@ -2,6 +2,7 @@ import { eq, getDb, subscriptions } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import type { A5Ports } from '../addon/addon-instance-a5';
+import type { AgreementCustomerActivationPorts } from '../agreement/activate-agreement-payer.ts';
 import { activateAgreementPayer } from '../agreement/activate-agreement-payer.ts';
 import { assertNotAgreementChild } from '../agreement/agreement-errors.ts';
 import { activateAuthorizedComplement } from '../notice/complement-authorized';
@@ -13,7 +14,9 @@ import {
 import type { SuccessionCloser } from './subscription-billing-ports';
 
 /** Ports of {@link activatePending}; `complements` is required only by an add-on row. */
-export interface ActivatePendingPorts extends AfterSubscriptionActivatedPorts {
+export interface ActivatePendingPorts
+    extends AfterSubscriptionActivatedPorts,
+        AgreementCustomerActivationPorts {
     readonly successionCloser?: SuccessionCloser;
     readonly complements?: A5Ports;
 }

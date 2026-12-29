@@ -4,7 +4,9 @@ import { createLogger } from '@repo/logger';
 import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
-import { isAgreementChild } from '../facts/agreement-facts';
+import { installmentTerm } from '../agreement/manual-agreement-calendar';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition';
+import { isAgreementChild, readAgreementFactLines } from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { creditedPaymentsFromLedger } from '../payment/payment-ledger';
@@ -33,8 +35,41 @@ export interface OpenDueManualInstallmentsPorts {
     readonly scheduledChangeApplier?: ScheduledChangeApplier;
 }
 
+/** Payable days of an agreement installment, the opening day included (D29). */
+const AGREEMENT_PAYABLE_DAYS = 10;
+
+/** A subscription with installments of its own: an agreement child has none, its payer does. */
+function holdsInstallments(row: { readonly class: string; readonly paymentMethod: string | null }) {
+    return (row.class === 'PRINCIPAL' || row.class === 'ACUERDO') && row.paymentMethod === 'MANUAL';
+}
+
+/** The grace days of the plan of a subscription; an agreement payer has no plan and reads none. */
+async function readPlanGraceDays(
+    candidate: { readonly planVersionId: string | null },
+    ports: Pick<OpenDueManualInstallmentsPorts, 'planPolicy'>
+): Promise<number> {
+    if (!ports.planPolicy)
+        throw new ServiceError(
+            ServiceErrorCode.INTERNAL_ERROR,
+            'Plan policy is not registered for grace entry',
+            undefined,
+            'PLAN_POLICY_NOT_REGISTERED'
+        );
+    if (!candidate.planVersionId)
+        throw new ServiceError(
+            ServiceErrorCode.INTERNAL_ERROR,
+            'Principal subscription has no plan version for grace policy',
+            undefined,
+            'SUBSCRIPTION_PLAN_VERSION_MISSING'
+        );
+    const { graceDays } = await ports.planPolicy({ planVersionId: candidate.planVersionId });
+    return graceDays;
+}
+
 /**
- * Opens each due manual installment in its own transaction and applies manual S4.
+ * Opens each due manual installment in its own transaction and applies manual S4. An agreement
+ * payer (HOS-3394) takes no plan and no scheduled change: its term is the ten payable days of the
+ * agreement calendar, and its children follow it into grace.
  * Without B8b's S38 applier, a due scheduled change fails closed in its own
  * transaction and increments `errors`; other candidates continue.
  */
@@ -51,23 +86,13 @@ export async function openDueManualInstallments(
     const summary = { opened: 0, alreadyOpen: 0, skipped: 0, errors: 0 };
     for (const candidate of candidates) {
         try {
-            if (!ports.planPolicy)
-                throw new ServiceError(
-                    ServiceErrorCode.INTERNAL_ERROR,
-                    'Plan policy is not registered for grace entry',
-                    undefined,
-                    'PLAN_POLICY_NOT_REGISTERED'
-                );
-            if (!candidate.planVersionId)
-                throw new ServiceError(
-                    ServiceErrorCode.INTERNAL_ERROR,
-                    'Principal subscription has no plan version for grace policy',
-                    undefined,
-                    'SUBSCRIPTION_PLAN_VERSION_MISSING'
-                );
-            const { graceDays } = await ports.planPolicy({
-                planVersionId: candidate.planVersionId
-            });
+            const isAgreement = candidate.class === 'ACUERDO';
+            const graceDays = isAgreement
+                ? AGREEMENT_PAYABLE_DAYS
+                : await readPlanGraceDays(candidate, ports);
+            const graceEndsAt = isAgreement
+                ? installmentTerm({ openedAt: now }).suspendsAt
+                : new Date(now.getTime() + graceDays * DAY_MS);
             const result = await getDb().transaction(async (tx) => {
                 const [row] = await tx
                     .select()
@@ -77,27 +102,29 @@ export async function openDueManualInstallments(
                 if (
                     !row ||
                     row.status !== 'ACTIVE' ||
-                    row.paymentMethod !== 'MANUAL' ||
-                    row.class !== 'PRINCIPAL' ||
+                    !holdsInstallments(row) ||
                     !row.nextChargeAt ||
                     row.nextChargeAt > now
                 )
                     return { outcome: 'SKIPPED' as const };
-                const scheduledChange = await applyOverdueScheduledChangeOnReturn(
-                    { subscriptionId: row.id, now, tx },
-                    {
-                        scheduledChangeApplier:
-                            ports.scheduledChangeApplier ?? unimplementedScheduledChangeApplier
-                    }
-                );
+                // An agreement changes by version, never by a scheduled change of its payer.
+                const scheduledChange = isAgreement
+                    ? { called: false }
+                    : await applyOverdueScheduledChangeOnReturn(
+                          { subscriptionId: row.id, now, tx },
+                          {
+                              scheduledChangeApplier:
+                                  ports.scheduledChangeApplier ??
+                                  unimplementedScheduledChangeApplier
+                          }
+                      );
                 const [current] = scheduledChange.called
                     ? await tx.select().from(subscriptions).where(eq(subscriptions.id, row.id))
                     : [row];
                 if (
                     !current ||
                     current.status !== 'ACTIVE' ||
-                    current.paymentMethod !== 'MANUAL' ||
-                    current.class !== 'PRINCIPAL' ||
+                    !holdsInstallments(current) ||
                     !current.nextChargeAt ||
                     current.nextChargeAt > now
                 )
@@ -121,8 +148,17 @@ export async function openDueManualInstallments(
                     tx
                 });
                 const enteredGrace = credited
-                    ? await enterManualGraceInTx({ tx, subscriptionId: row.id, now, graceDays })
+                    ? await enterManualGraceInTx({ tx, subscriptionId: row.id, now, graceEndsAt })
                     : false;
+                if (enteredGrace && isAgreement)
+                    await propagatePayerTransition({
+                        tx,
+                        payerSubscriptionId: row.id,
+                        payerPreviousStatus: 'ACTIVE',
+                        transition: { kind: 'GRACE_ENTERED', graceStartedAt: now, graceEndsAt },
+                        now,
+                        onMismatch: 'MARK'
+                    });
                 if (!credited)
                     logger.error(
                         { subscriptionId: row.id },
@@ -133,7 +169,9 @@ export async function openDueManualInstallments(
                         tx,
                         manualPaymentId: manualPayment.id,
                         subscriptionId: row.id,
-                        vertical: row.vertical ?? '',
+                        ...(isAgreement
+                            ? { agreementDueAt: graceEndsAt }
+                            : { vertical: row.vertical ?? '' }),
                         periodStart,
                         openedAt: now,
                         firstInstallment: false
@@ -146,10 +184,18 @@ export async function openDueManualInstallments(
                         subscription: current,
                         manualPaymentId: manualPayment.id,
                         periodStart,
-                        dueAt: new Date(now.getTime() + graceDays * DAY_MS),
+                        dueAt: graceEndsAt,
                         firstInstallment: false
                     });
-                return { outcome: 'OPENED' as const, row, enteredGrace };
+                return {
+                    outcome: 'OPENED' as const,
+                    row,
+                    enteredGrace,
+                    agreementLines:
+                        enteredGrace && isAgreement
+                            ? await readAgreementFactLines({ tx, payer: row })
+                            : undefined
+                };
             });
             if (result.outcome === 'SKIPPED') summary.skipped++;
             else if (result.outcome === 'ALREADY_OPEN') summary.alreadyOpen++;
@@ -158,19 +204,23 @@ export async function openDueManualInstallments(
                 if (!result.enteredGrace) summary.skipped++;
                 if (result.enteredGrace && result.row.userId) {
                     const vertical = VerticalEnumSchema.safeParse(result.row.vertical);
-                    if (vertical.success && !isAgreementChild(result.row))
+                    const subject = result.agreementLines
+                        ? { subscriptionClass: 'ACUERDO' as const, ...result.agreementLines }
+                        : vertical.success
+                          ? { subscriptionClass: 'PRINCIPAL' as const, vertical: vertical.data }
+                          : undefined;
+                    if (subject && !isAgreementChild(result.row))
                         emitBillingFact({
                             sink: ports.billingFacts,
                             fact: {
                                 kind: 'GRACE_STARTED',
                                 userId: result.row.userId,
-                                vertical: vertical.data,
+                                ...subject,
                                 subscriptionId: result.row.id,
-                                subscriptionClass: 'PRINCIPAL',
                                 actorKind: 'SYSTEM',
                                 occurredAt: now,
                                 graceStartedAt: now,
-                                graceEndsAt: new Date(now.getTime() + graceDays * DAY_MS),
+                                graceEndsAt,
                                 daysOfGrace: graceDays
                             }
                         });

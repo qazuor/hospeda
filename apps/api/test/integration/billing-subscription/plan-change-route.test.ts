@@ -91,7 +91,7 @@ describe('TEST:B8b:17 plan change route rejects grace', () => {
                     tx,
                     subscriptionId: row.subscriptionId,
                     now: clock.now(),
-                    graceDays: 10
+                    graceEndsAt: new Date(clock.now().getTime() + 10 * 86_400_000)
                 })
             ).toBe(true);
             const response = await post(row.subscriptionId, row.userId, {

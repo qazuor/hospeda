@@ -1184,6 +1184,18 @@
             ]
         },
         {
+            "file": "packages/service-core/src/services/billing/agreement/withdraw-agreement.service.ts",
+            "symbol": "readLivePayer",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Reads the live payer of the version being withdrawn; its children close with it through the propagation.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
             "file": "packages/service-core/src/services/billing/agreement/read-customer-open-agreements.ts",
             "symbol": "readCustomerOpenAgreements",
             "sites": 1,
@@ -2247,11 +2259,15 @@
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/open-manual-installment.service.ts",
-            "symbol": "openDueManualInstallments",
-            "sites": 2,
+            "symbol": "holdsInstallments",
+            "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
-            "awaits": "phase 4b (MANUAL agreements)"
+            "reason": "The installment clock admits a MANUAL subscription of its own and a MANUAL payer; a child is AGREEMENT, never MANUAL.",
+            "evidence": [
+                {
+                    "code": "(row.class === 'PRINCIPAL' || row.class === 'ACUERDO') && row.paymentMethod === 'MANUAL'"
+                }
+            ]
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
@@ -2431,10 +2447,10 @@
             "symbol": "hasRenewalNotice",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "The CARD payer's renewal; a child's method is neither CARD nor MANUAL. The MANUAL payer arrives with its installments (4b).",
+            "reason": "The payer's renewal, by card or by hand (AC-16.1, AC-16.2); a child's method is neither CARD nor MANUAL.",
             "evidence": [
                 {
-                    "code": "row.class === 'ACUERDO') return row.paymentMethod === 'CARD'"
+                    "code": "(row.class === 'PRINCIPAL' || row.class === 'ACUERDO') &&"
                 }
             ]
         },
@@ -2511,12 +2527,12 @@
         {
             "file": "packages/service-core/src/services/billing/subscription/send-renewal-notices.service.ts",
             "symbol": "sendRenewalNotices",
-            "sites": 2,
+            "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "The CARD payer's renewal; a child's method is neither CARD nor MANUAL. The MANUAL payer arrives with its installments (4b).",
+            "reason": "The payer's renewal, by card or by hand (AC-16.1, AC-16.2); a child's method is neither CARD nor MANUAL.",
             "evidence": [
                 {
-                    "code": "dbEq(subscriptions.class, 'ACUERDO')"
+                    "code": "dbInArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
                 },
                 {
                     "code": "dbInArray(subscriptions.paymentMethod, ['CARD', 'MANUAL'])"

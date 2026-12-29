@@ -24,6 +24,7 @@ import {
 } from '../subscription/cancel-inherited-tourist-vip.service';
 import type { BeforeCancelNotice } from '../subscription/start-subscription.service';
 import { revokeAgreementLinks } from './agreement-link.service.ts';
+import { enqueueAgreementLinkUsed } from './agreement-link-used-notice.ts';
 import { readAgreementNoticeSubject } from './agreement-notice-subject.ts';
 import { lockAgreementScopeForPayer } from './agreement-scope-lock.ts';
 import { emitAgreementCoverageChanges } from './emit-agreement-coverage-changes.ts';
@@ -39,8 +40,16 @@ const logger = createLogger('agreement-activation');
 /** Template of the one mail an activated agreement sends (never `billing.signup-confirmed`). */
 export const AGREEMENT_CONFIRMED_TEMPLATE = 'billing.agreement-confirmed';
 
+/** What the host app does for the customer of an activated agreement. */
+export interface AgreementCustomerActivationPorts {
+    /** After the commit, best effort: the claim link of an unclaimed customer (AC-18.5). */
+    readonly afterAgreementActivatedForCustomer?: (input: {
+        readonly userId: string;
+    }) => Promise<void>;
+}
+
 /** Ports of the work that runs once the activation has committed. */
-export interface AgreementActivationPorts {
+export interface AgreementActivationPorts extends AgreementCustomerActivationPorts {
     readonly provider: PaymentProvider;
     readonly clock: Clock;
     readonly beforeCancelNotice: BeforeCancelNotice;
@@ -81,7 +90,7 @@ const NOT_ACTIVATED = { activated: false, terminal: true } as const;
 
 /**
  * The consumed link did its job (`ACTIVATED`, answers `USED`); an open one has nothing left to
- * authorize (`VERSION_CLOSED`), AC-4.15. The `billing.agreement-link-used` mail joins here (A3.16).
+ * authorize (`VERSION_CLOSED`), AC-4.15.
  */
 async function settleAgreementLinksOnActivation(input: {
     readonly tx: DrizzleClient;
@@ -213,6 +222,12 @@ async function activateInTransaction(input: {
         now
     });
     await enqueueAgreementConfirmed({ tx, payerSubscriptionId: subscriptionId, version });
+    await enqueueAgreementLinkUsed({
+        tx,
+        versionId: version.id,
+        payerSubscriptionId: subscriptionId,
+        now
+    });
     return {
         agreement: {
             payerSubscriptionId: subscriptionId,
@@ -295,6 +310,15 @@ export async function afterAgreementActivated(
         { userId, verticals: agreement.changedVerticals },
         ports.coverageNotices
     );
+    try {
+        await ports.afterAgreementActivatedForCustomer?.({ userId });
+    } catch (error) {
+        // Name only: the error may carry the customer's email. The daily sweep retries.
+        logger.error(
+            { payerSubscriptionId, errorName: error instanceof Error ? error.name : typeof error },
+            'Customer follow-up of an activated agreement failed'
+        );
+    }
     if (!ports.touristVipInheritance) {
         logger.warn({ payerSubscriptionId }, 'Tourist VIP clause not wired; the sweep retries');
         return { touristVipCancelled: 0 };

@@ -10,6 +10,7 @@ import {
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
+import type { AgreementCustomerActivationPorts } from '../agreement/activate-agreement-payer.js';
 import { propagatePayerTransition } from '../agreement/propagate-payer-transition.ts';
 import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
@@ -30,7 +31,7 @@ import { findOpenRetentionsBySubscription } from './succession-retained-payment'
 
 const logger = createLogger('subscription-window-expiry');
 
-export interface ExpireAuthorizationWindowsPorts {
+export interface ExpireAuthorizationWindowsPorts extends AgreementCustomerActivationPorts {
     readonly provider: PaymentProvider;
     readonly clock: Clock;
     readonly beforeCancelNotice: BeforeCancelNotice;

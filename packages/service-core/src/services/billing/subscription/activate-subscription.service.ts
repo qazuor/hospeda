@@ -1,6 +1,7 @@
 import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contract';
 import { eq, getDb, providerLinks, subscriptions } from '@repo/db';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
+import type { AgreementCustomerActivationPorts } from '../agreement/activate-agreement-payer.js';
 import type { BillingFactSink } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { activatePending } from './activate-pending-funnel.js';
@@ -12,7 +13,7 @@ import type { BeforeCancelNotice } from './start-subscription.service';
 import type { SuccessionCloser } from './subscription-billing-ports';
 import { findSubscriptionProhibition } from './subscription-prohibited-transitions.js';
 
-export interface ActivateSubscriptionPorts {
+export interface ActivateSubscriptionPorts extends AgreementCustomerActivationPorts {
     readonly provider: PaymentProvider;
     readonly clock: Clock;
     readonly beforeCancelNotice: BeforeCancelNotice;

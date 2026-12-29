@@ -50,6 +50,7 @@ vi.mock('../../src/utils/billing-complement-ports.js', () => ({
 import { subscriptionWindowExpiryJob } from '../../src/cron/jobs/subscription-window-expiry.job';
 import { beforeCancelNotice } from '../../src/routes/billing-subscription/before-cancel-notice';
 import { touristVipInheritance } from '../../src/routes/billing-subscription/tourist-vip-inheritance';
+import { sendClaimLinkAfterActivation } from '../../src/services/agreement-offer/send-claim-link-after-activation';
 import { getAnalyticsFactSink } from '../../src/utils/analytics/analytics-facts';
 import { getCoverageNotices } from '../../src/utils/listing-access/coverage-notices';
 import { createApiListingInverse } from '../../src/utils/listing-publication/listing-inverse';
@@ -116,7 +117,8 @@ describe('subscription-window-expiry cron', () => {
             successionSettler: expect.any(Function),
             scheduledChangeApplier: expect.objectContaining({
                 applyScheduledChange: expect.any(Function)
-            })
+            }),
+            afterAgreementActivatedForCustomer: sendClaimLinkAfterActivation
         });
         expect(mockExpire).toHaveBeenCalledWith(100, {
             provider: mockProvider,
@@ -131,7 +133,8 @@ describe('subscription-window-expiry cron', () => {
             successionSettler: expect.any(Function),
             scheduledChangeApplier: expect.objectContaining({
                 applyScheduledChange: expect.any(Function)
-            })
+            }),
+            afterAgreementActivatedForCustomer: sendClaimLinkAfterActivation
         });
         expect(mockInstanceExpire).toHaveBeenCalledWith(100, {
             clock: mockClock,

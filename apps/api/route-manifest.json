@@ -5007,6 +5007,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/public/billing/agreement-links/authorize"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/public/billing/agreement-links/resolve"
         },
         {

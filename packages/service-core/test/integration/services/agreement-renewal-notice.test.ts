@@ -202,24 +202,6 @@ describe('the renewal notice of a CARD agreement', () => {
         });
     });
 
-    it('leaves a MANUAL agreement out, picked by the job or not (its notice is phase 4b)', async () => {
-        await inRollback(async (tx) => {
-            const { userId, payerId } = await seedCharging(tx, { paymentMethod: 'MANUAL' });
-
-            const result = await run(tx, '2001-06-26');
-            const direct = await applyRenewalNotice({
-                tx,
-                subscriptionId: payerId,
-                now: renewalNow('2001-06-26'),
-                current: currentVersion()
-            });
-
-            expect(result.rows.map((row) => row.subscriptionId)).not.toContain(payerId);
-            expect(direct).toEqual({ outcome: 'SKIPPED', milestone: null, stamped: false });
-            expect(await readMailsTo(tx, userId)).toEqual([]);
-        });
-    });
-
     it('skips a child even when it is applied directly', async () => {
         await inRollback(async (tx) => {
             const { userId, childIds } = await seedCharging(tx);

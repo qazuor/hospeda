@@ -9,6 +9,7 @@ import {
 import { createPlanCatalogInverse } from '@repo/verticals';
 import { beforeCancelNotice } from '../../routes/billing-subscription/before-cancel-notice.js';
 import { touristVipInheritance } from '../../routes/billing-subscription/tourist-vip-inheritance.js';
+import { sendClaimLinkAfterActivation } from '../../services/agreement-offer/send-claim-link-after-activation.js';
 import { getAnalyticsFactSink } from '../../utils/analytics/analytics-facts.js';
 import { buildComplementPolicyPorts } from '../../utils/billing-complement-ports.js';
 import {
@@ -88,7 +89,8 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
             complements: buildComplementPolicyPorts(),
             successionCloser: getSuccessionCloser(),
             successionSettler: settleSuccessionAfterActivation,
-            scheduledChangeApplier: collector.applier
+            scheduledChangeApplier: collector.applier,
+            afterAgreementActivatedForCustomer: sendClaimLinkAfterActivation
         };
         try {
             creditedPending = await activateCreditedPendingAuthorizations(100, ports);

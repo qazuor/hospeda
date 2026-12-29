@@ -190,7 +190,8 @@ export {
     revokeAgreementLinksByStaff,
     runAgreementConsistencyCheck,
     terminalTargetFor,
-    verticalInAgreement
+    verticalInAgreement,
+    withdrawAgreement
 } from './billing/agreement/index.js';
 export * from './billing/coverage/addon-sources.js';
 export * from './billing/coverage/billing-coverage.js';
