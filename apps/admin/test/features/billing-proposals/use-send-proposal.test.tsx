@@ -27,6 +27,33 @@ beforeEach(() => {
     api.mockReset();
 });
 it.each([
+    400, 401, 403, 409, 429, 500
+])('keeps uncertainty after check returns %s', async (status) => {
+    api.mockRejectedValueOnce(new TypeError('network'))
+        .mockRejectedValueOnce(new ApiError('refused', { status }))
+        .mockResolvedValueOnce({ data: { status: 'sent', error: null } });
+    const { result } = open();
+    await act(async () => {
+        await result.current.send({ fields });
+    });
+    await act(async () => {
+        await result.current.checkAgain();
+    });
+    expect(result.current.session.status).toBe('unknown');
+    expect(result.current.isLocked).toBe(true);
+    expect(result.current.mayHaveLeft).toBe(true);
+    await act(async () => {
+        await result.current.send({ fields: { ...fields, subject: 'Changed' } });
+    });
+    expect(api).toHaveBeenCalledTimes(2);
+    await act(async () => {
+        await result.current.checkAgain();
+    });
+    expect(api.mock.calls[2]).toEqual(api.mock.calls[0]);
+    expect(result.current.session.status).toBe('sent');
+    expect(result.current.mayHaveLeft).toBe(false);
+});
+it.each([
     new TypeError('network'),
     new ApiError('server', { status: 500 }),
     new ApiError('gateway', { status: 502 })

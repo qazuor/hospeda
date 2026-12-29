@@ -56,7 +56,8 @@ describe('proposal send session', () => {
             status: 'editing',
             idempotencyKey: 'key-2',
             request: null,
-            error: null
+            error: null,
+            mayHaveLeft: false
         });
     });
     it('requires confirmation to rotate an uncertain key', () => {
@@ -81,6 +82,31 @@ describe('proposal send session', () => {
         expect(refused.status).toBe('editing');
         expect(refused.idempotencyKey).toBe('key-1');
         expect(isProposalSendLocked({ session: refused })).toBe(false);
+    });
+    it.each([
+        'uncertain',
+        'result'
+    ] as const)('retains uncertainty from %s through repeated refusals', (type) => {
+        let session = transition({
+            session: sending,
+            event:
+                type === 'uncertain'
+                    ? { type, key: 'key-1' }
+                    : { type, key: 'key-1', result: { status: 'unknown', error: null } }
+        });
+        for (let attempt = 0; attempt < 3; attempt++) {
+            session = transition({ session, event: { type: 'checkAgain' } });
+            expect(session.mayHaveLeft).toBe(true);
+            session = transition({ session, event: { type: 'refused', key: 'key-1' } });
+            expect(session.status).toBe('unknown');
+            expect(session.request).toBe(sending.request);
+            expect(isProposalSendLocked({ session })).toBe(true);
+        }
+        const fresh = transition({
+            session,
+            event: { type: 'sendAgain', newKey: 'key-2', confirmed: true }
+        });
+        expect(fresh.mayHaveLeft).toBe(false);
     });
     it.each([
         'editing',

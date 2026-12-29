@@ -81,6 +81,7 @@ export function useSendProposal({
     };
     return {
         session,
+        mayHaveLeft: session.mayHaveLeft,
         isLocked: isProposalSendLocked({ session }),
         error: mutation.error,
         send: async ({ fields }: { readonly fields: ProposalSendFields }) => {

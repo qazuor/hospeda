@@ -16,6 +16,7 @@ export interface ProposalSendSession {
     readonly idempotencyKey: string;
     readonly request: ProposalSendRequest | null;
     readonly error: string | null;
+    readonly mayHaveLeft: boolean;
 }
 
 /** Explicit events accepted by the send session reducer. */
@@ -43,7 +44,7 @@ export function createProposalSendSession({
 }: {
     readonly idempotencyKey: string;
 }): ProposalSendSession {
-    return { status: 'editing', idempotencyKey, request: null, error: null };
+    return { status: 'editing', idempotencyKey, request: null, error: null, mayHaveLeft: false };
 }
 
 /** Pure transition table. Invalid events are ignored, including stale network responses. */
@@ -86,16 +87,23 @@ export function transitionProposalSendSession({
                 : session;
         case 'result':
             return session.status === 'sending' && event.key === session.idempotencyKey
-                ? { ...session, status: event.result.status, error: event.result.error }
+                ? {
+                      ...session,
+                      status: event.result.status,
+                      error: event.result.error,
+                      mayHaveLeft: event.result.status === 'unknown'
+                  }
                 : session;
         case 'uncertain':
             return session.status === 'sending' && event.key === session.idempotencyKey
-                ? { ...session, status: 'unknown' }
+                ? { ...session, status: 'unknown', mayHaveLeft: true }
                 : session;
         case 'refused':
-            // A 4xx guarantees no send: editing may reuse this key.
+            // A refusal says nothing about an earlier uncertain attempt with this key.
             return session.status === 'sending' && event.key === session.idempotencyKey
-                ? { ...session, status: 'editing', request: null }
+                ? session.mayHaveLeft
+                    ? { ...session, status: 'unknown' }
+                    : { ...session, status: 'editing', request: null }
                 : session;
     }
 }
