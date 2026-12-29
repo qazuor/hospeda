@@ -52,7 +52,8 @@ describe('TEST:B9a:7 — revoking keeps the reason and repairs nothing (AC:B9a:7
             ),
             'utf8'
         );
-        expect(source).toMatch(/clause:\s*'GRANT_REVOKED',[\s\S]*?s21Cause:\s*'GRANT_REVOKED'/);
+        expect(source).toMatch(/of instances\) await cancelInstance\(id, 'GRANT_REVOKED'\)/);
+        expect(source).toMatch(/clause,\s*now,\s*s21Cause:\s*'GRANT_REVOKED'/);
     });
     it('a,c,d,e,f,i — writes all audit fields, retains rows, and does not repair billing or addons', async () => {
         const s = await createRevokeScenario({ withPrincipal: true });

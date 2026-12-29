@@ -472,7 +472,8 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
   2. From the purchase screen, choose a compatible addon under the grant; inspect the `ACTIVE` instance and its `title_anchor_id`, then revoke the grant.
   3. Open a paid `LISTING` boost summary for a draft listing and a published listing. Read the notice before confirming either.
   4. Buy the recurring addon from the screen and follow checkout back to `/es/mi-cuenta/complementos/?compra=…`; observe processing until `ACTIVE`.
-- **Expected:** The new checkout uses the new price while the old instance keeps its version; the unpermitted admin gets 403. The grant choice is `ACTIVE` without a sandbox preapproval or order and becomes `CANCELLED` without a provider call when revoked. The draft summary warns that the boost is charged while hidden, and the published summary has no warning. The recurring checkout returns to the localized purchase screen and reaches `ACTIVE`. One-time offers do not appear on the web purchase screen.
+  5. (HOS-4522) On an account with a paid recurring addon and no plan other than a live grant signed with `includesAddons: false`, open the revocation in the admin and read the preview, then revoke. Creating the grant while the paid plan is still live keeps the addon; cancelling the plan first ends it.
+- **Expected:** The new checkout uses the new price while the old instance keeps its version; the unpermitted admin gets 403. The grant choice is `ACTIVE` without a sandbox preapproval or order and becomes `CANCELLED` without a provider call when revoked. The draft summary warns that the boost is charged while hidden, and the published summary has no warning. The recurring checkout returns to the localized purchase screen and reaches `ACTIVE`. One-time offers do not appear on the web purchase screen. In step 5 the preview names the paid addon, and the revocation leaves its instance and complement `CANCELLED`, its sandbox preapproval cancelled, one `billing.addon-cancelled` email, and a `COMPLEMENTO_CON_PERIODO_COBRADO_POR_REVOCACION` mark when the charged period is still open. Nothing is refunded.
 - **Evidence:** Admin API responses, read-only addon product and instance rows, grant anchor, sandbox preapprovals and orders, purchase screen captures, checkout return URL and purchase status reads.
 - **Covers:** AC:B10:8, AC:B10:11, AC:B10:12, AC:B10:13; TEST:B10:9, TEST:B10:13, TEST:B10:14, TEST:B10:15.
 - **Nota:** pago único: ver HOS-2179.
@@ -482,6 +483,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
   - Step 2, the free addon under an `includesAddons` grant, without a provider, cancelled on revoke: `hueco`.
   - Step 3, the draft and published summaries: `e2e: billing/billing-23-addon-hidden-listing-notice.spec.ts:${status} RECURRING: summary and correct pre-confirmation notice (PR)`.
   - Step 4, the redirect from the real checkout: `sólo MP real`. The screen at `?compra=…` waits until `ACTIVE`, and one-time offers are absent: `hueco`.
+  - Step 5, the paid addon previewed and cancelled on revoke: `hueco` in e2e; the integration test `permanent-grant-revoke-orphans.test.ts` covers it against the fake provider.
 
 ### S21 — B10 addon exit and end-to-end rehearsal (HOS-1596)
 

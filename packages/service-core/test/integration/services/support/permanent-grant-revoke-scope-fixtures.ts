@@ -35,6 +35,8 @@ export async function createScopeRevokeScenario(input: {
     readonly scopeType: Scope;
     readonly withUntitledAddon?: boolean;
     readonly withPayingPrincipalIn?: VerticalEnum;
+    /** `false` leaves the addon paid by its owner, untitled by the grant (HOS-4522). */
+    readonly includesAddons?: boolean;
 }) {
     const db = getServiceTestDb();
     const beneficiary = await seedCoverageUser(db);
@@ -144,7 +146,7 @@ export async function createScopeRevokeScenario(input: {
             beneficiaryUserId: beneficiary.userId,
             actor: grantSignerActor(signer.userId),
             reason: 'scope fixture grant',
-            includesAddons: true,
+            includesAddons: input.includesAddons ?? true,
             anchors: [{ vertical: VerticalEnum.ACCOMMODATION, ...grantPlan }]
         },
         ports
