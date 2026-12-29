@@ -1,7 +1,6 @@
 import { z } from 'zod';
+import { InsightsMonthSchema } from './insights-month.schema.js';
 
-/** Argentine calendar month accepted by billing insight reads. */
-export const InsightsMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const count = z.number().int().nonnegative();
 const status = z.object({
     signups: count,
