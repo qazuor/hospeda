@@ -107,6 +107,18 @@ describe('ExperienceReservationsPanel', () => {
         expect(card('ana').getByRole('button', { name: 'Rechazar' })).toHaveFocus();
     });
 
+    it('focuses the row when the opener is gone because the departure started', async () => {
+        await renderPanel([row('ana')]);
+        click('ana', 'Rechazar');
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2100-01-01T12:00:00Z'));
+
+        click('ana', 'Volver');
+
+        expect(card('ana').queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.getByTestId('reservation-ana')).toHaveFocus();
+        clock.mockRestore();
+    });
+
     it('explains a departure that started meanwhile', async () => {
         api.decide.mockResolvedValue({
             ok: false,

@@ -54,14 +54,19 @@ export function ExperienceReservationsPanel({
     const [reason, setReason] = useState('');
     const [feedback, setFeedback] = useState('');
     const reasonRef = useRef<HTMLTextAreaElement>(null);
-    /** The button «Volver» hands the focus back to. */
-    const returnTo = useRef<string | null>(null);
+    /** Where «Volver» hands the focus back: the opener, or else its row. */
+    const returnTo = useRef<{ id: string; action: 'reject' | 'cancel' } | null>(null);
     // The focused control is gone on open and on «Volver»: hand the focus over.
     useEffect(() => {
         if (asking) {
             reasonRef.current?.focus();
         } else if (returnTo.current) {
-            document.querySelector<HTMLElement>(`[data-opener="${returnTo.current}"]`)?.focus();
+            const { id, action } = returnTo.current;
+            // The opener is gone if the departure started meanwhile.
+            (
+                document.querySelector<HTMLElement>(`[data-opener="${action}-${id}"]`) ??
+                document.querySelector<HTMLElement>(`[data-row="${id}"]`)
+            )?.focus();
             returnTo.current = null;
         }
     }, [asking]);
@@ -159,6 +164,8 @@ export function ExperienceReservationsPanel({
                                 <li
                                     key={item.id}
                                     className={styles.item}
+                                    data-row={item.id}
+                                    tabIndex={-1}
                                     data-testid={`reservation-${item.id}`}
                                 >
                                     <div className={styles.itemHead}>
@@ -229,7 +236,10 @@ export function ExperienceReservationsPanel({
                                                     variant="secondary"
                                                     disabled={busy}
                                                     onClick={() => {
-                                                        returnTo.current = `${waiting}-${item.id}`;
+                                                        returnTo.current = {
+                                                            id: item.id,
+                                                            action: waiting
+                                                        };
                                                         ask(null);
                                                     }}
                                                 >
