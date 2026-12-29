@@ -63,13 +63,18 @@ function expectNoStore(headers: Headers): void {
 }
 
 /** Blocks one night of a unit. */
-async function block(accommodationId: string, unitId: string, date: string): Promise<void> {
+async function block(
+    accommodationId: string,
+    unitId: string,
+    date: string,
+    source: 'MANUAL' | 'BOOKING' = 'MANUAL'
+): Promise<void> {
     await getDb().insert(accommodationOccupancy).values({
         accommodationId,
         unitId,
         date,
         isBlocked: true,
-        source: 'MANUAL',
+        source,
         createdById: common.ownerId
     });
 }
@@ -109,15 +114,16 @@ async function seedComplex() {
             unit(full.id, 'full'),
             { ...unit(main.id, 'repair'), outOfService: true },
             { ...unit(main.id, 'draft'), status: 'DRAFT' as const },
-            { ...unit(main.id, 'stored'), status: 'STORED' as const },
+            { ...unit(main.id, 'stored'), status: 'STORED' as const, storedAt: new Date() },
             { ...unit(main.id, 'deleted'), deletedAt: new Date() },
-            { ...unit(idle.id, 'idle draft'), status: 'DRAFT' as const }
+            { ...unit(idle.id, 'idle draft'), status: 'DRAFT' as const },
+            { ...unit(idle.id, 'idle repair'), outOfService: true }
         ])
         .returning({ id: accommodationUnits.id });
     const [first, second, third, fourth, , , onlyFull] = units.map((row) => row.id);
     if (!first || !second || !third || !fourth || !onlyFull) throw new Error('units missing');
     await block(id, first, '2027-01-10');
-    await block(id, second, '2027-01-12');
+    await block(id, second, '2027-01-12', 'BOOKING'); // synced nights count too
     await block(id, third, '2027-01-13');
     await block(id, fourth, '2027-01-09'); // the night before the stay: still free
     await block(id, fourth, '2027-01-14'); // the departure day: still free
