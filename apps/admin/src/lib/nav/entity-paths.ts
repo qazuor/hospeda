@@ -96,6 +96,7 @@ export const ADMIN_ROUTES = {
         edit: '/platform/host-trades/$id/edit',
         create: '/platform/host-trades/new'
     },
+    allianceLeads: { list: '/platform/alliance-leads' },
     integrations: {
         list: '/platform/integrations',
         detail: '/platform/integrations/$id'
@@ -131,6 +132,7 @@ export const ADMIN_ROUTES = {
     permanentGrants: {
         list: '/billing/permanent-grants'
     },
+    partnerApplications: { list: '/platform/partner-applications' },
     partners: {
         list: '/partners',
         detail: '/partners/$id',
@@ -169,7 +171,8 @@ export const ADMIN_ROUTES = {
         create: '/contenido/codigos-qr/new'
     },
     reconciliation: {
-        list: '/billing/reconciliation'
+        list: '/billing/reconciliation',
+        refunds: '/billing/reconciliation/refunds'
     },
     securityLogs: {
         list: '/platform/ops/security-logs'
@@ -218,6 +221,7 @@ export const ADMIN_ROUTES = {
         edit: '/catalogo/comer-y-salir/$id/edit',
         create: '/catalogo/comer-y-salir/new'
     },
+    whatsappLinkReviews: { list: '/ai/whatsapp-link-reviews' },
     whatsappSpend: {
         list: '/ia/gasto-whatsapp'
     }

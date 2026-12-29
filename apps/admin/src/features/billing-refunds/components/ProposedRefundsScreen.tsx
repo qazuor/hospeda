@@ -40,7 +40,9 @@ export function ProposedRefundsScreen() {
             <PermissionGate permissions={[PermissionEnum.BILLING_REFUND]}>
                 <div className="space-y-6">
                     <ProposedRefundsBody />
-                    <StuckRefundsWorkspace />
+                    <div id="trabadas">
+                        <StuckRefundsWorkspace />
+                    </div>
                 </div>
             </PermissionGate>
         </LocaleSettledGate>
