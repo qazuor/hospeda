@@ -3,14 +3,16 @@ import {
     COMMERCIAL_PROPOSAL_DEFAULTS,
     DirectEmailRecipientStatusEnum,
     PermissionEnum,
-    RoleEnum
+    RoleEnum,
+    VerticalEnum
 } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
+import type { ProposalPlanVersion } from '../../../src/services/commercial-proposal/commercial-proposal.ports.js';
 import { CommercialProposalService } from '../../../src/services/commercial-proposal/commercial-proposal.service.js';
 import { DIRECT_EMAIL_PENDING_MARKER } from '../../../src/services/direct-email/direct-email-send.helpers.js';
 import type { Actor } from '../../../src/types/index.js';
 import { serviceLogger } from '../../../src/utils/index.js';
-import { catalog, storedLine } from './proposal-draft.fixtures.js';
+import { catalog, catalogPlan, PLAN_VERSION, storedLine } from './proposal-draft.fixtures.js';
 
 const PROPOSAL = '00000000-0000-4000-8000-0000000000b1';
 const STAFF = '00000000-0000-4000-8000-0000000000a1';
@@ -68,12 +70,14 @@ function service({
     agreementId = null,
     versions = [version(V2, 2, 'DRAFT'), version(V1, 1, 'ISSUED')],
     found = true,
-    emailCopy
+    emailCopy,
+    bases = []
 }: {
     erasedAt?: Date | null;
     agreementId?: string | null;
     versions?: ReturnType<typeof version>[];
     found?: boolean;
+    bases?: readonly ProposalPlanVersion[];
     emailCopy?: {
         buildDefaultEmail: (input: {
             locale: string;
@@ -84,10 +88,11 @@ function service({
     };
 } = {}) {
     const readCatalog = vi.fn(async () => catalog({ plans: [] }));
+    const readPlanVersions = vi.fn(async () => bases);
     const built = new CommercialProposalService(
         {},
         {
-            catalogReader: { readCatalog, readPlanVersion: async () => null },
+            catalogReader: { readCatalog, readPlanVersion: async () => null, readPlanVersions },
             labelResolver: {
                 planName: ({ fallback }) => fallback,
                 entitlementLabel: ({ key }) => key,
@@ -139,10 +144,38 @@ function service({
             } as never
         }
     );
-    return { service: built, readCatalog };
+    return { service: built, readCatalog, readPlanVersions };
 }
 
 describe('CommercialProposalService.getDetail', () => {
+    it('returns unadjusted historical grants once per batch and keeps content unchanged', async () => {
+        const base: ProposalPlanVersion = {
+            ...catalogPlan(),
+            vertical: VerticalEnum.ACCOMMODATION,
+            current: false,
+            sellable: false
+        };
+        const { service: built, readPlanVersions } = service({ bases: [base] });
+        const result = await built.getDetail({ actor, id: PROPOSAL });
+        expect(result.error).toBeUndefined();
+        expect(result.data?.draftLineBases).toEqual([
+            {
+                planVersionId: PLAN_VERSION,
+                entitlements: base.entitlements,
+                limits: base.limits
+            }
+        ]);
+        expect(readPlanVersions).toHaveBeenCalledExactlyOnceWith({
+            planVersionIds: [PLAN_VERSION]
+        });
+        expect(result.data?.versions[0]?.content).toEqual(version(V2, 2, 'DRAFT').content);
+        expect(result.data?.versions[1]).not.toHaveProperty('draftLineBases');
+    });
+
+    it('returns null per missing historical version rather than adjusted snapshot values', async () => {
+        const result = await service().service.getDetail({ actor, id: PROPOSAL });
+        expect(result.data?.draftLineBases).toEqual([null]);
+    });
     it('returns versions with document metadata, authors, sends and warnings', async () => {
         const result = await service().service.getDetail({ actor, id: PROPOSAL });
 
@@ -174,7 +207,7 @@ describe('CommercialProposalService.getDetail', () => {
 
         const result = await built.getDetail({ actor, id: PROPOSAL });
 
-        expect(result.data).toMatchObject({ status: 'EXPIRED', warnings: [] });
+        expect(result.data).toMatchObject({ status: 'EXPIRED', warnings: [], draftLineBases: [] });
         expect(readCatalog).not.toHaveBeenCalled();
     });
 
@@ -197,7 +230,8 @@ describe('CommercialProposalService.getDetail', () => {
             status: 'ERASED',
             erasedAt,
             linkedUserId: null,
-            warnings: []
+            warnings: [],
+            draftLineBases: []
         });
         expect(result.data?.versions[1]).toMatchObject({
             recipientName: '',

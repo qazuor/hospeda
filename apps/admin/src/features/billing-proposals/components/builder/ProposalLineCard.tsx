@@ -1,5 +1,6 @@
 import { EditIcon, RotateCcwIcon } from '@repo/icons';
 import type { CommercialProposalOptions } from '@repo/schemas';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import {
     AlertDialog,
@@ -32,6 +33,7 @@ export interface ProposalLineCardProps {
     readonly option: VerticalOption;
     readonly lineIndex: number;
     readonly errorPath?: string;
+    readonly catalogWarnings?: ReactNode;
     readonly onPlanChange: (planVersionId: string) => void;
     readonly onRemove: () => void;
     readonly onRestore: () => void;
@@ -92,6 +94,7 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                 </div>
             </CardHeader>
             <CardContent className="space-y-5">
+                {props.catalogWarnings}
                 <div
                     className="space-y-2"
                     data-error-path={`lines.${props.lineIndex}.planVersionId`}

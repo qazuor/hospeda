@@ -23,10 +23,11 @@ import { useTranslations } from '@/hooks/use-translations';
 export interface ProposalFormSectionProps {
     readonly form: ProposalForm;
     readonly onChange: (form: ProposalForm) => void;
+    readonly errors?: Readonly<Record<string, string>>;
 }
 
 /** Recipient identity, locale and optional linked Hospeda account. */
-export function ProposalRecipientSection({ form, onChange }: ProposalFormSectionProps) {
+export function ProposalRecipientSection({ form, onChange, errors }: ProposalFormSectionProps) {
     const { t } = useTranslations();
     const printableError = (value: string) =>
         value && !isWinAnsiPrintable({ text: value })
@@ -36,7 +37,7 @@ export function ProposalRecipientSection({ form, onChange }: ProposalFormSection
         id: 'recipientName' | 'recipientEmail' | 'recipientCompany',
         labelKey: TranslationKey
     ) => {
-        const error = printableError(form[id]);
+        const error = errors?.[id] ?? printableError(form[id]);
         return (
             <div className="space-y-2">
                 <Label htmlFor={id}>{t(labelKey)}</Label>

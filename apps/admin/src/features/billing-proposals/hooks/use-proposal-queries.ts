@@ -58,18 +58,27 @@ export function useProposalList(filters: ProposalFilters) {
 }
 
 /** Reads a proposal with its versions, sends and catalog warnings. */
+export async function readProposalDetail({
+    id,
+    signal
+}: {
+    readonly id: string;
+    readonly signal?: AbortSignal;
+}) {
+    const { data } = await fetchApi({
+        path: `${PROPOSALS_PATH}/${encodeURIComponent(id)}`,
+        route: '/api/v1/admin/commercial-proposals/:id',
+        schema: CommercialProposalDetailSchema,
+        signal
+    });
+    return data;
+}
+
+/** Reads and caches the proposal detail. */
 export function useProposalDetail({ id }: { readonly id: string }) {
     return useQuery({
         queryKey: proposalKeys.detail({ id }),
-        queryFn: async ({ signal }) => {
-            const { data } = await fetchApi({
-                path: `${PROPOSALS_PATH}/${encodeURIComponent(id)}`,
-                route: '/api/v1/admin/commercial-proposals/:id',
-                schema: CommercialProposalDetailSchema,
-                signal
-            });
-            return data;
-        }
+        queryFn: ({ signal }) => readProposalDetail({ id, signal })
     });
 }
 

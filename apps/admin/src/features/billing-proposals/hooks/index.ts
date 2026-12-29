@@ -1,3 +1,4 @@
+export { useProposalEmailPreview } from './use-proposal-email-preview';
 export {
     useAnswerProposal,
     useCreateProposal,
@@ -16,3 +17,4 @@ export {
     useProposalList,
     useProposalOptions
 } from './use-proposal-queries';
+export { useSendProposal } from './use-send-proposal';

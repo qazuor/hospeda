@@ -109,6 +109,8 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Agreement selector deliberately lists PRIVATE current sellable versions for all customers.',
     'packages/db/src/models/agreement/agreement.model.ts#findVersionWithLines':
         'Reads the lines of one agreement version by ID; fk_agreement_line_version_visibility makes every line PRIVATE. Callers own authorization.',
+    'packages/db/src/models/agreement/agreement-own.reads.ts#readOwnAgreementRows':
+        'Reads the lines of the agreements of one customer by version ID, for the My account card of that customer. Those lines anchor PRIVATE plans by fk_agreement_line_version_visibility; no offer is listed.',
     'packages/db/src/models/agreement/agreement-sweep.reads.ts#findDuplicatedTouristVipPrincipals':
         'Consistency check (e) detects a duplicated Tourist VIP by the anchored plan version of a live non-agreement PRINCIPAL; it never lists offers.',
     [`${SERVICES}billing/agreement/assert-agreement-children-can-return.ts#findOwnVipInheritingSubscription`]:

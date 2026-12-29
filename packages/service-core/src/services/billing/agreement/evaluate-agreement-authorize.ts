@@ -132,12 +132,23 @@ export async function checkAgreementAuthorizable(input: {
 }): Promise<AgreementAuthorizeVerdict> {
     const { tx, agreementId, versionId, freeze = platformPaidSignupsFreeze } = input;
     const terms = await readOfferedCardTerms({ tx, agreementId, versionId });
+    const preflight = await checkPreflight({ tx, terms, freeze });
+    if (!preflight.allowed) return preflight;
+    return checkTermsAndBlockers({ tx, terms });
+}
 
+/** Shared steps 1 and 2, before either declined-provider calls or step 3's blockers. */
+async function checkPreflight(input: {
+    readonly tx: DrizzleClient;
+    readonly terms: OfferedAgreementTerms;
+    readonly freeze: PaidSignupsFreezePort;
+}): Promise<AgreementAuthorizeVerdict> {
+    const { tx, terms, freeze } = input;
     const open = await readCustomerOpenAgreements({
         tx,
         customerUserId: terms.agreement.customerUserId
     });
-    const previous = open.find((agreement) => agreement.agreementId !== agreementId);
+    const previous = open.find((agreement) => agreement.agreementId !== terms.agreement.id);
     if (previous)
         return {
             allowed: false,
@@ -150,7 +161,20 @@ export async function checkAgreementAuthorizable(input: {
 
     if (await freeze.isFrozen({ tx })) return { allowed: false, reason: 'NEW_PAID_SIGNUPS_FROZEN' };
 
-    return checkTermsAndBlockers({ tx, terms });
+    return { allowed: true };
+}
+
+/**
+ * Unlocked authorization pre-pass (steps 1 and 2 only). Missing-email validation and provider
+ * closing follow this; step 3 stays in the claim transaction. The full dry run keeps all checks.
+ */
+export async function evaluateAgreementAuthorizationPreflight(input: {
+    readonly agreementId: string;
+    readonly versionId: string;
+}): Promise<AgreementAuthorizeVerdict> {
+    const tx = getDb();
+    const terms = await readOfferedCardTerms({ ...input, tx });
+    return checkPreflight({ tx, terms, freeze: platformPaidSignupsFreeze });
 }
 
 /**

@@ -1,8 +1,6 @@
 /**
- * HOS-3318: sending the latest issued version emails its stored PDF, with fake
- * ports and in-memory models. It checks the refusal order, replays a repeated
- * key even when the proposal expired, never re-renders, verifies the stored
- * hash, and holds no transaction open while the provider is called.
+ * HOS-3318: fake ports and in-memory models verify stored-PDF delivery, refusal
+ * order, expired replays, hash integrity and no transaction during provider calls.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -171,7 +169,8 @@ function world(options: World = {}) {
         {
             catalogReader: {
                 readCatalog: vi.fn(async () => ({})),
-                readPlanVersion: vi.fn()
+                readPlanVersion: vi.fn(),
+                readPlanVersions: vi.fn(async () => [])
             } as never,
             labelResolver: {} as never,
             settingsReader: { getProposalDefaults: vi.fn(async () => ({})) } as never,

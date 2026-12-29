@@ -1,5 +1,9 @@
 import { AlertTriangleIcon } from '@repo/icons';
-import type { CommercialProposalOptions } from '@repo/schemas';
+import type {
+    CommercialProposalOptions,
+    CommercialProposalVersion,
+    CommercialProposalWarning
+} from '@repo/schemas';
 import { useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -19,6 +23,8 @@ import {
 } from '@/features/billing-proposals/lib/proposal-form';
 import { PROPOSAL_VERTICAL_KEYS } from '@/features/billing-proposals/lib/proposal-vertical-labels';
 import { useTranslations } from '@/hooks/use-translations';
+import { getComplementRefresh, refreshLineFromCatalog } from '../../lib/proposal-form-refresh';
+import { ProposalCatalogWarnings } from './ProposalCatalogWarnings';
 import { ProposalLineCard } from './ProposalLineCard';
 import { ProposalSelect } from './ProposalSelect';
 
@@ -27,6 +33,8 @@ export interface ProposalLinesSectionProps {
     readonly form: ProposalForm;
     readonly options: CommercialProposalOptions;
     readonly errorPath?: string;
+    readonly storedLines?: CommercialProposalVersion['content']['lines'];
+    readonly warnings?: readonly CommercialProposalWarning[];
     readonly onChange: (form: ProposalForm) => void;
 }
 
@@ -35,6 +43,8 @@ export function ProposalLinesSection({
     form,
     options,
     errorPath,
+    storedLines,
+    warnings = [],
     onChange
 }: ProposalLinesSectionProps) {
     const { t } = useTranslations();
@@ -96,6 +106,17 @@ export function ProposalLinesSection({
             {form.lines.map((line, lineIndex) => {
                 const option = options.verticals.find(({ vertical }) => vertical === line.vertical);
                 if (!option) return null;
+                const storedIndex =
+                    storedLines?.findIndex((entry) => entry.vertical === line.vertical) ?? -1;
+                const stored = storedLines?.[storedIndex];
+                const lineWarnings =
+                    stored?.planVersionId === line.planVersionId
+                        ? warnings.filter(
+                              ({ path }) =>
+                                  path === `lines.${storedIndex}` ||
+                                  path.startsWith(`lines.${storedIndex}.`)
+                          )
+                        : [];
                 return (
                     <ProposalLineCard
                         key={line.vertical}
@@ -103,6 +124,44 @@ export function ProposalLinesSection({
                         option={option}
                         lineIndex={lineIndex}
                         errorPath={errorPath}
+                        catalogWarnings={
+                            <ProposalCatalogWarnings
+                                warnings={lineWarnings}
+                                baseUnavailable={line.baseUnavailable}
+                                complementChanges={
+                                    getComplementRefresh({
+                                        line,
+                                        storedComplements: stored?.complements ?? [],
+                                        options
+                                    }).changes
+                                }
+                                onChoosePlan={() =>
+                                    document
+                                        .getElementById(`proposal-${line.vertical}-plan`)
+                                        ?.focus()
+                                }
+                                onRefresh={() => {
+                                    if (!stored) return;
+                                    const next = refreshLineFromCatalog({
+                                        line,
+                                        options,
+                                        storedBase: {
+                                            planId: stored.planId,
+                                            entitlements: line.baseEntitlements,
+                                            limits: line.baseLimits,
+                                            complements: stored.complements,
+                                            unavailable: line.baseUnavailable
+                                        }
+                                    });
+                                    onChange({
+                                        ...form,
+                                        lines: form.lines.map((entry, index) =>
+                                            index === lineIndex ? next : entry
+                                        )
+                                    });
+                                }}
+                            />
+                        }
                         onPlanChange={(planVersionId) =>
                             onChange(
                                 changeBasePlan({ form, index: lineIndex, planVersionId, options })

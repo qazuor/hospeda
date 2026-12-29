@@ -14,6 +14,15 @@ export const platformPaidSignupsFreeze: PaidSignupsFreezePort = {
     isFrozen: (input) => new PlatformSettingsService({}).isNewPaidSignupsFrozen(input)
 };
 
+/** Shared refusal for standalone and agreement authorizations while paid signups are paused. */
+export const newPaidSignupsFrozen = (): ServiceError =>
+    new ServiceError(
+        ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN,
+        'New paid signups are paused',
+        {},
+        'NEW_PAID_SIGNUPS_FROZEN'
+    );
+
 /**
  * Refuses a new self-service paid signup while the freeze is on (HOS-1749,
  * owner PM-581). Callers run it before any side effect.
@@ -25,9 +34,6 @@ export async function assertNewPaidSignupsOpen(input: {
     readonly freeze: PaidSignupsFreezePort;
 }): Promise<void> {
     if (await input.freeze.isFrozen()) {
-        throw new ServiceError(
-            ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN,
-            'New paid signups are paused'
-        );
+        throw newPaidSignupsFrozen();
     }
 }
