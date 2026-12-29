@@ -51,7 +51,7 @@ const routes = [...files.keys()].filter(
     (file) => isFormRoute(file) || detailEditors.includes(file)
 );
 const inScope = routes.filter((file) =>
-    /\/(partners|qr-codes|announcements|direct-emails)\//.test(file)
+    /\/(partners|codigos-qr|announcements|direct-emails)\//.test(file)
 );
 const exceptions = [
     {
