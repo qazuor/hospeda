@@ -176,6 +176,24 @@ describe('editing a complex or hotel', () => {
         expect(await row()).toEqual(before);
     });
 
+    it.each([
+        ['PATCH', 'maxGuests', 9, 'capacity'],
+        ['PUT', 'maxGuests', 9, 'capacity'],
+        ['PATCH', 'bedrooms', 5, 'bedrooms'],
+        ['PUT', 'bedrooms', 5, 'bedrooms'],
+        ['PATCH', 'bathrooms', 3, 'bathrooms'],
+        ['PUT', 'bathrooms', 3, 'bathrooms']
+    ] as const)('AC-20.1: the owner %s of another %s is a 422', async (method, key, value, field) => {
+        await turnInto('COMPLEX');
+        const before = await row();
+
+        const { status, error } = await send('protected', method, { ...FLAT, [key]: value });
+
+        expect(status).toBe(422);
+        expect(error?.details).toMatchObject({ fields: [`extraInfo.${field}`] });
+        expect(await row()).toEqual(before);
+    });
+
     it('AC-20.1: the staff cannot change the beds either', async () => {
         await turnInto('COMPLEX');
 
