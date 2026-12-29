@@ -137,7 +137,7 @@ async function readEvents(input: {
         .from(integrationEvents)
         .where(
             and(
-                liveSubscriptionEvent,
+                liveSubscriptionEvent(),
                 inArray(integrationEvents.type, [
                     'subscription.status_changed',
                     'subscription.plan_changed'

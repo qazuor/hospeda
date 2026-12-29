@@ -49,10 +49,9 @@ const CREDITED_STATUSES = [
 ] as const satisfies readonly (typeof payments.$inferSelect)['status'][];
 
 /** The payer to show: a tombstone keeps none, even if its row still names a user. */
-const ownerId = sql<
-    string | null
->`CASE WHEN ${subscriptions.class} = 'LAPIDA' THEN NULL ELSE ${users.id} END`;
-const internal = sql<boolean>`coalesce(${users.isInternalAccount}, false)`;
+const ownerId = () =>
+    sql<string | null>`CASE WHEN ${subscriptions.class} = 'LAPIDA' THEN NULL ELSE ${users.id} END`;
+const internal = () => sql<boolean>`coalesce(${users.isInternalAccount}, false)`;
 
 /** Only a known team account is left out: money without an owner still came in. */
 function universe(includeInternal: boolean): SQL | undefined {
@@ -95,8 +94,8 @@ function providerEvents(includeInternal: boolean) {
             addonInstanceId: sql<string | null>`${payments.addonInstanceId}`.as(
                 'event_addon_instance_id'
             ),
-            userId: ownerId.as('event_user_id'),
-            internal: internal.as('event_internal'),
+            userId: ownerId().as('event_user_id'),
+            internal: internal().as('event_internal'),
             amountMinor: sql<number | null>`${payments.amount}`.as('event_amount_minor'),
             creditedAt:
                 sql<Date | null>`CASE WHEN ${held} THEN ${hung.at} WHEN ${credited} THEN ${entered} END`
@@ -133,8 +132,8 @@ function manualEvents(includeInternal: boolean) {
                 'event_subscription_id'
             ),
             addonInstanceId: sql<string | null>`NULL::uuid`.as('event_addon_instance_id'),
-            userId: ownerId.as('event_user_id'),
-            internal: internal.as('event_internal'),
+            userId: ownerId().as('event_user_id'),
+            internal: internal().as('event_internal'),
             amountMinor: sql<number | null>`NULL::integer`.as('event_amount_minor'),
             creditedAt:
                 sql<Date | null>`CASE WHEN ${manualPayments.status} = 'REGISTERED' THEN ${manualPayments.registeredAt} END`

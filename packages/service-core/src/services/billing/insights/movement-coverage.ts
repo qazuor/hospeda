@@ -28,10 +28,11 @@ export type MovementGap =
     | 'INVALID_EVENTS';
 
 /** The live events about subscriptions. Imported ones carry the date of the import. */
-export const liveSubscriptionEvent = and(
-    eq(integrationEvents.historical, false),
-    sql`${integrationEvents.type} LIKE 'subscription.%'`
-);
+export const liveSubscriptionEvent = () =>
+    and(
+        eq(integrationEvents.historical, false),
+        sql`${integrationEvents.type} LIKE 'subscription.%'`
+    );
 
 /**
  * HOS-3733 (M8): whether the recorded changes cover a whole month. A month that is not covered has
@@ -57,7 +58,7 @@ export async function readMovementGap(input: {
     const [live] = await db
         .select({ first: min(integrationEvents.occurredAt) })
         .from(integrationEvents)
-        .where(liveSubscriptionEvent);
+        .where(liveSubscriptionEvent());
     if (!live?.first || live.first >= monthStart) return 'BEFORE_LIVE_CAPTURE';
 
     const [facts] = await db
@@ -80,7 +81,7 @@ export async function readMovementGap(input: {
         .from(integrationEvents)
         .where(
             and(
-                liveSubscriptionEvent,
+                liveSubscriptionEvent(),
                 isNotNull(integrationEvents.quarantinedAt),
                 gte(integrationEvents.occurredAt, monthStart),
                 lt(integrationEvents.occurredAt, end)
