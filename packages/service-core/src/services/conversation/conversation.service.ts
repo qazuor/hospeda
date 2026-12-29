@@ -44,7 +44,11 @@ import {
     readConversationListing,
     readOwnedListingConversation
 } from '@repo/db';
-import type { HostConversationResponseRate } from '@repo/schemas';
+import type {
+    ConversationRequestedUnit,
+    HostConversationResponseRate,
+    RequestedUnitInput
+} from '@repo/schemas';
 import {
     ConversationListingFields,
     ConversationStatusEnum,
@@ -78,6 +82,7 @@ import {
 import { computeInquiryPayloadHash, inquiryHashesMatch } from './inquiry-payload-hash.js';
 import { MessageService } from './message.service.js';
 import { NotificationScheduleService } from './notification-schedule.service.js';
+import { resolveRequestedUnits } from './requested-units.js';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -138,6 +143,15 @@ function nullableEq<TColumn extends AnyColumn>(
     value: GetColumnData<TColumn, 'raw'> | null | undefined
 ) {
     return value === null || value === undefined ? isNull(column) : eq(column, value);
+}
+
+/** Id of the listing when it has unit groups (a complex or a hotel), otherwise `null`. */
+function unitListingIdOf(
+    listing: NonNullable<Awaited<ReturnType<typeof readConversationListing>>>
+): string | null {
+    return 'family' in listing && listing.family !== undefined && listing.family !== 'SINGLE'
+        ? listing.id
+        : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -521,6 +535,7 @@ export class ConversationService extends BaseService {
             checkIn?: string;
             checkOut?: string;
             guests?: number;
+            requestedUnits?: RequestedUnitInput[];
         },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<InitiateAnonymousResult>> {
@@ -561,6 +576,12 @@ export class ConversationService extends BaseService {
                     );
                 }
 
+                const requestedUnits = await resolveRequestedUnits({
+                    requestedUnits: validated.requestedUnits,
+                    unitListingId: unitListingIdOf(accommodation),
+                    tx: ctx?.tx
+                });
+
                 // 1. Verified duplicate check — returns ServiceError(CONFLICT)
                 const verifiedDuplicate =
                     await this.conversationModel.findByAnonymousEmailAndAccommodationId(
@@ -600,7 +621,7 @@ export class ConversationService extends BaseService {
                     // can only ever deliver the payload it was issued for. First-wins would
                     // let a stranger park text under someone else's email and have it
                     // delivered when the real owner of the email verifies. The booking
-                    // fields (dates, guests) ride in the same payload and the same hash.
+                    // fields (dates, guests, units) ride in the same payload and the same hash.
                     await db
                         .update(conversations)
                         .set({
@@ -610,6 +631,7 @@ export class ConversationService extends BaseService {
                             checkIn: validated.checkIn ?? null,
                             checkOut: validated.checkOut ?? null,
                             guests: validated.guests ?? null,
+                            requestedUnits,
                             updatedAt: new Date()
                         })
                         .where(
@@ -629,7 +651,8 @@ export class ConversationService extends BaseService {
                             guestPhone: validated.guestPhone,
                             checkIn: validated.checkIn,
                             checkOut: validated.checkOut,
-                            guests: validated.guests
+                            guests: validated.guests,
+                            requestedUnits
                         }
                     );
                     return { status: 'resent', conversationId: pendingRow.id };
@@ -653,7 +676,8 @@ export class ConversationService extends BaseService {
                         locale,
                         checkIn: validated.checkIn,
                         checkOut: validated.checkOut,
-                        guests: validated.guests
+                        guests: validated.guests,
+                        requestedUnits
                     } satisfies InsertConversation)
                     .returning();
 
@@ -675,7 +699,8 @@ export class ConversationService extends BaseService {
                         guestPhone: validated.guestPhone,
                         checkIn: validated.checkIn,
                         checkOut: validated.checkOut,
-                        guests: validated.guests
+                        guests: validated.guests,
+                        requestedUnits
                     }
                 );
 
@@ -720,6 +745,7 @@ export class ConversationService extends BaseService {
             checkIn?: string;
             checkOut?: string;
             guests?: number;
+            requestedUnits?: RequestedUnitInput[];
         },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<InitiateAuthenticatedResult>> {
@@ -757,7 +783,16 @@ export class ConversationService extends BaseService {
                     );
                 }
 
-                // Resume existing conversation — append the new message
+                // Checked before the thread is touched: a foreign group refuses the inquiry
+                // whether it opens a conversation or resumes one.
+                const requestedUnits = await resolveRequestedUnits({
+                    requestedUnits: validated.requestedUnits,
+                    unitListingId: unitListingIdOf(accommodation),
+                    tx: ctx?.tx
+                });
+
+                // Resume existing conversation — append the new message. The dates, guests and
+                // units stay those of the inquiry that opened it.
                 const existing = await this.conversationModel.findByUserIdAndAccommodationId(
                     validatedActor.id,
                     ref.id,
@@ -805,6 +840,7 @@ export class ConversationService extends BaseService {
                                 checkIn: validated.checkIn,
                                 checkOut: validated.checkOut,
                                 guests: validated.guests,
+                                requestedUnits,
                                 createdById: validatedActor.id,
                                 updatedById: validatedActor.id
                             } satisfies InsertConversation)
@@ -1882,6 +1918,7 @@ export class ConversationService extends BaseService {
             readonly checkIn?: string | null;
             readonly checkOut?: string | null;
             readonly guests?: number | null;
+            readonly requestedUnits?: readonly ConversationRequestedUnit[] | null;
         }
     ): Promise<void> {
         const secret = this._getJwtSecret();
@@ -1894,7 +1931,8 @@ export class ConversationService extends BaseService {
                       guestPhone: inquiry.guestPhone,
                       checkIn: inquiry.checkIn,
                       checkOut: inquiry.checkOut,
-                      guests: inquiry.guests
+                      guests: inquiry.guests,
+                      requestedUnits: inquiry.requestedUnits
                   }
               }).hash
             : undefined;
@@ -2059,7 +2097,8 @@ export class ConversationService extends BaseService {
                             guestPhone: conversation.anonymousPhone,
                             checkIn: conversation.checkIn,
                             checkOut: conversation.checkOut,
-                            guests: conversation.guests
+                            guests: conversation.guests,
+                            requestedUnits: conversation.requestedUnits
                         }
                     });
                     if (
@@ -2112,7 +2151,11 @@ export class ConversationService extends BaseService {
                                           ),
                                           nullableEq(conversations.checkIn, conversation.checkIn),
                                           nullableEq(conversations.checkOut, conversation.checkOut),
-                                          nullableEq(conversations.guests, conversation.guests)
+                                          nullableEq(conversations.guests, conversation.guests),
+                                          nullableEq(
+                                              conversations.requestedUnits,
+                                              conversation.requestedUnits
+                                          )
                                       )
                                     : isNull(conversations.pendingMessage)
                             )

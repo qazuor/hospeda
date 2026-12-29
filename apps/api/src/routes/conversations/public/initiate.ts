@@ -170,6 +170,7 @@ async function validateBody(c: Context, next: () => Promise<void>): Promise<Resp
  * - `pending_verification` or `resent` → 200 with status + conversationId
  * - ALREADY_EXISTS (verified duplicate) → 409 with reason CONVERSATION_DUPLICATE
  * - NOT_FOUND (accommodation deleted) → 404 with reason ACCOMMODATION_DELETED
+ * - UNIT_GROUP_NOT_IN_LISTING (a requested unit is not of this listing) → 422
  */
 async function handler(c: Context): Promise<Response> {
     try {
@@ -223,7 +224,7 @@ async function handler(c: Context): Promise<Response> {
                     reason: result.error.reason
                 },
                 c,
-                400
+                result.error.code === ServiceErrorCode.UNIT_GROUP_NOT_IN_LISTING ? 422 : 400
             );
         }
 

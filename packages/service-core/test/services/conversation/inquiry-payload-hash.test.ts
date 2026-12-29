@@ -39,6 +39,45 @@ describe('computeInquiryPayloadHash (HOS-2568)', () => {
     });
 });
 
+describe('computeInquiryPayloadHash with requested units (HOS-55)', () => {
+    const base = {
+        message: 'Hola',
+        guestName: 'Ana',
+        checkIn: '2026-12-12',
+        checkOut: '2026-12-15',
+        guests: 2
+    };
+    const unit = {
+        unitGroupId: 'a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d5',
+        name: 'Cabaña Coral',
+        count: 2
+    };
+    const hashOf = (requestedUnits?: Array<typeof unit> | null) =>
+        computeInquiryPayloadHash({ payload: { ...base, requestedUnits } }).hash;
+
+    it.each([
+        ['absent', undefined],
+        ['null', null],
+        ['empty', []]
+    ])('hashes %s units exactly as before the field existed', (_label, units) => {
+        // Frozen: sha256 of `["Hola","Ana",null,"2026-12-12","2026-12-15",2]`, the serialization
+        // of the links mailed before HOS-55. Changing it breaks every link still in an inbox.
+        expect(hashOf(units)).toBe(
+            'bc9c0dd8d1593659a93c40afb2024a98286bb0f7cb9c97d8b66018bb0b9f33c1'
+        );
+    });
+
+    it.each([
+        ['the units are added', undefined],
+        ['the group changes', [{ ...unit, unitGroupId: 'b2c3d4e5-f6a7-4b8c-9d0e-f1a2b3c4d5e6' }]],
+        ['the count changes', [{ ...unit, count: 3 }]],
+        ['the name changes', [{ ...unit, name: 'Cabaña Jade' }]],
+        ['a line is added', [unit, { ...unit, name: 'Otra' }]]
+    ])('changes when %s', (_label, other) => {
+        expect(hashOf(other)).not.toBe(hashOf([unit]));
+    });
+});
+
 describe('inquiryHashesMatch (HOS-2568)', () => {
     const expected = computeInquiryPayloadHash({
         payload: { message: 'Hola', guestName: 'Ana' }
