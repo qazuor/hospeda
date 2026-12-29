@@ -698,6 +698,30 @@
             "reason": "Whatever holds the vertical blocks a new agreement, a child of another agreement included."
         },
         {
+            "file": "packages/db/src/models/agreement/agreement-link.model.ts",
+            "symbol": "findByTokenHash",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Joins the live payer of the version the link belongs to; a child has no agreement version of its own.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-link.model.ts",
+            "symbol": "recordPayer",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "A link records the pending CARD payer of its own version, never a child.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
             "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
             "symbol": "findDuplicatedTouristVipPrincipals",
             "sites": 1,
@@ -1138,6 +1162,18 @@
             "sites": 1,
             "decision": "PER_USER_VERTICAL_READ",
             "reason": "A child counts as its vertical's principal."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/close-offered-card-payer.ts",
+            "symbol": "hasLivePayer",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Asks whether the version already has a newer payer; the children follow their payer.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
         },
         {
             "file": "packages/service-core/src/services/billing/agreement/read-customer-open-agreements.ts",
