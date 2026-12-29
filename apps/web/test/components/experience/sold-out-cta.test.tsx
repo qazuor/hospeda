@@ -97,7 +97,11 @@ const within = (area: string, selector: string) =>
 function expectSoldOut() {
     expect(within('summary', 'a')).toHaveTextContent(ASK);
     expect(within('header', '[data-listing-section-cta] a:last-child')).toHaveTextContent(ASK);
-    expect(within('bar', '[data-action="primary"]')).toHaveTextContent(ASK);
+    // The bar keeps its short caption (the full label does not fit at 360px)
+    // and carries the full text as its accessible name.
+    const barPrimary = within('bar', '[data-action="primary"]');
+    expect(barPrimary).toHaveAttribute('aria-label', ASK);
+    expect(barPrimary).toHaveTextContent(/^Consultar$/);
     expect(document.querySelector(`a[href="${PHONE}"]`)).toBeNull();
 }
 
