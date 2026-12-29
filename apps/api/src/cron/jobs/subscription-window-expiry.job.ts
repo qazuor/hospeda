@@ -19,6 +19,7 @@ import {
 import { getClock } from '../../utils/clock.js';
 import { getCoverageNotices } from '../../utils/listing-access/coverage-notices.js';
 import { createApiListingInverse } from '../../utils/listing-publication/listing-inverse.js';
+import { createScheduledChangeSurplusStep } from '../../utils/listing-publication/scheduled-change-surplus-step.js';
 import { getPaymentProvider } from '../../utils/payment-provider.js';
 import type { CronJobDefinition } from '../types.js';
 
@@ -88,6 +89,7 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
             complements: buildComplementPolicyPorts(),
             successionCloser: getSuccessionCloser(),
             successionSettler: settleSuccessionAfterActivation,
+            surplusStep: createScheduledChangeSurplusStep(),
             scheduledChangeApplier: collector.applier
         };
         try {
