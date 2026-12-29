@@ -53,7 +53,8 @@ import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
 const service = new AccommodationConversionService({
     flags: flagsOn,
-    readUnitLimit: async () => 1
+    readUnitLimit: async () => 1,
+    readPhotoCaps: async () => ({ gallery: 15, unitGroup: 5 })
 });
 let ownerId: string;
 let adminId: string;

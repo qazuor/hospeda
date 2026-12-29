@@ -1,0 +1,170 @@
+/**
+ * HOS-55 U13.9 — merging listings brings their photos to one gallery with one cover (AC-18.20),
+ * against PostgreSQL. Where each photo goes is in `photo-placement.test.ts`.
+ */
+import { accommodationMedia, asc, inArray } from '@repo/db';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccommodationConversionService } from '../../../src/services/accommodation-conversion';
+import { flagsOn } from './accommodation-conversion.helpers';
+import { arrange, cleanConversions, MERGE_STEPS, NOW } from './apply-conversion.helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
+
+let fetchSpy: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+    // The media providers go out through `fetch` or `https`: nothing here may ask them.
+    fetchSpy = vi.fn(async () => {
+        throw new Error('No provider may be called');
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+});
+afterEach(async () => {
+    vi.unstubAllGlobals();
+    await cleanConversions();
+});
+afterAll(closeServiceTestPool);
+
+const photosOf = (ids: readonly string[]) =>
+    getServiceTestDb()
+        .select()
+        .from(accommodationMedia)
+        .where(inArray(accommodationMedia.accommodationId, [...ids]))
+        .orderBy(asc(accommodationMedia.sortOrder), asc(accommodationMedia.id));
+type Photo = Awaited<ReturnType<typeof photosOf>>[number];
+
+/** Gives a listing two more photos after its cover, and one archived before. */
+const morePhotos = (accommodationId: string) =>
+    getServiceTestDb()
+        .insert(accommodationMedia)
+        .values(
+            [1, 2, 3].map((sortOrder) => ({
+                accommodationId,
+                url: `https://example.com/${crypto.randomUUID()}.jpg`,
+                moderationState: 'APPROVED' as const,
+                sortOrder,
+                ...(sortOrder === 3
+                    ? { state: 'archived' as const, archivedAt: new Date('2026-01-01') }
+                    : {})
+            }))
+        );
+
+/**
+ * A target with a cover and one photo, and two origins with a cover, two photos and an archived
+ * one. The first photo of each origin after its cover goes to its group; the rest, to the gallery.
+ */
+async function threeCovers() {
+    const { ownerId, targetId: otherId } = await arrange();
+    let photos: Record<string, Photo[]> = {};
+    let listings: readonly string[] = [];
+    const world = await arrange({
+        kind: 'MERGE',
+        origins: 2,
+        ownerId,
+        prepare: async (ids) => {
+            listings = ids;
+            for (const id of ids.slice(1)) await morePhotos(id);
+            for (const id of ids) photos = { ...photos, [id]: await photosOf([id]) };
+        },
+        choose: (plan) => {
+            const [, first, second] = listings;
+            const own = [first, second].map((id) => photos[id ?? '']?.[1]?.id);
+            return {
+                ...plan,
+                coverPhotoId: photos[first ?? '']?.[0]?.id as never,
+                photos: plan.photos.map((place) => {
+                    const { photoId } = place;
+                    const inTarget = photos[listings[0] ?? '']?.some(({ id }) => id === photoId);
+                    if (place.destination === 'ARCHIVED' || inTarget) return place;
+                    const groupId = plan.groups.find(
+                        ({ sourceListingId }) =>
+                            sourceListingId === [first, second][own.indexOf(photoId)]
+                    )?.id;
+                    return own.includes(photoId) && groupId
+                        ? { destination: 'GROUP', photoId, groupId }
+                        : { destination: 'GENERAL', photoId };
+                })
+            };
+        }
+    });
+    const [target, first, second] = listings.map((id) => photos[id] ?? []) as [
+        Photo[],
+        Photo[],
+        Photo[]
+    ];
+    const { groups } = (await world.read()).conversion.plan as {
+        groups: { id: string; sourceListingId: string }[];
+    };
+    const groupOf = (index: number) =>
+        groups.find(({ sourceListingId }) => sourceListingId === listings[index])?.id ?? null;
+    return { ...world, otherId, listings, target, first, second, groupOf };
+}
+
+describe('three listings, each with its cover', () => {
+    it('end with the chosen one, and the others are common photos (AC-18.20)', async () => {
+        const world = await threeCovers();
+        const { target, first, second, targetId } = world;
+        const other = await photosOf([world.otherId]);
+
+        const { result } = await world.apply({ steps: MERGE_STEPS });
+
+        const after = await photosOf(world.listings);
+        const placed = (photo: Photo | undefined, values: Partial<Photo> = {}) => ({
+            ...photo,
+            accommodationId: targetId,
+            isFeatured: false,
+            ...values,
+            updatedAt: expect.any(Date)
+        });
+        const byId = <T extends { id?: string }>(rows: readonly T[]) =>
+            [...rows].sort((a, b) => ((a.id ?? '') < (b.id ?? '') ? -1 : 1));
+        // Every row is the one it was, with its file: nothing is copied nor deleted.
+        expect(byId(after)).toEqual(
+            byId([
+                placed(target[0], { sortOrder: 0 }),
+                placed(target[1], { sortOrder: 0, unitGroupId: world.groupOf(0) }),
+                placed(first[0], { sortOrder: 1, isFeatured: true }),
+                placed(first[1], { sortOrder: 0, unitGroupId: world.groupOf(1) }),
+                placed(first[2], { sortOrder: 2 }),
+                placed(first[3]),
+                placed(second[0], { sortOrder: 3 }),
+                placed(second[1], { sortOrder: 0, unitGroupId: world.groupOf(2) }),
+                placed(second[2], { sortOrder: 4 }),
+                placed(second[3])
+            ])
+        );
+        expect(result).toMatchObject({ photos: 9 });
+        // The cover of a listing out of the merge is still its cover.
+        expect(await photosOf([world.otherId])).toEqual(other);
+        expect(other.filter(({ isFeatured }) => isFeatured)).toHaveLength(1);
+        expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('archives what is over each cap, as the preview says, and deletes nothing', async () => {
+        const world = await threeCovers();
+        const { target, first, second, targetId } = world;
+        const before = await photosOf(world.listings);
+        const photoCaps = { gallery: 2, unitGroup: 1 };
+        const { preview } = await new AccommodationConversionService({
+            flags: flagsOn,
+            readUnitLimit: async () => 10,
+            readPhotoCaps: async () => photoCaps
+        }).preview({ actor: world.admin, conversionId: world.conversionId });
+
+        await world.apply({ steps: MERGE_STEPS, photoCaps });
+
+        const after = await photosOf(world.listings);
+        expect(after.map(({ id }) => id).sort()).toEqual(before.map(({ id }) => id).sort());
+        expect(after.every(({ accommodationId }) => accommodationId === targetId)).toBe(true);
+        const archivedNow = after.filter(({ archivedAt }) => archivedAt?.getTime() === +NOW);
+        // The cover is not counted: the gallery takes the old cover of the target and one more.
+        expect(archivedNow.map(({ id }) => id).sort()).toEqual(
+            [second[0], second[2]].map((photo) => photo?.id).sort()
+        );
+        expect(archivedNow.every(({ state }) => state === 'archived')).toBe(true);
+        expect(preview.notices).toContainEqual({
+            code: 'PHOTOS_ARCHIVED',
+            count: archivedNow.length
+        });
+        expect(after.find(({ isFeatured }) => isFeatured)?.id).toBe(first[0]?.id);
+        expect(after.find(({ id }) => id === target[0]?.id)?.state).toBe('visible');
+    });
+});

@@ -41,6 +41,27 @@ const verified = (listingId: string) => ({
 
 const usd = { price: { price: 50, currency: PriceCurrencyEnum.USD } } as never;
 
+describe('one calendar connected twice (AC-18.7)', () => {
+    it('names the listings that share it, and no address of it', () => {
+        const source = sourceOf([listing(1), listing(2), listing(3)], 0, [uuid(3), uuid(2)]);
+        const details = {
+            listingIds: [uuid(2), uuid(3)],
+            unitName: null,
+            listingName: 'Cabin 2'
+        };
+        expect(found(source)).toEqual([
+            {
+                code: 'CALENDAR_ALREADY_CONNECTED',
+                listingIds: [uuid(2), uuid(3)],
+                details
+            }
+        ]);
+        expect(() => assertNoImpediments({ source, plan: planOf(source) })).toThrow(
+            expect.objectContaining({ code: ServiceErrorCode.CALENDAR_ALREADY_CONNECTED, details })
+        );
+    });
+});
+
 describe('address (AC-18.16, AC-18.17)', () => {
     it('lets two apartments of one building through', () => {
         const source = sourceOf([
