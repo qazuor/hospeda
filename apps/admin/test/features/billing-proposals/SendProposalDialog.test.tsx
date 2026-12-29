@@ -1,5 +1,6 @@
 import { type CommercialProposalSendResult, PermissionEnum } from '@repo/schemas';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useImperativeHandle, useRef, useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { RichTextEditorProps } from '@/components/newsletter/RichTextEditor';
@@ -14,7 +15,7 @@ vi.unmock('@/hooks/use-translations');
 vi.mock('@/features/billing-proposals/hooks/use-proposal-send-history', () => ({
     useProposalSendHistory: () => ({
         status: 'ready',
-        refresh: async () => ({ status: 'ready', detail: sendProposal })
+        refresh: mocks.refresh
     })
 }));
 const mocks = vi.hoisted(() => ({
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => ({
     issue: vi.fn(),
     renew: vi.fn(),
     navigate: vi.fn(),
+    refresh: vi.fn(),
     allowed: true
 }));
 vi.mock('@/lib/api/client', async (load) => ({
@@ -93,6 +95,7 @@ const refusal = (reason: string) =>
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.allowed = true;
+    mocks.refresh.mockResolvedValue({ status: 'ready', detail: sendProposal });
     mocks.request.mockResolvedValue({ data: { status: 'sent', error: null } });
     mocks.pdf.mockResolvedValue({ blob: new Blob(['pdf']), fileName: 'proposal.pdf' });
     mocks.issue.mockResolvedValue({ id: sendProposal.id, number: 42, versionNumber: 1 });
@@ -326,4 +329,75 @@ it('keeps the issued version and the send dialog open after issue-and-send fails
     expect(mocks.issue).toHaveBeenCalledOnce();
     expect(issued).toHaveBeenCalledWith(sendProposal.id, true);
     expect(screen.queryByRole('button', { name: 'Guardar borrador' })).not.toBeInTheDocument();
+});
+
+it('asks before discarding an edited email, and discarding restores the defaults', async () => {
+    const { close } = setup();
+    fireEvent.change(screen.getByLabelText('Asunto'), { target: { value: 'Draft subject' } });
+    const user = userEvent.setup({ delay: null });
+    const closeButton = () => screen.getAllByRole('button', { name: 'Cerrar' })[0] as HTMLElement;
+    for (const dismiss of [() => user.click(closeButton()), () => user.keyboard('{Escape}')]) {
+        await dismiss();
+        await user.click(await screen.findByRole('button', { name: 'Seguir editando' }));
+        expect(screen.getByLabelText('Asunto')).toHaveValue('Draft subject');
+    }
+    expect(close).not.toHaveBeenCalled();
+    await user.click(closeButton());
+    await user.click(await screen.findByRole('button', { name: 'Descartar y salir' }));
+    expect(close).toHaveBeenCalledWith(false);
+    expect(screen.getByLabelText('Asunto')).toHaveValue('Proposal');
+});
+
+it('asks for a message edit still inside the editor debounce', () => {
+    const { close } = setup();
+    fireEvent.change(screen.getByLabelText('Mensaje'), { target: { value: 'Pending words' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0] as HTMLElement);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(close).not.toHaveBeenCalled();
+});
+
+it('closes untouched prefilled values without asking', () => {
+    const { close } = setup();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0] as HTMLElement);
+    expect(close).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+});
+
+it('closes without asking after a successful send of edited values, also on reopening', async () => {
+    renderWithProviders(
+        <ProposalSendControl
+            proposal={sendProposal}
+            onGone={vi.fn()}
+        />
+    );
+    const reopen = () => fireEvent.click(screen.getByRole('button', { name: 'Enviar propuesta' }));
+    const closeDialog = () =>
+        fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0] as HTMLElement);
+    reopen();
+    fireEvent.change(screen.getByLabelText('Asunto'), { target: { value: 'Sent subject' } });
+    submit();
+    await screen.findByText('Propuesta enviada.');
+    for (let pass = 0; pass < 2; pass++) {
+        closeDialog();
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        if (pass === 0) reopen();
+    }
+});
+
+it('does not send behind the question when closing is asked while preparing', async () => {
+    let resolve!: (value: unknown) => void;
+    mocks.refresh.mockImplementation(
+        () =>
+            new Promise((done) => {
+                resolve = done;
+            })
+    );
+    setup();
+    fireEvent.change(screen.getByLabelText('Asunto'), { target: { value: 'Draft subject' } });
+    submit();
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0] as HTMLElement);
+    await act(async () => resolve({ status: 'ready', detail: sendProposal }));
+    expect(mocks.request).not.toHaveBeenCalled();
 });

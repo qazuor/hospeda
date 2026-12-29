@@ -7,6 +7,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { ProposalAnswerPanel } from '@/features/billing-proposals/components/detail/ProposalAnswerPanel';
 import { proposalKeys } from '@/features/billing-proposals/hooks';
 import { ApiError } from '@/lib/errors';
+import { expectDraftIsGuarded } from '../../helpers/expect-draft-is-guarded';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 vi.unmock('@/hooks/use-translations');
@@ -252,4 +253,54 @@ it.each([404, 409])('hides stale personal data after a gone action (%s)', async 
     expect(reset).toHaveBeenCalledWith({ queryKey: proposalKeys.detail({ id: ID }) });
     expect(reset).toHaveBeenCalledWith({ queryKey: proposalKeys.lists() });
     expect(screen.queryByRole('button', { name: 'Nueva versión' })).not.toBeInTheDocument();
+});
+
+it('asks before discarding a typed note and returns focus to the opener', async () => {
+    renderWithProviders(<ProposalAnswerPanel proposal={proposal} />);
+    const opener = screen.getByRole('button', { name: 'Marcar aceptada' });
+    await user.click(opener);
+    await user.type(screen.getByLabelText('Nota (opcional)'), 'Draft note');
+    await expectDraftIsGuarded({
+        user,
+        field: () => screen.getByLabelText('Nota (opcional)'),
+        value: 'Draft note',
+        cancelName: 'Cancelar'
+    });
+    await waitFor(() => expect(opener).toHaveFocus());
+    expect(mocks.answer).not.toHaveBeenCalled();
+});
+it('closes without asking when the note is empty again', async () => {
+    renderWithProviders(<ProposalAnswerPanel proposal={proposal} />);
+    await user.click(screen.getByRole('button', { name: 'Marcar aceptada' }));
+    await user.type(screen.getByLabelText('Nota (opcional)'), 'x');
+    await user.clear(screen.getByLabelText('Nota (opcional)'));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+});
+it('closes without asking after a successful answer with a note', async () => {
+    renderWithProviders(<ProposalAnswerPanel proposal={proposal} />);
+    await user.click(screen.getByRole('button', { name: 'Marcar aceptada' }));
+    await user.type(screen.getByLabelText('Nota (opcional)'), 'Agreed');
+    await confirm();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+});
+
+it('cannot be closed, nor asks, while the answer is in flight', async () => {
+    let resolve!: (value: unknown) => void;
+    mocks.answer.mockImplementation(
+        () =>
+            new Promise((done) => {
+                resolve = done;
+            })
+    );
+    renderWithProviders(<ProposalAnswerPanel proposal={proposal} />);
+    await user.click(screen.getByRole('button', { name: 'Marcar aceptada' }));
+    await user.type(screen.getByLabelText('Nota (opcional)'), 'Agreed');
+    await confirm();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await act(async () => resolve({}));
 });

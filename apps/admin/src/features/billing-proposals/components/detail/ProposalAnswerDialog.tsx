@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 
 /** Confirms an answer to the exact version the operator opened. */
@@ -58,12 +59,17 @@ export function ProposalAnswerDialog({
             }
         }
     });
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: true,
+        isDirty: () => !busy && form.state.values.note !== '',
+        onOpenChange: (open) => {
+            if (!open && !busy) onClose();
+        }
+    });
     return (
         <Dialog
             open
-            onOpenChange={(open) => {
-                if (!open && !busy) onClose();
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent
                 onOpenAutoFocus={(event) => {
@@ -145,7 +151,7 @@ export function ProposalAnswerDialog({
                             type="button"
                             variant="outline"
                             disabled={busy}
-                            onClick={onClose}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t('admin-commercial-proposals.common.cancel')}
                         </Button>
@@ -158,6 +164,7 @@ export function ProposalAnswerDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }
