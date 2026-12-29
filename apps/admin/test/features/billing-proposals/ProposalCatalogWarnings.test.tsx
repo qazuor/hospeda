@@ -1,9 +1,37 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ProposalCatalogWarnings } from '@/features/billing-proposals/components/builder/ProposalCatalogWarnings';
+import { ProposalTermsSection } from '@/features/billing-proposals/components/builder/ProposalTermsSection';
+import { proposalFormFromDetail } from '@/features/billing-proposals/lib/proposal-form-mapping';
 import { renderWithProviders } from '../../helpers/render-with-providers';
+import { sendProposal } from './send-fixtures';
 
 vi.unmock('@/hooks/use-translations');
+
+function TermsHarness() {
+    const [form, setForm] = useState(() =>
+        proposalFormFromDetail({
+            detail: sendProposal,
+            options: { verticals: [], cardAmountBounds: { floorMinor: 1, ceilingMinor: 100 } }
+        })
+    );
+    return (
+        <ProposalTermsSection
+            form={form}
+            onChange={setForm}
+            currentConditionsText="Current conditions"
+        />
+    );
+}
+
+it('shows changed conditions but preserves the saved text until explicitly requested', () => {
+    renderWithProviders(<TermsHarness />);
+    expect(screen.getByLabelText('Condiciones')).toHaveValue('Terms');
+    expect(screen.getByRole('status')).toHaveTextContent('Las condiciones cambiaron');
+    fireEvent.click(screen.getByRole('button', { name: /Usar.*condiciones actuales/ }));
+    expect(screen.getByLabelText('Condiciones')).toHaveValue('Current conditions');
+});
 
 it('does not refresh until clicked', () => {
     const refresh = vi.fn();
