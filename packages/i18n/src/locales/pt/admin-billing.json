@@ -150,7 +150,7 @@
                 "amount": "Valor",
                 "cycle": "Ciclo",
                 "createdAt": "Criada",
-                "activatedAt": "Vigente desde",
+                "activatedAt": "Em vigor desde",
                 "closedAt": "Encerrada"
             },
             "changeKind": {
