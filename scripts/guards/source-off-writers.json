@@ -495,7 +495,7 @@
     },
     {
         "file": "packages/service-core/src/services/billing/agreement/claim-agreement-authorization.ts",
-        "symbol": "claim(",
+        "symbol": "claim",
         "table": "subscriptions",
         "effect": "neutral",
         "via": null,
