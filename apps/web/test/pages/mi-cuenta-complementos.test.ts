@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildUrl } from '@/lib/urls';
+import { resolveAddonsPageAccess } from '@/lib/billing/addons-page-access';
 
 const { listMine, listRecurringAddons } = vi.hoisted(() => ({
     listMine: vi.fn(),
@@ -37,9 +37,10 @@ describe('AC:B10:11 account addon purchase page', () => {
             "import { hasBillingPresence } from '@/lib/account-billing-presence'"
         );
         expect(frontmatter).toContain(
-            '!returnOrderRequestId && !await hasBillingPresence({ userId: user.id, cookieHeader })'
+            'await hasBillingPresence({ userId: user.id, cookieHeader })'
         );
-        expect(frontmatter).toContain("Astro.redirect(buildUrl({ locale, path: 'mi-cuenta' }))");
+        // An offer link must land on an explanation, never bounce to the dashboard.
+        expect(frontmatter).not.toContain("path: 'mi-cuenta' })");
         expect(source).toMatch(/returnOrderRequestId && <AddonPurchase\s+client:load/u);
         expect(source).toContain('id="recurring-addons"');
         expect(source).toContain('listingId={listingId}');
@@ -95,34 +96,22 @@ describe('D5b complementos route access', () => {
         listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [] } });
     });
 
-    async function runPageGuard(returnOrderRequestId: string | null = null) {
+    /** The page's reads, with the real cached presence helper and the real decision. */
+    async function readAccess(isPaymentReturn = false) {
         const { hasBillingPresence } = await import('@/lib/account-billing-presence');
-        const redirect = vi.fn();
-        // Execute the actual route guard with the real cached helper; Astro markup
-        // is covered by the wiring assertions and the withdrawal component tests.
-        const start = frontmatter.indexOf('if (!returnOrderRequestId');
-        const guard = frontmatter.slice(start, frontmatter.indexOf('\n}\n', start) + 3);
-        expect(guard).toContain('return Astro.redirect');
-        const execute = new Function(
-            'hasBillingPresence',
-            'Astro',
-            'user',
-            'cookieHeader',
-            'locale',
-            'returnOrderRequestId',
-            'buildUrl',
-            `return (async () => { ${guard} })();`
-        );
-        await execute(
-            hasBillingPresence,
-            { redirect },
-            { id: 'addon-owner' },
-            'test-session',
-            'es',
-            returnOrderRequestId,
-            buildUrl
-        );
-        return redirect;
+        const { parseOwnSubscriptions } = await import('@/lib/billing/self-cancel');
+        const billingPresence = await hasBillingPresence({
+            userId: 'addon-owner',
+            cookieHeader: 'test-session'
+        });
+        const own = isPaymentReturn
+            ? null
+            : parseOwnSubscriptions({ result: await listMine({ cookieHeader: 'test-session' }) });
+        return resolveAddonsPageAccess({
+            isPaymentReturn,
+            billingPresence,
+            subscriptionCount: own?.subscriptions.length ?? null
+        });
     }
 
     it('keeps the summary and withdrawal path reachable with an active add-on and zero subscriptions', async () => {
@@ -148,104 +137,23 @@ describe('D5b complementos route access', () => {
                 ]
             }
         });
-        expect(await runPageGuard()).not.toHaveBeenCalled();
+        expect(await readAccess()).toEqual({ needsPlan: false, activeSection: 'complementos' });
         expect(source).toContain('<RecurringAddonWithdrawal client:visible');
         expect(listRecurringAddons).toHaveBeenCalledWith({ cookieHeader: 'test-session' });
     });
 
-    it('redirects to the account dashboard when both lists are empty', async () => {
-        expect(await runPageGuard()).toHaveBeenCalledWith('/es/mi-cuenta/');
+    it('asks for a plan when both lists are empty (a free trial only)', async () => {
+        expect(await readAccess()).toEqual({ needsPlan: true, activeSection: 'suscripcion' });
+        expect(source).toMatch(/\{needsPlan && \([\s\S]*?noSubscription\.title/);
+        expect(source).toContain('{!needsPlan && <Section');
     });
 
-    it('redirects on an add-on fetch error', async () => {
-        listRecurringAddons.mockRejectedValue(new Error('offline'));
-        expect(await runPageGuard()).toHaveBeenCalledWith('/es/mi-cuenta/');
+    it('never asks for a plan when the subscriptions read fails', async () => {
+        listMine.mockResolvedValue({ ok: false, error: { status: 500, message: 'offline' } });
+        expect((await readAccess()).needsPlan).toBe(false);
     });
 
     it('lets the payment return settle even without billing presence', async () => {
-        expect(await runPageGuard('123e4567-e89b-42d3-a456-426614174002')).not.toHaveBeenCalled();
-        expect(listMine).not.toHaveBeenCalled();
-        expect(listRecurringAddons).not.toHaveBeenCalled();
-    });
-});
-
-describe('HOS-2698 complementos purchase read: a failed read is not «nothing to buy»', () => {
-    async function runPurchaseRead(returnOrderRequestId: string | null = null) {
-        const { billingSubscriptionApi } = await import('@/lib/api/endpoints-protected');
-        const { parseOwnSubscriptions } = await import('@/lib/billing/self-cancel');
-        const { eligibleSubscriptionTargets } = await import('@/lib/billing/addon-purchase');
-        const start = frontmatter.indexOf('let addonVerticals');
-        // The block is TypeScript: drop the one annotation so `new Function` can run it.
-        const block = frontmatter.slice(start).replace(': readonly string[]', '');
-        const execute = new Function(
-            'billingSubscriptionApi',
-            'parseOwnSubscriptions',
-            'eligibleSubscriptionTargets',
-            'returnOrderRequestId',
-            'cookieHeader',
-            `return (async () => { ${block}
-                return { addonVerticals, addonsLoadFailed, needsActiveSubscription }; })();`
-        );
-        return (await execute(
-            billingSubscriptionApi,
-            parseOwnSubscriptions,
-            eligibleSubscriptionTargets,
-            returnOrderRequestId,
-            'cookie'
-        )) as {
-            addonVerticals: readonly string[];
-            addonsLoadFailed: boolean;
-            needsActiveSubscription: boolean;
-        };
-    }
-
-    beforeEach(() => {
-        vi.resetAllMocks();
-    });
-
-    it('flags an API refusal as a failed read', async () => {
-        listMine.mockResolvedValue({ ok: false, error: { status: 500 } });
-        expect(await runPurchaseRead()).toEqual({
-            addonVerticals: [],
-            addonsLoadFailed: true,
-            needsActiveSubscription: false
-        });
-    });
-
-    it('flags a thrown read as a failed read', async () => {
-        listMine.mockRejectedValue(new Error('offline'));
-        expect((await runPurchaseRead()).addonsLoadFailed).toBe(true);
-    });
-
-    it('a good read with nothing eligible needs an active subscription, it did not fail', async () => {
-        listMine.mockResolvedValue({
-            ok: true,
-            data: {
-                subscriptions: [],
-                deferredCourtesies: [],
-                declinedSignups: [],
-                expiredDeclinedSignups: []
-            }
-        });
-        expect(await runPurchaseRead()).toEqual({
-            addonVerticals: [],
-            addonsLoadFailed: false,
-            needsActiveSubscription: true
-        });
-    });
-
-    it('does not read at all while a payment return settles', async () => {
-        const result = await runPurchaseRead('123e4567-e89b-42d3-a456-426614174002');
-        expect(listMine).not.toHaveBeenCalled();
-        expect(result.addonsLoadFailed).toBe(false);
-        expect(result.needsActiveSubscription).toBe(false);
-    });
-
-    it('renders the same retryable PageLoadError the Plan tab uses, and keeps purchaseBelow off', () => {
-        expect(source).toMatch(
-            /addonsLoadFailed && \([\s\S]*?<PageLoadError client:load[\s\S]*?billing\.addonPurchase\.loadError/u
-        );
-        expect(source).toContain('purchaseBelow={addonVerticals.length > 0}');
-        expect(source).toContain('needsActiveSubscription={needsActiveSubscription}');
+        expect(await readAccess(true)).toEqual({ needsPlan: false, activeSection: 'suscripcion' });
     });
 });

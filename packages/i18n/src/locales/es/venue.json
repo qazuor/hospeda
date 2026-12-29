@@ -1015,6 +1015,9 @@
             "alreadyMember": "Ya confirmaste que vas a este grupo.",
             "full": "Este grupo ya está completo.",
             "unavailable": "Este link ya no está disponible.",
+            "unavailableTitle": "Este link ya no está disponible",
+            "unavailableBody": "Puede que la fecha ya haya pasado o que el link esté mal copiado. Pedile uno nuevo a quien te lo mandó.",
+            "unavailableCta": "Ver lugares para comer y salir",
             "signInHint": "Si no iniciaste sesión, te pedimos que lo hagas y volvés acá.",
             "error": "No pudimos confirmar. Probá de nuevo."
         },

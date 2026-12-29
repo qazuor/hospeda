@@ -98,9 +98,7 @@ describe('«Complementos» (HOS-2485, AC-8)', () => {
     it('the add-ons page highlights its own entry, or «Suscripción» while that entry is hidden', () => {
         expect(getActiveSectionKey({ href: 'mi-cuenta/complementos' })).toBe('complementos');
         const page = read('pages/[lang]/mi-cuenta/complementos/index.astro');
-        expect(page).toContain(
-            "const activeSection = addonsEntryHidden ? 'suscripcion' : 'complementos';"
-        );
+        expect(page).toContain('const { needsPlan, activeSection } = resolveAddonsPageAccess({');
         expect(page).toContain('activeSection={activeSection}');
         expect(page).toContain("t('account.pages.subscription.title'");
     });
@@ -116,7 +114,7 @@ describe('«Complementos» (HOS-2485, AC-8)', () => {
             '<SubscriptionTabs slot="tabs" locale={locale} current="plan" showAddons={tabs.showAddons} showReceipts={tabs.showReceipts} />'
         );
         expect(read('pages/[lang]/mi-cuenta/complementos/index.astro')).toContain(
-            '<SubscriptionTabs slot="tabs" locale={locale} current="addons" />'
+            '<SubscriptionTabs slot="tabs" locale={locale} current="addons" showReceipts={!needsPlan} />'
         );
         const tabs = read('components/account/SubscriptionTabs.astro');
         expect(tabs).toContain('<NavTabs');
