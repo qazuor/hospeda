@@ -8,7 +8,7 @@ import { useCreateEventLocationMutation } from '@/features/event-locations/hooks
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/events/locations/new')({
+export const Route = createFileRoute('/_authed/contenido/lugares/new')({
     component: EventLocationCreatePage,
     errorComponent: createErrorComponent('EventLocation'),
     pendingComponent: createPendingComponent()
@@ -29,7 +29,7 @@ function EventLocationCreatePage() {
         description: t('admin-entities.entities.eventLocation.description'),
         entityName,
         entityNamePlural,
-        basePath: '/events/locations',
+        basePath: '/contenido/lugares',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         // SPEC-117 D-TOAST.1/2 — title ≠ body and feminine gender.

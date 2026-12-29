@@ -131,7 +131,7 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         const cases: readonly string[] = [
             '/account/security/change-password',
             '/ai/usage',
-            '/events/organizers/00000000-0000-4000-8000-000000000001/contact',
+            '/contenido/organizadores/00000000-0000-4000-8000-000000000001/contact',
             '/billing/reconciliation/00000000-0000-4000-8000-000000000001/events'
         ];
         for (const pathname of cases) {

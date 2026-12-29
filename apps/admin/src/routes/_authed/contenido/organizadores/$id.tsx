@@ -1,34 +1,34 @@
 /**
- * Event Location Detail Page Route
+ * Event Organizer Detail Page Route
  *
- * Displays event location information with tabs for related events.
+ * Displays event organizer information with tabs for related events and contact.
  */
 
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
 import { EntityViewContent } from '@/components/entity-pages/EntityViewContent';
-import { eventLocationTabs, PageTabs } from '@/components/layout/PageTabs';
+import { eventOrganizerTabs, PageTabs } from '@/components/layout/PageTabs';
 import { Button } from '@/components/ui/button';
-import { useEventLocationPage } from '@/features/event-locations/hooks/useEventLocationPage';
+import { useEventOrganizerPage } from '@/features/event-organizers/hooks/useEventOrganizerPage';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
-export const Route = createFileRoute('/_authed/events/locations/$id')({
-    component: EventLocationViewPage,
-    loader: async ({ params }) => ({ eventLocationId: params.id }),
-    errorComponent: createErrorComponent('EventLocation'),
+export const Route = createFileRoute('/_authed/contenido/organizadores/$id')({
+    component: EventOrganizerViewPage,
+    loader: async ({ params }) => ({ eventOrganizerId: params.id }),
+    errorComponent: createErrorComponent('EventOrganizer'),
     pendingComponent: createPendingComponent()
 });
 
 /**
- * Link from the event location record to its events.
+ * Link from the event organizer record to its events.
  *
- * The old per-location events tab always rendered empty, so it became a
- * filtered deep link (HOS-4174): the events list accepts `locationId` and
- * shows only the events held at this location.
+ * The old per-organizer events tab always rendered empty, so it became a
+ * filtered deep link (HOS-4174): the events list accepts `organizerId` and
+ * shows only the events this organizer runs.
  */
-export function EventLocationRelatedLists({ id }: { readonly id: string }) {
+export function EventOrganizerRelatedLists({ id }: { readonly id: string }) {
     const { t } = useTranslations();
     return (
         <div className="flex flex-wrap gap-2">
@@ -39,37 +39,37 @@ export function EventLocationRelatedLists({ id }: { readonly id: string }) {
             >
                 <Link
                     to={ADMIN_ROUTES.events.list}
-                    search={{ locationId: id }}
+                    search={{ organizerId: id }}
                 >
-                    {t('admin-pages.eventLocations.related.events')}
+                    {t('admin-pages.eventOrganizers.related.events')}
                 </Link>
             </Button>
         </div>
     );
 }
 
-function EventLocationViewPage() {
+function EventOrganizerViewPage() {
     const { id } = Route.useParams();
     // Use the hook at the top level
-    const entityData = useEventLocationPage(id);
+    const entityData = useEventOrganizerPage(id);
 
     return (
         <div className="space-y-4">
             <PageTabs
-                tabs={eventLocationTabs}
-                basePath={`/events/locations/${id}`}
+                tabs={eventOrganizerTabs}
+                basePath={`/contenido/organizadores/${id}`}
             />
 
-            <EventLocationRelatedLists id={id} />
+            <EventOrganizerRelatedLists id={id} />
 
             <EntityPageBase
-                entityType="event-location"
+                entityType="event-organizer"
                 entityId={id}
                 initialMode="view"
                 entityData={entityData}
             >
                 <EntityViewContent
-                    entityType="event-location"
+                    entityType="event-organizer"
                     entityId={id}
                     sections={entityData.sections}
                     entity={entityData.entity || {}}

@@ -11,7 +11,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Event Organizer Edit Route Configuration
  */
-export const Route = createFileRoute('/_authed/events/organizers/$id_/edit')({
+export const Route = createFileRoute('/_authed/contenido/organizadores/$id_/edit')({
     component: EventOrganizerEditPage,
     loader: async ({ params }) => ({ eventOrganizerId: params.id }),
     errorComponent: createErrorComponent('EventOrganizer'),

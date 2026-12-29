@@ -86,7 +86,7 @@ describe.each([
     ],
     [
         'organizer contact',
-        () => import('@/routes/_authed/events/organizers/$id_.contact'),
+        () => import('@/routes/_authed/contenido/organizadores/$id_.contact'),
         'admin-pages.eventOrganizers.contact.noContactInfo'
     ]
 ] as const)('%s', (_name, load, content) => {

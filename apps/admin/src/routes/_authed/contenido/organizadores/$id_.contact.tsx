@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useEventOrganizerQuery } from '@/features/event-organizers/hooks/useEventOrganizerQuery';
 import { useTranslations } from '@/hooks/use-translations';
 
-export const Route = createFileRoute('/_authed/events/organizers/$id_/contact')({
+export const Route = createFileRoute('/_authed/contenido/organizadores/$id_/contact')({
     component: EventOrganizerContactPage
 });
 
@@ -28,7 +28,7 @@ function EventOrganizerContactPage() {
                 <div className="space-y-4">
                     <PageTabs
                         tabs={eventOrganizerTabs}
-                        basePath={`/events/organizers/${id}`}
+                        basePath={`/contenido/organizadores/${id}`}
                     />
                     <div className="rounded-lg border bg-card p-6">
                         {isLoading ? (
@@ -67,7 +67,7 @@ function EventOrganizerContactPage() {
             <div className="space-y-4">
                 <PageTabs
                     tabs={eventOrganizerTabs}
-                    basePath={`/events/organizers/${id}`}
+                    basePath={`/contenido/organizadores/${id}`}
                 />
 
                 <div className="rounded-lg border bg-card p-6">

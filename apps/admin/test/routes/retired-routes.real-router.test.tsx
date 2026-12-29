@@ -74,8 +74,8 @@ describe('admin document and navigation', () => {
     });
 
     it.each([
-        '/events/locations?search=example',
-        '/events/locations/example/edit'
+        '/contenido/lugares?search=example',
+        '/contenido/lugares/example/edit'
     ])('marks only Lugares, not Eventos, at %s', async (path) => {
         renderAt({ path });
 
@@ -99,8 +99,8 @@ describe('retired admin routes', () => {
         '/sponsor/analytics',
         '/events/example/tickets',
         '/events/example/attendees',
-        '/events/locations/example/events',
-        '/events/organizers/example/events',
+        '/contenido/lugares/example/events',
+        '/contenido/organizadores/example/events',
         '/social',
         '/social/posts',
         '/social/posts/example',
@@ -123,8 +123,8 @@ describe('retired admin routes', () => {
 
     it.each([
         '/events',
-        '/events/locations',
-        '/events/organizers'
+        '/contenido/lugares',
+        '/contenido/organizadores'
     ])('still resolves the detail route under %s as SUPER_ADMIN', async (basePath) => {
         const path = `${basePath}/example`;
         const router = renderAt({ path });

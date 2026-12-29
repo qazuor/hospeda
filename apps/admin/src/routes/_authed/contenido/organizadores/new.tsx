@@ -8,7 +8,7 @@ import { useCreateEventOrganizerMutation } from '@/features/event-organizers/hoo
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/events/organizers/new')({
+export const Route = createFileRoute('/_authed/contenido/organizadores/new')({
     component: EventOrganizerCreatePage,
     errorComponent: createErrorComponent('EventOrganizer'),
     pendingComponent: createPendingComponent()
@@ -28,7 +28,7 @@ function EventOrganizerCreatePage() {
         description: t('admin-entities.entities.eventOrganizer.description'),
         entityName,
         entityNamePlural,
-        basePath: '/events/organizers',
+        basePath: '/contenido/organizadores',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         // SPEC-117 D-TOAST.1 — title ≠ body.
