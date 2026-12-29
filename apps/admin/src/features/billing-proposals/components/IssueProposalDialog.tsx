@@ -15,12 +15,14 @@ export function IssueProposalDialog({
     open,
     busy,
     onOpenChange,
-    onConfirm
+    onConfirm,
+    onCloseAutoFocus
 }: {
     readonly open: boolean;
     readonly busy: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly onConfirm: () => void;
+    readonly onCloseAutoFocus?: (event: Event) => void;
 }) {
     const { t } = useTranslations();
     return (
@@ -31,6 +33,7 @@ export function IssueProposalDialog({
             }}
         >
             <AlertDialogContent
+                onCloseAutoFocus={onCloseAutoFocus}
                 onEscapeKeyDown={(event) => {
                     if (busy) event.preventDefault();
                 }}

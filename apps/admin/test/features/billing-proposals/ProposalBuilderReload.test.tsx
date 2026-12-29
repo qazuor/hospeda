@@ -164,6 +164,10 @@ it('offers explicit draft reload after an issuance conflict', async () => {
     setup();
     await user.click(screen.getByRole('button', { name: 'Emitir' }));
     await user.click(screen.getByRole('button', { name: 'Confirmar' }));
-    await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByRole('button', { name: 'Recargar borrador' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Recargar borrador' })).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('role', 'alert'));
+    expect(document.activeElement?.parentElement).toContainElement(
+        screen.getByRole('button', { name: 'Recargar borrador' })
+    );
 });
