@@ -202,7 +202,7 @@
         "help": "Los cambios valen para las propuestas nuevas. Las que ya existen conservan su validez y su texto.",
         "validityTitle": "Validez por defecto",
         "validityLabel": "Validez en días",
-        "validityHelp": "Entre {{min}} y {{max}} días.",
+        "validityHelp": "En días: de {{min}} a {{max}}.",
         "conditionsTitle": "Condiciones generales",
         "conditionsHelp": "Se imprimen en el PDF, en el idioma de la propuesta.",
         "language": {
