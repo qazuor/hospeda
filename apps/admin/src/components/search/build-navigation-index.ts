@@ -162,7 +162,7 @@ export function buildNavigationIndex({
             route: action.route,
             icon: action.icon,
             // «Crear destino» left the menu (HOS-4183): it keeps finding «Nuevo destino».
-            aliases: [label.replace(/^Nuev[oa] /, 'Crear ')]
+            aliases: [label.replace(/^Nuev[oa] /, 'Crear '), ...(action.aliases ?? [])]
         });
     }
 

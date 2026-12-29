@@ -20,7 +20,7 @@ function PartnerCreatePage() {
         <RoutePermissionGuard permissions={[PermissionEnum.PARTNER_MANAGE]}>
             <div className="space-y-6 p-6">
                 <div>
-                    <h1 className="font-semibold text-2xl">Nuevo partner</h1>
+                    <h1 className="font-semibold text-2xl">Nuevo aliado</h1>
                     <p className="text-muted-foreground">
                         Creá un partner. Queda sin dueño hasta que alguien lo reclame con el link
                         del aviso.

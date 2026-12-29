@@ -743,6 +743,8 @@ export const CreateActionSchema = z.object({
     /** Unique identifier — referenced by topbar and mobile configs. */
     id: z.string().min(1),
     label: I18nLabelSchema,
+    /** Old or alternative names the search still answers to (never drawn). */
+    aliases: z.array(z.string().min(1)).readonly().optional(),
     /** Target route — must begin with "/". */
     route: z.string().startsWith('/'),
     /** Optional icon ID from @repo/icons. */

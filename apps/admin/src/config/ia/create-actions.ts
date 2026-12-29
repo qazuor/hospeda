@@ -158,7 +158,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newEventLocation: {
         id: 'newEventLocation',
-        label: 'Nueva locación',
+        label: 'Nuevo lugar',
+        aliases: ['Nueva locación'],
         route: ADMIN_ROUTES.eventLocations.create,
         icon: 'EventLocationIcon',
         permissions: ['EVENT_LOCATION_CREATE']
@@ -215,7 +216,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newPostTag: {
         id: 'newPostTag',
-        label: 'Nuevo post tag',
+        label: 'Nueva etiqueta del blog',
+        aliases: ['Nuevo post tag'],
         route: ADMIN_ROUTES.postTags.create,
         icon: 'TagIcon',
         permissions: ['POST_TAG_CREATE']
@@ -230,6 +232,7 @@ export const createActions: Record<string, CreateAction> = {
     newUser: {
         id: 'newUser',
         label: 'Nuevo usuario',
+        aliases: ['Invitar usuario'],
         route: ADMIN_ROUTES.users.create,
         icon: 'UsersManagementIcon',
         permissions: ['USER_CREATE']
@@ -243,7 +246,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newSponsor: {
         id: 'newSponsor',
-        label: 'Nuevo sponsor',
+        label: 'Nuevo patrocinador',
+        aliases: ['Nuevo sponsor'],
         route: ADMIN_ROUTES.sponsors.create,
         icon: 'PostSponsorIcon',
         permissions: ['POST_SPONSOR_CREATE']
@@ -254,7 +258,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newPartner: {
         id: 'newPartner',
-        label: 'Nuevo partner',
+        label: 'Nuevo aliado',
+        aliases: ['Nuevo partner'],
         route: ADMIN_ROUTES.partners.create,
         icon: 'UsersManagementIcon',
         permissions: ['PARTNER_MANAGE']
@@ -283,7 +288,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newSystemTag: {
         id: 'newSystemTag',
-        label: 'Nuevo tag de sistema',
+        label: 'Nueva etiqueta del sistema',
+        aliases: ['Nuevo tag de sistema'],
         route: ADMIN_ROUTES.systemTags.create,
         icon: 'TagIcon',
         permissions: ['TAG_SYSTEM_CREATE']
@@ -295,7 +301,8 @@ export const createActions: Record<string, CreateAction> = {
      */
     newInternalTag: {
         id: 'newInternalTag',
-        label: 'Nuevo tag interno',
+        label: 'Nueva etiqueta interna',
+        aliases: ['Nuevo tag interno'],
         route: ADMIN_ROUTES.internalTags.create,
         icon: 'TagIcon',
         permissions: ['TAG_INTERNAL_CREATE']
