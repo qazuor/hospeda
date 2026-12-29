@@ -202,7 +202,10 @@ export function SendProposalDialog({
         else {
             // What was sent is no draft; anything else still differing was just discarded.
             if (send.session.status === 'sent') sentValues.current = form.state.values;
-            else if (hasDraft()) form.reset();
+            else if (hasDraft()) {
+                form.reset();
+                sentValues.current = null;
+            }
             send.close();
             setPreview(null);
             onOpenChange(false);

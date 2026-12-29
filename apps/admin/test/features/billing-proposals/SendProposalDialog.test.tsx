@@ -383,6 +383,15 @@ it('closes without asking after a successful send of edited values, also on reop
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         if (pass === 0) reopen();
     }
+    // Discarding a later edit goes back to the defaults, which are no draft either.
+    reopen();
+    fireEvent.change(screen.getByLabelText('Asunto'), { target: { value: 'Second subject' } });
+    closeDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar y salir' }));
+    reopen();
+    expect(screen.getByLabelText('Asunto')).toHaveValue('Proposal');
+    closeDialog();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });
 
 it('does not send behind the question when closing is asked while preparing', async () => {
