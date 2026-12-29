@@ -20,6 +20,9 @@ export const AGREEMENT_PRICE_DECREASED_TEMPLATE = 'billing.agreement-price-decre
  * The `DECREASE` version is the occurrence: publishing it, `apply`, `abandon` and the daily check
  * can each promote the same one, and the customer still gets one mail.
  *
+ * NOT WIRED YET: nothing calls it, so no customer gets this mail. The leaves that put a decrease
+ * in force connect it: A4.5 and A4b.21.
+ *
  * @param input.tx - The transaction that promotes the version
  * @param input.agreementId - The agreement
  * @param input.versionId - The `DECREASE` version that takes effect
