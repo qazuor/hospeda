@@ -24,7 +24,10 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { issueManualAgreementPayer } from '../../../src/services/billing/agreement/issue-manual-agreement-payer.js';
 import { getCurrentBillingDeadlines } from '../../../src/services/billing/deadlines/billing-deadlines.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
-import { waitForLockWaiters } from './support/agreement-lifecycle-fixtures.js';
+import {
+    holdTransaction as hold,
+    waitForLockWaiters
+} from './support/agreement-lifecycle-fixtures.js';
 import { seedPrivatePlanVersion } from './support/agreement-offer-fixtures.js';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
 
@@ -207,7 +210,6 @@ describe('AC-12.4 what a MANUAL offer issues', () => {
         const lastPayableDay = (customerMail?.payload as { lastPayableDay: string }).lastPayableDay;
         expect(staffMail?.payload).toMatchObject({ lastPayableDay, firstInstallment: true });
 
-        // No provider: neither a link nor a creation key exists for any row.
         const ids = rows.map((row) => row.id);
         expect(
             await getServiceTestDb()
@@ -259,7 +261,30 @@ describe('AC-12.5 a failed insert leaves nothing', () => {
         await expectNothingStored(d);
     });
 
-    // A failure the database did not raise leaves the caller's transaction usable.
+    it('a unique violation of another index is not told as a live subscription', async () => {
+        const d = await draft();
+        const db = getServiceTestDb();
+        await db.execute(
+            sql.raw(
+                `create or replace function hos3394_clash() returns trigger language plpgsql as $$ begin raise unique_violation using constraint = 'uq_some_other_index'; end $$`
+            )
+        );
+        await db.execute(
+            sql.raw(
+                'create trigger hos3394_clash before insert on manual_payment for each row execute function hos3394_clash()'
+            )
+        );
+        try {
+            await expect(offerAndIssue(d)).rejects.toMatchObject({
+                code: 'INTERNAL_ERROR',
+                reason: 'AGREEMENT_ISSUE_WRITE_FAILED'
+            });
+        } finally {
+            await db.execute(sql.raw('drop trigger hos3394_clash on manual_payment'));
+        }
+        await expectNothingStored(d);
+    });
+
     it('a caller that swallows a failed mail keeps no payer, installment or staff mail', async () => {
         const d = await draft();
         const enqueue = emailOutboxModel.enqueue.bind(emailOutboxModel);
@@ -331,33 +356,6 @@ async function seedLiveSubscription(
         paymentMethod: 'CARD',
         status: 'PENDING_AUTHORIZATION'
     });
-}
-
-/** Holds a transaction open after `work`, until released. */
-function hold(work: (tx: ReturnType<typeof getServiceTestDb>) => Promise<unknown>): {
-    readonly ready: Promise<void>;
-    readonly release: () => Promise<void>;
-} {
-    let open: () => void = () => undefined;
-    let ready: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-        open = resolve;
-    });
-    const started = new Promise<void>((resolve) => {
-        ready = resolve;
-    });
-    const done = getServiceTestDb().transaction(async (tx) => {
-        await work(tx as ReturnType<typeof getServiceTestDb>);
-        ready();
-        await gate;
-    });
-    return {
-        ready: started,
-        release: () => {
-            open();
-            return done;
-        }
-    };
 }
 
 const taken = { code: 'ALREADY_EXISTS', reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION' };
@@ -452,6 +450,14 @@ describe('locks and preconditions', () => {
 
     it.each([
         ['another set of lines', (d: Draft) => ({ lines: d.lines.slice(1) })],
+        [
+            'as many lines with another plan version',
+            (d: Draft) => ({
+                lines: d.lines.map((line, index) =>
+                    index === 0 ? { ...line, planVersionId: crypto.randomUUID() } : line
+                )
+            })
+        ],
         ['another customer', () => ({})]
     ])('refuses %s', async (name, override) => {
         const d = await draft();

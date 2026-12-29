@@ -268,3 +268,32 @@ export async function waitForLockWaiters(count = 1): Promise<void> {
     }
     throw new Error('No session is waiting for a lock');
 }
+
+/** Holds a transaction open after `work`, until released. */
+export function holdTransaction(
+    work: (tx: ReturnType<typeof getServiceTestDb>) => Promise<unknown>
+): {
+    readonly ready: Promise<void>;
+    readonly release: () => Promise<void>;
+} {
+    let open: () => void = () => undefined;
+    let ready: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+        open = resolve;
+    });
+    const started = new Promise<void>((resolve) => {
+        ready = resolve;
+    });
+    const done = getServiceTestDb().transaction(async (tx) => {
+        await work(tx as ReturnType<typeof getServiceTestDb>);
+        ready();
+        await gate;
+    });
+    return {
+        ready: started,
+        release: () => {
+            open();
+            return done;
+        }
+    };
+}

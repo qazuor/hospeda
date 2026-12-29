@@ -315,6 +315,28 @@ describe('what a withdrawal never touches', () => {
             .where(db.eq(db.subscriptions.userId, manual.userId));
     });
 
+    it('their own offer for a staff member, payer or not', async () => {
+        const o = await untouchedOffer();
+        await expect(o.withdraw({ ...o.actor, id: o.f.userId })).rejects.toMatchObject({
+            code: 'FORBIDDEN',
+            reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN'
+        });
+        expect((await headOf(o)).agreement?.status).toBe('OFFERED');
+        expect((await headOf(o)).version?.status).toBe('OFFERED');
+    });
+
+    it('an agreement already closed whose version still reads offered', async () => {
+        const o = await untouchedOffer();
+        await getServiceTestDb()
+            .update(db.agreements)
+            .set({ status: 'WITHDRAWN', endedAt: o.f.clock.now(), endReason: 'WITHDRAWN' })
+            .where(db.eq(db.agreements.id, o.f.agreementId));
+        await expect(o.withdraw()).rejects.toMatchObject({
+            reason: 'AGREEMENT_VERSION_NOT_OFFERED'
+        });
+        expect((await headOf(o)).version?.status).toBe('OFFERED');
+    });
+
     it('anything for an actor without the permission, or on their own agreement', async () => {
         const o = await offer();
         const forbidden = { code: 'FORBIDDEN', reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' };
