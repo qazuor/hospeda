@@ -90,6 +90,11 @@ export const EXEMPT_TABLES: readonly ExemptTable[] = [
         external: false,
         reason: 'HOS-2033: a hosted video is hidden by its owner, by a failed upload or by a listing purge, and its removal is tracked by provider_deletion_* columns; it has no deleted_by_id'
     },
+    {
+        table: 'accommodationMedia',
+        external: false,
+        reason: 'HOS-4475: the photos go with their unit group, whose row records who deleted it; the table has no deleted_by_id'
+    },
     ...FACTORY_PARAMETER_EXEMPTIONS,
     {
         table: 'featureFlags',
