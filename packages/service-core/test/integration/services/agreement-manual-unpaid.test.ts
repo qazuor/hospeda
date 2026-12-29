@@ -1,17 +1,22 @@
 // HOS-3402 (A4b.13): an unpaid MANUAL agreement is suspended with all its verticals, by the clock
 // once its term passed or by staff before that (MP2, MP3, S46).
 import type { CoverageChangedEvent } from '@repo/billing-verticals-contract';
-import { manualPaymentModel } from '@repo/db';
+import { manualPaymentModel, sql } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { lockAgreementScope } from '../../../src/services/billing/agreement/agreement-scope-lock.js';
 import {
     declareManualPaymentUnpaid,
     previewManualUnpaidDeclaration
 } from '../../../src/services/billing/subscription/declare-manual-unpaid.service.js';
 import { expireManualGraces } from '../../../src/services/billing/subscription/expire-manual-grace.service.js';
 import { registerLateManualPayment } from '../../../src/services/billing/subscription/register-late-manual-payment.service.js';
-import { closeServiceTestPool } from './helpers.js';
-import { agreementState } from './support/agreement-lifecycle-fixtures.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import {
+    agreementState,
+    holdTransaction,
+    waitForLockWaiters
+} from './support/agreement-lifecycle-fixtures.js';
 import {
     activeManualAgreement,
     installmentsOfPayer,
@@ -183,6 +188,42 @@ describe('staff declares the installment of a MANUAL agreement unpaid (MP2)', ()
         await expect(previewManualUnpaidDeclaration(input)).rejects.toMatchObject(refusal);
         await expect(declareManualPaymentUnpaid(input, s.ports(at))).rejects.toMatchObject(refusal);
         await expectUntouched(s);
+    });
+});
+
+describe('the lock order of the unpaid acts', () => {
+    const at = new Date(MANUAL_SUSPENDS.getTime() + 43 * 60_000);
+
+    it.each([
+        'job',
+        'staff'
+    ] as const)('the %s waits for the agreement before it locks the payer', async (who) => {
+        const s = await inGrace();
+        const held = holdTransaction((tx) =>
+            lockAgreementScope({ tx, agreementId: s.f.agreementId })
+        );
+        await held.ready;
+        const act: Promise<unknown> =
+            who === 'job'
+                ? expire(s, at)
+                : declareManualPaymentUnpaid(
+                      {
+                          actor: staffActor(),
+                          subscriptionId: s.f.payerId,
+                          manualPaymentId: s.manualPaymentId
+                      },
+                      s.ports(at)
+                  );
+        try {
+            await waitForLockWaiters();
+            await getServiceTestDb().execute(
+                sql`SELECT id FROM subscription WHERE id = ${s.f.payerId} FOR UPDATE NOWAIT`
+            );
+        } finally {
+            await held.release();
+            await act;
+        }
+        await expectSuspendedOnce(s, at);
     });
 });
 
