@@ -2431,10 +2431,10 @@
             "symbol": "hasRenewalNotice",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "The CARD payer's renewal; a child's method is neither CARD nor MANUAL. The MANUAL payer arrives with its installments (4b).",
+            "reason": "The payer's renewal, by card or by hand (AC-16.1, AC-16.2); a child's method is neither CARD nor MANUAL.",
             "evidence": [
                 {
-                    "code": "row.class === 'ACUERDO') return row.paymentMethod === 'CARD'"
+                    "code": "(row.class === 'PRINCIPAL' || row.class === 'ACUERDO') &&"
                 }
             ]
         },
@@ -2513,10 +2513,10 @@
             "symbol": "sendRenewalNotices",
             "sites": 2,
             "decision": "ADMITS_PAYER",
-            "reason": "The CARD payer's renewal; a child's method is neither CARD nor MANUAL. The MANUAL payer arrives with its installments (4b).",
+            "reason": "The payer's renewal, by card or by hand (AC-16.1, AC-16.2); a child's method is neither CARD nor MANUAL.",
             "evidence": [
                 {
-                    "code": "dbEq(subscriptions.class, 'ACUERDO')"
+                    "code": "dbInArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
                 },
                 {
                     "code": "dbInArray(subscriptions.paymentMethod, ['CARD', 'MANUAL'])"

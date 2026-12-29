@@ -44,7 +44,7 @@ function renewalUpcoming(row: EmailOutboxRow, siteUrl: string) {
             paymentMethod === 'MANUAL' &&
             (typeof data.lastPayableDay !== 'string' ||
                 !/^\d{4}-\d{2}-\d{2}$/.test(data.lastPayableDay) ||
-                (data.howToPay !== undefined && typeof data.howToPay !== 'string'))
+                (data.howToPay != null && typeof data.howToPay !== 'string'))
         )
             throw new TypeError('Faltan datos requeridos del aviso de renovación');
         const values = {

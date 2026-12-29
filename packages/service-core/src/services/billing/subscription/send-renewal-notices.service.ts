@@ -84,7 +84,6 @@ export async function sendRenewalNotices(
         gt: dbGt,
         inArray: dbInArray,
         lte: dbLte,
-        or: dbOr,
         subscriptions
     } = dbPackage;
     const horizon = new Date(now.getTime() + RENEWAL_NOTICE_LOOKAHEAD_DAYS * 24 * 60 * 60 * 1000);
@@ -94,19 +93,10 @@ export async function sendRenewalNotices(
         .where(
             dbAnd(
                 dbEq(subscriptions.status, 'ACTIVE'),
-                dbOr(
-                    // An agreement child is paid by its payer (`AGREEMENT`): never one notice each.
-                    dbAnd(
-                        dbEq(subscriptions.class, 'PRINCIPAL'),
-                        dbInArray(subscriptions.paymentMethod, ['CARD', 'MANUAL'])
-                    ),
-                    // A MANUAL payer is left out: its notice names the last payable day and how
-                    // to pay, which arrive with the manual installments (HOS-2211, phase 4b).
-                    dbAnd(
-                        dbEq(subscriptions.class, 'ACUERDO'),
-                        dbEq(subscriptions.paymentMethod, 'CARD')
-                    )
-                ),
+                // A subscription of its own or an agreement payer. An agreement child is paid by
+                // its payer (`AGREEMENT`): never one notice each.
+                dbInArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
+                dbInArray(subscriptions.paymentMethod, ['CARD', 'MANUAL']),
                 dbGt(subscriptions.nextChargeAt, now),
                 dbLte(subscriptions.nextChargeAt, horizon)
             )

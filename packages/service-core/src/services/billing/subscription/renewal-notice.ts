@@ -6,6 +6,8 @@ import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject.js';
+import { installmentTerm } from '../agreement/manual-agreement-calendar.js';
+import { readAgreementHowToPay } from '../agreement/read-agreement-how-to-pay.js';
 import { resolvePlanDisplayName } from '../plan-display-name';
 
 const logger = createLogger('renewal-notice');
@@ -90,19 +92,31 @@ const renewalMilestoneSchema = z.strictObject({
 });
 
 /**
- * Whether this kind of row gets the renewal notice. A MANUAL agreement payer does not yet: its
- * notice names the last payable day and how to pay, which arrive with the manual installments
- * (HOS-2211, phase 4b). An agreement child (`AGREEMENT`) never does.
+ * Whether this kind of row gets the renewal notice: a subscription of its own or an agreement
+ * payer, paid by card or by hand. An agreement child (`AGREEMENT`) never does.
  */
 function hasRenewalNotice(row: {
     readonly class: string;
     readonly paymentMethod: string | null;
 }): boolean {
-    if (row.class === 'ACUERDO') return row.paymentMethod === 'CARD';
     return (
-        row.class === 'PRINCIPAL' &&
+        (row.class === 'PRINCIPAL' || row.class === 'ACUERDO') &&
         (row.paymentMethod === 'CARD' || row.paymentMethod === 'MANUAL')
     );
+}
+
+/**
+ * What the notice of a MANUAL agreement adds (AC-16.2). Its installment does not exist yet: it
+ * opens at the next charge instant, so the last payable day comes from the agreement calendar.
+ * The instructions are read now, and left out when staff wrote none.
+ */
+async function readManualAgreementFacts(input: {
+    readonly tx: DrizzleClient;
+    readonly opensAt: Date;
+}): Promise<{ readonly lastPayableDay: string; readonly howToPay?: string }> {
+    const { lastPayableDay } = installmentTerm({ openedAt: input.opensAt });
+    const howToPay = await readAgreementHowToPay({ tx: input.tx });
+    return { lastPayableDay, ...(howToPay ? { howToPay } : {}) };
 }
 
 /** The locked row's fields that say who hears about the renewal and of what. */
@@ -260,6 +274,10 @@ export async function applyRenewalNotice(input: {
             stamped: needsStamp
         };
     const { recipient, subject } = await readRenewalNoticeContent({ tx: input.tx, row });
+    const manualAgreement =
+        row.class === 'ACUERDO' && row.paymentMethod === 'MANUAL'
+            ? await readManualAgreementFacts({ tx: input.tx, opensAt: row.nextChargeAt })
+            : {};
     const occurrence = buildScheduleOccurrence({
         subjectKind: 'sub',
         subjectId: row.subscriptionId,
@@ -283,6 +301,7 @@ export async function applyRenewalNotice(input: {
                 renewalDate: milestone.targetDate,
                 daysBefore: milestone.daysBefore,
                 paymentMethod: row.paymentMethod,
+                ...manualAgreement,
                 deadlinesVersion
             },
             dedupKey

@@ -124,3 +124,53 @@ describe('HOS-1622 TEST:B13a:13 AC:B13a:13 the renewal notice renders', () => {
         ).toThrow(TypeError);
     });
 });
+
+describe('HOS-3415 AC-16.2 the renewal notice of a MANUAL agreement', () => {
+    const agreementRow = (extra: Record<string, unknown>) =>
+        row({
+            template: 'billing.renewal-upcoming',
+            payload: {
+                subscriptionId,
+                agreement: {
+                    tradeName: 'Acuerdo Costa',
+                    lines: [{ vertical: 'venue', planName: 'Plan privado', complements: [] }],
+                    items: []
+                },
+                accountUnclaimed: false,
+                locale: 'es',
+                renewalDate: '2027-01-01',
+                daysBefore: 5,
+                paymentMethod: 'MANUAL',
+                lastPayableDay: '2027-01-10',
+                ...extra
+            }
+        });
+    const htmlOf = (extra: Record<string, unknown>) =>
+        renderToStaticMarkup(
+            renderers['billing.renewal-upcoming']!({ row: agreementRow(extra) }).react
+        );
+
+    it.each([
+        ['es', 'se abre el 1', '10 de enero de 2027', 'te envía por correo'],
+        ['en', 'opens on the 1st', 'January 10, 2027', 'will email you'],
+        ['pt', 'abre no dia 1', '10 de janeiro de 2027', 'vai te enviar por e-mail']
+    ])('says when it opens, until when and how to pay in %s', (locale, opens, until, fallback) => {
+        const written = htmlOf({ locale, howToPay: 'Alias: costa.sur\nTitular: Hospeda' });
+        expect(written).toContain(opens);
+        expect(written).toContain(until);
+        expect(written).toContain('Alias: costa.sur<br/>Titular: Hospeda');
+        // The text the customer reads: the styles name `hd-card`, so they are dropped first.
+        const text = mailBodyOf({ html: written })
+            .replace(/<style[\s\S]*?<\/style>/g, '')
+            .replace(/<[^>]+>/g, ' ');
+        expect(text).not.toMatch(/tarjeta|débito|\bcard\b|cartão|Mercado Pago/i);
+        // Nothing written by staff: absent or null both show the default.
+        expect(htmlOf({ locale })).toContain(fallback);
+        expect(htmlOf({ locale, howToPay: null })).toContain(fallback);
+    });
+
+    it('offers no way into My account to an unclaimed customer', () => {
+        expect(htmlOf({})).toContain('/mi-cuenta/');
+        expect(htmlOf({ accountUnclaimed: true })).not.toContain('/mi-cuenta/');
+    });
+});
