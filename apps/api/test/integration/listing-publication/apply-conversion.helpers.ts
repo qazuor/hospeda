@@ -8,6 +8,7 @@ import {
     accommodationUnits,
     asc,
     conversations,
+    desc,
     domainEvent,
     eq,
     getDb,
@@ -258,5 +259,10 @@ export const calendarOf = async (id: string) => ({
         .select()
         .from(accommodationMedia)
         .where(eq(accommodationMedia.accommodationId, id))
-        .orderBy(asc(accommodationMedia.sortOrder), asc(accommodationMedia.id))
+        .orderBy(
+            // The cover first: a group numbers its own photos from zero too.
+            desc(accommodationMedia.isFeatured),
+            asc(accommodationMedia.sortOrder),
+            asc(accommodationMedia.id)
+        )
 });
