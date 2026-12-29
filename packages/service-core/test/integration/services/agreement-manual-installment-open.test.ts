@@ -89,7 +89,7 @@ async function run(at: Date = RUN, times = 1) {
         )
     );
     spy.mockRestore();
-    const [summary] = summaries;
+    const summary = summaries[0] ?? { opened: 0, alreadyOpen: 0, skipped: 0, errors: -1 };
     return { summary, summaries, facts };
 }
 
