@@ -29,8 +29,6 @@
  *
  * @see apps/admin/src/lib/dashboard-sources.ts
  * @see apps/admin/src/lib/dashboard-sources/admin.ts
- * @see apps/admin/src/lib/dashboard-sources/host.ts
- * @see apps/admin/src/lib/dashboard-sources/editor.ts
  * @see SPEC-155 resolver-widget-shape-bug fix
  */
 

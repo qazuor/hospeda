@@ -36,7 +36,7 @@ vi.mock('@/lib/api/client', () => ({
 
 import { fetchApi } from '@/lib/api/client';
 import { type ResolverContext, resolveDataSource } from '@/lib/dashboard-sources';
-// Side-effect import: registers host/editor/admin/super sources into the registry.
+// Side-effect import: registers admin/super sources into the registry.
 import '@/lib/dashboard-sources/index';
 
 const mockFetchApi = vi.mocked(fetchApi);
