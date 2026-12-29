@@ -2279,7 +2279,6 @@
         "admin-billing.json:subscriptionAdmin.detail.courtesyRemaining",
         "admin-billing.json:subscriptionAdmin.detail.pauseFrom",
         "admin-billing.json:subscriptionAdmin.detail.pauseTitle",
-        "admin-billing.json:subscriptionAdmin.detail.planVersionRetired",
         "admin-billing.json:subscriptionAdmin.detail.succeededBy",
         "admin-billing.json:subscriptionAdmin.detail.vertical",
         "admin-billing.json:subscriptionAdmin.verticalFilter",
