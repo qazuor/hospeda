@@ -1,5 +1,5 @@
-import { coveredPeriods, users } from '@repo/db';
-import { InsightsTrialConversionSchema, InsightsTrialSchema } from '@repo/schemas';
+import { coveredPeriods, eq, users } from '@repo/db';
+import { InsightsTrialConversionSchema, InsightsTrialSchema, TrialStatusEnum } from '@repo/schemas';
 import { expect, it } from 'vitest';
 import { seedInsightsPrincipal } from '../../../../../packages/service-core/test/integration/services/support/insights-fixtures';
 import { seedMoneyPayment } from '../../../../../packages/service-core/test/integration/services/support/insights-money-fixtures';
@@ -44,6 +44,57 @@ it('returns only the active trials ending by the seventh local day, soonest firs
                 .map(({ id }) => id)
         ).toEqual([ids[1], ids[0]]);
         expect(body.data.pagination.total).toBe(2);
+    });
+});
+
+it('forwards state, vertical and includeInternal and returns the credited paidAt', async () => {
+    await withInsightsRows(async (tx) => {
+        const marker = `insights-${crypto.randomUUID()}`;
+        const sub = await seedInsightsPrincipal(tx);
+        await tx
+            .update(users)
+            .set({ email: `${marker}-paid@example.test`, isInternalAccount: true })
+            .where(eq(users.id, sub.userId));
+        const startedAt = new Date('2026-11-01T03:00:00Z');
+        const endsAt = new Date('2026-11-15T03:00:00Z');
+        const paidAt = new Date('2026-11-12T15:24:30Z');
+        const clock = { startedAt, endsAt };
+        const status = TrialStatusEnum.TRIAL_CONVERTED;
+        const id = await seedInsightsTrial(tx, { userId: sub.userId, clock, status });
+        await seedInsightsTrial(tx, { userId: sub.userId, clock, status, vertical: 'venue' });
+        const [expired] = await tx
+            .insert(users)
+            .values({ email: `${marker}-expired@example.test` })
+            .returning({ id: users.id });
+        if (!expired) throw new Error('Missing owner');
+        await seedInsightsTrial(tx, { userId: expired.id, clock });
+        const paymentId = await seedMoneyPayment(tx, { subscriptionId: sub.id, receiptAt: paidAt });
+        await tx.insert(coveredPeriods).values({
+            paymentId,
+            subscriptionId: sub.id,
+            periodStart: startedAt,
+            creditedAt: paidAt
+        });
+
+        const app = createInsightsTestApp();
+        const filters = `state=CONVERTED&vertical=accommodation&q=${marker}`;
+        const excluded = await app.request(`${path}?${filters}`);
+        expect(excluded.status).toBe(200);
+        expect((await excluded.json()).data.pagination.total).toBe(0);
+
+        const response = await app.request(`${path}?${filters}&includeInternal=true`);
+        expect(response.status).toBe(200);
+        const body = await response.json();
+        expect(body.data.pagination.total).toBe(1);
+        expect(InsightsTrialSchema.array().parse(body.data.items)).toMatchObject([
+            {
+                id,
+                state: 'CONVERTED',
+                vertical: 'accommodation',
+                customer: { internal: true },
+                paidAt: paidAt.toISOString()
+            }
+        ]);
     });
 });
 
