@@ -206,11 +206,32 @@ adminAiTranslateRoute.post('/', auditTranslate, async (c) => {
 
         await meterTranslationSpend({ userId: actor.id, result, startedAtMs, logContext });
 
+        // One result per field and language that was missing (HOS-3959). The spend is already
+        // recorded: a total failure can also have been charged by the provider.
+        const succeededCount = result.translations.filter(({ success }) => success).length;
+        const failedCount = result.translations.length - succeededCount;
+
+        if (failedCount > 0 && succeededCount === 0) {
+            apiLogger.error(
+                { userId: actor.id, entityType, entityId, failedCount },
+                'admin-ai-translate: no field could be translated'
+            );
+            return c.json(
+                {
+                    success: false,
+                    error: { code: 'TRANSLATION_FAILED', message: 'Translation failed' }
+                },
+                500
+            );
+        }
+
         return c.json({
             success: true,
             data: {
                 entityId: result.entityId,
                 translations: result.translations,
+                succeededCount,
+                failedCount,
                 totalTokens: result.totalTokens,
                 provider: result.provider,
                 model: result.model

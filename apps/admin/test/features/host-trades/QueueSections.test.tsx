@@ -24,8 +24,8 @@ vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key, tPlural: (key: string) => key })
 }));
 
-import { ReplyQueueSection } from '../ReplyQueueSection';
-import { ReviewQueueSection } from '../ReviewQueueSection';
+import { ReplyQueueSection } from '@/routes/_authed/clientes/oficios/moderacion/-components/ReplyQueueSection';
+import { ReviewQueueSection } from '@/routes/_authed/clientes/oficios/moderacion/-components/ReviewQueueSection';
 
 /** An empty, settled query result. */
 const EMPTY = {

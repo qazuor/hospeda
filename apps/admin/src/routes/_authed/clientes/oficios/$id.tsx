@@ -11,7 +11,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Host-Trade View Route Configuration
  */
-export const Route = createFileRoute('/_authed/platform/host-trades/$id')({
+export const Route = createFileRoute('/_authed/clientes/oficios/$id')({
     component: HostTradeViewPage,
     loader: async ({ params }) => ({ hostTradeId: params.id }),
     errorComponent: createErrorComponent('admin-entities.entities.hostTrade.singular'),
@@ -41,7 +41,7 @@ function HostTradeViewPage() {
                     useDeleteMutation={useDeleteHostTradeMutation}
                     variant="full"
                     entityGender="m"
-                    onDeleted={() => navigate({ to: '/platform/host-trades' })}
+                    onDeleted={() => navigate({ to: '/clientes/oficios' })}
                 />
             </div>
             <EntityPageBase

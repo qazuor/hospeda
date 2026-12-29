@@ -10,8 +10,8 @@
 | # | Step | Result | Notes |
 |---|------|--------|-------|
 | 1 | List baseline | ✅ | 5 rows visible (all seeded). |
-| 2 | Create | 🔴 GHOST | Form submitted, redirect to `/sponsors/<uuid>` happened, success toast "Patrocinador creado exitosamente" shown. **BUT** the row was never persisted. |
-| 3 | Verify created — UI (re-navigate) | 🔴 | Returning to the same `/sponsors/<uuid>` URL → `GET /api/v1/admin/post-sponsors/<uuid>` returns **404**. Detail page renders error boundary. |
+| 2 | Create | 🔴 GHOST | Form submitted, redirect to `/clientes/patrocinadores/<uuid>` happened, success toast "Patrocinador creado exitosamente" shown. **BUT** the row was never persisted. |
+| 3 | Verify created — UI (re-navigate) | 🔴 | Returning to the same `/clientes/patrocinadores/<uuid>` URL → `GET /api/v1/admin/post-sponsors/<uuid>` returns **404**. Detail page renders error boundary. |
 | 4 | Verify created — DB | 🔴 | `SELECT id FROM post_sponsors WHERE id='e1bde6d4-...'` returns 0 rows. |
 | 5-9 | … | ⏭ N/A | Blocked by step 2 |
 
@@ -19,7 +19,7 @@
 
 ### D-8.1 🔴 CRITICAL — Sponsor `Create` shows success toast and redirects to a detail URL that does NOT exist in the DB
 
-The flow: submit Create form → see success toast → land on `/sponsors/<uuid>`. Reload the
+The flow: submit Create form → see success toast → land on `/clientes/patrocinadores/<uuid>`. Reload the
 page → 404. List page → row not present. DB query → row not persisted.
 
 This is the worst kind of bug — the operator believes the entity was created and walks away.

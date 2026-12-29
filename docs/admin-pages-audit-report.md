@@ -169,7 +169,7 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/billing/invoices` | 🟠 | Shell renders. "Error al cargar facturas". `/protected/billing/invoices?` → 503 then 429 (B2). |
 | `/clientes/cotizaciones` | ✅ | Empty list expected (no rates seeded). |
 | `/clientes/codigos-promocionales` | 🟡 | Falls back to sample data after `/protected/billing/promo-codes` 503/429. UX message is graceful: "Mostrando datos de ejemplo como fallback". |
-| `/billing/sponsorships` | ✅ | Empty list expected. 200 from API. |
+| `/clientes/patrocinios` | ✅ | Empty list expected. 200 from API. |
 | `/clientes/promociones` | ✅ | Empty list expected. 200 from API. |
 | `/billing/cron` | ✅ | 17 cron jobs listed, all "Activo". Job descriptions in English ("Check and expire trials...", "Send scheduled notifications..."). |
 | `/billing/metrics` | ✅ | Renders ("Total de Clientes 0", "Cerca del Límite 0"). No data because no billing customers. |
@@ -193,7 +193,7 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/sponsor/sponsorships` | ✅ | Empty list expected. |
 | `/sponsor/analytics` | ✅ | "Próximamente" placeholder — known. |
 | `/sponsor/invoices` | 🟠 | "Error al cargar facturas. Verifica que la API esté funcionando." 429 + 503 from `/protected/billing/sponsor-invoices` (B2). |
-| `/sponsors` | ✅ | 5 rows. |
+| `/clientes/patrocinadores` | ✅ | 5 rows. |
 
 ### Newsletter
 

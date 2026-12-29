@@ -485,7 +485,7 @@ pnpm db:studio     # Visual verification (optional)
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
-| 1 | Navigate to `/billing/sponsorships` | Page with 3 tabs loads |
+| 1 | Navigate to `/clientes/patrocinios` | Page with 3 tabs loads |
 | 2 | Check "Patrocinios" tab | List of sponsorships with approve/cancel actions |
 | 3 | Check "Niveles" tab | Bronze, Silver, Gold, Standard, Premium levels |
 | 4 | Check "Paquetes" tab | Monthly packages with included posts/events |

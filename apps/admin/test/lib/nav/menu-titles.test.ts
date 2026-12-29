@@ -38,8 +38,8 @@ const RENAMED = [
     ],
     ['routes/_authed/content/partner-types/index.tsx', '/content/partner-types', 'Tipos de aliado'],
     [
-        'routes/_authed/content/host-trade-categories/index.tsx',
-        '/content/host-trade-categories',
+        'routes/_authed/clientes/oficios/categorias/index.tsx',
+        '/clientes/oficios/categorias',
         'Categorías de oficios'
     ],
     ['routes/_authed/comunicacion/avisos/index.tsx', '/comunicacion/avisos', 'Avisos globales'],

@@ -1,5 +1,5 @@
 /**
- * @file _authed/platform/host-trades/moderation/index.tsx
+ * @file _authed/clientes/oficios/moderacion/index.tsx
  * @description The host-trade moderation screen (HOS-376 T-055).
  *
  * Two queues on one page, in a fixed order that is itself the point: replies
@@ -24,7 +24,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { ReplyQueueSection } from './-components/ReplyQueueSection';
 import { ReviewQueueSection } from './-components/ReviewQueueSection';
 
-export const Route = createFileRoute('/_authed/platform/host-trades/moderation/')({
+export const Route = createFileRoute('/_authed/clientes/oficios/moderacion/')({
     validateSearch: (search) =>
         z
             .object({

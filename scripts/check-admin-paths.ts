@@ -143,6 +143,10 @@ export const MIN_BASE_PATH_ADDRESSES = 20;
  * too.
  */
 export const RETIRED_PREFIXES: readonly string[] = [
+    '/content/host-trade-categories',
+    '/platform/host-trades',
+    '/billing/sponsorships',
+    '/sponsors',
     '/billing/reconciliation',
     '/billing/reconciliation/refunds',
     '/billing/addon-catalog',

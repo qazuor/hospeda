@@ -11,7 +11,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 /**
  * Sponsor Edit Route Configuration
  */
-export const Route = createFileRoute('/_authed/sponsors/$id_/edit')({
+export const Route = createFileRoute('/_authed/clientes/patrocinadores/$id_/edit')({
     component: SponsorEditPage,
     loader: async ({ params }) => ({ sponsorId: params.id }),
     errorComponent: createErrorComponent('Sponsor'),

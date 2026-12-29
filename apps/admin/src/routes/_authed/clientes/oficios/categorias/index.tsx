@@ -1,5 +1,5 @@
 /**
- * @file _authed/content/host-trade-categories/index.tsx
+ * @file _authed/clientes/oficios/categorias/index.tsx
  * @description Provider trade category catalog screen (HOS-919 T-043).
  *
  * Guarded in `beforeLoad` by `HOST_TRADE_CATEGORY_VIEW`, so a viewer without it
@@ -14,7 +14,7 @@ import { HostTradeCategoriesScreen } from '@/features/host-trade-categories/comp
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
-export const Route = createFileRoute('/_authed/content/host-trade-categories/')({
+export const Route = createFileRoute('/_authed/clientes/oficios/categorias/')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.HOST_TRADE_CATEGORY_VIEW),
     component: HostTradeCategoriesPage
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/_authed/content/host-trade-categories/')(
 
 function HostTradeCategoriesPage() {
     return (
-        <SidebarPageLayout title={menuTitle({ route: '/content/host-trade-categories' })}>
+        <SidebarPageLayout title={menuTitle({ route: '/clientes/oficios/categorias' })}>
             <HostTradeCategoriesScreen />
         </SidebarPageLayout>
     );

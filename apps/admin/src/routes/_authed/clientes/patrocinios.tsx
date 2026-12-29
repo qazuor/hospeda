@@ -14,7 +14,7 @@ import { SponsorshipsTab } from '@/features/sponsorships/components/Sponsorships
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/billing/sponsorships')({
+export const Route = createFileRoute('/_authed/clientes/patrocinios')({
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.SPONSORSHIP_VIEW),
     component: BillingSponsorshipsPage
 });

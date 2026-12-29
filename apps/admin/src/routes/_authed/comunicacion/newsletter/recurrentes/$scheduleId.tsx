@@ -4,8 +4,9 @@ import {
     PermissionEnum
 } from '@repo/schemas';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -18,6 +19,7 @@ import { useHasPermission } from '@/hooks/use-user-permissions';
 import { ScheduleControls } from './-components/ScheduleControls';
 import {
     ScheduleEditor,
+    type ScheduleFormHandle,
     ScheduleNameForm,
     ScheduleRecurrenceForm
 } from './-components/ScheduleForms';
@@ -53,6 +55,9 @@ function SchedulePage({ scheduleId }: Readonly<{ scheduleId: string }>) {
         useState<
             Pick<NewsletterScheduleSimulationResponse, 'versionNumber' | 'excludedByMissingLocale'>
         >();
+    const nameForm = useRef<ScheduleFormHandle>(null);
+    const recurrenceForm = useRef<ScheduleFormHandle>(null);
+    const contentForm = useRef<ScheduleFormHandle>(null);
     const save = async (input: CreateNewsletterScheduleVersionRequest) => {
         const result = await mutation.mutateAsync(input);
         setAudience(undefined);
@@ -65,6 +70,15 @@ function SchedulePage({ scheduleId }: Readonly<{ scheduleId: string }>) {
     const data = detail.data;
     return (
         <main className="max-w-6xl space-y-5 p-6">
+            <UnsavedChangesGuard
+                isDirty={() =>
+                    [nameForm, recurrenceForm, contentForm].some(
+                        (form) => form.current?.hasUnsavedChanges() === true
+                    )
+                }
+                // Saving stays on this screen, and it can still fail: leaving then does ask.
+                isSaving={() => false}
+            />
             <Link
                 className="text-primary underline"
                 to="/comunicacion/newsletter/recurrentes"
@@ -124,13 +138,18 @@ function SchedulePage({ scheduleId }: Readonly<{ scheduleId: string }>) {
                             className="space-y-5 data-[state=inactive]:hidden"
                         >
                             {canWrite && data.schedule.state !== 'ended' && (
-                                <ScheduleNameForm schedule={data.schedule} />
+                                <ScheduleNameForm
+                                    ref={nameForm}
+                                    schedule={data.schedule}
+                                />
                             )}
                             <ScheduleRecurrenceForm
+                                ref={recurrenceForm}
                                 schedule={data.schedule}
                                 canManage={canManage && data.schedule.state !== 'ended'}
                             />
                             <ScheduleEditor
+                                ref={contentForm}
                                 mode="edit"
                                 {...data}
                                 audience={

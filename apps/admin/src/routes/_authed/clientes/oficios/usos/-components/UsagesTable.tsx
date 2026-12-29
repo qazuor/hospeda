@@ -117,7 +117,7 @@ export function UsagesTable({
                                 <td className={CELL}>
                                     {item.hostTrade ? (
                                         <Link
-                                            to="/platform/host-trades/$id"
+                                            to="/clientes/oficios/$id"
                                             params={{ id: item.hostTradeId }}
                                             className="underline underline-offset-2"
                                         >

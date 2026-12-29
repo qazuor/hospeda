@@ -1,5 +1,5 @@
 /**
- * @file _authed/platform/host-trades/usages/index.tsx
+ * @file _authed/clientes/oficios/usos/index.tsx
  * @description Benefit-usage audit and declaration suspensions (HOS-376 T-056).
  *
  * TWO SECTIONS, NEVER ONE LIST. The suspensions above are people who cannot
@@ -38,7 +38,7 @@ import {
 } from './-components/UsageFilters';
 import { UsagesTable } from './-components/UsagesTable';
 
-export const Route = createFileRoute('/_authed/platform/host-trades/usages/')({
+export const Route = createFileRoute('/_authed/clientes/oficios/usos/')({
     component: HostTradeUsagesPage,
     errorComponent: createErrorComponent('HostTradeUsages'),
     pendingComponent: createPendingComponent()

@@ -153,12 +153,12 @@ describe('retired admin routes', () => {
     });
 
     it('still opens sponsor administration as SUPER_ADMIN', async () => {
-        const router = renderAt({ path: '/sponsors' });
+        const router = renderAt({ path: '/clientes/patrocinadores' });
 
         await waitFor(() =>
-            expect(router.state.matches.at(-1)?.routeId).toBe('/_authed/sponsors/')
+            expect(router.state.matches.at(-1)?.routeId).toBe('/_authed/clientes/patrocinadores/')
         );
-        expect(router.state.location.pathname).toBe('/sponsors');
+        expect(router.state.location.pathname).toBe('/clientes/patrocinadores');
         expect(router.state.matches.at(-1)?.status).toBe('success');
     });
 
