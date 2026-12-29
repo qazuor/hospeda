@@ -159,10 +159,11 @@ describe('HOS-3415 AC-16.2 the renewal notice of a MANUAL agreement', () => {
         expect(written).toContain(opens);
         expect(written).toContain(until);
         expect(written).toContain('Alias: costa.sur<br/>Titular: Hospeda');
-        // The text the customer reads: the styles name `hd-card`, so they are dropped first.
-        const text = mailBodyOf({ html: written })
-            .replace(/<style[\s\S]*?<\/style>/g, '')
-            .replace(/<[^>]+>/g, ' ');
+        // The text the customer reads: the styles name `hd-card`, so only what follows them counts.
+        const afterStyles = mailBodyOf({ html: written }).split('</style>').at(-1) ?? '';
+        const text = [...afterStyles.matchAll(/>([^<]+)</g)].map(([, words]) => words).join(' ');
+        expect(text).toContain(opens);
+        expect(text).toContain('Alias: costa.sur');
         expect(text).not.toMatch(/tarjeta|débito|\bcard\b|cartão|Mercado Pago/i);
         // Nothing written by staff: absent or null both show the default.
         expect(htmlOf({ locale })).toContain(fallback);
