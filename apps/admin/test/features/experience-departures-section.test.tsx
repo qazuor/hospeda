@@ -3,18 +3,23 @@
  * the reservations without contact data, cancels with a mandatory reason and
  * offers no way to create one.
  */
+import { PermissionEnum } from '@repo/schemas';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExperienceDeparturesSection } from '@/features/experience/components/ExperienceDeparturesSection';
 
 const cancelMutate = vi.hoisted(() => vi.fn());
 const departures = vi.hoisted(() => ({ value: [] as unknown[] }));
+const permissions = vi.hoisted(() => ({ value: [] as string[] }));
 
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key, locale: 'es' })
 }));
-vi.mock('@/components/auth/PermissionGate', () => ({
-    PermissionGate: ({ children }: { children: React.ReactNode }) => children
+vi.mock('@/hooks/use-auth-context', () => ({
+    useAuthContext: () => ({ isLoading: false })
+}));
+vi.mock('@/hooks/use-user-permissions', () => ({
+    useUserPermissions: () => permissions.value
 }));
 vi.mock('@/features/experience/hooks/useExperienceDepartures', () => ({
     useExperienceDepartures: () => ({ data: departures.value, isLoading: false, error: null }),
@@ -49,6 +54,7 @@ const departure = (overrides: Record<string, unknown>) => ({
 beforeEach(() => {
     cancelMutate.mockReset();
     departures.value = [departure({})];
+    permissions.value = [PermissionEnum.EXPERIENCE_EDIT_ALL];
 });
 afterEach(cleanup);
 
@@ -61,6 +67,14 @@ describe('ExperienceDeparturesSection', () => {
         expect(screen.getByRole('cell', { name: 'Ana' })).toBeInTheDocument();
         expect(screen.getByText(/Bruno/)).toBeInTheDocument();
         expect(screen.getAllByRole('button')).toHaveLength(2);
+    });
+
+    it('hides the cancellation without EXPERIENCE_EDIT_ALL', () => {
+        permissions.value = [];
+
+        render(<ExperienceDeparturesSection experienceId="x" />);
+
+        expect(screen.queryByRole('button', { name: `${PREFIX}.cancel` })).not.toBeInTheDocument();
     });
 
     it('cancels only with a reason', () => {
