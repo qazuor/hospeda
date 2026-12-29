@@ -43,3 +43,4 @@ export * from './resolve-agreement-payer.ts';
 export * from './resolve-agreement-payer-reuse.ts';
 export * from './resolve-authorization-terms.ts';
 export * from './validate-agreement-terms.ts';
+export * from './withdraw-agreement.service.ts';
