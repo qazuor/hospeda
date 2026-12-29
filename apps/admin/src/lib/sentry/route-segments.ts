@@ -11,7 +11,7 @@
 /** Alphabetical, separated by white space. */
 const SEGMENTS = `
     accept access accommodation-amenities accommodation-features accommodations account
-    activate activity addon-catalog addons admin ai alliance alliance-leads amenities
+    activate activity addon-catalog addons admin agreements ai alliance alliance-leads amenities
     analytics ancestors anchors announcements api approve approve-and-provision-partner
     archive assign-owner attendees attractions audience-count audiences audit audit-log
     audit-logs auth authorization authorization-preview authorize autocomplete backfill ban
