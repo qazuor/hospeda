@@ -9,7 +9,7 @@ function violationsOf(address: string) {
     });
 }
 
-describe('retired billing and platform addresses', () => {
+describe('retired billing, platform and allies addresses', () => {
     it.each([
         '/billing/reconciliation',
         '/billing/addon-catalog',
@@ -28,7 +28,11 @@ describe('retired billing and platform addresses', () => {
         '/platform/ops/cron',
         '/platform/ops/logs',
         '/platform/ops/mcp-activity',
-        '/platform/ops/security-logs'
+        '/platform/ops/security-logs',
+        '/content/host-trade-categories',
+        '/platform/host-trades',
+        '/billing/sponsorships',
+        '/sponsors'
     ])('rejects stale links under %s', (prefix) => {
         for (const address of [prefix, `${prefix}/example`, `${prefix}?page=2`]) {
             expect(violationsOf(address)).toEqual([expect.objectContaining({ rule: 2, address })]);
@@ -46,8 +50,11 @@ describe('retired billing and platform addresses', () => {
 
     it.each([
         '/billing/subscriptions',
-        '/billing/sponsorships',
-        '/platform/host-trades',
+        '/sponsor',
+        '/sponsor/analytics',
+        '/platform/partner-applications',
+        '/clientes/oficios/moderacion',
+        '/clientes/patrocinadores',
         '/clientes/conciliacion',
         '/plataforma/tareas?estado=con-fallas'
     ])('keeps accepting the live address %s', (address) => {

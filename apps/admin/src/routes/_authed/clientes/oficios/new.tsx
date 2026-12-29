@@ -8,7 +8,7 @@ import { useCreateHostTradeMutation } from '@/features/host-trades/hooks/useHost
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/platform/host-trades/new')({
+export const Route = createFileRoute('/_authed/clientes/oficios/new')({
     component: HostTradeCreatePage,
     errorComponent: createErrorComponent('admin-entities.entities.hostTrade.singular'),
     pendingComponent: createPendingComponent()
@@ -37,7 +37,7 @@ function HostTradeCreatePage() {
         description: t('admin-entities.entities.hostTrade.description'),
         entityName,
         entityNamePlural,
-        basePath: '/platform/host-trades',
+        basePath: '/clientes/oficios',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         successToastTitle: t('admin-entities.hostTrade.create.successTitle'),

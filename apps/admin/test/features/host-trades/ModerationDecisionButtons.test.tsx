@@ -15,7 +15,7 @@ vi.mock('@/hooks/use-translations', () => ({
     })
 }));
 
-import { ModerationDecisionButtons } from '../ModerationDecisionButtons';
+import { ModerationDecisionButtons } from '@/routes/_authed/clientes/oficios/moderacion/-components/ModerationDecisionButtons';
 
 describe('ModerationDecisionButtons', () => {
     it('should offer approve and reject, and nothing else', () => {

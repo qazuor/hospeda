@@ -8,7 +8,7 @@ import { useCreateSponsorMutation } from '@/features/sponsors/hooks/useSponsorQu
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/sponsors/new')({
+export const Route = createFileRoute('/_authed/clientes/patrocinadores/new')({
     component: SponsorCreatePage,
     errorComponent: createErrorComponent('Sponsor'),
     pendingComponent: createPendingComponent()
@@ -28,7 +28,7 @@ function SponsorCreatePage() {
         description: t('admin-entities.entities.sponsor.description'),
         entityName,
         entityNamePlural,
-        basePath: '/sponsors',
+        basePath: '/clientes/patrocinadores',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         // SPEC-117 D-TOAST.1 — title ≠ body.

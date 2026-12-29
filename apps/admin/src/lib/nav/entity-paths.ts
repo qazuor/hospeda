@@ -94,10 +94,10 @@ export const ADMIN_ROUTES = {
         create: '/catalogo/caracteristicas/new'
     },
     hostTrades: {
-        list: '/platform/host-trades',
-        detail: '/platform/host-trades/$id',
-        edit: '/platform/host-trades/$id/edit',
-        create: '/platform/host-trades/new'
+        list: '/clientes/oficios',
+        detail: '/clientes/oficios/$id',
+        edit: '/clientes/oficios/$id/edit',
+        create: '/clientes/oficios/new'
     },
     allianceLeads: { list: '/platform/alliance-leads' },
     integrations: {
@@ -189,10 +189,10 @@ export const ADMIN_ROUTES = {
         list: '/auth/signin'
     },
     sponsors: {
-        list: '/sponsors',
-        detail: '/sponsors/$id',
-        edit: '/sponsors/$id/edit',
-        create: '/sponsors/new'
+        list: '/clientes/patrocinadores',
+        detail: '/clientes/patrocinadores/$id',
+        edit: '/clientes/patrocinadores/$id/edit',
+        create: '/clientes/patrocinadores/new'
     },
     subscriptions: {
         list: '/billing/subscriptions',

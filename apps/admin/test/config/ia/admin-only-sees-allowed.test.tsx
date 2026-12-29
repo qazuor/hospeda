@@ -104,12 +104,12 @@ describe('the menu of an ADMIN (HOS-4497)', () => {
             '/platform/alliance-leads',
             '/platform/partner-applications',
             '/content/partner-types',
-            '/platform/host-trades',
-            '/platform/host-trades/moderation',
-            '/platform/host-trades/usages',
-            '/content/host-trade-categories',
-            '/sponsors',
-            '/billing/sponsorships'
+            '/clientes/oficios',
+            '/clientes/oficios/moderacion',
+            '/clientes/oficios/usos',
+            '/clientes/oficios/categorias',
+            '/clientes/patrocinadores',
+            '/clientes/patrocinios'
         ]);
         expect(drawn('ia', ADMIN)).toEqual(['/ia/conversaciones']);
     });

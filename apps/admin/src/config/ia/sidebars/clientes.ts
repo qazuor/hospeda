@@ -242,7 +242,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'host-trades',
                     label: 'Oficios',
                     icon: 'OffersIcon',
-                    route: '/platform/host-trades',
+                    route: '/clientes/oficios',
                     permissions: ['HOST_TRADE_VIEW_ALL'],
                     onMissing: 'hide',
                     aliases: ['Proveedores']
@@ -252,7 +252,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'host-trade-moderation',
                     label: 'Moderación de oficios',
                     icon: 'ShieldIcon',
-                    route: '/platform/host-trades/moderation',
+                    route: '/clientes/oficios/moderacion',
                     permissions: ['HOST_TRADE_REVIEW_VIEW_ALL'],
                     onMissing: 'hide',
                     aliases: ['Moderación de proveedores']
@@ -262,7 +262,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'host-trade-usages',
                     label: 'Usos del beneficio',
                     icon: 'OffersIcon',
-                    route: '/platform/host-trades/usages',
+                    route: '/clientes/oficios/usos',
                     permissions: ['HOST_TRADE_USAGE_VIEW_ALL'],
                     onMissing: 'hide'
                 },
@@ -271,7 +271,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'host-trade-categories',
                     label: 'Categorías de oficios',
                     icon: 'ListIcon',
-                    route: '/content/host-trade-categories',
+                    route: '/clientes/oficios/categorias',
                     permissions: ['HOST_TRADE_CATEGORY_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Categorías de proveedores']
@@ -281,7 +281,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'sponsors',
                     label: 'Patrocinadores',
                     icon: 'PostSponsorIcon',
-                    route: '/sponsors',
+                    route: '/clientes/patrocinadores',
                     permissions: ['POST_SPONSOR_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Patrocinadores (entidad)', 'Sponsors']
@@ -291,7 +291,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'sponsorships-list',
                     label: 'Patrocinios',
                     icon: 'PostSponsorshipIcon',
-                    route: '/billing/sponsorships',
+                    route: '/clientes/patrocinios',
                     permissions: ['SPONSORSHIP_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Patrocinios activos']

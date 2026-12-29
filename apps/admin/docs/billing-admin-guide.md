@@ -242,7 +242,7 @@ Moderate owner-created promotions for their accommodations.
 - Delete promotion
 - View promotion performance
 
-### Sponsorships (`/billing/sponsorships`)
+### Sponsorships (`/clientes/patrocinios`)
 
 Manage sponsorship deals for events and posts.
 

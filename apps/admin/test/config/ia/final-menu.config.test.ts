@@ -177,27 +177,27 @@ const FINAL_SECTIONS: Readonly<
                 ['PARTNER_RESOLVE_APPLICATION']
             ],
             ['Aliados', 'Tipos de aliado', '/content/partner-types', ['PARTNER_TYPE_VIEW']],
-            ['Aliados', 'Oficios', '/platform/host-trades', ['HOST_TRADE_VIEW_ALL']],
+            ['Aliados', 'Oficios', '/clientes/oficios', ['HOST_TRADE_VIEW_ALL']],
             [
                 'Aliados',
                 'Moderación de oficios',
-                '/platform/host-trades/moderation',
+                '/clientes/oficios/moderacion',
                 ['HOST_TRADE_REVIEW_VIEW_ALL']
             ],
             [
                 'Aliados',
                 'Usos del beneficio',
-                '/platform/host-trades/usages',
+                '/clientes/oficios/usos',
                 ['HOST_TRADE_USAGE_VIEW_ALL']
             ],
             [
                 'Aliados',
                 'Categorías de oficios',
-                '/content/host-trade-categories',
+                '/clientes/oficios/categorias',
                 ['HOST_TRADE_CATEGORY_VIEW']
             ],
-            ['Aliados', 'Patrocinadores', '/sponsors', ['POST_SPONSOR_VIEW']],
-            ['Aliados', 'Patrocinios', '/billing/sponsorships', ['SPONSORSHIP_VIEW']]
+            ['Aliados', 'Patrocinadores', '/clientes/patrocinadores', ['POST_SPONSOR_VIEW']],
+            ['Aliados', 'Patrocinios', '/clientes/patrocinios', ['SPONSORSHIP_VIEW']]
         ]
     },
     ia: {
@@ -274,11 +274,11 @@ const OLD_NAMES = [
     ['Leads de aliados', '/platform/alliance-leads'],
     ['Postulaciones de aliados', '/platform/partner-applications'],
     ['Tipos de partner', '/content/partner-types'],
-    ['Proveedores', '/platform/host-trades'],
-    ['Moderación de proveedores', '/platform/host-trades/moderation'],
-    ['Categorías de proveedores', '/content/host-trade-categories'],
-    ['Patrocinadores (entidad)', '/sponsors'],
-    ['Patrocinios activos', '/billing/sponsorships']
+    ['Proveedores', '/clientes/oficios'],
+    ['Moderación de proveedores', '/clientes/oficios/moderacion'],
+    ['Categorías de proveedores', '/clientes/oficios/categorias'],
+    ['Patrocinadores (entidad)', '/clientes/patrocinadores'],
+    ['Patrocinios activos', '/clientes/patrocinios']
 ] as const;
 
 /** Addresses the search offers to a person with these permissions. */

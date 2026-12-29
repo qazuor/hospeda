@@ -14,7 +14,7 @@ const BADGE_BASE =
 
 /**
  * Combined sponsorship column for the posts list. Vertical stack of the
- * sponsor (orange link to /sponsors/$id) + the sponsorship message preview
+ * sponsor (orange link to /clientes/patrocinadores/$id) + the sponsorship message preview
  * (purple, plain badge — sponsorships have no dedicated detail route). When
  * neither is set, renders an em-dash.
  */

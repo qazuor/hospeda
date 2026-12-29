@@ -14,7 +14,7 @@ const pending = new Set([
     'routes/_authed/comunicacion/newsletter/campanas/-components/SendConfirmDialog.tsx',
     'routes/_authed/comunicacion/newsletter/campanas/-components/TestSendDialog.tsx',
     'routes/_authed/comunicacion/newsletter/recurrentes/-components/ScheduleControls.tsx',
-    'routes/_authed/platform/host-trades/usages/-components/SuspendDeclarationDialog.tsx'
+    'routes/_authed/clientes/oficios/usos/-components/SuspendDeclarationDialog.tsx'
 ]);
 
 const writableDialog =

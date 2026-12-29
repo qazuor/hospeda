@@ -6,6 +6,7 @@ import { validatedConfig } from '@/config/ia/validate';
 import type { AuthState } from '@/lib/auth-session';
 import { resolveActiveNavItem } from '@/lib/nav/resolve-active-nav-item';
 import { routeTree } from '@/routeTree.gen';
+import { alliesCases } from './moved-allies.fixtures';
 import { billingAndOperationsCases } from './moved-billing-ops.fixtures';
 import { communicationAndAiCases } from './moved-communication-ai.fixtures';
 import { platformAndAccountCases } from './moved-platform-account.fixtures';
@@ -99,7 +100,8 @@ const screenCases = [
         deniedPermissions: [entry.permission]
     })),
     ...platformAndAccountCases.map((entry) => ({ ...entry, filter: undefined })),
-    ...billingAndOperationsCases
+    ...billingAndOperationsCases,
+    ...alliesCases
 ];
 
 describe('screen route migration', () => {

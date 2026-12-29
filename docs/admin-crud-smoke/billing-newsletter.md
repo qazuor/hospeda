@@ -8,23 +8,23 @@ These three entities share dialog/page-based create UI (vs the consolidated Enti
 
 ## Sponsorships (D-15)
 
-- `/billing/sponsorships` → 200, "Patrocinios" heading, tabs (Patrocinios / Niveles / Paquetes), 3 status combos (estados / tipos / lifecycle), "Crear patrocinio" button visible. Table: "No se encontraron registros" (zero seed). No `[MISSING:]`, no console errors.
+- `/clientes/patrocinios` → 200, "Patrocinios" heading, tabs (Patrocinios / Niveles / Paquetes), 3 status combos (estados / tipos / lifecycle), "Crear patrocinio" button visible. Table: "No se encontraron registros" (zero seed). No `[MISSING:]`, no console errors.
 - `GET /api/v1/admin/sponsorships?page=1&pageSize=20` → 200.
 
 ### D-SPONSORSHIP.1 🟠 HIGH — "Crear patrocinio" button is a no-op (no dialog, no navigation, no console error)
 
 - **Symptom:** clicking `Crear patrocinio` (only Create affordance) produces zero effect — no dialog, no navigation, no toast, no console error/warning. Network panel shows no request.
-- **Surface:** `/billing/sponsorships` (also affects the `Niveles` and `Paquetes` tabs — both have their own Create buttons with similar wiring, untested).
+- **Surface:** `/clientes/patrocinios` (also affects the `Niveles` and `Paquetes` tabs — both have their own Create buttons with similar wiring, untested).
 - **Suspected root cause:** the handler is wired to a state setter that's not connected to a Dialog component, OR the `onClick` is missing, OR a guard upstream is short-circuiting (e.g. plan-limit gate without a fallback toast).
 - **Files to investigate:**
-  - `apps/admin/src/features/billing/sponsorships/...` (or `apps/admin/src/routes/_authed/billing/sponsorships.tsx` if route-level)
+  - `apps/admin/src/features/sponsorships/...` (or `apps/admin/src/routes/_authed/clientes/patrocinios.tsx` if route-level)
   - Search for `setIsCreateOpen` / `setOpen(true)` near the button definition; verify the controlled `<Dialog open={...}>` consumer exists.
 - **Acceptance:** SUPER_ADMIN can click the button and reach a working Create form/dialog.
 - **Triage:** in-scope per spec §5 — Create flow is broken end-to-end. Probably a 5-15 line fix once located.
 
 ### D-SPONSORSHIP.2 🟢 LOW — Breadcrumb "Sponsorships" rendered in English
 
-- **Symptom:** breadcrumb shows `Inicio > Billing > Sponsorships` (English) on `/billing/sponsorships`. Spanish heading is correct ("Patrocinios").
+- **Symptom:** breadcrumb shows `Inicio > Billing > Sponsorships` (English) on `/clientes/patrocinios`. Spanish heading is correct ("Patrocinios").
 - **Surface:** same pattern likely on every billing page (verified subset: sponsorships).
 - **Suspected root cause:** breadcrumb auto-derives from path segments without going through i18n.
 - **Fix direction:** route the breadcrumb segments through a mapping or per-route override.

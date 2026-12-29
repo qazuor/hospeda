@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import * as mod from '../../../../src/routes/_authed/sponsors/$id_.edit';
+import * as mod from '../../../../src/routes/_authed/clientes/patrocinadores/$id_.edit';
 
 const uploadEntityImageMutateAsync = vi.fn().mockResolvedValue({
     url: 'https://cdn.example.com/sponsor-logo.jpg',
@@ -62,7 +62,7 @@ vi.mock('@tanstack/react-router', () => ({
         })
 }));
 
-describe('Route /_authed/sponsors/$id_/edit', () => {
+describe('Route /_authed/clientes/patrocinadores/$id_/edit', () => {
     it('wires the logo field to sponsorLogo uploads', async () => {
         const Page = (mod.Route as unknown as { options: { component: React.ComponentType } })
             .options.component;

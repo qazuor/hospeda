@@ -306,8 +306,6 @@
         "apps/admin/src/lib/tour/__tests__/resolve-step-text.test.ts",
         "apps/admin/src/lib/whats-new/__tests__/has-unseen-highlights.test.ts",
         "apps/admin/src/lib/whats-new/render-markdown.test.ts",
-        "apps/admin/src/routes/_authed/platform/host-trades/moderation/-components/__tests__/ModerationDecisionButtons.test.tsx",
-        "apps/admin/src/routes/_authed/platform/host-trades/moderation/-components/__tests__/QueueSections.test.tsx",
         "apps/api/src/data/whats-new/__tests__/image-origin.test.ts",
         "apps/api/src/services/__tests__/ai-translate.metering.test.ts",
         "apps/api/src/services/__tests__/ai-translate.refresh.test.ts",

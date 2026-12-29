@@ -3,7 +3,7 @@
  * Returns all sponsorship packages with admin access.
  *
  * SPEC-117 follow-up #2: previously absent; the Packages tab on
- * /billing/sponsorships rendered "Route not found" because this handler
+ * /clientes/patrocinios rendered "Route not found" because this handler
  * did not exist.
  */
 import {
