@@ -463,9 +463,12 @@ The 31 codes a complex/hotel service can throw, registered together so later
 work-units only throw and never re-edit this table. A common listing keeps its
 current behaviour, with the feature flag on or off: besides the refusals of its
 own change of family (`PUT /api/v1/protected/accommodations/{id}/family`), the only
-one of these codes it answers is `FAMILY_HAS_NO_UNITS`, on the unit routes
+ones it answers are `FAMILY_HAS_NO_UNITS`, on the unit routes
 (`/api/v1/protected/accommodations/{id}/units`, `/units/occupancy/batch`,
-`/unit-noun`, `/unit-groups`, `/common-areas`).
+`/units/calendar-sync/status`, `/unit-noun`, `/unit-groups`, `/common-areas`) and,
+as always, the two of a calendar connection (`CALENDAR_ALREADY_CONNECTED`,
+`CALENDAR_SELF_IMPORT`). `UNIT_REQUIRED` is the opposite case: a complex or hotel
+answers it on the calendar routes that do not name a unit.
 A group, a unit or a common area of another listing answers 404, even when both listings have
 the same owner.
 
