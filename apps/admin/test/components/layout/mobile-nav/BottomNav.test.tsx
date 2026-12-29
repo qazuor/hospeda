@@ -114,6 +114,13 @@ vi.mock('@/hooks/use-current-section', () => ({
 vi.mock('@/config/ia/validate', () => ({
     validatedConfig: {
         sections: {
+            mixta: {
+                id: 'mixta',
+                label: 'Mixta',
+                route: '/mixta',
+                defaultRoute: '/mixta/ajustes',
+                sidebar: 'mixtaSidebar'
+            },
             inicio: {
                 id: 'inicio',
                 label: { es: 'Inicio', en: 'Home', pt: 'Início' },
@@ -138,6 +145,28 @@ vi.mock('@/config/ia/validate', () => ({
             s7: { id: 's7', label: { es: 'S7', en: 'S7', pt: 'S7' }, route: '/s7', sidebar: null }
         },
         sidebars: {
+            mixtaSidebar: {
+                items: [
+                    {
+                        type: 'link',
+                        id: 'mixta-ajustes',
+                        label: 'Ajustes',
+                        route: '/mixta/ajustes',
+                        exact: false,
+                        onMissing: 'hide',
+                        permissions: ['ACCOMMODATION_VIEW_ALL']
+                    },
+                    {
+                        type: 'link',
+                        id: 'mixta-conversaciones',
+                        label: 'Conversaciones',
+                        route: '/mixta/conversaciones',
+                        exact: false,
+                        onMissing: 'hide',
+                        permissions: ['ACCOMMODATION_CREATE']
+                    }
+                ]
+            },
             inicioSidebar: {
                 items: [
                     {
@@ -279,6 +308,16 @@ describe('BottomNav', () => {
     });
 
     describe('section rendering', () => {
+        it.each([
+            ['its landing', 'accommodation.viewAll', '/mixta/ajustes'],
+            ['the first entry they can open', 'accommodation.create', '/mixta/conversaciones']
+        ])('opens a section on %s (HOS-4182)', (_name, permission, href) => {
+            setRole(buildRoleConfig(['mixta']));
+            setPermissions(permission);
+            render(<BottomNav />);
+            expect(screen.getByRole('link')).toHaveAttribute('href', href);
+        });
+
         it('renders bottomNav section links in declared order', () => {
             setRole(buildRoleConfig(['inicio', 'catalogo']));
             setPermissions('accommodation.viewAll'); // grants catalogo

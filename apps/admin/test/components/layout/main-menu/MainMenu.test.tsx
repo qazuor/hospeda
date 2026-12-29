@@ -113,6 +113,13 @@ vi.mock('@/hooks/use-localized-label', async () => {
 vi.mock('@/config/ia/validate', () => ({
     validatedConfig: {
         sections: {
+            mixta: {
+                id: 'mixta',
+                label: 'Mixta',
+                route: '/mixta',
+                defaultRoute: '/mixta/ajustes',
+                sidebar: 'mixtaSidebar'
+            },
             inicio: {
                 id: 'inicio',
                 label: { es: 'Inicio', en: 'Home', pt: 'Início' },
@@ -138,6 +145,28 @@ vi.mock('@/config/ia/validate', () => ({
             }
         },
         sidebars: {
+            mixtaSidebar: {
+                items: [
+                    {
+                        type: 'link',
+                        id: 'mixta-ajustes',
+                        label: 'Ajustes',
+                        route: '/mixta/ajustes',
+                        exact: false,
+                        onMissing: 'hide',
+                        permissions: ['ACCOMMODATION_VIEW_ALL']
+                    },
+                    {
+                        type: 'link',
+                        id: 'mixta-conversaciones',
+                        label: 'Conversaciones',
+                        route: '/mixta/conversaciones',
+                        exact: false,
+                        onMissing: 'hide',
+                        permissions: ['ACCOMMODATION_CREATE']
+                    }
+                ]
+            },
             inicioSidebar: {
                 items: [
                     {
@@ -261,6 +290,16 @@ describe('MainMenu', () => {
     });
 
     describe('section rendering', () => {
+        it.each([
+            ['its landing', 'accommodation.viewAll', '/mixta/ajustes'],
+            ['the first entry they can open', 'accommodation.create', '/mixta/conversaciones']
+        ])('opens a section on %s (HOS-4182)', (_name, permission, href) => {
+            setRole({ ...BASE_ROLE_CONFIG, mainMenu: ['mixta'] });
+            setPermissions(permission);
+            render(<MainMenu />);
+            expect(screen.getByRole('link')).toHaveAttribute('href', href);
+        });
+
         it('renders sections from roleConfig.mainMenu in order', () => {
             setRole({ ...BASE_ROLE_CONFIG, mainMenu: ['inicio', 'catalogo'] });
             setPermissions('accommodation.viewAll'); // grants access to catalogo
