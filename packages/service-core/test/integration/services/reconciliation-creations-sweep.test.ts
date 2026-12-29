@@ -407,14 +407,19 @@ describe('TEST:B11:23 creations sweep over the fake', () => {
         expect(summary.skippedTooFresh).toBe(1);
         expect(search).not.toHaveBeenCalled();
         time.advance({ ms: CREATION_GRACE_MS + 1 });
-        await getServiceTestPool().query("UPDATE users SET email = '' WHERE id = $1", [
-            fresh.subscription.userId
-        ]);
+        const { userId } = fresh.subscription;
+        await getServiceTestPool().query("UPDATE users SET email = '' WHERE id = $1", [userId]);
         const noEmail = await withSeededPendingCreations(() =>
             runCreationsSweep(
                 {},
                 { provider: fake, clock: time, returnUrl: 'https://example.test' }
             )
+        ).finally(() =>
+            // The row is committed and the email is unique: another file may need the empty one.
+            getServiceTestPool().query('UPDATE users SET email = $2 WHERE id = $1', [
+                userId,
+                fresh.userEmail
+            ])
         );
         expect(noEmail.skippedNoEmail).toBe(1);
         expect(search).not.toHaveBeenCalled();
