@@ -13,6 +13,7 @@ import { buildUrl } from '@/lib/urls';
 /** Where the "back" link of the not-found page points, keyed by a closed set. */
 export const ACCOUNT_NOT_FOUND_BACK_TARGETS = {
     account: { path: 'mi-cuenta', labelKey: 'account.notFound.back.account' },
+    receipts: { path: 'mi-cuenta/recibos', labelKey: 'account.notFound.back.receipts' },
     messages: { path: 'mi-cuenta/consultas', labelKey: 'account.notFound.back.messages' },
     ownerMessages: {
         path: 'mi-cuenta/consultas-propietario',

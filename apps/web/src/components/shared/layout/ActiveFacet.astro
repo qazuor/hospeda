@@ -18,12 +18,19 @@ const t = createT(locale);
 	<a class="active-facet__chip" href={clearHref} aria-label={`${t('ui.emptyState.removeFilter')}: ${label}`}>
 		{label} <span aria-hidden="true">×</span>
 	</a>
-	<a href={clearHref}>{clearLabel}</a>
+	<a class="active-facet__clear" href={clearHref}>{clearLabel}</a>
 </div>
 
 <style>
 	.active-facet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 	.active-facet a { text-decoration: underline; }
+	.active-facet__clear {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--brand-primary-text);
+		font-weight: 600;
+	}
 	.active-facet .active-facet__chip {
 		display: inline-flex;
 		align-items: center;

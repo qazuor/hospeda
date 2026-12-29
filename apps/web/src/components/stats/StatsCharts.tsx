@@ -98,6 +98,9 @@ export function LineChart({
     );
 }
 
+/** Most month labels that fit under the bars without touching. */
+const MAX_BAR_LABELS = 7;
+
 /**
  * Vertical bar chart (seasonality).
  *
@@ -114,6 +117,8 @@ export function BarChart({
     if (points.length === 0) return null;
     const max = Math.max(...points.map((p) => p.value), 1);
     const slot = (WIDTH - PAD * 2) / points.length;
+    // Labels carry month and year, so past a handful of bars they run into each other.
+    const labelStep = Math.ceil(points.length / MAX_BAR_LABELS);
     return (
         <svg
             className={styles.chart}
@@ -134,14 +139,16 @@ export function BarChart({
                             height={h}
                             className={styles.bar}
                         />
-                        <text
-                            x={PAD + i * slot + slot / 2}
-                            y={HEIGHT + 10}
-                            textAnchor="middle"
-                            className={styles.barLabel}
-                        >
-                            {p.label}
-                        </text>
+                        {i % labelStep === 0 && (
+                            <text
+                                x={PAD + i * slot + slot / 2}
+                                y={HEIGHT + 10}
+                                textAnchor="middle"
+                                className={styles.barLabel}
+                            >
+                                {p.label}
+                            </text>
+                        )}
                     </g>
                 );
             })}
