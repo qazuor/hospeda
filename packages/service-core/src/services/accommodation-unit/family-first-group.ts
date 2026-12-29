@@ -9,17 +9,21 @@ import {
     accommodationCalendarSync,
     accommodationOccupancy,
     and,
+    type ConnectedFeed,
     type DrizzleClient,
     eq,
+    findConnectedFeed,
     isNull,
     sql
 } from '@repo/db';
 import {
+    type OccupancySourceEnum,
     PriceCurrencyEnum,
     ServiceErrorCode,
     UnitGroupInputSchema,
     type UnitGroupOutput
 } from '@repo/schemas';
+import type { SQL } from 'drizzle-orm';
 import { ServiceError } from '../../types';
 import { toPriceMinor } from '../accommodation-conversion/conversion-proposal';
 import { unitRefusal } from './unit-listing-lock';
@@ -111,16 +115,42 @@ const ofCommonListing = (accommodationId: string) => ({
     )
 });
 
+const alreadyConnected = (where: ConnectedFeed): ServiceError =>
+    unitRefusal({
+        code: ServiceErrorCode.CALENDAR_ALREADY_CONNECTED,
+        message: 'That calendar is already connected',
+        details: { unitName: where.unitName, listingName: where.listingName }
+    });
+
+/** The calendars that some active connections read. One without a digest is not known yet. */
+async function readActiveFeeds({
+    where,
+    tx
+}: {
+    readonly where: SQL | undefined;
+    readonly tx: DrizzleClient;
+}): Promise<readonly { readonly provider: OccupancySourceEnum; readonly feedDigest: string }[]> {
+    const rows = await tx
+        .select({
+            provider: accommodationCalendarSync.provider,
+            feedDigest: accommodationCalendarSync.feedDigest
+        })
+        .from(accommodationCalendarSync)
+        .where(and(where, eq(accommodationCalendarSync.isActive, true)));
+    return rows.flatMap(({ provider, feedDigest }) =>
+        feedDigest === null ? [] : [{ provider: provider as OccupancySourceEnum, feedDigest }]
+    );
+}
+
 /**
- * Tells whether a common listing has calendars, an export link or occupied days.
+ * Refuses a common listing that reads the same calendar twice: its unit could not.
  *
  * @param input.accommodationId - The listing the transaction holds
  * @param input.listingName - Its name, for the refusal
  * @param input.tx - The transaction of the change
- * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` when two of its connections read the same
- *   calendar: a common listing may have it twice and a unit may not
+ * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED`
  */
-export async function hasCalendarRows({
+export async function assertNoRepeatedCalendar({
     accommodationId,
     listingName,
     tx
@@ -128,26 +158,36 @@ export async function hasCalendarRows({
     readonly accommodationId: string;
     readonly listingName: string;
     readonly tx: DrizzleClient;
+}): Promise<void> {
+    const feeds = await readActiveFeeds({
+        where: ofCommonListing(accommodationId).connections,
+        tx
+    });
+    if (new Set(feeds.map(({ feedDigest }) => feedDigest)).size < feeds.length) {
+        throw alreadyConnected({ unitName: null, listingName });
+    }
+}
+
+/**
+ * Tells whether a common listing has calendars, an export link or occupied days.
+ *
+ * @param input.accommodationId - The listing the transaction holds
+ * @param input.tx - The transaction of the change
+ */
+export async function hasCalendarRows({
+    accommodationId,
+    tx
+}: {
+    readonly accommodationId: string;
+    readonly tx: DrizzleClient;
 }): Promise<boolean> {
     const own = ofCommonListing(accommodationId);
-    const connections = await tx
-        .select({
-            isActive: accommodationCalendarSync.isActive,
-            feedDigest: accommodationCalendarSync.feedDigest
-        })
+    const [connection] = await tx
+        .select({ id: accommodationCalendarSync.id })
         .from(accommodationCalendarSync)
-        .where(own.connections);
-    const digests = connections.flatMap(({ isActive, feedDigest }) =>
-        isActive && feedDigest !== null ? [feedDigest] : []
-    );
-    if (new Set(digests).size < digests.length) {
-        throw unitRefusal({
-            code: ServiceErrorCode.CALENDAR_ALREADY_CONNECTED,
-            message: 'The listing reads the same calendar twice',
-            details: { unitName: null, listingName }
-        });
-    }
-    if (connections.length > 0) return true;
+        .where(own.connections)
+        .limit(1);
+    if (connection) return true;
     const [link] = await tx
         .select({ id: accommodationCalendarExport.id })
         .from(accommodationCalendarExport)
@@ -164,26 +204,48 @@ export async function hasCalendarRows({
 
 /**
  * Gives the whole calendar of a common listing to its first unit. The family has to be changed
- * already: until then the unit scope trigger refuses any unit.
+ * already: until then the unit scope trigger refuses any unit. The caller holds the lock of the
+ * owner's calendars.
  *
  * The export link keeps the id of the listing as its scope, so the events already published in the
  * owner's other calendars stay the same.
  *
  * @param input.accommodationId - The listing the transaction holds
+ * @param input.ownerId - Its owner
  * @param input.unitId - Its first unit
  * @param input.tx - The transaction of the change
+ * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` when another listing of the owner reads one
+ *   of its calendars: two common listings may share it, a unit may not
  */
 export async function moveCalendarToUnit({
     accommodationId,
+    ownerId,
     unitId,
     tx
 }: {
     readonly accommodationId: string;
+    readonly ownerId: string;
     readonly unitId: string;
     readonly tx: DrizzleClient;
 }): Promise<void> {
     const own = ofCommonListing(accommodationId);
     await tx.update(accommodationCalendarSync).set({ unitId }).where(own.connections);
+    const feeds = await readActiveFeeds({
+        where: and(
+            eq(accommodationCalendarSync.accommodationId, accommodationId),
+            eq(accommodationCalendarSync.unitId, unitId)
+        ),
+        tx
+    });
+    for (const { provider, feedDigest } of feeds) {
+        const connected = await findConnectedFeed({
+            db: tx,
+            ownerId,
+            scope: { accommodationId, unitId, provider },
+            feedDigest
+        });
+        if (connected !== null) throw alreadyConnected(connected);
+    }
     await tx
         .update(accommodationCalendarExport)
         .set({

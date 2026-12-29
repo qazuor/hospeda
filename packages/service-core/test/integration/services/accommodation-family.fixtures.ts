@@ -54,7 +54,7 @@ export async function cleanFamilyListing() {
     await db
         .delete(accommodationMedia)
         .where(eq(accommodationMedia.accommodationId, accommodationId));
-    await db.delete(accommodations).where(eq(accommodations.id, accommodationId));
+    await db.delete(accommodations).where(eq(accommodations.ownerId, ids.userId));
     await db.delete(destinations).where(eq(destinations.id, ids.destinationId));
     await db.delete(users).where(eq(users.id, ids.userId));
 }
@@ -188,7 +188,7 @@ export async function addUnits(family: 'COMPLEX' | 'HOTEL', saleMode: 'UNIT' | '
 }
 
 /** Records that somebody published the listing once. */
-export async function addPublication(actorType: 'admin' | 'job' | 'owner') {
+export async function addPublication(actorType: 'admin' | 'delegate' | 'job' | 'owner') {
     await getServiceTestDb()
         .insert(domainEvent)
         .values({
@@ -200,4 +200,35 @@ export async function addPublication(actorType: 'admin' | 'job' | 'owner') {
             changes: [{ field: 'publicationStatus', old: 'DRAFT', new: 'PUBLISHED' }],
             correlationId: crypto.randomUUID()
         } as never);
+}
+
+/** Seeds another listing of the same owner, named "Otra ficha", that reads the calendar `a`. */
+export async function addOtherListing(family: 'SINGLE' | 'COMPLEX' = 'SINGLE') {
+    const db = getServiceTestDb();
+    const { listing } = await snapshot();
+    const id = crypto.randomUUID();
+    const isMulti = family === 'COMPLEX';
+    await db.insert(accommodations).values({
+        ...listing,
+        id,
+        slug: `other-${id.slice(0, 8)}`,
+        name: 'Otra ficha',
+        family,
+        unitNoun: isMulti ? 'CABIN' : null
+    });
+    let unitId: string | null = null;
+    if (isMulti) {
+        const [group] = await db
+            .insert(accommodationUnitGroups)
+            .values({ accommodationId: id, name: 'Grupo' })
+            .returning();
+        const [unit] = await db
+            .insert(accommodationUnits)
+            .values({ accommodationId: id, unitGroupId: group?.id ?? '', name: 'Tres' })
+            .returning();
+        unitId = unit?.id ?? null;
+    }
+    await db
+        .insert(accommodationCalendarSync)
+        .values(connection({ accommodationId: id, unitId, feedDigest: 'a' }));
 }

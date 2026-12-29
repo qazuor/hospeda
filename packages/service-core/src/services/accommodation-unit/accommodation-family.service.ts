@@ -42,7 +42,12 @@ import { generateSlug } from '../accommodation/accommodation.helpers';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
 import { buildListingOwnerActChanges, recordListingOwnerAct } from '../listing/listing-owner-act';
 import { assertSupportEditContentOnly } from '../listing/listing-support-edit';
-import { hasCalendarRows, moveCalendarToUnit, readFirstGroup } from './family-first-group';
+import {
+    assertNoRepeatedCalendar,
+    hasCalendarRows,
+    moveCalendarToUnit,
+    readFirstGroup
+} from './family-first-group';
 import { insertUnitGroup } from './insert-unit-group';
 import { recomputeUnitDerivedFields } from './recompute-unit-derived-fields';
 import { type LockedListing, lockEditableListing, unitRefusal } from './unit-listing-lock';
@@ -138,7 +143,7 @@ export class AccommodationFamilyService extends BaseService {
      * @param input.data - What it becomes
      * @returns What it is now, or the refusal: `NOT_FOUND`, `FAMILY_LOCKED`,
      *   `FAMILY_NOT_AVAILABLE`, `TYPE_NOT_ALLOWED_FOR_FAMILY`, `UNITS_WOULD_BE_DISCARDED`,
-     *   `FAMILY_INCOMPATIBLE_GROUPS`, or `VALIDATION_ERROR` naming a value a group cannot store
+     *   `FAMILY_INCOMPATIBLE_GROUPS`, `CALENDAR_ALREADY_CONNECTED`, or `VALIDATION_ERROR` naming a value a group cannot store
      */
     change(input: FamilyInput): Promise<ServiceOutput<ChangedFamily>> {
         const { accommodationId, data } = input;
@@ -257,9 +262,9 @@ export class AccommodationFamilyService extends BaseService {
         const { listing, next, actor, tx } = change;
         const accommodationId = listing.id;
         const { values, hasValues } = readFirstGroup({ listing });
-        const needsUnit =
-            hasValues ||
-            (await hasCalendarRows({ accommodationId, listingName: listing.name, tx }));
+        // Always, whatever the listing has: its connections move together to one unit.
+        await assertNoRepeatedCalendar({ accommodationId, listingName: listing.name, tx });
+        const needsUnit = hasValues || (await hasCalendarRows({ accommodationId, tx }));
         // First of all: until the family changes, no calendar row may have a unit.
         await this.saveListing(change);
         if (needsUnit && next.unitNoun !== null) {
@@ -273,7 +278,12 @@ export class AccommodationFamilyService extends BaseService {
             });
             const [unit] = units;
             if (!unit) throw new Error('The first unit was not created');
-            await moveCalendarToUnit({ accommodationId, unitId: unit.id, tx });
+            await moveCalendarToUnit({
+                accommodationId,
+                ownerId: listing.ownerId,
+                unitId: unit.id,
+                tx
+            });
         }
         await recomputeUnitDerivedFields({ accommodationId, cause: 'COMPOSITION', tx });
     }

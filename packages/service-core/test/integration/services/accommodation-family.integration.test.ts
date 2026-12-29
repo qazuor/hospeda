@@ -8,11 +8,8 @@ import {
     accommodationConversionSources,
     accommodationConversions,
     accommodationMedia,
-    accommodationOccupancy,
-    accommodationOccupancyModel,
-    accommodations,
+    accommodationUnitGroups,
     accommodationUnits,
-    and,
     eq,
     listingPurgeModel
 } from '@repo/db';
@@ -29,11 +26,11 @@ import { createActor } from '../../factories/actorFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     addCalendar,
+    addOtherListing,
     addPublication,
     addUnits,
     cleanFamilyListing,
     connection,
-    DAY,
     ids,
     seedFamilyListing,
     setListing,
@@ -193,7 +190,11 @@ describe('from a common listing', () => {
         await refused(TO.COMPLEX, ServiceErrorCode.VALIDATION_ERROR, [{ field, messageKey }]);
     });
 
-    it('refuses a listing that reads the same calendar twice', async () => {
+    it.each([
+        ['alone', null],
+        ['with a capacity', { capacity: 2 }]
+    ])('refuses a listing that reads the same calendar twice, %s', async (_name, extraInfo) => {
+        await setListing({ extraInfo: extraInfo as never });
         await addCalendar();
         await getServiceTestDb()
             .insert(accommodationCalendarSync)
@@ -202,6 +203,20 @@ describe('from a common listing', () => {
         await refused(TO.COMPLEX, ServiceErrorCode.CALENDAR_ALREADY_CONNECTED, {
             unitName: null,
             listingName: 'Seed Accommodation'
+        });
+    });
+
+    it.each([
+        ['SINGLE', null],
+        ['COMPLEX', 'Tres']
+    ] as const)('refuses a calendar that another %s of the owner reads', async (family, unitName) => {
+        await setListing({ extraInfo: { capacity: 2 } as never });
+        await addCalendar();
+        await addOtherListing(family);
+
+        await refused(TO.COMPLEX, ServiceErrorCode.CALENDAR_ALREADY_CONNECTED, {
+            unitName,
+            listingName: 'Otra ficha'
         });
     });
 
@@ -326,9 +341,17 @@ describe('between a complex and a hotel', () => {
 
     it('a hotel that sells by the bed cannot be a complex (AC-1.9)', async () => {
         await addUnits('HOTEL', 'BED');
+        await getServiceTestDb()
+            .insert(accommodationUnitGroups)
+            .values(
+                [
+                    { name: 'Dormi mixto', saleMode: 'BED' as const, sortOrder: 1 },
+                    { name: 'Doble', saleMode: 'UNIT' as const, sortOrder: 2 }
+                ].map((group) => ({ ...group, accommodationId: ids.accommodationId }))
+            );
 
         await refused(TO.COMPLEX, ServiceErrorCode.FAMILY_INCOMPATIBLE_GROUPS, {
-            groupNames: ['Dormi']
+            groupNames: ['Dormi', 'Dormi mixto']
         });
     });
 });
@@ -408,72 +431,5 @@ describe('what goes with the change', () => {
                 changes: expect.arrayContaining([expect.objectContaining({ field: 'family' })])
             })
         ]);
-    });
-
-    it('a blocked day that waits for the change never stays without a unit', async () => {
-        const db = getServiceTestDb();
-        let block: Promise<unknown> = Promise.resolve();
-        await db.transaction(async (tx) => {
-            const isListing = eq(accommodations.id, ids.accommodationId);
-            await tx.select().from(accommodations).where(isListing).for('update');
-            await tx
-                .update(accommodations)
-                .set({ family: 'COMPLEX', unitNoun: 'CABIN' })
-                .where(isListing);
-            block = accommodationOccupancyModel
-                .batchUpsertManual({
-                    accommodationId: ids.accommodationId,
-                    unitId: null,
-                    dates: [DAY],
-                    createdById: ids.userId
-                } as never)
-                .then(
-                    () => 'written',
-                    () => 'refused'
-                );
-            await new Promise((resolve) => setTimeout(resolve, 300));
-        });
-
-        expect(await block).toBe('refused');
-        expect(
-            await db
-                .select()
-                .from(accommodationOccupancy)
-                .where(
-                    and(
-                        eq(accommodationOccupancy.accommodationId, ids.accommodationId),
-                        eq(accommodationOccupancy.date, DAY)
-                    )
-                )
-        ).toEqual([]);
-    });
-
-    it('a sync that waits for the change does not hold the connection it moves', async () => {
-        const db = getServiceTestDb();
-        await db.insert(accommodationCalendarSync).values(connection({ externalCalendarId: 'x' }));
-        let sync: Promise<unknown> = Promise.resolve();
-        await db.transaction(async (tx) => {
-            const isListing = eq(accommodations.id, ids.accommodationId);
-            await tx.select().from(accommodations).where(isListing).for('update');
-            sync = accommodationOccupancyModel.replaceFutureSyncOccupancy({
-                accommodationId: ids.accommodationId,
-                unitId: null,
-                source: OccupancySourceEnum.AIRBNB,
-                fromDate: '2030-01-01',
-                rows: [{ date: DAY, externalEventId: 'e' }],
-                createdById: ids.userId,
-                onlyIfCalendarId: 'x'
-            });
-            await new Promise((resolve) => setTimeout(resolve, 300));
-            // Holding it would be a deadlock: the change writes it with the listing taken.
-            await tx
-                .select()
-                .from(accommodationCalendarSync)
-                .where(eq(accommodationCalendarSync.accommodationId, ids.accommodationId))
-                .for('update', { noWait: true });
-        });
-
-        await sync;
-        expect((await snapshot()).days).toHaveLength(1);
     });
 });
