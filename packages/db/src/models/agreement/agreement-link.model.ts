@@ -1,5 +1,11 @@
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { getDb } from '../../client.ts';
+import { agreements, agreementVersions } from '../../schemas/vertical/agreement.dbschema.ts';
 import { agreementLinks } from '../../schemas/vertical/agreement-link.dbschema.ts';
+import {
+    LIVE_SUBSCRIPTION_STATUSES,
+    subscriptions
+} from '../../schemas/vertical/subscription.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 
 /**
@@ -69,6 +75,87 @@ export class AgreementLinkModel {
             )
             .returning({ id: agreementLinks.id });
         return open.length + consumed.length;
+    }
+
+    /**
+     * Reads one link by the hash of its token, with its version, its agreement and the live
+     * payer of THAT version (at most one, `uq_subscription_live_payer_per_version`). It takes no
+     * lock: links are the last level of the lock order.
+     *
+     * @returns The joined row, or `null` when no link has that hash.
+     */
+    async findByTokenHash(input: { readonly tokenHash: string; readonly tx?: DrizzleClient }) {
+        const [row] = await (input.tx ?? getDb())
+            .select({
+                link: agreementLinks,
+                version: agreementVersions,
+                agreement: agreements,
+                livePayer: subscriptions
+            })
+            .from(agreementLinks)
+            .innerJoin(
+                agreementVersions,
+                eq(agreementVersions.id, agreementLinks.agreementVersionId)
+            )
+            .innerJoin(agreements, eq(agreements.id, agreementVersions.agreementId))
+            .leftJoin(
+                subscriptions,
+                and(
+                    eq(subscriptions.agreementVersionId, agreementVersions.id),
+                    eq(subscriptions.class, 'ACUERDO'),
+                    inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+                )
+            )
+            .where(eq(agreementLinks.tokenHash, input.tokenHash));
+        return row ?? null;
+    }
+
+    /**
+     * Records the payer a CARD link reached. `consumed_at` keeps the FIRST consumption; the payer
+     * is always the last one. The write only lands on a link nobody revoked, for the pending CARD
+     * payer of the link's own version.
+     *
+     * @returns Whether the row was written; `false` must abort the caller's transaction.
+     */
+    async recordPayer(
+        input: {
+            readonly linkId: string;
+            readonly payerSubscriptionId: string;
+            readonly now: Date;
+        },
+        tx: DrizzleClient
+    ): Promise<boolean> {
+        const rows = await tx
+            .update(agreementLinks)
+            .set({
+                consumedSubscriptionId: input.payerSubscriptionId,
+                consumedAt: sql`COALESCE(${agreementLinks.consumedAt}, ${input.now.toISOString()}::timestamptz)`
+            })
+            .where(
+                and(
+                    eq(agreementLinks.id, input.linkId),
+                    isNull(agreementLinks.revokedAt),
+                    exists(
+                        tx
+                            .select({ one: sql`1` })
+                            .from(subscriptions)
+                            .where(
+                                and(
+                                    eq(subscriptions.id, input.payerSubscriptionId),
+                                    eq(
+                                        subscriptions.agreementVersionId,
+                                        agreementLinks.agreementVersionId
+                                    ),
+                                    eq(subscriptions.class, 'ACUERDO'),
+                                    eq(subscriptions.paymentMethod, 'CARD'),
+                                    eq(subscriptions.status, 'PENDING_AUTHORIZATION')
+                                )
+                            )
+                    )
+                )
+            )
+            .returning({ id: agreementLinks.id });
+        return rows.length > 0;
     }
 }
 

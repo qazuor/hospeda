@@ -111,6 +111,7 @@ export {
 } from './billing/addon-catalog/addon-version-publication-authorization.js';
 export * from './billing/addon-catalog/admin-addon-catalog.read.js';
 export {
+    AGREEMENT_LINK_NO_LONGER_VALID,
     type AgreementAmountPurpose,
     type AgreementAmountResult,
     type AgreementAmountVersion,
@@ -119,6 +120,7 @@ export {
     type AgreementConsistencyCheckPorts,
     type AgreementConsistencyCheckResult,
     type AgreementCreateKey,
+    type AgreementLinkTarget,
     type AgreementListingReader,
     type AgreementPayerReuseDecision,
     type AgreementPayerRow,
@@ -137,6 +139,7 @@ export {
     agreementPauseNotAvailable,
     agreementPeriodEnd,
     agreementTouristVipRedundant,
+    assertAgreementLinkAlive,
     assertAgreementStaffAccess,
     assertNotAgreementChild,
     assertNotOwnAgreement,
@@ -144,6 +147,7 @@ export {
     type ChildStep,
     childDisagrees,
     childStepFor,
+    consumeAgreementLink,
     emitAgreementCoverageChanges,
     findLiveAgreementVerticals,
     isAgreementChildRow,
@@ -160,6 +164,8 @@ export {
     type PropagatePayerTransitionInput,
     permanentGrantVerticalInAgreement,
     propagatePayerTransition,
+    type ResolvedAgreementLink,
+    readAgreementLinkFacts,
     readAgreementNoticeSubject,
     requiresPayerEmail,
     resolveAgreementPayerReuse,
