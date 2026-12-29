@@ -83,6 +83,7 @@ export function ProposalBuilderEditor({
         draftUpdatedAt instanceof Date ? draftUpdatedAt.toISOString() : (draftUpdatedAt ?? '')
     );
     const linked = useRef(initial.linkedUserId);
+    const persistedLocale = useRef(initial.locale);
     const leaving = useRef(false);
     const savedTarget = useRef<CommercialProposalDraftSaved | undefined>(undefined);
     const actionSave = useRef(false);
@@ -124,6 +125,7 @@ export function ProposalBuilderEditor({
                         })
                     });
                     savedTarget.current = saved;
+                    persistedLocale.current = value.proposal.locale;
                     expected.current =
                         saved.updatedAt instanceof Date
                             ? saved.updatedAt.toISOString()
@@ -181,7 +183,10 @@ export function ProposalBuilderEditor({
     const remoteDraft = detail?.versions.find((version) => version.status === 'DRAFT');
     const draftUnavailable = Boolean(detail && !remoteDraft);
     const remoteChanged = Boolean(
-        detail && (draftUnavailable || remoteDraft?.locale !== initial.locale)
+        detail &&
+            !state.isSubmitting &&
+            !issued &&
+            (draftUnavailable || remoteDraft?.locale !== persistedLocale.current)
     );
     const catalog = useProposalOptions({ locale: values.locale });
     const options = catalog.data ?? initialOptions;
@@ -258,6 +263,7 @@ export function ProposalBuilderEditor({
                         ? draft.updatedAt.toISOString()
                         : draft.updatedAt;
                 linked.current = fresh.linkedUserId;
+                persistedLocale.current = next.locale;
                 setError(undefined);
                 setInvalid(false);
                 setErrorPath(undefined);

@@ -160,6 +160,41 @@ const detail: CommercialProposalDetail = {
     ]
 };
 const user = userEvent.setup({ delay: null });
+it.each([
+    false,
+    true
+])('does not report its own locale save as remote, including link failure (%s)', async (linkFails) => {
+    mocks.detail = detail;
+    let finish!: () => void;
+    mocks.link.mockImplementation(
+        () =>
+            new Promise<void>((resolve, reject) => {
+                finish = () => (linkFails ? reject(new Error('Link unavailable')) : resolve());
+            })
+    );
+    const view = renderWithProviders(<ProposalBuilder id={ID} />);
+    await user.click(screen.getByRole('combobox', { name: 'Idioma' }));
+    await user.click(screen.getByRole('option', { name: 'EN' }));
+    await user.click(screen.getByText('Link account'));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar borrador' }));
+    await waitFor(() => expect(mocks.link).toHaveBeenCalledOnce());
+    mocks.detail = {
+        ...detail,
+        versions: detail.versions.map((version) => ({
+            ...version,
+            locale: 'en',
+            updatedAt: new Date('2026-12-02')
+        }))
+    };
+    view.rerender(<ProposalBuilder id={ID} />);
+    expect(screen.queryByText(/otra pestaña/)).not.toBeInTheDocument();
+    await act(async () => finish());
+    expect(screen.queryByText(/otra pestaña/)).not.toBeInTheDocument();
+    if (linkFails) {
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+        expect(mocks.dirty()).toBe(true);
+    }
+});
 const submit = async () => {
     await act(async () => {
         fireEvent.submit(
