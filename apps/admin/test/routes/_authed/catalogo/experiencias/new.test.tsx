@@ -8,7 +8,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { ComponentType, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntityFormSectionProps } from '@/components/entity-form/EntityFormSection';
-import { Route } from '@/routes/_authed/experiences/new';
+import { Route } from '@/routes/_authed/catalogo/experiencias/new';
 
 const { mutateAsync, navigate, draft } = vi.hoisted(() => ({
     mutateAsync: vi.fn(),
@@ -69,7 +69,7 @@ function create(values: Record<string, unknown>) {
     fireEvent.click(screen.getByRole('button', { name: 'Crear entidad' }));
 }
 
-describe('/experiences/new', () => {
+describe('/catalogo/experiencias/new', () => {
     beforeEach(() => {
         mutateAsync.mockReset().mockResolvedValue({ id: 'new-id' });
         navigate.mockReset();
@@ -85,7 +85,9 @@ describe('/experiences/new', () => {
     it('creates a price-on-request experience with the price untouched', async () => {
         create({ ...EXPERIENCE, isPriceOnRequest: true });
 
-        await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/experiences/new-id' }));
+        await waitFor(() =>
+            expect(navigate).toHaveBeenCalledWith({ to: '/catalogo/experiencias/new-id' })
+        );
         expect(mutateAsync).toHaveBeenCalledExactlyOnceWith({
             ...EXPERIENCE,
             isPriceOnRequest: true,

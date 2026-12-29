@@ -30,7 +30,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
 /** Route configuration for the experience view page. */
-export const Route = createFileRoute('/_authed/experiences/$id')({
+export const Route = createFileRoute('/_authed/catalogo/experiencias/$id')({
     component: ExperienceViewPage,
     loader: async ({ params }) => ({ experienceId: params.id }),
     errorComponent: createErrorComponent('Experience'),
@@ -119,7 +119,7 @@ function ExperienceViewPage() {
         <div className="space-y-4">
             <PageTabs
                 tabs={experienceTabs}
-                basePath={`/experiences/${id}`}
+                basePath={`/catalogo/experiencias/${id}`}
             />
 
             <div className="flex justify-end gap-2">
@@ -128,7 +128,7 @@ function ExperienceViewPage() {
                     vertical="experience"
                     entityId={id}
                     entityName={experience?.name ?? id}
-                    onPurged={() => navigate({ to: '/experiences' })}
+                    onPurged={() => navigate({ to: '/catalogo/experiencias' })}
                     publicationStatus={experience?.publicationStatus}
                 />
             </div>

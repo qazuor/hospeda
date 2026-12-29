@@ -10,7 +10,7 @@ import {
 } from '@/features/listing/components/ListingReviewsSection';
 
 /** Moderation route for reviews and owner replies on one experience. */
-export const Route = createFileRoute('/_authed/experiences/$id_/reviews')({
+export const Route = createFileRoute('/_authed/catalogo/experiencias/$id_/reviews')({
     component: ExperienceReviewsPage
 });
 
@@ -38,7 +38,7 @@ function ExperienceReviews({ id }: { readonly id: string }) {
             <div className="space-y-4">
                 <PageTabs
                     tabs={experienceTabs}
-                    basePath={`/experiences/${id}`}
+                    basePath={`/catalogo/experiencias/${id}`}
                 />
 
                 <ListingReviewsSection

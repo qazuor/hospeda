@@ -73,7 +73,7 @@ const pageConfig: EntityCreateConfig = {
     description: '',
     entityName: 'experience',
     entityNamePlural: 'experiences',
-    basePath: '/experiences',
+    basePath: '/catalogo/experiencias',
     submitLabel: 'Create',
     savingLabel: 'Creating',
     successToastTitle: 'OK',

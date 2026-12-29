@@ -6,7 +6,7 @@ import { buildSeoPreviewUrl, SEO_DEFAULT_LOCALE } from '@/components/seo/seo-edi
 import { env } from '@/env';
 import { useExperienceQuery, useUpdateExperienceMutation } from '@/features/experience';
 
-export const Route = createFileRoute('/_authed/experiences/$id_/seo')({
+export const Route = createFileRoute('/_authed/catalogo/experiencias/$id_/seo')({
     component: ExperienceSeoPage
 });
 
@@ -27,7 +27,7 @@ function ExperienceSeoPage() {
             <div className="space-y-4">
                 <PageTabs
                     tabs={experienceTabs}
-                    basePath={`/experiences/${id}`}
+                    basePath={`/catalogo/experiencias/${id}`}
                 />
 
                 {isLoading ? (

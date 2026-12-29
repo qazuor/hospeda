@@ -21,7 +21,7 @@ import { toExperienceCreatePayload } from '@/features/experience/utils/to-experi
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/experiences/new')({
+export const Route = createFileRoute('/_authed/catalogo/experiencias/new')({
     component: ExperienceCreatePage,
     errorComponent: createErrorComponent('Experience'),
     pendingComponent: createPendingComponent()
@@ -56,7 +56,7 @@ function ExperienceCreatePage() {
         description: t('admin-entities.entities.experience.description'),
         entityName,
         entityNamePlural,
-        basePath: '/experiences',
+        basePath: '/catalogo/experiencias',
         submitLabel: t('admin-entities.form.title.create').replace('{entity}', entityName),
         savingLabel: t('admin-entities.messages.saving'),
         successToastTitle: t('admin-entities.experience.create.successTitle'),

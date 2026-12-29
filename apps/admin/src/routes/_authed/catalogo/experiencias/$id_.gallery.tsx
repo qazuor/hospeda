@@ -21,7 +21,7 @@ import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { useExperienceQuery } from '@/features/experience';
 import { ListingGalleryManager } from '@/features/listing';
 
-export const Route = createFileRoute('/_authed/experiences/$id_/gallery')({
+export const Route = createFileRoute('/_authed/catalogo/experiencias/$id_/gallery')({
     component: ExperienceGalleryPage
 });
 
@@ -54,7 +54,7 @@ function ExperienceGalleryPage() {
             <div className="space-y-4">
                 <PageTabs
                     tabs={experienceTabs}
-                    basePath={`/experiences/${id}`}
+                    basePath={`/catalogo/experiencias/${id}`}
                 />
 
                 <div className="rounded-lg border bg-card p-6">
