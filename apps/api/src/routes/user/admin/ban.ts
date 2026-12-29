@@ -21,7 +21,6 @@
  * @module routes/user/admin/ban
  */
 
-import type { UserBanResponse } from '@repo/schemas';
 import {
     PermissionEnum,
     UserBanInputSchema,
@@ -42,8 +41,8 @@ import { createTargetRuleResponse } from './target-rule-response';
 const userService = new UserService({ logger: apiLogger });
 
 /**
- * Turns a service outcome into the route answer: the data on success, without the
- * names of the changed columns (they are for the admin register), a 422
+ * Turns a service outcome into the route answer: the data on success (the response
+ * schema drops the names of the changed columns, meant for the register), a 422
  * for the business rules, a 403 carrying the reason for the D-10
  * privileged-target rule, and the mapped status for anything else.
  */
@@ -59,8 +58,7 @@ const toRouteResult = ({
         if (refused) return refused;
         throw new ServiceError(result.error.code, result.error.message);
     }
-    const { changedFields: _changedFields, ...answer } = result.data;
-    return answer satisfies UserBanResponse;
+    return result.data;
 };
 
 /**
