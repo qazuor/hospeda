@@ -11,10 +11,12 @@ import {
     manualPaymentModel,
     platformSettings,
     receipts,
+    sql,
     users
 } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { lockAgreementScope } from '../../../src/services/billing/agreement/agreement-scope-lock.js';
 import type { SinkFact } from '../../../src/services/billing/facts/billing-fact-sink.js';
 import { declareManualPaymentUnpaid } from '../../../src/services/billing/subscription/declare-manual-unpaid.service.js';
 import {
@@ -23,7 +25,12 @@ import {
 } from '../../../src/services/billing/subscription/register-manual-payment.service.js';
 import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
-import { agreementState, threeLines } from './support/agreement-lifecycle-fixtures.js';
+import {
+    agreementState,
+    holdTransaction,
+    threeLines,
+    waitForLockWaiters
+} from './support/agreement-lifecycle-fixtures.js';
 import { linksOf, seedLink } from './support/agreement-link-fixtures.js';
 import {
     installmentsOfPayer,
@@ -214,6 +221,25 @@ describe('registering the first installment of a MANUAL agreement (MP1)', () => 
                 .delete(platformSettings)
                 .where(eq(platformSettings.key, 'billing.paidSignupsFreeze'));
         }
+    });
+
+    it('waits for the agreement before it locks the payer', async () => {
+        const s = await offered();
+        const held = holdTransaction((tx) =>
+            lockAgreementScope({ tx, agreementId: s.f.agreementId })
+        );
+        await held.ready;
+        const act = s.register(s.offeredAt);
+        try {
+            await waitForLockWaiters();
+            await getServiceTestDb().execute(
+                sql`SELECT id FROM subscription WHERE id = ${s.f.payerId} FOR UPDATE NOWAIT`
+            );
+        } finally {
+            await held.release();
+            await act;
+        }
+        expect((await agreementState(s.f)).agreement).toBe('ACTIVE');
     });
 
     it('nothing else activates an unpaid offer', async () => {
