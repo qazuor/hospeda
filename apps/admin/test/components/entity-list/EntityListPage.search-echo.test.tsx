@@ -115,13 +115,19 @@ describe('entity list search does not clobber the text being typed (HOS-4508)', 
             })
         );
 
-        fireEvent.change(input, { target: { value: 'ho' } });
-        await act(() => vi.advanceTimersByTimeAsync(501));
-        expect(router.search.q).toBeUndefined();
+        const hint = 'La búsqueda empieza con 3 caracteres.';
+        expect(screen.queryByText(hint)).not.toBeInTheDocument();
+        for (const value of ['h', 'ho']) {
+            fireEvent.change(input, { target: { value } });
+            await act(() => vi.advanceTimersByTimeAsync(501));
+            expect(router.search.q).toBeUndefined();
+            expect(screen.getByText(hint)).toBeVisible();
+        }
 
         fireEvent.change(input, { target: { value: 'hot' } });
         await act(() => vi.advanceTimersByTimeAsync(501));
         expect(router.search.q).toBe('hot');
+        expect(screen.queryByText(hint)).not.toBeInTheDocument();
     });
     it('keeps the typed text when the address echoes the value the field committed', () => {
         // Arrange — a fresh list with no search in the URL.
