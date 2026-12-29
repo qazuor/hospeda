@@ -41,6 +41,9 @@
             "PRIVATE_PLAN_BASE_VERTICAL_MISMATCH": "The base plan must belong to the same vertical as the private plan.",
             "PRIVATE_PLAN_BASE_HAS_ROLE": "This base plan has a special role. Choose a public plan offered for sale.",
             "PRIVATE_PLAN_VERSION_NOT_ALLOWED": "This private plan version is not available for the agreement. Choose an allowed version.",
+            "PRIVATE_PLAN_NOT_FOUND": "We could not find this private plan. Refresh the page and choose another one.",
+            "PRIVATE_PLAN_BASE_NOT_FOUND": "We could not find the base plan. Refresh the page and choose another one.",
+            "PRIVATE_PLAN_INVALID_VALUES": "Some plan values are not valid. Review them before publishing.",
             "PERMANENT_GRANT_VERTICAL_IN_AGREEMENT": "This vertical is included in an agreement. Permanent access cannot be granted separately.",
             "VERTICAL_IN_AGREEMENT": "This vertical is included in an agreement. Manage it through that agreement."
         },
