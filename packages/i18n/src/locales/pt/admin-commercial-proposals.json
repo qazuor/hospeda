@@ -35,6 +35,7 @@
         "issueConfirmation": "Depois de emitida, esta versão não pode ser editada. Continuar?"
     },
     "catalog": {
+        "baseUnavailable": "Não foi possível recuperar o plano original para identificar seus ajustes. Todos os valores foram mantidos: revise esta linha antes de escolher outro plano.",
         "PLAN_REPUBLISHED": "O plano tem uma nova versão. Seus valores são mantidos até você atualizar.",
         "PLAN_RENAMED": "O nome do plano mudou no catálogo.",
         "PLAN_RETIRED": "Este plano não está mais disponível. Você pode manter o rascunho ou escolher outro plano.",

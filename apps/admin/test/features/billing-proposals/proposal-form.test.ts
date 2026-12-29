@@ -158,6 +158,13 @@ describe('proposal form (HOS-3301)', () => {
         createdAt: new Date('2026-12-01'),
         updatedAt: new Date('2026-12-01'),
         versions,
+        draftLineBases: [
+            {
+                planVersionId: PARTNER_GOLD_ID,
+                entitlements: [{ key: 'partner_leads', quota: 10 }],
+                limits: [{ key: 'partner_locations', value: 2 }]
+            }
+        ],
         warnings: [],
         defaultEmail: null
     });
@@ -193,7 +200,7 @@ describe('proposal form (HOS-3301)', () => {
 
     it('preserves stored adjustments when the original plan is unavailable', () => {
         const form = proposalFormFromDetail({
-            detail: detail([version(1)]),
+            detail: { ...detail([version(1)]), draftLineBases: [null] },
             options: { ...options, verticals: [] }
         });
         expect(isProposalLineAdjusted({ line: form.lines[0]! })).toBe(true);

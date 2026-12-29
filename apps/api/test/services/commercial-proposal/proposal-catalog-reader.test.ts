@@ -25,11 +25,26 @@ function fakeModel() {
     return {
         findQuotablePlanVersions: vi.fn(),
         findPlanVersion: vi.fn(),
+        findPlanVersions: vi.fn<() => Promise<readonly ProposalPlanVersionRow[]>>(async () => []),
         findSellableAddonVersions: vi.fn()
     };
 }
 
 describe('createProposalCatalogReader', () => {
+    it('reads old versions through the batch model without consulting current options', async () => {
+        const model = fakeModel();
+        model.findPlanVersions.mockResolvedValue([row]);
+        const reader = createProposalCatalogReader({ model });
+        const result = await reader.readPlanVersions({ planVersionIds: ['version-1', 'missing'] });
+        expect(result).toMatchObject([
+            { planVersionId: 'version-1', current: false, limits: row.limits }
+        ]);
+        expect(model.findPlanVersions).toHaveBeenCalledExactlyOnceWith({
+            planVersionIds: ['version-1', 'missing']
+        });
+        expect(model.findQuotablePlanVersions).not.toHaveBeenCalled();
+        expect(model.findPlanVersion).not.toHaveBeenCalled();
+    });
     it('assembles the catalog from the quotable versions and add-ons', async () => {
         const model = fakeModel();
         model.findQuotablePlanVersions.mockResolvedValue([row]);

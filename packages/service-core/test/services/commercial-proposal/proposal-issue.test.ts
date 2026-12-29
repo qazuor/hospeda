@@ -120,6 +120,7 @@ function world({
         {
             catalogReader: {
                 readCatalog: vi.fn(async () => catalog()),
+                readPlanVersions: vi.fn(async () => []),
                 readPlanVersion: vi.fn(async () => ({
                     ...catalogPlan(),
                     vertical: 'accommodation',

@@ -61,6 +61,7 @@ export const sendProposal: CommercialProposalDetail = {
     updatedAt: new Date('2026-12-01'),
     versions: [sendVersion],
     warnings: [],
+    draftLineBases: [],
     defaultEmail: {
         subject: 'Proposal',
         bodyJson: {

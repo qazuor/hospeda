@@ -16,20 +16,25 @@ import { useTranslations } from '@/hooks/use-translations';
 /** Explicit catalog actions; rendering a warning never changes the draft. */
 export function ProposalCatalogWarnings({
     warnings,
+    baseUnavailable = false,
     onRefresh,
     onChoosePlan
 }: {
     readonly warnings: readonly CommercialProposalWarning[];
+    readonly baseUnavailable?: boolean;
     readonly onRefresh: () => void;
     readonly onChoosePlan: () => void;
 }) {
     const { t } = useTranslations();
     const [confirm, setConfirm] = useState(false);
-    if (!warnings.length) return null;
-    const retired = warnings.some(({ code }) => code === 'PLAN_RETIRED');
+    if (!warnings.length && !baseUnavailable) return null;
+    const retired = baseUnavailable || warnings.some(({ code }) => code === 'PLAN_RETIRED');
     const removes = warnings.some(({ code }) => code === 'COMPLEMENT_RETIRED');
     return (
         <div className="space-y-2 rounded border border-amber-500 p-3">
+            {baseUnavailable ? (
+                <p role="status">{t('admin-commercial-proposals.catalog.baseUnavailable')}</p>
+            ) : null}
             {warnings.map(({ code, path }) => (
                 <p
                     role="status"

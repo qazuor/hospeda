@@ -118,6 +118,7 @@ const detail: CommercialProposalDetail = {
     createdAt: new Date('2026-12-01T00:00:00.000Z'),
     updatedAt: new Date('2026-12-01T00:00:00.000Z'),
     warnings: [],
+    draftLineBases: [{ planVersionId: ID, entitlements: [], limits: [] }],
     versions: [
         {
             id: ID,

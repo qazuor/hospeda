@@ -22,7 +22,7 @@ export function refreshLineFromCatalog({
 }): ProposalFormLine {
     const vertical = options.verticals.find((entry) => entry.vertical === line.vertical);
     const plan = vertical?.plans.find((entry) => entry.planId === storedBase.planId);
-    if (!plan || !vertical) return line;
+    if (!plan || !vertical || storedBase.unavailable) return line;
     const merge = <T extends { readonly key: string }>(
         current: readonly T[],
         base: readonly T[],
@@ -42,12 +42,8 @@ export function refreshLineFromCatalog({
     return {
         ...line,
         planVersionId: plan.planVersionId,
-        entitlements: storedBase.unavailable
-            ? line.entitlements
-            : merge(line.entitlements, storedBase.entitlements, plan.entitlements),
-        limits: storedBase.unavailable
-            ? line.limits
-            : merge(line.limits, storedBase.limits, plan.limits),
+        entitlements: merge(line.entitlements, storedBase.entitlements, plan.entitlements),
+        limits: merge(line.limits, storedBase.limits, plan.limits),
         complements: line.complements.flatMap((entry) => {
             const old = storedBase.complements.find(
                 (item) => item.addonVersionId === entry.addonVersionId

@@ -124,6 +124,10 @@ function service(
                 readPlanVersion: async (input) => {
                     const row = await catalogModel.findPlanVersion(input);
                     return row && toProposalPlanVersion({ row });
+                },
+                readPlanVersions: async (input) => {
+                    const rows = await catalogModel.findPlanVersions(input);
+                    return rows.map((row) => toProposalPlanVersion({ row }));
                 }
             },
             labelResolver: {

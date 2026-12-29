@@ -86,6 +86,10 @@ export interface ProposalCatalogReaderPort {
     readCatalog(): Promise<ProposalCatalog>;
     /** One plan version by id, or `null` when it does not exist. */
     readPlanVersion(input: { readonly planVersionId: string }): Promise<ProposalPlanVersion | null>;
+    /** Historical versions, batched independently of the currently quotable catalog. */
+    readPlanVersions(input: {
+        readonly planVersionIds: readonly string[];
+    }): Promise<readonly ProposalPlanVersion[]>;
 }
 
 /** Resolves the customer-facing names of a proposal in its language. */

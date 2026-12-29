@@ -169,6 +169,31 @@ export class ProposalCatalogModel {
         });
     }
 
+    /** Reads historical versions and their grants in a fixed number of queries. */
+    async findPlanVersions({
+        planVersionIds,
+        tx
+    }: {
+        readonly planVersionIds: readonly string[];
+        readonly tx?: DrizzleClient;
+    }): Promise<readonly ProposalPlanVersionRow[]> {
+        if (planVersionIds.length === 0) return [];
+        return runSafely({
+            entity: ENTITY_NAME,
+            method: 'findPlanVersions',
+            ids: {},
+            tx,
+            query: async (client) => {
+                const versions = await client
+                    .select(PLAN_COLUMNS)
+                    .from(planVersions)
+                    .innerJoin(plans, eq(plans.id, planVersions.planId))
+                    .where(inArray(planVersions.id, [...new Set(planVersionIds)]));
+                return this.withPlanGrants(client, versions);
+            }
+        });
+    }
+
     /**
      * Add-on versions sold by a product that is not retired. A version shared by
      * several products (monthly and annual) is listed once.

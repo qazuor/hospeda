@@ -9,6 +9,26 @@ import { sendProposal } from './send-fixtures';
 
 vi.unmock('@/hooks/use-translations');
 
+it('explains an unavailable historical base without offering a silent refresh', () => {
+    const refresh = vi.fn();
+    const choose = vi.fn();
+    renderWithProviders(
+        <ProposalCatalogWarnings
+            warnings={[]}
+            baseUnavailable
+            onRefresh={refresh}
+            onChoosePlan={choose}
+        />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('No pudimos recuperar el plan original');
+    expect(
+        screen.queryByRole('button', { name: 'Actualizar desde el catálogo' })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir otro plan' }));
+    expect(choose).toHaveBeenCalledOnce();
+    expect(refresh).not.toHaveBeenCalled();
+});
+
 function TermsHarness() {
     const [form, setForm] = useState(() =>
         proposalFormFromDetail({

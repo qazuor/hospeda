@@ -12,21 +12,16 @@ import { ProposalFormValidationError, requireProposalNumber } from './proposal-f
 
 const formLineFromVersion = ({
     line,
-    options
+    base
 }: {
     readonly line: CommercialProposalVersion['content']['lines'][number];
-    readonly options: CommercialProposalOptions;
+    readonly base: NonNullable<CommercialProposalDetail['draftLineBases']>[number];
 }): ProposalFormLine => {
-    const plan = findPlanOption({
-        options,
-        vertical: line.vertical,
-        planVersionId: line.planVersionId
-    });
     const baseEntitlements =
-        plan?.entitlements.map(({ key, quota }) => ({ key, quota })) ??
+        base?.entitlements.map(({ key, quota }) => ({ key, quota })) ??
         line.entitlements.map(({ key, quota }) => ({ key, quota }));
     const baseLimits =
-        plan?.limits.map(({ key, value }) => ({ key, value })) ??
+        base?.limits.map(({ key, value }) => ({ key, value })) ??
         line.limits.map(({ key, value }) => ({ key, value }));
     return {
         vertical: line.vertical,
@@ -39,7 +34,7 @@ const formLineFromVersion = ({
         })),
         baseEntitlements,
         baseLimits,
-        baseUnavailable: !plan,
+        baseUnavailable: base === null,
         savedAdjusted: line.adjusted,
         suggested: false
     };
@@ -66,7 +61,20 @@ export function proposalFormFromDetail({
         recipientCompany: version.recipientCompany ?? '',
         linkedUserId: detail.linkedUserId,
         locale: version.locale,
-        lines: version.content.lines.map((line) => formLineFromVersion({ line, options })),
+        lines: version.content.lines.map((line, index) => {
+            const base =
+                version.status === 'DRAFT'
+                    ? detail.draftLineBases?.[index]
+                    : findPlanOption({
+                          options,
+                          vertical: line.vertical,
+                          planVersionId: line.planVersionId
+                      });
+            return formLineFromVersion({
+                line,
+                base: base?.planVersionId === line.planVersionId ? base : null
+            });
+        }),
         items: version.content.items,
         amount: `${Math.floor(version.amountMinor / 100)}.${String(version.amountMinor % 100).padStart(2, '0')}`,
         cycle: version.cycle,

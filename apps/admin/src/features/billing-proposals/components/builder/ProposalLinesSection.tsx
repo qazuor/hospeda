@@ -127,6 +127,7 @@ export function ProposalLinesSection({
                         catalogWarnings={
                             <ProposalCatalogWarnings
                                 warnings={lineWarnings}
+                                baseUnavailable={line.baseUnavailable}
                                 onChoosePlan={() =>
                                     document
                                         .getElementById(`proposal-${line.vertical}-plan`)
@@ -142,9 +143,7 @@ export function ProposalLinesSection({
                                             entitlements: line.baseEntitlements,
                                             limits: line.baseLimits,
                                             complements: stored.complements,
-                                            unavailable: Boolean(
-                                                line.baseUnavailable && stored.adjusted
-                                            )
+                                            unavailable: line.baseUnavailable
                                         }
                                     });
                                     onChange({

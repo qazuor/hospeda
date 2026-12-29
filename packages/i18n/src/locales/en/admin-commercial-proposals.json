@@ -35,6 +35,7 @@
         "issueConfirmation": "Once issued, this version cannot be edited. Continue?"
     },
     "catalog": {
+        "baseUnavailable": "We could not retrieve the original plan to identify your adjustments. All values have been kept: review this line before choosing another plan.",
         "PLAN_REPUBLISHED": "The plan has a new version. Your values are kept until you choose to refresh.",
         "PLAN_RENAMED": "The plan name changed in the catalog.",
         "PLAN_RETIRED": "This plan is no longer available. You can keep the draft or choose another plan.",
