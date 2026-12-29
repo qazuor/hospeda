@@ -293,8 +293,8 @@ describe('PATCH and DELETE /{partnerId}/mentions/{id}', () => {
 });
 
 describe('audit trail', () => {
-    // `auditMiddleware` exists but is mounted nowhere, so these explicit calls
-    // are the ONLY record of a mention mutation.
+    // These explicit calls keep the business detail of a mention mutation, apart from
+    // the admin change register.
     it('records the partner on every mutating route', async () => {
         await route(adminCreatePartnerMentionsRoute).handler(
             ctx,

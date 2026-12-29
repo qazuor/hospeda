@@ -4,6 +4,7 @@ import { PermissionEnum, VerticalEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { PersonFilterChip } from '@/components/entity-list/filters/PersonFilterChip';
 import type { DataTableColumn, DataTableSort } from '@/components/table/DataTable';
 import { DataTable } from '@/components/table/DataTable';
 import { useTranslations } from '@/hooks/use-translations';
@@ -59,7 +60,7 @@ function SubscriptionsBody({
     onFiltersChange
 }: Parameters<typeof SubscriptionsListScreen>[0]) {
     const { t, locale } = useTranslations();
-    const { page, pageSize, vertical, status } = filters;
+    const { page, pageSize, userId, vertical, status } = filters;
     const [sort, setSort] = useState<DataTableSort>([]);
     const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({});
 
@@ -231,6 +232,11 @@ function SubscriptionsBody({
                         ))}
                     </select>
                 </label>
+                {userId ? (
+                    <PersonFilterChip
+                        onRemove={() => onFiltersChange({ userId: undefined, page: 1 })}
+                    />
+                ) : null}
             </div>
             {query.isLoading ? (
                 <p>{t('admin-billing.subscriptionAdmin.loading')}</p>

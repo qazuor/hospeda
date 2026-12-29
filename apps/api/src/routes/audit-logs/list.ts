@@ -3,9 +3,10 @@
  *
  * Read-only admin endpoints over the `audit_log_entries` table:
  * - GET /api/v1/admin/audit-logs    - admin-action events (AUDIT_LOG_VIEW)
+ * - GET /api/v1/admin/audit-logs/facets - values for its filters (AUDIT_LOG_VIEW)
  * - GET /api/v1/admin/security-logs - auth/security events (SECURITY_LOG_VIEW)
  *
- * Both share one table; the `logType` discriminator is injected by the route
+ * They share one table; the `logType` discriminator is injected by the route
  * (never read from the client query), so a SUPER_ADMIN holding only one of the
  * two VIEW permissions can never reach the other family.
  *
@@ -18,6 +19,8 @@
 import {
     AuditLogEntryFilterSchema,
     AuditLogEntrySchema,
+    AuditLogFacetsSchema,
+    AuditLogListItemSchema,
     type AuditLogType,
     PermissionEnum
 } from '@repo/schemas';
@@ -25,7 +28,7 @@ import { AuditLogEntryService, ServiceError } from '@repo/service-core';
 import { getActorFromContext } from '../../utils/actor';
 import { apiLogger } from '../../utils/logger';
 import { getPaginationResponse } from '../../utils/pagination';
-import { createAdminListRoute } from '../../utils/route-factory';
+import { createAdminListRoute, createAdminRoute } from '../../utils/route-factory';
 
 /** Lazy singleton — reads are stateless. */
 const auditLogEntryService = (() => {
@@ -87,7 +90,7 @@ function createAuditLogListRoute(config: {
         tags: ['Audit'],
         requiredPermissions: [config.permission],
         requestQuery: AuditLogEntryFilterSchema.omit({ page: true, pageSize: true }).shape,
-        responseSchema: AuditLogEntrySchema,
+        responseSchema: config.logType === 'audit' ? AuditLogListItemSchema : AuditLogEntrySchema,
         handler: async (ctx, _params, _body, query) => {
             const actor = getActorFromContext(ctx);
             // Parse through the filter schema first so its defaults (page=1,
@@ -96,13 +99,17 @@ function createAuditLogListRoute(config: {
             const { page, pageSize } = filter;
             const sort = parseSortParam(filter.sort);
 
-            const result = await auditLogEntryService().listEntries({
-                actor,
-                // logType is route-injected, never client-supplied.
-                logType: config.logType,
-                filter,
-                sort
-            });
+            // logType is route-injected, never client-supplied. Only the audit list names
+            // the people behind its rows.
+            const result =
+                config.logType === 'audit'
+                    ? await auditLogEntryService().listAuditEntries({ actor, filter, sort })
+                    : await auditLogEntryService().listEntries({
+                          actor,
+                          logType: config.logType,
+                          filter,
+                          sort
+                      });
             if (result.error) {
                 apiLogger.error(result.error, `list ${config.logType} logs failed`);
                 throw new ServiceError(result.error.code, result.error.message);
@@ -126,8 +133,31 @@ export const listAuditLogsRoute = createAuditLogListRoute({
     summary: 'List audit log entries',
     description:
         'Returns persisted admin-action audit events with the standard pagination envelope. ' +
-        'Filter by event type, severity, actor, and date range. ' +
+        'A change of the panel is one row: its result, or its intent with confirmed=false when ' +
+        'the result was never recorded. ' +
+        'Filter by event type, severity, actor, entity, action, target, subject and date range. ' +
         'Sort by loggedAt (default desc) or severity. Paginated via page + pageSize.'
+});
+
+/**
+ * GET /api/v1/admin/audit-logs/facets
+ * Entities and actions recorded lately, for the filters of the list.
+ */
+export const auditLogFacetsRoute = createAdminRoute({
+    method: 'get',
+    path: '/facets',
+    summary: 'List audit log filter values',
+    description: 'Returns the distinct entities and actions recorded in the last 90 days.',
+    tags: ['Audit'],
+    requiredPermissions: [PermissionEnum.AUDIT_LOG_VIEW],
+    responseSchema: AuditLogFacetsSchema,
+    handler: async (ctx) => {
+        const result = await auditLogEntryService().getAuditFacets({
+            actor: getActorFromContext(ctx)
+        });
+        if (result.error) throw new ServiceError(result.error.code, result.error.message);
+        return result.data;
+    }
 });
 
 /**

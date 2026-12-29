@@ -58,6 +58,13 @@ export interface AdminMutationAuditDeclaration {
     readonly action?: string;
     /** Path parameter that names the resource. Default: `id`, then the first UUID. */
     readonly targetParam?: string;
+    /**
+     * Columns the route can change, when what was sent does not say it (HOS-4166): a control
+     * field is sent and never written, and some changes have no body. With this list the
+     * result starts with no fields, and only {@link setAuditChangedFields} adds them, from
+     * this list and no other. The intent still says what was sent.
+     */
+    readonly effectiveFields?: readonly string[];
 }
 
 /** What the middleware declares about itself, for the static guard (HOS-3786). */
@@ -72,7 +79,8 @@ const reportedFields = new WeakMap<Context, readonly string[]>();
 
 /**
  * Lets a handler that knows what really changed shorten the list of a form that sends the
- * whole record. Only names the route's schema declares are kept.
+ * whole record. Only names the route's schema declares are kept, or those of
+ * `effectiveFields` when the route has them: call it then after a write that did change them.
  *
  * @param c - Request context.
  * @param names - Names of the fields that changed. Never values.
@@ -152,6 +160,7 @@ export const adminMutationAudit = ({
     readonly requestBody?: z.ZodTypeAny;
 } = {}): MiddlewareHandler => {
     let declared: ReadonlySet<string> | undefined;
+    const effective = audit.effectiveFields && new Set(audit.effectiveFields);
 
     const middleware: MiddlewareHandler = async (c, next) => {
         const method = c.req.method.toUpperCase();
@@ -196,10 +205,15 @@ export const adminMutationAudit = ({
 
         await next();
 
-        const reported = reportedFields.get(c);
+        const reported = reportedFields.get(c) ?? (effective && []);
         const record: AdminMutationRecord = {
             ...intent,
-            ...(reported && { changedFields: keepDeclaredNames({ names: reported, declared }) }),
+            ...(reported && {
+                changedFields: keepDeclaredNames({
+                    names: reported,
+                    declared: effective ?? declared
+                })
+            }),
             statusCode: c.res.status,
             intentId
         };

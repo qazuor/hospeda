@@ -475,6 +475,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/audit-logs/facets"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/auth/cache/stats"
         },
         {

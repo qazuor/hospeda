@@ -36,8 +36,8 @@ export const AuditEventType = {
     USER_ADMIN_MUTATION: 'user.admin.mutation',
     /**
      * Generic audit event for HTTP mutation requests (POST, PUT, PATCH, DELETE).
-     * Emitted by the audit middleware for any state-changing route that is not
-     * already covered by a more specific audit event type.
+     * Emitted by the integrations for a state-changing route that is not already
+     * covered by a more specific audit event type.
      */
     ROUTE_MUTATION: 'route.mutation',
     /**

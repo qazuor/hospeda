@@ -77,12 +77,22 @@ export const adminRequeueIntegrationDeliveriesRoute = createAdminRoute({
     responseSchema: RequeueIntegrationDeliveriesResultSchema,
     handler: async (ctx, _params, body) => {
         const actor = getActorFromContext(ctx);
+        const input = RequeueIntegrationDeliveriesInputSchema.parse(body);
         const result = await requeueIntegrationDeliveries({
             actor,
-            input: body,
+            input,
             deps: { clock }
         });
-        auditIntegrationAdminMutation({ ctx, actor, statusCode: 200, requestBody: body });
+        auditIntegrationAdminMutation({
+            ctx,
+            actor,
+            statusCode: 200,
+            target:
+                'ids' in input
+                    ? { deliveryIds: input.ids }
+                    : { clientId: input.clientId, deliveryStatus: input.status },
+            fieldNames: Object.keys(input)
+        });
         return result;
     }
 });

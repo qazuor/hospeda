@@ -95,10 +95,22 @@ describe('Admin user ban routes (HOS-2766)', () => {
         mockBanUser.mockReset();
         mockUnbanUser.mockReset();
         mockBanUser.mockResolvedValue({
-            data: { userId: TARGET_ID, banned: true, banExpires: null, revokedSessionCount: 4 }
+            data: {
+                userId: TARGET_ID,
+                banned: true,
+                banExpires: null,
+                revokedSessionCount: 4,
+                changedFields: ['banned', 'banReason']
+            }
         });
         mockUnbanUser.mockResolvedValue({
-            data: { userId: TARGET_ID, banned: false, banExpires: null, revokedSessionCount: 0 }
+            data: {
+                userId: TARGET_ID,
+                banned: false,
+                banExpires: null,
+                revokedSessionCount: 0,
+                changedFields: ['banned', 'banReason']
+            }
         });
     });
 

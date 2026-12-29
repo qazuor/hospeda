@@ -4,8 +4,8 @@
  * every mutation needs `INTEGRATION_CLIENT_MANAGE` and writes an audit record.
  *
  * Responses never carry the stored key hash or the signing secret. Creation and
- * rotation reveal the plaintext key or secret ONCE, in that response; the audit
- * record never contains it (the body logged is the request, which has none).
+ * rotation reveal the plaintext key or secret ONCE, in that response. The audit
+ * record holds the client and the names of the fields sent, never a value (HOS-3803).
  *
  * PR 5 adds per-client delivery counts and the backfill backlog age to the list, and
  * the historical backfill (`POST /{id}/backfill`): a dry run answers its report, a real
@@ -54,7 +54,7 @@ import {
 } from '../../../services/integration/integration-backfill-runner';
 import { buildIntegrationTranslatorDeps } from '../../../services/integration/integration-translator-deps';
 import { getActorFromContext } from '../../../utils/actor';
-import { AuditEventType, auditLog } from '../../../utils/audit-logger';
+import { AuditEventType, auditLog, type IntegrationAuditTarget } from '../../../utils/audit-logger';
 import { env } from '../../../utils/env';
 import { integrationVault } from '../../../utils/integration-vault';
 import { apiLogger } from '../../../utils/logger';
@@ -72,47 +72,18 @@ function serviceDeps(): IntegrationClientServiceDeps {
 }
 
 /**
- * A webhook URL as the audit log keeps it: the query string and the fragment are
- * replaced by `[REDACTED]`, because a CRM may authenticate the hook with a token
- * there. Not a URL (it was validated before, so only defensively): kept as is.
- *
- * @param url - The webhook URL of the request body.
- * @returns The URL without its query string and fragment.
- */
-export function redactAuditedWebhookUrl(url: string): string {
-    try {
-        const parsed = new URL(url);
-        const hadSecretPart = parsed.search !== '' || parsed.hash !== '';
-        parsed.search = '';
-        parsed.hash = '';
-        return hadSecretPart ? `${parsed.toString()}?[REDACTED]` : parsed.toString();
-    } catch {
-        return '[REDACTED]';
-    }
-}
-
-/** The request body as audited: the webhook URL loses its query string. */
-function auditedBody(body: unknown): unknown {
-    if (body === null || typeof body !== 'object' || !('webhookUrl' in body)) return body;
-    const { webhookUrl } = body as { readonly webhookUrl: unknown };
-    return typeof webhookUrl === 'string'
-        ? { ...body, webhookUrl: redactAuditedWebhookUrl(webhookUrl) }
-        : body;
-}
-
-/**
  * Records one successful admin mutation of the integrations surface (clients,
- * deliveries, backfill). `requestBody` is the parsed request, which never carries a
- * key or a secret (they are generated server-side); a webhook URL is recorded without
- * its query string.
+ * deliveries, backfill): what it touched and the names of the fields sent, no value.
  *
- * @param input - The request context, the actor, the status code and the parsed body.
+ * @param input - The request context, the actor, the status code, the rows touched and
+ *   the names of the fields sent.
  */
 export function auditIntegrationAdminMutation(input: {
     readonly ctx: Context;
     readonly actor: Actor;
     readonly statusCode: number;
-    readonly requestBody?: unknown;
+    readonly target: IntegrationAuditTarget;
+    readonly fieldNames: readonly string[];
 }): void {
     auditLog({
         auditEvent: AuditEventType.ROUTE_MUTATION,
@@ -121,7 +92,8 @@ export function auditIntegrationAdminMutation(input: {
         method: input.ctx.req.method,
         path: input.ctx.req.path,
         statusCode: input.statusCode,
-        ...(input.requestBody === undefined ? {} : { requestBody: auditedBody(input.requestBody) })
+        target: input.target,
+        fieldNames: input.fieldNames
     });
 }
 
@@ -156,7 +128,13 @@ export const adminCreateIntegrationClientRoute = createAdminRoute({
     handler: async (ctx, _params, body) => {
         const actor = getActorFromContext(ctx);
         const reveal = await createIntegrationClient({ actor, input: body, deps: serviceDeps() });
-        auditIntegrationAdminMutation({ ctx, actor, statusCode: 201, requestBody: body });
+        auditIntegrationAdminMutation({
+            ctx,
+            actor,
+            statusCode: 201,
+            target: { clientId: reveal.client.id },
+            fieldNames: Object.keys(body)
+        });
         return reveal;
     }
 });
@@ -181,7 +159,13 @@ export const adminUpdateIntegrationClientRoute = createAdminRoute({
             input: body,
             deps: serviceDeps()
         });
-        auditIntegrationAdminMutation({ ctx, actor, statusCode: 200, requestBody: body });
+        auditIntegrationAdminMutation({
+            ctx,
+            actor,
+            statusCode: 200,
+            target: { clientId: params.id as string },
+            fieldNames: Object.keys(body)
+        });
         return client;
     }
 });
@@ -208,7 +192,13 @@ export const adminRotateIntegrationClientKeyRoute = createAdminRoute({
             input: body ?? {},
             deps: serviceDeps()
         });
-        auditIntegrationAdminMutation({ ctx, actor, statusCode: 200, requestBody: body });
+        auditIntegrationAdminMutation({
+            ctx,
+            actor,
+            statusCode: 200,
+            target: { clientId: params.id as string },
+            fieldNames: Object.keys(body ?? {})
+        });
         return reveal;
     }
 });
@@ -235,7 +225,13 @@ export const adminRotateIntegrationClientSecretRoute = createAdminRoute({
             input: body ?? {},
             deps: serviceDeps()
         });
-        auditIntegrationAdminMutation({ ctx, actor, statusCode: 200, requestBody: body });
+        auditIntegrationAdminMutation({
+            ctx,
+            actor,
+            statusCode: 200,
+            target: { clientId: params.id as string },
+            fieldNames: Object.keys(body ?? {})
+        });
         return reveal;
     }
 });
@@ -245,7 +241,8 @@ interface BackfillRequestOrigin {
     readonly actor: Actor;
     readonly method: string;
     readonly path: string;
-    readonly requestBody: unknown;
+    readonly clientId: string;
+    readonly fieldNames: readonly string[];
 }
 
 /**
@@ -273,7 +270,8 @@ export function reportIntegrationBackfillRun(input: {
         method: origin.method,
         path: origin.path,
         statusCode: outcome.ok ? 200 : 500,
-        requestBody: origin.requestBody,
+        target: { clientId: origin.clientId },
+        fieldNames: origin.fieldNames,
         result
     });
 }
@@ -317,7 +315,8 @@ export const adminBackfillIntegrationClientRoute = createAdminRoute({
             actor,
             method: ctx.req.method,
             path: ctx.req.path,
-            requestBody
+            clientId: params.id as string,
+            fieldNames: Object.keys(requestBody)
         };
         if (prepared.dryRun) {
             // Synchronous: refuse it before it can outlive the proxy's 100 s (524).
@@ -349,7 +348,8 @@ export const adminBackfillIntegrationClientRoute = createAdminRoute({
                 method: origin.method,
                 path: origin.path,
                 statusCode: 200,
-                requestBody,
+                target: { clientId: origin.clientId },
+                fieldNames: origin.fieldNames,
                 result: summarizeIntegrationBackfillReport({ report })
             });
             return report;
@@ -365,7 +365,13 @@ export const adminBackfillIntegrationClientRoute = createAdminRoute({
                 details: { holderRunId: decision.holderRunId }
             });
         }
-        auditIntegrationAdminMutation({ ctx, actor, statusCode: 202, requestBody });
+        auditIntegrationAdminMutation({
+            ctx,
+            actor,
+            statusCode: 202,
+            target: { clientId: origin.clientId },
+            fieldNames: origin.fieldNames
+        });
         return { started: true as const, runId: decision.runId };
     }
 });

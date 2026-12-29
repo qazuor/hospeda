@@ -24,6 +24,8 @@
  * @module test/static-guards/admin-mutation-audit
  */
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { Hono } from 'hono';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../src/app';
@@ -153,6 +155,98 @@ describe('HOS-3786 static guard: every admin change is recorded', () => {
             frozenExemptions: EXEMPT
         });
         expect(violations, violations.join('\n')).toEqual([]);
+    });
+});
+
+describe('HOS-3803 static guard: nobody brings back the audit that stored the body', () => {
+    it('no source file names auditMiddleware', () => {
+        const src = resolve(import.meta.dirname, '../../src');
+        const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((file) =>
+            file.endsWith('.ts')
+        );
+        expect(files.length).toBeGreaterThan(MIN_CHANGES_CHECKED);
+        expect(
+            files.filter((file) =>
+                /\bauditMiddleware\b/.test(readFileSync(join(src, file), 'utf8'))
+            )
+        ).toEqual([]);
+    });
+});
+
+/**
+ * Text of every call to `auditLog` or an `audit*` wrapper. A declaration is not a call, and
+ * neither is a comment line.
+ */
+const auditCallsOf = (text: string): readonly string[] => {
+    const source = text.replaceAll(/^\s*(?:\/?\*|\/\/).*$/gm, '');
+    return [...source.matchAll(/(?<!function\s)\baudit(?:Log|[A-Z]\w*)\(/g)].map((match) => {
+        const start = match.index + match[0].length;
+        let depth = 1;
+        let end = start;
+        while (depth > 0 && end < source.length) {
+            if (source[end] === '(') depth += 1;
+            if (source[end] === ')') depth -= 1;
+            end += 1;
+        }
+        return source.slice(start, end - 1);
+    });
+};
+
+/**
+ * Request values in an audit call. Object.keys extracts names, not values.
+ * Aliases with arbitrary names are not followed across statements.
+ */
+const passesWholeBody = (call: string): boolean =>
+    /\b(?:requestBody|rawBody|parsedBody|reqBody|body)\b(?!\s*\.\s*\w*[Ii]d\b)|\binput\b(?!\s*(?:\??\.|:))|\b\w+\.req\.(?:json|valid)\s*\(/.test(
+        call
+            .replaceAll(/Object\.keys\((?:[^()]|\([^()]*\))*\)/g, '')
+            .replaceAll(/\bin\s+input\b/g, '')
+            .replaceAll(/(['"`])(?:\\.|(?!\1)[^\\])*?\1/g, '')
+    );
+
+describe('HOS-3803 static guard: no audit record stores a request body', () => {
+    const api = resolve(import.meta.dirname, '../..');
+    const files = ['src', 'scripts'].flatMap((folder) =>
+        readdirSync(join(api, folder), { recursive: true, encoding: 'utf8' })
+            .filter((file) => file.endsWith('.ts'))
+            .map((file) => join(folder, file))
+    );
+
+    it('no call to the audit log passes one', () => {
+        const calls = files.flatMap((file) =>
+            auditCallsOf(readFileSync(join(api, file), 'utf8')).map((call) => ({ file, call }))
+        );
+        expect(calls.length).toBeGreaterThan(50);
+        expect(calls.filter(({ call }) => passesWholeBody(call))).toEqual([]);
+    });
+
+    it('no audit entry has a place for one', () => {
+        expect(readFileSync(join(api, 'src/utils/audit-logger.ts'), 'utf8')).not.toMatch(
+            /readonly \w*body\??:/i
+        );
+    });
+
+    it.each([
+        'auditLog({ requestBody: input.data })',
+        'auditLog({ metadata: body })',
+        'auditLog({ ...body, actorId: actor.id })',
+        'auditIntegrationAdminMutation({ ctx, fieldNames: names(body) })',
+        'auditLog({ data: input })',
+        'auditLog({ data: await ctx.req.json() })',
+        'auditLog({ data: ctx.req.valid("json") })',
+        'auditLog({ data: body.contactEmail })'
+    ])('sees it in %s', (source) => {
+        expect(auditCallsOf(source).some(passesWholeBody)).toBe(true);
+    });
+
+    it.each([
+        'auditLog({ fieldNames: Object.keys((body as Input) ?? {}) })',
+        'auditLog({ fieldNames: ["contactEmail"] })',
+        'auditLog({ fieldNames: ["body", "input"] })',
+        'auditLog({ metadata: { planId: body.planId } })',
+        'auditLog({ metadata: { planId: target.id } })'
+    ])('accepts %s', (source) => {
+        expect(auditCallsOf(source).some(passesWholeBody)).toBe(false);
     });
 });
 

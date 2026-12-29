@@ -319,7 +319,6 @@
     "test/middlewares/admin-auth-origin-guard.test.ts": 163,
     "test/middlewares/ai-rate-limit.test.ts": 9346,
     "test/middlewares/api-key.test.ts": 6748,
-    "test/middlewares/audit.test.ts": 6867,
     "test/middlewares/auth-lockout.test.ts": 990,
     "test/middlewares/auth.deleted-user.test.ts": 7259,
     "test/middlewares/auth.test.ts": 6066,

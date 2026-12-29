@@ -27,7 +27,7 @@ const SEGMENTS = `
     direct-email-suppressions direct-email-templates direct-emails disable download duplicate
     dynamic-sources edit effective-set email-previews emails empty-presence end entities
     entity errors event-locations event-organizers events exchange-rates experiences extend
-    external external-charge external-reputation faqs feature-flags featured features
+    external external-charge external-reputation facets faqs feature-flags featured features
     fetch-now fix-requests footers forbidden forward gallery geocoding gpt-action-schema grant
     grant-preview hard hashtag-sets hashtags health history host-trade-categories
     host-trade-category-groups host-trade-reviews host-trades impact import-stock integrations

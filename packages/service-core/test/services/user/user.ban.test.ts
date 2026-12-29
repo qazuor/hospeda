@@ -27,19 +27,25 @@ import {
 } from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
-const { assertNotLastSuperAdminMock, revokeUserSessionsMock, withServiceTransactionMock, FAKE_TX } =
-    vi.hoisted(() => {
-        const FAKE_TX = { __fakeTx: true };
-        return {
-            FAKE_TX,
-            assertNotLastSuperAdminMock: vi.fn(),
-            revokeUserSessionsMock: vi.fn(),
-            withServiceTransactionMock: vi.fn(
-                async (fn: (ctx: { tx: unknown; hookState: object }) => Promise<unknown>) =>
-                    fn({ tx: FAKE_TX, hookState: {} })
-            )
-        };
-    });
+const {
+    assertNotLastSuperAdminMock,
+    lockBanStateMock,
+    revokeUserSessionsMock,
+    withServiceTransactionMock,
+    FAKE_TX
+} = vi.hoisted(() => {
+    const FAKE_TX = { __fakeTx: true };
+    return {
+        FAKE_TX,
+        assertNotLastSuperAdminMock: vi.fn(),
+        lockBanStateMock: vi.fn(),
+        revokeUserSessionsMock: vi.fn(),
+        withServiceTransactionMock: vi.fn(
+            async (fn: (ctx: { tx: unknown; hookState: object }) => Promise<unknown>) =>
+                fn({ tx: FAKE_TX, hookState: {} })
+        )
+    };
+});
 
 vi.mock('../../../src/services/user/user.session-revocation', () => ({
     revokeUserSessions: revokeUserSessionsMock
@@ -47,6 +53,10 @@ vi.mock('../../../src/services/user/user.session-revocation', () => ({
 vi.mock('../../../src/services/user/user.last-super-admin', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     assertNotLastSuperAdmin: assertNotLastSuperAdminMock
+}));
+vi.mock('../../../src/services/user/user.ban-changes', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    lockBanState: lockBanStateMock
 }));
 vi.mock('../../../src/utils/transaction', () => ({
     withServiceTransaction: withServiceTransactionMock
@@ -94,11 +104,13 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
     ]);
     const SUPER_ADMIN_TARGET: ReadonlySet<string> = new Set(Object.values(PermissionEnum));
     const readTargetPermissions = vi.fn();
+    const NOT_BANNED = { banned: null, banReason: null, banExpires: null };
 
     beforeEach(() => {
         vi.clearAllMocks();
         readTargetPermissions.mockResolvedValue({ permissions: PLAIN_TARGET });
         revokeUserSessionsMock.mockResolvedValue({ revokedCount: 3 });
+        lockBanStateMock.mockResolvedValue(NOT_BANNED);
         userModelMock = createTypedModelMock(UserModel, ['findById', 'update']);
         asMock(userModelMock.findById).mockResolvedValue(
             createUser({ id: targetId, deletedAt: null })
@@ -130,7 +142,8 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
                 userId: targetId,
                 banned: true,
                 banExpires: new Date(expiresAt),
-                revokedSessionCount: 3
+                revokedSessionCount: 3,
+                changedFields: ['banned', 'banReason', 'banExpires']
             });
             expect(withServiceTransactionMock).toHaveBeenCalledTimes(1);
             expect(asMock(userModelMock.update)).toHaveBeenCalledWith(
@@ -214,6 +227,30 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
                 FAKE_TX
             );
             expect(revokeUserSessionsMock).toHaveBeenCalledTimes(1);
+        });
+
+        it('names only the columns that changed, read before the update (HOS-4166)', async () => {
+            // Arrange
+            const expiresAt = future();
+            const target = { readTargetPermissions, actor: blocker, userId: targetId };
+            lockBanStateMock.mockResolvedValue({
+                banned: true,
+                banReason: 'Spam',
+                banExpires: new Date(expiresAt)
+            });
+
+            // Act
+            const same = await service.banUser({ ...target, reason: 'Spam', expiresAt });
+            const otherReason = await service.banUser({ ...target, reason: 'Abuse', expiresAt });
+            const permanent = await service.banUser({ ...target, reason: 'Spam' });
+
+            // Assert
+            expect(same.data?.changedFields).toEqual([]);
+            expect(otherReason.data?.changedFields).toEqual(['banReason']);
+            expect(permanent.data?.changedFields).toEqual(['banExpires']);
+            const [readAt] = lockBanStateMock.mock.invocationCallOrder;
+            const [writtenAt] = asMock(userModelMock.update).mock.invocationCallOrder;
+            expect(readAt).toBeLessThan(writtenAt ?? 0);
         });
 
         it('joins the caller transaction instead of opening one', async () => {
@@ -340,6 +377,7 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
             asMock(userModelMock.findById).mockResolvedValue(
                 createUser({ id: targetId, deletedAt: null, banned: true, banReason: 'Spam' })
             );
+            lockBanStateMock.mockResolvedValue({ ...NOT_BANNED, banned: true, banReason: 'Spam' });
 
             // Act
             const result = await service.unbanUser({
@@ -354,13 +392,15 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
                 userId: targetId,
                 banned: false,
                 banExpires: null,
-                revokedSessionCount: 0
+                revokedSessionCount: 0,
+                changedFields: ['banned', 'banReason']
             });
             expect(asMock(userModelMock.update)).toHaveBeenCalledWith(
                 { id: targetId },
                 { banned: false, banReason: null, banExpires: null },
-                undefined
+                FAKE_TX
             );
+            expect(lockBanStateMock).toHaveBeenCalledWith({ tx: FAKE_TX, userId: targetId });
             expect(revokeUserSessionsMock).not.toHaveBeenCalled();
         });
 
@@ -375,6 +415,20 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
             // Assert
             expectForbiddenError(result);
             expect(asMock(userModelMock.update)).not.toHaveBeenCalled();
+        });
+
+        it('names no column when the user was not banned (HOS-4166)', async () => {
+            for (const banned of [null, false]) {
+                lockBanStateMock.mockResolvedValue({ ...NOT_BANNED, banned });
+
+                const result = await service.unbanUser({
+                    readTargetPermissions,
+                    actor: blocker,
+                    userId: targetId
+                });
+
+                expect(result.data?.changedFields).toEqual([]);
+            }
         });
 
         it('answers VALIDATION_ERROR for a non-UUID id', async () => {

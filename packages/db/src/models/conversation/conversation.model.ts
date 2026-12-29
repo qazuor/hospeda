@@ -236,6 +236,8 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
      * @param options.searchGuestEmails - Admin-only opt-in: also match the
      *   search term against `anonymous_email` and `users.email`. Off by
      *   default so the host inbox never searches by email (HOS-3951)
+     * @param options.guestUserId - Only the conversations of this registered
+     *   guest, inside the listings above (HOS-4169)
      * @param tx - Optional transaction client
      * @returns Paginated list and total count
      */
@@ -247,11 +249,12 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
             status?: string;
             search?: string;
             searchGuestEmails?: boolean;
+            guestUserId?: string;
         },
         tx?: DrizzleClient
     ): Promise<{ items: SelectConversation[]; total: number }> {
         const db = this.getClient(tx);
-        const { page, pageSize, status, search, searchGuestEmails } = options;
+        const { page, pageSize, status, search, searchGuestEmails, guestUserId } = options;
         const ctx = { accommodationIds, ...options };
 
         try {
@@ -270,6 +273,8 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
                     eq(conversations.status, status as typeof conversations.status._.data)
                 );
             }
+            // Narrows the listings the caller sees, never replaces them.
+            if (guestUserId) conditions.push(eq(conversations.userId, guestUserId));
             if (search?.trim()) {
                 // Match anonymous guests by name OR registered guests by their
                 // user display name / first name / last name (via left join).
