@@ -30,6 +30,7 @@ export async function offered(
         readonly paymentMethod?: 'CARD' | 'MANUAL';
         readonly current?: boolean;
         readonly cycle?: 'monthly' | 'annual';
+        readonly inheritsTouristVip?: boolean;
     } = {}
 ) {
     const { verticals = ['venue'], paymentMethod = 'CARD', current } = input;
@@ -38,7 +39,11 @@ export async function offered(
     for (const vertical of verticals)
         lines.push({
             vertical,
-            planVersionId: await seedPrivatePlanVersion(tx, { vertical, current })
+            planVersionId: await seedPrivatePlanVersion(tx, {
+                vertical,
+                current,
+                inheritsTouristVip: input.inheritsTouristVip
+            })
         });
     const ids = await agreementModel.insertOffer({
         tx,

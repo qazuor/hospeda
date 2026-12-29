@@ -137,6 +137,29 @@ describe('session agreement authorization', () => {
         );
     });
 
+    it('AC-3.10 reports only a new tourist blocker, never the pending payer children', async () => {
+        const f = await fixture({ inheritsTouristVip: true });
+        await authorizeAgreement(f.input, f.ports);
+        const tourist = await ordinary(f.db, { userId: f.userId, vertical: 'tourist' });
+        const before = await f.rows();
+        await expect(authorizeAgreement(f.input, f.ports)).rejects.toMatchObject({
+            reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+            details: {
+                blocking: [
+                    {
+                        id: tourist.subscriptionId,
+                        vertical: 'tourist',
+                        kind: 'SUBSCRIPTION',
+                        status: 'ACTIVE',
+                        paymentMethod: 'CARD'
+                    }
+                ]
+            }
+        });
+        expect(await f.rows()).toEqual(before);
+        expect(f.authorize).toHaveBeenCalledOnce();
+    });
+
     it('AC-3.18 requires email before closing or writing; MANUAL and ownership refuse first', async () => {
         const f = await fixture();
         const close = vi.spyOn(subscriptionModel, 'findDeclinedWithProviderLinks');
