@@ -28,7 +28,8 @@ import {
     meta,
     up
 } from '../../src/data-migrations/0261-hos-4498-admin-permission-split.js';
-import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
+import { discoverMigrationFiles } from '../../src/data-migrations/discover.js';
+import type { SeedMigrationCtx, SeedMigrationModule } from '../../src/data-migrations/types.js';
 import { ROLE_PERMISSIONS, seedRolePermissions } from '../../src/required/rolePermissions.seed.js';
 import { closeSeedDb, initSeedDb } from '../../src/utils/db.js';
 
@@ -81,6 +82,22 @@ const LOST_BY_ADMIN = [
 
 /** A reserved permission the baseline never gave ADMIN, added to the role from the panel. */
 const DRIFTED_ONTO_ADMIN = PermissionEnum.EXCHANGE_RATE_VIEW;
+
+/** The migrations after the split that grant permissions: a live database runs them too. */
+async function readLaterGrantMigrations(): Promise<readonly SeedMigrationModule[]> {
+    const later = (await discoverMigrationFiles()).filter(
+        ({ numericPrefix }) => numericPrefix > 261
+    );
+    const modules = await Promise.all(
+        later.map(
+            ({ filePath }) =>
+                import(/* @vite-ignore */ filePath) as Promise<
+                    SeedMigrationModule & { readonly GRANTS?: readonly unknown[] }
+                >
+        )
+    );
+    return modules.filter((migration) => migration.GRANTS !== undefined);
+}
 
 /** Leaves the database as one seeded before the split, with a drifted ADMIN role. */
 async function plantExistingDatabase(tx: DrizzleClient): Promise<void> {
@@ -138,11 +155,14 @@ describe('HOS-4498 0261 ADMIN permission split (real database)', () => {
             await plantExistingDatabase(tx);
 
             await up(ctxFor(tx));
+            expect((await readRoleRows(tx)).filter(isAdminRow)).toHaveLength(GRANTS.length);
 
-            expect(fresh.filter(isAdminRow)).toHaveLength(GRANTS.length);
+            for (const migration of await readLaterGrantMigrations()) {
+                await migration.up(ctxFor(tx));
+            }
             expect(await readRoleRows(tx)).toEqual(fresh);
         });
-    });
+    }, 60_000);
 
     it('adds what is missing, removes only the reserved ones, and replays as a no-op', async () => {
         await withRollback(async (tx) => {
