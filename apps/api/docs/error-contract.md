@@ -461,8 +461,9 @@ every code.
 
 The 31 codes a complex/hotel service can throw, registered together so later
 work-units only throw and never re-edit this table. A common listing keeps its
-current behaviour, with the feature flag on or off: the only one of these codes
-it answers is `FAMILY_HAS_NO_UNITS`, on the unit routes
+current behaviour, with the feature flag on or off: besides the refusals of its
+own change of family (`PUT /api/v1/protected/accommodations/{id}/family`), the only
+one of these codes it answers is `FAMILY_HAS_NO_UNITS`, on the unit routes
 (`/api/v1/protected/accommodations/{id}/units`, `/units/occupancy/batch`,
 `/unit-noun`, `/unit-groups`, `/common-areas`).
 A group, a unit or a common area of another listing answers 404, even when both listings have
@@ -480,7 +481,7 @@ the same owner.
 | 409 | `LISTING_NOT_PUBLISHED` | `{ status }` |
 | 409 | `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` |
 | 409 | `UNIT_DATES_TAKEN` | `{ units: [{ unitId, name, dates }] }` |
-| 409 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }` |
+| 409 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }`, `unitName` is `null` for a common listing |
 | 409 | `CONVERSION_NOT_ACCEPTED` | — |
 | 409 | `CONVERSION_STALE` | — |
 | 409 | `CONVERSION_ALREADY_APPLIED` | — |

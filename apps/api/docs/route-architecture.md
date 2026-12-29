@@ -667,6 +667,7 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | Method | Path | Gate | Response |
 |--------|------|------|---------|
 | `GET` | `/units` | `READ_OWN` | `{ unitNoun, plannedUnitCount, groups, usage }`: groups in order with their units and amenities, and the published units against the plan maximum (`null` without a cap) |
+| `PUT` | `/family` | `EDIT` | `{ family, type, unitNoun, plannedUnitCount, slug }`. Only until the first publication (409 `FAMILY_LOCKED`). Body `{ family, type, unitNoun?, plannedUnitCount?, confirmDiscard? }`; going back to a common listing deletes the units, and asks first (409 `UNITS_WOULD_BE_DISCARDED`) |
 | `PUT` | `/unit-noun` | `EDIT` | `{ unitNoun }` |
 | `POST` | `/unit-groups` | `EDIT` | **201** the group with its 1 to 50 units, all in draft |
 | `PUT` | `/unit-groups/order` | `EDIT` | `{ groupIds }`; the body names every live group once |
@@ -684,7 +685,7 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 The photo of a common area is a photo of the general gallery: `POST /media` and `PATCH /media/{mediaId}` take
 `commonAreaId`, and it counts for the cap of the gallery.
 
-A common listing answers 422 `FAMILY_HAS_NO_UNITS` on all of them. Literal paths are registered before the ones with
+A common listing answers 422 `FAMILY_HAS_NO_UNITS` on all of them but `/family`. Literal paths are registered before the ones with
 a parameter (`routes/accommodation/protected/units/index.ts`). The image of a group photo is uploaded with
 `POST /api/v1/protected/media/upload-entity` and `unitGroupId`, which judges it by the cap of the group.
 
