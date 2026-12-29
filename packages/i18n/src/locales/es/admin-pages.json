@@ -76,7 +76,13 @@
             "postComments": "Comentarios de notas para moderar",
             "eventComments": "Comentarios de eventos para moderar",
             "partnerApplications": "Postulaciones de aliados",
-            "partnerContent": "Contenido de aliados para revisar"
+            "partnerContent": "Contenido de aliados para revisar",
+            "conversations": "Consultas sin responder",
+            "failedJobs": "Tareas con fallas",
+            "fixRequests": "Arreglos informados",
+            "locationDuplicates": "Direcciones repetidas",
+            "accommodationLocationExceptions": "Pedidos de excepción de alojamientos",
+            "venueLocationExceptions": "Pedidos de excepción de Comer y salir"
         },
         "approximateAge": "aprox."
     },

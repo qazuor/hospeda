@@ -104,7 +104,7 @@ export class CronRunModel extends BaseModelImpl<CronRun> {
         const rows = await db
             .selectDistinctOn([cronRuns.jobName])
             .from(cronRuns)
-            .orderBy(cronRuns.jobName, desc(cronRuns.startedAt));
+            .orderBy(cronRuns.jobName, desc(cronRuns.startedAt), desc(cronRuns.id));
         return rows as CronRun[];
     }
 

@@ -84,6 +84,42 @@ export const QUEUE_CATALOG = {
         to: ADMIN_ROUTES.partners.list,
         search: { contentReviewState: PartnerContentReviewStateEnum.PENDING },
         approximateAge: true
+    },
+    conversations: {
+        labelKey: 'admin-pages.pendingWork.queues.conversations',
+        urgency: 'money',
+        to: ADMIN_ROUTES.conversations.list,
+        search: { conversationStatus: 'PENDING_OWNER' }
+    },
+    failedJobs: {
+        labelKey: 'admin-pages.pendingWork.queues.failedJobs',
+        urgency: 'rest',
+        to: '/platform/ops/cron',
+        search: { estado: 'con-fallas' }
+    },
+    fixRequests: {
+        labelKey: 'admin-pages.pendingWork.queues.fixRequests',
+        urgency: 'rest',
+        to: '/content/fix-requests',
+        search: { ownerReported: 'yes' }
+    },
+    locationDuplicates: {
+        labelKey: 'admin-pages.pendingWork.queues.locationDuplicates',
+        urgency: 'rest',
+        to: '/platform/location-duplicates',
+        search: {}
+    },
+    accommodationLocationExceptions: {
+        labelKey: 'admin-pages.pendingWork.queues.accommodationLocationExceptions',
+        urgency: 'rest',
+        to: '/platform/location-exception-requests',
+        search: { vertical: 'accommodations' }
+    },
+    venueLocationExceptions: {
+        labelKey: 'admin-pages.pendingWork.queues.venueLocationExceptions',
+        urgency: 'rest',
+        to: '/platform/location-exception-requests',
+        search: { vertical: 'venues' }
     }
 } as const satisfies Record<
     PendingQueueKey,

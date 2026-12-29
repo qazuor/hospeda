@@ -44,6 +44,13 @@ export function setupPendingQueueApi(permissions: readonly PermissionEnum[]) {
             expect(response.status).toBe(200);
             const { data } = await response.json();
             return Number(data.pagination?.total ?? data.total);
+        },
+        async get(path: string): Promise<unknown> {
+            const response = await app.request(`/api/v1/admin/${path}`, {
+                headers: headers(permissions)
+            });
+            expect(response.status).toBe(200);
+            return (await response.json()).data;
         }
     };
 }

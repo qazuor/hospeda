@@ -239,6 +239,8 @@
         "loading": "Cargando tareas programadas...",
         "errorLoading": "Error al cargar tareas programadas",
         "noJobs": "No hay tareas programadas registradas",
+        "noFailedJobs": "Ninguna tarea con fallas",
+        "showAll": "Ver todas las tareas",
         "stats": {
             "totalJobs": "Total de tareas",
             "activeJobs": "Tareas activas",
