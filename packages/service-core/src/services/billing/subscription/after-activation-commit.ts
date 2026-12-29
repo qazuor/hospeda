@@ -2,7 +2,7 @@ import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contrac
 import { billingOptions, eq, getDb, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
-import { VerticalEnumSchema } from '@repo/schemas';
+import { type VerticalEnum, VerticalEnumSchema } from '@repo/schemas';
 import type { BillingFact } from '../facts/billing-fact-sink.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
@@ -11,6 +11,7 @@ import {
     cancelInheritedTouristVips,
     type TouristVipInheritancePort
 } from './cancel-inherited-tourist-vip.service';
+import { applyKeepSelection, type SurplusStep } from './scheduled-change-surplus-step.js';
 import type { BeforeCancelNotice } from './start-subscription.service';
 
 const logger = createLogger('subscription-activation');
@@ -21,12 +22,48 @@ export interface AfterSubscriptionActivatedPorts {
     readonly beforeCancelNotice: BeforeCancelNotice;
     readonly touristVipInheritance?: TouristVipInheritancePort;
     readonly coverageNotices?: CoverageNotices;
+    /** Applies what the owner chose to keep in a lower plan with another cycle (HOS-55, AC-16.8). */
+    readonly surplusStep?: SurplusStep;
     readonly billingFacts?: BillingFactSink;
     readonly changeDirection?: VerticalsForBilling['changeDirection'];
     /** AC:B8b:8 (HOS-1579): settle a principal succession after activation commits. */
     readonly successionSettler?: (input: {
         readonly successorSubscriptionId: string;
     }) => Promise<unknown>;
+}
+
+/**
+ * Keeps published what the owner chose when the successor just authorized is a lower plan with
+ * another cycle (HOS-55, AC-16.8). The choice is read again here: `subscription` was read before the
+ * activation. Runs once, because only the write that activated the row gets here, and never throws.
+ */
+async function applySuccessorKeepSelection(input: {
+    readonly subscriptionId: string;
+    readonly succeedsId: string | null;
+    readonly userId: string;
+    readonly vertical: VerticalEnum;
+    readonly surplusStep?: SurplusStep;
+}): Promise<void> {
+    const { subscriptionId, succeedsId, userId, vertical, surplusStep } = input;
+    try {
+        const [row] = await getDb()
+            .select({ keepSelection: subscriptions.keepSelection })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, subscriptionId))
+            .limit(1);
+        if (!row?.keepSelection) return;
+        if (!succeedsId) {
+            logger.warn(
+                { subscriptionId },
+                'Successor activated after its succession closed; its choice is not applied'
+            );
+            return;
+        }
+        const { keepSelection } = row;
+        await applyKeepSelection({ subscriptionId, userId, vertical, keepSelection, surplusStep });
+    } catch (error) {
+        logger.error({ subscriptionId, error }, 'Successor choice could not be read');
+    }
 }
 
 /** Runs the non-transactional S2 effects after activation has committed. */
@@ -141,6 +178,13 @@ export async function afterSubscriptionActivated(
     }
     const vertical = VerticalEnumSchema.safeParse(subscription.vertical);
     if (subscription.userId && vertical.success) {
+        await applySuccessorKeepSelection({
+            subscriptionId: subscription.id,
+            succeedsId: subscription.succeedsId,
+            userId: subscription.userId,
+            vertical: vertical.data,
+            surplusStep: ports.surplusStep
+        });
         try {
             await (ports.coverageNotices ?? unwiredCoverageNotices).emitCoverageChanged({
                 userId: subscription.userId,

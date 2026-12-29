@@ -5,6 +5,7 @@ import {
     eq,
     getDb,
     idempotencyKeys,
+    type KeepSelection,
     providerLinks,
     subscriptionModel,
     subscriptions
@@ -23,7 +24,7 @@ export interface RecreatableSuccessor {
  * HOS-2218: the succession twin of S1's RECREATE. When the predecessor already has a
  * pending successor for the same billing option whose newest creation key was refused
  * by the provider (no provider link, window still open), mint a new key on that row,
- * record the newly declared payer email, and hand it back for a new authorization.
+ * record the newly declared payer email and choice, and hand it back for a new authorization.
  * Returns `null` when there is nothing to recreate, so the caller keeps its normal path
  * (and its `SUCCESSION_IN_PROGRESS` answer for any other live successor).
  * Never touches the predecessor or its `succeeded_by_id`.
@@ -32,6 +33,8 @@ export async function claimRecreatableSuccessor(input: {
     readonly predecessorId: string;
     readonly billingOptionId: string;
     readonly declaredPayerEmail: string;
+    /** The choice of this request. `undefined` keeps the one confirmed with the refused attempt. */
+    readonly keepSelection?: KeepSelection | null;
     readonly clock: Clock;
 }): Promise<RecreatableSuccessor | null> {
     const [row] = await getDb()
@@ -68,11 +71,17 @@ export async function claimRecreatableSuccessor(input: {
         subscriptionId: subscription.id,
         rejectedKey: idempotencyKey.key,
         declaredPayerEmail: input.declaredPayerEmail,
+        keepSelection: input.keepSelection,
         createdAt: input.clock.now()
     });
     if (!minted) return null;
     return {
-        subscription: { ...subscription, declaredPayerEmail: input.declaredPayerEmail },
+        subscription: {
+            ...subscription,
+            declaredPayerEmail: input.declaredPayerEmail,
+            keepSelection:
+                input.keepSelection === undefined ? subscription.keepSelection : input.keepSelection
+        },
         idempotencyKey: minted.key
     };
 }

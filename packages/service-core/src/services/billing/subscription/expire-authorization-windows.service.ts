@@ -41,6 +41,7 @@ export interface ExpireAuthorizationWindowsPorts {
     readonly billingFacts?: BillingFactSink;
     readonly changeDirection?: VerticalsForBilling['changeDirection'];
     readonly successionSettler?: AfterSubscriptionActivatedPorts['successionSettler'];
+    readonly surplusStep?: AfterSubscriptionActivatedPorts['surplusStep'];
     /**
      * S18's interface (B8b), handed to S2 for branch 1 (AC:B7:25): when the
      * activated successor's predecessor holds an S19 retention. Defaults to

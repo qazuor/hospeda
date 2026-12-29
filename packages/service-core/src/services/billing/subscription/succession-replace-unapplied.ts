@@ -1,5 +1,14 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import { and, desc, eq, getDb, idempotencyKeys, providerLinks, subscriptions } from '@repo/db';
+import {
+    and,
+    desc,
+    eq,
+    getDb,
+    idempotencyKeys,
+    type KeepSelection,
+    providerLinks,
+    subscriptions
+} from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
@@ -9,7 +18,10 @@ import type { BeforeCancelNotice } from './start-subscription.service.js';
 
 const logger = createLogger('succession-replace-unapplied');
 
-/** Replaces an eligible unapplied successor; false leaves the ordinary 409 path intact. */
+/**
+ * Replaces an eligible unapplied successor and hands back the choice it held, for the row that takes
+ * its place; `null` leaves the ordinary 409 path intact.
+ */
 export async function replaceUnappliedSuccessor(
     input: {
         readonly predecessorId: string;
@@ -21,7 +33,7 @@ export async function replaceUnappliedSuccessor(
         readonly clock: Clock;
         readonly beforeCancelNotice: BeforeCancelNotice;
     }
-): Promise<boolean> {
+): Promise<{ readonly keepSelection: KeepSelection | null } | null> {
     const [row] = await getDb()
         .select({
             subscription: subscriptions,
@@ -45,16 +57,16 @@ export async function replaceUnappliedSuccessor(
         )
         .orderBy(desc(idempotencyKeys.createdAt), desc(idempotencyKeys.key))
         .limit(1);
-    if (!row) return false;
+    if (!row) return null;
     const { subscription, idempotencyKey, providerLink } = row;
-    if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD') return false;
-    if (subscription.billingOptionId !== input.billingOptionId) return false;
+    if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD') return null;
+    if (subscription.billingOptionId !== input.billingOptionId) return null;
     if (
         !idempotencyKey ||
         idempotencyKey.completedAt === null ||
         !isNotAppliedCreationResult(idempotencyKey.result)
     )
-        return false;
+        return null;
     const authorizationId = isNotAppliedCreationResult(idempotencyKey.result)
         ? (idempotencyKey.result as { authorizationId: string }).authorizationId
         : undefined;
@@ -63,10 +75,10 @@ export async function replaceUnappliedSuccessor(
             { subscriptionId: subscription.id },
             'Unapplied successor has an inconsistent provider link'
         );
-        return false;
+        return null;
     }
     const windowEndsAt = subscription.authorizationWindowEndsAt;
-    if (!windowEndsAt || ports.clock.now().getTime() >= windowEndsAt.getTime()) return false;
+    if (!windowEndsAt || ports.clock.now().getTime() >= windowEndsAt.getTime()) return null;
 
     try {
         await replacePendingAttempt(
@@ -90,5 +102,5 @@ export async function replaceUnappliedSuccessor(
             );
         throw error;
     }
-    return true;
+    return { keepSelection: subscription.keepSelection };
 }

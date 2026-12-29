@@ -5,6 +5,7 @@ import {
     eq,
     getDb,
     idempotencyKeys,
+    type KeepSelection,
     type PendingAuthorizationRow,
     subscriptions
 } from '@repo/db';
@@ -53,6 +54,11 @@ export type StartSuccessionPorts = StartSubscriptionPorts & {
 /** S1 succession input. */
 export interface StartSuccessionInput extends StartSubscriptionInput {
     readonly predecessorSubscriptionId: string;
+    /**
+     * What the owner keeps published under a lower plan, already checked (HOS-55). `null` is an
+     * answer: nothing to keep. `undefined` says nothing, so a retry keeps the last choice confirmed.
+     */
+    readonly keepSelection?: KeepSelection | null;
 }
 
 /** Result of creating a pending successor. */
@@ -164,6 +170,7 @@ export async function startSuccession(
         predecessorId: admitted.predecessorId,
         billingOptionId: choice.id,
         declaredPayerEmail,
+        keepSelection: input.keepSelection,
         clock: ports.clock
     });
     if (recreatable) {
@@ -197,7 +204,7 @@ export async function startSuccession(
         return { ...recreated, predecessorId: admitted.predecessorId, basis: admitted.basis };
     }
 
-    await replaceUnappliedSuccessor(
+    const replaced = await replaceUnappliedSuccessor(
         {
             predecessorId: admitted.predecessorId,
             billingOptionId: choice.id,
@@ -205,6 +212,8 @@ export async function startSuccession(
         },
         ports
     );
+    const keepSelection =
+        input.keepSelection === undefined ? (replaced?.keepSelection ?? null) : input.keepSelection;
 
     const deadlines = await getCurrentBillingDeadlines();
     const { cycleDeadlines, credit } = await getDb().transaction(async (tx) => ({
@@ -254,6 +263,7 @@ export async function startSuccession(
             authorizationWindowEndsAt,
             succeedsId: admitted.predecessorId,
             declaredPayerEmail,
+            keepSelection,
             firstChargeAt: bornAt
         };
     } else {
@@ -288,6 +298,7 @@ export async function startSuccession(
             authorizationWindowEndsAt,
             succeedsId: admitted.predecessorId,
             declaredPayerEmail,
+            keepSelection,
             firstChargeAt: schedule.firstChargeAt
         };
     }

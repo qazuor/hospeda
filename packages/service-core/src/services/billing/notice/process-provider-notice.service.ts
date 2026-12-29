@@ -116,6 +116,7 @@ export interface ProcessProviderNoticePorts {
     readonly planPolicy?: VerticalsForBilling['planPolicy'];
     readonly changeDirection?: VerticalsForBilling['changeDirection'];
     readonly successionSettler?: AfterSubscriptionActivatedPorts['successionSettler'];
+    readonly surplusStep?: AfterSubscriptionActivatedPorts['surplusStep'];
     readonly beforeCancelNotice: BeforeCancelNotice;
     readonly payments?: SubscriptionPayments;
     readonly firstCharge?: FirstChargeReader;

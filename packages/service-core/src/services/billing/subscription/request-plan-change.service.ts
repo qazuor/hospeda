@@ -28,7 +28,11 @@ import {
 } from './request-plan-change-support.js';
 import { restorePlanChangeAmount } from './restore-plan-change-amount.js';
 import { resolveScheduledChangeHold } from './scheduled-change-hold.js';
-import { type StartSuccessionPorts, startSuccession } from './start-succession.service.js';
+import {
+    type StartSuccessionInput,
+    type StartSuccessionPorts,
+    startSuccession
+} from './start-succession.service.js';
 import { scheduleSuccessorFirstChargeWithCredit } from './successor-credit.js';
 import { resolveSuccessorWindow } from './successor-window.js';
 import { readHasCreditedCharge } from './successor-window-credit.js';
@@ -305,6 +309,27 @@ export async function requestPlanChange(
             reason: 'CHANGE_WINDOW_TOO_SHORT',
             availableFrom: window.availableFrom
         };
+    // Same check as a same-cycle downgrade, before any provider call. No field, no choice said.
+    let keepSelection: StartSuccessionInput['keepSelection'];
+    if (direction === 'DOWN' && value.keepSelection) {
+        const selection = await resolveDowngradeSelection(
+            {
+                userId: value.actor.id,
+                vertical: VerticalEnumSchema.parse(target.vertical),
+                targetPlanVersionId: target.planVersionId,
+                effectiveAt: ports.clock.now(),
+                selection: value.keepSelection
+            },
+            ports
+        );
+        if (selection.kind === 'INVALID')
+            return {
+                path: 'REJECTED',
+                reason: 'KEEP_SELECTION_INVALID',
+                details: selection.details
+            };
+        keepSelection = selection.keepSelection ?? null;
+    }
     let creditDays = 0;
     const successor = await startSuccession(
         {
@@ -312,7 +337,8 @@ export async function requestPlanChange(
             predecessorSubscriptionId: value.subscriptionId,
             billingOptionId: target.id,
             payerEmail: value.payerEmail,
-            returnUrl: value.returnUrl
+            returnUrl: value.returnUrl,
+            keepSelection
         },
         {
             ...ports,

@@ -13,8 +13,7 @@ import {
     subscriptions
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { type VerticalEnum, VerticalEnumSchema } from '@repo/schemas';
-import { PUBLICATION_LIMIT_KEYS, UNIT_LIMIT_KEY_BY_FAMILY } from '@repo/verticals';
+import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import {
@@ -25,7 +24,7 @@ import {
     recordScheduledChangeFailure,
     SCHEDULED_CHANGE_MAX_ATTEMPTS
 } from './scheduled-change-attempts.js';
-import type { SurplusStep } from './scheduled-change-surplus-step.js';
+import { applyKeepSelection, type SurplusStep } from './scheduled-change-surplus-step.js';
 
 const logger = createLogger('apply-due-scheduled-changes');
 const inputSchema = z.strictObject({ limit: z.number().int().min(1).max(1000) });
@@ -37,26 +36,6 @@ interface DuePageRow {
     readonly subscriptionId: string;
     readonly effectiveAt: Date;
     readonly cursorAt: string;
-}
-
-/**
- * Splits the stored choice into common listings and units (HOS-55). A key that is missing, as in the
- * rows written before units had their own caps, reads as nothing chosen.
- */
-function readKeepIds(input: {
-    readonly vertical: VerticalEnum;
-    readonly keepSelection: Readonly<Record<string, readonly string[]>> | null;
-}): { readonly keepListingIds: readonly string[]; readonly keepUnitIds: readonly string[] } {
-    const { vertical, keepSelection } = input;
-    const listingKey = Object.hasOwn(PUBLICATION_LIMIT_KEYS, vertical)
-        ? PUBLICATION_LIMIT_KEYS[vertical as keyof typeof PUBLICATION_LIMIT_KEYS]
-        : undefined;
-    return {
-        keepListingIds: listingKey ? (keepSelection?.[listingKey] ?? []) : [],
-        keepUnitIds: Object.values(UNIT_LIMIT_KEY_BY_FAMILY).flatMap(
-            (key) => keepSelection?.[key] ?? []
-        )
-    };
 }
 
 /**
@@ -80,34 +59,14 @@ export async function finishAppliedScheduledChange(input: {
         );
         return { warnings: ['COVERAGE_NOTICE_FAILED'] };
     }
-    const { keepListingIds, keepUnitIds } = readKeepIds({
+    const { warning } = await applyKeepSelection({
+        subscriptionId: applied.subscriptionId,
+        userId: applied.userId,
         vertical: vertical.data,
-        keepSelection: applied.keepSelection
+        keepSelection: applied.keepSelection,
+        surplusStep: input.ports.surplusStep
     });
-    if (keepListingIds.length + keepUnitIds.length > 0) {
-        if (input.ports.surplusStep) {
-            try {
-                await input.ports.surplusStep.reconcile({
-                    userId: applied.userId,
-                    vertical: vertical.data,
-                    keepListingIds,
-                    keepUnitIds
-                });
-            } catch (error) {
-                logger.error(
-                    { subscriptionId: applied.subscriptionId, error },
-                    'Scheduled change surplus step failed'
-                );
-                warnings.push('SURPLUS_STEP_FAILED');
-            }
-        } else {
-            logger.error(
-                { subscriptionId: applied.subscriptionId },
-                'Scheduled change surplus step is not registered'
-            );
-            warnings.push('SURPLUS_STEP_NOT_REGISTERED');
-        }
-    }
+    if (warning) warnings.push(warning);
     try {
         await input.ports.coverageNotices.emitCoverageChanged({
             userId: applied.userId,
