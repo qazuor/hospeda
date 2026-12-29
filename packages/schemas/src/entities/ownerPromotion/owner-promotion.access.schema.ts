@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import {
     AccommodationAdminSchema,
     AccommodationProtectedCardSchema,
@@ -128,6 +128,8 @@ export type OwnerPromotionProtected = z.infer<typeof OwnerPromotionProtectedSche
  * field is already included via the base schema's `BaseLifecycleFields` spread.
  */
 export const OwnerPromotionAdminSchema = OwnerPromotionObjectSchema.extend({
+    ownerName: z.string().nullable().optional(),
+    entityName: z.string().nullable().optional(),
     /** Resolved owner data (admin tier). Available when the API joins the user. */
     owner: UserAdminSchema.nullable().optional(),
     /**

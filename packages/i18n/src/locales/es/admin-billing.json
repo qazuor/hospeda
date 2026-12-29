@@ -1070,6 +1070,8 @@
         }
     },
     "ownerPromotions": {
+        "ownerDeleted": "Usuario eliminado",
+        "entityDeleted": "Ficha eliminada",
         "title": "Promociones de Propietarios",
         "description": "Gestiona promociones especiales ofrecidas por propietarios de alojamientos",
         "confirmDelete": "¿Estás seguro de eliminar la promoción",
