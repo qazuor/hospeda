@@ -1,4 +1,117 @@
 {
+    "agreements": {
+        "reasons": {
+            "AGREEMENT_NO_LINES": "Agregá al menos una vertical al acuerdo.",
+            "AGREEMENT_LINE_NOT_PRIVATE": "Elegí un plan privado para esta vertical.",
+            "AGREEMENT_LINE_NOT_CURRENT": "El plan cambió. Elegí su versión vigente.",
+            "AGREEMENT_AMOUNT_OUT_OF_RANGE": "El importe está fuera del rango permitido para este acuerdo.",
+            "AGREEMENT_GRACE_NOT_BELOW_CYCLE": "Los días de gracia tienen que ser menos que los días del período de cobro.",
+            "AGREEMENT_TOURIST_VIP_REDUNDANT": "El cliente ya recibe Turista VIP con otro plan. Quitá esa línea del acuerdo.",
+            "AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION": "El cliente ya tiene una suscripción sin finalizar en esta vertical. Revisala antes de seguir.",
+            "AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT": "El cliente ya tiene acceso permanente a esta vertical.",
+            "AGREEMENT_ALREADY_OFFERED": "El cliente ya tiene una oferta pendiente. Revisala antes de crear otra.",
+            "AGREEMENT_ALREADY_LIVE": "El cliente ya tiene un acuerdo vigente.",
+            "AGREEMENT_PREVIOUS_NOT_ENDED": "El acuerdo anterior todavía no terminó. Esperá a que finalice.",
+            "AGREEMENT_CUSTOMER_EXISTS": "Ya existe una cuenta con ese email. Usá la cuenta existente.",
+            "AGREEMENT_CUSTOMER_UNAVAILABLE": "Esta cuenta no está disponible para crear el acuerdo.",
+            "AGREEMENT_NOT_LIVE": "Este acuerdo ya no está disponible para esa acción. Actualizá la página.",
+            "AGREEMENT_VERSION_NOT_OFFERED": "Esta oferta ya no está disponible. Actualizá la página para ver la versión actual.",
+            "AGREEMENT_VERSION_NOT_APPLYING": "Este cambio de precio ya no está en proceso. Actualizá la página.",
+            "AGREEMENT_VERSION_ALREADY_APPLIED": "El nuevo precio ya se aplicó. Actualizá la página para verlo.",
+            "AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED": "Mercado Pago tiene otro importe. Revisalo antes de volver a enviar el cambio.",
+            "AGREEMENT_PROVIDER_REJECTED_AMOUNT": "Mercado Pago rechazó el nuevo importe. Revisá el cambio de precio.",
+            "AGREEMENT_LINK_CONCURRENT_ISSUE": "Se generó otro enlace al mismo tiempo. Actualizá la página antes de volver a intentarlo.",
+            "AGREEMENT_PAYER_NOT_ACTIVE": "El cobro del acuerdo no permite bajar el precio ahora. Revisá su estado y si hay pagos pendientes.",
+            "AGREEMENT_VERSION_CHANGE_IN_PROGRESS": "Ya hay un cambio de precio en proceso. Resolvelo antes de iniciar otro.",
+            "AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT": "Este cambio necesita un acuerdo nuevo. Acá sólo podés bajar el precio sin cambiar las condiciones.",
+            "AGREEMENT_VERSION_NO_CHANGE": "El importe es el mismo que el actual. Ingresá uno menor.",
+            "AGREEMENT_END_MODE_NOT_AVAILABLE": "No podés finalizar el acuerdo de esta forma. Si todavía es una oferta, usá «Retirar oferta».",
+            "AGREEMENT_PAYER_AUTHORIZING": "El cliente está autorizando el pago o ya lo autorizó. Actualizá la página antes de seguir.",
+            "AGREEMENT_NO_PAYER": "Este acuerdo todavía no tiene una suscripción de cobro. No hay estados para realinear.",
+            "AGREEMENT_PAYER_STATE_UNSUPPORTED": "El cobro del acuerdo está pausado. No se pueden realinear sus suscripciones en ese estado.",
+            "AGREEMENT_CHILD_ACT_ON_PAYER": "Hacé esta acción sobre el cobro del acuerdo, no sobre una de sus suscripciones.",
+            "AGREEMENT_COURTESY_NOT_AVAILABLE": "No se puede dar una cortesía a una suscripción de un acuerdo.",
+            "AGREEMENT_PAUSE_NOT_AVAILABLE": "Los acuerdos no se pueden pausar.",
+            "AGREEMENT_MANAGED": "Esta suscripción se administra desde su acuerdo. Abrí el acuerdo para continuar.",
+            "PREVIOUS_ATTEMPT_IN_PROGRESS": "Todavía se está procesando el intento anterior. Esperá un momento y volvé a intentar.",
+            "PREVIOUS_ATTEMPT_CLOSING": "Se está cerrando el intento anterior. Esperá un momento y volvé a intentar.",
+            "PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE": "Este complemento no se puede usar con el plan privado elegido.",
+            "PRIVATE_PLAN_SLUG_TAKEN": "Ya hay un plan privado con ese identificador en esta vertical. Elegí otro.",
+            "PRIVATE_PLAN_CONCURRENT_PUBLISH": "Otra persona publicó una versión de este plan. Actualizá la página antes de seguir.",
+            "PRIVATE_PLAN_BASE_VERTICAL_MISMATCH": "El plan base tiene que ser de la misma vertical que el plan privado.",
+            "PRIVATE_PLAN_BASE_HAS_ROLE": "Este plan base tiene un rol especial. Elegí un plan público de venta.",
+            "PRIVATE_PLAN_VERSION_NOT_ALLOWED": "Esta versión del plan privado no está disponible para el acuerdo. Elegí una versión permitida.",
+            "PERMANENT_GRANT_VERTICAL_IN_AGREEMENT": "Esta vertical está incluida en un acuerdo. No se le puede dar acceso permanente por separado.",
+            "VERTICAL_IN_AGREEMENT": "Esta vertical está incluida en un acuerdo. Administrala desde ese acuerdo."
+        },
+        "wizard": {
+            "amountOutOfRange": "Ingresá un importe dentro del rango permitido.",
+            "partner": {
+                "suggested": "Sugerido por el perfil de Partner del cliente",
+                "noProfile": "El cliente todavía no tiene un perfil de Partner. El acuerdo no lo crea: completá el perfil por separado."
+            }
+        },
+        "customer": {
+            "willBeCreated": "Al ofrecer el acuerdo se va a crear una cuenta para este cliente.",
+            "name": "Nombre del cliente",
+            "customerAsked": "El cliente pidió que creemos su cuenta.",
+            "useExisting": "Usar la cuenta existente",
+            "notActivated": "El cliente todavía no activó su cuenta.",
+            "listingsWait": "Los anuncios van a esperar hasta que el cliente active su cuenta.",
+            "sendClaimLink": "Enviar enlace para activar la cuenta",
+            "claimLinkSent": "Enlace de activación enviado."
+        },
+        "missingPermission": "Necesitás el permiso {{permission}} para hacer esta acción.",
+        "privatePlan": {
+            "changedSinceOpened": "El plan cambió desde que abriste el editor. Actualizá la página y revisá los cambios antes de publicar."
+        },
+        "decrease": {
+            "manualDueRule": "Una cuota que ya corresponde cobrar mantiene el importe vigente el día 1 de su período. El nuevo importe se aplica desde {{date}}.",
+            "manualDueBlocked": "Hay una cuota pendiente o que ya corresponde cobrar. Registrá ese pago antes de bajar el precio."
+        },
+        "paymentMethod": {
+            "CARD": "Tarjeta",
+            "MANUAL": "Pago manual"
+        },
+        "status": {
+            "OFFERED": "Ofrecido",
+            "ACTIVE": "Activo",
+            "ENDED": "Finalizado",
+            "WITHDRAWN": "Retirado"
+        },
+        "versionStatus": {
+            "OFFERED": "Ofrecida",
+            "APPLYING": "Aplicando cambio",
+            "ACTIVE": "Vigente",
+            "SUPERSEDED": "Reemplazada",
+            "WITHDRAWN": "Retirada",
+            "FAILED": "No se pudo aplicar",
+            "ENDED": "Finalizada"
+        },
+        "endReason": {
+            "CUSTOMER_CANCELLED": "Cancelado por el cliente",
+            "STAFF_CANCELLED": "Cancelado por el equipo",
+            "ARREARS": "Falta de pago",
+            "CHARGEBACK": "Contracargo",
+            "REVOKED": "Revocado",
+            "PROVIDER_CANCELLED": "Cancelado por Mercado Pago",
+            "FIRST_CHARGE_DECLINED": "Primer cobro rechazado",
+            "WITHDRAWN": "Oferta retirada"
+        },
+        "linkState": {
+            "NONE": "Sin enlace",
+            "OPEN": "Disponible",
+            "CONSUMED": "Utilizado",
+            "REVOKED": "Revocado",
+            "EXPIRED": "Vencido"
+        },
+        "revokeReason": {
+            "REGENERATED": "Se generó un enlace nuevo",
+            "VERSION_CLOSED": "La oferta ya no está disponible",
+            "STAFF_REVOKED": "Revocado por el equipo",
+            "ACTIVATED": "El acuerdo se activó"
+        }
+    },
     "planCatalogEditor": {
         "title": "Planes y claves",
         "intro": "Cada cambio publica una versión nueva e inmutable del plan. Sólo SUPER_ADMIN.",

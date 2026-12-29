@@ -318,7 +318,11 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Ciclo: ['pt'],
     'Empresa (opcional)': ['pt'],
     Convertida: ['pt'],
-    Emitida: ['pt']
+    Emitida: ['pt'],
+    // HOS-3487: agreement withdrawal labels have the same spelling in Portuguese.
+    Retirado: ['pt'],
+    Retirada: ['pt'],
+    'Oferta retirada': ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */
