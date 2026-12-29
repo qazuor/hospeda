@@ -132,6 +132,22 @@ async function assertNoUnclosedAttempt(input: {
 }
 
 /**
+ * A raw query error carries its bound parameters, the new customer's email among them: of a
+ * database failure only the SQLSTATE travels on. Every other error is rethrown as it came.
+ */
+function mapAccountCreationError(error: unknown): never {
+    const cause = extractPostgresErrorCause(error);
+    if (cause || (error instanceof Error && 'params' in error))
+        throw new ServiceError(
+            ServiceErrorCode.INTERNAL_ERROR,
+            `Agreement customer account query failed (sqlstate: ${cause?.code ?? 'unknown'})`,
+            undefined,
+            'AGREEMENT_ACCOUNT_WRITE_FAILED'
+        );
+    throw error;
+}
+
+/**
  * Creates the unclaimed account of a `NEW` customer inside the offer's transaction (D47). A taken
  * email refuses the whole offer with the id alone: the server never carries on with the existing
  * account, whose subscriptions could change what may be offered.
@@ -149,7 +165,7 @@ async function createNewCustomer(input: {
         operatorId: actor.id,
         data: customer,
         now
-    });
+    }).catch(mapAccountCreationError);
     if ('conflict' in account) throw agreementCustomerExists({ userId: account.userId });
     assertNotOwnAgreement({ actor, customerUserId: account.userId });
     return account.userId;
@@ -194,7 +210,8 @@ async function mapOfferWriteError(input: {
  *   unknown customer; 422 `AGREEMENT_CUSTOMER_UNAVAILABLE` or a term problem; 409
  *   `AGREEMENT_ALREADY_OFFERED`, `AGREEMENT_ALREADY_LIVE`, `AGREEMENT_CUSTOMER_EXISTS` or a
  *   blocked vertical; MANUAL also 409 `AGREEMENT_PREVIOUS_NOT_ENDED` or
- *   `PREVIOUS_ATTEMPT_CLOSING`; `CONFIGURATION_ERROR` for a new customer without the account port
+ *   `PREVIOUS_ATTEMPT_CLOSING`; `CONFIGURATION_ERROR` for a new customer without the account port;
+ *   `INTERNAL_ERROR` without customer data when creating that account fails in the database
  */
 export async function createAgreementOffer(
     input: { readonly actor: Actor; readonly request: AgreementCreateRequest },

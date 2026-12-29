@@ -5,6 +5,7 @@
  * Real rows, real connections and real Better Auth; only Google's token endpoint is replaced.
  */
 import { randomUUID } from 'node:crypto';
+import { inspect } from 'node:util';
 import {
     accountAccessGrants,
     accountClaimInvites,
@@ -292,6 +293,35 @@ describe('AC-18.2 nothing is left behind', () => {
                 .where(eq(accountAccessGrants.granteeUserId, actor.id))
         ).toEqual([]);
         expect(await mailsTo(email)).toEqual([]);
+    });
+
+    it.each([
+        ['CARD', 5],
+        ['MANUAL', null]
+    ] as const)('a %s offer whose account creation fails in the database names no email', async (paymentMethod, graceDays) => {
+        const email = newEmail();
+        const request = await requestFor(email, { paymentMethod, graceDays });
+        const actor = await staff();
+        await getDb().execute(sql`CREATE FUNCTION hos3349_grant_fail() RETURNS trigger
+            LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'grant rejected'; END $$`);
+        await getDb().execute(sql`CREATE TRIGGER hos3349_grant_fail BEFORE INSERT
+            ON account_access_grant FOR EACH ROW EXECUTE FUNCTION hos3349_grant_fail()`);
+
+        let failure: unknown;
+        try {
+            failure = await offer(actor, request).catch((error: unknown) => error);
+        } finally {
+            await getDb().execute(sql`DROP TRIGGER hos3349_grant_fail ON account_access_grant`);
+            await getDb().execute(sql`DROP FUNCTION hos3349_grant_fail()`);
+        }
+
+        expect(failure).toMatchObject({
+            code: 'INTERNAL_ERROR',
+            reason: 'AGREEMENT_ACCOUNT_WRITE_FAILED',
+            message: expect.stringContaining('sqlstate: P0001')
+        });
+        expect(inspect(failure, { depth: 10 }).toLowerCase()).not.toContain(email);
+        expect(await accountsOf(email)).toEqual([]);
     });
 
     it('a refused offer leaves no account', async () => {
