@@ -183,7 +183,9 @@ overrides:
   seroval: ">=1.6.11 <2"
   tar: ">=7.5.11"
   tar-fs: ">=3.1.1"
-  node-forge: ">=1.4.1"
+  # GHSA-q5xr-2c22-5qfr (<=1.4.5) and GHSA-9qhm-wq3j-j774 (>=1.4.3 <1.5.0): only the Expo CLI of
+  # the mobile app brings it in.
+  node-forge: "~1.5.0"
   basic-ftp: ">=6.2.1"
   cookie: ">=0.7.0 <2"
   path-to-regexp: ">=6.3.0"
