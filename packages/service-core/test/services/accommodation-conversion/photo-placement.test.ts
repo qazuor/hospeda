@@ -148,4 +148,29 @@ describe('what cannot be placed, and what the owner is told', () => {
         });
         expect(notices).toContainEqual({ code: 'PHOTOS_ARCHIVED', count: 3 });
     });
+
+    it('without a plan for units, says how many photos each group has', () => {
+        const noticesOf = (destination: 'GENERAL' | 'GROUP', unitGroup: number) =>
+            buildConversionPreview({
+                source,
+                plan: planOf(destination),
+                maxUnits: 0,
+                unitsInUse: 0,
+                photoCaps: { gallery: 50, unitGroup }
+            }).notices.filter(({ code }) => code === 'GROUP_PHOTOS_DEPEND_ON_PLAN');
+        const [target, second, third] = planOf('GROUP').groups.map(({ id }) => id);
+        expect(noticesOf('GROUP', 0)).toEqual([
+            {
+                code: 'GROUP_PHOTOS_DEPEND_ON_PLAN',
+                // Neither the cover nor the photo that already was archived.
+                groups: [
+                    { groupId: target, photos: 1 },
+                    { groupId: second, photos: 2 },
+                    { groupId: third, photos: 2 }
+                ]
+            }
+        ]);
+        expect(noticesOf('GROUP', 5)).toEqual([]);
+        expect(noticesOf('GENERAL', 0)).toEqual([]);
+    });
 });

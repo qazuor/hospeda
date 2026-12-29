@@ -35,8 +35,9 @@ export interface ConversionPhotoPlacement {
 }
 
 /**
- * The room of a gallery. A plan that grants nothing only happens with drafts, which nobody sees:
- * archiving there would hide every photo, and nothing brings them back when a plan arrives.
+ * The room of a gallery. A plan that grants nothing is not a cap: the owner still has to contract
+ * one that covers units, and the preview gives notice of it. When it is applied it only happens with
+ * drafts, where archiving would hide every photo and nothing brings them back when a plan arrives.
  */
 const roomOf = (cap: number | undefined): number =>
     cap === undefined || cap <= 0 ? Number.POSITIVE_INFINITY : cap;

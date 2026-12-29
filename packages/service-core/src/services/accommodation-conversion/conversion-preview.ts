@@ -66,6 +66,14 @@ export type ConversionNotice =
           readonly groupId: string;
           readonly missing: readonly UnitGroupMissing[];
       }
+    | {
+          /**
+           * Today's plan covers no unit, so nobody knows yet how many photos fit in each group: the
+           * plan the owner contracts says it, and what does not fit is archived when it is applied.
+           */
+          readonly code: 'GROUP_PHOTOS_DEPEND_ON_PLAN';
+          readonly groups: readonly { readonly groupId: string; readonly photos: number }[];
+      }
     | { readonly code: 'NO_COVER' };
 
 /** A unit of the preview, with the status it would get today. */
@@ -236,9 +244,18 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
         }))
     });
 
-    const photosArchived = placeConversionPhotos({ source, plan, caps: photoCaps }).filter(
+    const placements = placeConversionPhotos({ source, plan, caps: photoCaps });
+    const photosArchived = placements.filter(
         ({ photo, isArchived }) => isArchived && photo.state === 'visible'
     ).length;
+    const groupPhotos = groups
+        .map(({ id }) => ({
+            groupId: id,
+            photos: placements.filter(
+                ({ unitGroupId, isArchived }) => unitGroupId === id && !isArchived
+            ).length
+        }))
+        .filter(({ photos }) => photos > 0);
     const sum = (
         listings: readonly ConversionListing[],
         key: keyof ConversionListing['counts']
@@ -263,6 +280,9 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
             { code: 'REPEATED_REVIEWS' as const, count: source.repeatedReviews },
             { code: 'PROMOTIONS_ENDING' as const, count: promotionsEnding }
         ].filter(({ count }) => count > 0),
+        ...(photoCaps?.unitGroup === 0 && groupPhotos.length > 0
+            ? [{ code: 'GROUP_PHOTOS_DEPEND_ON_PLAN' as const, groups: groupPhotos }]
+            : []),
         ...plan.groups
             .filter(({ id }) => incomplete.has(id))
             .map(({ id }) => ({
