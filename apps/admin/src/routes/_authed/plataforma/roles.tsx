@@ -23,7 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/access/roles')({
+export const Route = createFileRoute('/_authed/plataforma/roles')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.ACCESS_PERMISSIONS_MANAGE),
     component: RolesPage

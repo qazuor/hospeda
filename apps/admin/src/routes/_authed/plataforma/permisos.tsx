@@ -20,7 +20,7 @@ import {
     groupPermissionCategories
 } from '@/lib/permission-category-groups';
 
-export const Route = createFileRoute('/_authed/access/permissions')({
+export const Route = createFileRoute('/_authed/plataforma/permisos')({
     // Same gate as its menu entry: either permission opens the catalog.
     beforeLoad: ({ context }) => {
         // TYPE-WORKAROUND: the router context cannot infer the auth fields of the parent route.

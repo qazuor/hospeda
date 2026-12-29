@@ -13,7 +13,7 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/content/moderation-terms/new')({
+export const Route = createFileRoute('/_authed/plataforma/moderacion/terminos/new')({
     component: ModerationTermCreatePage,
     errorComponent: createErrorComponent('ModerationTerm'),
     pendingComponent: createPendingComponent()
@@ -40,7 +40,7 @@ function ModerationTermCreatePage() {
         description: t('content-moderation.terms.description'),
         entityName,
         entityNamePlural,
-        basePath: '/content/moderation-terms',
+        basePath: '/plataforma/moderacion/terminos',
         submitLabel: t('content-moderation.terms.create'),
         savingLabel: t('admin-entities.messages.saving'),
         successToastTitle: t('content-moderation.terms.messages.created'),

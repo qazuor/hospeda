@@ -23,7 +23,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { formatShortDate } from '@/lib/format-helpers';
 
-export const Route = createFileRoute('/_authed/content/moderation-terms/$id')({
+export const Route = createFileRoute('/_authed/plataforma/moderacion/terminos/$id')({
     component: ModerationTermViewPage,
     loader: async ({ params }) => ({ termId: params.id }),
     errorComponent: createErrorComponent('ModerationTerm'),
@@ -61,7 +61,7 @@ function ModerationTermViewPage() {
                             <Button
                                 variant="outline"
                                 onClick={() =>
-                                    navigate({ to: `/content/moderation-terms/${id}/edit` })
+                                    navigate({ to: `/plataforma/moderacion/terminos/${id}/edit` })
                                 }
                             >
                                 {t('admin-entities.actions.edit')}
@@ -94,7 +94,7 @@ function ModerationTermViewPage() {
                                         <AlertDialogAction
                                             onClick={async () => {
                                                 await deleteMutation.mutateAsync(id);
-                                                navigate({ to: '/content/moderation-terms' });
+                                                navigate({ to: '/plataforma/moderacion/terminos' });
                                             }}
                                         >
                                             {t('admin-entities.actions.delete')}

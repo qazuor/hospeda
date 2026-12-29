@@ -26,7 +26,7 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/content/moderation-terms/$id_/edit')({
+export const Route = createFileRoute('/_authed/plataforma/moderacion/terminos/$id_/edit')({
     component: ModerationTermEditPage,
     loader: async ({ params }) => ({ termId: params.id }),
     errorComponent: createErrorComponent('ModerationTerm'),
@@ -113,7 +113,7 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                 return;
             }
             await updateMutation.mutateAsync({ id, data: validation.data });
-            await navigate({ to: `/content/moderation-terms/${id}` });
+            await navigate({ to: `/plataforma/moderacion/terminos/${id}` });
         }
     });
 
@@ -307,7 +307,9 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => navigate({ to: `/content/moderation-terms/${id}` })}
+                                onClick={() =>
+                                    navigate({ to: `/plataforma/moderacion/terminos/${id}` })
+                                }
                             >
                                 {t('admin-entities.actions.cancel')}
                             </Button>

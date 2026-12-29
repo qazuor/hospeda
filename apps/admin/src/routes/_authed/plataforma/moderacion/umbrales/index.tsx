@@ -16,7 +16,7 @@ import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/content/moderation-thresholds/')({
+export const Route = createFileRoute('/_authed/plataforma/moderacion/umbrales/')({
     component: ModerationThresholdsPage,
     errorComponent: createErrorComponent('ModerationThreshold'),
     pendingComponent: createPendingComponent()
