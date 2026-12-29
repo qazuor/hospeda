@@ -151,7 +151,11 @@ describe('agreement authorization claim', () => {
                 payer: { id: first.payer.id, declaredPayerEmail: 'Corrected@example.test' }
             });
             expect(recreated.idempotencyKey).not.toBe(first.idempotencyKey);
-            expect(await rows(tx, offer.userId)).toHaveLength(2);
+            const persisted = await rows(tx, offer.userId);
+            expect(persisted).toHaveLength(2);
+            expect(persisted.find(({ id }) => id === first.payer.id)).toMatchObject({
+                declaredPayerEmail: 'Corrected@example.test'
+            });
         });
     });
 
