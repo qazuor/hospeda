@@ -11,6 +11,9 @@ import { renderWithProviders } from '../../helpers/render-with-providers';
 import { sendProposal, sendVersion } from './send-fixtures';
 
 vi.unmock('@/hooks/use-translations');
+vi.mock('@/features/billing-proposals/hooks/use-proposal-send-history', () => ({
+    useProposalSendHistory: () => ({ status: 'ready' })
+}));
 const mocks = vi.hoisted(() => ({
     request: vi.fn(),
     pdf: vi.fn(),

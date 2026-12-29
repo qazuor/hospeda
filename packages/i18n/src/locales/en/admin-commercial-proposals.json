@@ -18,6 +18,9 @@
         "sendAgain": "Send again anyway",
         "close": "Close",
         "uncertainTitle": "The email may have been sent",
+        "historyLoading": "Checking previous sends…",
+        "historyUnavailable": "We could not check previous sends. The email may have been sent. Check before continuing: the recipient could receive it twice. Send anyway?",
+        "historyAttempt": "A send to {email} was attempted on {date}. It may have been sent.",
         "closeConfirmation": "Sending is in progress or the result is unconfirmed. You can check the same attempt when you reopen. Close?",
         "againConfirmation": "The recipient may receive this email twice. Check the previous attempt first. Prepare another send?",
         "result": {

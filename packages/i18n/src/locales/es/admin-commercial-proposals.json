@@ -18,6 +18,9 @@
         "sendAgain": "Enviar de nuevo de todos modos",
         "close": "Cerrar",
         "uncertainTitle": "El email puede haber salido",
+        "historyLoading": "Consultando los envíos anteriores…",
+        "historyUnavailable": "No pudimos consultar los envíos anteriores. El email puede haber salido. Verificá antes de continuar: la persona podría recibirlo dos veces. ¿Querés enviarlo de todos modos?",
+        "historyAttempt": "Se intentó enviar a {email} el {date}. Puede haber salido.",
         "closeConfirmation": "El envío está en curso o no pudimos confirmar el resultado. Al volver a abrir, podés consultar el mismo intento. ¿Querés cerrar?",
         "againConfirmation": "La persona puede recibir el email dos veces. Verificá el envío anterior antes de continuar. ¿Querés preparar otro envío?",
         "result": {

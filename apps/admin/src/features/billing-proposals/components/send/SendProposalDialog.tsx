@@ -33,6 +33,7 @@ import { Label } from '@/components/ui/label';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTranslations } from '@/hooks/use-translations';
 import { useProposalPdf } from '../../hooks/use-proposal-pdf';
+import { useProposalSendHistory } from '../../hooks/use-proposal-send-history';
 import { useSendProposal } from '../../hooks/use-send-proposal';
 import { openPdfBlob } from '../../lib/open-pdf-blob';
 import { getProposalErrorKey, isProposalGone } from '../../lib/proposal-errors';
@@ -42,7 +43,7 @@ import { SendProposalResult } from './SendProposalResult';
 /** Keep mounted when closed: an uncertain request and its key belong to the page session. */
 export function SendProposalDialog({
     proposal,
-    version,
+    version: initialVersion,
     open,
     onOpenChange,
     onGone,
@@ -57,10 +58,20 @@ export function SendProposalDialog({
 }) {
     const { t } = useTranslations();
     const { user } = useAuthContext();
+    const history = useProposalSendHistory({ id: proposal.id, open });
+    const freshVersion = history.detail?.versions.find(
+        (item) => item.versionNumber === initialVersion.versionNumber
+    );
+    const version = freshVersion ?? initialVersion;
     const send = useSendProposal({ id: proposal.id, versionNumber: version.versionNumber });
     const pdf = useProposalPdf();
     const editor = useRef<RichTextEditorHandle>(null);
-    const [confirm, setConfirm] = useState<'close' | 'sendAgain' | null>(null);
+    const [confirm, setConfirm] = useState<'close' | 'sendAgain' | 'history' | null>(null);
+    const historyConfirmed = useRef(false);
+    const uncertainSends = version.sends.filter((attempt) => attempt.status === 'unknown');
+    useEffect(() => {
+        if (!open) historyConfirmed.current = false;
+    }, [open]);
     const [preview, setPreview] = useState<CommercialProposalEmailPreviewInput | null>(null);
     const [error, setError] = useState<unknown>();
     const [invalid, setInvalid] = useState(false);
@@ -77,6 +88,14 @@ export function SendProposalDialog({
         },
         onSubmit: async ({ value }) => {
             if (unavailable || send.isLocked) return;
+            if (
+                !historyConfirmed.current &&
+                (history.status !== 'ready' || uncertainSends.length > 0)
+            ) {
+                setConfirm('history');
+                return;
+            }
+            historyConfirmed.current = false;
             const parsed = CommercialProposalSendInputSchema.safeParse({
                 to: value.to,
                 subject: value.subject,
@@ -97,7 +116,7 @@ export function SendProposalDialog({
     // TYPE-WORKAROUND: Form and Store resolve different workspace store versions.
     const store = form.store as unknown as Parameters<typeof useStore>[0];
     const state = useStore(store, (value) => value as typeof form.state);
-    const failure = error ?? send.error;
+    const failure = error ?? send.error ?? history.error;
     const expired =
         Boolean(
             version.validUntil && getLocalDateString({ instant: new Date() }) > version.validUntil
@@ -109,8 +128,19 @@ export function SendProposalDialog({
         );
     const allowed = user?.permissions?.includes(PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE) ?? false;
     const unavailable =
-        expired || !allowed || gone || Boolean(proposal.erasedAt) || version.status !== 'ISSUED';
-    const erased = isProposalGone({ error: failure }) || gone || Boolean(proposal.erasedAt);
+        expired ||
+        !allowed ||
+        gone ||
+        Boolean(proposal.erasedAt) ||
+        Boolean(history.detail?.erasedAt) ||
+        version.status !== 'ISSUED' ||
+        history.status === 'loading' ||
+        Boolean(history.detail && !freshVersion);
+    const erased =
+        isProposalGone({ error: failure }) ||
+        gone ||
+        Boolean(proposal.erasedAt) ||
+        Boolean(history.detail?.erasedAt);
     useEffect(() => {
         if (erased) onGone();
     }, [erased, onGone]);
@@ -188,6 +218,7 @@ export function SendProposalDialog({
                             </div>
                             <RichTextEditor
                                 ref={editor}
+                                // Only schema-validated defaults and editor documents enter this JSON field.
                                 value={JSON.parse(state.values.body) as TiptapDocument}
                                 onChange={(value) =>
                                     form.setFieldValue('body', JSON.stringify(value))
@@ -210,6 +241,11 @@ export function SendProposalDialog({
                         </p>
                         {invalid && (
                             <p role="alert">{t('admin-commercial-proposals.send.invalid')}</p>
+                        )}
+                        {history.status === 'loading' && (
+                            <p role="status">
+                                {t('admin-commercial-proposals.send.historyLoading')}
+                            </p>
                         )}
                         {Boolean(failure) && (
                             <p role="alert">{t(getProposalErrorKey({ error: failure }))}</p>
@@ -292,10 +328,31 @@ export function SendProposalDialog({
                             {t('admin-commercial-proposals.send.uncertainTitle')}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            {t(
-                                confirm === 'close'
-                                    ? 'admin-commercial-proposals.send.closeConfirmation'
-                                    : 'admin-commercial-proposals.send.againConfirmation'
+                            {confirm === 'history' ? (
+                                <>
+                                    {t(
+                                        history.status === 'error'
+                                            ? 'admin-commercial-proposals.send.historyUnavailable'
+                                            : 'admin-commercial-proposals.send.againConfirmation'
+                                    )}
+                                    {uncertainSends.map((attempt) => (
+                                        <span
+                                            className="block"
+                                            key={attempt.id}
+                                        >
+                                            {t('admin-commercial-proposals.send.historyAttempt', {
+                                                email: attempt.to,
+                                                date: new Date(attempt.createdAt).toLocaleString()
+                                            })}
+                                        </span>
+                                    ))}
+                                </>
+                            ) : (
+                                t(
+                                    confirm === 'close'
+                                        ? 'admin-commercial-proposals.send.closeConfirmation'
+                                        : 'admin-commercial-proposals.send.againConfirmation'
+                                )
                             )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
@@ -306,7 +363,13 @@ export function SendProposalDialog({
                         <AlertDialogAction
                             onClick={() => {
                                 if (confirm === 'close') onOpenChange(false, true);
-                                else send.sendAgain({ confirmed: true });
+                                else if (confirm === 'history') {
+                                    historyConfirmed.current = true;
+                                    void form.handleSubmit();
+                                } else {
+                                    historyConfirmed.current = true;
+                                    send.sendAgain({ confirmed: true });
+                                }
                                 setConfirm(null);
                             }}
                         >
