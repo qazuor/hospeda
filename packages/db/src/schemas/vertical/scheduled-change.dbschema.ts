@@ -13,7 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { billingOptions } from './billing-option.dbschema.ts';
 import { planMigrationSubscriptions } from './plan-migration.dbschema.ts';
-import { subscriptions } from './subscription.dbschema.ts';
+import { type KeepSelection, subscriptions } from './subscription.dbschema.ts';
 
 /**
  * Pending entitlement change for a subscription (AC:B3:29; ESQ:3).
@@ -41,7 +41,7 @@ export const subscriptionScheduledChanges = pgTable(
             () => planMigrationSubscriptions.id
         ),
         /** elección de qué conservar */
-        keepSelection: jsonb('keep_selection').$type<Record<string, string[]>>(),
+        keepSelection: jsonb('keep_selection').$type<KeepSelection>(),
         /** solicitado_en */
         requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
         /**

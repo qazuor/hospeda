@@ -1,0 +1,1 @@
+ALTER TABLE "subscription" ADD COLUMN "keep_selection" jsonb;
