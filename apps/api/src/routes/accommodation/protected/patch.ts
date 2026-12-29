@@ -3,21 +3,21 @@
  * Requires authentication and ownership
  */
 
-import type { AccommodationUpdateHttp, AccommodationUpdateInput } from '@repo/schemas';
+import type { AccommodationUpdateHttp } from '@repo/schemas';
 import {
     AccommodationIdSchema,
+    AccommodationOwnerEditHttpSchema,
     AccommodationProtectedSchema,
-    AccommodationUpdateHttpSchema,
-    httpToDomainAccommodationUpdate,
     PermissionEnum,
     VerticalEnum
 } from '@repo/schemas';
-import { AccommodationService, ServiceError } from '@repo/service-core';
+import { AccommodationService } from '@repo/service-core';
 import type { Context } from 'hono';
 
 import { getActorFromContext } from '../../../utils/actor';
 import { stripRichDescriptionFields } from '../../../utils/entitlement-filter';
 import { apiLogger } from '../../../utils/logger';
+import { updateOwnAccommodation } from '../../../utils/owner-accommodation-edit';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 // The publish-deps (trial eligibility + local trial) went down with the legacy
@@ -45,7 +45,7 @@ export const protectedPatchAccommodationRoute = createProtectedRoute({
     // `location`, `price`) are not part of it; without strictness Zod stripped
     // them and the route answered 200 with nothing saved. Now they are a 400
     // VALIDATION_ERROR naming the key. route-factory preserves strict mode.
-    requestBody: AccommodationUpdateHttpSchema.partial().strict(),
+    requestBody: AccommodationOwnerEditHttpSchema.partial().strict(),
     responseSchema: AccommodationProtectedSchema,
     ownership: {
         entityType: 'accommodation',
@@ -77,24 +77,15 @@ export const protectedPatchAccommodationRoute = createProtectedRoute({
             ...(videosOverride === undefined ? {} : { videos: videosOverride })
         };
 
-        // Convert flat HTTP body to domain-shaped input before calling the service.
-        // Without this conversion, nested fields (location.coordinates, price.price,
-        // contactInfo, socialNetworks, extraInfo, media) are never persisted (SPEC-208).
-        const domainInput: AccommodationUpdateInput = httpToDomainAccommodationUpdate(
-            effectiveBody as AccommodationUpdateHttp
-        );
-        const result = await accommodationService.update(actor, params.id as string, domainInput);
-
-        if (result.error) {
-            // The `reason` must travel too: it is what lets the editor tell a
-            // DUPLICATE_LOCATION 409 (HOS-1810) from any other conflict.
-            throw new ServiceError(
-                result.error.code,
-                result.error.message,
-                result.error.details,
-                result.error.reason
-            );
-        }
+        // The flat body is converted to the domain shape there. Without the conversion, nested
+        // fields (location.coordinates, price.price, contactInfo, socialNetworks, extraInfo,
+        // media) are never persisted (SPEC-208).
+        const accommodation = await updateOwnAccommodation({
+            service: accommodationService,
+            actor,
+            id: params.id as string,
+            body: effectiveBody as AccommodationUpdateHttp
+        });
 
         // BETA-199: `AccommodationProtectedSchema` declares the premium
         // rich-description pair so the owner's editor GET can show translation
@@ -104,6 +95,6 @@ export const protectedPatchAccommodationRoute = createProtectedRoute({
         // an unconditional drop keeps the payload identical to what it was before
         // the pair was declared, with no entitlement lookup and no gate to
         // get wrong. See the schema comment for the full contract.
-        return stripRichDescriptionFields(result.data);
+        return stripRichDescriptionFields(accommodation);
     }
 });

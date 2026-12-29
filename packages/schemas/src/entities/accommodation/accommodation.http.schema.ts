@@ -606,6 +606,36 @@ export const AccommodationUpdateHttpSchema = z
 export type AccommodationUpdateHttp = z.infer<typeof AccommodationUpdateHttpSchema>;
 
 /**
+ * The rules of {@link AccommodationUpdateHttpSchema} that only a common listing must meet (HOS-55).
+ *
+ * The units of a complex or hotel can have no bathroom and a price with cents, and a client that
+ * returns the whole listing sends both back.
+ */
+export const AccommodationCommonOnlyEditHttpSchema = AccommodationUpdateHttpSchema.pick({
+    bathrooms: true,
+    basePrice: true
+});
+
+/**
+ * The body the owner's edit routes accept, before knowing the family of the listing (HOS-55). It is
+ * {@link AccommodationUpdateHttpSchema} without {@link AccommodationCommonOnlyEditHttpSchema}, which
+ * those routes apply once the listing turns out to be a common one. Any other client validates with
+ * the strict schema.
+ */
+export const AccommodationOwnerEditHttpSchema = AccommodationUpdateHttpSchema.extend({
+    bathrooms: z.coerce
+        .number()
+        .int()
+        .min(0, { message: 'zodError.accommodation.extraInfo.bathrooms.min' })
+        .max(100, { message: 'zodError.accommodation.extraInfo.bathrooms.max' })
+        .optional(),
+    basePrice: z.coerce
+        .number()
+        .min(0, { message: 'zodError.accommodation.price.price.min' })
+        .optional()
+});
+
+/**
  * HTTP-compatible accommodation query parameters for single accommodation retrieval
  * Used for GET /accommodations/:id type requests
  */

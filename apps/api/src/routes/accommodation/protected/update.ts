@@ -5,20 +5,19 @@
 
 import {
     AccommodationIdSchema,
+    AccommodationOwnerEditHttpSchema,
     AccommodationProtectedSchema,
     type AccommodationUpdateHttp,
-    AccommodationUpdateHttpSchema,
-    type AccommodationUpdateInput,
-    httpToDomainAccommodationUpdate,
     PermissionEnum,
     VerticalEnum
 } from '@repo/schemas';
-import { AccommodationService, ServiceError } from '@repo/service-core';
+import { AccommodationService } from '@repo/service-core';
 import type { Context } from 'hono';
 
 import { getActorFromContext } from '../../../utils/actor';
 import { stripRichDescriptionFields } from '../../../utils/entitlement-filter';
 import { apiLogger } from '../../../utils/logger';
+import { updateOwnAccommodation } from '../../../utils/owner-accommodation-edit';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 // The publish-deps (trial eligibility + local trial) went down with the legacy
@@ -40,7 +39,7 @@ export const protectedUpdateAccommodationRoute = createProtectedRoute({
     requestParams: {
         id: AccommodationIdSchema
     },
-    requestBody: AccommodationUpdateHttpSchema,
+    requestBody: AccommodationOwnerEditHttpSchema,
     responseSchema: AccommodationProtectedSchema,
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
     ownership: {
@@ -55,8 +54,8 @@ export const protectedUpdateAccommodationRoute = createProtectedRoute({
     ) => {
         const actor = getActorFromContext(ctx);
 
-        // Convert the flat HTTP body to domain-shaped input before calling the
-        // service, exactly as the PATCH on this resource does. This route used
+        // The flat HTTP body is converted to domain-shaped input there, before calling
+        // the service, exactly as the PATCH on this resource does. This route used
         // to forward the raw body, and `AccommodationUpdateInputSchema` is NOT
         // `.strict()`, so every flat key the domain does not know — `latitude`,
         // `basePrice`, `phone`, the socials, `maxGuests`, `media` — was dropped
@@ -64,14 +63,12 @@ export const protectedUpdateAccommodationRoute = createProtectedRoute({
         // that happen to share a name on both sides (`name`, `summary`,
         // `description`, `type`, `destinationId`, `amenityIds`, `featureIds`)
         // ever persisted (HOS-573).
-        const domainInput: AccommodationUpdateInput = httpToDomainAccommodationUpdate(
-            body as AccommodationUpdateHttp
-        );
-        const result = await accommodationService.update(actor, params.id as string, domainInput);
-
-        if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message, result.error.details);
-        }
+        const accommodation = await updateOwnAccommodation({
+            service: accommodationService,
+            actor,
+            id: params.id as string,
+            body: body as AccommodationUpdateHttp
+        });
 
         // BETA-199: `AccommodationProtectedSchema` declares the premium
         // rich-description pair so the owner's editor GET can show translation
@@ -81,6 +78,6 @@ export const protectedUpdateAccommodationRoute = createProtectedRoute({
         // an unconditional drop keeps the payload identical to what it was before
         // the pair was declared, with no entitlement lookup and no gate to
         // get wrong. See the schema comment for the full contract.
-        return stripRichDescriptionFields(result.data);
+        return stripRichDescriptionFields(accommodation);
     }
 });
