@@ -31,6 +31,7 @@ import { BaseService } from '../../base/base.service';
 import { type Actor, type ServiceConfig, ServiceError, type ServiceOutput } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { insertUnitGroup } from './insert-unit-group';
+import { assertPublishedGroupKeeps } from './published-unit-requirement';
 import { recomputeUnitDerivedFields } from './recompute-unit-derived-fields';
 import { readUnitGroupAmenityIds, syncUnitGroupAmenities } from './unit-group-amenities';
 import {
@@ -43,6 +44,7 @@ import {
     UNIT_GROUP_ENTITY_NAME,
     unitRefusal
 } from './unit-listing-lock';
+import { resolveUnitGroupMissing } from './unit-readiness';
 
 const ListingSchema = z.object({ accommodationId: z.uuid() });
 const AmenityIdsSchema = z.array(z.uuid());
@@ -209,7 +211,8 @@ export class AccommodationUnitGroupService extends BaseService {
      * Edits a group: `null` clears a value and `undefined` leaves it. The version goes up by one
      * when something changes, and a request that changes nothing writes nothing.
      *
-     * It does NOT stop a published group from losing a value it needs: AC-4.11 is of U4.5.
+     * A group with a published unit cannot lose a value its units need (AC-4.11). One that was
+     * already missing it can still be edited.
      *
      * @param input.accommodationId - The complex or hotel
      * @param input.groupId - The group
@@ -237,6 +240,15 @@ export class AccommodationUnitGroupService extends BaseService {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
                     const saved = await lockUnitGroup({ accommodationId, groupId, tx });
                     const changes = await this.resolveChanges({ listing, saved, data, tx });
+                    // The photo is not edited here: its removal has its own check.
+                    const missing = (group: SelectAccommodationUnitGroup) =>
+                        resolveUnitGroupMissing({ group, hasVisiblePhoto: true });
+                    await assertPublishedGroupKeeps({
+                        unitGroupId: groupId,
+                        before: missing(saved),
+                        after: missing({ ...saved, ...changes }),
+                        tx
+                    });
                     const amenitiesChanged =
                         amenityIds !== undefined &&
                         (await syncUnitGroupAmenities({

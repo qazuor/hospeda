@@ -145,6 +145,11 @@ import {
     lockPhotoListing,
     readPhotoUnitGroupId
 } from '../accommodation-unit/photo-owner';
+import {
+    deleteUnitGroupPhotoFile,
+    lockRemovableUnitGroupPhoto,
+    markUnitGroupPhotoFile
+} from '../accommodation-unit/unit-group-photo-removal';
 import { ConversationService } from '../conversation/conversation.service.js';
 import { DestinationService } from '../destination/destination.service';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
@@ -3987,6 +3992,11 @@ export class AccommodationService extends BaseCrudService<
      * becomes impossible rather than merely unlikely. See
      * `services/media/delete-media-asset.ts` for the full ordering rationale.
      *
+     * The photo of a unit group (HOS-55) goes the other way round: the locks, the check and the
+     * row first, and the file once that is committed. A group with a published unit keeps its last
+     * visible photo (409 `PUBLISHED_UNIT_REQUIREMENT`), and a refusal never reaches the storage.
+     * See `accommodation-unit/unit-group-photo-removal.ts`.
+     *
      * @param actor - The actor performing the action.
      * @param data  - Input containing accommodationId and mediaId.
      * @param ctx   - Optional service context for transaction propagation.
@@ -4024,22 +4034,28 @@ export class AccommodationService extends BaseCrudService<
                     );
                 }
 
+                const provider = this.mediaProvider;
+                const unitGroupId = readPhotoUnitGroupId({ photo: mediaRow });
                 // Binary first, row second. Runs outside the transaction on
                 // purpose — an external call cannot be rolled back, so it must
                 // fail before the DB is touched rather than after (see
-                // services/media/delete-media-asset.ts).
-                await deleteMediaAssetOrThrow({
-                    provider: this.mediaProvider,
-                    row: mediaRow,
-                    logger: this.logger
-                });
+                // services/media/delete-media-asset.ts). The photo of a unit
+                // group goes the other way round (unit-group-photo-removal.ts).
+                if (!unitGroupId) {
+                    await deleteMediaAssetOrThrow({
+                        provider,
+                        row: mediaRow,
+                        logger: this.logger
+                    });
+                }
 
                 // Soft-delete + resequence in a single transaction.
-                const unitGroupId = readPhotoUnitGroupId({ photo: mediaRow });
                 const doRemove = async (tx: DrizzleClient): Promise<void> => {
                     // The photos of a unit group are added and ordered under this lock (HOS-55).
-                    if (unitGroupId)
-                        await lockPhotoListing({ accommodationId: validated.accommodationId, tx });
+                    if (unitGroupId) {
+                        await lockRemovableUnitGroupPhoto({ photo: mediaRow, unitGroupId, tx });
+                        await markUnitGroupPhotoFile({ photo: mediaRow, provider, tx });
+                    }
                     await mediaModel.softDelete({ id: validated.mediaId }, actor.id, tx);
 
                     // Reload the remaining visible rows to resequence them: the ones of the
@@ -4083,6 +4099,16 @@ export class AccommodationService extends BaseCrudService<
                 // HOS-389 §4 — see `addMedia` for the guard's rationale.
                 if (this._isPubliclyVisible(accommodation)) {
                     await this._scheduleAccommodationRevalidation(accommodation);
+                }
+
+                // Inside somebody else's transaction nothing is committed yet: the mark stays and
+                // the daily retry deletes the file.
+                if (unitGroupId && !ctx?.tx) {
+                    await deleteUnitGroupPhotoFile({
+                        photo: mediaRow,
+                        provider,
+                        logger: this.logger
+                    });
                 }
 
                 return { success: true };
