@@ -19,7 +19,7 @@ const CONTENT_TABLE_REFERENCES =
  * and must be added to the inventory by hand; the guard cannot find it.
  */
 const ACCOMMODATION_CALENDAR_WRITES =
-    /\b(?:addOccupancy|removeOccupancy|batchToggleOccupancy|updateOccupancyEvent)\s*\(|calendar-sync\/(?:sync|connect-google|connect-ical)/;
+    /\b(?:addOccupancy|removeOccupancy|batchToggleOccupancy|updateOccupancyEvent)\s*\(|\bunitOccupancyService\.applyBatch\s*\(|calendar-sync\/(?:sync|connect-google|connect-ical)/;
 const SCANNED_AREAS = [
     { directory: 'apps/api/src/routes/venue/protected', pattern: CONTENT_TABLE_REFERENCES },
     { directory: 'apps/api/src/routes/venue/admin', pattern: CONTENT_TABLE_REFERENCES },

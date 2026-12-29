@@ -416,6 +416,22 @@
             "invalid": "Choose one of the available words for your units"
         }
     },
+    "accommodationUnitOccupancy": {
+        "unitIds": {
+            "invalid": "Choose valid units",
+            "min": "Choose at least one unit",
+            "max": "You can choose up to 300 units at a time",
+            "repeated": "A unit is repeated"
+        },
+        "action": {
+            "invalid": "Say whether to block or free the nights"
+        },
+        "range": {
+            "checkOutAfterCheckIn": "Check-out must be after check-in.",
+            "tooLong": "The range cannot exceed 366 nights",
+            "tooManyRows": "Too many nights for that many units. Choose fewer units or a shorter range"
+        }
+    },
     "accommodationUnitGroup": {
         "name": {
             "invalid": "The name must be text",

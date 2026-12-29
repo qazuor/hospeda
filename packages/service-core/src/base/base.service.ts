@@ -58,7 +58,7 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
         schema: TInput;
         ctx?: ServiceContext;
         authorize?: (input: { readonly actor: Actor }) => void;
-        /** Safe projection for sensitive operations; also suppresses raw error text. */
+        /** Safe projection for sensitive operations: logged instead of the input and the result, and suppresses raw error text. */
         privateLogInput?: Readonly<Record<string, unknown>>;
         execute: (data: z.infer<TInput>, actor: Actor, ctx: ServiceContext) => Promise<TOutput>;
     }): Promise<ServiceOutput<TOutput>> {
@@ -120,7 +120,8 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
             }
             const validData = validationResult.data;
             const result = await execute(validData, actor, resolvedCtx);
-            logMethodEnd(`${this.entityName}.${methodName}`, result);
+            // The result of a sensitive operation is as private as its input.
+            logMethodEnd(`${this.entityName}.${methodName}`, privateLogInput ?? result);
             return { data: result };
         } catch (error) {
             if (error instanceof ServiceError) {

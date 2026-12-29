@@ -3127,6 +3127,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/units/occupancy/batch"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/unpublish"
         },
         {

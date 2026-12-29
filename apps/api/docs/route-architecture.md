@@ -674,6 +674,7 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | `POST` | `/unit-groups/{groupId}/media` | `EDIT` + `max_photos_per_unit` | **201** `{ media }`, last in the group |
 | `PUT` | `/unit-groups/{groupId}/media/order` | `EDIT` | `{ mediaIds }`; the body names every visible photo of the group once, and the first is its cover |
 | `POST` | `/unit-groups/{groupId}/units` | `EDIT` | **201** `{ units }`, only the new ones |
+| `POST` | `/units/occupancy/batch` | `EDIT` of the calendar (`can_use_calendar`) and `ACCOMMODATION_OCCUPANCY_MANAGE` | `{ occupancy }`, what those units have in the range afterwards. Body `{ unitIds, from, to, action: 'block' \| 'free', note? }`, `to` is the check-out. All or nothing: a taken night answers 409 `UNIT_DATES_TAKEN` |
 | `PATCH` | `/units/{unitId}` | `EDIT` | The unit; `{ name?, outOfService? }` |
 | `GET` | `/common-areas` | `READ_OWN` | `{ commonAreas }` in order, each with the `mediaIds` of its visible photos |
 | `POST` | `/common-areas` | `EDIT` | **201** the area. The 31st answers 400 |

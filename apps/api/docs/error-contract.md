@@ -431,7 +431,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `PUBLISHED_UNIT_REQUIREMENT` | `{ missing }` | The owner sees which required field cannot be removed from a published group. |
 | `LISTING_NOT_PUBLISHED` | `{ status }` | The client explains that the listing must be published before its units. |
 | `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` | The confirmation shows the future ranges blocking the delete, and the token gates the forced retry. |
-| `UNIT_DATES_TAKEN` | `{ units: [{ unitId, dates }] }` | The calendar shows which units (with their dates) already hold the dates being blocked. |
+| `UNIT_DATES_TAKEN` | `{ units: [{ unitId, name, dates }] }` | The calendar shows which units (with their dates) already hold the dates being blocked. Never who booked nor the note. |
 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }` | The connect dialog names the unit/listing that already owns the calendar. |
 | `UNIT_INCOMPLETE` | `{ units: [{ missing }] }` | The publish review lists every unit and the fields it still lacks. |
 | `DERIVED_FROM_UNITS` | `{ fields, editPath }` | The editor points at the derived field and where to edit it instead. |
@@ -457,8 +457,8 @@ The 31 codes a complex/hotel service can throw, registered together so later
 work-units only throw and never re-edit this table. A common listing keeps its
 current behaviour, with the feature flag on or off: the only one of these codes
 it answers is `FAMILY_HAS_NO_UNITS`, on the unit routes
-(`/api/v1/protected/accommodations/{id}/units`, `/unit-noun`, `/unit-groups`,
-`/common-areas`).
+(`/api/v1/protected/accommodations/{id}/units`, `/units/occupancy/batch`,
+`/unit-noun`, `/unit-groups`, `/common-areas`).
 A group, a unit or a common area of another listing answers 404, even when both listings have
 the same owner.
 
@@ -473,7 +473,7 @@ the same owner.
 | 409 | `PUBLISHED_UNIT_REQUIREMENT` | `{ missing }` |
 | 409 | `LISTING_NOT_PUBLISHED` | `{ status }` |
 | 409 | `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` |
-| 409 | `UNIT_DATES_TAKEN` | `{ units: [{ unitId, dates }] }` |
+| 409 | `UNIT_DATES_TAKEN` | `{ units: [{ unitId, name, dates }] }` |
 | 409 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }` |
 | 409 | `CONVERSION_NOT_ACCEPTED` | — |
 | 409 | `CONVERSION_STALE` | — |

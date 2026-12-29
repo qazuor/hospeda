@@ -12,6 +12,7 @@ import {
 } from './commonAreas';
 import { protectedGetCommonAreasRoute } from './getCommonAreas';
 import { protectedGetUnitsRoute } from './getUnits';
+import { protectedUnitOccupancyBatchRoute } from './occupancyBatch';
 import {
     protectedAddUnitGroupPhotoRoute,
     protectedReorderUnitGroupPhotosRoute
@@ -34,6 +35,7 @@ app.route('/', protectedPatchUnitGroupRoute);
 app.route('/', protectedAddUnitGroupPhotoRoute);
 app.route('/', protectedReorderUnitGroupPhotosRoute);
 app.route('/', protectedAddUnitsRoute);
+app.route('/', protectedUnitOccupancyBatchRoute);
 app.route('/', protectedPatchUnitRoute);
 app.route('/', protectedGetCommonAreasRoute);
 app.route('/', protectedCreateCommonAreaRoute);
