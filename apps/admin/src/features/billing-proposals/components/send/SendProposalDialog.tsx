@@ -148,7 +148,11 @@ export function SendProposalDialog({
     const close = () => {
         editor.current?.flush();
         if (send.session.status === 'sending' || send.mayHaveLeft) setConfirm('close');
-        else onOpenChange(false);
+        else {
+            send.close();
+            setPreview(null);
+            onOpenChange(false);
+        }
     };
     const download = async () => {
         try {
@@ -229,6 +233,30 @@ export function SendProposalDialog({
                                 ariaLabel={t('admin-commercial-proposals.send.message')}
                             />
                         </fieldset>
+                        {version.sends
+                            .filter(
+                                (attempt) =>
+                                    ['sent', 'delivered', 'opened', 'bounced'].includes(
+                                        attempt.status
+                                    ) &&
+                                    attempt.to.toLowerCase() ===
+                                        state.values.to.trim().toLowerCase()
+                            )
+                            .map((attempt) => (
+                                <p
+                                    key={attempt.id}
+                                    role="status"
+                                >
+                                    {t('admin-commercial-proposals.send.previouslySent', {
+                                        email: attempt.to,
+                                        date: formatProposalInstant({
+                                            date: new Date(attempt.createdAt),
+                                            locale,
+                                            withTime: true
+                                        })
+                                    })}
+                                </p>
+                            ))}
                         <p>
                             {t('admin-commercial-proposals.send.attachment', {
                                 name: `hospeda-${String(proposal.number).padStart(4, '0')}-v${version.versionNumber}.pdf`,

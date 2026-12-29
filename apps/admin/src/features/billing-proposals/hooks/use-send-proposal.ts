@@ -95,6 +95,10 @@ export function useSendProposal({
             await execute({ type: 'send', ...target.current, fields: validated });
         },
         checkAgain: () => execute({ type: 'checkAgain' }),
+        close: () => {
+            if (current.current.status === 'sent') mutation.reset();
+            return dispatch({ type: 'close', newKey: crypto.randomUUID() });
+        },
         retry: () => {
             mutation.reset();
             return dispatch({ type: 'retry', newKey: crypto.randomUUID() });

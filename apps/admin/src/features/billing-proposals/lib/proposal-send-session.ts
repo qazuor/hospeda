@@ -35,6 +35,7 @@ export type ProposalSendEvent =
     | { readonly type: 'uncertain'; readonly key: string }
     | { readonly type: 'refused'; readonly key: string }
     | { readonly type: 'checkAgain' }
+    | { readonly type: 'close'; readonly newKey: string }
     | { readonly type: 'retry'; readonly newKey: string }
     | { readonly type: 'sendAgain'; readonly newKey: string; readonly confirmed: boolean };
 
@@ -56,6 +57,10 @@ export function transitionProposalSendSession({
     readonly event: ProposalSendEvent;
 }): ProposalSendSession {
     switch (event.type) {
+        case 'close':
+            return session.status === 'sent' && event.newKey !== session.idempotencyKey
+                ? createProposalSendSession({ idempotencyKey: event.newKey })
+                : session;
         case 'send':
             if (session.status !== 'editing') return session;
             return {

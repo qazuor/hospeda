@@ -131,3 +131,43 @@ it('removes personal fields when the fresh detail is erased', async () => {
     await waitFor(() => expect(screen.queryByLabelText('Para')).not.toBeInTheDocument());
     expect(mocks.send).not.toHaveBeenCalled();
 });
+
+it('starts an editable new-key session only after closing a sent result', async () => {
+    mocks.read.mockResolvedValue({ data: sendProposal });
+    setup(true);
+    await submit();
+    await screen.findByText('Propuesta enviada.');
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    expect(screen.getByLabelText('Para')).toBeDisabled();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0]!);
+    mocks.read.mockResolvedValue({
+        data: {
+            ...uncertain,
+            versions: [
+                {
+                    ...sendVersion,
+                    sends: [
+                        {
+                            ...uncertain.versions[0]!.sends[0]!,
+                            status: 'sent',
+                            to: 'ana@example.test'
+                        }
+                    ]
+                }
+            ]
+        }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar propuesta' }));
+    await waitFor(() => expect(screen.getByLabelText('Para')).toBeEnabled());
+    expect(screen.getByText(/Ya se envió/)).toHaveTextContent('ana@example.test');
+    expect(screen.getByText(/Ya se envió/)).toHaveTextContent('09/12/2026');
+    fireEvent.change(screen.getByLabelText('Para'), { target: { value: 'other@example.test' } });
+    expect(screen.queryByText(/Ya se envió/)).not.toBeInTheDocument();
+    await submit();
+    await waitFor(() => expect(mocks.send).toHaveBeenCalledTimes(2));
+    expect(mocks.send.mock.calls[1]?.[0].body.to).toBe('other@example.test');
+    expect(mocks.send.mock.calls[1]?.[0].body.idempotencyKey).not.toBe(
+        mocks.send.mock.calls[0]?.[0].body.idempotencyKey
+    );
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+});

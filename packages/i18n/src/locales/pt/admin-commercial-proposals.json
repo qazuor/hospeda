@@ -21,6 +21,7 @@
         "historyLoading": "Consultando os envios anteriores…",
         "historyUnavailable": "Não foi possível consultar os envios anteriores. O email pode ter sido enviado. Confira antes de continuar: o destinatário pode recebê-lo duas vezes. Enviar mesmo assim?",
         "historyAttempt": "Houve uma tentativa de envio para {email} em {date}. O email pode ter sido enviado.",
+        "previouslySent": "Já foi enviada para {email} em {date}. Você pode enviar novamente.",
         "closeConfirmation": "O envio está em andamento ou o resultado não foi confirmado. Ao reabrir, você pode consultar a mesma tentativa. Fechar?",
         "againConfirmation": "O destinatário pode receber o email duas vezes. Confira a tentativa anterior antes de continuar. Preparar outro envio?",
         "result": {
