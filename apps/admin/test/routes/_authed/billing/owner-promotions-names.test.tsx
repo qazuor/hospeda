@@ -66,7 +66,8 @@ function mount(overrides: Partial<OwnerPromotion>) {
             </QueryClientProvider>
         )
     });
-    return screen.findByRole('row', { name: /Promo de prueba/ }).then(within);
+    // The first mount of the file pays for a cold table: the default second is not enough in CI.
+    return screen.findByRole('row', { name: /Promo de prueba/ }, { timeout: 5_000 }).then(within);
 }
 
 it.each([
