@@ -3,7 +3,7 @@
         "title": "Enviar proposta",
         "submit": "Enviar",
         "issueAndSend": "Emitir e enviar",
-        "to": "Para",
+        "to": "Destinatário",
         "subject": "Assunto",
         "message": "Mensagem",
         "help": "O PDF é anexado automaticamente. Não inclua o nome do plano nem comparações de preço na mensagem.",
@@ -21,7 +21,7 @@
         "closeConfirmation": "O envio está em andamento ou o resultado não foi confirmado. Ao reabrir, você pode consultar a mesma tentativa. Fechar?",
         "againConfirmation": "O destinatário pode receber o email duas vezes. Confira a tentativa anterior antes de continuar. Preparar outro envio?",
         "result": {
-            "sending": "Enviando…",
+            "sending": "Enviando proposta…",
             "sent": "Proposta enviada.",
             "failed": "Não foi possível enviar. Confira o motivo e tente novamente.",
             "suppressed": "Não enviado porque este endereço não recebe nossos emails. Você pode baixar o PDF.",
@@ -31,7 +31,7 @@
     },
     "actions": {
         "preview": "Prévia do PDF",
-        "issue": "Emitir",
+        "issue": "Emitir proposta",
         "issueConfirmation": "Depois de emitida, esta versão não pode ser editada. Continuar?"
     },
     "catalog": {
