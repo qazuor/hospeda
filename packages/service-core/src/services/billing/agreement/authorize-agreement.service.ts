@@ -24,7 +24,7 @@ import {
 } from '../subscription/start-subscription.service';
 import { agreementNotFound } from './agreement-errors';
 import { claimAgreementAuthorization } from './claim-agreement-authorization';
-import { evaluateAgreementAuthorize } from './evaluate-agreement-authorize';
+import { evaluateAgreementAuthorizationPreflight } from './evaluate-agreement-authorize';
 import { isCheckoutPending, maskPayerEmail } from './resolve-agreement-payer-reuse';
 
 /** Session authorization input; the account, never a request URL, selects the return locale. */
@@ -60,7 +60,7 @@ export async function authorizeAgreement(
     const db = getDb();
     const [owner] = await db.select().from(agreements).where(eq(agreements.id, input.agreementId));
     if (!owner || owner.customerUserId !== input.via.actorUserId) throw agreementNotFound();
-    const verdict = await evaluateAgreementAuthorize(input);
+    const verdict = await evaluateAgreementAuthorizationPreflight(input);
     if (!verdict.allowed) {
         const { allowed: _, reason, ...details } = verdict;
         if (reason === 'NEW_PAID_SIGNUPS_FROZEN') throw newPaidSignupsFrozen();

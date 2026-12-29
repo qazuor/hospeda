@@ -170,6 +170,17 @@ describe('session agreement authorization', () => {
         await authorizeAgreement(f.input, f.ports);
     });
 
+    it('AC-3.18 preflight requires an email before the step 3 blocker check', async () => {
+        const f = await fixture();
+        await ordinary(f.db, { userId: f.userId, vertical: 'venue' });
+        const before = await f.rows();
+        await expect(
+            authorizeAgreement({ ...f.input, payerEmail: undefined }, f.ports)
+        ).rejects.toMatchObject({ reason: 'PAYER_EMAIL_REQUIRED' });
+        expect(await f.rows()).toEqual(before);
+        expect(f.authorize).not.toHaveBeenCalled();
+    });
+
     it.each([
         'subscription',
         'grant'
