@@ -1344,6 +1344,45 @@
             ]
         },
         {
+            "file": "packages/service-core/src/services/billing/insights/business-mrr.service.ts",
+            "symbol": "readFreeCustomers",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Counts a PRINCIPAL paused by a courtesy. A courtesy is refused on an agreement (D19), so no child is ever paused by one.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/insights/list-trials.service.ts",
+            "symbol": "listTrials",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "The paid date of a trial is a covered period of a PRINCIPAL. A child has none, its money is on the payer, so an agreement shows no paid date.",
+            "awaits": "owner decision: how a commercial agreement counts in the business numbers of the panel",
+            "evidence": [
+                {
+                    "code": ".innerJoin(subscriptions, eq(subscriptions.id, coveredPeriods.subscriptionId))"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/insights/money-events.ts",
+            "symbol": "ownerId",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Only hides the owner of a tombstone. An agreement's money is on its payer row, which keeps its owner.",
+            "evidence": [
+                {
+                    "code": "THEN NULL ELSE ${users.id} END"
+                }
+            ]
+        },
+        {
             "file": "packages/service-core/src/services/billing/insights/price-subscriptions.ts",
             "symbol": "priceSubscriptions",
             "sites": 1,
@@ -1357,6 +1396,32 @@
                     "file": "packages/service-core/src/services/billing/insights/price-subscriptions.ts",
                     "symbol": "<module>",
                     "code": "new Set(['CARD', 'MANUAL'])"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/insights/read-money-subscriptions.ts",
+            "symbol": "readMoneySubscriptions",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Returns the payer and its children. priceSubscriptions leaves both unpriced, so no amount is added twice; they show up as rows with an unknown price.",
+            "awaits": "owner decision: how a commercial agreement counts in the business numbers of the panel",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.class, 'LAPIDA')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/insights/trial-conversion.service.ts",
+            "symbol": "readTrialConversion",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A trial converts through a covered period of a PRINCIPAL. A child has none, its money is on the payer, so an agreement does not count as a conversion.",
+            "awaits": "owner decision: how a commercial agreement counts in the business numbers of the panel",
+            "evidence": [
+                {
+                    "code": ".innerJoin(subscriptions, eq(subscriptions.id, coveredPeriods.subscriptionId))"
                 }
             ]
         },

@@ -53,6 +53,10 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Coverage reads the beneficiary grant anchors, including private plan identities.',
     [`${SERVICES}billing/grant/permanent-grant-live-plan.ts#readLivePermanentGrantPlan`]:
         'Reads the beneficiary and vertical grant anchor, not offers.',
+    [`${SERVICES}billing/insights/list-charges.service.ts#joined`]:
+        'Staff charge list: the anchored plan name of each charged subscription, never an offer catalog.',
+    [`${SERVICES}billing/insights/read-money-subscriptions.ts#readMoneySubscriptions`]:
+        'Staff business numbers: the anchored plan of each existing subscription, never an offer catalog.',
     [`${SERVICES}billing/payment/receipt-snapshot.ts#readPlanAt`]:
         'Reads an anchored billing-option/version pair for a receipt snapshot.',
     [`${SERVICES}billing/promo/promo-ending-notice.ts#applyPromoEndingNotice`]:
