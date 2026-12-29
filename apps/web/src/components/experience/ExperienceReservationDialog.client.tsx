@@ -83,8 +83,11 @@ export function ExperienceReservationDialog({
             setPartySize('1');
             setSelected(departure);
         }
-        document.addEventListener('click', onClick);
-        return () => document.removeEventListener('click', onClick);
+        // Capture phase: Astro's ClientRouter listens on `document` in the
+        // bubble phase and was registered first, so a bubble listener here runs
+        // after it has already navigated. The router skips defaultPrevented clicks.
+        document.addEventListener('click', onClick, { capture: true });
+        return () => document.removeEventListener('click', onClick, { capture: true });
     }, [departures, guest]);
 
     useEffect(() => {
