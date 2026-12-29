@@ -19,6 +19,7 @@ import {
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
+import { newPaidSignupsFrozen } from '../subscription/paid-signups-freeze';
 import { previousAttemptInProgress } from '../subscription/resolve-live-commitment';
 import { agreementNotCard, agreementNotFound, agreementNotLive } from './agreement-errors';
 import { checkAgreementAuthorizable } from './evaluate-agreement-authorize';
@@ -93,6 +94,7 @@ async function claim(
     });
     if (!verdict.allowed) {
         const { allowed: _, reason, ...details } = verdict;
+        if (reason === 'NEW_PAID_SIGNUPS_FROZEN') throw newPaidSignupsFrozen();
         throw refusal(
             reason,
             details,
