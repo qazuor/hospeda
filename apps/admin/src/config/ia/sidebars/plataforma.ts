@@ -52,7 +52,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'revalidation',
                     label: 'Caché',
                     icon: 'RefreshIcon',
-                    route: '/platform/cache/revalidation',
+                    route: '/plataforma/cache',
                     permissions: [
                         'REVALIDATION_TRIGGER',
                         'REVALIDATION_CONFIG_VIEW',
@@ -114,7 +114,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'analytics-usage',
                     label: 'Uso',
                     icon: 'MetricsIcon',
-                    route: '/analytics/usage',
+                    route: '/plataforma/metricas/uso',
                     permissions: ['ANALYTICS_VIEW'],
                     onMissing: 'hide'
                 },
@@ -123,7 +123,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'analytics-views',
                     label: 'Vistas',
                     icon: 'EyeIcon',
-                    route: '/analytics/views',
+                    route: '/plataforma/metricas/vistas',
                     permissions: ['ANALYTICS_VIEW'],
                     onMissing: 'hide'
                 },
@@ -132,7 +132,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'debug',
                     label: 'Diagnóstico',
                     icon: 'DebugIcon',
-                    route: '/analytics/debug',
+                    route: '/plataforma/metricas/diagnostico',
                     permissions: ['DEBUG_TOOLS_ACCESS'],
                     aliases: ['Debug'],
                     onMissing: 'hide'
@@ -142,7 +142,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'public-stats',
                     label: 'Estadísticas públicas',
                     icon: 'AnalyticsIcon',
-                    route: '/platform/public-stats',
+                    route: '/plataforma/estadisticas-publicas',
                     permissions: ['ANALYTICS_TRACKING_MODE_MANAGE'],
                     onMissing: 'hide'
                 },
@@ -151,7 +151,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'public-stats-links',
                     label: 'Enlaces',
                     icon: 'AnalyticsIcon',
-                    route: '/platform/public-stats/links',
+                    route: '/plataforma/estadisticas-publicas/enlaces',
                     permissions: ['ANALYTICS_TRACKING_MODE_MANAGE'],
                     onMissing: 'hide'
                 }
@@ -170,7 +170,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'critical-settings',
                     label: 'Ajustes críticos',
                     icon: 'ShieldAlertIcon',
-                    route: '/platform/critical',
+                    route: '/plataforma/ajustes-criticos',
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
                     onMissing: 'hide'
                 },
@@ -179,7 +179,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'seo',
                     label: 'SEO',
                     icon: 'SearchIcon',
-                    route: '/platform/configuration/seo',
+                    route: '/plataforma/seo',
                     permissions: ['SETTINGS_GENERAL_VIEW'],
                     onMissing: 'hide'
                 },
@@ -188,7 +188,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'feature-flags',
                     label: 'Funciones (flags)',
                     icon: 'SettingsIcon',
-                    route: '/platform/feature-flags',
+                    route: '/plataforma/flags',
                     permissions: ['FEATURE_FLAG_MANAGE'],
                     onMissing: 'hide'
                 },
@@ -197,7 +197,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'mod-terms',
                     label: 'Términos de moderación',
                     icon: 'ListIcon',
-                    route: '/content/moderation-terms',
+                    route: '/plataforma/moderacion/terminos',
                     permissions: ['MODERATION_TERM_VIEW'],
                     onMissing: 'hide'
                 },
@@ -206,7 +206,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'mod-thresholds',
                     label: 'Umbrales',
                     icon: 'SettingsIcon',
-                    route: '/content/moderation-thresholds',
+                    route: '/plataforma/moderacion/umbrales',
                     permissions: ['MODERATION_THRESHOLD_VIEW'],
                     onMissing: 'hide'
                 },
@@ -215,7 +215,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'roles',
                     label: 'Roles',
                     icon: 'RolesIcon',
-                    route: '/access/roles',
+                    route: '/plataforma/roles',
                     permissions: ['ACCESS_PERMISSIONS_MANAGE'],
                     onMissing: 'hide'
                 },
@@ -224,7 +224,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'permisos',
                     label: 'Permisos',
                     icon: 'PermissionsIcon',
-                    route: '/access/permissions',
+                    route: '/plataforma/permisos',
                     permissions: ['ACCESS_PERMISSIONS_MANAGE', 'PERMISSION_VIEW'],
                     onMissing: 'hide'
                 }

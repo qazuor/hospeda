@@ -50,7 +50,7 @@ const miCuentaSidebar: SidebarInput = {
             id: 'mi-perfil',
             label: 'Mi perfil',
             icon: 'UserIcon',
-            route: '/account/profile',
+            route: '/cuenta/perfil',
             exact: true,
             permissions: ['USER_VIEW_PROFILE'],
             onMissing: 'hide'
@@ -60,7 +60,7 @@ const miCuentaSidebar: SidebarInput = {
             id: 'preferencias',
             label: 'Preferencias',
             icon: 'SettingsIcon',
-            route: '/account/preferences',
+            route: '/cuenta/preferencias',
             exact: true,
             permissions: ['USER_SETTINGS_UPDATE'],
             onMissing: 'hide'
@@ -70,7 +70,7 @@ const miCuentaSidebar: SidebarInput = {
             id: 'notificaciones',
             label: 'Notificaciones',
             icon: 'BellIcon',
-            route: '/account/notifications',
+            route: '/cuenta/notificaciones',
             exact: true,
             permissions: ['USER_SETTINGS_UPDATE'],
             onMissing: 'hide'
@@ -80,7 +80,7 @@ const miCuentaSidebar: SidebarInput = {
             id: 'seguridad',
             label: 'Seguridad',
             icon: 'ShieldIcon',
-            route: '/account/security',
+            route: '/cuenta/seguridad',
             permissions: ['ACCESS_PANEL_ADMIN'],
             onMissing: 'hide'
         },
@@ -89,7 +89,7 @@ const miCuentaSidebar: SidebarInput = {
             id: 'mis-tags',
             label: 'Mis tags',
             icon: 'TagsIcon',
-            route: '/account/tags',
+            route: '/cuenta/etiquetas',
             exact: true,
             permissions: ['TAG_USER_VIEW_OWN'],
             onMissing: 'hide'

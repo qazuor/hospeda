@@ -63,8 +63,8 @@ const ANNOUNCEMENTS_PAGES: ReadonlyArray<GatedPage> = [
 
 const CRITICAL_PAGES: ReadonlyArray<GatedPage> = [
     {
-        label: '/platform/critical — landing (post-PR-4 follow-up)',
-        file: `${ADMIN_SRC_ROOT}/platform/critical/index.tsx`,
+        label: '/plataforma/ajustes-criticos — landing (post-PR-4 follow-up)',
+        file: `${ADMIN_SRC_ROOT}/plataforma/ajustes-criticos/index.tsx`,
         mustReferencePermissions: ['SYSTEM_MAINTENANCE_MODE'],
         notes: 'Sidebar onMissing:hide only hides the link; the route itself must beforeLoad-gate so direct URL access is blocked too.'
     }
@@ -91,11 +91,11 @@ const ADMIN_API_PAGES: ReadonlyArray<GatedPage> = [
     // test/config/ia/admin-only-sees-allowed.test.tsx.)
     // (HOS-1416: the /platform/ops/webhooks roster entry was removed with the
     // deleted billing webhook-events page.)
-    // (HOS-4498: /platform/configuration/seo moved to `requireAdminPermission`; its gate is
+    // (HOS-4498: /plataforma/seo moved to `requireAdminPermission`; its gate is
     // exercised in test/config/ia/admin-seo-defaults.test.ts.)
     {
-        label: '/platform/cache/revalidation — ISR revalidation panel',
-        file: `${ADMIN_SRC_ROOT}/platform/cache/revalidation/index.tsx`,
+        label: '/plataforma/cache — ISR revalidation panel',
+        file: `${ADMIN_SRC_ROOT}/plataforma/cache/index.tsx`,
         mustReferencePermissions: ['ACCESS_API_ADMIN'],
         notes: 'Page only had a client-side RoutePermissionGuard (which redirected HOST to /dashboard, not /auth/forbidden). Added server-side beforeLoad as defense-in-depth and to normalize the forbidden UX.',
         viaHelper: ADMIN_API_HELPER

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { Route } from '@/routes/_authed/account/security';
+import { Route } from '@/routes/_authed/cuenta/seguridad';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('@/lib/api/client', () => ({ fetchApi: request }));

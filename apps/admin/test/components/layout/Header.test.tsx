@@ -350,7 +350,7 @@ describe('Header', () => {
             const profileLink = screen.getByRole('link', {
                 name: 'admin-common.aria.profile'
             });
-            expect(profileLink).toHaveAttribute('href', '/account/profile');
+            expect(profileLink).toHaveAttribute('href', '/cuenta/perfil');
         });
 
         it('should render settings link to /me/settings', () => {
@@ -359,7 +359,7 @@ describe('Header', () => {
             const settingsLink = screen.getByRole('link', {
                 name: 'admin-common.aria.settings'
             });
-            expect(settingsLink).toHaveAttribute('href', '/account/preferences');
+            expect(settingsLink).toHaveAttribute('href', '/cuenta/preferencias');
         });
     });
 

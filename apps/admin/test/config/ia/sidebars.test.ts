@@ -239,9 +239,9 @@ describe('sidebars', () => {
             expect(allLinks.map((l) => l.route)).toContain('/contenido/eventos');
         });
 
-        it('should contain /conversations somewhere', () => {
+        it('should contain /pendientes/consultas somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/conversations');
+            expect(allLinks.map((l) => l.route)).toContain('/pendientes/consultas');
         });
 
         it('should contain /access/users somewhere', () => {
@@ -249,9 +249,9 @@ describe('sidebars', () => {
             expect(allLinks.map((l) => l.route)).toContain('/access/users');
         });
 
-        it('should contain /analytics/usage somewhere', () => {
+        it('should contain /plataforma/metricas/uso somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/analytics/usage');
+            expect(allLinks.map((l) => l.route)).toContain('/plataforma/metricas/uso');
         });
 
         it('should contain /pendientes (inbox route) in pendientesSidebar', () => {
@@ -277,29 +277,29 @@ describe('sidebars', () => {
             ).toBe(true);
         });
 
-        it('should contain /account/profile link', () => {
+        it('should contain /cuenta/perfil link', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/profile');
+            expect(links.map((l) => l.route)).toContain('/cuenta/perfil');
         });
 
-        it('should contain /account/preferences link', () => {
+        it('should contain /cuenta/preferencias link', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/preferences');
+            expect(links.map((l) => l.route)).toContain('/cuenta/preferencias');
         });
 
-        it('should contain /account/notifications link (SPEC-156 T-014)', () => {
+        it('should contain /cuenta/notificaciones link (SPEC-156 T-014)', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/notifications');
+            expect(links.map((l) => l.route)).toContain('/cuenta/notificaciones');
         });
 
         it('should link the security entry to the area landing (SPEC-156 T-016)', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/security');
+            expect(links.map((l) => l.route)).toContain('/cuenta/seguridad');
         });
 
-        it('should contain /account/tags link', () => {
+        it('should contain /cuenta/etiquetas link', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/tags');
+            expect(links.map((l) => l.route)).toContain('/cuenta/etiquetas');
         });
 
         it('should have all permission gates using real PermissionEnum keys', () => {

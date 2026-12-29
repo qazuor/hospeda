@@ -38,7 +38,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'analytics-business',
                     label: 'Resumen del negocio',
                     icon: 'StatisticsIcon',
-                    route: '/analytics/business',
+                    route: '/clientes/resumen',
                     permissions: ['ANALYTICS_VIEW'],
                     onMissing: 'hide',
                     aliases: ['Negocio']

@@ -7,7 +7,7 @@
  * reads `typeConfig`; nothing anywhere in `apps/admin/src` ever read `config`.
  * So a field that declared its options under `config` typechecked cleanly,
  * rendered cleanly, and silently produced a select with zero options — which is
- * exactly what made `/content/moderation-terms/new` impossible to submit: both
+ * exactly what made `/plataforma/moderacion/terminos/new` impossible to submit: both
  * of its required selects opened on "Sin opciones disponibles".
  *
  * Simply DELETING `config` did not close the hole here, and that was measured
@@ -48,7 +48,7 @@ const FIELD_CONFIG_TYPES = join(
 );
 const MODERATION_TERM_NEW_ROUTE = join(
     __dirname,
-    '../../../src/routes/_authed/content/moderation-terms/new.tsx'
+    '../../../src/routes/_authed/plataforma/moderacion/terminos/new.tsx'
 );
 
 const read = (absolutePath: string): string => readFileSync(absolutePath, 'utf8');
@@ -103,7 +103,7 @@ const readTypeConfig = (fieldLiteral: string, fieldId: string): string => {
     const keyIndex = fieldLiteral.indexOf(key);
     expect(
         keyIndex,
-        `Field '${fieldId}' of /content/moderation-terms/new declares no typeConfig. EntityFormSection reads options, min/max and step from typeConfig only; anywhere else they are dropped without an error and the field renders empty.`
+        `Field '${fieldId}' of /plataforma/moderacion/terminos/new declares no typeConfig. EntityFormSection reads options, min/max and step from typeConfig only; anywhere else they are dropped without an error and the field renders empty.`
     ).toBeGreaterThan(-1);
 
     const open = fieldLiteral.indexOf('{', keyIndex);
@@ -129,7 +129,7 @@ describe('FieldConfig exposes exactly one type-config channel (HOS-1068)', () =>
 
         expect(
             declaration?.[1].trim(),
-            'FieldConfig declares `config` with a real type again. No renderer reads it, so anything written there is dropped in silence — which is how both required selects of /content/moderation-terms/new came to render "no options available". It must stay `never`.'
+            'FieldConfig declares `config` with a real type again. No renderer reads it, so anything written there is dropped in silence — which is how both required selects of /plataforma/moderacion/terminos/new came to render "no options available". It must stay `never`.'
         ).toBe('never');
     });
 
@@ -161,7 +161,7 @@ describe('the moderation-term create form declares its options where the rendere
     it('pins its sections with `satisfies` so unknown keys are rejected', () => {
         expect(
             read(MODERATION_TERM_NEW_ROUTE),
-            'The sections literal of /content/moderation-terms/new no longer carries `satisfies SectionConfig[]`. This route assigns its literal directly to the union-typed form prop, where TypeScript performs no excess-property check, so a misspelled field key is accepted silently and surfaces months later as an empty control.'
+            'The sections literal of /plataforma/moderacion/terminos/new no longer carries `satisfies SectionConfig[]`. This route assigns its literal directly to the union-typed form prop, where TypeScript performs no excess-property check, so a misspelled field key is accepted silently and surfaces months later as an empty control.'
         ).toMatch(/\]\s*satisfies\s+SectionConfig\[\]/);
     });
 

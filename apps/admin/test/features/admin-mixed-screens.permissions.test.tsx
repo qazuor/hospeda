@@ -13,7 +13,7 @@ import { TranslationSection } from '@/features/content/components/TranslationSec
 import { PartnerBillingSetupCard } from '@/features/partners/components/PartnerBillingSetupCard';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 import { Route as UserPermissionsRoute } from '@/routes/_authed/access/users/$id_.permissions';
-import { Route as RevalidationRoute } from '@/routes/_authed/platform/cache/revalidation/index';
+import { Route as RevalidationRoute } from '@/routes/_authed/plataforma/cache/index';
 import { ROLE_PERMISSIONS } from '../../../../packages/seed/src/required/rolePermissions.seed';
 
 vi.unmock('@tanstack/react-router');
@@ -88,13 +88,13 @@ describe('the permissions of a user', () => {
     it('keeps the roles for an ADMIN, without the link to a page they cannot open', () => {
         show(<Page />, ADMIN);
         expect(screen.getByTestId('user-roles')).toBeInTheDocument();
-        expect(document.querySelector('a[href="/access/roles"]')).toBeNull();
+        expect(document.querySelector('a[href="/plataforma/roles"]')).toBeNull();
         expect(screen.queryByTestId('permission-overrides')).not.toBeInTheDocument();
     });
 
     it('is complete for SUPER_ADMIN', () => {
         show(<Page />, SUPER_ADMIN);
-        expect(document.querySelector('a[href="/access/roles"]')).not.toBeNull();
+        expect(document.querySelector('a[href="/plataforma/roles"]')).not.toBeNull();
         expect(screen.getByTestId('permission-overrides')).toBeInTheDocument();
     });
 });

@@ -34,7 +34,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useConversations } from '@/features/conversations/hooks/useConversations';
-import { Route as ConversationsRoute } from '@/routes/_authed/conversations';
+import { Route as ConversationsRoute } from '@/routes/_authed/pendientes/consultas';
 
 vi.unmock('@tanstack/react-router');
 
@@ -140,7 +140,7 @@ describe('conversations route filters (HOS-3951)', () => {
         const authed = createRoute({ getParentRoute: () => root, id: '_authed' });
         const list = createRoute({
             getParentRoute: () => authed,
-            path: '/conversations/',
+            path: '/pendientes/consultas/',
             component,
             beforeLoad: async () => {
                 if (!navigationGate.hold) {
@@ -175,7 +175,7 @@ describe('conversations route filters (HOS-3951)', () => {
     });
 
     it('translates legacy saved URLs with ?status= into conversationStatus', async () => {
-        mountAt('/conversations?status=OPEN');
+        mountAt('/pendientes/consultas?status=OPEN');
 
         await waitFor(() => expect(paths().length).toBeGreaterThan(0));
 
@@ -186,7 +186,7 @@ describe('conversations route filters (HOS-3951)', () => {
     });
 
     it('accepts accommodationId deep links without sending the filter', async () => {
-        mountAt('/conversations?accommodationId=9c26f3ea-8d47-4f3e-9d1c-1f2b3c4d5e6f');
+        mountAt('/pendientes/consultas?accommodationId=9c26f3ea-8d47-4f3e-9d1c-1f2b3c4d5e6f');
 
         await waitFor(() => expect(paths().length).toBeGreaterThan(0));
 
@@ -196,7 +196,7 @@ describe('conversations route filters (HOS-3951)', () => {
     it('keeps the 300 ms pause before the search text goes out (fake clocks)', async () => {
         vi.useFakeTimers();
         try {
-            mountAt('/conversations');
+            mountAt('/pendientes/consultas');
             // Flush the initial list request without moving the fake clock past
             // the debounce window.
             await act(async () => {
@@ -238,7 +238,7 @@ describe('conversations route filters (HOS-3951)', () => {
     });
 
     it('follows the address: the field empties when the URL drops the filter and restores on back', async () => {
-        const history = mountAt('/conversations');
+        const history = mountAt('/pendientes/consultas');
         await waitFor(() => expect(paths().length).toBeGreaterThan(0));
 
         const input = screen.getByPlaceholderText(
@@ -248,13 +248,13 @@ describe('conversations route filters (HOS-3951)', () => {
         await waitFor(() => expect(paths().some((p) => p.includes('search=juana'))).toBe(true));
         const callsWithFilter = fetchApi.mock.calls.length;
 
-        // Leave through the menu: a bare /conversations entry. The field must
+        // Leave through the menu: a bare /pendientes/consultas entry. The field must
         // follow the address, the address must drop the filter, and nothing
         // may re-send the stale text (the list keeps the cached unfiltered
         // page, so TanStack does not even need a new request).
-        history.push('/conversations');
+        history.push('/pendientes/consultas');
         await waitFor(() => expect(input.value).toBe(''));
-        expect(history.location.pathname).toBe('/conversations');
+        expect(history.location.pathname).toBe('/pendientes/consultas');
         expect(history.location.href).not.toContain('search=');
         expect(
             paths()
@@ -266,12 +266,12 @@ describe('conversations route filters (HOS-3951)', () => {
         // Going back: the saved filter returns to the field and to the address.
         history.back();
         await waitFor(() => expect(input.value).toBe('juana'));
-        expect(history.location.pathname).toBe('/conversations');
+        expect(history.location.pathname).toBe('/pendientes/consultas');
         expect(history.location.href).toContain('search=juana');
     });
 
     it('the clear button empties the field, the URL and the list', async () => {
-        mountAt('/conversations?search=juana&conversationStatus=OPEN');
+        mountAt('/pendientes/consultas?search=juana&conversationStatus=OPEN');
         await waitFor(() => expect(paths().length).toBeGreaterThan(0));
 
         const input = screen.getByPlaceholderText(
@@ -287,7 +287,7 @@ describe('conversations route filters (HOS-3951)', () => {
     });
 
     it('translates legacy saved URLs with ?guestEmail= into search', async () => {
-        mountAt('/conversations?guestEmail=juana%40example.test');
+        mountAt('/pendientes/consultas?guestEmail=juana%40example.test');
 
         await waitFor(() => expect(paths().length).toBeGreaterThan(0));
 
@@ -296,7 +296,7 @@ describe('conversations route filters (HOS-3951)', () => {
     });
 
     it('caps the search term at 200 characters instead of answering 400', async () => {
-        mountAt(`/conversations?search=${'x'.repeat(300)}`);
+        mountAt(`/pendientes/consultas?search=${'x'.repeat(300)}`);
 
         await waitFor(() => expect(paths().length).toBeGreaterThan(0));
 
@@ -313,7 +313,7 @@ describe('conversations route filters (HOS-3951)', () => {
         // The real page's navigation is delayed (~150 ms of fetchAuthSession in
         // the _authed beforeLoad). The gate holds every navigation of this
         // mounted router until the test releases it, reproducing that window.
-        const history = mountAt('/conversations');
+        const history = mountAt('/pendientes/consultas');
         await waitFor(() => expect(paths().length).toBeGreaterThan(0));
         navigationGate.hold = true;
 
@@ -345,7 +345,7 @@ describe('conversations route filters (HOS-3951)', () => {
     });
 
     it('the clear button removes the legacy ?guestEmail= key so it cannot come back (I3)', async () => {
-        const history = mountAt('/conversations?guestEmail=juana%40example.test');
+        const history = mountAt('/pendientes/consultas?guestEmail=juana%40example.test');
         await waitFor(() => expect(paths().length).toBeGreaterThan(0));
         const input = screen.getByPlaceholderText(
             'conversations.filters.guestEmailPlaceholder'
@@ -363,7 +363,7 @@ describe('conversations route filters (HOS-3951)', () => {
     });
 
     it('the clear button removes the legacy ?status= key so it cannot come back (I3)', async () => {
-        const history = mountAt('/conversations?status=OPEN');
+        const history = mountAt('/pendientes/consultas?status=OPEN');
         await waitFor(() => expect(paths().length).toBeGreaterThan(0));
         expect(paths()[0]).toContain('conversationStatus=OPEN');
 

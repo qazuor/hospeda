@@ -11,7 +11,7 @@ const SRC = resolve(__dirname, '../../../src');
 
 /** File that draws the title, address of the screen, name in the menu. */
 const RENAMED = [
-    ['routes/_authed/analytics/business.tsx', '/analytics/business', 'Resumen del negocio'],
+    ['routes/_authed/clientes/resumen.tsx', '/clientes/resumen', 'Resumen del negocio'],
     [
         'routes/_authed/billing/reconciliation/refunds.tsx',
         '/billing/reconciliation/refunds',

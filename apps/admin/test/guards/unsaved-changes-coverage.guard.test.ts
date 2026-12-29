@@ -53,7 +53,7 @@ const routes = [...files.keys()].filter(
 const inScope = routes.filter((file) => /\/(partners|codigos-qr|avisos|correos)\//.test(file));
 const exceptions = [
     {
-        prefix: 'routes/_authed/platform/feature-flags/',
+        prefix: 'routes/_authed/plataforma/flags/',
         reason: 'Feature-flag editors are covered in phase F3.'
     },
     {

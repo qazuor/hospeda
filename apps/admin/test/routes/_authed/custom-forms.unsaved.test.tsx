@@ -14,7 +14,7 @@ import { Route as campaign } from '@/routes/_authed/comunicacion/newsletter/camp
 import { Route as schedule } from '@/routes/_authed/comunicacion/newsletter/recurrentes/new';
 import { Route as postTag } from '@/routes/_authed/contenido/etiquetas/blog/$id_.edit';
 import { Route as internalTag } from '@/routes/_authed/contenido/etiquetas/internas/new';
-import { Route as moderation } from '@/routes/_authed/content/moderation-terms/$id_.edit';
+import { Route as moderation } from '@/routes/_authed/plataforma/moderacion/terminos/$id_.edit';
 import { renderWithProviders } from '../../helpers/render-with-providers';
 
 const mocks = vi.hoisted(() => ({

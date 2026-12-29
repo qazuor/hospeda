@@ -16,7 +16,7 @@ export const ADMIN_ROUTES = {
         create: '/accommodations/new'
     },
     accountProfile: {
-        list: '/account/profile'
+        list: '/cuenta/perfil'
     },
     aiConversations: {
         list: '/ia/conversaciones',
@@ -44,8 +44,8 @@ export const ADMIN_ROUTES = {
         list: '/contenido/comentarios'
     },
     conversations: {
-        list: '/conversations',
-        detail: '/conversations/$id'
+        list: '/pendientes/consultas',
+        detail: '/pendientes/consultas/$id'
     },
     dashboard: {
         list: '/dashboard'
@@ -110,11 +110,11 @@ export const ADMIN_ROUTES = {
         list: '/platform/ops/mcp-activity'
     },
     moderationTerms: {
-        list: '/content/moderation-terms',
-        create: '/content/moderation-terms/new'
+        list: '/plataforma/moderacion/terminos',
+        create: '/plataforma/moderacion/terminos/new'
     },
     moderationThresholds: {
-        list: '/content/moderation-thresholds'
+        list: '/plataforma/moderacion/umbrales'
     },
     newsletterCampaigns: {
         list: '/comunicacion/newsletter/campanas',
@@ -162,7 +162,7 @@ export const ADMIN_ROUTES = {
         list: '/billing/promo-codes'
     },
     publicStats: {
-        list: '/platform/public-stats'
+        list: '/plataforma/estadisticas-publicas'
     },
     qrCodes: {
         list: '/contenido/codigos-qr',
@@ -178,7 +178,7 @@ export const ADMIN_ROUTES = {
         list: '/platform/ops/security-logs'
     },
     seoConfiguration: {
-        list: '/platform/configuration/seo'
+        list: '/plataforma/seo'
     },
     signin: {
         list: '/auth/signin'
@@ -204,7 +204,7 @@ export const ADMIN_ROUTES = {
         create: '/contenido/etiquetas/sistema/new'
     },
     usageAnalytics: {
-        list: '/analytics/usage'
+        list: '/plataforma/metricas/uso'
     },
     userModerationTags: {
         list: '/contenido/etiquetas/usuarios'

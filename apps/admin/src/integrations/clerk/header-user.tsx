@@ -139,7 +139,7 @@ export function HeaderUser() {
                             type="button"
                             onClick={() => {
                                 setIsOpen(false);
-                                router.navigate({ to: '/account/profile' });
+                                router.navigate({ to: '/cuenta/perfil' });
                             }}
                             className="block w-full px-4 py-2 text-left text-sm hover:bg-accent"
                         >
@@ -149,7 +149,7 @@ export function HeaderUser() {
                             type="button"
                             onClick={() => {
                                 setIsOpen(false);
-                                router.navigate({ to: '/account/preferences' });
+                                router.navigate({ to: '/cuenta/preferencias' });
                             }}
                             className="block w-full px-4 py-2 text-left text-sm hover:bg-accent"
                         >

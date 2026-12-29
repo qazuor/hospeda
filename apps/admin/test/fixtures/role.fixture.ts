@@ -10,7 +10,7 @@ import { mockSuccessResponse } from '../mocks/handlers';
 
 /**
  * Role fixture matching the RoleInfo structure used in the roles page.
- * See apps/admin/src/routes/_authed/access/roles.tsx for ROLE_INFO definition.
+ * See apps/admin/src/routes/_authed/plataforma/roles.tsx for ROLE_INFO definition.
  */
 export interface MockRoleInfo {
     readonly name: string;

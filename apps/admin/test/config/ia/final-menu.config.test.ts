@@ -134,7 +134,7 @@ const FINAL_SECTIONS: Readonly<
         label: 'Clientes y cobros',
         entries: [
             ['Personas', 'Usuarios', '/access/users', ['USER_READ_ALL']],
-            ['Cobros', 'Resumen del negocio', '/analytics/business', ['ANALYTICS_VIEW']],
+            ['Cobros', 'Resumen del negocio', '/clientes/resumen', ['ANALYTICS_VIEW']],
             ['Cobros', 'Suscripciones', '/billing/subscriptions', ['BILLING_SUBSCRIPTION_INSPECT']],
             ['Cobros', 'Conciliación', '/billing/reconciliation', ['BILLING_SUBSCRIPTION_INSPECT']],
             ['Cobros', 'Devoluciones', '/billing/reconciliation/refunds', ['BILLING_REFUND']],
@@ -257,7 +257,7 @@ function linksOf({ sectionId }: { readonly sectionId: string }): MenuEntry[] {
 /** Old names of the entries renamed in Clientes y cobros: the search still finds them. */
 const OLD_NAMES = [
     ['Todos los usuarios', '/access/users'],
-    ['Negocio', '/analytics/business'],
+    ['Negocio', '/clientes/resumen'],
     ['Devoluciones propuestas', '/billing/reconciliation/refunds'],
     ['Planes y claves', '/billing/plan-catalog'],
     ['Migrar plan retirado', '/billing/plan-migration'],
@@ -360,7 +360,7 @@ describe('the whole menu', () => {
     it('keeps every operator queue in Pendientes and metrics in Plataforma', () => {
         expect(linksOf({ sectionId: 'pendientes' }).map(({ link }) => link.route)).toEqual([
             '/pendientes',
-            '/conversations',
+            '/pendientes/consultas',
             '/content/fix-requests',
             '/platform/location-exception-requests',
             '/platform/location-duplicates',
@@ -371,11 +371,11 @@ describe('the whole menu', () => {
                 .filter(({ group }) => group === 'Métricas')
                 .map(({ link }) => link.route)
         ).toEqual([
-            '/analytics/usage',
-            '/analytics/views',
-            '/analytics/debug',
-            '/platform/public-stats',
-            '/platform/public-stats/links'
+            '/plataforma/metricas/uso',
+            '/plataforma/metricas/vistas',
+            '/plataforma/metricas/diagnostico',
+            '/plataforma/estadisticas-publicas',
+            '/plataforma/estadisticas-publicas/enlaces'
         ]);
     });
 
