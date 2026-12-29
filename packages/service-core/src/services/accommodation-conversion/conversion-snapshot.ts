@@ -87,7 +87,10 @@ export async function buildConversionSnapshot({
             accommodationId: rAccommodationAmenity.accommodationId,
             amenityId: rAccommodationAmenity.amenityId,
             isOptional: rAccommodationAmenity.isOptional,
-            additionalCost: rAccommodationAmenity.additionalCost
+            additionalCost: rAccommodationAmenity.additionalCost,
+            additionalCostPercent: rAccommodationAmenity.additionalCostPercent,
+            scope: rAccommodationAmenity.scope,
+            availability: rAccommodationAmenity.availability
         })
         .from(rAccommodationAmenity)
         .where(inArray(rAccommodationAmenity.accommodationId, ids))

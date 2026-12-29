@@ -25,6 +25,7 @@ import {
     applyConversion,
     readConversionSource
 } from '../../../src/services/accommodation-conversion';
+import { buildConversionSnapshot } from '../../../src/services/accommodation-conversion/conversion-snapshot';
 import {
     createPlannedUnits,
     placeTargetData
@@ -96,6 +97,10 @@ describe('what stops the application', () => {
 
     it.each([
         ['a value the plan uses changes', (id: string) => setListing(id, { summary: 'Otro' })],
+        [
+            'the change is an impediment too',
+            (id: string) => setListing(id, { price: { price: 1000, currency: 'USD' } as never })
+        ],
         ['a photo the plan does not place arrives', (id: string) => addPhotos(id, 1, false)]
     ])('CONVERSION_STALE when %s, and it waits to be prepared (AC-18.3)', async (_name, change) => {
         const world = await arrange();
@@ -139,13 +144,16 @@ describe('what stops the application', () => {
         );
     });
 
-    it('looks again at the state of each listing', async () => {
+    it('refuses a moderated listing and keeps the acceptance for when that is undone', async () => {
         const world = await arrange();
         await setListing(world.targetId, { publicationStatus: MODERATED });
         await expectRefused(world, {
             code: ServiceErrorCode.CONVERSION_SOURCES_INVALID,
             details: { reason: 'MODERATED' }
         });
+
+        await setListing(world.targetId, { publicationStatus: DRAFT });
+        expect(await world.apply()).toMatchObject({ status: 'APPLIED' });
     });
 
     it('does not apply a merge halfway while its steps do not exist', async () => {
@@ -187,6 +195,13 @@ describe('what the plan distributes of the listing that stays', () => {
             const { ownerId, listingIds } = await seedListings(tx, 2, { publicationStatus: DRAFT });
             const [targetId, sourceId] = listingIds as [string, string];
             const adminId = await seedStaff(tx);
+            const declared = {
+                isOptional: true,
+                additionalCost: { price: 500, currency: 'ARS' } as never,
+                additionalCostPercent: 10,
+                scope: 'shared' as never,
+                availability: 'seasonal' as never
+            };
             const slug = () => `x-${crypto.randomUUID().slice(0, 8)}`;
             const [kept, added, left] = await tx
                 .insert(features)
@@ -207,7 +222,8 @@ describe('what the plan distributes of the listing that stays', () => {
             await tx.insert(rAccommodationAmenity).values(
                 [ofUnits, ofAll].map((amenity) => ({
                     accommodationId: targetId,
-                    amenityId: amenity!.id
+                    amenityId: amenity!.id,
+                    ...declared
                 }))
             );
             const { conversion } = await service.requestConversion(
@@ -238,6 +254,17 @@ describe('what the plan distributes of the listing that stays', () => {
                     }
                 }
             };
+
+            // The amenity of the units loses what was declared of it: only the copy keeps it.
+            const { listings: copied } = await buildConversionSnapshot({
+                checked: ctx.checked!,
+                tx
+            });
+            expect(copied.find(({ id }) => id === targetId)).toMatchObject({
+                amenities: [ofUnits!.id, ofAll!.id]
+                    .sort()
+                    .map((amenityId) => ({ amenityId, ...declared }))
+            });
 
             await createPlannedUnits(ctx);
             await placeTargetData(ctx);

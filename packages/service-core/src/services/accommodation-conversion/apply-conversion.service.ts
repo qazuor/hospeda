@@ -32,11 +32,13 @@ import {
 } from './apply-conversion-types';
 import { assertCanPrepare, conversionNotFound } from './conversion-access';
 import { computeConversionPlanHash } from './conversion-fingerprint';
-import { assertStoredPlanCanAdvance } from './conversion-planning';
+import { assertNoImpediments } from './conversion-impediments';
+import { readStoredPlan } from './conversion-planning';
 import { buildConversionSnapshot } from './conversion-snapshot';
 import { isPublishedByOwner } from './conversion-source-reader';
 import { createPlannedUnits, placeTargetData } from './convert-target-listing';
 import { publishConvertedUnit } from './publish-converted-unit';
+import { findStateProblem } from './source-validation';
 import {
     CONVERSION_TRANSITIONS,
     canApplyConversionTransition,
@@ -107,13 +109,25 @@ async function lockListings({
         .for('update');
 }
 
-/** Reads the listings again, under their locks, and compares them with what the owner accepted. */
+/**
+ * Reads the listings again, under their locks, and compares them with what the owner accepted.
+ *
+ * A change since then is `STALE` even when it is an impediment too: what was accepted is no longer
+ * what would be applied. A deleted, moderated or archived listing is the exception: it is refused
+ * and the acceptance stays, because that may be undone. Once it is, this comparison decides again.
+ */
 async function check(ctx: ApplyConversionContext): Promise<'FRESH' | 'STALE'> {
     const { conversion, tx } = ctx;
     await lockListings(ctx);
     try {
-        const checked = await assertStoredPlanCanAdvance({ conversion, tx });
-        if (computeConversionPlanHash(checked) !== conversion.planHash) return 'STALE';
+        const checked = await readStoredPlan({ conversion, tx });
+        const isForbiddenState = checked.source.listings.some(
+            (listing) => findStateProblem(listing) !== null
+        );
+        if (!isForbiddenState && computeConversionPlanHash(checked) !== conversion.planHash) {
+            return 'STALE';
+        }
+        assertNoImpediments(checked);
         ctx.checked = checked;
     } catch (error) {
         if (error instanceof ServiceError && error.code === ServiceErrorCode.CONVERSION_STALE) {

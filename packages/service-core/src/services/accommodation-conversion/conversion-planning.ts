@@ -135,12 +135,29 @@ export async function preparePlan({
 }
 
 /**
- * Reads the listings and the stored plan as they are now and refuses the conversion if something
- * stops it. The application must call it in its own transaction, once it holds its locks and
- * before it writes anything.
+ * Reads the listings and the stored plan as they are now, without looking for impediments.
  *
  * @param args.conversion - The conversion
- * @param args.tx - The transaction that will write
+ * @param args.tx - The snapshot to read in, or the transaction that holds the locks
+ * @throws ServiceError `CONVERSION_STALE` if the plan no longer fits
+ */
+export async function readStoredPlan({
+    conversion,
+    tx
+}: {
+    readonly conversion: SelectAccommodationConversion;
+    readonly tx: DrizzleClient;
+}): Promise<{ readonly source: ConversionSource; readonly plan: ConversionPlan }> {
+    const source = await readPlannable(conversion, tx);
+    return { source, plan: storedPlan(conversion, source) };
+}
+
+/**
+ * Reads the listings and the stored plan as they are now and refuses the conversion if something
+ * stops it.
+ *
+ * @param args.conversion - The conversion
+ * @param args.tx - The snapshot to read in
  * @returns What was read, and the stored plan
  * @throws ServiceError `CONVERSION_STALE` if the plan no longer fits, or the one of the first
  *   impediment
@@ -152,10 +169,9 @@ export async function assertStoredPlanCanAdvance({
     readonly conversion: SelectAccommodationConversion;
     readonly tx: DrizzleClient;
 }): Promise<{ readonly source: ConversionSource; readonly plan: ConversionPlan }> {
-    const source = await readPlannable(conversion, tx);
-    const plan = storedPlan(conversion, source);
-    assertNoImpediments({ source, plan });
-    return { source, plan };
+    const stored = await readStoredPlan({ conversion, tx });
+    assertNoImpediments(stored);
+    return stored;
 }
 
 /**
