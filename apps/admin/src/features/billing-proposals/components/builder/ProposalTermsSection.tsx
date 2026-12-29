@@ -15,6 +15,7 @@ export interface ProposalTermsSectionProps extends ProposalFormSectionProps {
 export function ProposalTermsSection({
     form,
     currentConditionsText,
+    errors,
     onChange
 }: ProposalTermsSectionProps) {
     const { t } = useTranslations();
@@ -38,6 +39,7 @@ export function ProposalTermsSection({
                         min={1}
                         max={365}
                         value={form.validityDays}
+                        invalid={Boolean(errors?.validityDays)}
                         onChange={(value) => {
                             if (value !== null) onChange({ ...form, validityDays: value });
                         }}

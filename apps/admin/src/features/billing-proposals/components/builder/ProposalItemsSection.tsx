@@ -13,7 +13,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import type { ProposalFormSectionProps } from './ProposalRecipientSection';
 
 /** Additional customer-visible proposal items. */
-export function ProposalItemsSection({ form, onChange }: ProposalFormSectionProps) {
+export function ProposalItemsSection({ form, onChange, errors }: ProposalFormSectionProps) {
     const { t } = useTranslations();
     const ids = getProposalItemIds({ form });
     const updateItem = (index: number, value: string) =>
@@ -41,11 +41,13 @@ export function ProposalItemsSection({ form, onChange }: ProposalFormSectionProp
                 {form.items.map((item, index) => {
                     const printable = isWinAnsiPrintable({ text: item });
                     const tooLong = item.length > PROPOSAL_ITEM_MAX_LENGTH;
-                    const error = printable
-                        ? tooLong
-                            ? t('admin-commercial-proposals.builder.validation.itemTooLong')
-                            : undefined
-                        : t('admin-commercial-proposals.builder.validation.printable');
+                    const error =
+                        errors?.[`items.${index}`] ??
+                        (printable
+                            ? tooLong
+                                ? t('admin-commercial-proposals.builder.validation.itemTooLong')
+                                : undefined
+                            : t('admin-commercial-proposals.builder.validation.printable'));
                     return (
                         <div
                             key={ids[index]}
@@ -59,6 +61,7 @@ export function ProposalItemsSection({ form, onChange }: ProposalFormSectionProp
                             <div className="flex gap-2">
                                 <Input
                                     id={`proposal-${ids[index]}`}
+                                    data-error-path={`items.${index}`}
                                     value={item}
                                     aria-invalid={Boolean(error)}
                                     aria-describedby={
