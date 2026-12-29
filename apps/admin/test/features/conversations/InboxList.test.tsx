@@ -124,7 +124,7 @@ describe('InboxList', () => {
         fireEvent.click(row);
         expect(mockNavigate).toHaveBeenCalledWith(
             expect.objectContaining({
-                to: '/conversations/$id',
+                to: '/pendientes/consultas/$id',
                 params: { id: 'conv-001' }
             })
         );

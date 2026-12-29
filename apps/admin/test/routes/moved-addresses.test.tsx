@@ -7,6 +7,7 @@ import type { AuthState } from '@/lib/auth-session';
 import { resolveActiveNavItem } from '@/lib/nav/resolve-active-nav-item';
 import { routeTree } from '@/routeTree.gen';
 import { communicationAndAiCases } from './moved-communication-ai.fixtures';
+import { platformAndAccountCases } from './moved-platform-account.fixtures';
 
 vi.unmock('@tanstack/react-router');
 vi.unmock('@repo/icons');
@@ -15,97 +16,10 @@ vi.unmock('@/components/auth/RoutePermissionGuard');
 vi.mock('@/components/DevtoolsGate', () => ({ DevtoolsGate: () => null }));
 // The first-visit tour can independently navigate to the dashboard.
 vi.mock('@/components/tour/TourAutoTrigger', () => ({ TourAutoTrigger: () => null }));
-vi.mock('@/lib/api/admin-fetch', () => ({
-    adminFetch: async ({ url }: { readonly url: string }) => {
-        const { pathname } = new URL(url, 'https://example.test');
-        const example = {
-            id: 'example',
-            name: 'Example record',
-            placeName: 'Example record',
-            title: 'Example record',
-            label: 'Example record',
-            slug: 'example',
-            createdAt: '2026-01-01T00:00:00Z',
-            targetUrl: 'https://example.test/',
-            source: 'CUSTOM',
-            isActive: true,
-            renderOptions: {
-                format: 'PNG',
-                errorCorrectionLevel: 'M',
-                size: null,
-                margin: 4,
-                foregroundColor: '#000000',
-                backgroundColor: '#ffffff',
-                centerLogo: false
-            }
-        };
-        if (pathname === '/api/v1/admin/newsletter/schedules/example') {
-            return Response.json({
-                success: true,
-                data: {
-                    schedule: {
-                        ...example,
-                        state: 'active',
-                        frequency: 'daily',
-                        timeOfDayMinutes: 540
-                    },
-                    version: {
-                        id: example.id,
-                        versionNumber: 1,
-                        enabledLocales: ['es'],
-                        contentType: 'offers'
-                    },
-                    bodies: []
-                }
-            });
-        }
-        if (pathname === '/api/v1/admin/direct-emails/example') {
-            return Response.json({
-                success: true,
-                data: { ...example, recipients: [], bodyJson: null }
-            });
-        }
-        if (pathname.endsWith('/platform-settings/announcements.global')) {
-            return Response.json({
-                success: true,
-                data: {
-                    value: [
-                        {
-                            id: example.id,
-                            text: { es: 'Hola', en: 'Hello', pt: 'Olá' },
-                            variant: 'info',
-                            dismissible: true
-                        }
-                    ]
-                }
-            });
-        }
-        if (pathname.endsWith('/example/runs/example')) {
-            return Response.json({ success: false }, { status: 404 });
-        }
-        if (pathname === '/api/v1/admin/ai/conversations/example') {
-            return Response.json({ success: false }, { status: 404 });
-        }
-        if (pathname.endsWith('/example')) return Response.json({ success: true, data: example });
-        if (pathname.endsWith('/example/tags')) return Response.json({ success: true, data: [] });
-        return Response.json({
-            success: true,
-            data: {
-                items: [],
-                pagination: {
-                    page: 1,
-                    pageSize: 20,
-                    total: 0,
-                    totalPages: 0,
-                    hasNextPage: false,
-                    hasPreviousPage: false
-                }
-            }
-        });
-    }
-}));
+vi.mock('@/lib/api/admin-fetch', () => import('./moved-addresses-api.fixtures'));
 
 let permissions: PermissionEnum[];
+let passwordChangeRequired: boolean;
 let user: { id: string; roles: RoleEnum[]; permissions: PermissionEnum[] };
 vi.mock('@/hooks/use-auth-context', () => ({
     useAuthContext: () => ({
@@ -121,7 +35,7 @@ vi.mock('@/lib/auth-session', () => ({
             isAuthenticated: true,
             roles: [RoleEnum.ADMIN],
             permissions,
-            passwordChangeRequired: false,
+            passwordChangeRequired,
             displayName: null,
             email: null,
             avatar: null,
@@ -167,6 +81,7 @@ function routerAt({ path }: { readonly path: string }) {
 
 beforeEach(() => {
     permissions = Object.values(PermissionEnum);
+    passwordChangeRequired = false;
     user = { id: 'operator', roles: [RoleEnum.ADMIN], permissions };
     vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal('matchMedia', () => ({
@@ -176,8 +91,17 @@ beforeEach(() => {
     }));
 });
 
-describe('communication and AI route migration', () => {
-    it.each(communicationAndAiCases)('renders $path as $title', async (entry) => {
+const screenCases = [
+    ...communicationAndAiCases.map((entry) => ({
+        ...entry,
+        sheet: 'communication and AI',
+        deniedPermissions: [entry.permission]
+    })),
+    ...platformAndAccountCases.map((entry) => ({ ...entry, filter: undefined }))
+];
+
+describe('screen route migration', () => {
+    it.each(screenCases)('$sheet renders $path as $title', async (entry) => {
         const router = routerAt({ path: `${entry.path}${entry.query ?? ''}` });
         const { container } = render(<RouterProvider router={router} />);
         await waitFor(() => {
@@ -198,22 +122,24 @@ describe('communication and AI route migration', () => {
         }
     });
 
-    it.each(communicationAndAiCases)('returns 404 for $oldPath', async ({ oldPath }) => {
+    it.each(screenCases)('$sheet returns 404 for $oldPath', async ({ oldPath }) => {
         const router = routerAt({ path: oldPath });
         render(<RouterProvider router={router} />);
         expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
         expect(router.state.location.pathname).toBe(oldPath);
     });
 
-    it.each(communicationAndAiCases)('denies $path without its permission', async (entry) => {
-        permissions = permissions.filter((permission) => permission !== entry.permission);
+    it.each(screenCases)('$sheet denies $path without its permission', async (entry) => {
+        permissions = permissions.filter(
+            (permission) => !entry.deniedPermissions.includes(permission)
+        );
         user = { ...user, permissions };
         const router = routerAt({ path: entry.path });
         render(<RouterProvider router={router} />);
         await waitFor(() => expect(router.state.location.pathname).toBe(entry.denied));
     });
 
-    it.each(communicationAndAiCases)('selects $sectionId / $itemId for $path', ({
+    it.each(screenCases)('$sheet selects $sectionId / $itemId for $path', ({
         path,
         sectionId,
         itemId
@@ -221,6 +147,26 @@ describe('communication and AI route migration', () => {
         expect(resolveActiveNavItem({ pathname: path, config: validatedConfig })).toEqual({
             sectionId,
             itemId
+        });
+    });
+
+    it('uses the forced password screen once, then allows the new account password screen', async () => {
+        const path = '/cuenta/seguridad/cambiar-clave';
+        passwordChangeRequired = true;
+        const router = routerAt({ path });
+        await router.load();
+        await waitFor(() =>
+            expect(router.state.matches.at(-1)).toMatchObject({
+                routeId: '/auth/change-password',
+                status: 'success'
+            })
+        );
+
+        passwordChangeRequired = false;
+        await router.navigate({ to: path });
+        expect(router.state.matches.at(-1)).toMatchObject({
+            routeId: '/_authed/cuenta/seguridad/cambiar-clave',
+            status: 'success'
         });
     });
 });

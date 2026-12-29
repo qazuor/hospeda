@@ -146,7 +146,7 @@ describe('Sidebar', () => {
         ['/platform/host-trades/abc/edit', 'host-trades', 'clientesSidebar'],
         ['/platform/host-trades/usages', 'host-trade-usages', 'clientesSidebar'],
         ['/platform/host-trades/usages/abc', 'host-trade-usages', 'clientesSidebar'],
-        ['/conversations/abc', 'conversations-inbox', 'pendientesSidebar']
+        ['/pendientes/consultas/abc', 'conversations-inbox', 'pendientesSidebar']
     ])('marks only the owning entry on %s', (pathname, activeId, sidebarId) => {
         mockPathname = pathname;
         mockCurrentSidebar = validatedConfig.sidebars[sidebarId];
@@ -334,7 +334,7 @@ describe('Sidebar', () => {
                     type: 'link',
                     id: 'conversations-inbox',
                     label: { es: 'Inbox', en: 'Inbox', pt: 'Inbox' },
-                    route: '/conversations',
+                    route: '/pendientes/consultas',
                     exact: false,
                     onMissing: 'disable',
                     disabled: false

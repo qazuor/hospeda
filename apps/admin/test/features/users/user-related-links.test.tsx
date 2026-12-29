@@ -17,7 +17,7 @@ const destinations = [
     ['/catalogo/experiencias', 'ownerId', PermissionEnum.EXPERIENCE_VIEW_ALL],
     ['/billing/subscriptions', 'userId', PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],
     ['/billing/permanent-grants', 'userId', PermissionEnum.BILLING_GRANT_COMPLIMENTARY],
-    ['/conversations', 'guestUserId', PermissionEnum.CONVERSATION_VIEW_ALL],
+    ['/pendientes/consultas', 'guestUserId', PermissionEnum.CONVERSATION_VIEW_ALL],
     ['/platform/ops/audit-logs', 'actorId', PermissionEnum.AUDIT_LOG_VIEW]
 ] as const;
 
@@ -57,7 +57,7 @@ describe('UserRelatedLinksCard', () => {
         show(id, [PermissionEnum.CONVERSATION_VIEW_OWN]);
         const links = await screen.findAllByRole('link');
         expect(links.map((link) => link.getAttribute('href'))).toEqual([
-            `/conversations?guestUserId=${id}`
+            `/pendientes/consultas?guestUserId=${id}`
         ]);
     });
 });

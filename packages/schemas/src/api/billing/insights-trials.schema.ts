@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createBooleanQueryParam } from '../../common/boolean-params.js';
 import { VerticalEnumSchema } from '../../enums/index.js';
-import { InsightsMonthSchema } from './insights-movement.schema.js';
+import { InsightsMonthSchema } from './insights-month.schema.js';
 
 const state = z.enum(['ACTIVE', 'EXPIRED', 'CONVERTED']);
 const count = z.number().int().nonnegative();

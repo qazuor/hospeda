@@ -101,11 +101,11 @@ vi.mock('@tanstack/react-router', () => ({
         })
 }));
 
-import { Route as AnalyticsBusinessRoute } from '@/routes/_authed/analytics/business';
-import { Route as AnalyticsDebugRoute } from '@/routes/_authed/analytics/debug';
-import { Route as AnalyticsUsageRoute } from '@/routes/_authed/analytics/usage';
+import { Route as AnalyticsBusinessRoute } from '@/routes/_authed/clientes/resumen';
 // Import route modules AFTER mocks are set up
 import { Route as DashboardRoute } from '@/routes/_authed/dashboard.lazy';
+import { Route as AnalyticsDebugRoute } from '@/routes/_authed/plataforma/metricas/diagnostico';
+import { Route as AnalyticsUsageRoute } from '@/routes/_authed/plataforma/metricas/uso';
 
 describe('Dashboard & Analytics smoke tests', () => {
     it('renders dashboard page without crashing and mounts DashboardRenderer', async () => {

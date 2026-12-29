@@ -3,8 +3,8 @@
  *
  * Reads via `GET /api/v1/admin/platform-settings/{key}` and writes via the
  * matching `PATCH`. Both hooks are TanStack Query primitives that compose
- * with the per-page form state on `/platform/critical` (T-029) and
- * `/platform/configuration/seo` (T-030).
+ * with the per-page form state on `/plataforma/ajustes-criticos` (T-029) and
+ * `/plataforma/seo` (T-030).
  *
  * One-time migration:
  * - On read, when the API row is `null` AND a `LegacyStorageAdapter` is
@@ -131,7 +131,7 @@ const safeRemoveItem = (key: string): void => {
  */
 export const legacyAdapters = {
     /**
-     * `/platform/critical` used to store the maintenance flag as a bare
+     * `/plataforma/ajustes-criticos` used to store the maintenance flag as a bare
      * boolean under `hospeda-admin-maintenance-mode`. Mapped to
      * `MaintenanceModeValue` with `enabled` set and no message.
      */
@@ -151,7 +151,7 @@ export const legacyAdapters = {
     } satisfies LegacyStorageAdapter<MaintenanceModeValue>,
 
     /**
-     * `/platform/configuration/seo` used to store the SEO defaults under
+     * `/plataforma/seo` used to store the SEO defaults under
      * `hospeda-admin-seo-settings` with the old field names
      * (`titleTemplate`, `defaultDescription`, `defaultOgImage`). The adapter
      * translates those into the new API field names

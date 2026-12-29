@@ -155,9 +155,9 @@ describe('sections', () => {
     });
 
     describe('miCuenta section', () => {
-        it('should have miCuenta pointing to /account/profile', () => {
-            expect(sections.miCuenta.route).toBe('/account/profile');
-            expect(sections.miCuenta.defaultRoute).toBe('/account/profile');
+        it('should have miCuenta pointing to /cuenta/perfil', () => {
+            expect(sections.miCuenta.route).toBe('/cuenta/perfil');
+            expect(sections.miCuenta.defaultRoute).toBe('/cuenta/perfil');
         });
     });
 });

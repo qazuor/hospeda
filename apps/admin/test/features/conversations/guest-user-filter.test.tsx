@@ -4,7 +4,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { Route } from '@/routes/_authed/conversations';
+import { Route } from '@/routes/_authed/pendientes/consultas';
 import { mountListRoute } from '../mount-list-route';
 
 vi.unmock('@tanstack/react-router');
@@ -22,7 +22,7 @@ function mount(url: string) {
     if (!Page || typeof validateSearch !== 'function') throw new Error('Missing route options');
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return mountListRoute({
-        path: '/conversations/',
+        path: '/pendientes/consultas/',
         url,
         component: () => (
             <QueryClientProvider client={client}>
@@ -45,7 +45,9 @@ beforeEach(() => {
 });
 
 it('sends the guest of the address, and drops only that filter on request', async () => {
-    const history = mount(`/conversations?guestUserId=${GUEST_ID}&conversationStatus=OPEN&page=2`);
+    const history = mount(
+        `/pendientes/consultas?guestUserId=${GUEST_ID}&conversationStatus=OPEN&page=2`
+    );
     const remove = await screen.findByRole('button', { name: 'admin-filters.person.remove' });
     expect(lastRequest().get('guestUserId')).toBe(GUEST_ID);
     expect(lastRequest().get('conversationStatus')).toBe('OPEN');
@@ -60,7 +62,7 @@ it('sends the guest of the address, and drops only that filter on request', asyn
 });
 
 it('the button that clears every filter drops the guest too', async () => {
-    const history = mount(`/conversations?guestUserId=${GUEST_ID}`);
+    const history = mount(`/pendientes/consultas?guestUserId=${GUEST_ID}`);
 
     fireEvent.click(await screen.findByRole('button', { name: 'conversations.filters.clear' }));
 
@@ -69,7 +71,7 @@ it('the button that clears every filter drops the guest too', async () => {
 });
 
 it('ignores a guest that is not an id instead of answering an error', async () => {
-    mount('/conversations?guestUserId=guest%40example.test');
+    mount('/pendientes/consultas?guestUserId=guest%40example.test');
 
     await waitFor(() => expect(fetchApi).toHaveBeenCalled());
     expect(lastRequest().has('guestUserId')).toBe(false);

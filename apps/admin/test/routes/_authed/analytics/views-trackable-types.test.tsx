@@ -1,5 +1,5 @@
 /**
- * HOS-1188 regressions for the `/analytics/views` page: the summary cards, the
+ * HOS-1188 regressions for the `/plataforma/metricas/vistas` page: the summary cards, the
  * top-10 rankings and the daily-series chart must cover EVERY trackable entity
  * type, with labels that exist in es/en/pt.
  *
@@ -65,7 +65,7 @@ vi.mock('@tanstack/react-query', async (importActual) => {
     };
 });
 
-import { Route } from '@/routes/_authed/analytics/views';
+import { Route } from '@/routes/_authed/plataforma/metricas/vistas';
 
 const LOCALES = ['es', 'en', 'pt'] as const;
 
@@ -84,7 +84,7 @@ function label({ locale, type }: { locale: (typeof LOCALES)[number]; type: strin
     return (trans[locale] as Record<string, string>)[key] as string;
 }
 
-describe('/analytics/views covers every trackable type (HOS-1188)', () => {
+describe('/plataforma/metricas/vistas covers every trackable type (HOS-1188)', () => {
     it.each(LOCALES)('should render one summary card per type in %s', async (locale) => {
         // Act
         const { container } = renderPage({ locale });

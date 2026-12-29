@@ -109,7 +109,7 @@ export function menuLabelIndex({ config }: MenuLabelIndexInput): MenuLabelIndex 
     //    took it first, their deeper prefixes back the group labels, and the
     //    first real segment of their territory backs the shared first segment
     //    when no link of the section prefixes the screen (an orphan page like
-    //    `/platform/feature-flags` still reads «Plataforma»).
+    //    `/plataforma/flags` still reads «Plataforma»).
     for (const section of Object.values(config.sections)) {
         const sectionLabel = sectionLabels.get(section.id);
         if (sectionLabel === undefined) continue;

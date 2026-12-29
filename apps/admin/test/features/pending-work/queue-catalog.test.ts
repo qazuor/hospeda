@@ -5,6 +5,41 @@ import { describe, expect, it } from 'vitest';
 import { QUEUE_CATALOG } from '@/features/pending-work/queue-catalog';
 
 describe('Pending work queue catalog', () => {
+    it('opens guest conversations and cron jobs with actionable filters', () => {
+        expect(QUEUE_CATALOG.conversations).toMatchObject({
+            to: '/pendientes/consultas',
+            search: { conversationStatus: 'PENDING_OWNER' },
+            urgency: 'money'
+        });
+        expect(QUEUE_CATALOG.failedJobs).toMatchObject({
+            to: '/platform/ops/cron',
+            search: { estado: 'con-fallas' },
+            urgency: 'rest'
+        });
+    });
+
+    it('opens owner-reported fixes and the repeated-address report', () => {
+        expect(QUEUE_CATALOG.fixRequests).toMatchObject({
+            to: '/content/fix-requests',
+            search: { ownerReported: 'yes' },
+            urgency: 'rest'
+        });
+        expect(QUEUE_CATALOG.locationDuplicates).toMatchObject({
+            to: '/platform/location-duplicates',
+            search: {},
+            urgency: 'rest'
+        });
+    });
+    it.each([
+        ['accommodationLocationExceptions', 'accommodations'],
+        ['venueLocationExceptions', 'venues']
+    ] as const)('opens %s on its own vertical', (key, vertical) => {
+        expect(QUEUE_CATALOG[key]).toMatchObject({
+            to: '/platform/location-exception-requests',
+            search: { vertical },
+            urgency: 'rest'
+        });
+    });
     it('opens partner content filtered and labels its age as approximate', () => {
         expect(QUEUE_CATALOG.partnerContent).toMatchObject({
             to: '/partners',

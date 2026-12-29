@@ -49,8 +49,8 @@ Endpoints confirmed broken:
 
 | Endpoint | Used by page(s) |
 |----------|-----------------|
-| `GET /api/v1/admin/users?page=...` | `/dashboard` (×2), `/access/users`, `/analytics/business` |
-| `GET /api/v1/admin/posts?page=...` | `/dashboard`, `/posts`, `/analytics/business` |
+| `GET /api/v1/admin/users?page=...` | `/dashboard` (×2), `/access/users`, `/clientes/resumen` |
+| `GET /api/v1/admin/posts?page=...` | `/dashboard`, `/posts`, `/clientes/resumen` |
 | `GET /api/v1/admin/tags/internal?page=...` | `/tags/internal` |
 | `GET /api/v1/admin/posts/tags?page=...` | `/tags/post-tags` |
 | `GET /api/v1/admin/tags/system?page=...` | `/tags/system` |
@@ -96,11 +96,11 @@ Detail pages (`/<entity>/{id}`) render headers and action buttons in English eve
 
 Same shared component family (`EntityPageBase`).
 
-### B5. 🟡 Hardcoded English content in `/access/roles` and `/access/permissions`
+### B5. 🟡 Hardcoded English content in `/plataforma/roles` and `/plataforma/permisos`
 
-Page `/access/roles` lists roles with their names and descriptions in English ("Complete system control", "User and role management", "Manages platform content, users, and most administrative functions"). The roles themselves are seeded with English names; descriptions need to come from i18n keys, not from the seed data.
+Page `/plataforma/roles` lists roles with their names and descriptions in English ("Complete system control", "User and role management", "Manages platform content, users, and most administrative functions"). The roles themselves are seeded with English names; descriptions need to come from i18n keys, not from the seed data.
 
-`/access/permissions` shows category names like "Permission", "User Bookmark", "Client Access Right" — same i18n source issue.
+`/plataforma/permisos` shows category names like "Permission", "User Bookmark", "Client Access Right" — same i18n source issue.
 
 ### B6. 🟡 Tabular column headers in English on Spanish pages
 
@@ -155,8 +155,8 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/access/users` | 🟠 | Empty body. `GET /api/v1/admin/users?page=1&pageSize=25` → 500 (×3 retries). Same schema-mismatch error as B1. |
 | `/access/users/new` | 🟡 | Form renders, 10 inputs. "Nuevo {entity} Usuario" (B3). |
 | `/access/users/{id}` | 🟡 | Loads with full user data, 4 tabs. English header leak (B4). |
-| `/access/permissions` | 🟡 | Static informational page. Renders permission categories in English ("Permission", "User Bookmark", "Client Access Right" etc.) — i18n missing (B5). |
-| `/access/roles` | 🟡 | Static role list. Role names + capabilities in English ("Complete system control", "Manages platform content...") — comes from seed (B5). |
+| `/plataforma/permisos` | 🟡 | Static informational page. Renders permission categories in English ("Permission", "User Bookmark", "Client Access Right" etc.) — i18n missing (B5). |
+| `/plataforma/roles` | 🟡 | Static role list. Role names + capabilities in English ("Complete system control", "Manages platform content...") — comes from seed (B5). |
 
 ### Billing
 
@@ -181,9 +181,9 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 
 | URL | Status | Notes |
 |---|---|---|
-| `/analytics/usage` | ✅ | Renders metrics table + raw JSON. Real data (1016 requests, 227 errors = 22% error rate — that's the cumulative effect of all the 500s in B1, **not** an admin bug). |
-| `/analytics/business` | 🟠 | Header + "Próximamente" placeholder. Hits the same stat endpoints as dashboard, so `posts` 500 propagates here too (B1). |
-| `/analytics/debug` | 🟡 | Renders the shell. "Estado de la API: N/A unknown / Estado de la Base de Datos: Pool de conexiones unknown" — health checks not wired. |
+| `/plataforma/metricas/uso` | ✅ | Renders metrics table + raw JSON. Real data (1016 requests, 227 errors = 22% error rate — that's the cumulative effect of all the 500s in B1, **not** an admin bug). |
+| `/clientes/resumen` | 🟠 | Header + "Próximamente" placeholder. Hits the same stat endpoints as dashboard, so `posts` 500 propagates here too (B1). |
+| `/plataforma/metricas/diagnostico` | 🟡 | Renders the shell. "Estado de la API: N/A unknown / Estado de la Base de Datos: Pool de conexiones unknown" — health checks not wired. |
 
 ### Sponsor / Sponsors
 
@@ -254,7 +254,7 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 2. **🔴 `/billing/addons`, `/billing/subscriptions`, `/revalidation`** — three full crashes from client-side `TypeError`s. All before any API call. Likely a hook returning `undefined` instead of `[]` and a downstream `.reduce()` / `.map()` blowing up. Add nullish-coalesce defaults in those hooks.
 3. **B2 (503/429 on billing/protected)** — root-cause the 503 first (probably MP/QZPay misconfig), THEN add the retry backoff so the 429 follow-up disappears.
 4. **B3 (`{entity}` placeholder leak in create pages)** — single fix in the i18n key feeding `EntityCreateContent`.
-5. **B4 + B5 + B6 (English text leaks)** — i18n sweep in `EntityPageBase`, `/access/roles` seed data, and a couple of tabular column headers.
+5. **B4 + B5 + B6 (English text leaks)** — i18n sweep in `EntityPageBase`, `/plataforma/roles` seed data, and a couple of tabular column headers.
 6. **`/comunicacion/newsletter/campanas` 400 from malformed sort param** — small client-side fix.
 7. **`/comunicacion/newsletter/suscriptores` 503** — newsletter service config (Brevo / DB).
 8. **`/accommodations/new` plan-limit gating ignores SUPER_ADMIN role** — guard should bypass for admin roles.

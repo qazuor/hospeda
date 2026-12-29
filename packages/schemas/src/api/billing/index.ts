@@ -23,6 +23,8 @@ export * from './cycle-price-admin.schema.js';
 export * from './downgrade-preview.schema.js';
 export * from './external-charge-settlement.schema.js';
 export * from './external-refund-settlement.schema.js';
+export * from './insights-charges.schema.js';
+export * from './insights-month.schema.js';
 export * from './insights-movement.schema.js';
 export * from './insights-mrr.schema.js';
 export * from './insights-trials.schema.js';

@@ -23,7 +23,13 @@ it.each([
     { path: '/mrr', resourceType: 'billingInsightsMrr', query: '' },
     { path: '/movement', resourceType: 'billingInsightsMovement', query: 'month=2026-12' },
     { path: '/trials', resourceType: 'billingInsightsTrials', query: 'window=7d' },
-    { path: '/trials/conversion', resourceType: 'billingInsightsTrialConversion', query: '' }
+    { path: '/trials/conversion', resourceType: 'billingInsightsTrialConversion', query: '' },
+    { path: '/collected', resourceType: 'billingInsightsCollected', query: 'month=2025-12' },
+    {
+        path: '/charges',
+        resourceType: 'billingInsightsCharges',
+        query: 'pageSize=1&q=contract-fixture'
+    }
 ])('$path authenticates, validates, and audits only successful reads', async ({
     path,
     resourceType,

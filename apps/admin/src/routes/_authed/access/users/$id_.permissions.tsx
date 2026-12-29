@@ -81,7 +81,7 @@ function PermissionsBody({ userId }: { readonly userId: string }) {
                                         'admin-pages.access.users.permissions.viewRoleDetailsRolesDesc'
                                     )}{' '}
                                     <a
-                                        href="/access/roles"
+                                        href="/plataforma/roles"
                                         className="underline hover:text-info"
                                     >
                                         {t('admin-pages.access.users.permissions.rolesPageLink')}

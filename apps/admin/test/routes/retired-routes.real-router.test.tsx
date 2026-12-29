@@ -139,7 +139,7 @@ describe('retired admin routes', () => {
         const router = renderAt({ path: '/notifications' });
         expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
         expect(router.state.location.pathname).toBe('/notifications');
-        expect(router.routesByPath).toHaveProperty('/account/notifications');
+        expect(router.routesByPath).toHaveProperty('/cuenta/notificaciones');
     });
 
     it('AC-F3-3.3: opens the full accommodations list without redirecting', async () => {

@@ -13,6 +13,11 @@ export const CronRunStatusEnum = z.enum(['success', 'partial', 'failed', 'timeou
 /** Union type of all supported cron run statuses */
 export type CronRunStatus = z.infer<typeof CronRunStatusEnum>;
 
+/** Whether a completed cron run needs the operator's attention. */
+export function isFailedCronRun(status: string | null | undefined): boolean {
+    return status === 'failed' || status === 'timeout' || status === 'partial';
+}
+
 /**
  * How a cron run was triggered.
  * - `scheduled`: Fired automatically by the scheduler (node-cron / external).

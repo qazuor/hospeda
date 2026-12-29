@@ -1,5 +1,6 @@
 import { PendingWorkResponseSchema, PermissionEnum } from '@repo/schemas';
-import { PendingWorkService } from '@repo/service-core';
+import { PendingWorkService, pendingQueueRegistryWithCron } from '@repo/service-core';
+import { cronJobs } from '../../../cron/registry';
 import { getActorFromContext } from '../../../utils/actor';
 import { createAdminRoute } from '../../../utils/route-factory';
 
@@ -14,6 +15,9 @@ export const adminPendingWorkRoutes = createAdminRoute({
     responseSchema: PendingWorkResponseSchema,
     handler: async (c) => {
         c.header('Cache-Control', 'no-store');
-        return new PendingWorkService().listForActor({ actor: getActorFromContext(c) });
+        const providers = pendingQueueRegistryWithCron(cronJobs.map(({ name }) => name));
+        return new PendingWorkService({ providers }).listForActor({
+            actor: getActorFromContext(c)
+        });
     }
 });

@@ -2,7 +2,7 @@
  * @file LocationExceptionRequestsPage.tsx
  * Admin queue of owner requests for a location exception (HOS-2192).
  *
- * One vertical at a time (accommodations or venues), filtered by status
+ * One vertical at a time (accommodations or venues, owned by the URL), filtered by status
  * (PENDING by default). Each pending row can be approved (the owner's reason
  * preloaded and editable) or rejected (a reason is required). A 409 means the
  * request was resolved by someone else or went stale: the message says so and
@@ -61,16 +61,29 @@ function conflictMessageKey(reason: string | undefined) {
     return 'admin-pages.locationExceptionRequests.conflict.notPending' as const;
 }
 
+/** Props of {@link LocationExceptionRequestsPage}. */
+export interface LocationExceptionRequestsPageProps {
+    /** The vertical whose requests are listed, taken from the address. */
+    readonly vertical: LocationExceptionVertical;
+    /** Asks the route to put another vertical in the address. */
+    readonly onVerticalChange: (vertical: LocationExceptionVertical) => void;
+}
+
 /**
  * Page body: vertical selector, status filter, table, pagination and the two
  * decision dialogs.
  */
-export function LocationExceptionRequestsPage() {
+export function LocationExceptionRequestsPage({
+    vertical,
+    onVerticalChange
+}: LocationExceptionRequestsPageProps) {
     const { t, locale } = useTranslations();
     const { addToast } = useToast();
-    const [vertical, setVertical] = useState<LocationExceptionVertical>('accommodations');
     const [status, setStatus] = useState<LocationExceptionRequestStatus>('PENDING');
-    const [page, setPage] = useState(1);
+    // The page belongs to one vertical: another one, however it was reached, starts at the first.
+    const [paging, setPaging] = useState({ vertical, page: 1 });
+    const page = paging.vertical === vertical ? paging.page : 1;
+    const setPage = (next: number) => setPaging({ vertical, page: next });
     const [decision, setDecision] = useState<Decision | null>(null);
     const [dialogError, setDialogError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -268,10 +281,7 @@ export function LocationExceptionRequestsPage() {
                                 size="sm"
                                 variant={value === vertical ? 'default' : 'outline'}
                                 aria-pressed={value === vertical}
-                                onClick={() => {
-                                    setVertical(value);
-                                    setPage(1);
-                                }}
+                                onClick={() => onVerticalChange(value)}
                             >
                                 {t(`admin-pages.locationExceptionRequests.verticals.${value}`)}
                             </Button>
@@ -376,7 +386,7 @@ export function LocationExceptionRequestsPage() {
                                 size="sm"
                                 variant="outline"
                                 disabled={page <= 1}
-                                onClick={() => setPage((p) => p - 1)}
+                                onClick={() => setPage(page - 1)}
                             >
                                 {t('admin-pages.locationExceptionRequests.previous')}
                             </Button>
@@ -388,7 +398,7 @@ export function LocationExceptionRequestsPage() {
                                 size="sm"
                                 variant="outline"
                                 disabled={page >= totalPages}
-                                onClick={() => setPage((p) => p + 1)}
+                                onClick={() => setPage(page + 1)}
                             >
                                 {t('admin-pages.locationExceptionRequests.next')}
                             </Button>

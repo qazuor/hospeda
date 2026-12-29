@@ -100,6 +100,6 @@ export const PENDING_SILENT_MUTATIONS = {
         'hooks/use-user-profile.ts#useUpdateUserProfile',
         'hooks/use-user-profile.ts#useUpdateUserSettings',
         'hooks/use-user-tag-moderation.ts#useDeleteAnyUserTag',
-        'routes/_authed/platform/feature-flags/$id_.edit.tsx#EditFeatureFlag'
+        'routes/_authed/plataforma/flags/$id_.edit.tsx#EditFeatureFlag'
     ]
 } as const satisfies Readonly<Record<string, readonly string[]>>;

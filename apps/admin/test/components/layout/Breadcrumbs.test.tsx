@@ -92,12 +92,12 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         expect(screen.getByText('Logs')).toBeInTheDocument();
     });
 
-    it('the platform configuration page reads section, group and link names (H2)', () => {
-        pathnameHolder.current = '/platform/configuration/seo';
+    it('the SEO page reads its section and link names at the new address (H2)', () => {
+        pathnameHolder.current = '/plataforma/seo';
         render(<Breadcrumbs />);
         expect(screen.getByText('Plataforma')).toBeInTheDocument();
         expect(screen.queryByText('Catálogo')).not.toBeInTheDocument();
-        expect(screen.getByText('Configuración')).toBeInTheDocument();
+        expect(screen.queryByText('Configuración')).not.toBeInTheDocument();
         expect(screen.getByText('SEO')).toBeInTheDocument();
     });
 
@@ -129,7 +129,7 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
 
     it('no real screen falls back to the raw segment', () => {
         const cases: readonly string[] = [
-            '/account/security/change-password',
+            '/cuenta/seguridad/cambiar-clave',
             '/ia/gasto-whatsapp',
             '/contenido/organizadores/00000000-0000-4000-8000-000000000001/contact',
             '/billing/reconciliation/00000000-0000-4000-8000-000000000001/events'

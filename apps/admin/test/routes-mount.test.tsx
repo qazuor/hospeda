@@ -10,7 +10,7 @@
  *
  * Modules already imported by a dedicated route test are not listed here:
  * catalogo/destinos/$id_.edit, contenido/eventos/$id_.edit, contenido/organizadores/$id_.edit,
- * platform/critical/index, contenido/blog/$id_.edit and sponsors/$id_.edit.
+ * plataforma/ajustes-criticos/index, contenido/blog/$id_.edit and sponsors/$id_.edit.
  */
 
 import { cleanup } from '@testing-library/react';
@@ -65,16 +65,16 @@ const routeLoaders = import.meta.glob<RouteModule>('../src/routes/_authed/**/*.t
 
 /** [route module under routes/_authed, page-specific heading text or null]. */
 const MODULES: ReadonlyArray<readonly [string, string | null]> = [
-    ['access/permissions', 'admin-pages.titles.accessPermissions'],
-    ['access/roles', 'admin-pages.titles.accessRoles'],
+    ['plataforma/permisos', 'admin-pages.titles.accessPermissions'],
+    ['plataforma/roles', 'admin-pages.titles.accessRoles'],
     ['access/users/$id', null],
     ['access/users/$id_.edit', null],
     ['access/users/$id_.permissions', null],
     ['access/users/index', 'admin-entities.list.title'],
     ['access/users/new', 'admin-entities.list.new'],
-    ['account/preferences', 'ui.pages.mySettings'],
-    ['account/profile', 'ui.pages.myProfile'],
-    ['account/security/change-password', null],
+    ['cuenta/preferencias', 'ui.pages.mySettings'],
+    ['cuenta/perfil', 'ui.pages.myProfile'],
+    ['cuenta/seguridad/cambiar-clave', null],
     ['catalogo/amenidades/$id', null],
     ['catalogo/amenidades/$id_.edit', null],
     ['catalogo/amenidades/index', 'admin-entities.list.title'],
@@ -101,7 +101,7 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['contenido/organizadores/$id_.contact', 'admin-pages.titles.eventOrganizers'],
     ['contenido/organizadores/index', 'admin-entities.list.title'],
     ['contenido/organizadores/new', 'admin-entities.list.new'],
-    ['platform/configuration/seo', 'admin-pages.titles.settingsSeo'],
+    ['plataforma/seo', 'admin-pages.titles.settingsSeo'],
     ['contenido/blog/$id', null],
     ['contenido/blog/$id_.seo', 'admin-pages.titles.postsView'],
     ['contenido/blog/$id_.sponsorship', 'admin-pages.titles.postsView'],
@@ -110,7 +110,7 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['sponsors/$id', null],
     ['sponsors/index', 'admin-entities.list.title'],
     ['sponsors/new', 'admin-entities.list.new'],
-    ['platform/cache/revalidation/index', 'revalidation.title']
+    ['plataforma/cache/index', 'revalidation.title']
 ];
 
 describe('admin route modules mount', () => {

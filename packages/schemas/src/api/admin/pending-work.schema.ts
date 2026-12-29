@@ -14,7 +14,13 @@ export const PendingQueueKeySchema = z.enum([
     'postComments',
     'eventComments',
     'partnerApplications',
-    'partnerContent'
+    'partnerContent',
+    'conversations',
+    'failedJobs',
+    'fixRequests',
+    'locationDuplicates',
+    'accommodationLocationExceptions',
+    'venueLocationExceptions'
 ]);
 
 /** A registered queue key. */

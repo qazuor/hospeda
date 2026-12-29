@@ -21,7 +21,7 @@ vi.mock('@/components/layout/MainPageLayout', () => ({
 }));
 vi.mock('@/lib/api/admin-fetch', () => ({ adminFetch }));
 
-import { Route } from '../../src/routes/_authed/account/security/change-password';
+import { Route } from '../../src/routes/_authed/cuenta/seguridad/cambiar-clave';
 
 const KEY = 'admin-pages.me.changePassword';
 const CURRENT = 'Old-pass-1!';

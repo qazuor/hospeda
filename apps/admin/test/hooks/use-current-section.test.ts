@@ -77,8 +77,8 @@ describe('useCurrentSection', () => {
         expect(result.current?.id).toBe('pendientes');
     });
 
-    it('resolves /analytics/usage to Plataforma', () => {
-        setPathname('/analytics/usage');
+    it('resolves /plataforma/metricas/uso to Plataforma', () => {
+        setPathname('/plataforma/metricas/uso');
         const { result } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('plataforma');
     });
@@ -97,13 +97,13 @@ describe('useCurrentSection', () => {
     });
 
     it('resolves /me/profile to the "miCuenta" section via sidebar link', () => {
-        setPathname('/account/profile');
+        setPathname('/cuenta/perfil');
         const { result } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('miCuenta');
     });
 
     it('resolves a conversation detail to Pendientes', () => {
-        setPathname('/conversations/123');
+        setPathname('/pendientes/consultas/123');
         const { result } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('pendientes');
     });
