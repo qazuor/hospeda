@@ -12,9 +12,17 @@ export const CLOSED_SUBSCRIPTION_AUTHORIZATION_CANCEL_SUBJECT =
  * AC:1683:2, DEC-MAIL-001). It stays true on every closed state, so it says the subscription
  * no longer renews, not that it ended.
  */
-export function ClosedSubscriptionAuthorizationCancel() {
+export function ClosedSubscriptionAuthorizationCancel({
+    accountUnclaimed = false
+}: {
+    /** The customer never activated the account: the footer offers no way into it (AC-18.10). */
+    readonly accountUnclaimed?: boolean;
+} = {}) {
     return (
-        <EmailLayout previewText={CLOSED_SUBSCRIPTION_AUTHORIZATION_CANCEL_SUBJECT}>
+        <EmailLayout
+            previewText={CLOSED_SUBSCRIPTION_AUTHORIZATION_CANCEL_SUBJECT}
+            footerLink={accountUnclaimed ? 'none' : 'preferences'}
+        >
             <Heading>{CLOSED_SUBSCRIPTION_AUTHORIZATION_CANCEL_SUBJECT}</Heading>
             <Text>
                 Mercado Pago volvió a mostrar activa la autorización de cobro de una suscripción

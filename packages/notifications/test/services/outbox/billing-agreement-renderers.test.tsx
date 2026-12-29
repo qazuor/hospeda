@@ -116,11 +116,24 @@ describe('HOS-3551 agreement confirmation', () => {
         expect(withoutDates.html).not.toContain('La próxima cuota');
     });
 
-    it('has no link to My account for an unclaimed customer (AC-18.10)', async () => {
-        const result = await render(payload({ accountUnclaimed: true }));
+    it.each([
+        ['es', 'activá tu cuenta con el link que te enviamos'],
+        ['en', 'activate your account with the link we sent you'],
+        ['pt', 'ative sua conta com o link que enviamos']
+    ] as const)('replaces the My account button for an unclaimed customer in %s (AC-18.10)', async (locale, sentence) => {
+        const unclaimed = await render(payload({ locale, accountUnclaimed: true }));
+        const claimed = await render(payload({ locale }));
 
-        expect(result.html).toContain('activá tu cuenta con el link que te enviamos');
-        expect(result.html).not.toContain('/mi-cuenta/');
+        expect(unclaimed.html).toContain(sentence);
+        expect(unclaimed.html).not.toContain('/mi-cuenta/');
+        expect(claimed.html).not.toContain(sentence);
+        expect(claimed.html).toContain(`/${locale}/mi-cuenta/suscripcion/`);
+    });
+
+    it('still renders a row enqueued before the flag existed, as a claimed customer', async () => {
+        const { accountUnclaimed: _flag, ...old } = payload();
+
+        expect(await render(old)).toEqual(await render(payload()));
     });
 
     it('rejects a payload with internal data', async () => {
@@ -174,6 +187,20 @@ describe('HOS-3354 agreement link used', () => {
         expect(result.html).not.toContain('payer@');
         expect(result.html).not.toContain('Mercado Pago');
         expect(result.html).not.toContain('/mi-cuenta/');
+    });
+
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('has neither the button nor the activation sentence in %s (AC-18.10)', async (locale) => {
+        const unclaimed = await renderLink(linkPayload({ locale, accountUnclaimed: true }));
+        const claimed = await renderLink(linkPayload({ locale }));
+        const { accountUnclaimed: _flag, ...old } = linkPayload({ locale });
+
+        expect(unclaimed.html).not.toContain('/mi-cuenta/');
+        expect(unclaimed).toEqual(claimed);
+        expect(await renderLink(old)).toEqual(claimed);
     });
 
     it('rejects a payload with a token or a payer email', async () => {

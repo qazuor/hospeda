@@ -18,7 +18,7 @@ const confirmedPayloadSchema = z.strictObject({
     subscriptionId: z.string().min(1),
     locale: z.enum(AgreementNoticeLocaleSchema),
     agreement: AgreementNoticeSubjectSchema.shape.agreement,
-    accountUnclaimed: z.boolean(),
+    accountUnclaimed: AgreementNoticeSubjectSchema.shape.accountUnclaimed,
     amountMinor: z.number().int().positive(),
     cycle: z.enum(['monthly', 'annual']),
     paymentMethod: z.enum(['CARD', 'MANUAL']),
@@ -30,7 +30,7 @@ const linkUsedPayloadSchema = z.strictObject({
     subscriptionId: z.string().min(1),
     locale: z.enum(AgreementNoticeLocaleSchema),
     agreement: AgreementNoticeSubjectSchema.shape.agreement,
-    accountUnclaimed: z.boolean(),
+    accountUnclaimed: AgreementNoticeSubjectSchema.shape.accountUnclaimed,
     /** The activation day (market-local civil day), the only date the mail states. */
     authorizedOn: civilDay
 });

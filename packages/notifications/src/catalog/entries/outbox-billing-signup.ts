@@ -284,6 +284,22 @@ export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [
                 }
             },
             {
+                id: 'agreement-unclaimed',
+                label: 'Pago de un acuerdo, cuenta sin activar',
+                input: {
+                    payload: {
+                        paymentId: PAYMENT_ID,
+                        subscriptionId: SUBSCRIPTION_ID,
+                        receiptId: RECEIPT_ID,
+                        receiptNumber: 1044,
+                        amountMinor: 4500000,
+                        currency: 'ARS',
+                        planName: null,
+                        accountUnclaimed: true
+                    }
+                }
+            },
+            {
                 id: 'addon',
                 label: 'Pago de un complemento, sin plan',
                 input: {

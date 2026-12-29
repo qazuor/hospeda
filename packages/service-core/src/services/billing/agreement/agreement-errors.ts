@@ -10,6 +10,10 @@ export type AgreementRefusalReason =
     | 'AGREEMENT_MANAGED'
     | 'AGREEMENT_ADDONS_NOT_AVAILABLE'
     | 'AGREEMENT_NOT_CARD'
+    | 'AGREEMENT_NOT_LIVE'
+    | 'AGREEMENT_VERSION_NOT_OFFERED'
+    | 'AGREEMENT_ALREADY_OFFERED'
+    | 'AGREEMENT_ALREADY_LIVE'
     | 'VERTICAL_IN_AGREEMENT'
     | 'PERMANENT_GRANT_VERTICAL_IN_AGREEMENT'
     | 'AGREEMENT_TOURIST_VIP_REDUNDANT'
@@ -22,6 +26,7 @@ function conflict(
     reason: AgreementRefusalReason,
     details?:
         | { readonly payerSubscriptionId: string }
+        | { readonly existingAgreementId: string }
         | { readonly blocking: readonly AgreementBlockingRow[] }
 ): ServiceError {
     return new ServiceError(ServiceErrorCode.ALREADY_EXISTS, reason, details, reason);
@@ -46,6 +51,30 @@ export const agreementAddonsNotAvailable = (): ServiceError =>
     conflict('AGREEMENT_ADDONS_NOT_AVAILABLE');
 /** Provider authorization is unavailable for a manual agreement. */
 export const agreementNotCard = (): ServiceError => conflict('AGREEMENT_NOT_CARD');
+/** The agreement is no longer an open offer. */
+export const agreementNotLive = (): ServiceError => conflict('AGREEMENT_NOT_LIVE');
+/** The version is not the first terms of an open offer. */
+export const agreementVersionNotOffered = (): ServiceError =>
+    conflict('AGREEMENT_VERSION_NOT_OFFERED');
+/**
+ * The customer already has an agreement waiting to be accepted (AC-1.4). Without details when the
+ * offer that got there first is no longer open to be named.
+ */
+export const agreementAlreadyOffered = (input?: {
+    readonly existingAgreementId: string;
+}): ServiceError => conflict('AGREEMENT_ALREADY_OFFERED', input);
+/** The customer already has a live agreement that is not ending (AC-1.4). */
+export const agreementAlreadyLive = (input: {
+    readonly existingAgreementId: string;
+}): ServiceError => conflict('AGREEMENT_ALREADY_LIVE', input);
+/** The chosen account is closed, banned or a system account (AC-18.9). */
+export const agreementCustomerUnavailable = (): ServiceError =>
+    new ServiceError(
+        ServiceErrorCode.VALIDATION_ERROR,
+        'AGREEMENT_CUSTOMER_UNAVAILABLE',
+        undefined,
+        'AGREEMENT_CUSTOMER_UNAVAILABLE'
+    );
 /** An ordinary commitment cannot overlap an agreement vertical. */
 export const verticalInAgreement = (): ServiceError => conflict('VERTICAL_IN_AGREEMENT');
 /** Permanent grants cannot overlap an agreement vertical (D8). */

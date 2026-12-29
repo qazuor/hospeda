@@ -66,6 +66,18 @@ const NO_ACCOUNT_KEYS = [
     'outbox.verticals.partner-application-rejected'
 ] as const;
 
+/**
+ * Scenarios of a mail whose other readers DO have an account: the customer of an agreement who
+ * never activated theirs (AC-18.10, HOS-3368). Frozen like the set above.
+ */
+const NO_ACCOUNT_SCENARIOS: readonly string[] = [
+    'outbox.account.claim-invite / en-agreement',
+    'outbox.account.claim-invite / es-agreement',
+    'outbox.account.claim-invite / es-agreement-listings',
+    'outbox.account.claim-invite / pt-agreement',
+    'outbox.billing.payment-credited / agreement-unclaimed'
+];
+
 const deps: EmailCatalogRenderDeps = buildEmailPreviewDeps({
     siteUrl: 'https://hospeda.com.ar',
     adminUrl: 'https://admin.hospeda.com.ar',
@@ -145,6 +157,11 @@ describe('email catalog: layout on every scenario (HOS-2519 PR-3, HOS-2565 PR-4)
         }
     });
 
+    it('names only existing scenarios in the no-account scenario set', () => {
+        const names = cases.map(([key, scenarioId]) => `${key} / ${scenarioId}`);
+        expect(NO_ACCOUNT_SCENARIOS.filter((name) => !names.includes(name))).toEqual([]);
+    });
+
     it.each(
         cases
     )('%s / %s renders inside the email-safe layout', async (key, scenarioId, audience, locale) => {
@@ -175,7 +192,9 @@ describe('email catalog: layout on every scenario (HOS-2519 PR-3, HOS-2565 PR-4)
         expect(html).not.toContain('unsubscribe_url');
 
         // Assert: the variant
-        const hasAccount = !(NO_ACCOUNT_KEYS as readonly string[]).includes(key);
+        const hasAccount =
+            !(NO_ACCOUNT_KEYS as readonly string[]).includes(key) &&
+            !NO_ACCOUNT_SCENARIOS.includes(`${key} / ${scenarioId}`);
         if (audience === 'user') {
             expect(html).toContain('<meta name="color-scheme" content="light dark"/>');
             expect(html.match(/prefers-color-scheme:dark/g)).toHaveLength(1);
