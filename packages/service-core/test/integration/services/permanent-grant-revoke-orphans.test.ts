@@ -175,6 +175,44 @@ describe('HOS-4522 — revoking a grant ends the paid addons left without a plan
         expect((await stateOf(s)).instance?.status).toBe('ACTIVE');
     });
 
+    it('ends an addon whose checkout was still waiting for authorization', async () => {
+        const s = await createScopeRevokeScenario({ scopeType: 'USER', includesAddons: false });
+        const db = getServiceTestDb();
+        await db
+            .update(addonInstances)
+            .set({ status: 'PENDING_AUTHORIZATION' })
+            .where(eq(addonInstances.id, s.addon.instanceId));
+        await db
+            .update(subscriptions)
+            .set({ status: 'PENDING_AUTHORIZATION' })
+            .where(eq(subscriptions.id, s.addon.complementId));
+        expect(await previewIds(s)).toEqual([s.addon.instanceId]);
+        await revoke(s);
+        expect(await stateOf(s)).toMatchObject({
+            instance: { status: 'CANCELLED' },
+            complement: 'CANCELLED'
+        });
+        expect(providerCancels(s)).toBe(1);
+    });
+
+    it('keeps an addon while a plan checkout in another compatible vertical is open', async () => {
+        const s = await createScopeRevokeScenario({
+            scopeType: 'USER',
+            includesAddons: false,
+            withPayingPrincipalIn: VerticalEnum.VENUE
+        });
+        if (!s.payingPrincipalId) throw new Error('principal fixture missing');
+        const db = getServiceTestDb();
+        await db.delete(payments).where(eq(payments.subscriptionId, s.payingPrincipalId));
+        await db
+            .update(subscriptions)
+            .set({ status: 'PENDING_AUTHORIZATION' })
+            .where(eq(subscriptions.id, s.payingPrincipalId));
+        expect(await previewIds(s)).toEqual([]);
+        expect((await revoke(s)).cancelledAddonInstanceIds).toEqual([]);
+        expect((await stateOf(s)).instance?.status).toBe('ACTIVE');
+    });
+
     it('a paid addon on a deleted listing is skipped and never blocks the revocation', async () => {
         const s = await createScopeRevokeScenario({ scopeType: 'LISTING', includesAddons: false });
         const ports = {
