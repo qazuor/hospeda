@@ -23,6 +23,7 @@ import {
     DialogTitle
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
@@ -214,6 +215,14 @@ export function LocationDuplicatesPage() {
         setReason('');
     };
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open: target !== null,
+        isDirty: () => reason !== '',
+        onOpenChange: (open) => {
+            if (!open) close();
+        }
+    });
+
     const confirm = () => {
         if (!target || reasonTooShort) return;
         grant.mutate(
@@ -254,9 +263,7 @@ export function LocationDuplicatesPage() {
                 </div>
                 <Dialog
                     open={target !== null}
-                    onOpenChange={(open) => {
-                        if (!open) close();
-                    }}
+                    onOpenChange={handleOpenChange}
                 >
                     <DialogContent>
                         <DialogHeader>
@@ -277,7 +284,7 @@ export function LocationDuplicatesPage() {
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={close}
+                                onClick={() => handleOpenChange(false)}
                             >
                                 {t('admin-pages.locationDuplicates.dialog.cancel')}
                             </Button>
@@ -290,6 +297,7 @@ export function LocationDuplicatesPage() {
                             </Button>
                         </DialogFooter>
                     </DialogContent>
+                    {confirmDialog}
                 </Dialog>
             </SidebarPageLayout>
         </RoutePermissionGuard>

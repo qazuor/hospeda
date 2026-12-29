@@ -333,7 +333,27 @@ describe('Admin feature flag routes (SPEC-276)', () => {
             });
 
             expect(res.status).toBe(200);
-            expect(mockFeatureFlagService.deleteFlag).toHaveBeenCalledWith(actor, FLAG_ID);
+            expect(mockFeatureFlagService.deleteFlag).toHaveBeenCalledWith(
+                actor,
+                FLAG_ID,
+                undefined
+            );
+        });
+
+        it('forwards the reason of the query, up to 500 characters', async () => {
+            const actor = buildAdminActor([PermissionEnum.FEATURE_FLAG_MANAGE]);
+            mockFeatureFlagService.deleteFlag.mockReset().mockResolvedValue(undefined);
+            const remove = (reason: string) =>
+                app.request(
+                    `/api/v1/admin/feature-flags/${FLAG_ID}?${new URLSearchParams({ reason })}`,
+                    { method: 'DELETE', headers: actorHeaders(actor) }
+                );
+
+            expect((await remove('Ya no se usa')).status).toBe(200);
+            expect((await remove('x'.repeat(501))).status).toBe(400);
+            expect(mockFeatureFlagService.deleteFlag.mock.calls).toEqual([
+                [actor, FLAG_ID, 'Ya no se usa']
+            ]);
         });
     });
 

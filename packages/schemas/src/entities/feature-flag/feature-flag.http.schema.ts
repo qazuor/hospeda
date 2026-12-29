@@ -47,6 +47,9 @@ export const FeatureFlagCreateHttpSchema = z.object({
 
 export type FeatureFlagCreateHttp = z.infer<typeof FeatureFlagCreateHttpSchema>;
 
+/** Why a flag was changed; it stays in its history. */
+const FeatureFlagReasonSchema = z.string().max(500).optional();
+
 /**
  * Body of a flag edit. `key` is refused, not ignored (HOS-3687): renaming a flag
  * would detach it from the code that reads it.
@@ -54,16 +57,24 @@ export type FeatureFlagCreateHttp = z.infer<typeof FeatureFlagCreateHttpSchema>;
 export const FeatureFlagUpdateHttpSchema = z
     .object(stripShapeDefaults(FeatureFlagCreateHttpSchema.omit({ key: true }).shape))
     .partial()
+    .extend({ reason: FeatureFlagReasonSchema })
     .strict();
 
 export type FeatureFlagUpdateHttp = z.infer<typeof FeatureFlagUpdateHttpSchema>;
 
 export const FeatureFlagToggleHttpSchema = z.object({
     isActive: z.boolean(),
-    reason: z.string().max(500).optional()
+    reason: FeatureFlagReasonSchema
 });
 
 export type FeatureFlagToggleHttp = z.infer<typeof FeatureFlagToggleHttpSchema>;
+
+/** Query of a flag delete. */
+export const FeatureFlagDeleteQuerySchema = z.object({
+    reason: FeatureFlagReasonSchema
+});
+
+export type FeatureFlagDeleteQuery = z.infer<typeof FeatureFlagDeleteQuerySchema>;
 
 export const FeatureFlagDeleteResponseSchema = z.object({
     success: z.boolean()
