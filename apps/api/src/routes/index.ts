@@ -67,6 +67,7 @@ import { publicAuthorRoutes } from './author/public/index.js';
 import { protectedAddonPurchaseRoutes } from './billing-addon/index.js';
 import { adminBillingAddonProductRoutes } from './billing-addon-product/admin/index.js';
 import { adminBillingAgreementRoutes } from './billing-agreement/admin/index.js';
+import { protectedBillingAgreementRoutes } from './billing-agreement/protected/index.js';
 import { publicBillingAgreementLinkRoutes } from './billing-agreement/public/index.js';
 import { adminBillingDeadlineRoutes } from './billing-deadlines/admin/index.js';
 import { adminBillingInsightsRoutes } from './billing-insights/admin/index.js';
@@ -677,6 +678,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // sibling spec handlers land; see ai/protected/index.ts for slots).
         app.route('/api/v1/protected/ai', protectedAiRoutes);
         app.route('/api/v1/protected/billing/subscriptions', protectedBillingSubscriptionRoutes);
+        app.route('/api/v1/protected/billing/agreements', protectedBillingAgreementRoutes);
         app.route('/api/v1/protected/billing/addons', protectedAddonPurchaseRoutes);
         app.route('/api/v1/protected/billing/promo-codes', protectedBillingPromoRoutes);
         app.route('/api/v1/protected/billing-subscription', protectedBillingSubscriptionReadRoutes);

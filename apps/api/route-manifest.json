@@ -3443,6 +3443,14 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/billing/agreements/:agreementId/authorize"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing/agreements/mine"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/billing/promo-codes/redeem"
         },
         {

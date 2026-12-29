@@ -28,6 +28,7 @@ function conflict(
     details?:
         | { readonly payerSubscriptionId: string }
         | { readonly existingAgreementId: string }
+        | { readonly offeredVersionId: string | null }
         | { readonly blocking: readonly AgreementBlockingRow[] }
 ): ServiceError {
     return new ServiceError(ServiceErrorCode.ALREADY_EXISTS, reason, details, reason);
@@ -57,9 +58,10 @@ export const agreementPayerAuthorizing = (): ServiceError =>
     conflict('AGREEMENT_PAYER_AUTHORIZING');
 /** The agreement is no longer an open offer. */
 export const agreementNotLive = (): ServiceError => conflict('AGREEMENT_NOT_LIVE');
-/** The version is not the first terms of an open offer. */
-export const agreementVersionNotOffered = (): ServiceError =>
-    conflict('AGREEMENT_VERSION_NOT_OFFERED');
+/** The version is not the first terms of an open offer; `details` names the one that is. */
+export const agreementVersionNotOffered = (details?: {
+    readonly offeredVersionId: string | null;
+}): ServiceError => conflict('AGREEMENT_VERSION_NOT_OFFERED', details);
 /**
  * The customer already has an agreement waiting to be accepted (AC-1.4). Without details when the
  * offer that got there first is no longer open to be named.
