@@ -3,19 +3,25 @@
  * the same service as the «Publish» button, so every control runs again.
  *
  * It is idempotent. What an interruption leaves undone stays pending and is done the next
- * time the customer signs in.
+ * time the customer signs in. So does a listing whose vertical has an agreement that gives no
+ * service yet: publishing it would start the free trial the claim page did not announce
+ * (HOS-3373, AC-18.8).
  *
  * @module services/account-claim/account-claim-publication
  */
 
-import { accountClaimModel, type ClaimListing } from '@repo/db';
+import { accountClaimModel, type ClaimListing, TITLE_EMITTING_STATUSES } from '@repo/db';
 import {
     type AccountClaimResult,
     PublicationStatusEnum,
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
-import { ServiceError } from '@repo/service-core';
+import {
+    findLiveAgreementChildTerms,
+    findLiveAgreementVerticals,
+    ServiceError
+} from '@repo/service-core';
 import { findActiveUserForActor } from '../../middlewares/active-user-lookup';
 import { buildActorForUser } from '../../middlewares/actor';
 import { apiLogger } from '../../utils/logger';
@@ -37,6 +43,24 @@ const statusOf = async (userId: string, listingId: string) =>
         ?.publicationStatus;
 
 /**
+ * The verticals whose live agreement gives no service: offered and not accepted yet, or
+ * suspended. They come from the read the claim page uses to leave a trial out, so what it
+ * announces is what happens.
+ */
+async function verticalsWaitingForAgreement(input: {
+    readonly userId: string;
+}): Promise<ReadonlySet<string>> {
+    const { userId } = input;
+    const waiting = new Set<string>();
+    for (const vertical of await findLiveAgreementVerticals({ userId })) {
+        const child = await findLiveAgreementChildTerms({ userId, vertical });
+        if (!child || !(TITLE_EMITTING_STATUSES as readonly string[]).includes(child.status))
+            waiting.add(vertical);
+    }
+    return waiting;
+}
+
+/**
  * Publishes the listings a claimed account still has pending.
  *
  * @param input.userId - The customer. Nothing happens when they are not an active account.
@@ -56,6 +80,7 @@ export async function publishClaimedListings(input: {
     const actor = await buildActorForUser({ user: await findActiveUserForActor({ userId }) });
     if (actor.id !== userId) return settled;
     const service = new ListingPublicationService();
+    const waiting = await verticalsWaitingForAgreement({ userId });
 
     const publish = async ({ id, vertical, listingId }: ClaimListing) => {
         let reason: string | null = null;
@@ -88,6 +113,10 @@ export async function publishClaimedListings(input: {
             slug: listing?.slug ?? '',
             name: listing?.name ?? ''
         };
+        if (waiting.has(item.vertical)) {
+            settled.push({ ...base, state: 'PENDING', reason: null });
+            continue;
+        }
         try {
             const reason = await publish(item);
             settled.push({ ...base, state: reason ? 'FAILED' : 'PUBLISHED', reason });

@@ -30,6 +30,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { initApp } from '../../../src/app';
 import { getAuth } from '../../../src/lib/auth';
 import { removeUnclaimedAccount } from '../../../src/services/account-claim/account-claim.service';
+import { resumeClaimPublication } from '../../../src/services/account-claim/account-claim-publication';
 import {
     claimPreviewTokenOf,
     claimTokenOf,
@@ -1214,6 +1215,52 @@ describe('a vertical its agreement covers has no trial (HOS-3373, AC-18.8)', () 
         expect((await listingOf(listingId))?.publicationStatus).toBe('PUBLISHED');
         const started = await getDb().select().from(trials).where(eq(trials.userId, accountId));
         expect(started.map(({ vertical }) => vertical)).not.toContain('accommodation');
+    });
+
+    it('leaves that listing in draft, without a trial, while the agreement waits to be accepted', async () => {
+        // Arrange
+        publicationControls.realCoverage = true;
+        const { accountId, listingId, venueId, token } = await invitedWithBoth('PENDING');
+        const startedTrials = async () =>
+            (await getDb().select().from(trials).where(eq(trials.userId, accountId))).map(
+                ({ vertical }) => vertical
+            );
+
+        // Act
+        const claimed = await claim(token);
+
+        // Assert: the claim stands, and only the other vertical is published, with its trial.
+        expect(claimed.status).toBe(200);
+        const results = claimed.body.data.listings.map(
+            (item: { id: string; state: string; reason: string | null }) => [
+                item.id,
+                item.state,
+                item.reason
+            ]
+        );
+        expect(results).toHaveLength(2);
+        expect(results).toEqual(
+            expect.arrayContaining([
+                [listingId, 'PENDING', null],
+                [venueId, 'PUBLISHED', null]
+            ])
+        );
+        expect((await listingOf(listingId))?.publicationStatus).toBe('DRAFT');
+        expect(await startedTrials()).toEqual(['venue']);
+
+        // Act: signing in again changes nothing while the agreement is still an offer.
+        await resumeClaimPublication({ userId: accountId });
+        expect((await listingOf(listingId))?.publicationStatus).toBe('DRAFT');
+        expect(await startedTrials()).toEqual(['venue']);
+
+        // Act: once the agreement is in force, the next sign-in publishes it under the agreement.
+        await getDb()
+            .update(subscriptions)
+            .set({ status: 'ACTIVE' })
+            .where(eq(subscriptions.userId, accountId));
+        await resumeClaimPublication({ userId: accountId });
+        expect((await listingOf(listingId))?.publicationStatus).toBe('PUBLISHED');
+        expect(await startedTrials()).toEqual(['venue']);
     });
 
     it('without an agreement the same claim does start that trial', async () => {
