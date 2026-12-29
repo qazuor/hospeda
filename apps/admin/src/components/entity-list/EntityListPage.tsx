@@ -37,7 +37,7 @@ type DynamicNavigateOptions = NavigateOptions<RegisteredRouter, string, string>;
  * Default configurations
  */
 const DEFAULT_SEARCH_CONFIG = {
-    minChars: 5,
+    minChars: 3,
     debounceMs: 500,
     // placeholder is computed dynamically using translations
     enabled: true
@@ -57,8 +57,8 @@ const DEFAULT_VIEW_CONFIG = {
 } as const;
 
 const DEFAULT_PAGINATION_CONFIG = {
-    defaultPageSize: 10,
-    allowedPageSizes: [10, 20, 30, 50] as const
+    defaultPageSize: 25,
+    allowedPageSizes: [10, 25, 50, 100] as const
 } as const;
 
 /**

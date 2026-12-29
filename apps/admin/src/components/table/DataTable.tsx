@@ -478,6 +478,8 @@ export const DataTable = <TData,>({
             </div>
 
             <DataTablePagination
+                total={total}
+                visibleRows={data.length}
                 page={page}
                 pageSize={pageSize}
                 pageCount={pageCount}

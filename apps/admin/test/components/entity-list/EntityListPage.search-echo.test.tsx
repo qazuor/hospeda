@@ -107,6 +107,22 @@ afterEach(() => {
 });
 
 describe('entity list search does not clobber the text being typed (HOS-4508)', () => {
+    it('requests 25 rows by default and commits a search starting at three characters', async () => {
+        const input = renderList({ view: 'table' });
+        expect(fetchApi).toHaveBeenCalledWith(
+            expect.objectContaining({
+                path: expect.stringContaining('pageSize=25')
+            })
+        );
+
+        fireEvent.change(input, { target: { value: 'ho' } });
+        await act(() => vi.advanceTimersByTimeAsync(501));
+        expect(router.search.q).toBeUndefined();
+
+        fireEvent.change(input, { target: { value: 'hot' } });
+        await act(() => vi.advanceTimersByTimeAsync(501));
+        expect(router.search.q).toBe('hot');
+    });
     it('keeps the typed text when the address echoes the value the field committed', () => {
         // Arrange — a fresh list with no search in the URL.
         const input = renderList({ view: 'table' });
