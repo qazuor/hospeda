@@ -276,8 +276,68 @@ describe('agreement attempt replacement', () => {
         expect((await f.rows()).filter(({ status }) => status === 'ABANDONED')).toHaveLength(3);
     });
 
+    it('AC-3.17 replaces an already cancelled authorization without cancelling it again', async () => {
+        const f = await fixture();
+        await f.provider.cancel({ authorizationId: f.link.providerId });
+        const cancel = vi.spyOn(f.provider, 'cancel');
+        const result = await f.replace();
+        expect(result.payerSubscriptionId).not.toBe(f.payer.id);
+        expect(cancel).not.toHaveBeenCalled();
+        expect(await f.decisions()).toHaveLength(1);
+    });
+
+    it('AC-3.17 leaves one live preapproval when the old one is approved after the read', async () => {
+        const f = await fixture();
+        const read = f.provider.readAuthorization.bind(f.provider);
+        vi.spyOn(f.provider, 'readAuthorization').mockImplementationOnce(async (input) => {
+            const result = await read(input);
+            await f.provider.approve({ authorizationId: f.link.providerId });
+            return result;
+        });
+        const create = vi.spyOn(f.provider, 'authorize');
+        await f.replace();
+        const created = await create.mock.results[0]?.value;
+        const statusOf = async (authorizationId: string) =>
+            (await read({ authorizationId })).snapshot.status;
+        expect(await statusOf(f.link.providerId)).toBe('cancelled');
+        expect(await statusOf(created.authorizationId)).toBe('pending');
+    });
+
+    it('AC-3.17 re-mints a rejected creation on the same payer with the new email', async () => {
+        const f = await fixture();
+        await f.db
+            .update(idempotencyKeys)
+            .set({ result: { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' } })
+            .where(eq(idempotencyKeys.subjectId, f.payer.id));
+        // A rejected creation never produced a mandate.
+        await f.db.delete(providerLinks).where(eq(providerLinks.id, f.link.id));
+        const read = vi.spyOn(f.provider, 'readAuthorization');
+        const result = await f.replace();
+        expect(result.payerSubscriptionId).toBe(f.payer.id);
+        // Only the new creation is read back; there is no previous mandate to inspect.
+        expect(read).not.toHaveBeenCalledWith({ authorizationId: f.link.providerId });
+        expect((await f.rows()).find(({ id }) => id === f.payer.id)?.declaredPayerEmail).toBe(
+            'Second@example.test'
+        );
+        expect(await f.decisions()).toEqual([]);
+    });
+
+    it('AC-3.17 refuses another email while the creation is in flight', async () => {
+        const f = await fixture();
+        await f.db
+            .update(idempotencyKeys)
+            .set({ result: null, completedAt: null })
+            .where(eq(idempotencyKeys.subjectId, f.payer.id));
+        const read = vi.spyOn(f.provider, 'readAuthorization');
+        const before = await f.rows();
+        await expect(f.replace()).rejects.toMatchObject({ reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
+        expect(read).not.toHaveBeenCalled();
+        expect(await f.rows()).toEqual(before);
+    });
+
     it('AC-3.17 lets only one of two simultaneous different-email replacements win', async () => {
         const f = await fixture();
+        const create = vi.spyOn(f.provider, 'authorize');
         const read = f.provider.readAuthorization.bind(f.provider);
         let release!: () => void;
         let reads = 0;
@@ -306,6 +366,10 @@ describe('agreement attempt replacement', () => {
             )
         ).toHaveLength(1);
         expect(await f.decisions()).toHaveLength(1);
+        expect(create).toHaveBeenCalledOnce();
+        expect((await read({ authorizationId: f.link.providerId })).snapshot.status).toBe(
+            'cancelled'
+        );
     });
 
     it('AC-3.17 activation wins on another connection while replacement waits for its locks', async () => {
