@@ -38,7 +38,7 @@ const SUBSCRIPTION_ID = '00000000-0000-4000-8000-0000000000b1';
 const PARTNER_ID = '00000000-0000-4000-8000-0000000000c1';
 const MARK_ID = '00000000-0000-4000-8000-0000000000d1';
 
-/** One pattern per page file of the panel: `billing/settings.tsx` matches `/billing/settings`. */
+/** One pattern per page file of the panel: `clientes/ajustes-de-cobro.tsx` matches `/clientes/ajustes-de-cobro`. */
 const PANEL_PAGES: readonly RegExp[] = readdirSync(
     resolve(import.meta.dirname, '../../../../apps/admin/src/routes/_authed'),
     { recursive: true, encoding: 'utf8' }
@@ -143,9 +143,7 @@ describe('billing staff emails take their panel address from ADMIN_PANEL_PATHS (
 
         it('opens the mark events screen it always opened', () => {
             const html = renderToStaticMarkup(MarkEscalated({ ...base, adminUrl: ADMIN_URL }));
-            expect(hrefsOf(html)).toContain(
-                `${ADMIN_URL}/billing/reconciliation/${MARK_ID}/events`
-            );
+            expect(hrefsOf(html)).toContain(`${ADMIN_URL}/clientes/conciliacion/${MARK_ID}/events`);
         });
 
         it('names the menu entry when there is no admin URL', () => {
@@ -169,9 +167,7 @@ describe('billing staff emails take their panel address from ADMIN_PANEL_PATHS (
             const html = renderToStaticMarkup(
                 DuplicateChargeDetected({ ...base, adminUrl: ADMIN_URL })
             );
-            expect(hrefsOf(html)).toContain(
-                `${ADMIN_URL}/billing/reconciliation/${MARK_ID}/events`
-            );
+            expect(hrefsOf(html)).toContain(`${ADMIN_URL}/clientes/conciliacion/${MARK_ID}/events`);
         });
 
         it('names the menu entry when there is no admin URL', () => {
@@ -198,7 +194,7 @@ describe('billing staff emails take their panel address from ADMIN_PANEL_PATHS (
             const html = renderToStaticMarkup(
                 RevocationRefundFailed({ ...base, adminUrl: ADMIN_URL })
             );
-            expect(hrefsOf(html)).toContain(`${ADMIN_URL}/billing/reconciliation/refunds`);
+            expect(hrefsOf(html)).toContain(`${ADMIN_URL}/clientes/devoluciones`);
         });
 
         it('names the menu entry when there is no admin URL', () => {
@@ -217,10 +213,10 @@ describe('billing staff emails take their panel address from ADMIN_PANEL_PATHS (
 
         it('links the reconciliation list and one mark events screen, as before', () => {
             expect(reconciliationAdminHref(contextWithPartner)).toBe(
-                `${ADMIN_URL}/billing/reconciliation`
+                `${ADMIN_URL}/clientes/conciliacion`
             );
             expect(reconciliationAdminHref(contextWithPartner, MARK_ID)).toBe(
-                `${ADMIN_URL}/billing/reconciliation/${MARK_ID}/events`
+                `${ADMIN_URL}/clientes/conciliacion/${MARK_ID}/events`
             );
             const html = renderToStaticMarkup(
                 SummaryItemBlock({
@@ -231,9 +227,7 @@ describe('billing staff emails take their panel address from ADMIN_PANEL_PATHS (
                     first: true
                 })
             );
-            expect(hrefsOf(html)).toContain(
-                `${ADMIN_URL}/billing/reconciliation/${MARK_ID}/events`
-            );
+            expect(hrefsOf(html)).toContain(`${ADMIN_URL}/clientes/conciliacion/${MARK_ID}/events`);
         });
 
         it('links nothing when there is no admin URL', () => {
@@ -258,7 +252,7 @@ describe('billing staff emails take their panel address from ADMIN_PANEL_PATHS (
 
         it('opens the billing settings screen it always opened', () => {
             const html = renderToStaticMarkup(ProviderWatchAlert({ ...base, adminUrl: ADMIN_URL }));
-            expect(hrefsOf(html)).toContain(`${ADMIN_URL}/billing/settings`);
+            expect(hrefsOf(html)).toContain(`${ADMIN_URL}/clientes/ajustes-de-cobro`);
         });
 
         it('names the menu entry when there is no admin URL', () => {

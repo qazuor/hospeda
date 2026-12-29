@@ -13,9 +13,9 @@ afterEach(() => {
 
 describe('PendingWorkTable', () => {
     it.each([
-        ['reconciliationMarks', 'Marcas de conciliación abiertas', '/billing/reconciliation'],
-        ['proposedRefunds', 'Devoluciones propuestas', '/billing/reconciliation/refunds'],
-        ['stuckRefunds', 'Devoluciones trabadas', '/billing/reconciliation/refunds#trabadas'],
+        ['reconciliationMarks', 'Marcas de conciliación abiertas', '/clientes/conciliacion'],
+        ['proposedRefunds', 'Devoluciones propuestas', '/clientes/devoluciones'],
+        ['stuckRefunds', 'Devoluciones trabadas', '/clientes/devoluciones#trabadas'],
         [
             'allianceLeads',
             'Contactos de aliados sin resolver',
@@ -25,7 +25,7 @@ describe('PendingWorkTable', () => {
         [
             'failedIntegrations',
             'Entregas de integraciones sin reintentos',
-            '/platform/integrations?solapa=entregas&estado=dead'
+            '/plataforma/integraciones?solapa=entregas&estado=dead'
         ],
         [
             'postComments',

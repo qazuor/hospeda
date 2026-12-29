@@ -37,7 +37,7 @@ const KEY = 'admin-billing.cron';
 
 function expectShowAllLink() {
     const link = screen.getByRole('link', { name: `${KEY}.showAll` });
-    expect(link).toHaveAttribute('href', '/platform/ops/cron');
+    expect(link).toHaveAttribute('href', '/plataforma/tareas');
     expect(link).toHaveAttribute('data-search', '{}');
 }
 

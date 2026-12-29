@@ -29,7 +29,7 @@ export const ADMIN_ROUTES = {
         create: '/catalogo/amenidades/new'
     },
     appLogs: {
-        list: '/platform/ops/logs'
+        list: '/plataforma/logs'
     },
     attractions: {
         list: '/catalogo/atracciones',
@@ -38,7 +38,7 @@ export const ADMIN_ROUTES = {
         create: '/catalogo/atracciones/new'
     },
     auditLogs: {
-        list: '/platform/ops/audit-logs'
+        list: '/plataforma/auditoria'
     },
     comments: {
         list: '/contenido/comentarios'
@@ -46,6 +46,9 @@ export const ADMIN_ROUTES = {
     conversations: {
         list: '/pendientes/consultas',
         detail: '/pendientes/consultas/$id'
+    },
+    cronJobs: {
+        list: '/plataforma/tareas'
     },
     dashboard: {
         list: '/dashboard'
@@ -98,8 +101,8 @@ export const ADMIN_ROUTES = {
     },
     allianceLeads: { list: '/platform/alliance-leads' },
     integrations: {
-        list: '/platform/integrations',
-        detail: '/platform/integrations/$id'
+        list: '/plataforma/integraciones',
+        detail: '/plataforma/integraciones/$id'
     },
     internalTags: {
         list: '/contenido/etiquetas/internas',
@@ -107,7 +110,7 @@ export const ADMIN_ROUTES = {
         create: '/contenido/etiquetas/internas/new'
     },
     mcpActivity: {
-        list: '/platform/ops/mcp-activity'
+        list: '/plataforma/actividad-mcp'
     },
     moderationTerms: {
         list: '/plataforma/moderacion/terminos',
@@ -127,10 +130,10 @@ export const ADMIN_ROUTES = {
         create: '/comunicacion/newsletter/recurrentes/new'
     },
     ownerPromotions: {
-        list: '/billing/owner-promotions'
+        list: '/clientes/promociones'
     },
     permanentGrants: {
-        list: '/billing/permanent-grants'
+        list: '/clientes/accesos-permanentes'
     },
     partnerApplications: { list: '/platform/partner-applications' },
     partners: {
@@ -139,7 +142,7 @@ export const ADMIN_ROUTES = {
         create: '/partners/new'
     },
     planMigration: {
-        list: '/billing/plan-migration'
+        list: '/clientes/migracion-de-planes'
     },
     pointsOfInterest: {
         list: '/catalogo/puntos-de-interes',
@@ -159,7 +162,7 @@ export const ADMIN_ROUTES = {
         create: '/contenido/etiquetas/blog/new'
     },
     promoCodes: {
-        list: '/billing/promo-codes'
+        list: '/clientes/codigos-promocionales'
     },
     publicStats: {
         list: '/plataforma/estadisticas-publicas'
@@ -170,12 +173,14 @@ export const ADMIN_ROUTES = {
         edit: '/contenido/codigos-qr/$id/edit',
         create: '/contenido/codigos-qr/new'
     },
+    proposedRefunds: {
+        list: '/clientes/devoluciones'
+    },
     reconciliation: {
-        list: '/billing/reconciliation',
-        refunds: '/billing/reconciliation/refunds'
+        list: '/clientes/conciliacion'
     },
     securityLogs: {
-        list: '/platform/ops/security-logs'
+        list: '/plataforma/seguridad'
     },
     seoConfiguration: {
         list: '/plataforma/seo'

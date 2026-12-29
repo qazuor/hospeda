@@ -6,7 +6,7 @@ import { requireAdminPermission } from '@/lib/admin-api-access';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
 /** Protects action 17 with its dedicated SUPER_ADMIN permission. */
-export const Route = createFileRoute('/_authed/billing/plan-migration')({
+export const Route = createFileRoute('/_authed/clientes/migracion-de-planes')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_MIGRATE_PLAN),
     component: PlanMigrationPage
@@ -14,7 +14,7 @@ export const Route = createFileRoute('/_authed/billing/plan-migration')({
 
 function PlanMigrationPage() {
     return (
-        <SidebarPageLayout title={menuTitle({ route: '/billing/plan-migration' })}>
+        <SidebarPageLayout title={menuTitle({ route: '/clientes/migracion-de-planes' })}>
             <PlanMigrationScreen />
         </SidebarPageLayout>
     );

@@ -5,7 +5,7 @@ import { AddonCatalogScreen } from '@/features/billing-addon-catalog/AddonCatalo
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
 /** Protects the action 20 editor with its existing publication permission. */
-export const Route = createFileRoute('/_authed/billing/addon-catalog')({
+export const Route = createFileRoute('/_authed/clientes/complementos')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_PUBLISH_ADDON_VERSION),
     component: AddonCatalogPage

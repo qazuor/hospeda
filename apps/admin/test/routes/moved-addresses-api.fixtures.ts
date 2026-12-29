@@ -87,6 +87,9 @@ export async function adminFetch({ url }: { readonly url: string }) {
             }
         });
     }
+    if (pathname === '/api/v1/admin/cron') {
+        return Response.json({ success: true, data: { jobs: [] } });
+    }
     if (pathname === '/api/v1/admin/conversations/example') {
         return Response.json({
             success: true,

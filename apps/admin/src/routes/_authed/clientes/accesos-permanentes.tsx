@@ -6,7 +6,7 @@ import { PermanentGrantsScreen } from '@/features/billing-permanent-grants/compo
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
-export const Route = createFileRoute('/_authed/billing/permanent-grants')({
+export const Route = createFileRoute('/_authed/clientes/accesos-permanentes')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_GRANT_COMPLIMENTARY),
     validateSearch: z.object({ userId: z.uuid().optional() }),
@@ -17,7 +17,7 @@ function PermanentGrantsPage() {
     const { userId } = Route.useSearch();
     const navigate = Route.useNavigate();
     return (
-        <SidebarPageLayout title={menuTitle({ route: '/billing/permanent-grants' })}>
+        <SidebarPageLayout title={menuTitle({ route: '/clientes/accesos-permanentes' })}>
             <PermanentGrantsScreen
                 initialUserId={userId}
                 onSearch={(next) => {

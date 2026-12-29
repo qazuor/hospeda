@@ -49,7 +49,7 @@ const promotionEntityRoutes = {
     experience: ADMIN_ROUTES.experiences.detail
 };
 
-export const Route = createFileRoute('/_authed/billing/owner-promotions')({
+export const Route = createFileRoute('/_authed/clientes/promociones')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.OWNER_PROMOTION_VIEW),
     component: BillingOwnerPromotionsPage
@@ -315,7 +315,7 @@ function BillingOwnerPromotionsPage() {
                 {/* Page header */}
                 <div>
                     <h1 className="mb-2 font-bold text-2xl">
-                        {menuTitle({ route: '/billing/owner-promotions' })}
+                        {menuTitle({ route: '/clientes/promociones' })}
                     </h1>
                     <p className="text-muted-foreground">
                         {t('admin-billing.ownerPromotions.description')}

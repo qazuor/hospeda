@@ -62,7 +62,7 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
     });
 
     it('a menu page shows the name the menu uses, and its section prefix the section', () => {
-        pathnameHolder.current = '/billing/promo-codes';
+        pathnameHolder.current = '/clientes/codigos-promocionales';
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
         // `/billing` serves no page: it reads as the section of the screen.
@@ -82,13 +82,18 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
     });
 
     it('a first segment shared by several sections reads as the section of the screen (H2)', () => {
-        pathnameHolder.current = '/platform/ops/logs';
+        pathnameHolder.current = '/platform/location-duplicates';
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
-        // `/platform` also hosts a Catálogo link: it follows the screen.
+        // `/platform` also hosts links of «Clientes y cobros»: it follows the screen.
+        expect(screen.getByText('Pendientes')).toBeInTheDocument();
+        expect(screen.queryByText('Clientes y cobros')).not.toBeInTheDocument();
+    });
+
+    it('the logs page reads its section and link names at the new address (HOS-4234)', () => {
+        pathnameHolder.current = '/plataforma/logs';
+        render(<Breadcrumbs />);
         expect(screen.getByText('Plataforma')).toBeInTheDocument();
-        expect(screen.queryByText('Catálogo')).not.toBeInTheDocument();
-        expect(screen.getByText('Operación')).toBeInTheDocument();
         expect(screen.getByText('Logs')).toBeInTheDocument();
     });
 
@@ -132,7 +137,7 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
             '/cuenta/seguridad/cambiar-clave',
             '/ia/gasto-whatsapp',
             '/contenido/organizadores/00000000-0000-4000-8000-000000000001/contact',
-            '/billing/reconciliation/00000000-0000-4000-8000-000000000001/events'
+            '/clientes/conciliacion/00000000-0000-4000-8000-000000000001/events'
         ];
         for (const pathname of cases) {
             pathnameHolder.current = pathname;

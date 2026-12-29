@@ -209,7 +209,7 @@ test.describe('TEST:B12:2 AC:B12:2 la previsualización @p0 @admin @billing @clo
         });
 
         await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/billing/plan-migration`, {
+        await page.goto(`${ADMIN_URL}/clientes/migracion-de-planes`, {
             waitUntil: 'domcontentloaded'
         });
         await expect(page.getByTestId('plan-migration-screen')).toBeVisible();

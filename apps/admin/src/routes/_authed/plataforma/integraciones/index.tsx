@@ -16,7 +16,7 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { IntegrationsScreen } from '@/features/integrations/components/IntegrationsScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/platform/integrations/')({
+export const Route = createFileRoute('/_authed/plataforma/integraciones/')({
     validateSearch: (
         search: Record<string, unknown>
     ): { solapa?: 'entregas' | 'quarantine'; estado?: IntegrationDeliveryStatus } => ({

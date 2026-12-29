@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Route } from '../../../../src/routes/_authed/billing/owner-promotions';
+import { Route } from '../../../../src/routes/_authed/clientes/promociones';
 
 const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));
 

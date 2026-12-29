@@ -44,12 +44,12 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
         expect(PATHS).toEqual({
             aiSettings: '/ia/ajustes',
             allianceLeads: '/platform/alliance-leads',
-            billingSettings: '/billing/settings',
-            cloudinaryUsage: '/platform/ops/cloudinary',
+            billingSettings: '/clientes/ajustes-de-cobro',
+            cloudinaryUsage: '/plataforma/cloudinary',
             partner: `/partners/${ID}`,
-            proposedRefunds: '/billing/reconciliation/refunds',
-            reconciliation: '/billing/reconciliation',
-            reconciliationMark: `/billing/reconciliation/${ID}/events`,
+            proposedRefunds: '/clientes/devoluciones',
+            reconciliation: '/clientes/conciliacion',
+            reconciliationMark: `/clientes/conciliacion/${ID}/events`,
             subscription: `/billing/subscriptions/${ID}`,
             whatsappSpend: '/ia/gasto-whatsapp'
         });

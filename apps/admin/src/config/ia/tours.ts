@@ -134,7 +134,7 @@ export const tours = {
     },
 
     /**
-     * Contextual tour for ADMIN only — Plataforma (/platform/ops/audit-logs).
+     * Contextual tour for ADMIN only — Plataforma (/plataforma/auditoria).
      *
      * Teaches about cache, moderation and the audit logs.
      * SUPER_ADMIN gets the superAdmin.plataforma variant instead.
@@ -187,7 +187,7 @@ export const tours = {
     // =========================================================================
 
     /**
-     * Contextual tour for SUPER_ADMIN only — Plataforma (/platform/ops/audit-logs).
+     * Contextual tour for SUPER_ADMIN only — Plataforma (/plataforma/auditoria).
      *
      * Same route as admin.plataforma but with super-specific content including
      * super-only subsections (critical configuration, audit).

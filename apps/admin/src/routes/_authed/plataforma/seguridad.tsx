@@ -16,7 +16,7 @@ import {
 } from '@/features/audit-logs/config/audit-logs.config';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/platform/ops/security-logs')({
+export const Route = createFileRoute('/_authed/plataforma/seguridad')({
     validateSearch: SecurityLogsRoute.options.validateSearch,
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.SECURITY_LOG_VIEW),
     component: SecurityLogsPageComponent

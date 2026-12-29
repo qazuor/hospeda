@@ -6,6 +6,7 @@ import { validatedConfig } from '@/config/ia/validate';
 import type { AuthState } from '@/lib/auth-session';
 import { resolveActiveNavItem } from '@/lib/nav/resolve-active-nav-item';
 import { routeTree } from '@/routeTree.gen';
+import { billingAndOperationsCases } from './moved-billing-ops.fixtures';
 import { communicationAndAiCases } from './moved-communication-ai.fixtures';
 import { platformAndAccountCases } from './moved-platform-account.fixtures';
 
@@ -97,7 +98,8 @@ const screenCases = [
         sheet: 'communication and AI',
         deniedPermissions: [entry.permission]
     })),
-    ...platformAndAccountCases.map((entry) => ({ ...entry, filter: undefined }))
+    ...platformAndAccountCases.map((entry) => ({ ...entry, filter: undefined })),
+    ...billingAndOperationsCases
 ];
 
 describe('screen route migration', () => {
@@ -118,7 +120,8 @@ describe('screen route migration', () => {
             expect(router.state.matches.at(-1)?.search).toMatchObject(entry.search);
         }
         if (entry.filter) {
-            expect(container.querySelector(entry.filter)).not.toBeNull();
+            const { filter } = entry;
+            await waitFor(() => expect(container.querySelector(filter)).not.toBeNull());
         }
     });
 

@@ -9,7 +9,7 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { ClientDetailScreen } from '@/features/integrations/components/ClientDetailScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/platform/integrations/$id')({
+export const Route = createFileRoute('/_authed/plataforma/integraciones/$id')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.INTEGRATION_CLIENT_VIEW),
     component: IntegrationClientPage

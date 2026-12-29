@@ -24,7 +24,7 @@ vi.mock('@/features/mcp-activity/config/mcp-activity.config', () => ({
     McpActivityRoute: { options: { validateSearch: () => ({}) } }
 }));
 
-const { Route } = await import('../../../src/routes/_authed/platform/ops/mcp-activity');
+const { Route } = await import('../../../src/routes/_authed/plataforma/actividad-mcp');
 const { sidebars } = await import('../../../src/config/ia/sidebars');
 const { isPermissionGateGranted } = await import('../../../src/lib/nav/permission-visibility');
 
@@ -61,7 +61,7 @@ describe('admin assistant activity route (AC-C51)', () => {
 
     it('declares the permission gate and no role in the route source', () => {
         const source = readFileSync(
-            join(__dirname, '../../../src/routes/_authed/platform/ops/mcp-activity.tsx'),
+            join(__dirname, '../../../src/routes/_authed/plataforma/actividad-mcp.tsx'),
             'utf8'
         );
         expect(source).toContain(
@@ -79,7 +79,7 @@ describe('admin assistant activity navigation', () => {
     it('exposes a hidden-when-missing sidebar link gated on MCP_ACTIVITY_VIEW', () => {
         expect(entry).toMatchObject({
             type: 'link',
-            route: '/platform/ops/mcp-activity',
+            route: '/plataforma/actividad-mcp',
             permissions: ['MCP_ACTIVITY_VIEW'],
             onMissing: 'hide'
         });

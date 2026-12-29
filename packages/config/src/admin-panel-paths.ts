@@ -28,11 +28,11 @@ export const ADMIN_PANEL_PATHS = {
         menuPath: 'Clientes y cobros → Contactos de aliados'
     },
     billingSettings: {
-        path: () => '/billing/settings',
+        path: () => '/clientes/ajustes-de-cobro',
         menuPath: 'Clientes y cobros → Ajustes de cobro'
     },
     cloudinaryUsage: {
-        path: () => '/platform/ops/cloudinary',
+        path: () => '/plataforma/cloudinary',
         menuPath: 'Plataforma → Cloudinary'
     },
     partner: {
@@ -41,16 +41,16 @@ export const ADMIN_PANEL_PATHS = {
         menuPath: 'Clientes y cobros → Aliados'
     },
     proposedRefunds: {
-        path: () => '/billing/reconciliation/refunds',
+        path: () => '/clientes/devoluciones',
         menuPath: 'Clientes y cobros → Devoluciones'
     },
     reconciliation: {
-        path: () => '/billing/reconciliation',
+        path: () => '/clientes/conciliacion',
         menuPath: 'Clientes y cobros → Conciliación'
     },
     reconciliationMark: {
         path: ({ id }: { readonly id: string }) =>
-            `/billing/reconciliation/${segment({ name: 'id', value: id })}/events`,
+            `/clientes/conciliacion/${segment({ name: 'id', value: id })}/events`,
         menuPath: 'Clientes y cobros → Conciliación'
     },
     subscription: {

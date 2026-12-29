@@ -5,14 +5,14 @@ import { ProposedRefundsScreen } from '@/features/billing-refunds/components/Pro
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
-export const Route = createFileRoute('/_authed/billing/reconciliation/refunds')({
+export const Route = createFileRoute('/_authed/clientes/devoluciones')({
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.BILLING_REFUND),
     component: ProposedRefundsPage
 });
 
 function ProposedRefundsPage() {
     return (
-        <SidebarPageLayout title={menuTitle({ route: '/billing/reconciliation/refunds' })}>
+        <SidebarPageLayout title={menuTitle({ route: '/clientes/devoluciones' })}>
             <ProposedRefundsScreen />
         </SidebarPageLayout>
     );

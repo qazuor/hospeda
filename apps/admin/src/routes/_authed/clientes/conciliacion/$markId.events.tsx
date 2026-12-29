@@ -4,7 +4,7 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { ReconciliationMarkEventsScreen } from '@/features/billing-reconciliation/components/ReconciliationMarkEventsScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/billing/reconciliation/$markId/events')({
+export const Route = createFileRoute('/_authed/clientes/conciliacion/$markId/events')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_SUBSCRIPTION_INSPECT),
     component: ReconciliationMarkEventsPage

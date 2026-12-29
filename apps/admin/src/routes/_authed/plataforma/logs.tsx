@@ -15,7 +15,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { AppLogsPageComponent, AppLogsRoute } from '@/features/app-logs/config/app-logs.config';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/platform/ops/logs')({
+export const Route = createFileRoute('/_authed/plataforma/logs')({
     // Mirror the validateSearch from the factory route (same pattern as
     // accommodations/index.tsx) so page/pageSize/sort/filter URL params are
     // normalized with their defaults before reaching the query layer.

@@ -8,7 +8,7 @@ import { SignupFreezeCard } from '@/features/billing-signup-freeze/components/Si
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
-export const Route = createFileRoute('/_authed/billing/settings')({
+export const Route = createFileRoute('/_authed/clientes/ajustes-de-cobro')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_SETTINGS_VIEW),
     component: BillingSettingsPage
@@ -17,7 +17,7 @@ export const Route = createFileRoute('/_authed/billing/settings')({
 /** Billing settings page for signup and addon purchase controls. */
 export function BillingSettingsPage() {
     return (
-        <SidebarPageLayout title={menuTitle({ route: '/billing/settings' })}>
+        <SidebarPageLayout title={menuTitle({ route: '/clientes/ajustes-de-cobro' })}>
             <SignupFreezeCard />
             <AddonPurchasesFreezeCard />
             <ProviderWatchAuthorizationCard />

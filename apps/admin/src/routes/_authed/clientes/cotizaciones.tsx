@@ -46,7 +46,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
-export const Route = createFileRoute('/_authed/billing/exchange-rates')({
+export const Route = createFileRoute('/_authed/clientes/cotizaciones')({
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.EXCHANGE_RATE_VIEW),
     component: ExchangeRatesPage
 });
@@ -127,7 +127,7 @@ function ExchangeRatesPage() {
                 {/* Header */}
                 <div>
                     <h1 className="mb-2 font-bold text-2xl">
-                        {menuTitle({ route: '/billing/exchange-rates' })}
+                        {menuTitle({ route: '/clientes/cotizaciones' })}
                     </h1>
                     <p className="text-muted-foreground">
                         {t('admin-pages.exchangeRates.subtitle')}

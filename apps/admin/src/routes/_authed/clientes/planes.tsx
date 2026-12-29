@@ -6,7 +6,7 @@ import { requireAdminPermission } from '@/lib/admin-api-access';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
 /** Protects the admin plan catalog editor with its action 18 permission. */
-export const Route = createFileRoute('/_authed/billing/plan-catalog')({
+export const Route = createFileRoute('/_authed/clientes/planes')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.MAINTENANCE_MODE_WRITE),
     component: PlanCatalogPage
@@ -14,7 +14,7 @@ export const Route = createFileRoute('/_authed/billing/plan-catalog')({
 
 function PlanCatalogPage() {
     return (
-        <SidebarPageLayout title={menuTitle({ route: '/billing/plan-catalog' })}>
+        <SidebarPageLayout title={menuTitle({ route: '/clientes/planes' })}>
             <PlanCatalogScreen />
         </SidebarPageLayout>
     );

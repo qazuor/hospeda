@@ -66,7 +66,7 @@ vi.mock('@tanstack/react-router', () => ({
         history: { location: { pathname: '/billing' }, subscribe: () => () => undefined },
         parseLocation: () => ({ search: {} })
     }),
-    useRouterState: () => ({ location: { pathname: '/billing/owner-promotions' } }),
+    useRouterState: () => ({ location: { pathname: '/clientes/promociones' } }),
     Link: ({ children }: { readonly children: React.ReactNode }) => <a href="/">{children}</a>
 }));
 
@@ -90,7 +90,7 @@ const { SponsorshipLevelsTab } = await import(
 const { SponsorshipPackagesTab } = await import(
     '@/features/sponsorships/components/SponsorshipPackagesTab'
 );
-const ownerPromotionsRoute = (await import('@/routes/_authed/billing/owner-promotions')).Route;
+const ownerPromotionsRoute = (await import('@/routes/_authed/clientes/promociones')).Route;
 const OwnerPromotionsPage = ownerPromotionsRoute.options.component as () => React.ReactNode;
 
 describe.each([

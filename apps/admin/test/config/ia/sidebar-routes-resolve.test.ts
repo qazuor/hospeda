@@ -23,7 +23,7 @@ function collectRoutes(value: unknown): string[] {
 }
 describe('IA sidebar routes', () => {
     it('registers the permanent grants page in the clientes sidebar', () => {
-        expect(collectRoutes(sidebars.clientesSidebar)).toContain('/billing/permanent-grants');
+        expect(collectRoutes(sidebars.clientesSidebar)).toContain('/clientes/accesos-permanentes');
     });
     it('resolves every nested sidebar route to a TanStack route file', () => {
         const files = collectFiles(ROUTES_DIR).map((file) => file.slice(ROUTES_DIR.length + 1));

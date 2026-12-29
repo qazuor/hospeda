@@ -31,11 +31,11 @@ These three entities share dialog/page-based create UI (vs the consolidated Enti
 
 ## Owner-promotions (D-16)
 
-- `/billing/owner-promotions` → 200, table renders 1 row, no `[MISSING:]`, no console errors.
+- `/clientes/promociones` → 200, table renders 1 row, no `[MISSING:]`, no console errors.
 - `GET /api/v1/admin/owner-promotions?page=1&pageSize=20` → 200.
 - **No visible "Crear" affordance** — neither in heading nor in row actions. The list is **view-only via the admin UI** even for SUPER_ADMIN.
 
-### D-OWNERPROMO.1 🟡 MED — No Create button on `/billing/owner-promotions` list
+### D-OWNERPROMO.1 🟡 MED — No Create button on `/clientes/promociones` list
 
 - **Symptom:** the page reads as a passive list (1 seeded row). No way to create a new owner promotion via the admin UI. SUPER_ADMIN should be able to do everything.
 - **Suspected root cause:** the feature is mostly read-only by design (owner-promotions might originate from the public side / user-facing flow). But the admin needs the ability to create/edit/delete for moderation. OR the button was deferred.

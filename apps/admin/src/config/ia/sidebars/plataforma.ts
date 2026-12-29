@@ -16,7 +16,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'platform-cron',
                     label: 'Tareas',
                     icon: 'ClockIcon',
-                    route: '/platform/ops/cron',
+                    route: '/plataforma/tareas',
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
                     onMissing: 'hide'
                 },
@@ -25,7 +25,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'platform-app-logs',
                     label: 'Logs',
                     icon: 'LogsIcon',
-                    route: '/platform/ops/logs',
+                    route: '/plataforma/logs',
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
                     onMissing: 'hide'
                 },
@@ -34,7 +34,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'integrations',
                     label: 'Integraciones',
                     icon: 'WebhookIcon',
-                    route: '/platform/integrations',
+                    route: '/plataforma/integraciones',
                     permissions: ['INTEGRATION_CLIENT_VIEW'],
                     onMissing: 'hide'
                 },
@@ -43,7 +43,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'platform-cloudinary-usage',
                     label: 'Cloudinary',
                     icon: 'MetricsIcon',
-                    route: '/platform/ops/cloudinary',
+                    route: '/plataforma/cloudinary',
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
                     onMissing: 'hide'
                 },
@@ -77,7 +77,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'audit-log',
                     label: 'Auditoría',
                     icon: 'LogsIcon',
-                    route: '/platform/ops/audit-logs',
+                    route: '/plataforma/auditoria',
                     permissions: ['AUDIT_LOG_VIEW'],
                     onMissing: 'hide'
                 },
@@ -86,7 +86,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'security-log',
                     label: 'Seguridad',
                     icon: 'ShieldIcon',
-                    route: '/platform/ops/security-logs',
+                    route: '/plataforma/seguridad',
                     permissions: ['SECURITY_LOG_VIEW'],
                     onMissing: 'hide'
                 },
@@ -95,7 +95,7 @@ export const plataformaSidebar: SidebarInput = {
                     id: 'mcp-activity',
                     label: 'Actividad de asistentes',
                     icon: 'LogsIcon',
-                    route: '/platform/ops/mcp-activity',
+                    route: '/plataforma/actividad-mcp',
                     permissions: ['MCP_ACTIVITY_VIEW'],
                     onMissing: 'hide'
                 }

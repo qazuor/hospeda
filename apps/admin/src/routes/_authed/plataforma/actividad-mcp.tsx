@@ -15,7 +15,7 @@ import {
 } from '@/features/mcp-activity/config/mcp-activity.config';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/platform/ops/mcp-activity')({
+export const Route = createFileRoute('/_authed/plataforma/actividad-mcp')({
     validateSearch: McpActivityRoute.options.validateSearch,
     beforeLoad: ({ context }) => requireAdminPermission(context, PermissionEnum.MCP_ACTIVITY_VIEW),
     component: McpActivityPageComponent

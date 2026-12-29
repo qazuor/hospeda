@@ -11,9 +11,9 @@ import { buildNavigationIndex } from '@/components/search/build-navigation-index
 import { validatedConfig } from '@/config/ia/validate';
 import { useVisibleSidebarItems } from '@/hooks/use-visible-sidebar-items';
 import { hasSidebarAccessibleItem } from '@/lib/nav/permission-visibility';
-import { Route as PlanCatalogRoute } from '@/routes/_authed/billing/plan-catalog';
-import { Route as BillingSettingsRoute } from '@/routes/_authed/billing/settings';
 import { Route as SubscriptionsRoute } from '@/routes/_authed/billing/subscriptions/index';
+import { Route as BillingSettingsRoute } from '@/routes/_authed/clientes/ajustes-de-cobro';
+import { Route as PlanCatalogRoute } from '@/routes/_authed/clientes/planes';
 import { Route as AnalyticsBusinessRoute } from '@/routes/_authed/clientes/resumen';
 import { Route as AiSettingsRoute } from '@/routes/_authed/ia/ajustes';
 import { Route as AiUsageRoute } from '@/routes/_authed/ia/consumo';
@@ -22,16 +22,16 @@ import { Route as WhatsappSpendRoute } from '@/routes/_authed/ia/gasto-whatsapp'
 import { Route as AiPlaygroundRoute } from '@/routes/_authed/ia/playground';
 import { Route as AiPromptsRoute } from '@/routes/_authed/ia/prompts';
 import { Route as CriticalRoute } from '@/routes/_authed/plataforma/ajustes-criticos/index';
+import { Route as CloudinaryRoute } from '@/routes/_authed/plataforma/cloudinary';
 import { Route as FlagRoute } from '@/routes/_authed/plataforma/flags/$id';
 import { Route as FlagEditRoute } from '@/routes/_authed/plataforma/flags/$id_.edit';
 import { Route as FlagsRoute } from '@/routes/_authed/plataforma/flags/index';
 import { Route as FlagNewRoute } from '@/routes/_authed/plataforma/flags/new';
+import { Route as AppLogsRoute } from '@/routes/_authed/plataforma/logs';
 import { Route as AnalyticsUsageRoute } from '@/routes/_authed/plataforma/metricas/uso';
 import { Route as PermissionsRoute } from '@/routes/_authed/plataforma/permisos';
 import { Route as RolesRoute } from '@/routes/_authed/plataforma/roles';
-import { Route as CloudinaryRoute } from '@/routes/_authed/platform/ops/cloudinary';
-import { Route as CronRoute } from '@/routes/_authed/platform/ops/cron';
-import { Route as AppLogsRoute } from '@/routes/_authed/platform/ops/logs';
+import { Route as CronRoute } from '@/routes/_authed/plataforma/tareas';
 import { ROLE_PERMISSIONS } from '../../../../../packages/seed/src/required/rolePermissions.seed';
 
 vi.unmock('@tanstack/react-router');
@@ -55,25 +55,25 @@ const drawn = (sectionId: string, permissions: readonly PermissionEnum[]): strin
 /** What only SUPER_ADMIN can use: charging, critical settings, roles and AI settings. */
 const RESTRICTED = [
     '/billing/subscriptions',
-    '/billing/reconciliation',
-    '/billing/reconciliation/refunds',
-    '/billing/plan-catalog',
-    '/billing/addon-catalog',
-    '/billing/plan-migration',
-    '/billing/deadlines',
-    '/billing/settings',
-    '/billing/exchange-rates',
-    '/billing/permanent-grants',
-    '/billing/promo-codes',
-    '/billing/referrals',
+    '/clientes/conciliacion',
+    '/clientes/devoluciones',
+    '/clientes/planes',
+    '/clientes/complementos',
+    '/clientes/migracion-de-planes',
+    '/clientes/plazos',
+    '/clientes/ajustes-de-cobro',
+    '/clientes/cotizaciones',
+    '/clientes/accesos-permanentes',
+    '/clientes/codigos-promocionales',
+    '/clientes/referidos',
     '/plataforma/ajustes-criticos',
     '/comunicacion/avisos',
     '/plataforma/seo',
     '/plataforma/estadisticas-publicas',
     '/plataforma/estadisticas-publicas/enlaces',
-    '/platform/ops/cron',
-    '/platform/ops/logs',
-    '/platform/ops/cloudinary',
+    '/plataforma/tareas',
+    '/plataforma/logs',
+    '/plataforma/cloudinary',
     '/plataforma/roles',
     '/plataforma/permisos',
     '/ia/ajustes',
@@ -99,7 +99,7 @@ describe('the menu of an ADMIN (HOS-4497)', () => {
         expect(drawn('clientes', ADMIN)).toEqual([
             '/access/users',
             '/clientes/resumen',
-            '/billing/owner-promotions',
+            '/clientes/promociones',
             '/partners',
             '/platform/alliance-leads',
             '/platform/partner-applications',
@@ -179,16 +179,16 @@ describe('an address typed by hand (HOS-4497)', () => {
         ['/ia/consumo', AiUsageRoute],
         ['/ia/gasto-whatsapp', WhatsappSpendRoute],
         ['/billing/subscriptions', SubscriptionsRoute],
-        ['/billing/plan-catalog', PlanCatalogRoute],
-        ['/billing/settings', BillingSettingsRoute],
+        ['/clientes/planes', PlanCatalogRoute],
+        ['/clientes/ajustes-de-cobro', BillingSettingsRoute],
         ['/plataforma/ajustes-criticos', CriticalRoute],
         ['/plataforma/flags', FlagsRoute],
         ['/plataforma/flags/new', FlagNewRoute],
         ['/plataforma/flags/$id', FlagRoute],
         ['/plataforma/flags/$id/edit', FlagEditRoute],
-        ['/platform/ops/cloudinary', CloudinaryRoute],
-        ['/platform/ops/cron', CronRoute],
-        ['/platform/ops/logs', AppLogsRoute]
+        ['/plataforma/cloudinary', CloudinaryRoute],
+        ['/plataforma/tareas', CronRoute],
+        ['/plataforma/logs', AppLogsRoute]
     ])('%s says «sin permiso» to an ADMIN and opens for SUPER_ADMIN', (_address, route) => {
         expect(sentTo(route, ADMIN)).toBe('/auth/forbidden');
         expect(sentTo(route, SUPER_ADMIN)).toBeNull();

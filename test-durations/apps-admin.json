@@ -318,7 +318,6 @@
     "src/lib/whats-new/__tests__/has-unseen-highlights.test.ts": 904,
     "src/lib/whats-new/__tests__/resolve-entry-locale.test.ts": 1066,
     "src/lib/whats-new/render-markdown.test.ts": 4339,
-    "src/routes/_authed/billing/settings.test.tsx": 12370,
     "src/routes/_authed/platform/host-trades/moderation/-components/__tests__/ModerationDecisionButtons.test.tsx": 4703,
     "src/routes/_authed/platform/host-trades/moderation/-components/__tests__/QueueSections.test.tsx": 3525,
     "test/accommodation-consolidated.test.ts": 25901,

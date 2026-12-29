@@ -4,7 +4,7 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { DeadlinesScreen } from '@/features/billing-deadlines/components/DeadlinesScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/billing/deadlines')({
+export const Route = createFileRoute('/_authed/clientes/plazos')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.MAINTENANCE_MODE_WRITE),
     component: DeadlinesPage

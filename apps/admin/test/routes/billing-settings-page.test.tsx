@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { BillingSettingsPage } from './settings';
+import { BillingSettingsPage } from '@/routes/_authed/clientes/ajustes-de-cobro';
 
 vi.mock('@/components/layout/SidebarPageLayout', () => ({
     SidebarPageLayout: ({ children }: { readonly children: ReactNode }) => <main>{children}</main>

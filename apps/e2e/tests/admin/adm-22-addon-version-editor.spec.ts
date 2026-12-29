@@ -126,7 +126,7 @@ test.describe('TEST:B13b:3 AC:B13b:3 AC:B13b:4 the action 20 editor @p0 @admin @
         const slug = `b13b-editor-${namespace}`;
         const name = `E2E action 20 ${namespace.slice(0, 8)}`;
         await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/billing/addon-catalog`);
+        await page.goto(`${ADMIN_URL}/clientes/complementos`);
         await expect(page.getByTestId('addon-catalog-screen')).toBeVisible();
         await page.getByTestId('addon-catalog-create').click();
         const dialog = page.getByRole('dialog', { name: copy.createTitle });
@@ -284,9 +284,9 @@ test.describe('TEST:B13b:3 AC:B13b:3 AC:B13b:4 the action 20 editor @p0 @admin @
         await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         // Which other billing links an ADMIN sees depends on the seeded role, so the
         // check is only that no navigation anywhere offers the editor once the page settles.
-        await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'networkidle' });
-        await expect(page.locator('a[href="/billing/addon-catalog"]')).toHaveCount(0);
-        await page.goto(`${ADMIN_URL}/billing/addon-catalog`);
+        await page.goto(`${ADMIN_URL}/clientes/conciliacion`, { waitUntil: 'networkidle' });
+        await expect(page.locator('a[href="/clientes/complementos"]')).toHaveCount(0);
+        await page.goto(`${ADMIN_URL}/clientes/complementos`);
         await expect(page.getByTestId('addon-catalog-screen')).toHaveCount(0);
         const forbidden = await fetch(`${API_URL}/api/v1/admin/addon-catalog`, {
             headers: { cookie: admin.sessionCookie }

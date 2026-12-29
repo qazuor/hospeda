@@ -12,7 +12,7 @@ describe('Pending work queue catalog', () => {
             urgency: 'money'
         });
         expect(QUEUE_CATALOG.failedJobs).toMatchObject({
-            to: '/platform/ops/cron',
+            to: '/plataforma/tareas',
             search: { estado: 'con-fallas' },
             urgency: 'rest'
         });
@@ -62,7 +62,7 @@ describe('Pending work queue catalog', () => {
     });
     it('links dead deliveries across clients to the deliveries tab', () => {
         expect(QUEUE_CATALOG.failedIntegrations).toMatchObject({
-            to: '/platform/integrations',
+            to: '/plataforma/integraciones',
             search: { solapa: 'entregas', estado: 'dead' }
         });
         expect(QUEUE_CATALOG.failedIntegrations.search).not.toHaveProperty('clientId');
@@ -81,12 +81,12 @@ describe('Pending work queue catalog', () => {
     });
     it('links proposed and stuck refunds to their dedicated sections', () => {
         expect(QUEUE_CATALOG.proposedRefunds).toMatchObject({
-            to: '/billing/reconciliation/refunds',
+            to: '/clientes/devoluciones',
             search: {},
             urgency: 'money'
         });
         expect(QUEUE_CATALOG.stuckRefunds).toMatchObject({
-            to: '/billing/reconciliation/refunds',
+            to: '/clientes/devoluciones',
             hash: 'trabadas',
             search: {},
             urgency: 'money'
@@ -99,7 +99,7 @@ describe('Pending work queue catalog', () => {
     });
     it('links reconciliation to the inherently open-only marks list', () => {
         expect(QUEUE_CATALOG.reconciliationMarks).toMatchObject({
-            to: '/billing/reconciliation',
+            to: '/clientes/conciliacion',
             search: {},
             urgency: 'money'
         });

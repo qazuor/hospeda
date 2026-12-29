@@ -18,7 +18,7 @@
  * put links under `/platform`, `/content` or `/tags`), so it is not fixed at
  * build time: the consumer asks {@link MenuLabelIndex.sectionLabelFor} with
  * the screen it is standing on, and a shared prefix reads as the section of
- * the current screen — `/platform/ops/logs` reads «Plataforma», never the
+ * the current screen — `/platform/location-duplicates` reads «Pendientes», never the
  * first section that happened to register under `/platform`.
  *
  * @module lib/nav/menu-label-index

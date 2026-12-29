@@ -196,9 +196,9 @@ describe('no real route falls back to the raw segment (HOS-4241)', () => {
             }
         }
         // `/platform` is shared by several sections: it follows the screen —
-        // the ops logs page reads «Plataforma», never «Catálogo».
-        const platformLogs = getLabelForPath('/platform', undefined, '/platform/ops/logs');
-        expect(platformLogs).toEqual({ type: 'text', value: 'Plataforma' });
+        // the location duplicates page reads «Pendientes», never «Clientes y cobros».
+        const shared = getLabelForPath('/platform', undefined, '/platform/location-duplicates');
+        expect(shared).toEqual({ type: 'text', value: 'Pendientes' });
         expect(failures).toEqual([]);
     });
 

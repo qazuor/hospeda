@@ -72,12 +72,12 @@
 | 52 | `/billing/addons` | `routes/_authed/billing/addons.tsx` | **Yes** | **TanStack Query** .. addons CRUD queries/mutations, fallback to static config from `@repo/billing` | Sidebar "Add-ons" under Facturacion |
 | 53 | `/billing/payments` | `routes/_authed/billing/payments.tsx` | **Yes** | **TanStack Query** .. payment transactions list query | Sidebar "Pagos" under Facturacion |
 | 54 | `/billing/invoices` | `routes/_authed/billing/invoices.tsx` | **Yes** | **TanStack Query** .. invoices list query | Sidebar "Facturas" under Facturacion |
-| 55 | `/billing/promo-codes` | `routes/_authed/billing/promo-codes.tsx` | **Yes** | **TanStack Query** .. promotional codes CRUD queries/mutations | Sidebar "Codigos Promocionales" under Facturacion |
+| 55 | `/clientes/codigos-promocionales` | `routes/_authed/clientes/codigos-promocionales.tsx` | **Yes** | **TanStack Query** .. promotional codes CRUD queries/mutations | Sidebar "Codigos Promocionales" under Facturacion |
 | 56 | `/billing/sponsorships` | `routes/_authed/billing/sponsorships.tsx` | **Yes** | **TanStack Query** .. sponsorships list query | Sidebar "Patrocinios" under Facturacion |
-| 57 | `/billing/owner-promotions` | `routes/_authed/billing/owner-promotions.tsx` | **Yes** | **TanStack Query** .. owner promotions CRUD queries/mutations. Hardcoded Spanish UI strings (~60). | Sidebar "Promociones de Propietarios" under Facturacion |
-| 58 | `/billing/exchange-rates` | `routes/_authed/billing/exchange-rates.tsx` | **Yes** | **TanStack Query** .. exchange rates CRUD queries/mutations | Sidebar "Tasas de Cambio" under Facturacion |
+| 57 | `/clientes/promociones` | `routes/_authed/clientes/promociones.tsx` | **Yes** | **TanStack Query** .. owner promotions CRUD queries/mutations. Hardcoded Spanish UI strings (~60). | Sidebar "Promociones de Propietarios" under Facturacion |
+| 58 | `/clientes/cotizaciones` | `routes/_authed/clientes/cotizaciones.tsx` | **Yes** | **TanStack Query** .. exchange rates CRUD queries/mutations | Sidebar "Tasas de Cambio" under Facturacion |
 | 59 | `/billing/metrics` | `routes/_authed/billing/metrics.tsx` | **Yes** | **TanStack Query** .. billing metrics/KPI queries. Hardcoded Spanish UI strings (~40). | Sidebar "Metricas" under Facturacion |
-| 60 | `/billing/settings` | `routes/_authed/billing/settings.tsx` | **Yes** | **TanStack Query** .. billing settings query + update mutation | Sidebar "Configuracion" under Facturacion |
+| 60 | `/clientes/ajustes-de-cobro` | `routes/_authed/clientes/ajustes-de-cobro.tsx` | **Yes** | **TanStack Query** .. billing settings query + update mutation | Sidebar "Configuracion" under Facturacion |
 | 61 | `/billing/cron` | `routes/_authed/billing/cron.tsx` | **Yes** | Hardcoded .. developer tool displaying scheduled cron job config | Sidebar "Tareas Programadas" (dev section) |
 | 62 | `/billing/webhook-events` | `routes/_authed/billing/webhook-events.tsx` | **Yes** | **TanStack Query** .. webhook events list query | Sidebar (internal admin) |
 | 63 | `/billing/notification-logs` | `routes/_authed/billing/notification-logs.tsx` | **Yes** | **TanStack Query** .. notification logs list query | Sidebar (internal admin) |
@@ -195,7 +195,7 @@ Currently, only `/dashboard` uses the `.lazy.tsx` pattern for code splitting. Ot
 | # | Issue | Routes Affected | Severity |
 |---|-------|----------------|----------|
 | 1 | **Hardcoded permission arrays** | All `/*/new` routes (accommodations, destinations, attractions, events, posts, sponsors, tags, amenities, features, event-locations, event-organizers, users) | **High** .. Every create route has `PermissionEnum` arrays hardcoded directly in the component with comments like "hardcoded for now". These should come from the auth session or a permissions service. If permissions change, every create route must be manually updated. |
-| 2 | **No route-level permission checks** | Most detail/edit routes | **Medium** .. The `_authed` layout only checks if the user IS authenticated, but does not check if the user HAS permissions for the specific section. A user with only "view accommodations" permission can navigate to `/billing/settings` or `/settings/critical`. Permission checks happen at the API level, but the UI still renders the page and shows an error. |
+| 2 | **No route-level permission checks** | Most detail/edit routes | **Medium** .. The `_authed` layout only checks if the user IS authenticated, but does not check if the user HAS permissions for the specific section. A user with only "view accommodations" permission can navigate to `/clientes/ajustes-de-cobro` or `/settings/critical`. Permission checks happen at the API level, but the UI still renders the page and shows an error. |
 | 3 | **Dev tools accessible without production gating** | `/plataforma/metricas/diagnostico`, `/billing/cron` | **Medium** .. These routes are dev/debug tools that require auth but no specific permission. In production, these should be restricted to super-admin. (`/dev/icon-comparison`, which used to head this list with NO auth at all, was removed in HOS-609 rather than gated.) |
 | 4 | **LimitGate wraps create forms but not edit forms** | All `/*/edit` routes | **Low** .. `LimitGate` (billing plan limits) is used on create routes but not on edit routes. If a user exceeds their plan limit, they can still edit existing entities. This may be intentional (allow editing but not creating) but should be explicit. |
 
@@ -207,9 +207,9 @@ The admin app is documented as "Spanish-only UI" but uses `useTranslations()` fr
 
 | # | Area | Status | Estimated Hardcoded Strings |
 |---|------|--------|-----------------------------|
-| 1 | `/billing/promo-codes` | **No i18n** | ~90+ hardcoded Spanish strings (table headers, form labels, validation messages, status badges, action buttons) |
-| 2 | `/billing/settings` | **No i18n** | ~70+ hardcoded Spanish strings |
-| 3 | `/billing/owner-promotions` | **No i18n** | ~60 hardcoded Spanish strings |
+| 1 | `/clientes/codigos-promocionales` | **No i18n** | ~90+ hardcoded Spanish strings (table headers, form labels, validation messages, status badges, action buttons) |
+| 2 | `/clientes/ajustes-de-cobro` | **No i18n** | ~70+ hardcoded Spanish strings |
+| 3 | `/clientes/promociones` | **No i18n** | ~60 hardcoded Spanish strings |
 | 4 | `/billing/addons` | **No i18n** | ~50+ hardcoded Spanish strings |
 | 5 | `/billing/metrics` | **No i18n** | ~40+ hardcoded Spanish strings |
 | 6 | `/billing/plans` | **No i18n** | ~30+ hardcoded Spanish strings |
