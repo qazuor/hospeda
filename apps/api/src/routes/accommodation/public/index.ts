@@ -14,6 +14,7 @@ import { getTopRatedByDestinationRoute } from './getTopRatedByDestination';
 import { publicListAccommodationsRoute } from './list';
 import { publicGetAccommodationNearbyPoisRoute } from './nearbyPois';
 import { publicGetSimilarRoute } from './similar';
+import { publicGetUnitAvailabilityRoute } from './unitAvailability';
 
 const app = createRouter();
 
@@ -43,6 +44,9 @@ app.route('/', getSummaryRoute);
 
 // GET /:id/occupancy - Occupancy calendar (public, blocked days only) - HOS-43
 app.route('/', publicGetOccupancyRoute);
+
+// GET /:id/unit-availability - Free units per group for a stay (never cached) - HOS-55
+app.route('/', publicGetUnitAvailabilityRoute);
 
 // GET /stats - Get stats
 app.route('/', getStatsRoute);
