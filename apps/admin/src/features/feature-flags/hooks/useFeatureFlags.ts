@@ -1,128 +1,87 @@
-import type { FeatureFlag, FeatureFlagAdminSearch } from '@repo/schemas';
-import { fetchApi } from '@/lib/api/client';
+import {
+    type FeatureFlagAdmin,
+    FeatureFlagAdminSchema,
+    type FeatureFlagToggleHttp
+} from '@repo/schemas';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { z } from 'zod';
+import { fetchApi, paginatedSchema } from '@/lib/api/client';
+import { FLAG_STATE_QUERY, type FlagStateFilter } from '../lib/flag-state';
 
-export interface FeatureFlagListResponse {
-    items: FeatureFlag[];
-    pagination: {
-        page: number;
-        pageSize: number;
-        total: number;
-        totalPages: number;
-        hasNextPage: boolean;
-        hasPreviousPage: boolean;
-    };
+/** Root of every flag query, the evaluated flags of `useFeatureFlag` included. */
+const FLAGS_KEY = ['feature-flags'] as const;
+const FLAG_LISTS_KEY = [...FLAGS_KEY, 'list'] as const;
+
+const FeatureFlagPageSchema = paginatedSchema(FeatureFlagAdminSchema);
+type FeatureFlagPage = z.infer<typeof FeatureFlagPageSchema>;
+
+/** What narrows the flag list. */
+export interface FeatureFlagListFilters {
+    readonly page: number;
+    readonly pageSize: number;
+    /** Part of the key or the description. */
+    readonly q?: string;
+    readonly status?: FlagStateFilter;
 }
 
-export function createFeatureFlagHooks() {
-    const entityName = 'feature-flags';
-    const apiEndpoint = `/api/v1/admin/${entityName}`;
+/**
+ * Reads one page of the flag list. The previous page stays while the next one loads.
+ *
+ * @param filters - Page, search and state.
+ */
+export function useFeatureFlagList({ page, pageSize, q, status }: FeatureFlagListFilters) {
+    const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pageSize),
+        ...(q && { search: q }),
+        ...(status && FLAG_STATE_QUERY[status])
+    }).toString();
 
-    const useList = (search?: FeatureFlagAdminSearch) => {
-        const queryParams = new URLSearchParams();
-        if (search?.search) queryParams.set('search', search.search);
-        if (search?.isActive !== undefined) queryParams.set('isActive', String(search.isActive));
-        if (search?.enabled !== undefined) queryParams.set('enabled', String(search.enabled));
-        if (search?.page) queryParams.set('page', String(search.page));
-        if (search?.pageSize) queryParams.set('pageSize', String(search.pageSize));
-
-        const queryKey = [entityName, 'list', queryParams.toString()];
-
-        const queryFn = async () => {
-            const response = await fetchApi<FeatureFlagListResponse>({
-                path: `${apiEndpoint}?${queryParams.toString()}`
+    return useQuery({
+        queryKey: [...FLAG_LISTS_KEY, params],
+        queryFn: async ({ signal }) => {
+            const response = await fetchApi({
+                path: `/api/v1/admin/feature-flags?${params}`,
+                schema: FeatureFlagPageSchema,
+                signal
             });
             return response.data;
-        };
+        },
+        placeholderData: keepPreviousData
+    });
+}
 
-        return { queryKey, queryFn };
-    };
+/** Cuts or reactivates a flag. The caller shows the error. */
+export function useToggleFeatureFlag() {
+    const queryClient = useQueryClient();
 
-    const useGetById = (id: string) => {
-        const queryKey = [entityName, 'byId', id];
-
-        const queryFn = async () => {
-            const response = await fetchApi<FeatureFlag>({ path: `${apiEndpoint}/${id}` });
-            return response.data;
-        };
-
-        return { queryKey, queryFn };
-    };
-
-    const useCreate = () => {
-        const mutationFn = async (data: Partial<FeatureFlag>) => {
-            const response = await fetchApi<FeatureFlag>({
-                path: apiEndpoint,
+    return useMutation({
+        mutationFn: async ({ id, ...body }: FeatureFlagToggleHttp & { readonly id: string }) => {
+            const response = await fetchApi({
+                path: `/api/v1/admin/feature-flags/${id}/toggle`,
                 method: 'POST',
-                body: data
+                body,
+                schema: FeatureFlagAdminSchema
             });
             return response.data;
-        };
-
-        return { mutationFn };
-    };
-
-    const useUpdate = () => {
-        const mutationFn = async ({ id, data }: { id: string; data: Partial<FeatureFlag> }) => {
-            const response = await fetchApi<FeatureFlag>({
-                path: `${apiEndpoint}/${id}`,
-                method: 'PATCH',
-                body: data
-            });
-            return response.data;
-        };
-
-        return { mutationFn };
-    };
-
-    const useDelete = () => {
-        const mutationFn = async (id: string) => {
-            await fetchApi({ path: `${apiEndpoint}/${id}`, method: 'DELETE' });
-        };
-
-        return { mutationFn };
-    };
-
-    const useToggle = () => {
-        const mutationFn = async ({
-            id,
-            isActive,
-            reason
-        }: {
-            id: string;
-            isActive: boolean;
-            reason?: string;
-        }) => {
-            const response = await fetchApi<FeatureFlag>({
-                path: `${apiEndpoint}/${id}/toggle`,
-                method: 'POST',
-                body: { isActive, reason }
-            });
-            return response.data;
-        };
-
-        return { mutationFn };
-    };
-
-    const useAuditLog = (flagId: string) => {
-        const queryKey = [entityName, 'auditLog', flagId];
-
-        const queryFn = async () => {
-            const response = await fetchApi<Array<Record<string, unknown>>>({
-                path: `${apiEndpoint}/${flagId}/audit`
-            });
-            return response.data;
-        };
-
-        return { queryKey, queryFn };
-    };
-
-    return {
-        useList,
-        useGetById,
-        useCreate,
-        useUpdate,
-        useDelete,
-        useToggle,
-        useAuditLog
-    };
+        },
+        onSuccess: (saved: FeatureFlagAdmin) => {
+            // The saved flag goes to the lists at once: if the reload fails, what stays on
+            // screen is still what the API confirmed.
+            queryClient.setQueriesData<FeatureFlagPage>(
+                { queryKey: FLAG_LISTS_KEY },
+                (current) =>
+                    current && {
+                        ...current,
+                        items: current.items.map((flag) => (flag.id === saved.id ? saved : flag))
+                    }
+            );
+            void queryClient.invalidateQueries({ queryKey: ['feature-flag', saved.id] });
+        },
+        // After a failure too: the answer may have been lost with the change already saved.
+        onSettled: () => {
+            void queryClient.invalidateQueries({ queryKey: FLAGS_KEY });
+        },
+        meta: { errorNotice: 'silent' }
+    });
 }

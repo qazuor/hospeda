@@ -28,7 +28,7 @@ export const meta = {
 
 const FLAG = {
     key: 'feedback-widget',
-    description: 'Problem report form of the web, the admin panel and the API',
+    description: 'Formulario para reportar un problema, en la web, el panel y la API',
     enabled: true,
     isActive: true
 } as const;

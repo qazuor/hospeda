@@ -2796,5 +2796,54 @@
             "CANCELLED_BY_GUEST": "Cancelada por el viajero",
             "CANCELLED_BY_OWNER": "Cancelada por el prestador"
         }
+    },
+    "featureFlags": {
+        "intro": "Prendé o cortá funciones del sitio, el panel y la API sin publicar una versión nueva.",
+        "create": "Nueva función",
+        "searchLabel": "Buscar",
+        "searchPlaceholder": "Clave o descripción",
+        "stateFilter": "Estado",
+        "allStates": "Todos los estados",
+        "filters": {
+            "CUT": "Cortada",
+            "ON": "Prendida",
+            "OFF": "Apagada o sólo para algunos"
+        },
+        "columns": {
+            "function": "Función",
+            "state": "Estado",
+            "exceptions": "Excepciones",
+            "updatedAt": "Último cambio",
+            "actions": "Acciones"
+        },
+        "states": {
+            "cut": "Cortada",
+            "on": "Prendida",
+            "some": "Sólo para algunos",
+            "off": "Apagada"
+        },
+        "exceptions": {
+            "none": "Ninguna",
+            "users_one": "{{count}} usuario",
+            "users_other": "{{count}} usuarios",
+            "roles_one": "{{count}} rol",
+            "roles_other": "{{count}} roles"
+        },
+        "empty": "Todavía no hay funciones cargadas.",
+        "loadError": "No pudimos cargar las funciones.",
+        "view": "Ver",
+        "edit": "Editar",
+        "cut": "Cortar",
+        "reactivate": "Reactivar",
+        "dialog": {
+            "cutTitle": "¿Cortar «{{name}}»?",
+            "cutDescription": "Se apaga para todos en menos de un minuto.",
+            "reactivateTitle": "¿Reactivar «{{name}}»?",
+            "reactivateDescription": "Vuelve a quedar: {{state}}.",
+            "reasonLabel": "Motivo (opcional)",
+            "reasonHelp": "Queda guardado en el historial de la función.",
+            "cancel": "Volver",
+            "error": "No pudimos guardar el cambio."
+        }
     }
 }
