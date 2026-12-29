@@ -18,7 +18,7 @@ export const pendientesSidebar: SidebarInput = {
             id: 'conversations-inbox',
             label: 'Consultas',
             icon: 'MailIcon',
-            route: '/conversations',
+            route: '/pendientes/consultas',
             permissions: ['CONVERSATION_VIEW_OWN', 'CONVERSATION_VIEW_ALL'],
             onMissing: 'hide',
             aliases: ['Conversaciones', 'Inbox']

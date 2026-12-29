@@ -1,7 +1,7 @@
 /**
  * Conversations inbox page.
  *
- * Route: /conversations
+ * Route: /pendientes/consultas
  * Lists all conversations for the current owner (or all if CONVERSATION_VIEW_ALL).
  * Pagination and filter state live in URL search params.
  *
@@ -84,7 +84,7 @@ const validateSearch = (
     return parsed;
 };
 
-export const Route = createFileRoute('/_authed/conversations/')({
+export const Route = createFileRoute('/_authed/pendientes/consultas/')({
     validateSearch,
     beforeLoad: ({ context }) => {
         // TYPE-WORKAROUND: TanStack Router context type can't infer dynamically-loaded auth fields populated in the parent beforeLoad; cast restores the AuthState shape set there.

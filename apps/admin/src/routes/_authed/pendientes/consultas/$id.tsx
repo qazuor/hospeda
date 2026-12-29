@@ -1,7 +1,7 @@
 /**
  * Conversation thread detail page.
  *
- * Route: /conversations/$id
+ * Route: /pendientes/consultas/$id
  * Renders ThreadView + ReplyForm + action buttons (Close, Reopen, Block, Archive).
  * DeleteDialog shown only when actor has CONVERSATION_DELETE_ANY.
  */
@@ -20,7 +20,7 @@ import { useUpdateStatusMutation } from '@/features/conversations/hooks/useUpdat
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasAnyPermission, useHasPermission } from '@/hooks/use-user-permissions';
 
-export const Route = createFileRoute('/_authed/conversations/$id')({
+export const Route = createFileRoute('/_authed/pendientes/consultas/$id')({
     component: ConversationDetailPage
 });
 
@@ -72,7 +72,7 @@ function ConversationDetailPage() {
                     {t('conversations.errors.conversationNotFound')}
                 </p>
                 <Link
-                    to="/conversations"
+                    to="/pendientes/consultas"
                     className="text-primary text-sm underline"
                 >
                     {t('conversations.inbox.title')}
@@ -92,7 +92,7 @@ function ConversationDetailPage() {
             {/* Breadcrumb */}
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
                 <Link
-                    to="/conversations"
+                    to="/pendientes/consultas"
                     className="hover:text-foreground"
                 >
                     {t('conversations.inbox.title')}
@@ -150,7 +150,7 @@ function ConversationDetailPage() {
                     {/* Delete dialog — gated by CONVERSATION_DELETE_ANY in the component itself */}
                     <DeleteDialog
                         conversationId={id}
-                        onSuccess={() => navigate({ to: '/conversations' })}
+                        onSuccess={() => navigate({ to: '/pendientes/consultas' })}
                     />
                 </div>
             </div>
