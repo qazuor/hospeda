@@ -12,18 +12,16 @@
 import {
     accommodationMedia,
     accommodationMediaModel,
-    and,
     type DrizzleClient,
     eq,
-    getDb,
-    isNull
+    getDb
 } from '@repo/db';
 import type { ImageProvider } from '@repo/media/server';
 import type { AccommodationMedia } from '@repo/schemas';
 import { entityNotFoundError } from '../../utils/not-found';
 import type { ServiceLogger } from '../../utils/service-logger';
 import { deleteMediaAssetOrThrow, resolveDeletablePublicId } from '../media/delete-media-asset';
-import { lockPhotoListing } from './photo-owner';
+import { lockPhotoListing, readPhotoUnitGroupId } from './photo-owner';
 import { assertPublishedGroupKeeps } from './published-unit-requirement';
 import { lockUnitGroup } from './unit-listing-lock';
 
@@ -34,7 +32,7 @@ interface UnitGroupPhoto {
 }
 
 /**
- * Takes the listing, the photo and its group, in that order, and refuses removing the last photo
+ * Takes the listing and the group, in that order, and refuses removing the last photo
  * that can be shown of a group with a published unit.
  *
  * @param input.photo - The photo, as read before the locks
@@ -50,21 +48,13 @@ export async function lockRemovableUnitGroupPhoto({
 }: UnitGroupPhoto & { readonly tx: DrizzleClient }): Promise<void> {
     const { accommodationId } = photo;
     await lockPhotoListing({ accommodationId, tx });
-    const [row] = await tx
-        .select({ state: accommodationMedia.state })
-        .from(accommodationMedia)
-        .where(
-            and(
-                eq(accommodationMedia.id, photo.id),
-                eq(accommodationMedia.accommodationId, accommodationId),
-                eq(accommodationMedia.unitGroupId, unitGroupId),
-                isNull(accommodationMedia.deletedAt)
-            )
-        )
-        .for('update');
-    if (!row) throw entityNotFoundError({ entityName: 'accommodationMedia' });
+    // Read again: whatever the owner does to the photos of a group takes the listing first.
+    const saved = await accommodationMediaModel.findById(photo.id, tx);
+    if (!saved || saved.deletedAt || readPhotoUnitGroupId({ photo: saved }) !== unitGroupId) {
+        throw entityNotFoundError({ entityName: 'accommodationMedia' });
+    }
     await lockUnitGroup({ accommodationId, groupId: unitGroupId, tx });
-    if (row.state !== 'visible') return;
+    if (saved.state !== 'visible') return;
 
     const { items } = await accommodationMediaModel.findByAccommodation({
         accommodationId,
