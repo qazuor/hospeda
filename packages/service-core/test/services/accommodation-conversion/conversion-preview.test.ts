@@ -298,7 +298,14 @@ describe('conversion preview', () => {
             ]
         };
         expect(preview(source, { plan }).notices).toEqual([
-            { code: 'ADDRESS_CORRECTED', listingId: uuid(2) },
+            {
+                code: 'ADDRESS_CORRECTED',
+                listingId: uuid(2),
+                street: 'Street',
+                number: '1',
+                destinationId: uuid(800),
+                reason: 'Seen'
+            },
             { code: 'PRICE_CORRECTED', listingId: uuid(1) },
             // The one that already was archived is not news.
             { code: 'PHOTOS_ARCHIVED', count: 1 },

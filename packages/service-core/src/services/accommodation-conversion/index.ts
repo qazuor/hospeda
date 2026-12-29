@@ -11,13 +11,26 @@ export {
     type RequestConversionResult
 } from './accommodation-conversion.service';
 export { computeConversionFingerprint, computeConversionPlanHash } from './conversion-fingerprint';
+export {
+    assertNoImpediments,
+    CONVERSION_IMPEDIMENT_CODES,
+    type ConversionImpediment,
+    type ConversionImpedimentCode,
+    type ConversionImpedimentsInput,
+    effectivePlanGroups,
+    findConversionImpediments,
+    findIncompletePlanGroups
+} from './conversion-impediments';
 export { type ConversionPlanProblem, findConversionPlanProblems } from './conversion-plan-check';
-export type { ConversionPreviewResult, ReadUnitLimit } from './conversion-planning';
+export {
+    assertStoredPlanCanAdvance,
+    type ConversionPreviewResult,
+    type ReadUnitLimit
+} from './conversion-planning';
 export {
     type BuildConversionPreviewInput,
     buildConversionPreview,
     CONVERSION_LOST_ITEMS,
-    type ConversionImpediment,
     type ConversionLostItem,
     type ConversionNotice,
     type ConversionPreview,

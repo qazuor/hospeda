@@ -107,6 +107,8 @@ beforeEach(async () => {
         .set({ type: AccommodationTypeEnum.CABIN })
         .where(eq(accommodations.ownerId, ownerId));
     await addPhoto(targetId, true);
+    // A second one of the target, so that its group has a photo too.
+    await addPhoto(targetId);
     await addPhoto(sourceId, true);
     adminId = await seedStaff(db);
     const conversion = await reachStatus(
@@ -356,7 +358,7 @@ describe('proposal and preview (AC-18.1, AC-18.11)', () => {
             .set({ state: 'archived' })
             .where(eq(accommodationMedia.id, photoId));
         const { photos } = await service.propose({ actor: staffActor(adminId), conversionId });
-        expect(photos).toHaveLength(3);
+        expect(photos).toHaveLength(4);
         expect(photos).toContainEqual({ destination: 'ARCHIVED', photoId });
     });
 

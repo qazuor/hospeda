@@ -445,7 +445,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `TYPE_NOT_ALLOWED_FOR_FAMILY` | `{ allowed }` | The editor offers the classes that fit the listing category. |
 | `UNIT_CURRENCY_MISMATCH` | `{ currency }` | The group editor shows the listing currency it must match. |
 | `KEEP_SELECTION_INVALID` | `{ limitKey, reason }` | The downgrade selector marks which limit key the selection violates and why. |
-| `CONVERSION_SOURCES_INVALID` | `{ reason }` | The conversion plan explains why a source listing cannot be converted. |
+| `CONVERSION_SOURCES_INVALID` | `{ reason, listingIds? }` | The conversion plan explains why a source listing cannot be converted. `listingIds` holds only listings of the conversion's owner. |
 
 This list is deliberately short — a conservative choice over opening `details`
 on every 4xx, made explicitly by the issue owner (see HOS-700's decision
@@ -502,7 +502,7 @@ the same owner.
 | 422 | `UNIT_PHOTO_CANNOT_BE_COVER` | — |
 | 422 | `CALENDAR_SELF_IMPORT` | — |
 | 422 | `UNIT_GROUP_NOT_IN_LISTING` | — |
-| 422 | `CONVERSION_SOURCES_INVALID` | `{ reason }` |
+| 422 | `CONVERSION_SOURCES_INVALID` | `{ reason, listingIds? }` |
 | 422 | `CONVERSION_ADDRESS_MISMATCH` | — |
 | 422 | `CONVERSION_CURRENCY_MISMATCH` | — |
 

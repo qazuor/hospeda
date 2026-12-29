@@ -324,8 +324,8 @@ export class AccommodationConversionService {
     }
 
     /**
-     * Sends the prepared conversion to the owner, with the hash computed again. If
-     * the listings changed so that the plan no longer fits them, it is stale.
+     * Sends the prepared conversion to the owner, with the hash computed again. A plan
+     * that no longer fits the listings is stale; one with an impediment is refused.
      */
     async send(
         { actor, conversionId }: { actor: Actor; conversionId: string },

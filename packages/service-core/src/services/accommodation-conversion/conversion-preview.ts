@@ -13,10 +13,13 @@ import {
 } from '@repo/schemas';
 import { allocateUnitSlots } from '@repo/verticals';
 import { computeUnitDerivedFields } from '../accommodation-unit/unit-derived-fields';
+import type { UnitGroupMissing } from '../accommodation-unit/unit-readiness';
 import {
-    resolveUnitGroupMissing,
-    type UnitGroupMissing
-} from '../accommodation-unit/unit-readiness';
+    type ConversionImpediment,
+    effectivePlanGroups,
+    findConversionImpediments,
+    findIncompletePlanGroups
+} from './conversion-impediments';
 import {
     type ConversionListing,
     type ConversionSource,
@@ -43,7 +46,16 @@ export type ConversionLostItem = (typeof CONVERSION_LOST_ITEMS)[number];
 
 /** Something the admin and the owner should know, and that does not stop the conversion. */
 export type ConversionNotice =
-    | { readonly code: 'ADDRESS_CORRECTED' | 'PRICE_CORRECTED'; readonly listingId: string }
+    | {
+          /** The owner sees the address the admin verified and why, before accepting. */
+          readonly code: 'ADDRESS_CORRECTED';
+          readonly listingId: string;
+          readonly street: string;
+          readonly number: string;
+          readonly destinationId: string;
+          readonly reason: string;
+      }
+    | { readonly code: 'PRICE_CORRECTED'; readonly listingId: string }
     | {
           readonly code: 'PHOTOS_ARCHIVED' | 'REPEATED_REVIEWS' | 'PROMOTIONS_ENDING';
           readonly count: number;
@@ -54,12 +66,6 @@ export type ConversionNotice =
           readonly missing: readonly UnitGroupMissing[];
       }
     | { readonly code: 'NO_COVER' };
-
-/** Something that stops the conversion. Its codes come with U13.7. */
-export interface ConversionImpediment {
-    readonly code: string;
-    readonly listingIds: readonly string[];
-}
 
 /** A unit of the preview, with the status it would get today. */
 export interface ConversionPreviewUnit {
@@ -130,7 +136,7 @@ export interface ConversionPreview {
         readonly storedUnitIds: readonly string[];
     };
     readonly notices: readonly ConversionNotice[];
-    /** Empty until U13.7. */
+    /** What stops the conversion. Empty when it can be sent. */
     readonly impediments: readonly ConversionImpediment[];
 }
 
@@ -207,27 +213,16 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
         .filter(({ id }) => id !== target.id)
         .sort((a, b) => (a.id < b.id ? -1 : 1));
 
-    const missing = new Map(
-        plan.groups.map((group) => [
-            group.id,
-            resolveUnitGroupMissing({
-                group,
-                hasVisiblePhoto: plan.photos.some(
-                    (photo) => photo.destination === 'GROUP' && photo.groupId === group.id
-                )
-            })
-        ])
-    );
-    const incomplete = new Set(
-        plan.groups.map(({ id }) => id).filter((id) => (missing.get(id)?.length ?? 0) > 0)
-    );
+    const groups = effectivePlanGroups(plan);
+    const missing = findIncompletePlanGroups(plan);
+    const incomplete = new Set(missing.keys());
     const { units, storedUnitIds } = settleUnits(input, incomplete);
 
     const unitsOf = (groupId: string) => units.filter((unit) => unit.groupId === groupId);
     const { price: priceFrom } = computeUnitDerivedFields({
         // By the outcome, not by the target today: a stored unit must not set a visible price.
         isPublished: units.some(({ status }) => status === 'PUBLISHED'),
-        groups: plan.groups.map((group) => ({
+        groups: groups.map((group) => ({
             ...group,
             deletedAt: null,
             units: unitsOf(group.id).map(({ status }) => ({
@@ -257,9 +252,9 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
     );
 
     const notices: readonly ConversionNotice[] = [
-        ...plan.verifiedAddresses.map(({ listingId }) => ({
+        ...plan.verifiedAddresses.map((address) => ({
             code: 'ADDRESS_CORRECTED' as const,
-            listingId
+            ...address
         })),
         ...plan.priceCorrections.map(({ listingId }) => ({
             code: 'PRICE_CORRECTED' as const,
@@ -292,7 +287,7 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
             unitNoun: plan.unitNoun,
             coverPhotoId: plan.coverPhotoId,
             priceFrom,
-            groups: plan.groups.map(({ id, name, priceMinor, currency, capacity }) => ({
+            groups: groups.map(({ id, name, priceMinor, currency, capacity }) => ({
                 id,
                 name,
                 priceMinor,
@@ -323,6 +318,6 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
             storedUnitIds
         },
         notices,
-        impediments: []
+        impediments: findConversionImpediments({ source, plan })
     };
 }

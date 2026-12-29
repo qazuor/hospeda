@@ -22,6 +22,7 @@ import type { Actor } from '../../types';
 import { ServiceError } from '../../types';
 import { assertCanPrepare, conversionNotFound, hasConvertPermission } from './conversion-access';
 import { computeConversionPlanHash } from './conversion-fingerprint';
+import { assertNoImpediments } from './conversion-impediments';
 import { findConversionPlanProblems } from './conversion-plan-check';
 import { buildConversionPreview, type ConversionPreview } from './conversion-preview';
 import { buildConversionProposal } from './conversion-proposal';
@@ -134,20 +135,41 @@ export async function preparePlan({
 }
 
 /**
- * Computes again the hash of the stored plan, over the listings as they are now.
+ * Reads the listings and the stored plan as they are now and refuses the conversion if something
+ * stops it. The application must call it in its own transaction, once it holds its locks and
+ * before it writes anything.
  *
  * @param args.conversion - The conversion
- * @param args.tx - The snapshot to read in
+ * @param args.tx - The transaction that will write
+ * @returns What was read, and the stored plan
+ * @throws ServiceError `CONVERSION_STALE` if the plan no longer fits, or the one of the first
+ *   impediment
  */
-export async function hashStoredPlan({
+export async function assertStoredPlanCanAdvance({
     conversion,
     tx
 }: {
     readonly conversion: SelectAccommodationConversion;
     readonly tx: DrizzleClient;
-}): Promise<string> {
+}): Promise<{ readonly source: ConversionSource; readonly plan: ConversionPlan }> {
     const source = await readPlannable(conversion, tx);
-    return computeConversionPlanHash({ plan: storedPlan(conversion, source), source });
+    const plan = storedPlan(conversion, source);
+    assertNoImpediments({ source, plan });
+    return { source, plan };
+}
+
+/**
+ * Computes again the hash of the stored plan, over the listings as they are now, and refuses it if
+ * something stops the conversion.
+ *
+ * @param args.conversion - The conversion
+ * @param args.tx - The snapshot to read in
+ */
+export async function hashStoredPlan(args: {
+    readonly conversion: SelectAccommodationConversion;
+    readonly tx: DrizzleClient;
+}): Promise<string> {
+    return computeConversionPlanHash(await assertStoredPlanCanAdvance(args));
 }
 
 /** Finds an open conversion for somebody who is preparing it. */
