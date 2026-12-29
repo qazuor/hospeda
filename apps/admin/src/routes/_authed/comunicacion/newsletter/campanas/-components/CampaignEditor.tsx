@@ -233,7 +233,7 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                 variant: 'success'
             });
             await navigate({
-                to: '/newsletter/campaigns/$campaignId',
+                to: '/comunicacion/newsletter/campanas/$campaignId',
                 params: { campaignId: created.id }
             });
         } else if (isEdit && campaign?.id) {

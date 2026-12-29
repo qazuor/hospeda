@@ -14,17 +14,23 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RichTextEditorHandle, TiptapDocument } from '@/components/newsletter/RichTextEditor';
-import { ContentFields } from './ContentFields';
-import { RecurrenceFields, recurrenceDraft } from './RecurrenceFields';
-import { ScheduleEditor } from './ScheduleForms';
-import { CalendarSlots, SimulationOutput } from './SchedulePreview';
-import { SoftCapWarning } from './SoftCapWarning';
+import { ContentFields } from '@/routes/_authed/comunicacion/newsletter/recurrentes/-components/ContentFields';
+import {
+    RecurrenceFields,
+    recurrenceDraft
+} from '@/routes/_authed/comunicacion/newsletter/recurrentes/-components/RecurrenceFields';
+import { ScheduleEditor } from '@/routes/_authed/comunicacion/newsletter/recurrentes/-components/ScheduleForms';
+import {
+    CalendarSlots,
+    SimulationOutput
+} from '@/routes/_authed/comunicacion/newsletter/recurrentes/-components/SchedulePreview';
+import { SoftCapWarning } from '@/routes/_authed/comunicacion/newsletter/recurrentes/-components/SoftCapWarning';
 import {
     contentDraft,
     inspectContent,
     synchronizeBlocks,
     versionPayload
-} from './schedule-content';
+} from '@/routes/_authed/comunicacion/newsletter/recurrentes/-components/schedule-content';
 
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({

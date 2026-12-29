@@ -2,7 +2,7 @@
  * @file $campaignId.tsx
  * @description Campaign detail / edit / metrics page.
  *
- * Route: /_authed/newsletter/campaigns/$campaignId
+ * Route: /_authed/comunicacion/newsletter/campanas/$campaignId
  * Guard: NEWSLETTER_CAMPAIGN_VIEW permission.
  *
  * Branches on campaign status:
@@ -28,7 +28,7 @@ import { CampaignMetricsPanel } from './-components/CampaignMetricsPanel';
 
 // ─── Route ────────────────────────────────────────────────────────────────────
 
-export const Route = createFileRoute('/_authed/newsletter/campaigns/$campaignId')({
+export const Route = createFileRoute('/_authed/comunicacion/newsletter/campanas/$campaignId')({
     beforeLoad: ({ context }) => {
         // TYPE-WORKAROUND: TanStack Router context type can't infer dynamically-loaded
         // auth fields populated in the parent beforeLoad; cast restores the AuthState shape.

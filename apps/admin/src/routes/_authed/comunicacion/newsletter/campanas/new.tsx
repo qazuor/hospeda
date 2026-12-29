@@ -2,7 +2,7 @@
  * @file new.tsx
  * @description Admin page for creating a new newsletter campaign.
  *
- * Route: /_authed/newsletter/campaigns/new
+ * Route: /_authed/comunicacion/newsletter/campanas/new
  * Guard: NEWSLETTER_CAMPAIGN_WRITE permission.
  *
  * Renders CampaignEditor in create mode. On successful first save the editor
@@ -20,7 +20,7 @@ import { CampaignEditor } from './-components/CampaignEditor';
 
 // ─── Route ────────────────────────────────────────────────────────────────────
 
-export const Route = createFileRoute('/_authed/newsletter/campaigns/new')({
+export const Route = createFileRoute('/_authed/comunicacion/newsletter/campanas/new')({
     beforeLoad: ({ context }) => {
         // TYPE-WORKAROUND: TanStack Router context type can't infer dynamically-loaded
         // auth fields populated in the parent beforeLoad; cast restores the AuthState shape.

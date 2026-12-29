@@ -2,7 +2,7 @@ import { NewsletterScheduleSchema, NewsletterScheduleStateEnum } from '@repo/sch
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
-import { ScheduleControls } from './ScheduleControls';
+import { ScheduleControls } from '@/routes/_authed/comunicacion/newsletter/recurrentes/-components/ScheduleControls';
 
 const mocks = vi.hoisted(() => ({
     apply: vi.fn(),

@@ -50,7 +50,7 @@ function RunRow({ run }: Readonly<{ run: NewsletterScheduleRunHistory }>) {
             <td>
                 <Link
                     className="text-primary underline"
-                    to="/newsletter/schedules/$scheduleId/runs/$runId"
+                    to="/comunicacion/newsletter/recurrentes/$scheduleId/runs/$runId"
                     params={{ scheduleId: run.scheduleId, runId: run.id }}
                 >
                     {slotLabel({ instant: run.slotAt, locale })}

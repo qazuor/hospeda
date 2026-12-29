@@ -26,7 +26,7 @@ import { SchedulePreview } from './-components/SchedulePreview';
 import { scheduleErrorMessage, scheduleKey, slotLabel } from './-components/schedule-ui';
 
 /** Schedule detail, editor, simulation, and history. */
-export const Route = createFileRoute('/_authed/newsletter/schedules/$scheduleId')({
+export const Route = createFileRoute('/_authed/comunicacion/newsletter/recurrentes/$scheduleId')({
     component: ScheduleRoute
 });
 
@@ -67,7 +67,7 @@ function SchedulePage({ scheduleId }: Readonly<{ scheduleId: string }>) {
         <main className="max-w-6xl space-y-5 p-6">
             <Link
                 className="text-primary underline"
-                to="/newsletter/schedules"
+                to="/comunicacion/newsletter/recurrentes"
             >
                 {t(`${scheduleKey}.title`)}
             </Link>

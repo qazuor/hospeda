@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
-import { Route as ScheduleRoute } from '../$scheduleId';
-import { Route as RunRoute } from '../$scheduleId_.runs.$runId';
-import { ScheduleHistory } from './ScheduleHistory';
+import { ScheduleHistory } from '@/routes/_authed/comunicacion/newsletter/recurrentes/-components/ScheduleHistory';
+import { Route as ScheduleRoute } from '@/routes/_authed/comunicacion/newsletter/recurrentes/$scheduleId';
+import { Route as RunRoute } from '@/routes/_authed/comunicacion/newsletter/recurrentes/$scheduleId_.runs.$runId';
 
 const mocks = vi.hoisted(() => ({
     detail: vi.fn(),
@@ -20,7 +20,13 @@ vi.mock('@tanstack/react-router', () => ({
         useParams: () => ({ scheduleId: 'schedule', runId: 'run' })
     }),
     Link: ({ children, params }: { children: ReactNode; params?: { campaignId?: string } }) => (
-        <a href={params?.campaignId ? `/newsletter/campaigns/${params.campaignId}` : '#target'}>
+        <a
+            href={
+                params?.campaignId
+                    ? `/comunicacion/newsletter/campanas/${params.campaignId}`
+                    : '#target'
+            }
+        >
             {children}
         </a>
     ),
@@ -252,11 +258,11 @@ it('shows recorded replacement and repeat items, warnings and locale campaign li
     expect(screen.getByRole('link', { name: 'es' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'campaignSegment en 1' })).toHaveAttribute(
         'href',
-        '/newsletter/campaigns/sent-campaign'
+        '/comunicacion/newsletter/campanas/sent-campaign'
     );
     expect(screen.getByRole('link', { name: 'campaignSegment en 2' })).toHaveAttribute(
         'href',
-        '/newsletter/campaigns/cancelled-campaign'
+        '/comunicacion/newsletter/campanas/cancelled-campaign'
     );
     expect(
         screen.getByRole('link', { name: 'campaignSegment en 2' }).closest('li')

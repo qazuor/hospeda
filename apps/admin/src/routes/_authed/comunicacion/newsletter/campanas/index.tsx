@@ -1,5 +1,5 @@
 /**
- * @file _authed/newsletter/campaigns/index.tsx
+ * @file _authed/comunicacion/newsletter/campanas/index.tsx
  * @description Admin campaigns list page (SPEC-101 T-101-39).
  *
  * Paginated table of every newsletter campaign with status filter.
@@ -24,7 +24,7 @@ import { useNewsletterCampaigns } from '@/hooks/newsletter';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
-export const Route = createFileRoute('/_authed/newsletter/campaigns/')({
+export const Route = createFileRoute('/_authed/comunicacion/newsletter/campanas/')({
     component: CampaignsListPage,
     errorComponent: createErrorComponent('NewsletterCampaigns'),
     pendingComponent: createPendingComponent()
@@ -87,7 +87,7 @@ function CampaignsListPage() {
                         </h1>
                     </div>
                     <Button asChild>
-                        <Link to="/newsletter/campaigns/new">
+                        <Link to="/comunicacion/newsletter/campanas/new">
                             {t('admin-newsletter.campaigns.newCampaign')}
                         </Link>
                     </Button>
@@ -147,7 +147,7 @@ function CampaignsListPage() {
                         </p>
                         {!isFiltered && (
                             <Button asChild>
-                                <Link to="/newsletter/campaigns/new">
+                                <Link to="/comunicacion/newsletter/campanas/new">
                                     {t('admin-newsletter.campaigns.newCampaign')}
                                 </Link>
                             </Button>
@@ -209,7 +209,7 @@ function CampaignsListPage() {
                                                 size="sm"
                                             >
                                                 <Link
-                                                    to="/newsletter/campaigns/$campaignId"
+                                                    to="/comunicacion/newsletter/campanas/$campaignId"
                                                     params={{ campaignId: campaign.id }}
                                                 >
                                                     Ver

@@ -56,7 +56,7 @@ export function ScheduleControls({
             setDialog(undefined);
             addToast({ variant: 'success', message: t(`${scheduleKey}.duplicated`) });
             await navigate({
-                to: '/newsletter/schedules/$scheduleId',
+                to: '/comunicacion/newsletter/recurrentes/$scheduleId',
                 params: { scheduleId: result.schedule.id }
             });
         } catch (error) {

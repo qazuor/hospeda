@@ -44,11 +44,11 @@ These three entities share dialog/page-based create UI (vs the consolidated Enti
 
 ## Newsletter campaigns (D-17)
 
-- `/newsletter/campaigns` → 200, table renders 0 rows ("zero seeded"). No `[MISSING:]`, no console errors.
+- `/comunicacion/newsletter/campanas` → 200, table renders 0 rows ("zero seeded"). No `[MISSING:]`, no console errors.
 - `GET /api/v1/admin/newsletter/campaigns?page=1&pageSize=25&sort=createdAt%3Adesc` → 200 (confirms N-1 sort param fix from Phase 5 is live).
 - **No visible "Crear" affordance** — same shape as owner-promotions.
 
-### D-NEWSLETTER.1 🟡 MED — No Create button on `/newsletter/campaigns` list (paired with D-OWNERPROMO.1)
+### D-NEWSLETTER.1 🟡 MED — No Create button on `/comunicacion/newsletter/campanas` list (paired with D-OWNERPROMO.1)
 
 - **Symptom:** same as D-OWNERPROMO.1 — list is admin-passive.
 - **Fix direction:** same product decision as D-OWNERPROMO.1. The newsletter campaign feature presumably has a triggering flow (admin-initiated mass send), so a Create button is expected.

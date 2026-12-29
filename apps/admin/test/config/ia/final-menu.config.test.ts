@@ -94,30 +94,40 @@ const FINAL_SECTIONS: Readonly<
     comunicacion: {
         label: 'Comunicación',
         entries: [
-            ['Newsletter', 'Campañas', '/newsletter/campaigns', ['NEWSLETTER_CAMPAIGN_VIEW']],
+            [
+                'Newsletter',
+                'Campañas',
+                '/comunicacion/newsletter/campanas',
+                ['NEWSLETTER_CAMPAIGN_VIEW']
+            ],
             [
                 'Newsletter',
                 'Envíos recurrentes',
-                '/newsletter/schedules',
+                '/comunicacion/newsletter/recurrentes',
                 ['NEWSLETTER_SCHEDULE_VIEW']
             ],
             [
                 'Newsletter',
                 'Suscriptores',
-                '/newsletter/subscribers',
+                '/comunicacion/newsletter/suscriptores',
                 ['NEWSLETTER_SUBSCRIBER_VIEW']
             ],
-            ['Correos directos', 'Historial', '/direct-emails', ['DIRECT_EMAIL_VIEW']],
-            ['Correos directos', 'Nuevo', '/direct-emails/new', ['DIRECT_EMAIL_SEND']],
-            ['Correos directos', 'Plantillas', '/direct-emails/templates', ['DIRECT_EMAIL_VIEW']],
-            ['Correos directos', 'Bajas', '/direct-emails/suppressions', ['DIRECT_EMAIL_VIEW']],
+            ['Correos directos', 'Historial', '/comunicacion/correos', ['DIRECT_EMAIL_VIEW']],
+            ['Correos directos', 'Nuevo', '/comunicacion/correos/new', ['DIRECT_EMAIL_SEND']],
+            [
+                'Correos directos',
+                'Plantillas',
+                '/comunicacion/correos/plantillas',
+                ['DIRECT_EMAIL_VIEW']
+            ],
+            ['Correos directos', 'Bajas', '/comunicacion/correos/bajas', ['DIRECT_EMAIL_VIEW']],
+            [null, 'Avisos globales', '/comunicacion/avisos', ['MAINTENANCE_MODE_WRITE']],
             [
                 null,
-                'Avisos globales',
-                '/platform/critical/announcements',
-                ['MAINTENANCE_MODE_WRITE']
-            ],
-            [null, 'Vista previa de correos', '/platform/emails', ['NOTIFICATION_TEMPLATE_PREVIEW']]
+                'Vista previa de correos',
+                '/comunicacion/vista-previa',
+                ['NOTIFICATION_TEMPLATE_PREVIEW']
+            ]
         ]
     },
     clientes: {
@@ -188,13 +198,13 @@ const FINAL_SECTIONS: Readonly<
     ia: {
         label: 'IA',
         entries: [
-            [null, 'Ajustes', '/ai/settings', ['AI_SETTINGS_MANAGE']],
-            [null, 'Credenciales', '/ai/credentials', ['AI_SETTINGS_MANAGE']],
-            [null, 'Prompts', '/ai/prompts', ['AI_SETTINGS_MANAGE']],
-            [null, 'Playground', '/ai/playground', ['AI_SETTINGS_MANAGE']],
-            [null, 'Consumo', '/ai/usage', ['AI_SETTINGS_MANAGE']],
-            [null, 'Gasto de WhatsApp', '/ai/whatsapp-spend', ['AI_SETTINGS_MANAGE']],
-            [null, 'Conversaciones', '/ai/conversations', ['AI_CONVERSATION_VIEW_ANY']]
+            [null, 'Ajustes', '/ia/ajustes', ['AI_SETTINGS_MANAGE']],
+            [null, 'Credenciales', '/ia/credenciales', ['AI_SETTINGS_MANAGE']],
+            [null, 'Prompts', '/ia/prompts', ['AI_SETTINGS_MANAGE']],
+            [null, 'Playground', '/ia/playground', ['AI_SETTINGS_MANAGE']],
+            [null, 'Consumo', '/ia/consumo', ['AI_SETTINGS_MANAGE']],
+            [null, 'Gasto de WhatsApp', '/ia/gasto-whatsapp', ['AI_SETTINGS_MANAGE']],
+            [null, 'Conversaciones', '/ia/conversaciones', ['AI_CONVERSATION_VIEW_ANY']]
         ]
     }
 };
@@ -221,7 +231,7 @@ const CREATE_SCREENS = [
     '/catalogo/experiencias/new',
     '/contenido/blog/new',
     '/events/new',
-    '/newsletter/campaigns/new',
+    '/comunicacion/newsletter/campanas/new',
     '/access/users/new'
 ];
 
@@ -364,8 +374,8 @@ describe('the whole menu', () => {
         if (!section) throw new Error('the IA section is missing');
         const landing = (userPermissions: readonly PermissionEnum[]) =>
             resolveSectionLanding({ section, items, userPermissions });
-        expect(landing([PermissionEnum.AI_SETTINGS_MANAGE])).toBe('/ai/settings');
-        expect(landing([PermissionEnum.AI_CONVERSATION_VIEW_ANY])).toBe('/ai/conversations');
+        expect(landing([PermissionEnum.AI_SETTINGS_MANAGE])).toBe('/ia/ajustes');
+        expect(landing([PermissionEnum.AI_CONVERSATION_VIEW_ANY])).toBe('/ia/conversaciones');
     });
 
     it.each(OLD_NAMES)('finds «%s» by its old name', (name, route) => {

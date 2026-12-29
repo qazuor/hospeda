@@ -7,7 +7,7 @@ import { ScheduleEditor } from './-components/ScheduleForms';
 import { scheduleKey } from './-components/schedule-ui';
 
 /** Creation of a paused newsletter template and its first version. */
-export const Route = createFileRoute('/_authed/newsletter/schedules/new')({
+export const Route = createFileRoute('/_authed/comunicacion/newsletter/recurrentes/new')({
     component: NewScheduleRoute
 });
 
@@ -26,7 +26,7 @@ function NewSchedulePage() {
     const save = async (input: CreateNewsletterSchedule) => {
         const result = await create.mutateAsync(input);
         await navigate({
-            to: '/newsletter/schedules/$scheduleId',
+            to: '/comunicacion/newsletter/recurrentes/$scheduleId',
             params: { scheduleId: result.schedule.id }
         });
     };
@@ -34,7 +34,7 @@ function NewSchedulePage() {
         <main className="max-w-5xl space-y-4 p-6">
             <Link
                 className="text-primary underline"
-                to="/newsletter/schedules"
+                to="/comunicacion/newsletter/recurrentes"
             >
                 {t(`${scheduleKey}.title`)}
             </Link>

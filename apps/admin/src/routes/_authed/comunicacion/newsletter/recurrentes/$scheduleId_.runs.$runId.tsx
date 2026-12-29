@@ -10,7 +10,9 @@ import { scheduleLocales } from './-components/schedule-content';
 import { scheduleErrorMessage, scheduleKey, slotLabel } from './-components/schedule-ui';
 
 /** Read-only detail for a recorded run. */
-export const Route = createFileRoute('/_authed/newsletter/schedules/$scheduleId_/runs/$runId')({
+export const Route = createFileRoute(
+    '/_authed/comunicacion/newsletter/recurrentes/$scheduleId_/runs/$runId'
+)({
     component: RunRoute
 });
 
@@ -31,7 +33,7 @@ function RunPage({ scheduleId, runId }: Readonly<{ scheduleId: string; runId: st
         <main className="max-w-5xl space-y-4 p-6">
             <Link
                 className="text-primary underline"
-                to="/newsletter/schedules/$scheduleId"
+                to="/comunicacion/newsletter/recurrentes/$scheduleId"
                 params={{ scheduleId }}
             >
                 {t(`${scheduleKey}.backToSchedule`)}
@@ -107,7 +109,7 @@ function RunPage({ scheduleId, runId }: Readonly<{ scheduleId: string; runId: st
                                         <li key={campaignId}>
                                             <Link
                                                 className="text-primary underline"
-                                                to="/newsletter/campaigns/$campaignId"
+                                                to="/comunicacion/newsletter/campanas/$campaignId"
                                                 params={{ campaignId }}
                                             >
                                                 {segmentKey

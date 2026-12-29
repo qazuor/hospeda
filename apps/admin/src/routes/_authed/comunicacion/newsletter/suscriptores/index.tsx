@@ -1,5 +1,5 @@
 /**
- * @file _authed/newsletter/subscribers/index.tsx
+ * @file _authed/comunicacion/newsletter/suscriptores/index.tsx
  * @description Admin subscribers list page (SPEC-101 T-101-38).
  *
  * Read-only paginated table — admins do not edit / delete subscribers
@@ -26,7 +26,7 @@ import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { SubscriberFilters, type SubscriberFiltersValue } from './-components/SubscriberFilters';
 import { SubscriberStatsBar } from './-components/SubscriberStatsBar';
 
-export const Route = createFileRoute('/_authed/newsletter/subscribers/')({
+export const Route = createFileRoute('/_authed/comunicacion/newsletter/suscriptores/')({
     component: SubscribersListPage,
     errorComponent: createErrorComponent('NewsletterSubscribers'),
     pendingComponent: createPendingComponent()

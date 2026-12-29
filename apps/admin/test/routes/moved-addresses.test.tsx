@@ -6,15 +6,18 @@ import { validatedConfig } from '@/config/ia/validate';
 import type { AuthState } from '@/lib/auth-session';
 import { resolveActiveNavItem } from '@/lib/nav/resolve-active-nav-item';
 import { routeTree } from '@/routeTree.gen';
+import { communicationAndAiCases } from './moved-communication-ai.fixtures';
 
 vi.unmock('@tanstack/react-router');
 vi.unmock('@repo/icons');
 vi.unmock('@repo/icons/resolver');
 vi.unmock('@/components/auth/RoutePermissionGuard');
 vi.mock('@/components/DevtoolsGate', () => ({ DevtoolsGate: () => null }));
+// The first-visit tour can independently navigate to the dashboard.
+vi.mock('@/components/tour/TourAutoTrigger', () => ({ TourAutoTrigger: () => null }));
 vi.mock('@/lib/api/admin-fetch', () => ({
     adminFetch: async ({ url }: { readonly url: string }) => {
-        const pathname = new URL(url, 'https://example.test').pathname;
+        const { pathname } = new URL(url, 'https://example.test');
         const example = {
             id: 'example',
             name: 'Example record',
@@ -36,6 +39,53 @@ vi.mock('@/lib/api/admin-fetch', () => ({
                 centerLogo: false
             }
         };
+        if (pathname === '/api/v1/admin/newsletter/schedules/example') {
+            return Response.json({
+                success: true,
+                data: {
+                    schedule: {
+                        ...example,
+                        state: 'active',
+                        frequency: 'daily',
+                        timeOfDayMinutes: 540
+                    },
+                    version: {
+                        id: example.id,
+                        versionNumber: 1,
+                        enabledLocales: ['es'],
+                        contentType: 'offers'
+                    },
+                    bodies: []
+                }
+            });
+        }
+        if (pathname === '/api/v1/admin/direct-emails/example') {
+            return Response.json({
+                success: true,
+                data: { ...example, recipients: [], bodyJson: null }
+            });
+        }
+        if (pathname.endsWith('/platform-settings/announcements.global')) {
+            return Response.json({
+                success: true,
+                data: {
+                    value: [
+                        {
+                            id: example.id,
+                            text: { es: 'Hola', en: 'Hello', pt: 'Olá' },
+                            variant: 'info',
+                            dismissible: true
+                        }
+                    ]
+                }
+            });
+        }
+        if (pathname.endsWith('/example/runs/example')) {
+            return Response.json({ success: false }, { status: 404 });
+        }
+        if (pathname === '/api/v1/admin/ai/conversations/example') {
+            return Response.json({ success: false }, { status: 404 });
+        }
         if (pathname.endsWith('/example')) return Response.json({ success: true, data: example });
         if (pathname.endsWith('/example/tags')) return Response.json({ success: true, data: [] });
         return Response.json({
@@ -124,6 +174,55 @@ beforeEach(() => {
         addEventListener: vi.fn(),
         removeEventListener: vi.fn()
     }));
+});
+
+describe('communication and AI route migration', () => {
+    it.each(communicationAndAiCases)('renders $path as $title', async (entry) => {
+        const router = routerAt({ path: `${entry.path}${entry.query ?? ''}` });
+        const { container } = render(<RouterProvider router={router} />);
+        await waitFor(() => {
+            expect(
+                Array.from(container.querySelectorAll('main h1, main h2'), (heading) =>
+                    heading.textContent?.trim()
+                )
+            ).toContain(entry.title);
+        });
+        expect(router.state.location.pathname).toBe(entry.path);
+        expect(router.state.matches.at(-1)?.routeId).toBe(entry.routeId);
+        expect(router.state.matches.at(-1)?.status).toBe('success');
+        if (entry.search) {
+            expect(router.state.matches.at(-1)?.search).toMatchObject(entry.search);
+        }
+        if (entry.filter) {
+            expect(container.querySelector(entry.filter)).not.toBeNull();
+        }
+    });
+
+    it.each(communicationAndAiCases)('returns 404 for $oldPath', async ({ oldPath }) => {
+        const router = routerAt({ path: oldPath });
+        render(<RouterProvider router={router} />);
+        expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe(oldPath);
+    });
+
+    it.each(communicationAndAiCases)('denies $path without its permission', async (entry) => {
+        permissions = permissions.filter((permission) => permission !== entry.permission);
+        user = { ...user, permissions };
+        const router = routerAt({ path: entry.path });
+        render(<RouterProvider router={router} />);
+        await waitFor(() => expect(router.state.location.pathname).toBe(entry.denied));
+    });
+
+    it.each(communicationAndAiCases)('selects $sectionId / $itemId for $path', ({
+        path,
+        sectionId,
+        itemId
+    }) => {
+        expect(resolveActiveNavItem({ pathname: path, config: validatedConfig })).toEqual({
+            sectionId,
+            itemId
+        });
+    });
 });
 
 // Old roots are expressed as segments: these are negative fixtures, not links.

@@ -124,17 +124,17 @@ describe('useCurrentSection', () => {
     });
 
     it.each([
-        '/newsletter/campaigns',
-        '/newsletter/campaigns/123',
-        '/newsletter/schedules',
-        '/newsletter/subscribers',
-        '/direct-emails'
+        '/comunicacion/newsletter/campanas',
+        '/comunicacion/newsletter/campanas/123',
+        '/comunicacion/newsletter/recurrentes',
+        '/comunicacion/newsletter/suscriptores',
+        '/comunicacion/correos'
     ])('resolves %s to the "comunicacion" section', (pathname) => {
         setPathname(pathname);
         const { result } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('comunicacion');
-        expect(result.current?.route).toBe('/newsletter/campaigns');
-        expect(result.current?.defaultRoute).toBe('/newsletter/campaigns');
+        expect(result.current?.route).toBe('/comunicacion/newsletter/campanas');
+        expect(result.current?.defaultRoute).toBe('/comunicacion/newsletter/campanas');
     });
 
     it('memoizes result — does not change on re-render with same pathname', () => {

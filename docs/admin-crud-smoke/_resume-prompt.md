@@ -114,7 +114,7 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 - Niveles y Paquetes tabs probablemente tienen el mismo bug (no probado).
 
 **Orden 5: D-OWNERPROMO.1 + D-NEWSLETTER.1 (Create UI missing)**
-- `/billing/owner-promotions` y `/newsletter/campaigns` listas funcionan
+- `/billing/owner-promotions` y `/comunicacion/newsletter/campanas` listas funcionan
   pero no tienen botón Crear.
 - Product decision: confirmar con el user que el admin debería poder crear
   estas entidades (puede que sea read-only by design en owner-promotions).

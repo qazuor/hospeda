@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { CampaignEditorFields } from '@/routes/_authed/newsletter/campaigns/-components/CampaignEditorFields';
-import type { CampaignFormValues } from '@/routes/_authed/newsletter/campaigns/-components/campaign-editor-form';
-import { useCampaignEditorForm } from '@/routes/_authed/newsletter/campaigns/-components/campaign-editor-form';
+import { CampaignEditorFields } from '@/routes/_authed/comunicacion/newsletter/campanas/-components/CampaignEditorFields';
+import type { CampaignFormValues } from '@/routes/_authed/comunicacion/newsletter/campanas/-components/campaign-editor-form';
+import { useCampaignEditorForm } from '@/routes/_authed/comunicacion/newsletter/campanas/-components/campaign-editor-form';
 
 const dynamicDocument = {
     type: 'doc',

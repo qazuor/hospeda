@@ -199,8 +199,8 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 
 | URL | Status | Notes |
 |---|---|---|
-| `/newsletter/campaigns` | 🟠 | "Error al cargar las campañas. Intentá de nuevo." `GET /api/v1/admin/newsletter/campaigns?...&sort=desc` → 400. The `sort=desc` param is missing the field name (should be `sort=createdAt:desc` or similar) — query builder bug client-side. |
-| `/newsletter/subscribers` | 🟠 | Stuck on "Cargando suscriptores…". Both `GET /api/v1/admin/newsletter/subscribers/stats` and `?page=...&pageSize=25` → 503 (×3 retries each). Newsletter service unavailable. |
+| `/comunicacion/newsletter/campanas` | 🟠 | "Error al cargar las campañas. Intentá de nuevo." `GET /api/v1/admin/newsletter/campaigns?...&sort=desc` → 400. The `sort=desc` param is missing the field name (should be `sort=createdAt:desc` or similar) — query builder bug client-side. |
+| `/comunicacion/newsletter/suscriptores` | 🟠 | Stuck on "Cargando suscriptores…". Both `GET /api/v1/admin/newsletter/subscribers/stats` and `?page=...&pageSize=25` → 503 (×3 retries each). Newsletter service unavailable. |
 
 ### Tags
 
@@ -255,8 +255,8 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 3. **B2 (503/429 on billing/protected)** — root-cause the 503 first (probably MP/QZPay misconfig), THEN add the retry backoff so the 429 follow-up disappears.
 4. **B3 (`{entity}` placeholder leak in create pages)** — single fix in the i18n key feeding `EntityCreateContent`.
 5. **B4 + B5 + B6 (English text leaks)** — i18n sweep in `EntityPageBase`, `/access/roles` seed data, and a couple of tabular column headers.
-6. **`/newsletter/campaigns` 400 from malformed sort param** — small client-side fix.
-7. **`/newsletter/subscribers` 503** — newsletter service config (Brevo / DB).
+6. **`/comunicacion/newsletter/campanas` 400 from malformed sort param** — small client-side fix.
+7. **`/comunicacion/newsletter/suscriptores` 503** — newsletter service config (Brevo / DB).
 8. **`/accommodations/new` plan-limit gating ignores SUPER_ADMIN role** — guard should bypass for admin roles.
 9. Decide on a path for **A2** (workspace build prerequisite) — either `dev:admin` runs the build first, or alias the remaining workspace packages to `src/` like the other 8.
 

@@ -147,7 +147,7 @@ export function SendConfirmDialog({ open, onOpenChange, campaign }: SendConfirmD
             onOpenChange(false);
 
             await navigate({
-                to: '/newsletter/campaigns/$campaignId',
+                to: '/comunicacion/newsletter/campanas/$campaignId',
                 params: { campaignId: campaign.id }
             });
         } catch (err) {

@@ -55,7 +55,9 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
                 : undefined;
         const action = validatedConfig.createActions.newNewsletterSchedule;
 
-        expect(schedules?.type === 'link' && schedules.route).toBe('/newsletter/schedules');
+        expect(schedules?.type === 'link' && schedules.route).toBe(
+            '/comunicacion/newsletter/recurrentes'
+        );
         expect(
             hasSidebarAccessibleItem({
                 items:

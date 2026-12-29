@@ -12,7 +12,7 @@ import { SchedulePagination } from './-components/ScheduleHistory';
 import { scheduleErrorMessage, scheduleKey, slotLabel } from './-components/schedule-ui';
 
 /** Recurring newsletter templates list. */
-export const Route = createFileRoute('/_authed/newsletter/schedules/')({
+export const Route = createFileRoute('/_authed/comunicacion/newsletter/recurrentes/')({
     component: SchedulesRoute
 });
 
@@ -38,7 +38,9 @@ function SchedulesPage() {
                 </h1>
                 {canWrite && (
                     <Button asChild>
-                        <Link to="/newsletter/schedules/new">{t(`${scheduleKey}.new`)}</Link>
+                        <Link to="/comunicacion/newsletter/recurrentes/new">
+                            {t(`${scheduleKey}.new`)}
+                        </Link>
                     </Button>
                 )}
             </header>
@@ -82,7 +84,7 @@ function SchedulesPage() {
                                             <td>
                                                 <Link
                                                     className="text-primary underline"
-                                                    to="/newsletter/schedules/$scheduleId"
+                                                    to="/comunicacion/newsletter/recurrentes/$scheduleId"
                                                     params={{ scheduleId: schedule.id }}
                                                 >
                                                     {schedule.name}

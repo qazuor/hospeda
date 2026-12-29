@@ -7,7 +7,7 @@
  * cache via the shared hooks (AC-34).
  *
  * Does NOT use TanStack Table — follows the same native-table pattern as the
- * newsletter subscribers page (apps/admin/src/routes/_authed/newsletter/subscribers).
+ * newsletter subscribers page (apps/admin/src/routes/_authed/comunicacion/newsletter/suscriptores).
  */
 
 import type { TranslationKey } from '@repo/i18n';
