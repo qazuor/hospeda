@@ -9,10 +9,12 @@ import {
     parsePayerEmail,
     submitPlanChange
 } from '@/lib/billing/plan-change-offer';
+import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PlanChangeOffer.module.css';
 import { PlanChangePreview } from './PlanChangePreview.client';
+import { SubscriptionActionOffer } from './SubscriptionActionOffer';
 import { Alert, Button, Disclosure, Field, StatusPill, Tabs, TextInput } from './ui';
 
 /** Props for the owner-facing plan-change offer. */
@@ -40,6 +42,7 @@ export function PlanChangeOffer({
     const [cycle, setCycle] = useState<BillingCycle>('monthly');
     const [selected, setSelected] = useState<PlanChangeChoice | null>(null);
     const [message, setMessage] = useState('');
+    const [applied, setApplied] = useState(false);
     const plusWarningId = useId();
     const [payerEmail, setPayerEmail] = useState('');
     const [payerEmailError, setPayerEmailError] = useState(false);
@@ -80,7 +83,10 @@ export function PlanChangeOffer({
             return;
         }
         setMessage(result.message);
+        setApplied(result.applied);
         setState('done');
+        // The server-rendered card names the queued plan and offers to undo it.
+        if (result.applied) scheduleSubscriptionRefresh({});
     }
 
     const reductions =
@@ -88,20 +94,13 @@ export function PlanChangeOffer({
             Object.values(plan.options).some((option) => option?.id === selected?.id)
         )?.reductions ?? [];
     return (
-        <section
-            className={styles.root}
-            data-testid="plan-change-offer"
-            data-expanded={state === 'closed' ? undefined : 'true'}
+        <SubscriptionActionOffer
+            testId="plan-change-offer"
+            label={t('account.subscription.mine.planChange.open')}
+            open={state !== 'closed'}
+            canStart={state === 'closed' || state === 'error' || (state === 'done' && !applied)}
+            onStart={() => void open()}
         >
-            {state === 'closed' && (
-                <Button
-                    variant="secondary"
-                    size="md"
-                    onClick={() => void open()}
-                >
-                    {t('account.subscription.mine.planChange.open')}
-                </Button>
-            )}
             {state === 'loading' && (
                 <p aria-live="polite">{t('account.subscription.mine.planChange.loading')}</p>
             )}
@@ -292,7 +291,7 @@ export function PlanChangeOffer({
             {state === 'error' && (
                 <p role="alert">{t('account.subscription.mine.planChange.error')}</p>
             )}
-        </section>
+        </SubscriptionActionOffer>
     );
 }
 

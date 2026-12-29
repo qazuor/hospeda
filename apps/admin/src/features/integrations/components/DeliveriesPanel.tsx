@@ -3,6 +3,7 @@ import {
     IntegrationDeliveryStatusSchema,
     PermissionEnum
 } from '@repo/schemas';
+import { Link } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
@@ -10,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { adminLogger } from '@/utils/logger';
 import {
     type RequeueTarget,
@@ -66,7 +68,11 @@ function RequeueRowButton({ id }: { readonly id: string }) {
 
 /** Props of {@link DeliveriesPanel}. */
 export type DeliveriesPanelProps = {
-    readonly clientId: string;
+    readonly clientId?: string;
+    readonly statusFilter?: {
+        readonly value: IntegrationDeliveryStatus | null;
+        readonly onChange: (status: IntegrationDeliveryStatus | null) => void;
+    };
 };
 
 /**
@@ -74,11 +80,17 @@ export type DeliveriesPanelProps = {
  * attempts, next attempt, server-side pagination, and (MANAGE only) requeue
  * per failed/dead row plus "requeue all failed / dead".
  */
-export function DeliveriesPanel({ clientId }: DeliveriesPanelProps) {
+export function DeliveriesPanel({ clientId, statusFilter }: DeliveriesPanelProps) {
     const { t, locale } = useTranslations();
-    const [status, setStatus] = useState<IntegrationDeliveryStatus | null>(null);
+    const [localStatus, setLocalStatus] = useState<IntegrationDeliveryStatus | null>(null);
+    const status = statusFilter ? statusFilter.value : localStatus;
     const [page, setPage] = useState(1);
-    const query = useIntegrationDeliveries({ clientId, status, page, pageSize: PAGE_SIZE });
+    const query = useIntegrationDeliveries({
+        clientId: clientId ?? null,
+        status,
+        page,
+        pageSize: PAGE_SIZE
+    });
     const { run: runRequeue, isPending: requeuePending } = useRunRequeue();
 
     const columns = useMemo<ColumnDef<WireDelivery>[]>(() => {
@@ -87,6 +99,22 @@ export function DeliveriesPanel({ clientId }: DeliveriesPanelProps) {
                 new Date(value)
             );
         return [
+            ...(clientId
+                ? []
+                : [
+                      {
+                          id: 'client',
+                          header: t('admin-integrations.deliveries.columns.client'),
+                          cell: ({ row }: { row: { original: WireDelivery } }) => (
+                              <Link
+                                  to={ADMIN_ROUTES.integrations.detail}
+                                  params={{ id: row.original.client.id }}
+                              >
+                                  {row.original.client.name}
+                              </Link>
+                          )
+                      }
+                  ]),
             {
                 id: 'event',
                 header: t('admin-integrations.deliveries.columns.event'),
@@ -148,7 +176,7 @@ export function DeliveriesPanel({ clientId }: DeliveriesPanelProps) {
                     ) : null
             }
         ];
-    }, [t, locale]);
+    }, [t, locale, clientId]);
 
     return (
         <div
@@ -172,7 +200,9 @@ export function DeliveriesPanel({ clientId }: DeliveriesPanelProps) {
                             const parsed = IntegrationDeliveryStatusSchema.safeParse(
                                 event.target.value
                             );
-                            setStatus(parsed.success ? parsed.data : null);
+                            (statusFilter?.onChange ?? setLocalStatus)(
+                                parsed.success ? parsed.data : null
+                            );
                             setPage(1);
                         }}
                     >
@@ -187,26 +217,28 @@ export function DeliveriesPanel({ clientId }: DeliveriesPanelProps) {
                         ))}
                     </select>
                 </div>
-                <PermissionGate permissions={[PermissionEnum.INTEGRATION_CLIENT_MANAGE]}>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="outline"
-                            data-testid="integration-requeue-all-failed"
-                            disabled={requeuePending}
-                            onClick={() => void runRequeue({ clientId, status: 'failed' })}
-                        >
-                            {t('admin-integrations.deliveries.requeueAllFailed')}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            data-testid="integration-requeue-all-dead"
-                            disabled={requeuePending}
-                            onClick={() => void runRequeue({ clientId, status: 'dead' })}
-                        >
-                            {t('admin-integrations.deliveries.requeueAllDead')}
-                        </Button>
-                    </div>
-                </PermissionGate>
+                {clientId && (
+                    <PermissionGate permissions={[PermissionEnum.INTEGRATION_CLIENT_MANAGE]}>
+                        <div className="flex gap-2">
+                            <Button
+                                variant="outline"
+                                data-testid="integration-requeue-all-failed"
+                                disabled={requeuePending}
+                                onClick={() => void runRequeue({ clientId, status: 'failed' })}
+                            >
+                                {t('admin-integrations.deliveries.requeueAllFailed')}
+                            </Button>
+                            <Button
+                                variant="outline"
+                                data-testid="integration-requeue-all-dead"
+                                disabled={requeuePending}
+                                onClick={() => void runRequeue({ clientId, status: 'dead' })}
+                            >
+                                {t('admin-integrations.deliveries.requeueAllDead')}
+                            </Button>
+                        </div>
+                    </PermissionGate>
+                )}
             </div>
             {query.isLoading ? <p>{t('admin-integrations.common.loading')}</p> : null}
             {query.isError ? (

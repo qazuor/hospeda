@@ -21,7 +21,7 @@ import {
 import { Input, Label } from '@/components/ui-wrapped';
 import { useTranslations } from '@/hooks/use-translations';
 import { cn } from '@/lib/utils';
-import { loadDestinationsByIds } from './entity-selects/utils/destination-api.utils';
+import { loadDestinationGeocodeContext } from './entity-selects/utils/destination-api.utils';
 import { geocodeForward, geocodeReverse } from './nominatim-geocoding';
 import { parseCoordinateText, useCoordinatesValue } from './use-coordinates-value';
 
@@ -247,9 +247,9 @@ export function CoordinatesField({
             // in the country.
             // Searching without the city can land in another town (HOS-806),
             // so a destination whose name cannot be read stops the search.
-            let city = cityValue;
+            let destination: Awaited<ReturnType<typeof loadDestinationGeocodeContext>> = null;
             if (destinationId) {
-                const [destination] = await loadDestinationsByIds([destinationId]);
+                destination = await loadDestinationGeocodeContext({ id: destinationId });
                 if (controller.signal.aborted) return;
                 if (!destination) {
                     setGeocodeMessage({
@@ -258,13 +258,15 @@ export function CoordinatesField({
                     });
                     return;
                 }
-                city = destination.label;
             }
             const result = await geocodeForward({
                 street: streetValue,
                 number: numberValue,
-                city,
-                country: 'Argentina',
+                city: destination?.name ?? cityValue,
+                state: destination?.state,
+                country: destination?.country ?? 'Argentina',
+                locality: destination?.name,
+                near: destination?.center,
                 countryCodes: typeConfig?.geocodingCountryCodes ?? ['ar'],
                 signal: controller.signal
             });

@@ -115,8 +115,18 @@ describe('buildFormErrorSummaryEntries', () => {
 
         // Assert
         expect(entries).toEqual([
-            { field: 'title.es', label: 'Título', message: 'El título es obligatorio' },
-            { field: 'address.city', label: 'Dirección', message: 'La ciudad es obligatoria' }
+            {
+                field: 'title.es',
+                label: 'Título',
+                declaredField: 'title',
+                message: 'El título es obligatorio'
+            },
+            {
+                field: 'address.city',
+                label: 'Dirección',
+                declaredField: 'address',
+                message: 'La ciudad es obligatoria'
+            }
         ]);
     });
 
@@ -158,7 +168,7 @@ describe('buildFormErrorSummaryEntries', () => {
         // Assert
         expect(entries).toEqual([
             { field: '_form', message: 'El rango está invertido.' },
-            { field: 'title', label: 'Título', message: 'Muy corto' }
+            { field: 'title', label: 'Título', declaredField: 'title', message: 'Muy corto' }
         ]);
     });
 });

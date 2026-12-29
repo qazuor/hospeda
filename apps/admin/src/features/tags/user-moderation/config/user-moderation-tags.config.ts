@@ -30,7 +30,7 @@ const UserTagWithOwnerSchema = TagSchema.extend({
  * Entity config for the user-moderation tags admin list.
  *
  * Migrates the hand-rolled `<table>` at
- * `routes/_authed/tags/user-moderation/index.tsx` onto `createEntityListPage`
+ * `routes/_authed/contenido/etiquetas/usuarios/index.tsx` onto `createEntityListPage`
  * so the list inherits FilterBar + grid view + peek drawer.
  *
  * User-moderation key constraints (per D-012):
@@ -44,7 +44,7 @@ const UserTagWithOwnerSchema = TagSchema.extend({
  * @see SPEC-185 Phase 5 / T-015
  * @see D-012 (TAG_USER_UPDATE_ANY exclusion)
  * @see AC-008-01, AC-008-02
- * @see apps/admin/src/routes/_authed/tags/user-moderation/index.tsx
+ * @see apps/admin/src/routes/_authed/contenido/etiquetas/usuarios/index.tsx
  */
 export const userModerationTagsConfig: EntityConfig<UserTagWithOwner> = {
     name: 'user-moderation-tags',

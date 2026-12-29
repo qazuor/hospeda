@@ -79,19 +79,13 @@ export const destinationsConfig: EntityConfig<Destination> = {
 
     // Routes
     basePath: ADMIN_ROUTES.destinations.list,
-    detailPath: '/destinations/[id]',
+    detailPath: '/catalogo/destinos/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Destination>, but DestinationListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.
     listItemSchema: DestinationListItemSchema as unknown as z.ZodSchema<Destination>,
 
     // Search configuration
-    searchConfig: {
-        minChars: 5,
-        debounceMs: 500,
-        enabled: true
-    },
-
     // View configuration
     viewConfig: {
         defaultView: 'table',
@@ -107,11 +101,6 @@ export const destinationsConfig: EntityConfig<Destination> = {
     },
 
     // Pagination configuration
-    paginationConfig: {
-        defaultPageSize: 10,
-        allowedPageSizes: [10, 20, 30, 50]
-    },
-
     // Layout configuration
     layoutConfig: {
         showBreadcrumbs: true,

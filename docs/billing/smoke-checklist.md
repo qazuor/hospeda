@@ -199,7 +199,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 
 ### S7 — Promo redemption: Mercado Pago amount-change email (CT-3)
 
-- **Preconditions:** A «N cobros» code created from the editor at `/billing/promo-codes`; a card subscription in the Mercado Pago sandbox.
+- **Preconditions:** A «N cobros» code created from the editor at `/clientes/codigos-promocionales`; a card subscription in the Mercado Pago sandbox.
 - **Steps:** Redeem the code in My Subscription and reread the Mercado Pago preapproval.
 - **Expected:** The 7-bis notice appears on screen, `transaction_amount` is mutated, and Mercado Pago's “El vendedor Hospeda cambió el monto” email reaches the payer (not us).
 - **Evidence:** Screenshot of the notice, the preapproval, and the email.

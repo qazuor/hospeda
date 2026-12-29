@@ -17,6 +17,12 @@ describe('TEST:B13a:23 AC:B13a:23 admin effective-set schema', () => {
         expect(AdminEffectiveSetResponseSchema.safeParse(valid).success).toBe(true);
     });
 
+    it('accepts the answer without the subscription fact (HOS-4498)', () => {
+        const { hasLiveNonTrialTitle: _omitted, ...capabilities } = valid;
+
+        expect(AdminEffectiveSetResponseSchema.safeParse(capabilities).success).toBe(true);
+    });
+
     it.each([
         { ...valid, limits: { max_accommodations: -1 } },
         { ...valid, limits: { max_accommodations: Number.NaN } },

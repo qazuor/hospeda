@@ -143,6 +143,12 @@ describe('HOS-2400 proposed refunds list', () => {
         );
     });
 
+    it('shows the list on the first render, with no language placeholder before it', () => {
+        const { container } = render(<ProposedRefundsScreen />);
+        expect(screen.getByTestId('proposed-refund')).toBeInTheDocument();
+        expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+    });
+
     it('says so when no mark is attached to the payment', () => {
         listOf(refundWith({ marks: [] }));
         render(<ProposedRefundsScreen />);

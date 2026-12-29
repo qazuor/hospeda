@@ -18,6 +18,7 @@ import { EmptyState, LinkButton, PageHeader } from '@/components/account/ui';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { getActiveSectionKey } from '@/lib/account-nav-section';
 import {
     ACCOUNT_NOT_FOUND_BACK_TARGETS,
     resolveAccountNotFoundBackKey
@@ -34,6 +35,9 @@ const { t } = createTranslations(locale);
 
 const backKey = resolveAccountNotFoundBackKey({ value: Astro.url.searchParams.get('back') });
 const target = ACCOUNT_NOT_FOUND_BACK_TARGETS[backKey];
+// `listings` does not say which vertical, and no sidebar item matches the bare list.
+const activeSection =
+    backKey === 'listings' ? 'mi-cuenta' : getActiveSectionKey({ href: target.path });
 const title = t('account.notFound.title', 'No encontramos lo que buscabas');
 const description = t(
     'account.notFound.description',
@@ -41,7 +45,12 @@ const description = t(
 );
 ---
 
-<AccountLayout locale={locale} title={title} description={description}>
+<AccountLayout
+    locale={locale}
+    title={title}
+    description={description}
+    activeSection={activeSection}
+>
     <PageHeader title={title} locale={locale} />
     <EmptyState title={description}>
         <AlertCircleIcon slot="icon" size="md" aria-hidden="true" />

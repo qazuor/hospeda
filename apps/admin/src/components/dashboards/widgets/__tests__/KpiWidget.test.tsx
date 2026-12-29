@@ -450,25 +450,25 @@ describe('KpiWidget', () => {
                     key: 'destinations',
                     label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' },
                     value: 45,
-                    href: '/destinations'
+                    href: '/catalogo/destinos'
                 },
                 {
                     key: 'events',
                     label: { es: 'Eventos', en: 'Events', pt: 'Eventos' },
                     value: 38,
-                    href: '/events'
+                    href: '/contenido/eventos'
                 },
                 {
                     key: 'posts',
                     label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
                     value: 210,
-                    href: '/posts'
+                    href: '/contenido/blog'
                 },
                 {
                     key: 'attractions',
                     label: { es: 'Atracciones', en: 'Attractions', pt: 'Atrações' },
                     value: 17,
-                    href: '/content/destination-attractions'
+                    href: '/catalogo/atracciones'
                 },
                 {
                     key: 'users',

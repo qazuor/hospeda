@@ -26,6 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
@@ -66,6 +67,20 @@ export function CreateHostAccountAction() {
         [t]
     );
 
+    const reset = () => {
+        setValues(INITIAL_STATE);
+        setErrors({});
+    };
+
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => values.name !== '' || values.email !== '' || values.password !== '',
+        onOpenChange: (next) => {
+            if (!next) reset();
+            setOpen(next);
+        }
+    });
+
     // Hide the action entirely when the actor cannot create users — the API
     // enforces USER_CREATE too, so this is a UX mirror, not the security gate.
     if (!canCreate) {
@@ -81,11 +96,6 @@ export function CreateHostAccountAction() {
                 return next;
             });
         }
-    };
-
-    const reset = () => {
-        setValues(INITIAL_STATE);
-        setErrors({});
     };
 
     const handleSubmit = async () => {
@@ -150,10 +160,7 @@ export function CreateHostAccountAction() {
 
             <Dialog
                 open={open}
-                onOpenChange={(next) => {
-                    if (!next) reset();
-                    setOpen(next);
-                }}
+                onOpenChange={handleOpenChange}
             >
                 <DialogContent>
                     <DialogHeader>
@@ -215,7 +222,7 @@ export function CreateHostAccountAction() {
                     <DialogFooter>
                         <Button
                             variant="outline"
-                            onClick={() => setOpen(false)}
+                            onClick={() => handleOpenChange(false)}
                             disabled={submitting}
                         >
                             {t('admin-common.createHost.cancel')}
@@ -230,6 +237,7 @@ export function CreateHostAccountAction() {
                         </Button>
                     </DialogFooter>
                 </DialogContent>
+                {confirmDialog}
             </Dialog>
         </>
     );

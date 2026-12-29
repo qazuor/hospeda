@@ -5,6 +5,8 @@ export * from './experience_review.dbschema.ts';
 export * from './experience_review_reply.dbschema.ts';
 export * from './experience_video_asset.dbschema.ts';
 export * from './experience-departure.dbschema.ts';
+export * from './experience-guide.dbschema.ts';
+export * from './experience-reservation.dbschema.ts';
 export * from './experiences.dbschema.ts';
 export * from './r_experience_amenity.dbschema.ts';
 export * from './r_experience_destination.dbschema.ts';

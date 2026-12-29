@@ -8,6 +8,7 @@
  * @module features/content/components/TranslationSection
  */
 
+import { PermissionEnum } from '@repo/schemas';
 import { useCallback, useMemo } from 'react';
 import {
     SectionAccordion,
@@ -15,6 +16,7 @@ import {
 } from '@/components/entity-form/accordion/SectionAccordion';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
+import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
 import { TranslationStatus } from './TranslationStatus';
 import {
@@ -40,6 +42,8 @@ export interface TranslationSectionProps {
 export function TranslationSection({ entityType, entityId, entity }: TranslationSectionProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
+    // What the translate API asks for: without it the section only shows the state.
+    const canTranslate = useHasPermission(PermissionEnum.AI_TRANSLATION_MANAGE);
 
     // Derive translation states from entity data
     const fieldStates = useMemo(
@@ -132,6 +136,7 @@ export function TranslationSection({ entityType, entityId, entity }: Translation
                     onTranslateNow={handleTranslateNow}
                     onOverrideSaved={handleOverrideSaved}
                     variant="section"
+                    readOnly={!canTranslate}
                 />
             </SectionAccordionItem>
         </SectionAccordion>

@@ -5,7 +5,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { RecipientsInput } from '@/routes/_authed/direct-emails/-components/RecipientsInput';
+import { RecipientsInput } from '@/routes/_authed/comunicacion/correos/-components/RecipientsInput';
 
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({

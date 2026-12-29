@@ -1,5 +1,5 @@
 {
-  "id": "2d1132d6-02d3-4e65-ba0d-bc9e6a549121",
+  "id": "6ad44c51-3cb8-483f-8c37-bfd85c098d76",
   "prevId": "361910d3-9f9f-4a61-b4d3-4f60f3fa680d",
   "version": "7",
   "dialect": "postgresql",
@@ -6625,6 +6625,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "entity": {
+          "name": "entity",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "changed_fields": {
+          "name": "changed_fields",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intent_id": {
+          "name": "intent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ip": {
           "name": "ip",
           "type": "varchar(64)",
@@ -6673,30 +6697,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "entity": {
-          "name": "entity",
-          "type": "varchar(80)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "action": {
-          "name": "action",
-          "type": "varchar(80)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "changed_fields": {
-          "name": "changed_fields",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "intent_id": {
-          "name": "intent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -15014,6 +15014,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "guide_id": {
+          "name": "guide_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "admin_info": {
           "name": "admin_info",
           "type": "jsonb",
@@ -15080,6 +15086,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "experience_departures_guide_idx": {
+          "name": "experience_departures_guide_idx",
+          "columns": [
+            {
+              "expression": "guide_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -15094,6 +15115,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "experience_departures_guide_id_experience_guide_id_fk": {
+          "name": "experience_departures_guide_id_experience_guide_id_fk",
+          "tableFrom": "experience_departures",
+          "tableTo": "experience_guide",
+          "columnsFrom": [
+            "guide_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "experience_departures_created_by_id_users_id_fk": {
@@ -15125,6 +15159,164 @@
         "experience_departures_deleted_by_id_users_id_fk": {
           "name": "experience_departures_deleted_by_id_users_id_fk",
           "tableFrom": "experience_departures",
+          "tableTo": "users",
+          "columnsFrom": [
+            "deleted_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.experience_guide": {
+      "name": "experience_guide",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "photo_url": {
+          "name": "photo_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "photo_public_id": {
+          "name": "photo_public_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "languages": {
+          "name": "languages",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_id": {
+          "name": "created_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by_id": {
+          "name": "updated_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_by_id": {
+          "name": "deleted_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "experience_guide_owner_idx": {
+          "name": "experience_guide_owner_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "deleted_at IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "experience_guide_owner_id_users_id_fk": {
+          "name": "experience_guide_owner_id_users_id_fk",
+          "tableFrom": "experience_guide",
+          "tableTo": "users",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "experience_guide_created_by_id_users_id_fk": {
+          "name": "experience_guide_created_by_id_users_id_fk",
+          "tableFrom": "experience_guide",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "experience_guide_updated_by_id_users_id_fk": {
+          "name": "experience_guide_updated_by_id_users_id_fk",
+          "tableFrom": "experience_guide",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "experience_guide_deleted_by_id_users_id_fk": {
+          "name": "experience_guide_deleted_by_id_users_id_fk",
+          "tableFrom": "experience_guide",
           "tableTo": "users",
           "columnsFrom": [
             "deleted_by_id"
@@ -21034,6 +21226,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "recipient_fingerprint": {
+          "name": "recipient_fingerprint",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "subject": {
           "name": "subject",
           "type": "varchar(500)",
@@ -21082,12 +21280,6 @@
         "expired_at": {
           "name": "expired_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recipient_fingerprint": {
-          "name": "recipient_fingerprint",
-          "type": "varchar(64)",
           "primaryKey": false,
           "notNull": false
         }
@@ -21189,6 +21381,21 @@
           "method": "btree",
           "with": {}
         },
+        "notificationLog_recipientFingerprint_idx": {
+          "name": "notificationLog_recipientFingerprint_idx",
+          "columns": [
+            {
+              "expression": "recipient_fingerprint",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "notificationLog_messageId_idx": {
           "name": "notificationLog_messageId_idx",
           "columns": [
@@ -21231,21 +21438,6 @@
           ],
           "isUnique": true,
           "where": "\"notification_log\".\"metadata\"->>'idempotencyKey' IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "notificationLog_recipientFingerprint_idx": {
-          "name": "notificationLog_recipientFingerprint_idx",
-          "columns": [
-            {
-              "expression": "recipient_fingerprint",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -48348,7 +48540,6 @@
         "billing.pauseSubscription",
         "billing.changeSubscriptionPlan",
         "billing.manageReferrals",
-        "commercialProposal.manage",
         "user.update.self",
         "ai.settings.manage",
         "aiConversation.viewAny",

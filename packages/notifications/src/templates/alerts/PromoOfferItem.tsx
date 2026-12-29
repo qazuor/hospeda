@@ -117,12 +117,7 @@ export function PromoOfferItem({ item, locale, siteUrl }: PromoOfferItemProps) {
             <Text style={styles.promotionTitle}>{item.promotionTitle}</Text>
             <Text style={styles.discountBadge}>{discountLabel}</Text>
             <Text style={styles.validUntil}>{validUntilText}</Text>
-            <Button
-                href={ctaUrl}
-                variant="secondary"
-            >
-                {copy.viewAccommodation}
-            </Button>
+            <Button href={ctaUrl}>{copy.viewAccommodation}</Button>
         </Section>
     );
 }

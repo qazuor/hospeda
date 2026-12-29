@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const profileSrc = readFileSync(
-    resolve(__dirname, '../../src/routes/_authed/account/profile.tsx'),
+    resolve(__dirname, '../../src/routes/_authed/cuenta/perfil.tsx'),
     'utf8'
 );
 

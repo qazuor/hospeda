@@ -30,7 +30,7 @@ function MarketingHubPage() {
                 <p className="text-muted-foreground">{t('admin-pages.marketing.subtitle')}</p>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                    <Link to="/newsletter/campaigns">
+                    <Link to="/comunicacion/newsletter/campanas">
                         <Card className="h-full transition-colors hover:bg-accent/50">
                             <CardHeader className="flex flex-row items-center gap-3 space-y-0">
                                 <NewsletterIcon className="size-8 text-muted-foreground" />

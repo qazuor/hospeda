@@ -32,7 +32,7 @@ export const integrationQueryKeys = {
     all: ['integrations'] as const,
     clients: () => ['integrations', 'clients'] as const,
     deliveries: (filter: {
-        readonly clientId: string;
+        readonly clientId: string | null;
         readonly status: IntegrationDeliveryStatus | null;
         readonly page: number;
         readonly pageSize: number;
@@ -59,6 +59,7 @@ export function useIntegrationClients() {
 export function useCreateIntegrationClient() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         gcTime: 0,
         mutationFn: async (body: CreateIntegrationClientInput): Promise<WireReveal> => {
             const response = await fetchApi<{ data: WireReveal }>({
@@ -76,6 +77,7 @@ export function useCreateIntegrationClient() {
 export function useUpdateIntegrationClient() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             id,
             body
@@ -101,6 +103,7 @@ export type RotateKind = 'key' | 'secret';
 export function useRotateIntegrationCredential() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         gcTime: 0,
         mutationFn: async ({
             id,
@@ -132,6 +135,7 @@ export function useRotateIntegrationCredential() {
 export function useIntegrationBackfill() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         gcTime: 0,
         mutationFn: async ({
             id,
@@ -162,7 +166,7 @@ export function useIntegrationDeliveries({
     page,
     pageSize
 }: {
-    readonly clientId: string;
+    readonly clientId: string | null;
     readonly status: IntegrationDeliveryStatus | null;
     readonly page: number;
     readonly pageSize: number;
@@ -171,10 +175,10 @@ export function useIntegrationDeliveries({
         queryKey: integrationQueryKeys.deliveries({ clientId, status, page, pageSize }),
         queryFn: async (): Promise<PagedData<WireDelivery>> => {
             const params = new URLSearchParams({
-                clientId,
                 page: String(page),
                 pageSize: String(pageSize)
             });
+            if (clientId !== null) params.set('clientId', clientId);
             if (status) params.set('status', status);
             const response = await fetchApi<{ data: PagedData<WireDelivery> }>({
                 path: `/api/v1/admin/integrations/deliveries?${params.toString()}`
@@ -197,6 +201,7 @@ export type RequeueTarget =
 export function useRequeueIntegrationDeliveries() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (target: RequeueTarget): Promise<{ readonly requeued: number }> => {
             const response = await fetchApi<{ data: { requeued: number } }>({
                 path: `/api/v1/admin/integrations/deliveries/requeue`,

@@ -73,7 +73,10 @@ export const events = pgTable(
             onDelete: 'set null'
         }),
         pricing: jsonb('pricing').$type<EventPrice>(),
-        contact: jsonb('contact').$type<ContactInfo>(),
+        // HOS-3877: the TS property matches the `contactInfo` key EventSchema
+        // (and every API/service layer) reads and writes. The DATABASE column
+        // keeps its historical name `contact`, so no migration is produced.
+        contactInfo: jsonb('contact').$type<ContactInfo>(),
         visibility: VisibilityPgEnum('visibility').notNull().default('PUBLIC'),
         isFeatured: boolean('is_featured').notNull().default(false),
         lifecycleState: LifecycleStatusPgEnum('lifecycle_state').notNull().default('ACTIVE'),

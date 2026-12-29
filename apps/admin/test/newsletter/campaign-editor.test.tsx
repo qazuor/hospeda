@@ -31,6 +31,8 @@ import { renderWithProviders } from '../helpers/render-with-providers';
 
 const mockCreateMutateAsync = vi.fn();
 const mockUpdateMutateAsync = vi.fn();
+/** Gets the `errorNotice` of the mutation that each update ran on. */
+const mockUpdateNotice = vi.fn();
 const mockTestSendMutateAsync = vi.fn();
 const mockCancelMutateAsync = vi.fn();
 const mockSendMutateAsync = vi.fn();
@@ -46,10 +48,11 @@ vi.mock('@/hooks/newsletter', async () => {
         }),
         // Stateful isPending, like the real mutation: the editor derives `isSending`
         // from it and passes it to the RichTextEditor as `disabled` (HOS-2584).
-        useUpdateCampaign: (_id: string) => {
+        useUpdateCampaign: (_id: string, options?: { errorNotice?: 'silent' }) => {
             const [isPending, setIsPending] = useState(false);
             return {
                 mutateAsync: async (input: unknown) => {
+                    mockUpdateNotice(options?.errorNotice);
                     setIsPending(true);
                     try {
                         const result = await mockUpdateMutateAsync(input);
@@ -144,7 +147,7 @@ vi.mock('@repo/utils', () => ({
 }));
 
 // Mock CampaignPreview (visual only)
-vi.mock('@/routes/_authed/newsletter/campaigns/-components/CampaignPreview', () => ({
+vi.mock('@/routes/_authed/comunicacion/newsletter/campanas/-components/CampaignPreview', () => ({
     CampaignPreview: ({ html, subject }: { html: string; subject: string }) => (
         <div data-testid="campaign-preview">
             <span data-testid="preview-subject">{subject}</span>
@@ -154,7 +157,7 @@ vi.mock('@/routes/_authed/newsletter/campaigns/-components/CampaignPreview', () 
 }));
 
 // Mock SendConfirmDialog — tested via simplified inline mock
-vi.mock('@/routes/_authed/newsletter/campaigns/-components/SendConfirmDialog', () => ({
+vi.mock('@/routes/_authed/comunicacion/newsletter/campanas/-components/SendConfirmDialog', () => ({
     SendConfirmDialog: ({
         open,
         onOpenChange,
@@ -231,7 +234,7 @@ const SENDING_CAMPAIGN: NewsletterCampaign = {
 
 // ── Import component under test ────────────────────────────────────────────────
 
-import { CampaignEditor } from '@/routes/_authed/newsletter/campaigns/-components/CampaignEditor';
+import { CampaignEditor } from '@/routes/_authed/comunicacion/newsletter/campanas/-components/CampaignEditor';
 
 // ── Test suites ───────────────────────────────────────────────────────────────
 
@@ -392,6 +395,42 @@ describe('CampaignEditor', () => {
             expect(mockUpdateMutateAsync).toHaveBeenCalled();
 
             vi.useRealTimers();
+        });
+
+        it('silences the global notice of a failed autosave, which its indicator shows', async () => {
+            vi.useFakeTimers();
+            mockUpdateMutateAsync.mockRejectedValueOnce(new Error('API down'));
+            renderWithProviders(
+                <CampaignEditor
+                    mode="edit"
+                    campaign={DRAFT_CAMPAIGN}
+                />
+            );
+
+            fireEvent.change(screen.getByTestId('campaign-title-input'), {
+                target: { value: 'Mayo 2025 editado' }
+            });
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(3100);
+            });
+            vi.useRealTimers();
+
+            expect(mockUpdateNotice.mock.calls).toEqual([['silent']]);
+            expect(screen.getByText('Error al guardar')).toHaveClass('text-destructive');
+        });
+
+        it('leaves the global notice on for a manual save, which shows no error', async () => {
+            const user = userEvent.setup({ delay: null });
+            renderWithProviders(
+                <CampaignEditor
+                    mode="edit"
+                    campaign={DRAFT_CAMPAIGN}
+                />
+            );
+
+            await user.click(screen.getByTestId('save-draft-btn'));
+
+            await waitFor(() => expect(mockUpdateNotice.mock.calls).toEqual([[undefined]]));
         });
 
         it('does NOT autosave before 3 seconds', async () => {

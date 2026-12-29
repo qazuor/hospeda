@@ -9,7 +9,6 @@ import {
 } from '@tanstack/react-router';
 import { SessionReadError, SessionReadHold } from '@/components/auth/SessionReadError';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { AdminLocaleProvider } from '@/contexts/admin-locale-context';
 import { AuthProvider } from '@/contexts/auth-context';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
@@ -150,11 +149,9 @@ function AuthedLayout() {
     return (
         <AuthProvider initialAuthState={authState}>
             <SessionReadHold>
-                <AdminLocaleProvider>
-                    <AppLayout>
-                        <Outlet />
-                    </AppLayout>
-                </AdminLocaleProvider>
+                <AppLayout>
+                    <Outlet />
+                </AppLayout>
             </SessionReadHold>
         </AuthProvider>
     );

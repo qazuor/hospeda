@@ -51,8 +51,8 @@ import { Route as AccommodationsIndex } from '@/routes/_authed/accommodations/in
 import {
     Route as DestinationDetail,
     DestinationRelatedLists
-} from '@/routes/_authed/destinations/$id';
-import { Route as EventsIndex } from '@/routes/_authed/events/index';
+} from '@/routes/_authed/catalogo/destinos/$id';
+import { Route as EventsIndex } from '@/routes/_authed/contenido/eventos/index';
 
 const DESTINATION_A = '0b6f1d0e-53a1-4f0e-9b57-6a1c2d3e4f50';
 const DESTINATION_B = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
@@ -69,7 +69,7 @@ const pagination = {
 /** Mounts the record links with a real router so the Link hrefs are the real ones. */
 async function renderRelatedLists(id: string): Promise<void> {
     const root = createRootRoute({ component: () => <DestinationRelatedLists id={id} /> });
-    const stubs = ['/accommodations', '/events', '/content/destination-attractions'].map((path) =>
+    const stubs = ['/accommodations', '/contenido/eventos', '/catalogo/atracciones'].map((path) =>
         createRoute({ getParentRoute: () => root, path })
     );
     const router = createRouter({
@@ -91,18 +91,18 @@ describe('the destination record links its related lists (HOS-4181)', () => {
             .map((link) => link.getAttribute('href'))
             .filter((href): href is string => href !== null);
         expect(links).toContain(`/accommodations?destinationId=${id}`);
-        expect(links).toContain(`/events?destinationId=${id}`);
+        expect(links).toContain(`/contenido/eventos?destinationId=${id}`);
         // Every link that carries the destination is one of the two filtered lists;
         // nothing else may promise a destination it does not filter by.
         expect(links.filter((href) => href.includes('destinationId='))).toEqual([
             `/accommodations?destinationId=${id}`,
-            `/events?destinationId=${id}`
+            `/contenido/eventos?destinationId=${id}`
         ]);
         // The attractions link opens the whole catalog, with no destination promised.
         const attractionsLink = screen
             .getByText('admin-pages.destinations.related.attractions')
             .closest('a');
-        expect(attractionsLink).toHaveAttribute('href', '/content/destination-attractions');
+        expect(attractionsLink).toHaveAttribute('href', '/catalogo/atracciones');
     });
 
     it('names the attractions catalog, which has no destination filter', async () => {
@@ -113,7 +113,7 @@ describe('the destination record links its related lists (HOS-4181)', () => {
         const attractionsLink = screen
             .getAllByRole('link')
             .find((link) => link.textContent === 'admin-pages.destinations.related.attractions');
-        expect(attractionsLink).toHaveAttribute('href', '/content/destination-attractions');
+        expect(attractionsLink).toHaveAttribute('href', '/catalogo/atracciones');
     });
 });
 
@@ -211,7 +211,7 @@ describe('the accommodation list honours the destinationId deep link (HOS-4181)'
             data: { success: true, data: { items: [oneEvent], pagination } },
             status: 200
         } as never);
-        mountListRoute(`/events?destinationId=${DESTINATION_A}`, EventsIndex);
+        mountListRoute(`/contenido/eventos?destinationId=${DESTINATION_A}`, EventsIndex);
 
         const requested = await requestedPaths();
         expect(requested.every((path) => path.includes(`destinationId=${DESTINATION_A}`))).toBe(
@@ -259,7 +259,7 @@ describe('the accommodation list honours the destinationId deep link (HOS-4181)'
             data: { success: true, data: { items: [oneEvent], pagination } },
             status: 200
         } as never);
-        mountListRoute(`/events?destinationId=${DESTINATION_A}`, EventsIndex);
+        mountListRoute(`/contenido/eventos?destinationId=${DESTINATION_A}`, EventsIndex);
 
         await waitFor(() => expect(vi.mocked(fetchApi)).toHaveBeenCalled());
         const remove = await screen.findByRole(
@@ -283,8 +283,9 @@ describe('the accommodation list honours the destinationId deep link (HOS-4181)'
         expect(DestinationDetail.options.component).toBeTypeOf('function');
         const destinationsRoot = resolve(
             import.meta.dirname,
-            '../../../src/routes/_authed/destinations'
+            '../../../src/routes/_authed/catalogo/destinos'
         );
+        expect(existsSync(resolve(destinationsRoot, '$id.tsx'))).toBe(true);
         for (const gone of ['$id_.accommodations.tsx', '$id_.events.tsx', '$id_.attractions.tsx']) {
             expect(existsSync(resolve(destinationsRoot, gone)), gone).toBe(false);
         }

@@ -5,7 +5,7 @@
  */
 import { EntityInteractionKindEnum } from '@repo/schemas';
 import { ClockIcon } from '@repo/icons';
-import { ListingSummaryActions } from '@/components/listing/contact/ListingSummaryActions.client';
+import { ExperienceSummaryCta } from './ExperienceSummaryCta.client';
 import ListingPriceCard from '@/components/listing/contact/ListingPriceCard.astro';
 import { formatDurationMinutes } from '@/lib/experience-duration';
 import { createTranslations } from '@/lib/i18n';
@@ -27,6 +27,8 @@ interface Props {
     readonly panelId: string;
     /** In-page anchor of the contact block (no-JS / pre-hydration fallback). */
     readonly fallbackHref: string;
+    /** Every upcoming departure is full (P-183): ask for new dates instead. */
+    readonly soldOut?: boolean;
 }
 
 const {
@@ -38,10 +40,11 @@ const {
     durationMinutes,
     hasContactChannel,
     panelId,
-    fallbackHref
+    fallbackHref,
+    soldOut = false
 } = Astro.props;
 const { t } = createTranslations(locale);
-const primary = resolvePriceCardAction({
+const usual = resolvePriceCardAction({
     phoneHref,
     email,
     canInquire: hasContactChannel,
@@ -70,7 +73,7 @@ const durationLabel = formatDurationMinutes({
     class="exp-summary"
     aria-label={t('accommodations.detail.listingContact.summary.title')}
 >
-    <ListingPriceCard listingId={listingId} vertical="experience" locale={locale} price={price} action={primary}>
+    <ListingPriceCard listingId={listingId} vertical="experience" locale={locale} price={price} action={usual} hideAction>
         <Fragment slot="facts">
             {durationLabel && (
                 <span class="exp-summary__duration">
@@ -79,18 +82,15 @@ const durationLabel = formatDurationMinutes({
                 </span>
             )}
         </Fragment>
-        {primary.kind === 'inquire' && (
-            <ListingSummaryActions
-                client:idle
-                listingId={listingId}
-                vertical="experience"
-                locale={locale}
-                hasWhatsapp={false}
-                panelId={panelId}
-                primaryLabelKey={primary.labelKey}
-                fallbackHref={fallbackHref}
-            />
-        )}
+        <ExperienceSummaryCta
+            client:load
+            listingId={listingId}
+            locale={locale}
+            panelId={panelId}
+            fallbackHref={fallbackHref}
+            usual={usual}
+            soldOut={hasContactChannel ? soldOut : undefined}
+        />
     </ListingPriceCard>
 </section>
 

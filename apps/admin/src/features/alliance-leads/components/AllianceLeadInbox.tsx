@@ -26,181 +26,14 @@
 import type { AllianceLead, AllianceLeadKind } from '@repo/schemas';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger
-} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
-import {
-    type AllianceLeadsQueryParams,
-    useAllianceLeadsQuery,
-    useMarkAllianceLeadHandledMutation
-} from '../hooks/useAllianceLeads';
-import { resolveApprovalToast } from '../provisioning-toast';
+import { menuTitle } from '@/lib/nav/menu-labels';
+import { type AllianceLeadsQueryParams, useAllianceLeadsQuery } from '../hooks/useAllianceLeads';
+import { AllianceLeadHandleDialog } from './AllianceLeadHandleDialog';
 import { AllianceLeadProvisioningBadge } from './AllianceLeadProvisioningBadge';
 import { AllianceLeadStatusBadge } from './AllianceLeadStatusBadge';
 import { CreateProviderButton } from './CreateProviderButton';
-import { LeadCategoriesBlock } from './LeadCategoriesBlock';
-
-// ---------------------------------------------------------------------------
-// Handle dialog
-// ---------------------------------------------------------------------------
-
-type HandleDialogProps = {
-    readonly lead: AllianceLead;
-    readonly onClose: () => void;
-};
-
-/**
- * Modal dialog to approve or reject an alliance lead.
- * Uses HTML radio buttons (no RadioGroup dependency) + a Textarea for the note.
- */
-function HandleDialog({ lead, onClose }: HandleDialogProps) {
-    const { t } = useTranslations();
-    const { addToast } = useToast();
-    const mutation = useMarkAllianceLeadHandledMutation();
-
-    const [decision, setDecision] = useState<'approved' | 'rejected'>('approved');
-    const [adminNote, setAdminNote] = useState('');
-
-    const handleSubmit = async () => {
-        const result = await mutation.mutateAsync({
-            id: lead.id,
-            status: decision,
-            adminNote: adminNote.trim() || undefined
-        });
-
-        const isApproved = result.status === 'approved';
-        if (isApproved) {
-            // A skipped provisioning warns; success and every other kind keep
-            // the green approval toast (HOS-2339).
-            const toast = resolveApprovalToast({ provisioning: result.provisioning });
-            addToast({
-                variant: toast.variant,
-                message: t(toast.messageKey as Parameters<typeof t>[0])
-            });
-        } else {
-            addToast({
-                variant: 'default',
-                message: t('admin-entities.allianceLeads.handle.successRejected')
-            });
-        }
-
-        onClose();
-    };
-
-    return (
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>{t('admin-entities.allianceLeads.handle.title')}</DialogTitle>
-                <DialogDescription>
-                    {lead.contactName} — {lead.email}
-                </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-4 py-2">
-                {/* Applicant details — phone + full free-text message (AC-4) */}
-                <div className="space-y-2 rounded-md border bg-muted/30 p-3">
-                    {lead.phone && (
-                        <p className="text-sm">
-                            <span className="font-medium">
-                                {t('admin-entities.allianceLeads.handle.phoneLabel')}:
-                            </span>{' '}
-                            {lead.phone}
-                        </p>
-                    )}
-                    <div className="space-y-1">
-                        <p className="font-medium text-sm">
-                            {t('admin-entities.allianceLeads.handle.detailsLabel')}
-                        </p>
-                        <p className="whitespace-pre-line text-muted-foreground text-sm">
-                            {lead.message}
-                        </p>
-                    </div>
-                </div>
-
-                {/* Categories the applicant chose (service_provider only) */}
-                <LeadCategoriesBlock lead={lead} />
-
-                {/* Decision radio */}
-                <fieldset className="space-y-2">
-                    <legend className="font-medium text-sm">
-                        {t('admin-entities.allianceLeads.handle.decisionLabel')}
-                    </legend>
-                    <div className="flex gap-6">
-                        <label className="flex cursor-pointer items-center gap-2">
-                            <input
-                                type="radio"
-                                name="decision"
-                                value="approved"
-                                checked={decision === 'approved'}
-                                onChange={() => setDecision('approved')}
-                                className="accent-primary"
-                            />
-                            <span className="text-sm">
-                                {t('admin-entities.allianceLeads.handle.approve')}
-                            </span>
-                        </label>
-                        <label className="flex cursor-pointer items-center gap-2">
-                            <input
-                                type="radio"
-                                name="decision"
-                                value="rejected"
-                                checked={decision === 'rejected'}
-                                onChange={() => setDecision('rejected')}
-                                className="accent-primary"
-                            />
-                            <span className="text-sm">
-                                {t('admin-entities.allianceLeads.handle.reject')}
-                            </span>
-                        </label>
-                    </div>
-                </fieldset>
-
-                {/* Admin note */}
-                <div className="space-y-1">
-                    <Label htmlFor="admin-note">
-                        {t('admin-entities.allianceLeads.handle.noteLabel')}
-                    </Label>
-                    <Textarea
-                        id="admin-note"
-                        value={adminNote}
-                        onChange={(e) => setAdminNote(e.target.value)}
-                        placeholder={t('admin-entities.allianceLeads.handle.notePlaceholder')}
-                        rows={3}
-                        maxLength={1000}
-                    />
-                </div>
-            </div>
-
-            <DialogFooter>
-                <Button
-                    variant="outline"
-                    onClick={onClose}
-                    disabled={mutation.isPending}
-                >
-                    {t('admin-entities.actions.cancel')}
-                </Button>
-                <Button
-                    onClick={handleSubmit}
-                    disabled={mutation.isPending}
-                >
-                    {mutation.isPending
-                        ? t('admin-entities.allianceLeads.handle.submitting')
-                        : t('admin-entities.allianceLeads.handle.submit')}
-                </Button>
-            </DialogFooter>
-        </DialogContent>
-    );
-}
 
 // ---------------------------------------------------------------------------
 // Row actions
@@ -216,32 +49,9 @@ type RowActionsProps = {
  * button (HOS-2339). The retry is gated on ALLIANCE_LEAD_MANAGE.
  */
 function RowActions({ lead }: RowActionsProps) {
-    const { t } = useTranslations();
-    const [handleOpen, setHandleOpen] = useState(false);
-
-    const isHandled = lead.status === 'approved' || lead.status === 'rejected';
-
     return (
         <div className="flex items-center gap-2">
-            <Dialog
-                open={handleOpen}
-                onOpenChange={setHandleOpen}
-            >
-                <DialogTrigger asChild>
-                    <Button
-                        size="sm"
-                        variant={isHandled ? 'outline' : 'default'}
-                    >
-                        {t('admin-entities.allianceLeads.actions.handle')}
-                    </Button>
-                </DialogTrigger>
-                {handleOpen && (
-                    <HandleDialog
-                        lead={lead}
-                        onClose={() => setHandleOpen(false)}
-                    />
-                )}
-            </Dialog>
+            <AllianceLeadHandleDialog lead={lead} />
             <CreateProviderButton lead={lead} />
         </div>
     );
@@ -253,6 +63,7 @@ function RowActions({ lead }: RowActionsProps) {
 
 const STATUS_OPTIONS = [
     { value: '', label: 'admin-entities.allianceLeads.filter.allStatuses' },
+    { value: 'unresolved', label: 'admin-pages.allianceLeadUnresolved' },
     { value: 'pending', label: 'admin-entities.allianceLeads.status.pending' },
     { value: 'reviewing', label: 'admin-entities.allianceLeads.status.reviewing' },
     { value: 'approved', label: 'admin-entities.allianceLeads.status.approved' },
@@ -285,29 +96,37 @@ const PAGE_SIZE = 20;
  *
  * @example
  * ```tsx
- * <AllianceLeadInbox />
+ * <AllianceLeadInbox statusFilter="" onStatusChange={updateStatus} />
  * ```
  */
-export function AllianceLeadInbox() {
+export function AllianceLeadInbox({
+    statusFilter,
+    onStatusChange
+}: {
+    readonly statusFilter: string;
+    readonly onStatusChange: (value: string) => void;
+}) {
     const { t } = useTranslations();
 
-    const [statusFilter, setStatusFilter] = useState('');
     const [kindFilter, setKindFilter] = useState('');
-    const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState({ statusFilter, page: 1 });
+    const statusChanged = pagination.statusFilter !== statusFilter;
+    const page = statusChanged ? 1 : pagination.page;
+    // Reset before querying, including when the router restores a previous filter.
+    if (statusChanged) setPagination({ statusFilter, page: 1 });
+    const setPage = (next: number) => setPagination({ statusFilter, page: next });
 
     const queryParams: AllianceLeadsQueryParams = {
         page,
         pageSize: PAGE_SIZE,
-        status: (statusFilter || undefined) as AllianceLeadsQueryParams['status'],
+        status: (statusFilter && statusFilter !== 'unresolved'
+            ? statusFilter
+            : undefined) as AllianceLeadsQueryParams['status'],
+        unresolved: statusFilter === 'unresolved' ? true : undefined,
         kind: (kindFilter || undefined) as AllianceLeadsQueryParams['kind']
     };
 
     const { data, isLoading, isError } = useAllianceLeadsQuery(queryParams);
-
-    const handleStatusChange = (newStatus: string) => {
-        setStatusFilter(newStatus);
-        setPage(1);
-    };
 
     const handleKindChange = (newKind: string) => {
         setKindFilter(newKind);
@@ -319,7 +138,7 @@ export function AllianceLeadInbox() {
             {/* Page header */}
             <div className="flex items-center justify-between">
                 <h1 className="font-semibold text-2xl">
-                    {t('admin-entities.allianceLeads.page.title')}
+                    {menuTitle({ route: '/platform/alliance-leads' })}
                 </h1>
             </div>
 
@@ -359,7 +178,7 @@ export function AllianceLeadInbox() {
                     <select
                         id="status-filter"
                         value={statusFilter}
-                        onChange={(e) => handleStatusChange(e.target.value)}
+                        onChange={(e) => onStatusChange(e.target.value)}
                         className="rounded-md border border-input bg-background px-3 py-1.5 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                         {STATUS_OPTIONS.map((opt) => (
@@ -478,7 +297,7 @@ export function AllianceLeadInbox() {
                                     size="sm"
                                     variant="outline"
                                     disabled={page <= 1}
-                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    onClick={() => setPage(Math.max(1, page - 1))}
                                 >
                                     {t('admin-entities.allianceLeads.pagination.prev')}
                                 </Button>
@@ -486,7 +305,7 @@ export function AllianceLeadInbox() {
                                     size="sm"
                                     variant="outline"
                                     disabled={page >= data.pagination.totalPages}
-                                    onClick={() => setPage((p) => p + 1)}
+                                    onClick={() => setPage(page + 1)}
                                 >
                                     {t('admin-entities.allianceLeads.pagination.next')}
                                 </Button>

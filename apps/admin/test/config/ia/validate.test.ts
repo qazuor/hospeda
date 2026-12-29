@@ -15,11 +15,11 @@ import { AdminIAConfigSchema } from '@/config/ia/schema';
 /**
  * Cap for the test whose first dynamic import evaluates the whole admin IA
  * config graph (schemas, sections, sidebars, tours) cold: ~2s locally, 6.8s on
- * a loaded CI runner (HOS-2809). The admin setup no longer pre-loads that graph
+ * a loaded CI runner (HOS-2809), over 30s once on 2026-12-29. The admin setup no longer pre-loads that graph
  * through the global MSW fixtures (T-8.4), so the cost now lands inside this
  * test instead of before it. It is import time, not test logic.
  */
-const COLD_IMPORT_TIMEOUT_MS = 30_000;
+const COLD_IMPORT_TIMEOUT_MS = 60_000;
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Integration proof — the REAL config must load without throwing

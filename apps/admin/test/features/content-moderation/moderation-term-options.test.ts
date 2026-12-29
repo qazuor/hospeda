@@ -175,7 +175,7 @@ describe('the listing filter offers only values a row can hold (HOS-1068)', () =
 describe('the moderation-term EDIT form (HOS-1068)', () => {
     const EDIT_ROUTE = join(
         __dirname,
-        '../../../src/routes/_authed/content/moderation-terms/$id_.edit.tsx'
+        '../../../src/routes/_authed/plataforma/moderacion/terminos/$id_.edit.tsx'
     );
     const source = (): string => readFileSync(EDIT_ROUTE, 'utf8');
 

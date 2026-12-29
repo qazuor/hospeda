@@ -148,8 +148,8 @@ describe('TEST:HOS-1794 extras/005 keeps the intentional accommodations.media co
     });
 });
 
-describe('TEST:HOS-3270 extras/074 fails loudly on a missing table', () => {
-    const sql = readExtra({ file: '074-hos3250-commercial-proposal-immutability.trigger.sql' });
+describe('TEST:HOS-3270 extras/076 fails loudly on a missing table', () => {
+    const sql = readExtra({ file: '076-hos3250-commercial-proposal-immutability.trigger.sql' });
 
     it('raises for the version table, then for the document table, then applies twice', async () => {
         // Act + Assert: neither table exists

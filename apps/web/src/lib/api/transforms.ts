@@ -3445,6 +3445,11 @@ export function toExperienceDetailPageProps({
         // check is wrong here for the same reason as on the coordinates, and a
         // legacy row simply carries no key at all.
         durationMinutes: typeof item.durationMinutes === 'number' ? item.durationMinutes : null,
+        // HOS-1040. Both bounds or nothing: half a season says nothing.
+        season:
+            typeof item.seasonStart === 'string' && typeof item.seasonEnd === 'string'
+                ? { start: item.seasonStart, end: item.seasonEnd }
+                : null,
         // HOS-1046. Blank items are dropped so the view never renders an empty
         // bullet, and a missing column reads as `[]` rather than `undefined`.
         whatToBring: normalizeChecklist(item.whatToBring),

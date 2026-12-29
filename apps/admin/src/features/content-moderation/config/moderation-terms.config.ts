@@ -53,7 +53,7 @@ export const moderationTermsConfig: EntityConfig<ContentModerationTerm> = {
     },
 
     basePath: ADMIN_ROUTES.moderationTerms.list,
-    detailPath: '/content/moderation-terms/[id]',
+    detailPath: '/plataforma/moderacion/terminos/[id]',
 
     // TYPE-WORKAROUND: contentModerationTermSchema is a ZodObject but list config expects a ZodSchema<ContentModerationTerm>; narrowed at runtime
     listItemSchema: contentModerationTermSchema as unknown as z.ZodSchema<ContentModerationTerm>,

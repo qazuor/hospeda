@@ -242,15 +242,21 @@ describe('admin integration outbox routes', () => {
             for (const field of SECRET_FIELDS) expect(text).not.toContain(`"${field}"`);
         }
 
-        // Assert: the two mutations are audited with their request bodies.
+        // Assert: the two mutations are audited with what they touched, not their bodies.
         const audits = mutationAudits();
         expect(audits).toHaveLength(2);
         expect(audits.map((entry) => ('path' in entry ? entry.path : null))).toEqual([
             `${ADMIN}/deliveries/requeue`,
             `${ADMIN}/clients/${client.id}/backfill`
         ]);
+        expect(audits[0]).toMatchObject({
+            target: { clientId: client.id, deliveryStatus: 'dead' },
+            fieldNames: ['clientId', 'status']
+        });
         expect(audits[1]).toMatchObject({
             statusCode: 200,
+            target: { clientId: client.id },
+            fieldNames: ['dryRun'],
             result: { outcome: 'completed', dryRun: true, inserted: report.inserted }
         });
     });
@@ -311,6 +317,13 @@ describe('admin integration outbox routes', () => {
             expect(
                 audits.map((entry) => ('statusCode' in entry ? entry.statusCode : null))
             ).toEqual([202, 200]);
+            for (const audit of audits) {
+                expect(audit).toMatchObject({
+                    target: { clientId: client.id },
+                    fieldNames: ['dryRun']
+                });
+                expect(audit).not.toHaveProperty('requestBody');
+            }
             expect(audits[1]).toMatchObject({
                 path: `${ADMIN}/clients/${client.id}/backfill`,
                 result: {

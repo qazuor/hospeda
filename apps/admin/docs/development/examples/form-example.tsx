@@ -1517,7 +1517,7 @@ function VenueFormWizard() {
                 title: 'Success!',
                 description: 'Venue created successfully'
             });
-            navigate({ to: `/venues/${data.id}` });
+            navigate({ to: `/catalogo/comer-y-salir/${data.id}` });
         },
         onError: (error: Error) => {
             toast({
@@ -1703,6 +1703,6 @@ function VenueFormWizard() {
 // Route Definition
 // ============================================================================
 
-export const Route = createFileRoute('/_authed/venues/new')({
+export const Route = createFileRoute('/_authed/catalogo/comer-y-salir/new')({
     component: VenueFormWizard
 });

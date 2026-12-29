@@ -261,7 +261,7 @@ Cloudinary enforces three independent quotas:
 
 ### 5.1 Where to see quotas
 
-- **Hospeda admin → System operations → Cloudinary usage** (`/platform/ops/cloudinary`):
+- **Hospeda admin → System operations → Cloudinary usage** (`/plataforma/cloudinary`):
   credits used / limit, percentage, alert state, last reading, last alert email. Fed by
   the `cloudinary-usage-watch` cron (section 5.4).
 - Cloudinary dashboard → **Reports → Usage** (or **Settings → Billing & Usage**).

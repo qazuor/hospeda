@@ -30,13 +30,22 @@ const MENU_KEY = 'multilingual_venue_menu';
 const DEPARTURES_KEY = 'manage_experience_departures';
 const DEPARTURES_LIMIT = 'max_experience_departures';
 
-describe('catalog rows are add-on capable', () => {
-    it.each(['venue', 'experience'] as const)('every %s catalog row opts in', (audience) => {
-        const group = getComparisonGroups(audience).find((g) => g.id === 'catalogSections');
+describe('the catalog alone decides which features read «con complemento»', () => {
+    // A per-row opt-in used to be needed, and rows that lacked it (advanced stats, featured,
+    // the experience certificate) read «no incluido» for something on sale.
+    it.each(['owner', 'venue', 'experience'] as const)('for every %s feature row', (audience) => {
+        const cells = getComparisonGroups(audience)
+            .flatMap((group) => group.rows)
+            .flatMap(({ cell }) => (cell.kind === 'entitlement' ? [cell] : []));
 
-        expect(group?.rows.length).toBeGreaterThan(0);
-        for (const row of group?.rows ?? []) {
-            expect(row.cell).toMatchObject({ kind: 'entitlement', addonOffered: true });
+        expect(cells.length).toBeGreaterThan(0);
+        for (const cell of cells) {
+            const plan: PlanCellSource = { slug: 'basico', limits: {}, entitlements: [] };
+            const sold = { ...plan, addonEntitlements: [cell.key] };
+
+            expect(resolveCell({ cell, plan }), cell.key).toBe('no');
+            expect(resolveCell({ cell, plan: sold }), cell.key).toBe('addon');
+            expect(resolveCell({ cell, plan: { ...sold, entitlements: [cell.key] } })).toBe('yes');
         }
     });
 

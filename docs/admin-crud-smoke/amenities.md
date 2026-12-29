@@ -11,7 +11,7 @@
 | # | Step | Result | Notes |
 |---|------|--------|-------|
 | 1 | List baseline | ✅ | 20 rows visible. GET `/api/v1/admin/amenities?...` → 200. |
-| 2 | Create | ✅ | Submit redirected to `/content/accommodation-amenities/<id>`. Toast "Comodidad creado exitosamente". |
+| 2 | Create | ✅ | Submit redirected to `/catalogo/amenidades/<id>`. Toast "Comodidad creado exitosamente". |
 | 3 | Verify created — UI | ✅ | Detail view shows all fields correctly: name, slug, description, icon, displayWeight, type=Conectividad, lifecycle=Activo. |
 | 4 | Verify created — DB | ✅ | `amenities` row exists: `type=CONNECTIVITY`, `lifecycle_state=ACTIVE`, `deleted_at=NULL`, `created_at` recent. |
 | 5 | Edit | ✅ | Edit page loaded, name changed to `-EDIT` suffix, submit redirected back to detail. Toast "Guardado exitoso". |
@@ -24,8 +24,8 @@
 
 ### D-9.1 🟠 HIGH — `accommodation-amenities` exposes no delete UI (list row OR detail page)
 
-The list `/content/accommodation-amenities` shows only a "View amenity" button per row.
-The detail page `/content/accommodation-amenities/{id}` exposes only "Back" and "Edit" buttons.
+The list `/catalogo/amenidades` shows only a "View amenity" button per row.
+The detail page `/catalogo/amenidades/{id}` exposes only "Back" and "Edit" buttons.
 There is no "Eliminar" / "Borrar" / kebab-menu / row-action affordance anywhere in the smoke
 path. Operator cannot remove a created amenity through the admin UI — only via direct DB access.
 

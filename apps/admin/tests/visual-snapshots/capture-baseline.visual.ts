@@ -30,7 +30,7 @@ type PageSpec = {
 const PAGES: ReadonlyArray<PageSpec> = [
     { key: 'dashboard', path: '/dashboard' },
     { key: 'accommodations-list', path: '/accommodations' },
-    { key: 'settings', path: '/account/preferences' }
+    { key: 'settings', path: '/cuenta/preferencias' }
 ];
 
 const THEMES: ReadonlyArray<Theme> = ['light', 'dark'];

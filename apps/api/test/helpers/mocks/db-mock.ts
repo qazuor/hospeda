@@ -334,6 +334,7 @@ export function createDbMock() {
         // HOS-2186: owner scope across the three inquiry verticals. Owns nothing
         // by default; a test that needs listings overrides it per call.
         listOwnedConversationListingIds: vi.fn(async () => [] as string[]),
+        readConversationListingNames: vi.fn(async () => new Map()),
         // Resolves the conversation's listing through the model the route hands
         // in (its module-level `AccommodationModel`, which tests spy on), so a
         // route that switched from `accommodationModel.findById` keeps its stubs.
@@ -2001,6 +2002,8 @@ export function createDbMock() {
         // the whole route tree throws while it loads.
         ExperienceModel: GenericMockModel,
         ExperienceDepartureModel: GenericMockModel,
+        ExperienceGuideModel: GenericMockModel,
+        ExperienceReservationModel: GenericMockModel,
 
         // HOS-1985: content-moderation term/threshold models (constructed by the
         // services' constructors, so the CLASSES must be in this inventory).
@@ -2013,6 +2016,23 @@ export function createDbMock() {
         // helpers which accept an ExperienceModel instance and internally call a new
         // ExperienceFaqModel for FAQ CRUD). Expose both the class and singleton.
         ExperienceFaqModel: GenericMockModel,
-        experienceFaqModel: new GenericMockModel()
+        experienceFaqModel: new GenericMockModel(),
+
+        // HOS-3775: the notifications chain reads this constant of the outbox
+        // `last_error` vocabulary at module scope. Keep the values in sync with
+        // `packages/db/src/schemas/email-outbox/email_outbox.dbschema.ts`.
+        OUTBOX_LAST_ERROR_MARKERS: {
+            HARD_BOUNCE: 'undeliverable:hard_bounce',
+            RETRIES_EXHAUSTED: 'undeliverable:retries_exhausted',
+            ACCOUNT_DELETED: 'suppressed:account_deleted',
+            OPT_OUT: 'suppressed:opt_out',
+            DAILY_CAP: 'suppressed:daily_cap',
+            RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
+        },
+        // HOS-3775 / HOS-3783 / HOS-3771: the mail delivery notice model, bound
+        // at module scope by the webhook route and its job.
+        mailDeliveryEventModel: new GenericMockModel(),
+        // HOS-3771: the outgoing-mail list model.
+        outgoingMailModel: new GenericMockModel()
     };
 }

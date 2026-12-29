@@ -137,6 +137,20 @@ export const NOTIFICATION_CATEGORY_MAP: Record<NotificationType, NotificationCat
     [NotificationType.LISTING_LOCATION_EXCEPTION_REJECTED]: NotificationCategory.TRANSACTIONAL,
     // HOS-2275 — the seven reservation notices are TRANSACTIONAL: each reports a
     // change to a booking its recipient is party to, so none can be opted out of.
+    [NotificationType.EXPERIENCE_RESERVATION_REQUESTED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.EXPERIENCE_RESERVATION_NEW]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.EXPERIENCE_RESERVATION_CONFIRMED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.EXPERIENCE_RESERVATION_REJECTED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.EXPERIENCE_RESERVATION_EXPIRED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.EXPERIENCE_RESERVATION_CANCELLED_BY_OWNER]:
+        NotificationCategory.TRANSACTIONAL,
+    [NotificationType.EXPERIENCE_RESERVATION_CANCELLED_BY_GUEST]:
+        NotificationCategory.TRANSACTIONAL,
+    [NotificationType.EXPERIENCE_RESERVATION_RESCHEDULED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.EXPERIENCE_RESERVATION_CANCELLED_BY_STAFF]:
+        NotificationCategory.TRANSACTIONAL,
+    [NotificationType.EXPERIENCE_RESERVATION_CANCELLED_BY_STAFF_OWNER]:
+        NotificationCategory.TRANSACTIONAL,
     [NotificationType.VENUE_RESERVATION_REQUESTED]: NotificationCategory.TRANSACTIONAL,
     [NotificationType.VENUE_RESERVATION_NEW]: NotificationCategory.TRANSACTIONAL,
     [NotificationType.VENUE_RESERVATION_ACCEPTED]: NotificationCategory.TRANSACTIONAL,

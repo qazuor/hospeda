@@ -712,6 +712,7 @@
                 "NEW_PAID_SIGNUPS_FROZEN": "Las altas de planes pagos están pausadas por ahora.",
                 "ADDON_PURCHASES_FROZEN": "La compra de complementos está pausada por ahora.",
                 "FAQ_DRAFT_NOT_ELIGIBLE": "Esa pregunta no admite un borrador de respuesta.",
+                "CALENDAR_CONNECTION_INACTIVE": "La conexión del calendario está inactiva.",
                 "CATEGORY_IN_USE": "Esa categoría todavía está en uso.",
                 "PARTNER_TYPE_IN_USE": "Ese tipo de partner todavía está en uso.",
                 "LINK_REVIEW_NOT_PENDING": "Ese pedido de revisión ya no está pendiente.",
@@ -2572,6 +2573,7 @@
         "description": "Puede que el enlace esté desactualizado o que el contenido ya no exista.",
         "back": {
             "account": "Volver a mi cuenta",
+            "receipts": "Volver a mis recibos",
             "messages": "Volver a mis consultas",
             "ownerMessages": "Volver a las consultas de mis publicaciones",
             "listings": "Volver a mis publicaciones",
@@ -2731,7 +2733,7 @@
         },
         "error": {
             "title": "No pudimos cargar esto",
-            "description": "Revisá tu conexión y volvé a intentar.",
+            "description": "Volvé a intentar en un momento.",
             "retry": "Reintentar"
         },
         "saveBar": {

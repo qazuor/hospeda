@@ -41,8 +41,16 @@ import {
 /**
  * `last_error` markers of a row that will never be sent. `failed` plus one of
  * these is what "undeliverable" means; the status CHECK is not widened.
+ *
+ * This module owns its own literal copy instead of importing `@repo/db`: the
+ * API test suites replace `@repo/db` wholesale with an inventory mock, and an
+ * import here would break the module load of every suite that touches the
+ * outbox sender (HOS-3771 review round 2). `@repo/db` holds its own copy for
+ * the `email_outbox` schema readers; the parity test
+ * (`test/services/outbox/outbox-last-error-markers-parity.test.ts`) fails when
+ * the two drift apart.
  */
-export const OUTBOX_LAST_ERROR_MARKERS = {
+const OUTBOX_LAST_ERROR_MARKERS = {
     HARD_BOUNCE: 'undeliverable:hard_bounce',
     RETRIES_EXHAUSTED: 'undeliverable:retries_exhausted',
     ACCOUNT_DELETED: 'suppressed:account_deleted',
@@ -50,6 +58,8 @@ export const OUTBOX_LAST_ERROR_MARKERS = {
     DAILY_CAP: 'suppressed:daily_cap',
     RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
 } as const;
+
+export { OUTBOX_LAST_ERROR_MARKERS };
 
 /**
  * Thrown by a transport (or renderer) when the provider rejects the address

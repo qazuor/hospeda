@@ -35,8 +35,56 @@
         "settingsCritical": "Configuración - Portal (Crítico)",
         "analyticsUsage": "Analíticas - Uso",
         "analyticsDebug": "Analíticas - Debug",
-        "analyticsBusiness": "Analíticas - Negocio",
         "analyticsViews": "Analíticas - Vistas"
+    },
+    "pendingWork": {
+        "bellTotal": "Pendientes: {{count}}",
+        "bellIncomplete": "Pendientes: al menos {{count}}, hay colas sin datos",
+        "bellUnavailable": "Pendientes: no pudimos cargar el total",
+        "title": "Pendientes",
+        "total_other": "{count} cosas esperan una decisión",
+        "total_one": "1 cosa espera una decisión",
+        "incomplete_other": "Al menos {total}. Hay {count} colas que no pudimos leer.",
+        "incomplete_one": "Al menos {total}. Hay 1 cola que no pudimos leer.",
+        "money": "Plata y huéspedes",
+        "rest": "Lo demás",
+        "clear": "Al día",
+        "empty": "No hay nada pendiente",
+        "loading": "Cargando pendientes…",
+        "error": "No pudimos cargar los pendientes",
+        "retry": "Reintentar",
+        "noData": "sin datos",
+        "noAge": "sin antigüedad",
+        "view": "Ver",
+        "openAnyway": "Abrir igual",
+        "columns": {
+            "queue": "Cola",
+            "count": "Cantidad",
+            "oldest": "Lo más viejo",
+            "action": "Acción"
+        },
+        "queues": {
+            "destinationModeration": "Destinos para moderar",
+            "postModeration": "Notas para moderar",
+            "eventModeration": "Eventos para moderar",
+            "reconciliationMarks": "Marcas de conciliación abiertas",
+            "proposedRefunds": "Devoluciones propuestas",
+            "stuckRefunds": "Devoluciones trabadas",
+            "allianceLeads": "Contactos de aliados sin resolver",
+            "whatsappLinkReviews": "Vínculos de WhatsApp para revisar",
+            "failedIntegrations": "Entregas de integraciones sin reintentos",
+            "postComments": "Comentarios de notas para moderar",
+            "eventComments": "Comentarios de eventos para moderar",
+            "partnerApplications": "Postulaciones de aliados",
+            "partnerContent": "Contenido de aliados para revisar",
+            "conversations": "Consultas sin responder",
+            "failedJobs": "Tareas con fallas",
+            "fixRequests": "Arreglos informados",
+            "locationDuplicates": "Direcciones repetidas",
+            "accommodationLocationExceptions": "Pedidos de excepción de alojamientos",
+            "venueLocationExceptions": "Pedidos de excepción de Comer y salir"
+        },
+        "approximateAge": "aprox."
     },
     "auth": {
         "signin": {
@@ -912,6 +960,16 @@
             }
         },
         "users": {
+            "relatedLinks": {
+                "title": "Ver también",
+                "accommodations": "Alojamientos",
+                "venues": "Locales",
+                "experiences": "Experiencias",
+                "subscriptions": "Suscripciones",
+                "permanentGrants": "Accesos permanentes",
+                "conversations": "Conversaciones",
+                "auditLogs": "Lo que hizo en el panel"
+            },
             "internalAccount": {
                 "title": "Cuenta interna de prueba",
                 "description": "Marcá las cuentas que el equipo usa para probar la plataforma. Nada de lo que hagan llega a las integraciones (CRM) y no cuentan en las métricas del panel. Sus pagos y devoluciones siguen registrados. Desmarcar reactiva el envío al CRM, pero no envía lo que se omitió mientras estuvo marcada.",
@@ -1105,7 +1163,15 @@
             }
         }
     },
+    "eventLocations": {
+        "related": {
+            "events": "Ver los eventos de esta ubicación"
+        }
+    },
     "eventOrganizers": {
+        "related": {
+            "events": "Ver los eventos de este organizador"
+        },
         "contact": {
             "contactSection": "Contacto",
             "contactInfo": "Información de Contacto",
@@ -1214,6 +1280,12 @@
         "translatedLocaleNote": "Este título y esta descripción se muestran solo en la página de este idioma. Si los dejás vacíos, la página usa el texto generado en este idioma, nunca el del español."
     },
     "accommodations": {
+        "importFromUrl": {
+            "additionalData": "También encontramos: {{fields}}. Cargalos después de crear el alojamiento.",
+            "foundContact": "datos de contacto",
+            "foundPrice": "precio",
+            "foundCapacity": "capacidad"
+        },
         "contactInfo": {
             "primaryContact": "Contacto Principal",
             "website": "Sitio Web",
@@ -1330,7 +1402,6 @@
         }
     },
     "exchangeRates": {
-        "title": "Tasas de Cambio",
         "subtitle": "Gestiona las tasas de cambio entre divisas con actualizaciones automáticas y overrides manuales",
         "confirmDelete": "¿Estás seguro de que deseas eliminar este override manual?",
         "ratesAvailable_one": "{{count}} tasa de cambio disponible",
@@ -1505,13 +1576,19 @@
             "title": "Acciones disponibles",
             "subtitle": "Lo que podés gestionar hoy"
         },
+        "revokeOthers": {
+            "title": "Cerrar las demás sesiones",
+            "description": "Vas a cerrar las demás sesiones de tu cuenta en el panel y en la web.",
+            "confirm": "Confirmar cierre",
+            "result": "Sesiones cerradas: {{count}}",
+            "error": "No se pudieron cerrar las sesiones. Intentá de nuevo."
+        },
         "changePassword": {
             "title": "Cambiar contraseña",
             "subtitle": "Actualizá tu contraseña para mantener tu cuenta segura"
         }
     },
     "announcements": {
-        "title": "Anuncios globales",
         "subtitle": "Mensajes que se muestran en la web para todos los visitantes",
         "list": {
             "loading": "Cargando anuncios…",
@@ -1569,7 +1646,6 @@
         }
     },
     "planMigration": {
-        "title": "Migrar un plan retirado",
         "intro": "Elegí la versión retirada y la versión destino. Revisá cada cliente antes de confirmar.",
         "loading": "Cargando opciones…",
         "source": "Versión retirada",
@@ -1878,6 +1954,13 @@
             }
         }
     },
+    "allianceLeadUnresolved": "Sin resolver",
+    "partnerContentReview": {
+        "label": "Revisión de contenido",
+        "pending": "Por revisar",
+        "approved": "Aprobado",
+        "rejected": "Rechazado"
+    },
     "partnerMentions": {
         "title": "Bitácora de menciones",
         "description": "Registro de las acciones de difusión que el equipo hizo por este aliado, con el enlace a cada publicación.",
@@ -2044,7 +2127,6 @@
         }
     },
     "hostTradeCategories": {
-        "title": "Categorías de proveedores",
         "subtitle": "Catálogo de rubros que los proveedores pueden ofrecer, agrupados por encabezado.",
         "tabs": {
             "groups": "Grupos",
@@ -2373,7 +2455,6 @@
         }
     },
     "partnerTypes": {
-        "title": "Tipos de partner",
         "subtitle": "Catálogo de tipos que se pueden asignar a un partner.",
         "loading": "Cargando…",
         "error": "No se pudo cargar el catálogo.",
@@ -2682,6 +2763,40 @@
             "accommodations": "Ver los alojamientos de este destino",
             "events": "Ver los eventos de este destino",
             "attractions": "Ver el catálogo de atracciones"
+        }
+    },
+    "experienceDepartures": {
+        "title": "Salidas",
+        "empty": "Esta experiencia no tiene salidas.",
+        "loadError": "No se pudieron cargar las salidas.",
+        "statusScheduled": "Programada",
+        "statusFull": "Completa",
+        "statusCancelled": "Cancelada",
+        "capacity": "Cupo",
+        "confirmed": "Confirmados",
+        "pending": "Pendientes",
+        "guide": "Guía",
+        "reservations": "Reservas",
+        "cancel": "Cancelar salida",
+        "reasonLabel": "Motivo de la cancelación",
+        "reasonHelp": "Se envía a los viajeros y al prestador.",
+        "cancelError": "No se pudo cancelar la salida.",
+        "confirmCancel": "Confirmar cancelación",
+        "keep": "Volver",
+        "reservationsError": "No se pudieron cargar las reservas.",
+        "noReservations": "Esta salida no tiene reservas.",
+        "name": "Nombre",
+        "seats": "Lugares",
+        "status": "Estado",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "reservationStatus": {
+            "REQUESTED": "Pendiente",
+            "CONFIRMED": "Confirmada",
+            "REJECTED": "Rechazada",
+            "EXPIRED": "Vencida",
+            "CANCELLED_BY_GUEST": "Cancelada por el viajero",
+            "CANCELLED_BY_OWNER": "Cancelada por el prestador"
         }
     }
 }

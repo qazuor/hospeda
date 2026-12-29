@@ -72,31 +72,6 @@ const UNEVALUABLE_BODIES: ReadonlyArray<{
     readonly reason: string;
 }> = [
     {
-        file: 'integration-client/admin/clients.ts',
-        expression: 'body',
-        reason: 'Local route builder: the body schema is a parameter; its call sites pass integration-client schemas, which have no seoI18n.'
-    },
-    {
-        file: 'integration-client/admin/clients.ts',
-        expression: 'auditedBody(input.requestBody)',
-        reason: 'Same builder, wrapping the caller-supplied body for audit logging.'
-    },
-    {
-        file: 'integration-client/admin/clients.ts',
-        expression: 'unknown',
-        reason: 'A TypeScript type annotation (`requestBody: unknown`) the expression reader picks up, not a schema.'
-    },
-    {
-        file: 'integration-client/admin/clients.ts',
-        expression: 'origin.requestBody',
-        reason: 'An audit record copying the parsed request (`requestBody: origin.requestBody`), not a route body schema.'
-    },
-    {
-        file: 'integration-client/admin/deliveries.ts',
-        expression: 'body',
-        reason: 'Local route builder: the body schema is a parameter; integration delivery schemas have no seoI18n.'
-    },
-    {
         file: 'listing-translations/listing-translation-routes.ts',
         expression: 'buildListingTranslationManualWriteSchema({ vertical })',
         reason: 'Built per listing vertical (accommodation / venue / experience); listings carry no seoI18n.'

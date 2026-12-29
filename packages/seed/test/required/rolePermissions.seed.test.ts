@@ -11,7 +11,7 @@
  *
  * Focus:
  *   SPEC-155 T-016: EDITOR role newsletter permission grants.
- *   SPEC-164 T-003: ADMIN billing surface revocation (19 perms → SUPER_ADMIN-only).
+ *   SPEC-164 T-003: sponsorships and owner promotions, back to ADMIN since HOS-4498.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -109,7 +109,8 @@ describe('ROLE_PERMISSIONS — direct email permissions (HOS-2685)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// SPEC-164 T-003 — Billing surface is SUPER_ADMIN-only
+// SPEC-164 T-003 — sponsorships and owner promotions: SUPER_ADMIN-only until
+// HOS-4498 gave them back to ADMIN (content, not charging)
 // ---------------------------------------------------------------------------
 // Literal permission values from packages/schemas/src/enums/permission.enum.ts.
 // Role literal values from packages/schemas/src/enums/role.enum.ts.
@@ -118,8 +119,7 @@ const ADMIN = 'ADMIN' as const;
 const SUPER_ADMIN = 'SUPER_ADMIN' as const;
 
 /**
- * The permissions revoked from ADMIN by SPEC-164 that still exist. SPEC-164
- * revoked 19; the six old billing ones among them were retired from the enum
+ * The permissions SPEC-164 revoked from ADMIN that still exist. It revoked 19; the six old billing ones among them were retired from the enum
  * entirely by HOS-1419, leaving 13.
  */
 const SPEC_164_REVOKED_PERMS = [
@@ -141,16 +141,15 @@ const SPEC_164_REVOKED_PERMS = [
     'post.sponsorship.manage'
 ] as const;
 
-describe('ROLE_PERMISSIONS — SPEC-164 admin billing surface (SUPER_ADMIN-only)', () => {
+describe('ROLE_PERMISSIONS — sponsorships and owner promotions (SPEC-164, HOS-4498)', () => {
     type RoleKey = keyof typeof ROLE_PERMISSIONS;
     const adminPerms = ROLE_PERMISSIONS[ADMIN as unknown as RoleKey] as readonly string[];
     const superAdminPerms = ROLE_PERMISSIONS[
         SUPER_ADMIN as unknown as RoleKey
     ] as readonly string[];
 
-    // AC-15: ADMIN does NOT hold any of the 13 surviving revoked permissions.
-    describe('AC-15: ADMIN does not hold any of the 13 surviving revoked permissions', () => {
-        it('has exactly 13 permissions in the revoked list', () => {
+    describe('ADMIN holds the 13 surviving permissions again', () => {
+        it('has exactly 13 permissions in the list', () => {
             // Arrange / Act
             const count = SPEC_164_REVOKED_PERMS.length;
             // Assert
@@ -158,8 +157,8 @@ describe('ROLE_PERMISSIONS — SPEC-164 admin billing surface (SUPER_ADMIN-only)
         });
 
         for (const perm of SPEC_164_REVOKED_PERMS) {
-            it(`does NOT grant "${perm}" to ADMIN`, () => {
-                expect(adminPerms).not.toContain(perm);
+            it(`grants "${perm}" to ADMIN`, () => {
+                expect(adminPerms).toContain(perm);
             });
         }
     });
@@ -299,24 +298,13 @@ describe('ROLE_PERMISSIONS — SPEC-156 Platform Settings V1 (D1)', () => {
         }
     });
 
-    describe('ADMIN holds 5 (no MAINTENANCE_MODE_WRITE — SUPER_ADMIN-only)', () => {
-        const adminExpected = [
-            SETTINGS_GENERAL_VIEW,
-            SETTINGS_GENERAL_WRITE,
-            BILLING_SETTINGS_VIEW,
-            BILLING_SETTINGS_WRITE,
-            USER_UPDATE_SELF
-        ] as const;
-
-        for (const perm of adminExpected) {
-            it(`grants "${perm}" to ADMIN`, () => {
-                expect(admin).toContain(perm);
+    describe('ADMIN holds only its own profile edit (HOS-4498 reserved the settings)', () => {
+        for (const perm of ALL_SPEC_156_PERMS) {
+            const holds = perm === USER_UPDATE_SELF;
+            it(`${holds ? 'grants' : 'does NOT grant'} "${perm}" to ADMIN`, () => {
+                expect(admin.includes(perm)).toBe(holds);
             });
         }
-
-        it('does NOT grant MAINTENANCE_MODE_WRITE to ADMIN', () => {
-            expect(admin).not.toContain(MAINTENANCE_MODE_WRITE);
-        });
     });
 
     describe('HOST has Mi cuenta self-edit but no admin-tier settings', () => {

@@ -28,6 +28,8 @@ export const AdminSubscriptionListQuerySchema = z
         page: z.coerce.number().int().min(1).default(1),
         pageSize: z.coerce.number().int().min(1).max(100).default(20),
         q: z.string().trim().min(1).max(254).optional(),
+        /** Exactly one owner, by id: `q` matches part of a name or an email (HOS-4165). */
+        userId: z.uuid().optional(),
         vertical: VerticalEnumSchema.optional(),
         status: AdminSubscriptionStatusSchema.optional()
     })

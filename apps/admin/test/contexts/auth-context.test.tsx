@@ -9,8 +9,7 @@
  *   session resolves, and clearing the identity on sign-out.
  *
  * Scope: only these two effects. The rest of AuthProvider's session-sync
- * behavior already has coverage elsewhere (integration tests under
- * test/integration/, HeaderUser tests).
+ * behavior already has coverage elsewhere (HeaderUser tests).
  */
 
 import { fireEvent, render, waitFor } from '@testing-library/react';

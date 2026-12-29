@@ -111,11 +111,11 @@ describe('TranslationSection venue and experience (HOS-2658 AC-30)', () => {
     it('is mounted on the admin venue and experience edit pages', () => {
         // Arrange
         const venuePage = readFileSync(
-            resolve(__dirname, '../../../../routes/_authed/venues/$id_.edit.tsx'),
+            resolve(__dirname, '../../../../routes/_authed/catalogo/comer-y-salir/$id_.edit.tsx'),
             'utf8'
         );
         const experiencePage = readFileSync(
-            resolve(__dirname, '../../../../routes/_authed/experiences/$id_.edit.tsx'),
+            resolve(__dirname, '../../../../routes/_authed/catalogo/experiencias/$id_.edit.tsx'),
             'utf8'
         );
 

@@ -16,6 +16,7 @@ import type { TrackableEntityType } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { fetchApi } from '@/lib/api/client';
+import { createIdBatcher } from '@/lib/api/id-batcher';
 
 /**
  * Entity type values accepted by the admin batch endpoint: every trackable
@@ -67,6 +68,33 @@ export interface UseViewsBatchResult {
 /** Stable empty map returned when the hook is disabled. */
 const EMPTY_MAP: ReadonlyMap<string, number> = new Map();
 
+async function loadViews({
+    entityType,
+    ids
+}: {
+    readonly entityType: ViewsBatchEntityType;
+    readonly ids: readonly string[];
+}) {
+    const response = await fetchApi<ViewsBatchResponse>({
+        path: `/api/v1/admin/views/batch?entityType=${entityType}&entityIds=${ids.join(',')}&window=30d`
+    });
+    return new Map((response.data?.data ?? []).map(({ entityId, total }) => [entityId, total]));
+}
+
+const batchers = new Map<ViewsBatchEntityType, ReturnType<typeof createIdBatcher<number>>>();
+
+function requestView({ entityType, id }: { entityType: ViewsBatchEntityType; id: string }) {
+    let batcher = batchers.get(entityType);
+    if (!batcher) {
+        batcher = createIdBatcher({
+            maxBatch: 100,
+            load: ({ ids }) => loadViews({ entityType, ids })
+        });
+        batchers.set(entityType, batcher);
+    }
+    return batcher.request({ id });
+}
+
 /**
  * Fetches 30-day total view counts for a page of entities via a single
  * admin batch call.
@@ -104,17 +132,13 @@ export function useViewsBatch({
         // so that any future window-parameterised sibling cannot collide with this entry.
         queryKey: ['views-batch', entityType, '30d', sortedIds] as const,
         queryFn: async (): Promise<ReadonlyMap<string, number>> => {
-            const idsParam = sortedIds.join(',');
-            const response = await fetchApi<ViewsBatchResponse>({
-                path: `/api/v1/admin/views/batch?entityType=${entityType}&entityIds=${idsParam}&window=30d`
-            });
-
-            const items = response.data?.data ?? [];
-            const map = new Map<string, number>();
-            for (const item of items) {
-                map.set(item.entityId, item.total);
+            const [id] = sortedIds;
+            // Server requests must not share an accumulator across sessions.
+            if (id !== undefined && sortedIds.length === 1 && typeof window !== 'undefined') {
+                const total = await requestView({ entityType, id });
+                return total === undefined ? EMPTY_MAP : new Map([[id, total]]);
             }
-            return map;
+            return loadViews({ entityType, ids: sortedIds });
         },
         enabled: isQueryEnabled,
         staleTime: 5 * 60 * 1000,

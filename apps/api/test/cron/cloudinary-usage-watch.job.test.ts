@@ -159,7 +159,7 @@ describe('cloudinary-usage-watch cron (HOS-2952)', () => {
         expect(mockTrySend.mock.calls[0]?.[0]).toMatchObject({
             type: 'admin_system_event',
             recipientEmail: 'ops@hospeda.com.ar',
-            eventDetails: { adminUrl: 'http://localhost:3000/platform/ops/cloudinary' }
+            eventDetails: { adminUrl: 'http://localhost:3000/plataforma/cloudinary' }
         });
     });
 

@@ -51,6 +51,10 @@ export interface CloseAccountResult {
     readonly deletedAccounts: number;
     readonly deletedSessions: number;
     readonly deletedVerifications: number;
+    /** Provider assets of the owner's guides, to delete after the commit. */
+    readonly guidePhotoPublicIds: readonly string[];
+    /** Experiences whose public seat count changed: their pages need revalidation. */
+    readonly releasedExperienceIds: readonly string[];
 }
 
 /** Thrown when the closure write does not find exactly one live account row to pseudonymise. */
@@ -90,6 +94,70 @@ function toNullableRecord(value: unknown): Readonly<Record<string, unknown>> | n
     return value !== null && typeof value === 'object' && !Array.isArray(value)
         ? (value as Record<string, unknown>)
         : null;
+}
+
+/**
+ * HOS-1040: cancels the closed account's live departure reservations on outings
+ * still to come, frees their seats, and blanks the name, phone and note of every
+ * reservation it ever made. Outings that already started keep their status.
+ *
+ * Takes the traveller lock and then the departure locks, in id order, so it
+ * queues with requests and confirmations.
+ *
+ * @returns The experiences whose confirmed seats may have changed.
+ */
+async function closeDepartureReservations({
+    tx,
+    userId,
+    actorId,
+    at
+}: {
+    readonly tx: DrizzleClient;
+    readonly userId: string;
+    readonly actorId: string;
+    readonly at: Date;
+}): Promise<string[]> {
+    await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`experience-reservation:${userId}`}, 0))`
+    );
+    const departures = await tx.execute(sql`
+        SELECT id, experience_id FROM experience_departures
+        WHERE starts_at > ${at} AND id IN (
+            SELECT departure_id FROM experience_departure_reservation
+            WHERE user_id = ${userId} AND status IN ('REQUESTED', 'CONFIRMED'))
+        ORDER BY id
+        FOR UPDATE`);
+    const ids = sql.join(
+        departures.rows.map((row) => sql`${String(row.id)}`),
+        sql`, `
+    );
+    if (departures.rows.length > 0) {
+        await tx.execute(sql`
+            UPDATE experience_departure_reservation
+            SET status = 'CANCELLED_BY_GUEST', cancelled_at = ${at}, updated_at = ${at},
+                updated_by_id = ${actorId}
+            WHERE user_id = ${userId} AND status IN ('REQUESTED', 'CONFIRMED')
+              AND departure_id IN (${ids})`);
+        await tx.execute(sql`
+            UPDATE experience_departures d
+            SET status = (CASE
+                    WHEN d.manually_full OR d.capacity <= (
+                        SELECT COALESCE(SUM(r.party_size), 0)
+                        FROM experience_departure_reservation r
+                        WHERE r.departure_id = d.id AND r.status = 'CONFIRMED'
+                          AND r.deleted_at IS NULL
+                    ) THEN 'FULL'
+                    ELSE 'SCHEDULED'
+                END)::experience_departure_status,
+                updated_at = ${at}
+            WHERE d.id IN (${ids}) AND d.status <> 'CANCELLED'`);
+    }
+    await tx.execute(sql`
+        UPDATE experience_departure_reservation
+        SET contact_name = NULL, contact_phone = NULL, note = NULL,
+            anonymized_at = COALESCE(anonymized_at, ${at}), updated_at = ${at}
+        WHERE user_id = ${userId}`);
+    return [...new Set(departures.rows.map((row) => String(row.experience_id)))];
 }
 
 /**
@@ -249,6 +317,7 @@ export const accountClosureModel = {
      * (e) deletes its `account` rows: the password and every external provider link (AUT-015);
      * (f) clears its declared payer emails from subscription authorization attempts;
      * (f2) soft-closes its venue follows and event subscriptions (HOS-2266);
+     * (f3) cancels its upcoming departure reservations and blanks their contact data (HOS-1040);
      * (g) pseudonymises the `users` row: mailbox, display, first and last name, slug (a copy of
      *     the name), and every phone and mailbox in `contact_info`; writes `deleted_at` and
      *     `deleted_by_id`. Writing `deleted_at` fires `trg_softdelete_bookmarks_on_users`
@@ -323,6 +392,28 @@ export const accountClosureModel = {
             SET deleted_at = ${at}, deleted_by_id = ${actorId}, updated_at = ${at}
             WHERE user_id = ${userId} AND deleted_at IS NULL`);
 
+        // HOS-1040: the guide team is personal data of third parties held by the owner. The
+        // photo ids are returned so the assets can be deleted once this commits.
+        const guidePhotos = await tx.execute(sql`
+            SELECT photo_public_id FROM experience_guide
+            WHERE owner_id = ${userId} AND photo_public_id IS NOT NULL`);
+        await tx.execute(sql`
+            UPDATE experience_departures SET guide_id = NULL
+            WHERE guide_id IN (SELECT id FROM experience_guide WHERE owner_id = ${userId})`);
+        await tx.execute(sql`
+            UPDATE experience_guide
+            SET name = '-', photo_url = NULL, photo_public_id = NULL, languages = '{}',
+                deleted_at = COALESCE(deleted_at, ${at}), deleted_by_id = ${actorId},
+                updated_at = ${at}
+            WHERE owner_id = ${userId}`);
+
+        const releasedExperienceIds = await closeDepartureReservations({
+            tx,
+            userId,
+            actorId,
+            at
+        });
+
         const nulledContactKeys = sql.join(
             ACCOUNT_CLOSURE_CONTACT_KEYS.map((key) => sql`${key}::text, NULL`),
             sql`, `
@@ -363,7 +454,9 @@ export const accountClosureModel = {
             replacedApplicationIds: applications.rows.map((row) => String(row.id)),
             deletedAccounts: accounts.rows.length,
             deletedSessions: sessions.rows.length,
-            deletedVerifications: verifications.rows.length
+            deletedVerifications: verifications.rows.length,
+            guidePhotoPublicIds: guidePhotos.rows.map((row) => String(row.photo_public_id)),
+            releasedExperienceIds
         };
     },
 

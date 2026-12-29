@@ -1,8 +1,9 @@
 /** TEST:V8a:7 (panel, fila 4) — assertions read the real Spanish admin copy. */
 import esPages from '@repo/i18n/locales/es/admin-pages.json';
-import { PermissionEnum, SubscribeDestinationVerticalSchema } from '@repo/schemas';
+import { PermissionEnum, RoleEnum, SubscribeDestinationVerticalSchema } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ROLE_PERMISSIONS } from '../../../../../../../packages/seed/src/required/rolePermissions.seed';
 import { UserTrialSummaryCard } from '../UserTrialSummaryCard';
 
 const fetchMock = vi.fn();
@@ -184,6 +185,17 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
         expect(screen.queryByTestId('user-trial-summary')).not.toBeInTheDocument();
         expect(rowsMock).toHaveBeenCalledWith({ userId: 'user-1', enabled: false });
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('asks for nothing and shows nothing to an ADMIN, whatever its seeded permissions (HOS-4498)', () => {
+        permissionMock.mockReturnValue([...ROLE_PERMISSIONS[RoleEnum.ADMIN]]);
+        rows = makeRows().map((row) => ({ ...row, isError: true }));
+        const { container } = renderCard();
+
+        expect(container).toBeEmptyDOMElement();
+        expect(rowsMock).toHaveBeenCalledWith({ userId: 'user-1', enabled: false });
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(addToast).not.toHaveBeenCalled();
     });
 
     it('does not count uncovered days toward the ceiling (HOS-2966)', () => {

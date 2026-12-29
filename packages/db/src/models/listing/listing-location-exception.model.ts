@@ -26,6 +26,21 @@ const TABLES: Record<LocationKeyVertical, string> = {
     [VerticalEnum.VENUE]: 'venues'
 };
 
+/** The requests of one vertical and status that the admin queue shows; a stale pending one is left out. */
+function queueSource(args: {
+    readonly vertical: LocationKeyVertical;
+    readonly status: LocationExceptionRequestStatus;
+}) {
+    return {
+        from: sql`FROM location_exception_request r
+                JOIN ${sql.identifier(TABLES[args.vertical])} l ON l.id = r.entity_id AND l.deleted_at IS NULL
+                     AND l.publication_status <> ${PublicationStatusEnum.PURGED}`,
+        where: sql`WHERE r.entity_type = ${args.vertical} AND r.status = ${args.status}
+                  AND (r.status <> 'PENDING' OR r.target_location IS NOT NULL
+                       OR r.location_key = l.location_key)`
+    };
+}
+
 function rowsOf<T>(result: unknown): T[] {
     return ((result as { rows?: T[] }).rows ?? []) as T[];
 }
@@ -433,6 +448,22 @@ export const listingLocationExceptionModel = {
         };
     },
 
+    /** Counts the pending queue of one vertical, as `listRequests` lists it, and dates its oldest request. */
+    async summarizePendingRequests(args: {
+        readonly vertical: LocationKeyVertical;
+    }): Promise<{ readonly count: number; readonly oldestAt: Date | null }> {
+        const source = queueSource({ vertical: args.vertical, status: 'PENDING' });
+        const result = await getDb().execute(
+            sql`SELECT count(*)::int AS total, min(r.requested_at) AS oldest_at
+                ${source.from} ${source.where}`
+        );
+        const row = rowsOf<{ total: number; oldest_at: Date | string | null }>(result)[0];
+        return {
+            count: row?.total ?? 0,
+            oldestAt: row?.oldest_at ? new Date(row.oldest_at) : null
+        };
+    },
+
     /**
      * Pages the admin queue of one vertical and status. Each row carries the
      * listing, its owner, the address and the PUBLISHED, live, non-excepted
@@ -448,16 +479,11 @@ export const listingLocationExceptionModel = {
         readonly tx?: DrizzleClient;
     }): Promise<{ readonly items: readonly LocationExceptionQueueRow[]; readonly total: number }> {
         const table = sql.identifier(TABLES[args.vertical]);
+        const source = queueSource(args);
         const offset = (args.page - 1) * args.pageSize;
         const db = args.tx ?? getDb();
         const counted = await db.execute(
-            sql`SELECT count(*)::int AS total
-                FROM location_exception_request r
-                JOIN ${table} l ON l.id = r.entity_id AND l.deleted_at IS NULL
-                     AND l.publication_status <> ${PublicationStatusEnum.PURGED}
-                WHERE r.entity_type = ${args.vertical} AND r.status = ${args.status}
-                  AND (r.status <> 'PENDING' OR r.target_location IS NOT NULL
-                       OR r.location_key = l.location_key)`
+            sql`SELECT count(*)::int AS total ${source.from} ${source.where}`
         );
         const total = Number(rowsOf<{ total: number }>(counted)[0]?.total ?? 0);
         const result = await db.execute(
@@ -480,13 +506,9 @@ export const listingLocationExceptionModel = {
                              AND (c.location_exception_at IS NULL
                                   OR c.location_exception_key IS DISTINCT FROM c.location_key)
                        ), '[]'::json) AS colliding
-                FROM location_exception_request r
-                JOIN ${table} l ON l.id = r.entity_id AND l.deleted_at IS NULL
-                     AND l.publication_status <> ${PublicationStatusEnum.PURGED}
+                ${source.from}
                 LEFT JOIN users u ON u.id = l.owner_id
-                WHERE r.entity_type = ${args.vertical} AND r.status = ${args.status}
-                  AND (r.status <> 'PENDING' OR r.target_location IS NOT NULL
-                       OR r.location_key = l.location_key)
+                ${source.where}
                 ORDER BY r.requested_at ASC, r.id ASC
                 LIMIT ${args.pageSize} OFFSET ${offset}`
         );

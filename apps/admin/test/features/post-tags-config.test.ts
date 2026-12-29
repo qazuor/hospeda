@@ -18,7 +18,7 @@ import {
 } from '../../src/features/tags/post-tags/config/post-tags.config';
 
 const routeSrc = readFileSync(
-    resolve(__dirname, '../../src/routes/_authed/tags/post-tags/index.tsx'),
+    resolve(__dirname, '../../src/routes/_authed/contenido/etiquetas/blog/index.tsx'),
     'utf8'
 );
 
@@ -38,8 +38,8 @@ describe('T-013 — postTagsConfig shape', () => {
             expect(postTagsConfig.name).toBe('post-tags');
         });
 
-        it('basePath is "/tags/post-tags"', () => {
-            expect(postTagsConfig.basePath).toBe('/tags/post-tags');
+        it('basePath is "/contenido/etiquetas/blog"', () => {
+            expect(postTagsConfig.basePath).toBe('/contenido/etiquetas/blog');
         });
 
         it('entityKey is "tag"', () => {
@@ -104,8 +104,10 @@ describe('T-013 — postTagsConfig shape', () => {
             expect(postTagsConfig.layoutConfig.showCreateButton).toBe(true);
         });
 
-        it('createButtonPath navigates to /tags/post-tags/new', () => {
-            expect(postTagsConfig.layoutConfig.createButtonPath).toBe('/tags/post-tags/new');
+        it('createButtonPath navigates to /contenido/etiquetas/blog/new', () => {
+            expect(postTagsConfig.layoutConfig.createButtonPath).toBe(
+                '/contenido/etiquetas/blog/new'
+            );
         });
     });
 

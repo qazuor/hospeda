@@ -321,9 +321,9 @@ Particularidades: header con **avatar** (no thumbnail). **Sin score.** Mayoría 
 
 #### Catálogos simples — sin galería/score/bloque info · create entero · staff
 
-- **Amenity** (`/content/accommodation-amenities`): 3 secciones — Básica (name, slug, description, icon, displayWeight, **type** enum 12 valores) · Config (isFeatured, isBuiltin) · Estado (lifecycleState).
-- **Feature** (`/content/accommodation-features`): igual que amenity **sin type**. 3 secciones.
-- **Attraction** (`/content/destination-attractions`): 2 secciones — Básica (name, slug, description **req**, icon **req**, displayWeight, isFeatured, isBuiltin RO, destinationId opcional) · Estado.
+- **Amenity** (`/catalogo/amenidades`): 3 secciones — Básica (name, slug, description, icon, displayWeight, **type** enum 12 valores) · Config (isFeatured, isBuiltin) · Estado (lifecycleState).
+- **Feature** (`/catalogo/caracteristicas`): igual que amenity **sin type**. 3 secciones.
+- **Attraction** (`/catalogo/atracciones`): 2 secciones — Básica (name, slug, description **req**, icon **req**, displayWeight, isFeatured, isBuiltin RO, destinationId opcional) · Estado.
 - **Event-location**: 2 secciones — Básica (placeName, slug, destinationId) · Dirección (street, number, floor, apartment, coords). Solo lifecycle.
 - **Event-organizer**: 4 secciones — Básica (name, slug, description, logo) · Contacto · Redes sociales · Estado.
 - **Sponsor** (PostSponsor): 4 secciones — Básica (name, type, description, logo) · Contacto · Redes sociales · Estado (**solo lifecycle, sin visibility**).

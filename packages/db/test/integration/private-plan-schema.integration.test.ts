@@ -183,7 +183,7 @@ describe('private plan schema (HOS-3520)', () => {
         });
     });
 
-    it('AC-2.3: extras 070 independently rejects version visibility changes', async () => {
+    it('AC-2.3: extras 072 independently rejects version visibility changes', async () => {
         await rollback(async (client) => {
             const f = await fixture(client);
             // Isolate the second guard; rollback restores the trigger before leaving this test.

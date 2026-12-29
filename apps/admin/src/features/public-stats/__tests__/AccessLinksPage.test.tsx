@@ -4,6 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    expectDraftIsGuarded,
+    UNSAVED_CHANGES_KEYS
+} from '../../../../test/helpers/expect-draft-is-guarded';
 import { buildAccessLinkUrl } from '../access-link-url';
 import { AccessLinksPage } from '../components/AccessLinksPage';
 
@@ -14,7 +18,9 @@ const fetchApi = vi.hoisted(() =>
 const permissions = vi.hoisted(() => vi.fn<() => PermissionEnum[]>(() => []));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
-vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'es' }) }));
+vi.mock('@/hooks/use-translations', () => ({
+    useTranslations: () => ({ locale: 'es', t: (key: string) => key })
+}));
 const envMock = vi.hoisted(() => ({
     VITE_SITE_URL: 'https://hospeda.test/' as string | undefined
 }));
@@ -173,6 +179,55 @@ describe('AccessLinksPage (HOS-3217 F2)', () => {
 
         expect(await screen.findByText(copy.labelRequired)).toBeInTheDocument();
         expect(fetchApi.mock.calls.some(([c]) => c.method === 'POST')).toBe(false);
+    });
+
+    it('asks before discarding a typed name', async () => {
+        serve([]);
+        const user = userEvent.setup({ delay: null });
+        renderPage();
+        await user.click(await screen.findByTestId('new-link'));
+        const field = () => screen.getByLabelText(copy.labelField);
+        await user.type(field(), 'Hotel Sol');
+        await expectDraftIsGuarded({
+            user,
+            field,
+            value: 'Hotel Sol',
+            cancelName: copy.cancel,
+            names: UNSAVED_CHANGES_KEYS
+        });
+        await user.click(screen.getByTestId('new-link'));
+        expect(field()).toHaveValue('');
+    });
+
+    it('asks when only the page language changed, and forgets it once discarded', async () => {
+        serve([]);
+        const user = userEvent.setup({ delay: null });
+        renderPage();
+        await user.click(await screen.findByTestId('new-link'));
+        const field = () => screen.getByLabelText(copy.languageField);
+        await user.selectOptions(field(), 'pt');
+        await expectDraftIsGuarded({
+            user,
+            field,
+            value: 'pt',
+            cancelName: copy.cancel,
+            names: UNSAVED_CHANGES_KEYS
+        });
+        await user.click(screen.getByTestId('new-link'));
+        expect(field()).toHaveValue('es');
+    });
+
+    it('closes the created link via Escape without asking', async () => {
+        serve([]);
+        const user = userEvent.setup({ delay: null });
+        renderPage();
+        await user.click(await screen.findByTestId('new-link'));
+        await user.type(screen.getByLabelText(copy.labelField), 'Hotel Sol');
+        await user.click(screen.getByRole('button', { name: copy.create }));
+        await screen.findByLabelText(copy.linkField);
+        await user.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
 
     it('revokes only after the confirmation', async () => {

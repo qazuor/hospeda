@@ -99,7 +99,7 @@ test.describe('TEST:B13a:8 actionable reconciliation list @p0 @admin', () => {
         ownedMarks.push(reasonFive.id);
 
         await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${ADMIN_URL}/clientes/conciliacion`, { waitUntil: 'domcontentloaded' });
         let pageIndex = 1;
         const findMark = (id: string) =>
             page.locator(`[data-testid="reconciliation-mark"][data-mark-id="${id}"]`);

@@ -67,6 +67,16 @@ describe('ConversationAdminSearchSchema', () => {
             expect(result.success).toBe(false);
         });
 
+        it('should accept a guest by id and reject a non-UUID guestUserId (HOS-4169)', () => {
+            expect(
+                ConversationAdminSearchSchema.safeParse({ guestUserId: UUID_OWNER }).success
+            ).toBe(true);
+            const result = ConversationAdminSearchSchema.safeParse({
+                guestUserId: 'guest@example.com'
+            });
+            expect(result.success).toBe(false);
+        });
+
         it('should reject an invalid guestEmail', () => {
             const result = ConversationAdminSearchSchema.safeParse({
                 guestEmail: 'not-an-email'

@@ -56,7 +56,7 @@ export async function listAdminSubscriptions(
             'Invalid administrative subscription list query'
         );
     }
-    const { page, pageSize, q, vertical, status } = parsed.data;
+    const { page, pageSize, q, userId, vertical, status } = parsed.data;
     const search = q
         ? z.uuid().safeParse(q).success
             ? or(eq(subscriptions.id, q), eq(subscriptions.userId, q))
@@ -65,6 +65,7 @@ export async function listAdminSubscriptions(
     const where = and(
         ne(subscriptions.class, 'LAPIDA'),
         search,
+        userId ? eq(subscriptions.userId, userId) : undefined,
         vertical ? eq(subscriptions.vertical, vertical) : undefined,
         status ? eq(subscriptions.status, status) : undefined
     );

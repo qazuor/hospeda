@@ -4,13 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
     purgeListing: vi.fn(),
     execute: vi.fn(),
-    hasConfirmedReservations: vi.fn()
+    hasConfirmedReservations: vi.fn(),
+    hasConfirmedSeats: vi.fn()
 }));
 
 vi.mock('@repo/service-core', async (original) => ({
     ...(await original<typeof import('@repo/service-core')>()),
     VenueReservationService: class {
         hasConfirmedReservations = mocks.hasConfirmedReservations;
+    },
+    ExperienceReservationService: class {
+        hasConfirmedReservations = mocks.hasConfirmedSeats;
     }
 }));
 
@@ -39,6 +43,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mocks.execute.mockResolvedValue({ rows: [{ ownerId: OWNER, createdById: OWNER }] });
     mocks.hasConfirmedReservations.mockResolvedValue({ data: { hasConfirmed: false } });
+    mocks.hasConfirmedSeats.mockResolvedValue({ data: { hasConfirmed: false } });
 });
 
 describe('TEST:V8a:10 action 23 service (purgeOnRequest)', () => {
@@ -88,6 +93,24 @@ describe('TEST:V8a:10 action 23 service (purgeOnRequest)', () => {
                 expectedOwnerId: null
             })
         ).rejects.toMatchObject({ code: ServiceErrorCode.NOT_FOUND });
+        expect(mocks.purgeListing).not.toHaveBeenCalled();
+    });
+
+    it('HOS-1040: refuses an experience that holds confirmed seats on a future departure', async () => {
+        // Arrange
+        mocks.hasConfirmedSeats.mockResolvedValue({ data: { hasConfirmed: true } });
+
+        // Act
+        const outcome = new ListingPurgeService().purge({
+            actor: { id: OWNER, roles: [], permissions: [] },
+            vertical: VerticalEnum.EXPERIENCE,
+            id: LISTING
+        });
+
+        // Assert
+        await expect(outcome).rejects.toMatchObject({
+            reason: 'HAS_CONFIRMED_RESERVATIONS'
+        });
         expect(mocks.purgeListing).not.toHaveBeenCalled();
     });
 

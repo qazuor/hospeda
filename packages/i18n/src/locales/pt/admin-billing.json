@@ -199,7 +199,6 @@
         }
     },
     "planCatalogEditor": {
-        "title": "Planos e chaves",
         "intro": "Cada alteração publica uma nova versão imutável do plano. Somente SUPER_ADMIN.",
         "vertical": "Vertical",
         "loading": "Carregando o catálogo…",
@@ -832,7 +831,6 @@
         "statusDeleted": "Excluído"
     },
     "settings": {
-        "title": "Configuração de Faturamento",
         "description": "Configure parâmetros e opções do sistema de faturamento",
         "saveChanges": "Salvar alterações",
         "noteLabel": "Nota:",
@@ -1269,7 +1267,6 @@
         }
     },
     "ownerPromotions": {
-        "title": "Promoções de Proprietários",
         "description": "Gerencie promoções especiais oferecidas por proprietários de hospedagens",
         "confirmDelete": "Você tem certeza que deseja excluir a promoção",
         "columns": {
@@ -2488,7 +2485,6 @@
         }
     },
     "proposedRefunds": {
-        "title": "Reembolsos propostos",
         "description": "Reembolsos que o sistema propôs a partir de uma marca de conciliação. Aguardam que uma pessoa os confirme ou os recuse.",
         "loading": "Carregando reembolsos propostos...",
         "error": "Não foi possível carregar os reembolsos propostos.",
@@ -2782,7 +2778,6 @@
         "copied": "Link copiado."
     },
     "permanentGrants": {
-        "title": "Grants permanentes",
         "beneficiary": "ID do beneficiário",
         "search": "Buscar",
         "invalidUserId": "Informe um UUID válido.",

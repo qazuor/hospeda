@@ -63,6 +63,7 @@ export function useAddonProductRetirement(input: { readonly productId: string })
 export function useChangeAddonProductRetirement(input: { readonly productId: string }) {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (retire: boolean) => {
             const response = await fetchApi<{ data: unknown }>({
                 path: `/api/v1/admin/billing-addon-products/${input.productId}/retirement`,
@@ -80,6 +81,7 @@ export function useChangeAddonProductRetirement(input: { readonly productId: str
 export function useCreateAddon() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: AddonCreate) => {
             const response = await fetchApi<{
                 data: { addon: { id: string }; version: { id: string } };
@@ -99,6 +101,7 @@ export function useCreateAddon() {
 export function useCreateAddonProduct() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: ProductCreate) => {
             const response = await fetchApi<{ data: unknown }>({
                 path: '/api/v1/admin/billing-addon-products',
@@ -116,6 +119,7 @@ export function useCreateAddonProduct() {
 export function useCreateAddonVersion() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ addonId, content }: { addonId: string; content: VersionContent }) => {
             const response = await fetchApi<{ data: { id: string } }>({
                 path: `/api/v1/admin/addon-catalog/addons/${addonId}/versions`,
@@ -132,6 +136,7 @@ export function useCreateAddonVersion() {
 /** Previews the proposed version and price against the current product. */
 export function usePreviewAddonVersion() {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ productId, input }: { productId: string; input: PreviewInput }) => {
             const response = await fetchApi<{ data: unknown }>({
                 path: `/api/v1/admin/billing-addon-products/${productId}/version-publication/preview`,
@@ -148,6 +153,7 @@ export function usePreviewAddonVersion() {
 export function usePublishAddonVersion() {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ productId, input }: { productId: string; input: PublishInput }) => {
             const response = await fetchApi<{ data: unknown }>({
                 path: `/api/v1/admin/billing-addon-products/${productId}/version-publication`,

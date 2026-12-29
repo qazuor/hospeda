@@ -1,6 +1,5 @@
-import { type ExchangeRate, ExchangeRateSchema } from '@repo/schemas';
+import { createPaginatedResponseSchema, ExchangeRateSchema } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { z } from 'zod';
 import { fetchApi } from '@/lib/api/client';
 import type {
     ExchangeRateConfigUpdateInput,
@@ -34,20 +33,7 @@ export const exchangeRateQueryKeys = {
 /**
  * Fetch current exchange rates with filters
  */
-async function fetchRates(filters: ExchangeRateFilters = {}) {
-    const params = new URLSearchParams();
-
-    for (const [key, value] of Object.entries(filters)) {
-        if (value !== undefined && value !== null && value !== '' && value !== 'all') {
-            params.append(key, String(value));
-        }
-    }
-
-    const result = await fetchApi<{ success: boolean; data: Record<string, unknown>[] }>({
-        path: `/api/v1/admin/exchange-rates?${params.toString()}`
-    });
-    return result.data.data;
-}
+const rateListSchema = createPaginatedResponseSchema(ExchangeRateSchema);
 
 /**
  * Fetch exchange rate history with filters.
@@ -55,7 +41,13 @@ async function fetchRates(filters: ExchangeRateFilters = {}) {
  * shape divergence surfaces as a thrown error instead of silently
  * corrupting the history table render.
  */
-async function fetchRateHistory(filters: ExchangeRateHistoryFilters = {}): Promise<ExchangeRate[]> {
+async function fetchRates({
+    filters,
+    history = false
+}: {
+    readonly filters: ExchangeRateHistoryFilters;
+    readonly history?: boolean;
+}) {
     const params = new URLSearchParams();
 
     for (const [key, value] of Object.entries(filters)) {
@@ -64,10 +56,10 @@ async function fetchRateHistory(filters: ExchangeRateHistoryFilters = {}): Promi
         }
     }
 
-    const result = await fetchApi<{ success: boolean; data: unknown[] }>({
-        path: `/api/v1/admin/exchange-rates/history?${params.toString()}`
+    const result = await fetchApi<unknown>({
+        path: `/api/v1/admin/exchange-rates${history ? '/history' : ''}?${params.toString()}`
     });
-    return z.array(ExchangeRateSchema).parse(result.data.data);
+    return rateListSchema.parse(result.data).data;
 }
 
 /**
@@ -132,7 +124,7 @@ async function triggerFetchNow(): Promise<FetchNowResponse> {
 export const useExchangeRatesQuery = (filters: ExchangeRateFilters = {}) => {
     return useQuery({
         queryKey: exchangeRateQueryKeys.rates.list(filters),
-        queryFn: () => fetchRates(filters),
+        queryFn: () => fetchRates({ filters }),
         staleTime: 30_000 // 30 seconds - rates change frequently
     });
 };
@@ -143,7 +135,7 @@ export const useExchangeRatesQuery = (filters: ExchangeRateFilters = {}) => {
 export const useExchangeRateHistoryQuery = (filters: ExchangeRateHistoryFilters = {}) => {
     return useQuery({
         queryKey: exchangeRateQueryKeys.history.list(filters),
-        queryFn: () => fetchRateHistory(filters),
+        queryFn: () => fetchRates({ filters, history: true }),
         staleTime: 60_000 // 1 minute
     });
 };
@@ -166,6 +158,7 @@ export const useCreateManualOverrideMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (payload: ExchangeRateCreateInput) => createManualOverride(payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: exchangeRateQueryKeys.rates.lists() });
@@ -194,6 +187,7 @@ export const useUpdateConfigMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (payload: ExchangeRateConfigUpdateInput) => updateConfig(payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: exchangeRateQueryKeys.config.all });
@@ -208,6 +202,7 @@ export const useTriggerFetchNowMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: () => triggerFetchNow(),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: exchangeRateQueryKeys.rates.lists() });

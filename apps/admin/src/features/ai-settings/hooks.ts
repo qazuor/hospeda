@@ -215,6 +215,7 @@ export const useUpdateAiSettingsMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (payload: AiSettingsValue) => updateAiSettings(payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: aiSettingsQueryKeys.settings });
@@ -247,6 +248,7 @@ export const useCreateAiCredentialMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (payload: CreateAiCredentialPayload) => createAiCredential(payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: aiSettingsQueryKeys.credentials });
@@ -264,6 +266,7 @@ export const useRotateAiCredentialMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: ({
             providerId,
             payload
@@ -287,6 +290,7 @@ export const useDeleteAiCredentialMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (providerId: string) => deleteAiCredential(providerId),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: aiSettingsQueryKeys.credentials });
@@ -303,18 +307,20 @@ export const useDeleteAiCredentialMutation = () => {
 export const useUpdateAiCredentialMutation = () => {
     const queryClient = useQueryClient();
 
-    return useMutation({
-        mutationFn: ({
+    return {
+        // The request may carry plaintext, which must not become Query mutation state.
+        mutateAsync: async ({
             providerId,
             payload
         }: {
             readonly providerId: string;
-            readonly payload: UpdateAiCredentialPayload;
-        }) => updateAiCredential(providerId, payload),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: aiSettingsQueryKeys.credentials });
+            readonly payload: UpdateAiCredentialPayload & { readonly plaintextKey?: string };
+        }) => {
+            const result = await updateAiCredential(providerId, payload);
+            void queryClient.invalidateQueries({ queryKey: aiSettingsQueryKeys.credentials });
+            return result;
         }
-    });
+    };
 };
 
 /**
@@ -329,6 +335,7 @@ export const useUpdateAiCredentialMutation = () => {
  */
 export const useSyncModelsMutation = () => {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (providerId: string) => syncAiCredentialModels(providerId)
     });
 };
@@ -343,6 +350,7 @@ export const useSyncModelsMutation = () => {
  */
 export const useSyncModelsPreflightMutation = () => {
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (payload: SyncAiCredentialModelsPreflightPayload) =>
             syncAiCredentialModelsPreflight(payload)
     });
@@ -410,6 +418,7 @@ export const useCreateAiPromptMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (payload: CreateAiPromptPayload) => createAiPrompt(payload),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({

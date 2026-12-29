@@ -62,6 +62,24 @@ export const eventsConfig: EntityConfig<Event> = {
                 order: 3
             },
             {
+                // The link from an event location record opens the list with it (HOS-4174).
+                paramKey: 'locationId',
+                labelKey: 'admin-filters.locationId.label',
+                type: 'text',
+                debounceMs: 400,
+                maxLength: 36,
+                order: 3
+            },
+            {
+                // The link from an event organizer record opens the list with it (HOS-4174).
+                paramKey: 'organizerId',
+                labelKey: 'admin-filters.organizerId.label',
+                type: 'text',
+                debounceMs: 400,
+                maxLength: 36,
+                order: 3
+            },
+            {
                 paramKey: 'startDate',
                 labelKey: 'admin-filters.startDate.label',
                 type: 'date-range',
@@ -94,7 +112,7 @@ export const eventsConfig: EntityConfig<Event> = {
         ]
     },
     basePath: ADMIN_ROUTES.events.list,
-    detailPath: '/events/[id]',
+    detailPath: '/contenido/eventos/[id]',
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Event>, but EventListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.
     listItemSchema: EventListItemSchema as unknown as z.ZodSchema<Event>,

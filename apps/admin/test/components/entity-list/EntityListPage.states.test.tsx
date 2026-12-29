@@ -211,7 +211,7 @@ describe.each(['table', 'grid'] as const)('entity list states, %s view', (view) 
         expect(router.navigations).toBe(1);
         await waitFor(() =>
             expect(fetchApi).toHaveBeenLastCalledWith({
-                path: '/api/v1/admin/things?page=1&pageSize=10&sort=createdAt%3Adesc'
+                path: '/api/v1/admin/things?page=1&pageSize=25&sort=createdAt%3Adesc'
             })
         );
     });

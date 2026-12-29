@@ -26,6 +26,7 @@
  * @see SPEC-155 T-034
  */
 
+import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -114,6 +115,14 @@ vi.mock('@/contexts/dashboard-resolver-context', () => ({
 const mockUseAuthContext = vi.fn();
 vi.mock('@/hooks/use-auth-context', () => ({
     useAuthContext: () => mockUseAuthContext()
+}));
+
+// -- Permissions: everything, unless a test narrows it -----------------------
+const mockUseUserPermissions = vi.fn((): readonly PermissionEnum[] =>
+    Object.values(PermissionEnum)
+);
+vi.mock('@/hooks/use-user-permissions', () => ({
+    useUserPermissions: () => mockUseUserPermissions()
 }));
 
 // -- Current role config hook -----------------------------------------------
@@ -437,6 +446,23 @@ describe('DashboardRenderer', () => {
         };
         expect(rendered).toEqual(expected);
         expect(Object.values(rendered).reduce((a, b) => a + b, 0)).toBe(dashboard.widgets.length);
+    });
+
+    it('AC-F1-1.1: a card without its permission is not mounted, so it asks for nothing', () => {
+        mockUseUserPermissions.mockReturnValueOnce([PermissionEnum.ACCESS_PANEL_ADMIN]);
+        render(
+            <TestWrapper>
+                <DashboardRenderer
+                    dashboard={DashboardSchema.parse(dashboards.adminBaseDashboard)}
+                    userRole="ADMIN"
+                />
+            </TestWrapper>
+        );
+        expect(screen.queryByTestId('status-widget')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('views-widget')).not.toBeInTheDocument();
+        expect(
+            screen.getAllByTestId('list-widget').map((node) => node.getAttribute('data-widget-id'))
+        ).not.toContain('admin-card-d');
     });
 
     // ── Actualizar button ───────────────────────────────────────────────────

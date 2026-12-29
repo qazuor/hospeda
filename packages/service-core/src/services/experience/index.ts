@@ -80,3 +80,4 @@ export { ExperienceService } from './experience.service';
 // Types
 export type { ExperienceHookState } from './experience.types';
 export * from './experience-departure.service';
+export * from './experience-guide.service';

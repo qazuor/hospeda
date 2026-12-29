@@ -179,7 +179,7 @@ describe('HOS-1971 reconciliation summary wiring in the production sender', () =
         const result = await render({ row: row('billing.reconciliation-summary', payload) });
         const html = renderToStaticMarkup(result.react);
         expect(html).toContain('[STAGING] Resumen de conciliación de billing');
-        expect(html).toContain('"https://admin.hospeda.test/billing/reconciliation"');
+        expect(html).toContain('"https://admin.hospeda.test/clientes/conciliacion"');
     });
 
     it('sends the bare item when the subject lookup throws', async () => {

@@ -32,6 +32,8 @@ import {
  * which the list page and the editors of that vertical pass.
  */
 export const ACTIVE_SECTION_OVERRIDES: Readonly<Record<string, string>> = {
+    // Receipts are a tab of the subscription and have no sidebar item of their own.
+    'mi-cuenta/recibos': 'suscripcion',
     'mi-cuenta/consultas': 'messages',
     'mi-cuenta/consultas-propietario': 'owner-messages',
     ...Object.fromEntries(

@@ -80,9 +80,9 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 **Orden 2: D-USERS.5 + D-CONTENT.1 (delete UI bundle)**
 - Agregar botón "Eliminar" con confirmation dialog a:
   - /access/users list row + detail (D-USERS.5)
-  - /content/accommodation-amenities (D-CONTENT.1)
-  - /content/accommodation-features (D-CONTENT.1)
-  - /content/destination-attractions (D-CONTENT.1)
+  - /catalogo/amenidades (D-CONTENT.1)
+  - /catalogo/caracteristicas (D-CONTENT.1)
+  - /catalogo/atracciones (D-CONTENT.1)
 - Cada uno necesita: mutation hook (DELETE), confirm dialog,
   row action + detail action bar.
 - Reusar patrón de `apps/admin/src/components/tags/AdminTagDeleteDialog.tsx`
@@ -114,7 +114,7 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 - Niveles y Paquetes tabs probablemente tienen el mismo bug (no probado).
 
 **Orden 5: D-OWNERPROMO.1 + D-NEWSLETTER.1 (Create UI missing)**
-- `/billing/owner-promotions` y `/newsletter/campaigns` listas funcionan
+- `/clientes/promociones` y `/comunicacion/newsletter/campanas` listas funcionan
   pero no tienen botón Crear.
 - Product decision: confirmar con el user que el admin debería poder crear
   estas entidades (puede que sea read-only by design en owner-promotions).
@@ -126,7 +126,7 @@ El user pidió fixear **TODO** incluso features missing. Estimado total: 7-10h.
 - Las keys YA EXISTEN en `packages/i18n/src/locales/{es,en,pt}/admin-entities.json`
   (`columns.fullName`, `types.userRole.*`, `types.authProvider.*`,
   `types.postCategory.*`, `columns.sponsor/sponsorship`).
-- /destinations carga 0 missing. /users + /posts + /permissions muestran
+- /catalogo/destinos carga 0 missing. /users + /contenido/blog + /permissions muestran
   MISSING porque el SSR Node cachea trans map stale del state pre-Phase 4.
 - Acción del user: terminar admin dev con `Ctrl+C` → borrar
   `apps/admin/node_modules/.vite` → `pnpm dev`. Después verificar que

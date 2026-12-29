@@ -8,7 +8,6 @@ import type { TranslationKey } from '@repo/i18n';
 import { PermissionEnum, type ProposedRefund } from '@repo/schemas';
 import { useEffect, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
-import { LocaleSettledGate } from '@/components/layout/LocaleSettledGate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
@@ -25,8 +24,7 @@ import { StuckRefundsWorkspace } from './StuckRefundsWorkspace';
 const PAGE_SIZE = 50;
 
 /**
- * Proposed-refund screen, gated by the permission of the action it feeds and held back until the
- * panel's language is final, so it never paints in one language and then another (HOS-2788).
+ * Proposed-refund screen, gated by the permission of the action it feeds.
  *
  * Below the list, the stuck refunds (HOS-2560): confirmed refunds with a live provider call, which the proposed list
  * leaves out, each with its suggested action. A person who may run action 14 records the remainder
@@ -36,14 +34,14 @@ const PAGE_SIZE = 50;
  */
 export function ProposedRefundsScreen() {
     return (
-        <LocaleSettledGate>
-            <PermissionGate permissions={[PermissionEnum.BILLING_REFUND]}>
-                <div className="space-y-6">
-                    <ProposedRefundsBody />
+        <PermissionGate permissions={[PermissionEnum.BILLING_REFUND]}>
+            <div className="space-y-6">
+                <ProposedRefundsBody />
+                <div id="trabadas">
                     <StuckRefundsWorkspace />
                 </div>
-            </PermissionGate>
-        </LocaleSettledGate>
+            </div>
+        </PermissionGate>
     );
 }
 

@@ -18,7 +18,7 @@ import {
     buildModelOptions,
     buildProviderOptions,
     filterRenderableModels
-} from '../../../../src/routes/_authed/ai/-components/ai-settings-provider.utils';
+} from '../../../../src/routes/_authed/ia/-components/ai-settings-provider.utils';
 
 describe('buildProviderOptions', () => {
     it('includes stub + current value + credentials, deduped', () => {

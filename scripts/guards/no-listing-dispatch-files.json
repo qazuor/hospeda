@@ -114,7 +114,7 @@
             "spec": ".specs/HOS-1787-rubros-y-comer-y-salir/docs/06-guards.md#g-fac-05"
         },
         {
-            "file": "apps/admin/src/routes/_authed/venues/$id.tsx",
+            "file": "apps/admin/src/routes/_authed/catalogo/comer-y-salir/$id.tsx",
             "spec": ".specs/HOS-1787-rubros-y-comer-y-salir/docs/06-guards.md#g-fac-05"
         },
         {

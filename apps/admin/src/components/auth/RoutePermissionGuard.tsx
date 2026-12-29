@@ -57,7 +57,7 @@ export function RoutePermissionGuard({
     // Render a sr-only h1 in all the "not yet allowed" states so the page never
     // ends up without a heading-1 for axe / screen readers, even during the
     // auth load window (which previously rendered null and was caught by the
-    // sweep as page-has-heading-one on /events/organizers/$id/edit). The
+    // sweep as page-has-heading-one on /contenido/organizadores/$id/edit). The
     // placeholder string is the same in every branch, so SSR/client output
     // match and there's no hydration mismatch.
     const guardPlaceholder = <h1 className="sr-only">{t('admin-common.states.loading')}</h1>;

@@ -75,8 +75,8 @@ export const auditLogEntries = pgTable(
         changedFields: text('changed_fields').array(),
         /**
          * On the result row of an admin change, the `id` of the intent row written before it
-         * ran (HOS-3787). No foreign key: the retention purge deletes both rows in batches,
-         * in no particular order.
+         * ran (HOS-3787). No foreign key: the retention purge deletes both rows in one
+         * statement, whatever the order inside it.
          */
         intentId: uuid('intent_id'),
         /** Client IP for security events. Nullable. */

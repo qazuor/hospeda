@@ -17,9 +17,13 @@ import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { withDomainBirthDate } from '../../../utils/user-birth-date';
 import { userCache } from '../../../utils/user-cache';
+import { readBanTargetPermissions } from './ban-target-permissions';
 import { createTargetRuleResponse } from './target-rule-response';
 
-const userService = new UserService({ logger: apiLogger });
+const userService = new UserService({
+    logger: apiLogger,
+    readTargetPermissions: readBanTargetPermissions
+});
 
 /**
  * Body schema for the admin PUT route. Same as `UserUpdateInputSchema`

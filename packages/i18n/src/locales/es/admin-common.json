@@ -1,4 +1,9 @@
 {
+    "table": {
+        "searchMinimum": "La búsqueda empieza con {minChars} caracteres.",
+        "singleResult": "1 resultado",
+        "resultRange": "{{from}} a {{to}} de {{total}}"
+    },
     "actions": {
         "seeAll": "Ver todo",
         "tryAgain": "Intentar de nuevo",
@@ -172,6 +177,15 @@
         }
     },
     "toastErrors": {
+        "requestIdFooter": "Código: {{requestId}}",
+        "status": {
+            "sessionExpired": "Se venció tu sesión. Ingresá de nuevo.",
+            "forbidden": "No tenés permiso para hacer esto.",
+            "notFound": "No encontramos lo que buscabas. Puede que lo hayan borrado.",
+            "conflict": "Otra persona cambió esto o ya existe. Recargá y probá de nuevo.",
+            "rateLimit": "Hiciste muchas acciones seguidas. Esperá un momento.",
+            "server": "Algo falló de nuestro lado. Ya quedó registrado."
+        },
         "cancelled": {
             "title": "Solicitud cancelada",
             "description": "La solicitud fue cancelada."
@@ -182,7 +196,7 @@
         },
         "connectionError": {
             "title": "Error de conexión",
-            "description": "No se pudo conectar al servidor."
+            "description": "No hay conexión con el servidor. Revisá internet y probá de nuevo."
         },
         "generic": {
             "title": "Error",

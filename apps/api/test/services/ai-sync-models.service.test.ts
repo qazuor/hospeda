@@ -96,11 +96,12 @@ vi.mock('../../src/utils/logger.js', () => ({
 // ---------------------------------------------------------------------------
 
 import { AiProviderModelSchema, AiSyncModelsResultSchema, ServiceErrorCode } from '@repo/schemas';
-import { fetchAiProviderModels } from '../../src/services/ai-provider-fetch';
+import { localListModelsTransport } from '../../src/services/ai-provider-fetch';
 import {
     syncAiProviderModels,
     syncAiProviderModelsPreflight
 } from '../../src/services/ai-sync-models.service';
+import { env } from '../../src/utils/env';
 
 // ---------------------------------------------------------------------------
 // Test fixtures
@@ -511,7 +512,37 @@ describe('the address is checked again before the key is sent (HOS-4435)', () =>
 
         await syncAiProviderModels({ providerId: 'custom' });
 
-        expect(mockListProviderModels.mock.calls[0]?.[0].fetch).toBe(fetchAiProviderModels);
+        expect(mockListProviderModels).toHaveBeenCalledOnce();
+        expect(mockListProviderModels.mock.calls[0]?.[0].transport).toBeUndefined();
+    });
+
+    it.each([
+        ['production', 'ollama'],
+        ['test', 'ollama'],
+        ['development', 'ollama'],
+        ['production', 'custom'],
+        ['test', 'custom'],
+        ['development', 'custom']
+    ] as const)('gates loopback in %s for %s', async (nodeEnv, providerId) => {
+        const previous = env.NODE_ENV;
+        Object.assign(env, { NODE_ENV: nodeEnv });
+        try {
+            const result = await syncAiProviderModelsPreflight({
+                providerId,
+                plaintextKey: PLAINTEXT_KEY,
+                baseURL: 'http://localhost:11434'
+            });
+            if (nodeEnv === 'development') {
+                expect(mockListProviderModels).toHaveBeenCalledExactlyOnceWith(
+                    expect.objectContaining({ transport: localListModelsTransport })
+                );
+            } else {
+                expect(result.error?.reason).toBe('AI_PROVIDER_URL_NOT_ALLOWED');
+                expect(mockListProviderModels).not.toHaveBeenCalled();
+            }
+        } finally {
+            Object.assign(env, { NODE_ENV: previous });
+        }
     });
 
     it('sends the key only to the address of its own row, even if the credential changes', async () => {

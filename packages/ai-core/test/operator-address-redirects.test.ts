@@ -51,10 +51,6 @@ describe('requests to an operator-supplied address', () => {
 
     it.each([
         [
-            'listing models',
-            () => listProviderModels({ providerId: 'custom', apiKey: INVENTED_KEY, baseURL })
-        ],
-        [
             'generating text',
             () => adapter().generateText({ feature: 'text_improve', locale: 'es', prompt: 'hola' })
         ],
@@ -70,6 +66,16 @@ describe('requests to an operator-supplied address', () => {
         await expect(send()).rejects.toThrow();
 
         expect(asked.length).toBeGreaterThan(0);
+        expect(stolen).toEqual([]);
+    });
+
+    // The default transport refuses this loopback address before it opens a connection.
+    it('listing models never reaches either address', async () => {
+        await expect(
+            listProviderModels({ providerId: 'custom', apiKey: INVENTED_KEY, baseURL })
+        ).rejects.toThrow();
+
+        expect(asked).toEqual([]);
         expect(stolen).toEqual([]);
     });
 });

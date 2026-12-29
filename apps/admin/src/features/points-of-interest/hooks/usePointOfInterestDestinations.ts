@@ -88,6 +88,7 @@ export function useAddPointOfInterestDestinationMutation(pointOfInterestId: stri
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (input: AddPointOfInterestDestinationInput) => {
             const response = await fetchApi<{
                 success: boolean;
@@ -151,6 +152,7 @@ export function useUpdatePointOfInterestDestinationRelationMutation(pointOfInter
         UpdatePointOfInterestDestinationRelationInput,
         UpdateRelationMutationContext
     >({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({ destinationId, relation }) => {
             const response = await fetchApi<{
                 success: boolean;
@@ -206,6 +208,7 @@ export function useRemovePointOfInterestDestinationMutation(pointOfInterestId: s
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (destinationId: string) => {
             await fetchApi({
                 path: `${destinationsEndpoint(pointOfInterestId)}/${destinationId}`,

@@ -4,7 +4,7 @@
  * Deleting follows the same rule as banning (HOS-4437). Error contract, in order:
  * 401 → 403 `FORBIDDEN` (no `USER_DELETE`) → 400 (id not a UUID) → 404 (missing or
  * already deleted) → 422 `CANNOT_DELETE_SELF` → 403
- * `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` → 422 `CANNOT_DELETE_LAST_SUPER_ADMIN`.
+ * `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` or `SUBJECT_OUTRANKS_ACTOR` → 422 `CANNOT_DELETE_LAST_SUPER_ADMIN`.
  */
 import { DeleteResultSchema, PermissionEnum, UserIdSchema } from '@repo/schemas';
 import { ServiceError, UserService } from '@repo/service-core';
@@ -29,7 +29,8 @@ export const adminDeleteUserRoute = createAdminRoute({
     description:
         'Soft deletes a user. Requires USER_DELETE; deleting a user who holds USER_BLOCK or ' +
         'USER_BLOCK_PRIVILEGED also requires USER_BLOCK_PRIVILEGED (403 ' +
-        'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED). Refused on the actor own account (422 ' +
+        'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED), and a reserved permission of the target must be ' +
+        'held too (403 SUBJECT_OUTRANKS_ACTOR). Refused on the actor own account (422 ' +
         'CANNOT_DELETE_SELF) and on the last active SUPER_ADMIN (422 ' +
         'CANNOT_DELETE_LAST_SUPER_ADMIN).',
     tags: ['Users'],

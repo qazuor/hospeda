@@ -53,14 +53,12 @@ export interface EntitlementCell {
      * The entitlement that makes this row a "yes". Resolved against the plan's
      * own `entitlements` array, so the cell is correct for any tier — including
      * tiers that did not exist when this row was written.
+     *
+     * HOS-3121: when the plan lacks it but the loaded catalog sells it through a priced add-on
+     * (`PlanCellSource.addonEntitlements`), the cell reads «con complemento» (`'addon'`). The
+     * catalog alone decides: a per-row opt-in here once left sold features as «no incluido».
      */
     readonly key: EntitlementKeyEnum;
-    /**
-     * HOS-3121: when the plan lacks the entitlement but the loaded catalog sells it through a
-     * priced add-on (`PlanCellSource.addonEntitlements`), the cell reads «con complemento»
-     * (`'addon'`) instead of «no incluido». Absent or `false` keeps the plain yes/no.
-     */
-    readonly addonOffered?: boolean | undefined;
 }
 /**
  * A row included in NO plan — an announced feature with no grant anywhere yet.
@@ -187,8 +185,7 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         labelKey: 'billing.comparison.row.ownVideo',
         cell: {
             kind: 'entitlement',
-            key: EntitlementKeyEnum.CAN_UPLOAD_ACCOMMODATION_VIDEO,
-            addonOffered: true
+            key: EntitlementKeyEnum.CAN_UPLOAD_ACCOMMODATION_VIDEO
         },
         status: 'available'
     },
@@ -205,8 +202,7 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         labelKey: 'billing.comparison.row.vipOnlyPromotions',
         cell: {
             kind: 'entitlement',
-            key: EntitlementKeyEnum.VIP_ONLY_PROMOTIONS,
-            addonOffered: true
+            key: EntitlementKeyEnum.VIP_ONLY_PROMOTIONS
         },
         status: 'available'
     },
@@ -341,9 +337,7 @@ export function resolveCell({
         }
         case 'entitlement':
             if (plan.entitlements.includes(cell.key)) return 'yes';
-            return cell.addonOffered === true && plan.addonEntitlements?.includes(cell.key)
-                ? 'addon'
-                : 'no';
+            return plan.addonEntitlements?.includes(cell.key) ? 'addon' : 'no';
         case 'all-no':
             return 'no';
     }

@@ -71,16 +71,16 @@ describe('useCurrentSection', () => {
         expect(result.current).toBeUndefined();
     });
 
-    it('resolves /dashboard to the "inicio" section via sidebar link', () => {
-        setPathname('/dashboard');
+    it('resolves /pendientes to the pending section', () => {
+        setPathname('/pendientes');
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('inicio');
+        expect(result.current?.id).toBe('pendientes');
     });
 
-    it('resolves /notifications to the "inicio" section (sidebar link)', () => {
-        setPathname('/notifications');
+    it('resolves /plataforma/metricas/uso to Plataforma', () => {
+        setPathname('/plataforma/metricas/uso');
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('inicio');
+        expect(result.current?.id).toBe('plataforma');
     });
 
     it('resolves /accommodations to the "catalogo" section via sidebar link', () => {
@@ -97,44 +97,35 @@ describe('useCurrentSection', () => {
     });
 
     it('resolves /me/profile to the "miCuenta" section via sidebar link', () => {
-        setPathname('/account/profile');
+        setPathname('/cuenta/perfil');
         const { result } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('miCuenta');
     });
 
-    it('resolves /notifications/123 to "inicio" via prefix (link is /notifications, non-exact)', () => {
-        setPathname('/notifications/123');
+    it('resolves a conversation detail to Pendientes', () => {
+        setPathname('/pendientes/consultas/123');
         const { result } = renderHook(() => useCurrentSection());
-        // /notifications is in inicioSidebar with exact:true, so /notifications/123
-        // should NOT match via that exact link. Falls back to prefix or other match.
-        // The result depends on the real config — we just verify the hook doesn't crash.
-        expect(() => result.current).not.toThrow();
+        expect(result.current?.id).toBe('pendientes');
     });
 
-    it('resolves /conversations to the "comunidad" section', () => {
-        setPathname('/conversations');
+    it('resolves /contenido/blog to the "contenido" section', () => {
+        setPathname('/contenido/blog');
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('comunidad');
-    });
-
-    it('resolves /posts to the "editorial" section', () => {
-        setPathname('/posts');
-        const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('editorial');
+        expect(result.current?.id).toBe('contenido');
     });
 
     it.each([
-        '/newsletter/campaigns',
-        '/newsletter/campaigns/123',
-        '/newsletter/schedules',
-        '/newsletter/subscribers',
-        '/direct-emails'
-    ])('resolves %s to the marketing section', (pathname) => {
+        '/comunicacion/newsletter/campanas',
+        '/comunicacion/newsletter/campanas/123',
+        '/comunicacion/newsletter/recurrentes',
+        '/comunicacion/newsletter/suscriptores',
+        '/comunicacion/correos'
+    ])('resolves %s to the "comunicacion" section', (pathname) => {
         setPathname(pathname);
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('marketing');
-        expect(result.current?.route).toBe('/newsletter/campaigns');
-        expect(result.current?.defaultRoute).toBe('/newsletter/campaigns');
+        expect(result.current?.id).toBe('comunicacion');
+        expect(result.current?.route).toBe('/comunicacion/newsletter/campanas');
+        expect(result.current?.defaultRoute).toBe('/comunicacion/newsletter/campanas');
     });
 
     it('memoizes result — does not change on re-render with same pathname', () => {
@@ -150,9 +141,9 @@ describe('useCurrentSection', () => {
         const { result, rerender } = renderHook(() => useCurrentSection());
         expect(result.current?.id).toBe('catalogo');
 
-        setPathname('/posts');
+        setPathname('/contenido/blog');
         rerender();
-        expect(result.current?.id).toBe('editorial');
+        expect(result.current?.id).toBe('contenido');
     });
 });
 
@@ -175,8 +166,8 @@ describe('useCurrentSidebar', () => {
         expect(result.current).toBeUndefined();
     });
 
-    it('returns the sidebar when "inicio" section is active (/dashboard)', () => {
-        setPathname('/dashboard');
+    it('returns the sidebar when the pending inbox is active', () => {
+        setPathname('/pendientes');
         const { result } = renderHook(() => useCurrentSidebar());
         expect(result.current).toBeDefined();
         expect(result.current?.items).toBeDefined();
@@ -195,8 +186,8 @@ describe('useCurrentSidebar', () => {
         expect(hasAccommodationLink).toBe(true);
     });
 
-    it('returns the sidebar for "editorial" (/posts)', () => {
-        setPathname('/posts');
+    it('returns the sidebar for "contenido" (/contenido/blog)', () => {
+        setPathname('/contenido/blog');
         const { result } = renderHook(() => useCurrentSidebar());
         expect(result.current).toBeDefined();
         expect(result.current?.items.length).toBeGreaterThan(0);

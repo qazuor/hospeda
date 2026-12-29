@@ -17,14 +17,11 @@ import { resolve } from 'node:path';
 import type { AnnouncementItem } from '@repo/schemas';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Route as AnnouncementsListRoute } from '@/routes/_authed/platform/critical/announcements';
+import { Route as AnnouncementsListRoute } from '@/routes/_authed/comunicacion/avisos';
 import { renderWithProviders } from '../../../../helpers/render-with-providers';
 
 const listSrc = readFileSync(
-    resolve(
-        __dirname,
-        '../../../../../src/routes/_authed/platform/critical/announcements/index.tsx'
-    ),
+    resolve(__dirname, '../../../../../src/routes/_authed/comunicacion/avisos/index.tsx'),
     'utf8'
 );
 
@@ -72,7 +69,7 @@ vi.mock('@/hooks/use-platform-setting', () => ({
 
 describe('platform/critical/announcements/index.tsx (T-038)', () => {
     it('registers the new route path', () => {
-        expect(listSrc).toContain("createFileRoute('/_authed/platform/critical/announcements/')");
+        expect(listSrc).toContain("createFileRoute('/_authed/comunicacion/avisos/')");
     });
 
     describe('permission gate', () => {
@@ -196,13 +193,13 @@ describe('platform/critical/announcements/index.tsx (T-038)', () => {
             expect(listSrc).toContain('data-testid="delete-announcement-button"');
         });
 
-        it('links the New CTA at /platform/critical/announcements/new', () => {
+        it('links the New CTA at /comunicacion/avisos/new', () => {
             expect(listSrc).toContain('data-testid="new-announcement-link"');
-            expect(listSrc).toContain('to="/platform/critical/announcements/new"');
+            expect(listSrc).toContain('to="/comunicacion/avisos/new"');
         });
 
-        it('links the Edit button to /platform/critical/announcements/$id/edit', () => {
-            expect(listSrc).toContain('to="/platform/critical/announcements/$id/edit"');
+        it('links the Edit button to /comunicacion/avisos/$id/edit', () => {
+            expect(listSrc).toContain('to="/comunicacion/avisos/$id/edit"');
         });
     });
 });

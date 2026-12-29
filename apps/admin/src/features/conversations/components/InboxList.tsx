@@ -5,7 +5,7 @@
  * Columns: guest identity, accommodation name, status badge,
  * unread count, last activity timestamp.
  * Default sort: lastActivityAt DESC.
- * Row click navigates to /conversations/$id.
+ * Row click navigates to /pendientes/consultas/$id.
  * Pagination via page/pageSize URL search params.
  */
 

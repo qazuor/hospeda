@@ -5,8 +5,9 @@
  * first, then «Agregar complementos»: ONE store with every add-on the account's subscriptions
  * can take (HOS-2988), filterable by vertical. The legacy `#addons-<vertical>` anchors the cap
  * offers link to stay as empty anchors and the store reads them to open pre-filtered.
- * Accounts without billing presence redirect to the dashboard, except when settling a
- * Mercado Pago return. That return (`?compra=<orderRequestId>`, the API's `back_url`)
+ * An account with no subscription and no active add-on (a free trial, say) sees «Antes tenés
+ * que suscribirte a un plan» instead of the store.
+ * A Mercado Pago return (`?compra=<orderRequestId>`, the API's `back_url`)
  * lands here and shows only the settlement island: the purchase sections are left out
  * while it settles, so the payer cannot start a second purchase on top of it. Personal
  * add-on reads and the return settlement stay in browser islands.
@@ -14,7 +15,8 @@
  * @route /{lang}/mi-cuenta/complementos/
  * @rendering SSR
  */
-import { PageHeader, Section } from '@/components/account/ui';
+import { PackageIcon } from '@repo/icons';
+import { EmptyState, LinkButton, PageHeader, Section } from '@/components/account/ui';
 import { AddonPurchaseGate } from '@/components/billing/addon-purchase/AddonPurchaseGate.client';
 import { PageLoadError } from '@/components/account/PageLoadError.client';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
@@ -23,9 +25,12 @@ import { AddonPurchase } from '@/components/billing/addon-purchase/AddonPurchase
 import { RecurringAddonWithdrawal } from '@/components/billing/recurring-addons/RecurringAddonWithdrawal.client';
 import { RedundantAddonsNotice } from '@/components/billing/recurring-addons/RedundantAddonsNotice.client';
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import { hasBillingPresence } from '@/lib/account-billing-presence';
+import { hasBillingPresence, readHasActiveAddons } from '@/lib/account-billing-presence';
+import { readHasReceipts } from '@/lib/account/subscription-tabs';
+import { resolveEmptySubscriptionPlansPath } from '@/lib/account-roles';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { eligibleSubscriptionTargets, plansPathForVertical } from '@/lib/billing/addon-purchase';
+import { resolveAddonsPageAccess } from '@/lib/billing/addons-page-access';
 import { parseReturnOrderRequestId } from '@/lib/billing/addon-purchase-return';
 import { parseOwnSubscriptions } from '@/lib/billing/self-cancel';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
@@ -38,27 +43,29 @@ if (!user) {
     return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
 }
 const { t } = createTranslations(locale);
-// F-19 (HOS-2610): «Plan» and «Complementos» read as one page, so they share
-// the H1 and the sidebar item of «Suscripción».
+// F-19 (HOS-2610): «Plan» and «Complementos» read as one page, so they share the H1. The
+// sidebar highlights the entry the person clicked (owner decision, 2026-12-27).
 const title = t('account.pages.subscription.title', 'Suscripción');
 const returnOrderRequestId = parseReturnOrderRequestId({ search: Astro.url.search });
 const listingId = Astro.url.searchParams.get('listing');
 const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
-if (!returnOrderRequestId && !await hasBillingPresence({ userId: user.id, cookieHeader })) {
-    return Astro.redirect(buildUrl({ locale, path: 'mi-cuenta' }));
-}
+const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader });
 
 // The verticals whose subscription can take an add-on (the store shows them together). Skipped while a
 // payment return settles. A failed read is NOT «no eligible vertical»: it renders the retryable
 // error block instead of silently hiding «Agregar complementos» (the active add-ons still show).
 let addonVerticals: readonly string[] = [];
 let addonsLoadFailed = false;
+let hasPlan: boolean | null = null;
+let hasGrant = false;
 if (!returnOrderRequestId) {
     try {
         const own = parseOwnSubscriptions({ result: await billingSubscriptionApi.listMine({ cookieHeader }) });
         if (own === null) {
             addonsLoadFailed = true;
         } else {
+            hasGrant = (own.permanentGrants?.length ?? 0) > 0;
+            hasPlan = hasGrant || own.subscriptions.length > 0;
             addonVerticals = [...new Set(eligibleSubscriptionTargets({
                 subscriptions: own.subscriptions,
                 compatibleVerticals: own.subscriptions.map((row) => row.vertical)
@@ -69,14 +76,24 @@ if (!returnOrderRequestId) {
     }
 }
 // Read fine, nothing eligible: the owner needs an active subscription before buying (not a loop to «Plan»).
-const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && addonVerticals.length === 0;
+// A granted plan has no subscription to activate, so it does not get that message.
+const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && !hasGrant && addonVerticals.length === 0;
+const { needsPlan, activeSection } = resolveAddonsPageAccess({
+    isPaymentReturn: returnOrderRequestId !== null,
+    billingPresence,
+    hasPlan,
+    // Only worth a read when nothing else already says the account has billing.
+    hasActiveAddons: !billingPresence && hasPlan === false ? await readHasActiveAddons({ cookieHeader }) : null
+});
+// HOS-2713: «Recibos» also shows for an ex-subscriber with receipts.
+const showReceipts = !needsPlan || await readHasReceipts({ cookieHeader });
 ---
 
-<AccountLayout locale={locale} title={title} activeSection="suscripcion">
+<AccountLayout locale={locale} title={title} activeSection={activeSection}>
     <div class="addons-page">
     <PageHeader locale={locale} title={title}>
         <PageHelpLink slot="help" locale={locale} />
-        <SubscriptionTabs slot="tabs" locale={locale} current="addons" />
+        <SubscriptionTabs slot="tabs" locale={locale} current="addons" showReceipts={showReceipts} />
     </PageHeader>
     {returnOrderRequestId && <AddonPurchase
         client:load
@@ -84,7 +101,20 @@ const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && ad
         returnOrderRequestId={returnOrderRequestId}
         accountEmail={user.email}
     />}
-    <Section
+    {needsPlan && (
+        <div data-testid="addons-needs-plan">
+            <EmptyState
+                title={t('billing.addonPurchase.noSubscription.title')}
+                description={t('billing.addonPurchase.noSubscription.description')}
+            >
+                <PackageIcon slot="icon" size="md" aria-hidden="true" />
+                <LinkButton slot="action" href={buildUrl({ locale, path: resolveEmptySubscriptionPlansPath({ roles: user.roles }) })}>
+                    {t('billing.addonPurchase.noSubscription.viewPlans')}
+                </LinkButton>
+            </EmptyState>
+        </div>
+    )}
+    {!needsPlan && <Section
         id="recurring-addons"
         title={t('billing.addonPurchase.recurringAddons.title')}
         helpId="section:complementos.recurrentes"
@@ -93,7 +123,7 @@ const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && ad
             fetch answers, so the island has no box for the observer to ever see. */}
         <RedundantAddonsNotice client:idle locale={locale} />
         <RecurringAddonWithdrawal client:visible locale={locale} listingId={listingId} purchaseBelow={addonVerticals.length > 0} needsActiveSubscription={needsActiveSubscription} awaitingPurchase={returnOrderRequestId !== null} />
-    </Section>
+    </Section>}
     {addonsLoadFailed && (
         <div data-testid="add-addons-load-error">
             <PageLoadError client:load locale={locale} title={t('billing.addonPurchase.loadError')} helpId="section:complementos.recurrentes" />

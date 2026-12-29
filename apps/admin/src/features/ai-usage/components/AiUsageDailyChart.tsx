@@ -21,7 +21,7 @@
  * time axis is always left-to-right regardless of API ordering.
  *
  * ## Charting approach
- * Mirrors `apps/admin/src/routes/_authed/analytics/views.tsx`: raw recharts
+ * Mirrors `apps/admin/src/routes/_authed/plataforma/metricas/vistas.tsx`: raw recharts
  * primitives (`ResponsiveContainer`, `AreaChart`, `Area`, `Line`, `XAxis`,
  * `YAxis`, `CartesianGrid`, `Tooltip`, `Legend`) imported directly from
  * `recharts`. No `ChartContainer` wrapper — that is the established pattern
@@ -108,7 +108,7 @@ function toChartRows(rows: readonly AiUsageDailyRow[]): readonly ChartRow[] {
 
 /**
  * Formats a `'YYYY-MM-DD'` date string to `'DD/MM'` for the X-axis tick.
- * Mirrors the `formatXAxisTick` used in analytics/views.tsx.
+ * Mirrors the `formatXAxisTick` used in plataforma/metricas/vistas.tsx.
  *
  * @param dateStr - ISO date string from the `day` field.
  * @returns Short label like `'15/06'`.

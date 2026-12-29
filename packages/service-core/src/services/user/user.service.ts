@@ -17,7 +17,6 @@ import type {
     RoleEnum,
     User,
     UserAdminStats,
-    UserBanResponse,
     UserInternalAccountResponse,
     UserOnboarding,
     UserOnboardingWhatsNew
@@ -65,7 +64,6 @@ import type {
     AdminSearchExecuteParams,
     ListOptions,
     PaginatedListOutput,
-    ServiceConfig,
     ServiceContext,
     ServiceLogger,
     ServiceOutput
@@ -83,6 +81,7 @@ import {
     UserBanServiceInputSchema,
     UserUnbanServiceInputSchema
 } from './user.ban';
+import type { UserBanOutcome } from './user.ban-changes';
 import { assertAccountNotClosed, assertCanChangeEmail } from './user.closed-account';
 import {
     assertCanMarkInternalAccount,
@@ -99,11 +98,13 @@ import {
 import { canAssignRole, canUpdateUser, checkCanAdminList } from './user.permissions';
 import {
     assertCanDeleteUsers,
+    assertCanEditAccount,
     assertCanRestoreUsers,
     executeRestoreAccount,
     executeSoftDeleteAccount,
     type ReadTargetPermissions,
     UserRestoreAccountInputSchema,
+    type UserServiceConfig,
     UserSoftDeleteAccountInputSchema
 } from './user.privileged-target';
 import { revokeUserSessions } from './user.session-revocation';
@@ -216,19 +217,24 @@ export class UserService extends BaseCrudService<
      */
     private readonly pushTokenModel: UserPushTokenModel;
 
+    /** Reads the permissions of an account somebody else edits (HOS-4498). */
+    private readonly readTargetPermissions: ReadTargetPermissions | undefined;
+
     /**
      * Initializes a new instance of the UserService.
-     * @param ctx - The service context, containing the logger.
+     * @param ctx - The service context: the logger and, to edit other accounts, the reader
+     *   of the target's permissions.
      * @param model - Optional UserModel instance (for testing/mocking).
      * @param mediaProvider - Optional ImageProvider for Cloudinary avatar cleanup on hard delete.
      */
-    constructor(ctx: ServiceConfig, model?: UserModel, mediaProvider?: ImageProvider | null) {
+    constructor(ctx: UserServiceConfig, model?: UserModel, mediaProvider?: ImageProvider | null) {
         super(ctx, UserService.ENTITY_NAME);
         this.logger = ctx.logger ?? serviceLogger;
         this.model = model ?? new UserModel();
         this.adminSearchSchema = UserAdminSearchSchema;
         this.mediaProvider = mediaProvider ?? null;
         this.pushTokenModel = userPushTokenModel;
+        this.readTargetPermissions = ctx.readTargetPermissions;
     }
 
     /**
@@ -488,10 +494,21 @@ export class UserService extends BaseCrudService<
     }
 
     /**
-     * Permission: Self or actor with USER_UPDATE_ANY can update.
+     * Permission: Self or actor with USER_UPDATE_ANY can update. Somebody else's
+     * privileged account also needs USER_BLOCK_PRIVILEGED (HOS-4498).
      */
-    protected _canUpdate(actor: Actor, entity: User): void {
+    protected async _canUpdate(actor: Actor, entity: User): Promise<void> {
         canUpdateUser(actor, entity);
+        await this._assertCanEditAccount(actor, entity);
+    }
+
+    /** The privileged-target rule, shared by every edition of an account (HOS-4498). */
+    private _assertCanEditAccount(actor: Actor, entity: User): Promise<void> {
+        return assertCanEditAccount({
+            actor,
+            userId: entity.id,
+            readTargetPermissions: this.readTargetPermissions
+        });
     }
 
     /**
@@ -567,15 +584,21 @@ export class UserService extends BaseCrudService<
     }
 
     /**
-     * Permission: Requires USER_UPDATE_ANY to update visibility.
+     * Permission: Requires USER_UPDATE_ANY to update visibility, under the same
+     * privileged-target rule as any other edition.
      */
-    protected _canUpdateVisibility(actor: Actor, _entity: User, _newVisibility: unknown): void {
+    protected async _canUpdateVisibility(
+        actor: Actor,
+        entity: User,
+        _newVisibility: unknown
+    ): Promise<void> {
         if (!hasPermission(actor, PermissionEnum.USER_UPDATE_ANY)) {
             throw new ServiceError(
                 ServiceErrorCode.FORBIDDEN,
                 'Requires USER_UPDATE_ANY permission to update user visibility'
             );
         }
+        await this._assertCanEditAccount(actor, entity);
     }
 
     /**
@@ -1864,10 +1887,10 @@ export class UserService extends BaseCrudService<
      * Refusal order: FORBIDDEN (no `USER_BLOCK`) → VALIDATION_ERROR (bad id or
      * body) → NOT_FOUND (missing or deleted user) → VALIDATION_ERROR with
      * reason `CANNOT_BAN_SELF` → FORBIDDEN with reason
-     * `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10).
+     * `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10) or `SUBJECT_OUTRANKS_ACTOR`.
      *
      * @param params - `{ actor, userId, reason, expiresAt?, readTargetPermissions, ctx? }`.
-     * @returns `{ userId, banned: true, banExpires, revokedSessionCount }`.
+     * @returns `{ userId, banned: true, banExpires, revokedSessionCount, changedFields }`.
      */
     public async banUser(params: {
         readonly actor: Actor;
@@ -1877,7 +1900,7 @@ export class UserService extends BaseCrudService<
         /** Reads the target's effective permissions (D-10 privileged-target rule). */
         readonly readTargetPermissions: ReadTargetPermissions;
         readonly ctx?: ServiceContext;
-    }): Promise<ServiceOutput<UserBanResponse>> {
+    }): Promise<ServiceOutput<UserBanOutcome>> {
         const { actor, ctx, readTargetPermissions, ...input } = params;
         return this.runWithLoggingAndValidation({
             methodName: 'banUser',
@@ -1968,7 +1991,7 @@ export class UserService extends BaseCrudService<
      * Lifts a ban. Clears the three ban columns and never touches sessions.
      *
      * @param params - `{ actor, userId, readTargetPermissions, ctx? }`.
-     * @returns `{ userId, banned: false, banExpires: null, revokedSessionCount: 0 }`.
+     * @returns `{ userId, banned: false, banExpires: null, revokedSessionCount: 0, changedFields }`.
      */
     public async unbanUser(params: {
         readonly actor: Actor;
@@ -1976,7 +1999,7 @@ export class UserService extends BaseCrudService<
         /** Reads the target's effective permissions (D-10 privileged-target rule). */
         readonly readTargetPermissions: ReadTargetPermissions;
         readonly ctx?: ServiceContext;
-    }): Promise<ServiceOutput<UserBanResponse>> {
+    }): Promise<ServiceOutput<UserBanOutcome>> {
         const { actor, ctx, readTargetPermissions, ...input } = params;
         return this.runWithLoggingAndValidation({
             methodName: 'unbanUser',
@@ -1997,8 +2020,9 @@ export class UserService extends BaseCrudService<
 
     /**
      * Marks or unmarks an internal test account (HOS-3026). Requires
-     * `MANAGE_USERS`. While marked, nothing the account owns reaches the outbound
-     * integrations and the admin aggregate metrics leave it out.
+     * `MANAGE_USERS`, and the privileged-target rule for somebody else's account. While
+     * marked, nothing the account owns reaches the outbound integrations and the admin
+     * aggregate metrics leave it out.
      *
      * @param params - `{ actor, userId, internal, ctx? }`.
      * @returns The flag after the call, with who set it and when.
@@ -2021,6 +2045,7 @@ export class UserService extends BaseCrudService<
                     model: this.model,
                     actor: validatedActor,
                     input: validated,
+                    readTargetPermissions: this.readTargetPermissions,
                     ctx: execCtx
                 })
         });

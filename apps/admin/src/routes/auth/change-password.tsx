@@ -30,6 +30,7 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { adminFetch } from '@/lib/api/admin-fetch';
 import { fetchAuthSession } from '@/lib/auth-session';
+import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
 import { type AuthBackgroundImage, getRandomAuthImage } from '../../utils/auth-images';
 
 export const Route = createFileRoute('/auth/change-password')({
@@ -157,9 +158,9 @@ function ForcedChangePasswordPage() {
                     return;
                 }
 
-                // Hard redirect to dashboard to force full session re-evaluation
+                // Hard redirect to the panel home to force full session re-evaluation
                 if (typeof window !== 'undefined') {
-                    window.location.href = '/dashboard';
+                    window.location.href = ADMIN_HOME_PATH;
                 }
             } catch {
                 setFormError(t('admin-pages.me.changePassword.error.generic' as TranslationKey));

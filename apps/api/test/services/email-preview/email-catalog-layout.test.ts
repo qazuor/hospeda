@@ -93,6 +93,7 @@ const deps: EmailCatalogRenderDeps = buildEmailPreviewDeps({
 const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
     'alert-digest.alerts-digest',
     'notification.ai_questions_weekly_digest',
+    'notification.experience_reservation_requested',
     'notification.listing_location_exception_approved',
     'notification.listing_location_exception_rejected',
     'notification.listing_review_received',

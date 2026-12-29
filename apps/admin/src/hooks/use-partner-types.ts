@@ -133,6 +133,7 @@ export const usePartnerTypes = (filters: PartnerTypeFilters = {}) =>
 export const useCreatePartnerType = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: PartnerTypeCreateInput) =>
             writeRow({ path: PARTNER_TYPES_ENDPOINT, method: 'POST', body: data }),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: partnerTypeQueryKeys.all })
@@ -143,6 +144,7 @@ export const useCreatePartnerType = () => {
 export const useUpdatePartnerType = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (input: { readonly id: string; readonly data: PartnerTypeUpdateInput }) =>
             writeRow({
                 path: `${PARTNER_TYPES_ENDPOINT}/${input.id}`,
@@ -157,6 +159,7 @@ export const useUpdatePartnerType = () => {
 export const useDeletePartnerType = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (id: string) => {
             await fetchApi<{ success: boolean }>({
                 path: `${PARTNER_TYPES_ENDPOINT}/${id}`,
@@ -172,6 +175,7 @@ export const useDeletePartnerType = () => {
 export const useRestorePartnerType = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (id: string) =>
             writeRow({ path: `${PARTNER_TYPES_ENDPOINT}/${id}/restore`, method: 'POST' }),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: partnerTypeQueryKeys.all })

@@ -25,8 +25,8 @@ describe('experienceListConfig', () => {
         expect(experienceListConfig.apiEndpoint).toBe('/api/v1/admin/experiences');
     });
 
-    it('should have basePath /experiences', () => {
-        expect(experienceListConfig.basePath).toBe('/experiences');
+    it('should have basePath /catalogo/experiencias', () => {
+        expect(experienceListConfig.basePath).toBe('/catalogo/experiencias');
     });
 
     it('should have entityKey experience', () => {

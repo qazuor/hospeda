@@ -29,8 +29,6 @@
  *
  * @see apps/admin/src/lib/dashboard-sources.ts
  * @see apps/admin/src/lib/dashboard-sources/admin.ts
- * @see apps/admin/src/lib/dashboard-sources/host.ts
- * @see apps/admin/src/lib/dashboard-sources/editor.ts
  * @see SPEC-155 resolver-widget-shape-bug fix
  */
 
@@ -233,7 +231,7 @@ describe('resolver → widget integration (shape contract)', () => {
                         key: 'destinations',
                         label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' },
                         value: 45,
-                        href: '/destinations'
+                        href: '/catalogo/destinos'
                     }
                 ]
             });

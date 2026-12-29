@@ -87,10 +87,7 @@ function actorHeaders(actor: Actor): Record<string, string> {
 }
 
 /** Admin panel screens that call the feature flags admin API (HOS-1123). */
-const ADMIN_SCREENS_DIR = join(
-    __dirname,
-    '../../../../admin/src/routes/_authed/platform/feature-flags'
-);
+const ADMIN_SCREENS_DIR = join(__dirname, '../../../../admin/src/routes/_authed/plataforma/flags');
 
 /** Collects every `/api/v1/admin/<segment>` prefix the admin screens request. */
 function collectAdminApiBases(): ReadonlySet<string> {

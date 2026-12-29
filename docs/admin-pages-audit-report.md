@@ -49,8 +49,8 @@ Endpoints confirmed broken:
 
 | Endpoint | Used by page(s) |
 |----------|-----------------|
-| `GET /api/v1/admin/users?page=...` | `/dashboard` (×2), `/access/users`, `/analytics/business` |
-| `GET /api/v1/admin/posts?page=...` | `/dashboard`, `/posts`, `/analytics/business` |
+| `GET /api/v1/admin/users?page=...` | `/dashboard` (×2), `/access/users`, `/clientes/resumen` |
+| `GET /api/v1/admin/posts?page=...` | `/dashboard`, `/posts`, `/clientes/resumen` |
 | `GET /api/v1/admin/tags/internal?page=...` | `/tags/internal` |
 | `GET /api/v1/admin/posts/tags?page=...` | `/tags/post-tags` |
 | `GET /api/v1/admin/tags/system?page=...` | `/tags/system` |
@@ -66,8 +66,8 @@ Three billing pages hit the `/protected/` tier (not `/admin/`) and the response 
 
 - `/billing/payments` → `GET /api/v1/protected/billing/payments?` 503/429 → "Error al cargar pagos / Verifica que la API esté disponible"
 - `/billing/invoices` → same pattern
-- `/billing/promo-codes` → "Mostrando datos de ejemplo como fallback" (graceful: falls back to local sample data)
-- `/billing/settings` → 503 from `GET /api/v1/admin/billing/settings` ("Billing service is not configured / Mostrando configuración por defecto")
+- `/clientes/codigos-promocionales` → "Mostrando datos de ejemplo como fallback" (graceful: falls back to local sample data)
+- `/clientes/ajustes-de-cobro` → 503 from `GET /api/v1/admin/billing/settings` ("Billing service is not configured / Mostrando configuración por defecto")
 - `/sponsor/invoices` → 503 + "Too many requests" → "Error al cargar facturas. Verifica que la API esté funcionando"
 
 The 503 is the **root** error (likely "billing service not configured" or DB cluster not reachable). The 429 is a **secondary** symptom of the per-endpoint rate limiter triggering on the immediate retry. Two issues to file:
@@ -79,7 +79,7 @@ The 503 is the **root** error (likely "billing service not configured" or DB clu
 
 Every `*/new` page uses the title template `"Nuevo {entity} <Entity name>"` — the `{entity}` literal placeholder leaks into the rendered DOM. Confirmed on:
 
-- `/destinations/new` → "Nuevo {entity} Destino"
+- `/catalogo/destinos/new` → "Nuevo {entity} Destino"
 - `/events/new` → "Nuevo {entity} Evento"
 - `/posts/new` → "Nuevo {entity} Publicación"
 - `/access/users/new` → "Nuevo {entity} Usuario"
@@ -90,21 +90,21 @@ Single root cause in the shared `EntityCreateContent` component (or its i18n key
 
 Detail pages (`/<entity>/{id}`) render headers and action buttons in English even when the rest of the page is Spanish:
 
-- `/destinations/{id}` → "View Destino details", "Back", "Edit"
+- `/catalogo/destinos/{id}` → "View Destino details", "Back", "Edit"
 - `/events/{id}` → same
 - `/access/users/{id}` → same
 
 Same shared component family (`EntityPageBase`).
 
-### B5. 🟡 Hardcoded English content in `/access/roles` and `/access/permissions`
+### B5. 🟡 Hardcoded English content in `/plataforma/roles` and `/plataforma/permisos`
 
-Page `/access/roles` lists roles with their names and descriptions in English ("Complete system control", "User and role management", "Manages platform content, users, and most administrative functions"). The roles themselves are seeded with English names; descriptions need to come from i18n keys, not from the seed data.
+Page `/plataforma/roles` lists roles with their names and descriptions in English ("Complete system control", "User and role management", "Manages platform content, users, and most administrative functions"). The roles themselves are seeded with English names; descriptions need to come from i18n keys, not from the seed data.
 
-`/access/permissions` shows category names like "Permission", "User Bookmark", "Client Access Right" — same i18n source issue.
+`/plataforma/permisos` shows category names like "Permission", "User Bookmark", "Client Access Right" — same i18n source issue.
 
 ### B6. 🟡 Tabular column headers in English on Spanish pages
 
-Sortable column buttons render localized labels but a few static `<th>` cells leak English: `Destination`, `Owner`, `Attractions` (visible on `/accommodations`, `/destinations`).
+Sortable column buttons render localized labels but a few static `<th>` cells leak English: `Destination`, `Owner`, `Attractions` (visible on `/accommodations`, `/catalogo/destinos`).
 
 ### B7. 🟢 Vite dev warnings on every page load
 
@@ -133,9 +133,9 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/accommodations` | ✅ | 20 rows, paginated 6 pages. Column headers `Destination` / `Owner` in English (B6). |
 | `/accommodations/new` | 🟡 | Shows "Límite de alojamientos alcanzado" for SUPER_ADMIN. Plan-limit gating ignores admin role — bug. |
 | `/accommodations/{id}` | 🟠 | Stuck on "Cargando…". `GET /api/v1/admin/accommodations/{id}` → 500 with "Response payload does not match declared schema" (B1). 4 retries in React Query. |
-| `/destinations` | ✅ | 10 rows. Default filter `destinationType=CITY` is applied silently — non-obvious to user. Column header `Attractions` in English (B6). |
-| `/destinations/new` | 🟡 | Form renders, 18 inputs. Title "Nuevo {entity} Destino" — placeholder leak (B3). |
-| `/destinations/{id}` | 🟡 | Loads with full data + 4 tabs (General/Atracciones/Alojamientos/Eventos). Header "View Destino details / Back / Edit" in English (B4). |
+| `/catalogo/destinos` | ✅ | 10 rows. Default filter `destinationType=CITY` is applied silently — non-obvious to user. Column header `Attractions` in English (B6). |
+| `/catalogo/destinos/new` | 🟡 | Form renders, 18 inputs. Title "Nuevo {entity} Destino" — placeholder leak (B3). |
+| `/catalogo/destinos/{id}` | 🟡 | Loads with full data + 4 tabs (General/Atracciones/Alojamientos/Eventos). Header "View Destino details / Back / Edit" in English (B4). |
 | `/events` | ✅ | 15 rows. |
 | `/events/new` | 🟡 | Form renders, 22 inputs. "Nuevo {entity} Evento" (B3). |
 | `/events/{id}` | ✅ | Loads with full data + 3 tabs. Same English-header leak (B4). |
@@ -143,9 +143,9 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/events/organizers` | ✅ | 5 rows. |
 | `/posts` | 🟠 | Empty body. `GET /api/v1/admin/posts?page=1&pageSize=15` → 500 (B1). Console: "ApiError: Response payload does not match declared schema". |
 | `/posts/new` | 🟡 | Form renders, 15 inputs. "Nuevo {entity} Publicación" (B3). |
-| `/content/accommodation-amenities` | ✅ | 20 rows. |
-| `/content/accommodation-features` | ✅ | 20 rows. |
-| `/content/destination-attractions` | ✅ | 20 rows. |
+| `/catalogo/amenidades` | ✅ | 20 rows. |
+| `/catalogo/caracteristicas` | ✅ | 20 rows. |
+| `/catalogo/atracciones` | ✅ | 20 rows. |
 | `/conversations` | ✅ | Empty state expected ("No tenés mensajes de huéspedes todavía"). |
 
 ### Access / Admin
@@ -155,8 +155,8 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/access/users` | 🟠 | Empty body. `GET /api/v1/admin/users?page=1&pageSize=25` → 500 (×3 retries). Same schema-mismatch error as B1. |
 | `/access/users/new` | 🟡 | Form renders, 10 inputs. "Nuevo {entity} Usuario" (B3). |
 | `/access/users/{id}` | 🟡 | Loads with full user data, 4 tabs. English header leak (B4). |
-| `/access/permissions` | 🟡 | Static informational page. Renders permission categories in English ("Permission", "User Bookmark", "Client Access Right" etc.) — i18n missing (B5). |
-| `/access/roles` | 🟡 | Static role list. Role names + capabilities in English ("Complete system control", "Manages platform content...") — comes from seed (B5). |
+| `/plataforma/permisos` | 🟡 | Static informational page. Renders permission categories in English ("Permission", "User Bookmark", "Client Access Right" etc.) — i18n missing (B5). |
+| `/plataforma/roles` | 🟡 | Static role list. Role names + capabilities in English ("Complete system control", "Manages platform content...") — comes from seed (B5). |
 
 ### Billing
 
@@ -167,23 +167,23 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/billing/subscriptions` | 🔴 | Same exact crash signature as `/billing/addons` — same root cause likely. No API calls before crash. |
 | `/billing/payments` | 🟠 | Shell + filters render. "Error al cargar pagos". `/protected/billing/payments?` → 503 then 429 (B2). |
 | `/billing/invoices` | 🟠 | Shell renders. "Error al cargar facturas". `/protected/billing/invoices?` → 503 then 429 (B2). |
-| `/billing/exchange-rates` | ✅ | Empty list expected (no rates seeded). |
-| `/billing/promo-codes` | 🟡 | Falls back to sample data after `/protected/billing/promo-codes` 503/429. UX message is graceful: "Mostrando datos de ejemplo como fallback". |
+| `/clientes/cotizaciones` | ✅ | Empty list expected (no rates seeded). |
+| `/clientes/codigos-promocionales` | 🟡 | Falls back to sample data after `/protected/billing/promo-codes` 503/429. UX message is graceful: "Mostrando datos de ejemplo como fallback". |
 | `/billing/sponsorships` | ✅ | Empty list expected. 200 from API. |
-| `/billing/owner-promotions` | ✅ | Empty list expected. 200 from API. |
+| `/clientes/promociones` | ✅ | Empty list expected. 200 from API. |
 | `/billing/cron` | ✅ | 17 cron jobs listed, all "Activo". Job descriptions in English ("Check and expire trials...", "Send scheduled notifications..."). |
 | `/billing/metrics` | ✅ | Renders ("Total de Clientes 0", "Cerca del Límite 0"). No data because no billing customers. |
 | `/billing/notification-logs` | ✅ | Empty state expected. |
 | `/billing/webhook-events` | ✅ | Empty state expected. |
-| `/billing/settings` | 🟠 | "Error al cargar la configuración / Billing service is not configured. Mostrando configuración por defecto". `/admin/billing/settings` → 503 (B2). |
+| `/clientes/ajustes-de-cobro` | 🟠 | "Error al cargar la configuración / Billing service is not configured. Mostrando configuración por defecto". `/admin/billing/settings` → 503 (B2). |
 
 ### Analytics
 
 | URL | Status | Notes |
 |---|---|---|
-| `/analytics/usage` | ✅ | Renders metrics table + raw JSON. Real data (1016 requests, 227 errors = 22% error rate — that's the cumulative effect of all the 500s in B1, **not** an admin bug). |
-| `/analytics/business` | 🟠 | Header + "Próximamente" placeholder. Hits the same stat endpoints as dashboard, so `posts` 500 propagates here too (B1). |
-| `/analytics/debug` | 🟡 | Renders the shell. "Estado de la API: N/A unknown / Estado de la Base de Datos: Pool de conexiones unknown" — health checks not wired. |
+| `/plataforma/metricas/uso` | ✅ | Renders metrics table + raw JSON. Real data (1016 requests, 227 errors = 22% error rate — that's the cumulative effect of all the 500s in B1, **not** an admin bug). |
+| `/clientes/resumen` | 🟠 | Header + "Próximamente" placeholder. Hits the same stat endpoints as dashboard, so `posts` 500 propagates here too (B1). |
+| `/plataforma/metricas/diagnostico` | 🟡 | Renders the shell. "Estado de la API: N/A unknown / Estado de la Base de Datos: Pool de conexiones unknown" — health checks not wired. |
 
 ### Sponsor / Sponsors
 
@@ -199,8 +199,8 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 
 | URL | Status | Notes |
 |---|---|---|
-| `/newsletter/campaigns` | 🟠 | "Error al cargar las campañas. Intentá de nuevo." `GET /api/v1/admin/newsletter/campaigns?...&sort=desc` → 400. The `sort=desc` param is missing the field name (should be `sort=createdAt:desc` or similar) — query builder bug client-side. |
-| `/newsletter/subscribers` | 🟠 | Stuck on "Cargando suscriptores…". Both `GET /api/v1/admin/newsletter/subscribers/stats` and `?page=...&pageSize=25` → 503 (×3 retries each). Newsletter service unavailable. |
+| `/comunicacion/newsletter/campanas` | 🟠 | "Error al cargar las campañas. Intentá de nuevo." `GET /api/v1/admin/newsletter/campaigns?...&sort=desc` → 400. The `sort=desc` param is missing the field name (should be `sort=createdAt:desc` or similar) — query builder bug client-side. |
+| `/comunicacion/newsletter/suscriptores` | 🟠 | Stuck on "Cargando suscriptores…". Both `GET /api/v1/admin/newsletter/subscribers/stats` and `?page=...&pageSize=25` → 503 (×3 retries each). Newsletter service unavailable. |
 
 ### Tags
 
@@ -244,7 +244,7 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 
 - **Super-admin password unknown locally**. The DB had `superadmin@hospeda.com` with a bcrypt hash that did **not** match `SuperAdmin123!` (the value in `SEED_SUPER_ADMIN_PASSWORD`). To run the audit I generated a fresh bcrypt hash with `bcryptjs` and ran `UPDATE account SET password='...' WHERE provider_id='credential' AND account_id='54710741-cbad-47ef-9b57-a708dd56220a'`. Better Auth's `requirePasswordChange` flow then forced a change on first login. **Action**: either re-seed in a deterministic way so the documented password works, or drop the password and use a one-time email-link reset for the super admin.
 - **Posts endpoint 4-retry storm**. React Query is configured with default retry behavior (3-4 retries on any error). When schema-mismatch 500s happen, the user sees the same 500 hit 4 times in 5 seconds before the page settles into "Loading…". Suggest a custom retry policy that does `retry: (failureCount, err) => failureCount < 1 && err.status >= 500 && !err.isSchemaError`.
-- **Default `destinationType=CITY` filter on `/destinations`** is silently applied via URL search params on first load. There IS an "active filters" chip + "Limpiar todo" button visible — so this is intentional, but worth noting for QA: if you don't see your destinations, check the chip.
+- **Default `destinationType=CITY` filter on `/catalogo/destinos`** is silently applied via URL search params on first load. There IS an "active filters" chip + "Limpiar todo" button visible — so this is intentional, but worth noting for QA: if you don't see your destinations, check the chip.
 
 ---
 
@@ -254,9 +254,9 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 2. **🔴 `/billing/addons`, `/billing/subscriptions`, `/revalidation`** — three full crashes from client-side `TypeError`s. All before any API call. Likely a hook returning `undefined` instead of `[]` and a downstream `.reduce()` / `.map()` blowing up. Add nullish-coalesce defaults in those hooks.
 3. **B2 (503/429 on billing/protected)** — root-cause the 503 first (probably MP/QZPay misconfig), THEN add the retry backoff so the 429 follow-up disappears.
 4. **B3 (`{entity}` placeholder leak in create pages)** — single fix in the i18n key feeding `EntityCreateContent`.
-5. **B4 + B5 + B6 (English text leaks)** — i18n sweep in `EntityPageBase`, `/access/roles` seed data, and a couple of tabular column headers.
-6. **`/newsletter/campaigns` 400 from malformed sort param** — small client-side fix.
-7. **`/newsletter/subscribers` 503** — newsletter service config (Brevo / DB).
+5. **B4 + B5 + B6 (English text leaks)** — i18n sweep in `EntityPageBase`, `/plataforma/roles` seed data, and a couple of tabular column headers.
+6. **`/comunicacion/newsletter/campanas` 400 from malformed sort param** — small client-side fix.
+7. **`/comunicacion/newsletter/suscriptores` 503** — newsletter service config (Brevo / DB).
 8. **`/accommodations/new` plan-limit gating ignores SUPER_ADMIN role** — guard should bypass for admin roles.
 9. Decide on a path for **A2** (workspace build prerequisite) — either `dev:admin` runs the build first, or alias the remaining workspace packages to `src/` like the other 8.
 

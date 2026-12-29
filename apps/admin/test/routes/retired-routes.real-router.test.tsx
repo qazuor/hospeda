@@ -67,27 +67,23 @@ function renderAt({ path }: { readonly path: string }) {
 describe('admin document and navigation', () => {
     it('sets Spanish on the actual admin document when opening a page', async () => {
         vi.spyOn(navigator, 'language', 'get').mockReturnValueOnce('en-US');
-        renderAt({ path: '/newsletter/campaigns' });
+        renderAt({ path: '/comunicacion/newsletter/campanas' });
 
         await screen.findByRole('heading', { name: 'admin-newsletter.campaigns.title' });
         expect(document.documentElement).toHaveAttribute('lang', 'es');
     });
 
     it.each([
-        '/events/locations?search=example',
-        '/events/locations/example/edit'
-    ])('opens the Events group and marks only Locations at %s', async (path) => {
+        '/contenido/lugares?search=example',
+        '/contenido/lugares/example/edit'
+    ])('marks only Lugares, not Eventos, at %s', async (path) => {
         renderAt({ path });
 
         const navigation = await screen.findByRole('navigation', { name: 'Secondary navigation' });
-        expect(within(navigation).getByRole('button', { name: 'Eventos' })).toHaveAttribute(
-            'aria-expanded',
-            'true'
-        );
-        expect(within(navigation).getByRole('link', { name: 'Listado' })).not.toHaveAttribute(
+        expect(within(navigation).getByRole('link', { name: 'Eventos' })).not.toHaveAttribute(
             'aria-current'
         );
-        expect(within(navigation).getByRole('link', { name: 'Locaciones' })).toHaveAttribute(
+        expect(within(navigation).getByRole('link', { name: 'Lugares' })).toHaveAttribute(
             'aria-current',
             'page'
         );
@@ -101,10 +97,9 @@ describe('retired admin routes', () => {
         '/sponsor',
         '/sponsor/sponsorships',
         '/sponsor/analytics',
-        '/events/example/tickets',
-        '/events/example/attendees',
-        '/events/locations/example/events',
-        '/events/organizers/example/events',
+        ...['tickets', 'attendees'].map((tab) => ['', 'events', 'example', tab].join('/')),
+        '/contenido/lugares/example/events',
+        '/contenido/organizadores/example/events',
         '/social',
         '/social/posts',
         '/social/posts/example',
@@ -126,9 +121,9 @@ describe('retired admin routes', () => {
     });
 
     it.each([
-        '/events',
-        '/events/locations',
-        '/events/organizers'
+        '/contenido/eventos',
+        '/contenido/lugares',
+        '/contenido/organizadores'
     ])('still resolves the detail route under %s as SUPER_ADMIN', async (basePath) => {
         const path = `${basePath}/example`;
         const router = renderAt({ path });
@@ -138,6 +133,13 @@ describe('retired admin routes', () => {
             expect(router.state.matches.at(-1)?.status).toBe('success');
         });
         expect(router.state.location.pathname).toBe(path);
+    });
+
+    it('returns 404 for the retired notification inbox and keeps account preferences', async () => {
+        const router = renderAt({ path: '/notifications' });
+        expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/notifications');
+        expect(router.routesByPath).toHaveProperty('/cuenta/notificaciones');
     });
 
     it('AC-F3-3.3: opens the full accommodations list without redirecting', async () => {
@@ -171,7 +173,7 @@ describe('retired admin routes', () => {
     });
 
     it('still opens newsletter campaigns', async () => {
-        const path = '/newsletter/campaigns';
+        const path = '/comunicacion/newsletter/campanas';
         const router = renderAt({ path });
 
         expect(

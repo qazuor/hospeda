@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import { Route as Comments } from '@/routes/_authed/comments';
+import { Route as Comments } from '@/routes/_authed/contenido/comentarios';
 import { Route as FixRequests } from '@/routes/_authed/content/fix-requests';
 import { Route as HostTrades } from '@/routes/_authed/platform/host-trades/moderation';
 import { mountListRoute } from './mount-list-route';
@@ -58,8 +58,8 @@ function mountComments(query: string, beforeLoad?: () => Promise<void>) {
     const validate = Comments.options.validateSearch;
     if (typeof validate !== 'function') throw new Error('Missing comment search validator');
     return mountListRoute({
-        path: '/comments/',
-        url: `/comments?${query}`,
+        path: '/contenido/comentarios/',
+        url: `/contenido/comentarios?${query}`,
         component: Comments.options.component,
         validateSearch: (search) =>
             validate({ ...search, __TSearchSchemaInput__: 'TSearchSchemaInput' }),

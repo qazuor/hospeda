@@ -67,8 +67,10 @@ async function main(): Promise<void> {
             method: 'SCRIPT',
             path: 'pnpm integrations:backfill',
             statusCode: input.statusCode,
-            requestBody: { client: parsed.value.clientSlug, dryRun: parsed.value.dryRun },
-            result: input.result
+            target: { clientSlug: parsed.value.clientSlug },
+            fieldNames: ['client', 'dryRun'],
+            // A failed run does not say on its own whether it was a dry one.
+            result: { ...input.result, dryRun: parsed.value.dryRun }
         });
     try {
         initializeDb(pool);

@@ -8,7 +8,7 @@ import { CATALOG_KEY_DEFINITIONS } from '../../src/catalog/key-catalog.js';
 import { LISTING_SECTIONS } from '../../src/catalog/listing-sections.js';
 import { REVIEW_RULES, reviewRatingSchemaFor } from '../../src/catalog/review-dimensions.js';
 import { AccommodationUpdateInputSchema } from '../../src/entities/accommodation/accommodation.crud.schema.js';
-import { ExperienceUpdateInputSchema } from '../../src/entities/experience/experience.crud.schema.js';
+import { ExperienceServiceUpdateInputSchema } from '../../src/entities/experience/experience.crud.schema.js';
 import { VenueUpdateInputSchema } from '../../src/entities/venue/venue.crud.schema.js';
 import { AccommodationTypeEnum } from '../../src/enums/accommodation-type.enum.js';
 import { ExperienceTypeEnum } from '../../src/enums/experience-type.enum.js';
@@ -184,7 +184,9 @@ function violations(
             vertical === 'venue'
                 ? VenueUpdateInputSchema
                 : vertical === 'experience'
-                  ? ExperienceUpdateInputSchema
+                  ? // The service shape: the admin body omits the owner-only
+                    // `acceptsReservations`, which is still an experience section field.
+                    ExperienceServiceUpdateInputSchema
                   : AccommodationUpdateInputSchema;
         const fields = owned.flatMap((section) => section.fields);
         if (

@@ -35,7 +35,7 @@
                     "code": "eq(subscriptions.class, 'PRINCIPAL')"
                 },
                 {
-                    "file": "packages/db/src/migrations/extras/073-subscription-agreement-shape.trigger.sql",
+                    "file": "packages/db/src/migrations/extras/075-subscription-agreement-shape.trigger.sql",
                     "code": "agreement child and MANUAL payer cannot have a provider link"
                 }
             ],
@@ -547,7 +547,7 @@
                     "code": "if (payer) return payer"
                 },
                 {
-                    "file": "packages/db/src/migrations/extras/073-subscription-agreement-shape.trigger.sql",
+                    "file": "packages/db/src/migrations/extras/075-subscription-agreement-shape.trigger.sql",
                     "code": "agreement child and MANUAL payer cannot have a provider link"
                 }
             ]
@@ -1388,7 +1388,7 @@
             "reason": "Runs the add-on rule only for a PRINCIPAL; the row comes from a provider notice, which a child never gets.",
             "evidence": [
                 {
-                    "file": "packages/db/src/migrations/extras/073-subscription-agreement-shape.trigger.sql",
+                    "file": "packages/db/src/migrations/extras/075-subscription-agreement-shape.trigger.sql",
                     "code": "agreement child and MANUAL payer cannot have a provider link"
                 }
             ]

@@ -77,6 +77,47 @@ describe('createPostsColumns — views30d column permission guard (AC-25, AC-30)
 // ---------------------------------------------------------------------------
 
 describe('Views30dCell with entityType=POST', () => {
+    it('loads ten rows in one request and distributes their totals', async () => {
+        const ids = Array.from({ length: 10 }, (_, i) => `post-row-${i}`);
+        mockedFetchApi.mockImplementation(
+            async ({ path }) =>
+                ({
+                    data: {
+                        success: true,
+                        data: new URL(path, 'http://localhost').searchParams
+                            .get('entityIds')
+                            ?.split(',')
+                            .map((entityId) => ({
+                                entityId,
+                                unique: 0,
+                                total: ids.indexOf(entityId) + 100
+                            }))
+                    },
+                    status: 200
+                }) as Awaited<ReturnType<typeof fetchApi>>
+        );
+        const Wrapper = createWrapper();
+        render(
+            React.createElement(
+                Wrapper,
+                null,
+                ids.map((entityId) =>
+                    React.createElement(Views30dCell, {
+                        key: entityId,
+                        entityId,
+                        entityType: 'POST'
+                    })
+                )
+            )
+        );
+
+        await waitFor(() => {
+            for (let i = 0; i < ids.length; i++)
+                expect(screen.getByText(String(100 + i))).toBeInTheDocument();
+        });
+        expect(mockedFetchApi).toHaveBeenCalledTimes(1);
+    });
+
     it('should call the batch endpoint with entityType=POST', async () => {
         mockedFetchApi.mockResolvedValue({
             data: { success: true, data: [{ entityId: 'post-001', unique: 3, total: 10 }] },

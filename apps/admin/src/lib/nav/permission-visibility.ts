@@ -30,7 +30,7 @@
 
 import type { PermissionEnum } from '@repo/schemas';
 import { expandPermissions } from '@/config/ia/permission-bundles';
-import type { PermissionExpression, SidebarItem } from '@/config/ia/schema';
+import type { LinkItem, PermissionExpression, Section, SidebarItem } from '@/config/ia/schema';
 
 // ---------------------------------------------------------------------------
 // isPermissionGateGranted
@@ -163,4 +163,41 @@ export function hasSidebarAccessibleItem({
         }
     }
     return false;
+}
+
+// ---------------------------------------------------------------------------
+// resolveSectionLanding
+// ---------------------------------------------------------------------------
+
+/** Input for {@link resolveSectionLanding}. */
+export interface ResolveSectionLandingInput {
+    /** The section of the menu being opened. */
+    readonly section: Section;
+    /** The entries of its sidebar; empty when it has none. */
+    readonly items: readonly SidebarItem[];
+    /** The current user's PermissionEnum VALUES. */
+    readonly userPermissions: readonly PermissionEnum[];
+}
+
+/**
+ * The address a section opens for this user: its landing screen, or the first entry they can
+ * open when the landing is not one of them (HOS-4182: an ADMIN only sees Conversaciones in IA).
+ *
+ * @param input - {@link ResolveSectionLandingInput}.
+ * @returns The address to link to.
+ */
+export function resolveSectionLanding({
+    section,
+    items,
+    userPermissions
+}: ResolveSectionLandingInput): string {
+    const landing = section.defaultRoute ?? section.route;
+    const links = items
+        .flatMap((item) => (item.type === 'group' ? item.items : [item]))
+        .filter((item): item is LinkItem => item.type === 'link');
+    const canOpen = (link: LinkItem): boolean =>
+        isPermissionGateGranted({ gate: link.permissions, userPermissions });
+    const landingLink = links.find(({ route }) => route === landing);
+    if (!landingLink || canOpen(landingLink)) return landing;
+    return links.find(canOpen)?.route ?? landing;
 }

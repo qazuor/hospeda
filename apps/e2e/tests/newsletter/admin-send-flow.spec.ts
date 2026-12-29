@@ -149,8 +149,8 @@ test.describe('NL-03: admin send + cancel newsletter campaign @p2 @admin @newsle
 
         // ── 4. UI smoke: campaign detail page renders for the admin ────────
         await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/newsletter/campaigns/${campaignId}`);
-        await expect(page).toHaveURL(new RegExp(`/newsletter/campaigns/${campaignId}`));
+        await page.goto(`${ADMIN_URL}/comunicacion/newsletter/campanas/${campaignId}`);
+        await expect(page).toHaveURL(new RegExp(`/comunicacion/newsletter/campanas/${campaignId}`));
 
         // ── 5. Cancel the campaign (still useful even if it raced to 'sent') ──
         const cancelResponse = await page.request.post(

@@ -2,7 +2,7 @@
  * @file check-agreement-children-never-call-provider.ts
  * @description GUARD (HOS-3603, AC-6.5): the payment provider is never called with the id of an
  * agreement child. A child holds no `provider_link`: the trigger `trg_agreement_provider_link`
- * (`packages/db/src/migrations/extras/073-subscription-agreement-shape.trigger.sql`) rejects it,
+ * (`packages/db/src/migrations/extras/075-subscription-agreement-shape.trigger.sql`) rejects it,
  * and a MANUAL payer's too. So a provider id read from `provider_link` can never be theirs, and
  * this guard asks that every id handed to the provider be one of those, or an id the provider
  * itself gave us.

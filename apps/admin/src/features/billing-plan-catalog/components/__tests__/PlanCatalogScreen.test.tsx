@@ -190,7 +190,7 @@ describe('TEST:1704:13 PlanCatalogScreen', () => {
         );
         expect(
             screen.getByRole('link', { name: es.planCatalogEditor.cyclePrice.migrationLink })
-        ).toHaveAttribute('href', '/billing/plan-migration');
+        ).toHaveAttribute('href', '/clientes/migracion-de-planes');
     });
     it('explains when the cycle price changed after preview and links to migration', async () => {
         fetchApi.mockImplementation(async (input: { path?: string } = {}) => {
@@ -253,7 +253,7 @@ describe('TEST:1704:13 PlanCatalogScreen', () => {
         );
         expect(
             screen.getByRole('link', { name: es.planCatalogEditor.cyclePrice.migrationLink })
-        ).toHaveAttribute('href', '/billing/plan-migration');
+        ).toHaveAttribute('href', '/clientes/migracion-de-planes');
     });
     it('requests the selected vertical with the exact API call', async () => {
         renderScreen();

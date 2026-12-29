@@ -14,11 +14,13 @@
  * prompt also write their result back here, so the header chip flips when the
  * prompt is answered.
  *
- * The store lives for the page load (no TTL). It holds no session data until
- * the API answers, and a `401` is stored as `guest`.
+ * The store lives for the page load (no TTL). A signed-out visitor is stored as
+ * `guest` from the shared session cache, without calling the protected endpoint;
+ * a `401` (a session that expired meanwhile) is stored as `guest` too.
  */
 
 import type { VenueNotificationState } from '@repo/schemas';
+import { resolveSession } from '@/lib/auth-cache';
 import {
     classifyVenueNotificationFailure,
     venueNotificationsApi
@@ -96,6 +98,13 @@ export async function ensureVenueNotificationState({
 
     const load = (async () => {
         try {
+            // A visitor known to be signed out needs no call: it would only answer 401.
+            // An unanswered session read (`failed`) proves nothing, so the call goes on.
+            const session = await resolveSession();
+            if (!session.isAuthenticated && !session.failed) {
+                publish({ venueId, next: { status: 'guest' } });
+                return;
+            }
             const result = await venueNotificationsApi.getState({ venueId });
             if (result.ok) {
                 const state: VenueNotificationState = result.data;

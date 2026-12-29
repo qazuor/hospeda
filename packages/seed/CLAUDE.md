@@ -118,6 +118,25 @@ applied, permanently. Split the release (backfill in N, `DROP COLUMN` in N+1, th
 expand/contract rule the structural carril already follows) and declare
 `meta.requiresColumns` so the runner refuses instead of succeeding emptily.
 
+## ADMIN / SUPER_ADMIN permission split (HOS-4498)
+
+ADMIN holds every `PermissionEnum` value except charging, critical platform
+configuration and access control. The exception is written once, in
+`SUPER_ADMIN_ONLY_PERMISSIONS` (`@repo/schemas`): the ADMIN
+baseline is derived from it and data-migration `0261` revokes it.
+
+**Adding a permission to the enum forces a decision.**
+`test/required/admin-permission-split.test.ts` fails until you do one of these:
+
+- **SUPER_ADMIN only:** add it to `SUPER_ADMIN_ONLY_PERMISSIONS`, and to the owner's
+  rule in that test when no reserved family covers it.
+- **ADMIN too:** ship a data-migration that exports `GRANTS` with
+  `{ role: RoleEnum.ADMIN, permission }`. The baseline needs no edit.
+
+This list is wider than `SUPER_ADMIN_EXCLUSIVE_PERMISSIONS` (`@repo/schemas`): a
+permission that is only here can still be granted to one person through
+`user_permission`.
+
 ## Provider trade category catalog (HOS-919)
 
 The provider category catalog is seed data in a live environment, so it follows the

@@ -196,5 +196,12 @@ export enum ServiceErrorCode {
      * (step 2 of the error contract), not a permission one: the response is the
      * same whatever permissions the account holds.
      */
-    SANDBOX_ACCOUNT_READ_ONLY = 'SANDBOX_ACCOUNT_READ_ONLY'
+    SANDBOX_ACCOUNT_READ_ONLY = 'SANDBOX_ACCOUNT_READ_ONLY',
+
+    /**
+     * The calendar connection exists but is inactive (soft-disconnected): the
+     * admin panel retry refuses to run it (HOS-3819). Maps to HTTP 409 — the
+     * row is there, the action makes no sense on it as it stands.
+     */
+    CALENDAR_CONNECTION_INACTIVE = 'CALENDAR_CONNECTION_INACTIVE'
 }

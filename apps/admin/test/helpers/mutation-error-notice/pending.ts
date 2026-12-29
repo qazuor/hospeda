@@ -7,132 +7,11 @@
  */
 
 export const PENDING_SILENT_MUTATIONS = {
-    'F1.34b': [
-        'features/faqs/hooks/useFaqs.ts#useFaqCreate',
-        'features/faqs/hooks/useFaqs.ts#useFaqReorder',
-        'hooks/use-accommodation-review-reply-moderation.ts#useModerateAccommodationReviewReply',
-        'hooks/use-host-trade-moderation.ts#useModerateHostTradeReply',
-        'hooks/use-host-trade-moderation.ts#useModerateHostTradeReview',
-        'hooks/use-listing-review-reply-moderation.ts#useModerateListingReviewReply',
-        'hooks/use-platform-setting.ts#useUpdatePlatformSetting'
-    ],
-    'F1.34c': [
-        'features/accommodations/hooks/useAccommodationImportMutation.ts#useAccommodationImportMutation',
-        'features/ai-settings/hooks.ts#useCreateAiCredentialMutation',
-        'features/ai-settings/hooks.ts#useCreateAiPromptMutation',
-        'features/ai-settings/hooks.ts#useDeleteAiCredentialMutation',
-        'features/ai-settings/hooks.ts#useRotateAiCredentialMutation',
-        'features/ai-settings/hooks.ts#useSyncModelsMutation',
-        'features/ai-settings/hooks.ts#useSyncModelsPreflightMutation',
-        'features/ai-settings/hooks.ts#useUpdateAiCredentialMutation',
-        'features/ai-settings/hooks.ts#useUpdateAiSettingsMutation',
-        'features/alliance-leads/hooks/useAllianceLeads.ts#useProvisionAllianceLeadMutation',
-        'features/conversations/hooks/useDeleteConversationMutation.ts#useDeleteConversationMutation',
-        'features/conversations/hooks/useReplyMutation.ts#useReplyMutation',
-        'features/conversations/hooks/useUpdateStatusMutation.ts#useUpdateStatusMutation'
-    ],
-    'F1.34d': [
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#useChangeAddonProductRetirement',
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#useCreateAddon',
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#useCreateAddonProduct',
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#useCreateAddonVersion',
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#usePreviewAddonVersion',
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#usePublishAddonVersion',
-        'features/billing-plan-catalog/hooks/usePlanCatalog.ts#useCreatePlan',
-        'features/billing-plan-catalog/hooks/usePlanCatalog.ts#usePreviewCyclePrice',
-        'features/billing-plan-catalog/hooks/usePlanCatalog.ts#usePreviewPlanVersion',
-        'features/billing-plan-catalog/hooks/usePlanCatalog.ts#usePublishPlanVersion',
-        'features/billing-plan-catalog/hooks/usePlanCatalog.ts#useSetCyclePrice',
-        'features/billing-provider-watch/hooks.ts#useAcceptProviderWatchShape',
-        'features/billing-provider-watch/hooks.ts#useAuthorizeProviderWatch',
-        'features/billing-reconciliation/hooks/useSettleExternal.ts#useSettleExternalCharge',
-        'features/billing-reconciliation/hooks/useSettleExternal.ts#useSettleExternalRefund',
-        'features/billing-refunds/hooks/useSettleRefundRemainder.ts#useSettleRefundRemainder',
-        'features/integrations/hooks/useIntegrations.ts#useCreateIntegrationClient',
-        'features/integrations/hooks/useIntegrations.ts#useIntegrationBackfill',
-        'features/integrations/hooks/useIntegrations.ts#useRequeueIntegrationDeliveries',
-        'features/integrations/hooks/useIntegrations.ts#useRotateIntegrationCredential',
-        'features/integrations/hooks/useIntegrations.ts#useUpdateIntegrationClient'
-    ],
     'F1.34e': [
         'features/session-recording/hooks/use-purge-session-recordings.ts#usePurgeSessionRecordings',
         'hooks/newsletter/use-newsletter-schedules.ts#useScheduleSimulationTestSend',
         'hooks/newsletter/use-newsletter-schedules.ts#useScheduleWrite',
         'hooks/newsletter/use-newsletter-schedules.ts#useSimulateSchedule'
-    ],
-    'F1.34f': [
-        'features/billing-cancellation/hooks/useSubscriptionCancellation.ts#useCancelSubscriptionMutation',
-        'features/billing-revocation/hooks/useSubscriptionRevocation.ts#useRevokeSubscriptionMutation',
-        'features/listing/hooks/usePurgeListingOnRequestMutation.ts#usePurgeListingOnRequestMutation',
-        'features/users/hooks/useAccountClosure.ts#useCloseAccountOnRequestMutation',
-        'features/users/hooks/useGrantTrialDays.ts#useGrantTrialDaysMutation',
-        'features/users/hooks/useInternalAccount.ts#useSetInternalAccountMutation'
-    ],
-    'F1.34g': [
-        'features/exchange-rates/hooks.ts#useCreateManualOverrideMutation',
-        'features/exchange-rates/hooks.ts#useTriggerFetchNowMutation',
-        'features/exchange-rates/hooks.ts#useUpdateConfigMutation',
-        'features/location-duplicates/hooks.ts#useGrantLocationExceptionMutation',
-        'features/sponsorships/hooks/useSponsorshipQueries.ts#useCreateSponsorshipMutation',
-        'features/sponsorships/hooks/useSponsorshipQueries.ts#useCreateSponsorshipPackageMutation',
-        'features/users/hooks/useUserPermissionOverrides.ts#useAssignUserPermission',
-        'features/users/hooks/useUserPermissionOverrides.ts#useRevokeUserPermission',
-        'features/users/hooks/useUserPermissionOverrides.ts#useSetTrustedEditor',
-        'features/users/hooks/useUserRoles.ts#useGrantUserRole',
-        'features/users/hooks/useUserRoles.ts#useRevokeUserRole',
-        'features/whatsapp-link-reviews/hooks.ts#useResolveWhatsAppLinkReviewMutation'
-    ],
-    'F1.34h': [
-        'features/points-of-interest/hooks/usePointOfInterestCategories.ts#useSetPointOfInterestCategoriesMutation',
-        'features/points-of-interest/hooks/usePointOfInterestDestinations.ts#useAddPointOfInterestDestinationMutation',
-        'features/points-of-interest/hooks/usePointOfInterestDestinations.ts#useRemovePointOfInterestDestinationMutation',
-        'features/points-of-interest/hooks/usePointOfInterestDestinations.ts#useUpdatePointOfInterestDestinationRelationMutation',
-        'features/qr-codes/hooks/useQrCodeTags.ts#useCommitQrCodeTagEdit',
-        'features/qr-codes/hooks/useQrCodeTags.ts#useCreateQrCodeTag',
-        'features/qr-codes/hooks/useQrCodeTags.ts#useDeleteQrCodeTag',
-        'features/qr-codes/hooks/useQrCodeTags.ts#useSetQrCodeTags',
-        'features/qr-codes/hooks/useQrCodeTags.ts#useUpdateQrCodeTag',
-        'features/qr-codes/hooks/useQrCodes.ts#useDeleteQrCode',
-        'features/qr-codes/hooks/useQrCodes.ts#useDownloadQrCode',
-        'features/qr-codes/hooks/useQrCodes.ts#useUpdateQrCode',
-        'hooks/use-host-trade-categories.ts#useCreateHostTradeCategory',
-        'hooks/use-host-trade-categories.ts#useCreateHostTradeCategoryGroup',
-        'hooks/use-host-trade-categories.ts#useDeleteHostTradeCategory',
-        'hooks/use-host-trade-categories.ts#useDeleteHostTradeCategoryGroup',
-        'hooks/use-host-trade-categories.ts#useRestoreHostTradeCategory',
-        'hooks/use-host-trade-categories.ts#useRestoreHostTradeCategoryGroup',
-        'hooks/use-host-trade-categories.ts#useUpdateHostTradeCategory',
-        'hooks/use-host-trade-categories.ts#useUpdateHostTradeCategoryGroup',
-        'hooks/use-partner-types.ts#useCreatePartnerType',
-        'hooks/use-partner-types.ts#useDeletePartnerType',
-        'hooks/use-partner-types.ts#useRestorePartnerType',
-        'hooks/use-partner-types.ts#useUpdatePartnerType'
-    ],
-    'F1.34i': [
-        'hooks/direct-email/use-direct-email-suppressions.ts#useCreateDirectEmailSuppression',
-        'hooks/direct-email/use-direct-email-suppressions.ts#useDeleteDirectEmailSuppression',
-        'hooks/direct-email/use-direct-email-templates.ts#useCreateDirectEmailTemplate',
-        'hooks/direct-email/use-direct-email-templates.ts#useDeleteDirectEmailTemplate',
-        'hooks/direct-email/use-direct-email-templates.ts#useUpdateDirectEmailTemplate',
-        'hooks/direct-email/use-direct-emails.ts#useCheckDirectEmailRecipients',
-        'hooks/direct-email/use-direct-emails.ts#usePreviewDirectEmail',
-        'hooks/direct-email/use-direct-emails.ts#useSendDirectEmail',
-        'hooks/direct-email/use-direct-emails.ts#useTestSendDirectEmail',
-        'hooks/newsletter/use-newsletter-campaigns.ts#useCancelCampaign',
-        'hooks/newsletter/use-newsletter-campaigns.ts#useSendCampaign',
-        'hooks/newsletter/use-newsletter-campaigns.ts#useTestSendCampaign',
-        'hooks/newsletter/use-newsletter-campaigns.ts#useUpdateCampaign',
-        'hooks/use-host-trade-usages.ts#useSetDeclarationSuspension'
-    ],
-    'F1.34j': [
-        'components/RevalidateEntityButton.tsx#RevalidateEntityButton',
-        'features/accommodations/hooks/useAccommodationQuery.ts#useCreateAccommodationMutation',
-        'features/accommodations/hooks/useAccommodationQuery.ts#useUpdateAccommodationMutation',
-        'features/accommodations/hooks/useAccommodationQuery.ts#useVerifyAccommodationMutation',
-        'features/listing/hooks/useModerateListingMutation.ts#useModerateListingMutation',
-        'routes/_authed/platform/cache/revalidation/index.tsx#ConfigTab',
-        'routes/_authed/platform/cache/revalidation/index.tsx#EntityTypeRevalidationSection',
-        'routes/_authed/platform/cache/revalidation/index.tsx#ManualTab'
     ],
     unassigned: [
         'features/accommodations/hooks/useAccommodationMedia.ts#useAccommodationMediaAdd',
@@ -221,6 +100,6 @@ export const PENDING_SILENT_MUTATIONS = {
         'hooks/use-user-profile.ts#useUpdateUserProfile',
         'hooks/use-user-profile.ts#useUpdateUserSettings',
         'hooks/use-user-tag-moderation.ts#useDeleteAnyUserTag',
-        'routes/_authed/platform/feature-flags/$id_.edit.tsx#EditFeatureFlag'
+        'routes/_authed/plataforma/flags/$id_.edit.tsx#EditFeatureFlag'
     ]
 } as const satisfies Readonly<Record<string, readonly string[]>>;

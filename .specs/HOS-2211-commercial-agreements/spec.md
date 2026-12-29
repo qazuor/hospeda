@@ -1424,9 +1424,9 @@ means the instant staff presses Register, never the date of the transfer.
 *Data:*
 
 - **AC-12.1** **Given** a version with `payment_method = 'MANUAL'`, **When** any `UPDATE` changes
-  the method, **Then** extras 072 raises.
+  the method, **Then** extras 074 raises.
 - **AC-12.2** **Given** a MANUAL version, **When** a `CARD` payer or a `provider_link` is inserted
-  for it, **Then** extras 073 raises; the same for a `MANUAL` payer of a CARD version.
+  for it, **Then** extras 075 raises; the same for a `MANUAL` payer of a CARD version.
 - **AC-12.3** **Given** a Partner line whose private plan version lists only `CARD` (or only
   `MANUAL`) in `payment_methods`, **When** the agreement is offered with the other method, **Then**
   it is accepted.
@@ -1735,7 +1735,7 @@ Rules: "Complements and free items (D39, D40)". Nothing is sold on top of an agr
   **When** the offer is saved, **Then** they are stored in order on the version and shown on the link
   page, in My account and in the admin detail. No job, notice or state follows them.
 - **AC-14.12** **Given** 21 items, an empty item or one over 300 characters, **Then** 400. **Given** an
-  offered or active version, **When** an item is updated or deleted, **Then** extras 072 raises.
+  offered or active version, **When** an item is updated or deleted, **Then** extras 074 raises.
 - **AC-14.13** **Given** an `ACTIVE` agreement, **When** its price is lowered, **Then** the new
   version has the same items in the same order, and the same plan versions, so the same complements.
 
@@ -2147,7 +2147,7 @@ V2 items of the decisions of 2026-12-26, not part of `docs/full-design-pre-v1.md
     and `REJECTION_ANSWERS`, `billing-permanent-grant/admin/rejections.ts:22`): plan migration, the
     permanent grant
     (`grant/permanent-grant-floor.ts:24-35` checks only `policy.current` today) and the cycle
-    price (`pricing/cycle-price.service.ts:71-80,141-150`, where the extras 070 trigger would
+    price (`pricing/cycle-price.service.ts:71-80,141-150`, where the extras 072 trigger would
     otherwise surface as a 500).
 
   By-id reads never filter: a child's coverage resolves its anchored private version by id, and
@@ -2194,33 +2194,33 @@ sequenceDiagram
 
 ### Data Model Changes
 
-Structural changes go in Drizzle migrations **0343** (private plans) and **0344** (agreements), both
-from `pnpm db:generate`. The new permission value goes in its own migration **0345** (pattern
+Structural changes go in Drizzle migrations **0347** (private plans) and **0348** (agreements), both
+from `pnpm db:generate`. The new permission value goes in its own migration **0349** (pattern
 `0223_hos1612_migrate_plan_permission.sql`: `ALTER TYPE ... ADD VALUE` cannot share a
-transaction with its use). The event of a charge that gave service goes in **0347** (0346 belongs to
-HOS-3250). Triggers go in extras **070-073**. The role grant goes in seed
-data-migration **0263** (pattern `0176-hos1612-migrate-plan-permission.ts`). These are the
+transaction with its use). The event of a charge that gave service goes in **0351** (0350 belongs to
+HOS-3250). Triggers go in extras **072-075**. The role grant goes in seed
+data-migration **0265** (pattern `0176-hos1612-migrate-plan-permission.ts`). These are the
 landed numbers.
 
 | Table | Change | Carril |
 |---|---|---|
-| `plan` | `visibility`, `origin_plan_id` + CHECKs + `uq_plan_id_visibility` | 0343 |
-| `plan_version` | `visibility` + composite FK + unique + rank index change | 0343 |
-| `private_plan_complement` | new | 0343 |
-| `plan`, `plan_version` | visibility and origin immutable, origin always PUBLIC; `billing_option` insert refused on PRIVATE | extras 070 |
-| `agreement`, `agreement_version`, `agreement_version_line`, `agreement_version_item` | new | 0344 |
-| `private_plan_complement` | terms immutable | extras 071 |
-| `agreement_version`, `agreement_version_line`, `agreement_version_item` | terms immutable | extras 072 |
-| `agreement_link` | new | 0344 |
-| `subscription` | class `ACUERDO`, method `AGREEMENT`, `payer_subscription_id`, `agreement_version_id`, CHECKs, indexes | 0344 |
-| `subscription`, `provider_link` | agreement shape triggers | extras 073 |
-| `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0344 |
-| `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0344 |
-| `domain_event` | `DOMAIN_EVENT_TYPES` gains `agreement_payment.gave_service` (AC-5.8), CHECK regenerated | 0347 |
-| `permission_enum` | `billing.manageAgreements` | 0345 |
-| `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0263 |
-| `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0344 |
-| `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0344 |
+| `plan` | `visibility`, `origin_plan_id` + CHECKs + `uq_plan_id_visibility` | 0347 |
+| `plan_version` | `visibility` + composite FK + unique + rank index change | 0347 |
+| `private_plan_complement` | new | 0347 |
+| `plan`, `plan_version` | visibility and origin immutable, origin always PUBLIC; `billing_option` insert refused on PRIVATE | extras 072 |
+| `agreement`, `agreement_version`, `agreement_version_line`, `agreement_version_item` | new | 0348 |
+| `private_plan_complement` | terms immutable | extras 073 |
+| `agreement_version`, `agreement_version_line`, `agreement_version_item` | terms immutable | extras 074 |
+| `agreement_link` | new | 0348 |
+| `subscription` | class `ACUERDO`, method `AGREEMENT`, `payer_subscription_id`, `agreement_version_id`, CHECKs, indexes | 0348 |
+| `subscription`, `provider_link` | agreement shape triggers | extras 075 |
+| `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0348 |
+| `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0348 |
+| `domain_event` | `DOMAIN_EVENT_TYPES` gains `agreement_payment.gave_service` (AC-5.8), CHECK regenerated | 0351 |
+| `permission_enum` | `billing.manageAgreements` | 0349 |
+| `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0265 |
+| `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0348 |
+| `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0348 |
 | `subscription`, `plan_version` | integration capture lists: `agreement_version_id` watched, `visibility` in the keys | extras 061 (edited) |
 | `plan_version_entitlement`, `plan_version_limit` | a PRIVATE version admits a signalled raise in place (D45) | extras 041 (edited) |
 | `platform_settings` | keys `billing.agreementDefaults`, `billing.manualPaymentInstructions` (rows written by the app) | none |
@@ -2243,8 +2243,8 @@ clause so children can succeed predecessors. Each is an additive change on top o
 - `origin_plan_id uuid NULL` FK `plan(id)` (D45): the PUBLIC plan a private plan is based on.
   `ck_plan_private_origin`: `(visibility = 'PRIVATE') = (origin_plan_id IS NOT NULL)`. A base that
   is itself PRIVATE hands down its own origin, so the origin is always a PUBLIC plan (checked by
-  the service and by extras 070).
-- Immutable: extras `070-plan-visibility-immutability.trigger.sql`, same shape as
+  the service and by extras 072).
+- Immutable: extras `072-plan-visibility-immutability.trigger.sql`, same shape as
   `045-plan-role-immutability.trigger.sql`, covers `visibility` and `origin_plan_id`.
 - **Features added later to public plans (D45).** They reach, by default, the private plans whose
   `origin_plan_id` is that plan: "Public launches reach private plans (D45)" (US-17).
@@ -2258,12 +2258,12 @@ clause so children can succeed predecessors. Each is an additive change on top o
   `WHERE sellable AND current AND visibility = 'PUBLIC'`; private versions store `rank = 0`.
 - Extras 041 (`plan-catalog-immutability`) must cover `visibility` and keep its
   `payment_methods` clause (`NOT (NEW.payment_methods @> OLD.payment_methods)`: that column may
-  grow in place); extras 070 also rejects a `visibility` change (tested). The limits and entitlements
+  grow in place); extras 072 also rejects a `visibility` change (tested). The limits and entitlements
   of a PRIVATE version admit the bounded raise of US-17.
 - Every writer that clones a `plan_version` (`publishPlanVersion`, seed data-migrations that
   republish a plan) must copy `visibility` and `payment_methods`; noted in
   `packages/seed/CLAUDE.md`.
-- Extras 070 adds `reject_billing_option_on_private_version` (BEFORE INSERT on
+- Extras 072 adds `reject_billing_option_on_private_version` (BEFORE INSERT on
   `billing_option`). With `fk_subscription_billing_option_version`, no CARD or MANUAL
   PRINCIPAL can anchor a private version.
 
@@ -2351,7 +2351,7 @@ state machine and children never run it) and no pause (D15), so:
 - `uq_private_plan_complement_version_addon UNIQUE (plan_version_id, addon_version_id)`;
   `fk_private_plan_complement_visibility`: `(plan_version_id, plan_visibility) -> plan_version(id,
   visibility)`; `ck_private_plan_complement_private`: `plan_visibility = 'PRIVATE'`.
-- Extras 071 refuses UPDATE and DELETE, and an INSERT outside the transaction that created the
+- Extras 073 refuses UPDATE and DELETE, and an INSERT outside the transaction that created the
   version: extras 041 already has that check as a generic function
   (`reject_catalog_child_insert_into_published_version`), reused here.
 - **The table only names the complements.** The entitlements and limits stored on the private
@@ -2442,7 +2442,7 @@ state machine and children never run it) and no pause (D15), so:
 - `ck_agreement_version_closed_at`: `(status IN ('SUPERSEDED','WITHDRAWN','FAILED','ENDED')) =
   (closed_at IS NOT NULL)`; `ck_agreement_version_activated_at`: `(status IN
   ('ACTIVE','SUPERSEDED','ENDED')) = (activated_at IS NOT NULL)` (`SUPERSEDED` and `ENDED` are
-  reached only from `ACTIVE`; `WITHDRAWN` and `FAILED` never were active). Both in 0344; they
+  reached only from `ACTIVE`; `WITHDRAWN` and `FAILED` never were active). Both in 0348; they
   pin the AV timestamp rule.
 - `uq_agreement_version_one_offered ... WHERE status = 'OFFERED'`,
   `uq_agreement_version_one_applying ... WHERE status = 'APPLYING'`,
@@ -2467,7 +2467,7 @@ state machine and children never run it) and no pause (D15), so:
   activated `INITIAL`): the version in force at that instant,
   by the same rule as the `PERIOD` purpose of `expected-amount.ts` ("Class gates"), where the
   `INITIAL` version of a MANUAL payer has no lower bound.
-- Extras `072-agreement-version-immutability.trigger.sql`: an UPDATE may change only
+- Extras `074-agreement-version-immutability.trigger.sql`: an UPDATE may change only
   `status`, `activated_at`, `closed_at`, `updated_at`; DELETE refused.
 
 #### `agreement_version_line` (new)
@@ -2484,7 +2484,7 @@ state machine and children never run it) and no pause (D15), so:
 - `fk_agreement_line_version_vertical`: `(plan_version_id, vertical) -> plan_version(id, vertical)`;
   `fk_agreement_line_version_visibility`: `(plan_version_id, plan_visibility) -> plan_version(id, visibility)`;
   `ck_agreement_line_private`: `plan_visibility = 'PRIVATE'`.
-- Extras 071 refuses UPDATE and DELETE on lines.
+- Extras 073 refuses UPDATE and DELETE on lines.
 
 #### `agreement_version_item` (new, D40)
 
@@ -2497,7 +2497,7 @@ state machine and children never run it) and no pause (D15), so:
 
 - `uq_agreement_version_item_position UNIQUE (agreement_version_id, position)`; at most 20 per
   version (request schema and service).
-- Extras 071 refuses UPDATE and DELETE. A `DECREASE` copies the items of the version it replaces.
+- Extras 073 refuses UPDATE and DELETE. A `DECREASE` copies the items of the version it replaces.
 - The team fulfils them; nothing in the system tracks or grants them.
 
 #### `agreement_link` (new, agreements only, D43)
@@ -2618,7 +2618,7 @@ state machine and children never run it) and no pause (D15), so:
   where the children are born), and after activation S1's
   `VERTICAL_IN_AGREEMENT` and the succession-admission refusal keep a successor from starting
   (refusal table).
-- Extras `073-subscription-agreement-shape.trigger.sql`: on `subscription` with method
+- Extras `075-subscription-agreement-shape.trigger.sql`: on `subscription` with method
   `AGREEMENT`, the payer exists, is `ACUERDO`, same `user_id`, and the child's version is
   PRIVATE; a non-AGREEMENT PRINCIPAL never anchors a PRIVATE version; a payer's `payment_method`
   equals its agreement version's; BEFORE INSERT on `provider_link` refuses an AGREEMENT
@@ -2704,7 +2704,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   `admin-billing.reconciliationMarks.reasons.*` keys in `packages/i18n` es/en/pt) and the
   summary copy (`packages/notifications/src/templates/billing/reconciliation-summary-enrichment.ts:107`).
 - `packages/db/test/integration/reconciliation-mark-from-empty.test.ts:115` (CHECK literals
-  equal the list; passes once 0344 regenerates the CHECK) and
+  equal the list; passes once 0348 regenerates the CHECK) and
   `packages/service-core/test/services/billing/reconciliation/actionable-marks.test.ts:9`
   (`it.each` over the reasons, picks up the new ones).
 - The "MOT:1–MOT:24" docblocks (`reconciliation-mark.dbschema.ts:23`,
@@ -2714,7 +2714,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   requires catalog literals at every S14 call: the new call sites pass the literals.
 - `04-catalogos.md` gains MOT:25-29.
 
-**Migrations needed**: 0343, 0344, 0345, 0347, extras 070-073, seed 0263. The from-empty suites in
+**Migrations needed**: 0347, 0348, 0349, 0351, extras 072-075, seed 0265. The from-empty suites in
 `packages/db/test/integration/` (for example `migrate-from-scratch-single-transaction.test.ts`)
 build with all of them; `check-catalog-sql` (G18) stays green.
 
@@ -3527,7 +3527,7 @@ never AV5 without AV4 or AV9), and the flow answers as on a re-validation mismat
 their own rule: child UPDATEs inside the propagation MARK and never abort (propagation rule 1),
 and the funnel's payer UPDATE treats 0 rows as the resolved no-op (AC-5.7). Invariant: an
 `ACTIVE` agreement has exactly one `ACTIVE` version: at most one by
-`uq_agreement_version_one_active` (0344), at least one because AG2 commits with AV3, AV5 never
+`uq_agreement_version_one_active` (0348), at least one because AG2 commits with AV3, AV5 never
 commits without AV4 or AV9, and AG4 leaves `ACTIVE` together with AV8.
 
 #### Writers that must refuse an AGREEMENT child or the payer
@@ -4244,7 +4244,7 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
    longer are, AC-3.12): `AGREEMENT_AMOUNT_OUT_OF_RANGE` (staff lowered `maxChargeMinor` below
    the amount) and `AGREEMENT_TOURIST_VIP_REDUNDANT` (a VIP-inheriting
    PRINCIPAL outside the agreement appeared next to its tourist line, AC-1.9). The others
-   cannot change after the offer: lines stay PRIVATE (extras 070), the grace rule reads fixed
+   cannot change after the offer: lines stay PRIVATE (extras 072), the grace rule reads fixed
    constants, and an offered version stays authorizable when its plan version stops being
    current (edge cases).
 4. Live payer for the version -> `resolveAgreementPayerReuse`, checks in S1's order
@@ -5158,7 +5158,7 @@ Unit, against `foldPlegableSet`: for each add-on of the catalog, folding it into
 effective value as holding the plan and the add-on. This proves the equivalence instead of repeating
 the arithmetic. Also overflow, unlimited, missing base, and a round trip: `GET`, then `POST` with what
 it returned, stores identical rows. Integration: AC-14.4 through activation, suspension and return,
-and the extras 072 refusals.
+and the extras 074 refusals.
 
 ### Public launches reach private plans (D45)
 
@@ -5238,7 +5238,7 @@ raise. PUBLIC versions keep the rule they have, and adding an absent key needs n
 
 `propagateAdditionsToPrivatePlans` sets the signal to `private-plans:<launchKey>` and resets it to empty
 before returning. The function reads `plan_version.visibility`, so the edited file ships with migration
-0343 or later.
+0347 or later.
 
 #### Each path, and how a launch opts out
 
@@ -6213,7 +6213,7 @@ All new codes go to `apps/api/docs/error-contract.md`; a 4xx is never `INTERNAL_
 ### Permissions and administrative action
 
 - `PermissionEnum.BILLING_MANAGE_AGREEMENTS = 'billing.manageAgreements'` (camelCase family;
-  naming guard green); migration 0345 adds the enum value. `rolePermissions.seed.ts` and seed 0263
+  naming guard green); migration 0349 adds the enum value. `rolePermissions.seed.ts` and seed 0265
   grant it to SUPER_ADMIN only, as `0253-hos-3216-tracking-mode-permission.ts` does for another
   permission.
 - **Permission, never role (D46).** It is in NO SUPER_ADMIN-exclusive list, and neither is `ACC_28`
@@ -6436,7 +6436,7 @@ New (own step in ONE of the two CI Guards jobs, `guards-1` or `guards-2`, AND `p
 | Guard | Proves | Blind spots |
 |---|---|---|
 | `check-private-plans-never-public` (+ integration test) | sellable listing reads filter PRIVATE; by-id reads return it; the readers that do not go through the model filter do too: `plan-catalog.admin-reader.ts`, `plan-publication.reader.ts`, `plan-migration-options.service.ts`; and the acts that take a version by id refuse it: `permanent-grant-floor.ts`, `cycle-price.service.ts`, plan migration (AC-2.2, AC-2.12) | raw SQL strings |
-| `check-agreement-children-never-call-provider` | provider calls only after a `provider_link` read; extras 073 is the runtime proof | a provider call keyed otherwise |
+| `check-agreement-children-never-call-provider` | provider calls only after a `provider_link` read; extras 075 is the runtime proof | a provider call keyed otherwise |
 | `check-agreement-propagation-coverage` | (a) every status / `service_ends_at` write calls the propagation, refuses agreements, or is inventoried; (b) every class selector has a decision (rule 5) | writes through model methods (inventoried); dynamic class filters |
 | `check-payment-method-branches` (new: no such script exists under `scripts/` today) | no unreviewed `paymentMethod` comparison; its inventory starts at 75 comparison sites plus the V1 additions ("`paymentMethod` branch audit"), not the audited lines | dynamic comparisons |
 
@@ -6609,11 +6609,11 @@ there. It is an operational gate the owner checks, not a CI check.
 
 ### Phase 1: Schema and private plans
 
-1. [ ] Migrations 0343 and 0344 (incl. `agreement_version.payment_method`, `agreement_version_item`,
+1. [ ] Migrations 0347 and 0348 (incl. `agreement_version.payment_method`, `agreement_version_item`,
    `private_plan_complement`, `plan.origin_plan_id`, `referral.first_charge_manual_payment_id` and
    `agreement_version.failed` in `DOMAIN_EVENT_TYPES`, and `agreement.version_changed` in the
-   integration event types, whose two CHECKs move with it), 0345,
-   extras 070-073, seed 0263 + `rolePermissions.seed.ts`.
+   integration event types, whose two CHECKs move with it), 0349,
+   extras 072-075, seed 0265 + `rolePermissions.seed.ts`.
 2. [ ] `@repo/schemas`: enums, admin subscription schema (incl. `agreementId`, AC-10.1),
    the two settings keys with their per-key read and write gate, and the permission, with the
    assertion that keeps it out of the SUPER_ADMIN-exclusive lists (D46, AC-10.5).
@@ -6627,7 +6627,7 @@ there. It is an operational gate the owner checks, not a CI check.
    `GET /private-plans`, `POST /private-plans`, `POST /private-plans/:planId/versions` with the
    `plan` row lock, AC-2.1 to AC-2.12, with the plan of origin and the complements folded into its
    keys and limits, US-14), gated by
-   `BILLING_MANAGE_AGREEMENTS` (0345 lands in this phase) and bound to `ACC_28`; a private plan
+   `BILLING_MANAGE_AGREEMENTS` (0349 lands in this phase) and bound to `ACC_28`; a private plan
    alone sells nothing, so this does not break the "no agreement before Phase 6" rule.
 
 ### Phase 2: Payer and children core
@@ -6815,7 +6815,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
   `manualAgreementCalendar` (Argentina dates, days 1, 10, 11, 14, 15 and 31, February, December,
   monthly and annual),
   wizard validators with `PROVIDER_AMOUNT_FLOOR_MINOR`.
-- **Integration (DB)**: every CHECK, FK, partial unique and trigger (extras 070-073); INV:8
+- **Integration (DB)**: every CHECK, FK, partial unique and trigger (extras 072-075); INV:8
   23505 mapping; each payer writer through its real service asserting S41-S50; the four
   activation sites through the funnel (lie M15 on for the card ones); S11/S12 payer branches; crons and selectors never pick
   a child; first credit emits one event per child vertical and converts a trial; private plan
@@ -6845,7 +6845,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-1.10 | body without `paymentMethod` -> 400; CARD and MANUAL stored on the version; a Partner line whose version lists only the other method -> 201 (API, admin) |
 | AC-1.11 | wizard opened with prefilled data: every field editable, no request before "Offer" (admin) |
 | AC-1.12, AC-1.13 | Partner line suggested, removed and not re-added; absent when blocked, prefilled or replacing; "Next" disabled without a plan; notice without a Partner profile and offer accepted; the API accepts both shapes (admin, API) |
-| AC-2.1 to AC-2.6 | private plan creation, guard test, extras 070, rank index; a PRIVATE current sellable version is absent from each reader AC-2.2 lists, one case per reader (integration, guard) |
+| AC-2.1 to AC-2.6 | private plan creation, guard test, extras 072, rank index; a PRIVATE current sellable version is absent from each reader AC-2.2 lists, one case per reader (integration, guard) |
 | AC-3.1 | card render (web) |
 | AC-3.2 | payer + children + fake preapproval without start date (integration, E2E) |
 | AC-3.3 | second press (SESSION and LINK) while the fake holds the first creation open -> 409 `PREVIOUS_ATTEMPT_IN_PROGRESS`, one payer, one fake preapproval; a press after completion, with the same email or with none -> same checkout URL with `reused: true`; a pending payer past `authorization_window_ends_at` -> 409 `COMMITMENT_TAKEN`, no write, no provider call; island: one automatic retry after ~2 s, then the "processing" state with a working retry button, for both `PREVIOUS_ATTEMPT_IN_PROGRESS` and `PREVIOUS_ATTEMPT_CLOSING` (integration, unit, web) |
@@ -6869,7 +6869,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-5.10 | M15 on: a first charge that names no preapproval is linked by `external_reference` = payer id and credited once; before the authorized payment is readable the notice is `DEFERRED` and nothing is written; same after a replacement and a sweep recreation (integration, fake) |
 | AC-6.1 to AC-6.3 | each payer writer propagates; S7 both targets; S6 and chargeback suspension build per-line notice content for the payer; `end_reason` per the derivation table, including a staff S11 through ACC_8 -> `STAFF_CANCELLED` via the `actorType` returned by `findCancellationDecision` (integration) |
 | AC-6.4 | consistency job opens MOT:25 on a drifted child (integration) |
-| AC-6.5 | extras 073 + static guard (integration, guard) |
+| AC-6.5 | extras 075 + static guard (integration, guard) |
 | AC-6.6 | selectors never pick children (integration) |
 | AC-6.7 | crossing-charge extension S50 (integration) |
 | AC-6.8 | no-op; MARK + alert on a notice, on a customer S11 and on a staff S11 through ACC_8 with a drifted child; no endpoint answers `AGREEMENT_CHILD_STATE_MISMATCH` (unit, integration) |
@@ -6925,7 +6925,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-8.11 | PERIOD comparison for an INITIAL version uses the payer's `created_at` as `effective_from` (CARD); `agreementAmountAt` with a `period_start` earlier than a MANUAL payer's `created_at` answers the `INITIAL` amount, never `NO_VERSION` (unit, integration) |
 | AC-11.5, AC-11.6 | activation through each of the four sites yields exactly one `SUBSCRIPTION_ACTIVATED` (payer, `ACUERDO`) and none for children; a 3-line agreement entering grace yields exactly one `GRACE_STARTED` in total (`line_count: 3`) (integration) |
 | Notices (verticals) | grace started/reminder, arrears and chargeback suspension, renewal, cancellation confirmed, first charge declined, paid after cancellation (S7 to `CANCEL_SCHEDULED`), signup incomplete and the before-cancel kinds list the verticals for a payer and never send a NULL vertical (email template render, integration) |
-| Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0344 CHECK accepts 25-29 (unit, integration) |
+| Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0348 CHECK accepts 25-29 (unit, integration) |
 | AC-5.6 | declined payer with a `DEFERRED` cancel (fake keeps the preapproval live): re-authorize -> 409 `PREVIOUS_ATTEMPT_CLOSING`, one before-cancel notice and one fake cancel, nothing written; next press after the fake reports `cancelled` -> P2 created; never two live preapprovals; the same through a regenerated link, while P1's consumed link answers 410 `USED`; a standalone PRINCIPAL declined (cancel deferred) between step 2b and step 3 -> 409 `PREVIOUS_ATTEMPT_CLOSING`, nothing written (integration, fake) |
 | AC-5.7 | two activations of one pending payer run concurrently (notice and credited-pending sweep): exactly one activation, the other returns `{ activated: false, terminal: true }`; zero fake cancels, zero MOT:26, version and agreement `ACTIVE`, one `SUBSCRIPTION_ACTIVATED`; activation of an `ABANDONED` payer on a still-`OFFERED` version -> no-op, no AV3/AG2, links untouched, no email (integration, fake) |
 | AC-5.8 | withdraw with a failed fake cancel, then the fake charges and the charge is credited: the payment hangs on MOT:2 on the payer, the mark cannot be lifted while it is unresolved, staff refund from the mark resolves it; the same after an AC-5.5 abandon (a second, later charge), on a payer `CHARGE_DECLINED` by S16 with a `DEFERRED` and with a `FAILED` cancel, and on one `CANCELLED` by S36 with a failed cancel; a `PRINCIPAL` row in each of those cases keeps today's `NONE`; a repeated notice of a charge that gave service (`ACTIVE`, S5, S7, S50) marks nothing after any end; one credited suspended (paused authorization, S23) or in grace (S24) that returned nothing, one whose S50 was lost before S12, one charged after S11 and one credited after the end are marked on their next notice, once; one S36 is returning is not, and is when that refund `FAILED` or is partial (unit on `cancellation-crossing-rule.ts`, integration, fake) |
@@ -6948,7 +6948,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-7.10 | S1 and manual start of a VIP-inheriting plan with a live `AGREEMENT` tourist child (pending and active) -> 422 `AGREEMENT_TOURIST_VIP_REDUNDANT`, nothing written, zero fake calls; a non-VIP plan proceeds; plan change of a standalone accommodation `PRINCIPAL` to a VIP-inheriting version with a live agreement tourist child -> 422 `AGREEMENT_TOURIST_VIP_REDUNDANT`, no successor row, zero fake calls; S37 to a VIP-inheriting target -> that cohort row `EXCLUDED` with `AGREEMENT_TOURIST_VIP_REDUNDANT` in preview and launch; a tourist purchase next to an active VIP-inheriting child -> 409 `TOURIST_VIP_INHERITED` (integration, API, web) |
 | AC-8.19 | `S52` `APPLYING` inside the window: fake shows the old amount -> one `changeAmount` with the `APPLYING` amount; fake shows a third amount -> zero `changeAmount` calls, MOT:5 opened on the payer, accumulated on the next run (integration, fake) |
 | AC-9.4 | S13 and authorize on the same customer and vertical run concurrently: exactly one commits, the other answers its D8 409; seeded live grant + live child -> the sweep's grant fan-out check opens MOT:10 on the child, nothing else written (integration) |
-| AC-12.1, AC-12.2 | extras 072 and 073 refuse a change of `payment_method`, and a CARD payer or a `provider_link` on a MANUAL version (integration) |
+| AC-12.1, AC-12.2 | extras 074 and 075 refuse a change of `payment_method`, and a CARD payer or a `provider_link` on a MANUAL version (integration) |
 | AC-12.3 | a line whose plan version lists only the other method is accepted (API) |
 | AC-12.4, AC-12.5 | MANUAL offer: agreement, version, payer, children and one `AWAITING` installment in one commit, emails enqueued, zero fake calls; any forced insert failure leaves nothing stored or enqueued (integration, fake) |
 | AC-12.6 to AC-12.8 | live subscription in a line vertical -> 409; previous agreement with its payer `CANCEL_SCHEDULED` -> 409 `AGREEMENT_PREVIOUS_NOT_ENDED`, otherwise live -> `AGREEMENT_ALREADY_LIVE`; freeze does not stop a MANUAL offer; amount above the cap accepted for MANUAL and refused for CARD (API) |
@@ -6979,7 +6979,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-14.1 to AC-14.3, AC-14.5 to AC-14.8 | folding equals holding the plan and the add-on, per catalog add-on; unlimited, missing base, overflow -> 422; each `details.why`; `GET` then `POST` of the own values without `alsoFromComplement` stores identical rows (with the flag -> 400); a dropped complement subtracts its additive limits, keeps entitlements, unlimited and `MAX` limits, and the editor warns; live agreements keep their version (unit, integration, API) |
 | AC-14.4 | featured on every listing of the vertical through activation, suspension and return (integration) |
 | AC-14.9, AC-14.10 | names and quantities on card, link page and emails; unchanged after the add-on is retired or renamed (web, email template render, integration) |
-| AC-14.11 to AC-14.13 | items stored in order and shown; 21 items, an empty one or 301 characters -> 400; extras 072 refuses UPDATE and DELETE; a decrease copies them (API, integration, web) |
+| AC-14.11 to AC-14.13 | items stored in order and shown; 21 items, an empty one or 301 characters -> 400; extras 074 refuses UPDATE and DELETE; a decrease copies them (API, integration, web) |
 | AC-15.1 to AC-15.5 | full CARD and full MANUAL life through the relay with the exact event list, zero child events, null vertical and plan, `sequence` on the payer, refund and chargeback events (integration, unit) |
 | AC-15.6 to AC-15.8 | one `agreement.version_changed` per effective decrease; private versions emit no `catalog.changed`; the envelope refuses a null vertical outside `ACUERDO` (unit, integration) |
 | AC-15.9, AC-15.10 | backfill adds zero events after a live run; closing the account overwrites trade name and items (integration) |

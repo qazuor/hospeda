@@ -16,7 +16,7 @@ and the check that must pass before production is switched on (HOS-2347).
 
 | Layer | Where | What it controls |
 | --- | --- | --- |
-| Hospeda switch | `platform_settings` key `analytics.sessionRecording`, card on `/platform/critical` in the admin | Whether the web ever loads `recorder.js`. This is the operational on/off. Only holders of `ANALYTICS_SESSION_RECORDING_MANAGE` see and change it. The permission is granted to SUPER_ADMIN by the seed; not locked (D-3), so per-user overrides can extend it. |
+| Hospeda switch | `platform_settings` key `analytics.sessionRecording`, card on `/plataforma/ajustes-criticos` in the admin | Whether the web ever loads `recorder.js`. This is the operational on/off. Only holders of `ANALYTICS_SESSION_RECORDING_MANAGE` see and change it. The permission is granted to SUPER_ADMIN by the seed; not locked (D-3), so per-user overrides can extend it. |
 | Umami config | `website.replay_config` of the WEB website, written by `pnpm umami:setup` | Replay vs heatmap, sampling, masking, maximum duration, block selector. |
 
 The Umami config can stay enabled permanently: while the Hospeda switch is off, no page loads
@@ -141,7 +141,7 @@ Hospeda therefore purges them itself (owner decision, 2026-11-18, HOS-2347 OQ-8)
   extend its life: the legal copy promises deletion within the retention period. The only allowed periods are **14, 30 or 60 days**; the default is
   **30**.
 - The period is part of the `analytics.sessionRecording` platform setting and is chosen in
-  the admin card (`/platform/critical`), next to the on/off switch, behind the permission
+  the admin card (`/plataforma/ajustes-criticos`), next to the on/off switch, behind the permission
   `analytics.sessionRecording.manage`.
 - The `session-recording-retention` cron runs daily (04:25 Buenos Aires) and **also while the
   switch is OFF**: data recorded earlier still has to go.

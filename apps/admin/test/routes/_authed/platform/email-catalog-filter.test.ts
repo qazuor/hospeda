@@ -9,7 +9,7 @@ import {
     groupEmailCatalogByDomain,
     listCatalogDomains,
     normalizeSearchText
-} from '../../../../src/routes/_authed/platform/emails/-components/email-catalog-filter';
+} from '../../../../src/routes/_authed/comunicacion/vista-previa/-components/email-catalog-filter';
 
 const entry = (
     input: Pick<EmailPreviewEntrySummary, 'key' | 'id' | 'name' | 'domain'> &

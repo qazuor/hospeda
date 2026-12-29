@@ -68,6 +68,7 @@ vi.mock('../../hooks/usePartnerManualPayments', () => ({
 describe('PartnerBillingSetupCard', () => {
     beforeEach(() => {
         mocks.permissions = [
+            PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
             PermissionEnum.PARTNER_CONFIGURE_BILLING,
             PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT
         ];
@@ -163,7 +164,10 @@ describe('PartnerBillingSetupCard', () => {
     });
 
     it('renders no action buttons without the dedicated permission', () => {
-        mocks.permissions = [PermissionEnum.PARTNER_MANAGE];
+        mocks.permissions = [
+            PermissionEnum.PARTNER_MANAGE,
+            PermissionEnum.BILLING_SUBSCRIPTION_INSPECT
+        ];
         render(<PartnerBillingSetupCard partnerId={preview.data.partner.id} />);
         expect(screen.getByText('Plan y pago del Partner')).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
