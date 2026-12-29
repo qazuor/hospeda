@@ -184,7 +184,7 @@ export function codeOnly(source: string): string {
 
 /** The accommodation tiers, used for discovery. */
 export const ACCOMMODATION_TIER =
-    /\bAccommodation(?:Public|Protected|Admin|Read)?(?:Card)?Schema\b/;
+    /\bAccommodation(?:Public|Protected|Admin|Read)?(?:Card|Detail)?Schema\b/;
 
 const ENTITIES = `${SRC}/entities`;
 const EMBEDDERS = [

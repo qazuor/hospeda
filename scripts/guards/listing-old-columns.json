@@ -64,6 +64,13 @@
     ],
     "subEntityReferences": [
         {
+            "file": "apps/api/test/integration/accommodation/get-by-slug-units.test.ts",
+            "name": "moderationState",
+            "count": 2,
+            "table": "accommodation_media",
+            "reason": "a photo in a non-approved state, which the public detail must not show"
+        },
+        {
             "file": "apps/web/test/components/host/external-reputation/fixtures.tsx",
             "name": "lifecycleState",
             "count": 1,

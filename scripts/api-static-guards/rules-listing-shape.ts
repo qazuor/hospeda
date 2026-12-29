@@ -322,8 +322,9 @@ const BADGE_KNOWN_ROUTES = [
  * Every public route applies owner-scoped grants before returning paid fields, including
  * the verification badge. This scans route definitions so a newly added endpoint cannot
  * accidentally return the database value through `AccommodationPublicSchema`, or
- * through `AccommodationPublicListItemSchema`, which extends it (HOS-55). Only
- * executable owner-grant filtering counts: not comments, strings or imports.
+ * through `AccommodationPublicListItemSchema` and `AccommodationPublicDetailSchema`,
+ * which extend it (HOS-55). Only executable owner-grant filtering counts: not
+ * comments, strings or imports.
  */
 const isVerifiedBadgeGate: ApiStaticRule = {
     id: 'isverified-badge-gate',
@@ -336,7 +337,9 @@ const isVerifiedBadgeGate: ApiStaticRule = {
                 name: relativeTo({ base: ROUTES, path: file }),
                 source: executableSource(tree.read(file))
             }))
-            .filter(({ source }) => /\bAccommodationPublic(?:ListItem)?Schema\b/.test(source));
+            .filter(({ source }) =>
+                /\bAccommodationPublic(?:ListItem|Detail)?Schema\b/.test(source)
+            );
         const names = routes.map(({ name }) => name);
         return [
             ...BADGE_KNOWN_ROUTES.filter((known) => !names.includes(known)).map(
