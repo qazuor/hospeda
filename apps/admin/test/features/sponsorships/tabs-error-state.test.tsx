@@ -5,7 +5,7 @@
  */
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { createTestQueryClient } from '../../helpers/create-test-query-client';
@@ -139,6 +139,27 @@ describe.each([
 
         expect(screen.queryByRole('alert')).toBeNull();
         expect(document.querySelector('tbody')).not.toBeNull();
+    });
+});
+
+describe.each([
+    ['sponsorships tab', <SponsorshipsTab key="s" />, 'sponsorships'],
+    ['sponsorship levels tab', <SponsorshipLevelsTab key="l" />, 'levels'],
+    ['sponsorship packages tab', <SponsorshipPackagesTab key="p" />, 'packages']
+] as const)('$0 headers', (_label, screen_, slot) => {
+    it('offers no sorting, because its endpoint does not sort (AC-F4-3.2)', () => {
+        for (const mock of Object.values(queryMocks)) mock.error = undefined;
+        queryMocks[slot].data = {
+            items: [],
+            pagination: { page: 1, pageSize: 20, total: 0, totalPages: 1 }
+        };
+        renderScreen(screen_);
+
+        const headers = screen.getAllByRole('columnheader');
+        expect(headers.length).toBeGreaterThan(1);
+        for (const header of headers) {
+            expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+        }
     });
 });
 
