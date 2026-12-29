@@ -18,6 +18,7 @@ import {
 } from '@repo/schemas';
 import {
     AccommodationCommonAreaService,
+    AccommodationFamilyService,
     AccommodationUnitGroupMediaService,
     AccommodationUnitGroupService,
     AccommodationUnitReadService,
@@ -28,6 +29,9 @@ import {
 // Same module instance `utils/response-helpers` compares against (see sectionStates.ts).
 import { ServiceError } from '@repo/service-core/types';
 import { apiLogger } from '../../../../utils/logger';
+
+/** Changes what a listing is while it was never published. */
+export const familyService = new AccommodationFamilyService({ logger: apiLogger });
 
 /** Creates, edits and orders the groups. */
 export const unitGroupService = new AccommodationUnitGroupService({ logger: apiLogger });

@@ -73,6 +73,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'accommodation/protected/setFeaturedMedia.ts': { operation: 'EDIT' },
     'accommodation/protected/units/calendarExport.ts': { operation: 'EDIT' },
     'accommodation/protected/units/commonAreas.ts': { operation: 'EDIT' },
+    'accommodation/protected/units/family.ts': { operation: 'EDIT' },
     'accommodation/protected/units/occupancyBatch.ts': { operation: 'EDIT' },
     'accommodation/protected/units/unitGroupMedia.ts': { operation: 'EDIT' },
     'accommodation/protected/units/unitGroups.ts': { operation: 'EDIT' },

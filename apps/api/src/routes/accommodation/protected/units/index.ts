@@ -11,6 +11,7 @@ import {
     protectedDeleteCommonAreaRoute,
     protectedPatchCommonAreaRoute
 } from './commonAreas';
+import { protectedChangeFamilyRoute } from './family';
 import { protectedGetCommonAreasRoute } from './getCommonAreas';
 import { protectedGetUnitsRoute } from './getUnits';
 import { protectedUnitOccupancyBatchRoute } from './occupancyBatch';
@@ -28,6 +29,7 @@ import { protectedAddUnitsRoute, protectedPatchUnitRoute } from './units';
 
 const app = createRouter();
 
+app.route('/', protectedChangeFamilyRoute);
 app.route('/', protectedGetUnitsRoute);
 app.route('/', protectedSetUnitNounRoute);
 app.route('/', protectedCreateUnitGroupRoute);

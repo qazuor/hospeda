@@ -2966,6 +2966,10 @@
             "path": "/api/v1/protected/accommodations/:id/external-reputation/status"
         },
         {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/family"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/faqs"
         },
@@ -4972,6 +4976,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/accommodations/:id/summary"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/accommodations/:id/unit-availability"
         },
         {
             "method": "GET",
