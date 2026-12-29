@@ -86,7 +86,9 @@
         "cloudinaryUsage": "Uso de Cloudinary",
         "proposalSettings": "Ajustes de propuestas",
         "proposals": "Propuestas",
-        "proposal": "Propuesta"
+        "proposal": "Propuesta",
+        "agreements": "Acuerdos",
+        "agreementSettings": "Configuración de acuerdos"
     },
     "notifications": "Notificaciones",
     "access": {

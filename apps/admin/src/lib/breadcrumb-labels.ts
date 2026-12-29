@@ -17,6 +17,8 @@ export const breadcrumbLabels: Readonly<Record<string, string>> = {
     // reconciliation/invoices/promo-codes/metrics/settings entries were
     // removed with the deleted billing pages)
     '/billing': 'admin-menu.billing.title',
+    '/billing/agreements': 'admin-menu.billing.agreements',
+    '/billing/agreements/settings': 'admin-menu.billing.agreementSettings',
     '/billing/subscriptions': 'admin-menu.billing.subscriptions',
     '/billing/sponsorships': 'admin-menu.billing.sponsorships',
     '/billing/owner-promotions': 'admin-menu.billing.ownerPromotions',
