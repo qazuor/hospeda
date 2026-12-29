@@ -11,6 +11,8 @@ import {
     FeatureCategoryEnumSchema,
     PreferredContactEnumSchema
 } from '../../enums/index.js';
+import { OwnerUnitGroupWithUnitsSchema } from '../accommodation-unit/accommodation-unit.http.schema.js';
+import { OwnerCommonAreasSchema } from '../accommodation-unit/common-area.http.schema.js';
 import {
     PublicCommonAreaSchema,
     PublicUnitGroupSchema
@@ -759,7 +761,18 @@ export const AccommodationProtectedSchema = AccommodationSchema.pick({
      * force and the latest request for the address the listing has now. Never
      * carries another listing's id.
      */
-    locationException: LocationExceptionOwnerViewSchema.optional()
+    locationException: LocationExceptionOwnerViewSchema.optional(),
+    /** HOS-55: whether it is a common listing, a complex or a hotel. */
+    family: z.enum(ACCOMMODATION_FAMILIES).optional(),
+    /** HOS-55: the word the owner uses for the units; `null` in a common listing. */
+    unitNoun: z.enum(UNIT_NOUNS).nullish(),
+    /**
+     * HOS-55: the groups in order with their units, drafts and stored ones included. Only the own
+     * detail (`protected/getById`) reads them; empty in a common listing.
+     */
+    unitGroups: z.array(OwnerUnitGroupWithUnitsSchema).optional(),
+    /** HOS-55: the common areas in order, each with its photos. Only the own detail reads them. */
+    commonAreas: OwnerCommonAreasSchema.shape.commonAreas.optional()
 });
 
 export type AccommodationProtected = z.infer<typeof AccommodationProtectedSchema>;
@@ -799,7 +812,12 @@ export type AccommodationProtected = z.infer<typeof AccommodationProtectedSchema
 export const AccommodationProtectedCardSchema = AccommodationProtectedSchema.omit({
     richDescription: true,
     richDescriptionI18n: true,
-    featuredByEntitlement: true
+    featuredByEntitlement: true,
+    // HOS-55: the units of a listing are for its owner, and an embed has no use for them.
+    family: true,
+    unitNoun: true,
+    unitGroups: true,
+    commonAreas: true
 });
 
 export type AccommodationProtectedCard = z.infer<typeof AccommodationProtectedCardSchema>;

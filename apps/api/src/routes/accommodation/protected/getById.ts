@@ -28,6 +28,7 @@ import { stripRichDescriptionFields } from '../../../utils/entitlement-filter';
 import { ownerHasEntitlement } from '../../../utils/listing-access/owner-has-entitlement';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { readOwnDetailUnits } from './units/own-detail-units';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
 
@@ -122,6 +123,8 @@ export const protectedGetOwnAccommodationByIdRoute = createProtectedRoute({
             : stripRichDescriptionFields(accommodation);
         return {
             ...visibleAccommodation,
+            // HOS-55: here and not before, so another owner's listing never reads them.
+            ...(await readOwnDetailUnits({ actor, accommodation })),
             // `undefined` (not `[]`) when empty, mirroring the admin/public
             // routes: the field is `.optional()` on the response schema.
             amenities: amenitiesData.length > 0 ? amenitiesData : undefined,
