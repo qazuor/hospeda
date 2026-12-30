@@ -24,12 +24,14 @@ export interface UnitEdit {
     readonly actor: Actor;
     /** What was edited, by name. One operation leaves one event, whatever it touched. */
     readonly fields: readonly [ListingSubEntityField, ...ListingSubEntityField[]];
+    /** `false` when guests cannot see what changed: it leaves the event and refreshes nothing. */
+    readonly isPublic?: boolean;
 }
 
 /** What the work of {@link runUnitChange} answers. */
 export interface UnitChange<T> {
     readonly result: T;
-    /** `null` when nothing guests or the register care about changed: no event and no refresh. */
+    /** `null` when nothing changed: no event and no refresh. */
     readonly edit: UnitEdit | null;
 }
 
@@ -60,7 +62,7 @@ export async function scheduleUnitRevalidation({
  *
  * Every write goes through here, and the type makes it say what it edited: the event is written
  * in the transaction, so it is rolled back with it, and the pages are refreshed once, after the
- * commit.
+ * commit, when guests can see what changed.
  *
  * @param work - The change. It answers the result and what it edited
  * @returns The result of the work
@@ -82,6 +84,6 @@ export async function runUnitChange<T>(
         }
         return change;
     });
-    if (edit) await scheduleUnitRevalidation({ listing: edit.listing });
+    if (edit && edit.isPublic !== false) await scheduleUnitRevalidation({ listing: edit.listing });
     return result;
 }

@@ -117,6 +117,11 @@ describe('runUnitChange', () => {
         expect(steps).toEqual(['write', 'commit']);
     });
 
+    it('leaves the event and refreshes nothing when guests cannot see what changed', async () => {
+        await change({ isPublic: false });
+        expect(steps).toEqual(['write', 'event', 'commit']);
+    });
+
     it.each(
         Object.values(PublicationStatusEnum).filter(
             (status) => status !== PublicationStatusEnum.PUBLISHED

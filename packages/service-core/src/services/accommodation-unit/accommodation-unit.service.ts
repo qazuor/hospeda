@@ -205,8 +205,8 @@ export class AccommodationUnitService extends BaseService {
         }
         return {
             result: { ...updated, repairEnded: outOfService === false },
-            // The name of a unit is not public: changing only that is not an edit of the listing.
-            edit: outOfService === undefined ? null : { listing, actor, fields: ['units'] }
+            // The name of a unit is not public: changing only that refreshes no page.
+            edit: { listing, actor, fields: ['units'], isPublic: outOfService !== undefined }
         };
     }
 

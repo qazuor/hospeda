@@ -303,11 +303,6 @@ describe.each(OPERATIONS)('%s', (_name, fields, parts, operation) => {
 describe('what is not an edit of the listing', () => {
     it.each<readonly [string, Operation]>([
         [
-            'renaming a unit',
-            (request) =>
-                units.patch({ ...request, unitId: complex.coral, data: { name: 'Jacarandá' } })
-        ],
-        [
             'a unit as it was',
             (request) =>
                 units.patch({ ...request, unitId: complex.coral, data: { outOfService: false } })
@@ -370,6 +365,24 @@ describe('what is not an edit of the listing', () => {
         expect(schedule).not.toHaveBeenCalled();
         expect(await events()).toEqual(before);
     });
+});
+
+it('AC-19.2: support renames a unit: the event and the notice, and no refresh', async () => {
+    const { error } = await asAction15(() =>
+        units.patch({ ...as(support), unitId: complex.coral, data: { name: 'Jacarandá' } })
+    );
+
+    expect(error).toBeUndefined();
+    expect(schedule).not.toHaveBeenCalled();
+    expect(await events()).toEqual([
+        {
+            eventType: 'listing.edited',
+            actorType: 'admin',
+            actorId: support.id,
+            fields: ['units']
+        }
+    ]);
+    expect(await emails()).toEqual([['units']]);
 });
 
 it('m1: a group without photos is deleted without naming them', async () => {
