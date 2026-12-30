@@ -1,8 +1,8 @@
 import type { ExperienceGuide } from '@repo/schemas';
 import { useEffect, useState } from 'react';
+import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { Button } from '@/components/account/ui/Button';
 import { LockedState } from '@/components/account/ui/LockedState';
-import { Section } from '@/components/account/ui/Section';
 import { useConfirm } from '@/components/account/ui/use-confirm';
 import { LimitAddonOfferAlert } from '@/components/billing/LimitAddonOfferAlert.client';
 import { experienceDeparturesApi } from '@/lib/api/experience-departures';
@@ -190,7 +190,8 @@ export function ExperienceDeparturesEditor({
 
     const row = editing === 'new' ? null : (editing ?? null);
     return (
-        <Section
+        <EditorSection
+            locale={locale}
             title={title}
             helpId={sectionHelpId({ vertical: 'experience', slug: 'salidas' })}
         >
@@ -296,6 +297,6 @@ export function ExperienceDeparturesEditor({
                 </ul>
             )}
             {confirmDialog}
-        </Section>
+        </EditorSection>
     );
 }

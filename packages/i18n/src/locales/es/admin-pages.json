@@ -2771,11 +2771,14 @@
         }
     },
     "reviewQueue": {
+        "viewAll": "Ver todas las reseñas",
         "title": "Cola de reseñas",
         "type": "Tipo de reseña",
         "state": "Estado de revisión",
         "destinos": "Destinos",
         "alojamientos": "Alojamientos",
+        "locales": "Locales",
+        "experiencias": "Experiencias",
         "PENDING": "Pendiente",
         "APPROVED": "Aprobada",
         "REJECTED": "Rechazada",

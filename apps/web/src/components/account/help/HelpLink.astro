@@ -6,15 +6,16 @@
  *
  * It opens the article whose `entryFor` claims `anchor`: in a new tab, so the
  * reader keeps their page, except inside the help center itself, where it
- * stays in the same tab (`helpLinkOpensNewTab`, HOS-2552). When no
- * article claims it (an exempt page, a page outside `/mi-cuenta`, or a page
- * whose article is not written yet) it renders NOTHING: a «?» that leads to a
- * generic page is worse than no «?».
+ * stays in the same tab (`helpLinkOpensNewTab`, HOS-2552). When the article
+ * of a publisher's screen is not written yet, it opens the help center, so
+ * every editor section has the button (owner decision of 2026-12-30,
+ * `helpCenterLinkAttributes`). It renders nothing on a screen the help does not
+ * cover (tourist, staff and editorial pages) or outside `/mi-cuenta`.
  *
  * Same HTML for every reader (D-H4): it reads only the anchor and the locale.
  */
 
-import { findHelpEntry, helpLinkAttributes } from '@/lib/help/help-entry';
+import { findHelpEntry, helpCenterLinkAttributes, helpLinkAttributes } from '@/lib/help/help-entry';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 
@@ -28,17 +29,19 @@ const { anchor, locale } = Astro.props;
 const entry = findHelpEntry({ anchor, locale });
 const { t } = createTranslations(locale);
 const link =
-	entry === undefined ? undefined : helpLinkAttributes({ anchor: anchor ?? '', entry, locale, t });
+	entry === undefined
+		? helpCenterLinkAttributes({ anchor, locale, t })
+		: helpLinkAttributes({ anchor: anchor ?? '', entry, locale, t });
 ---
 
-{entry !== undefined && link !== undefined && (
+{link !== undefined && (
 	<a
 		class="help-link"
 		href={link.href}
 		target={link.target}
 		rel={link.rel}
 		aria-label={link.ariaLabel}
-		data-help-link={entry.id}
+		data-help-link={entry?.id ?? 'landing'}
 	>
 		<span class="help-link__mark" aria-hidden="true">?</span>
 	</a>

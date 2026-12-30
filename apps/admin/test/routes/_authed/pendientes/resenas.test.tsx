@@ -55,7 +55,9 @@ describe('pending reviews', () => {
             PermissionEnum.ACCESS_API_ADMIN,
             PermissionEnum.DESTINATION_REVIEW_VIEW,
             PermissionEnum.DESTINATION_REVIEW_MODERATE,
-            PermissionEnum.ACCOMMODATION_REVIEW_VIEW
+            PermissionEnum.ACCOMMODATION_REVIEW_VIEW,
+            PermissionEnum.DESTINATION_VIEW_ALL,
+            PermissionEnum.ACCOMMODATION_VIEW_ALL
         ];
         mocks.search = { tipo: 'destinos', estado: 'PENDING', page: 1 };
     });
@@ -178,6 +180,36 @@ describe('pending reviews', () => {
             expect.objectContaining({
                 path: `/api/v1/admin/destinations/reviews/${id}/moderate`,
                 body: { decision: 'REJECTED', expectedState: 'APPROVED', reason: 'Motivo válido' }
+            })
+        );
+    });
+
+    it('replaces an approved decision with a rejection in the destination scope', async () => {
+        mocks.search = { tipo: 'destinos', estado: 'todas', destinationId: id, page: 1 };
+        const approved = { ...first, moderationState: 'APPROVED' };
+        mocks.request
+            .mockResolvedValueOnce(list([approved]))
+            .mockResolvedValueOnce({})
+            .mockResolvedValue(list([{ ...approved, moderationState: 'REJECTED' }]));
+        mount();
+        fireEvent.click(
+            within(await screen.findByRole('listitem')).getByRole('button', {
+                name: 'admin-pages.moderationDecision.rejectItem'
+            })
+        );
+        const input = within(await screen.findByRole('dialog')).getByRole('textbox');
+        fireEvent.change(input, { target: { value: 'Motivo válido' } });
+        fireEvent.submit(input.closest('form') as HTMLFormElement);
+        expect(await screen.findByText('admin-pages.reviewQueue.REJECTED')).toBeInTheDocument();
+        expect(mocks.request).toHaveBeenCalledWith(
+            expect.objectContaining({
+                path: `/api/v1/admin/destinations/reviews/${id}/moderate`,
+                body: { decision: 'REJECTED', expectedState: 'APPROVED', reason: 'Motivo válido' }
+            })
+        );
+        expect(mocks.request).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                path: `/api/v1/admin/destinations/reviews?page=1&pageSize=20&sort=createdAt%3Aasc&destinationId=${id}`
             })
         );
     });

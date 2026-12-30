@@ -10,7 +10,17 @@ const sections: readonly [HelpAnchor, string][] = [
     ['section:accommodation.politicas', 'host.properties.editor.section.policies'],
     ['section:accommodation.seo', 'host.properties.editor.section.seo'],
     ['section:venue.ubicacion', 'listing.owner.editor.sectionNav.location'],
-    ['section:experience.punto-de-encuentro', 'listing.owner.editor.sectionNav.meetingPoint']
+    ['section:experience.punto-de-encuentro', 'listing.owner.editor.sectionNav.meetingPoint'],
+    // P-237: each manager's own title key, so a copy change that makes it differ shows here.
+    ['section:venue.carta', 'venue.owner.editor.menuManager.title'],
+    ['section:venue.menu-del-dia', 'venue.owner.editor.dailySpecials.title'],
+    ['section:venue.promociones', 'venue.owner.editor.promotionsManager.title'],
+    ['section:experience.promociones', 'venue.owner.editor.promotionsManager.title'],
+    ['section:venue.de-noche', 'listing.owner.editor.sectionNav.nightInfo'],
+    ['section:experience.salidas', 'listing.departures.title'],
+    ['section:accommodation.preguntas-ia', 'host.properties.editor.section.aiQuestions'],
+    ['section:venue.preguntas-ia', 'host.properties.editor.section.aiQuestions'],
+    ['section:experience.preguntas-ia', 'host.properties.editor.section.aiQuestions']
 ];
 
 describe('EditorSection', () => {
@@ -33,7 +43,7 @@ describe('EditorSection', () => {
                 </EditorSection>
             );
             expect(html).not.toMatch(/<h[23]\b/);
-            expect(html).toContain(`aria-label="${t(key)}"`);
+            expect(html).toContain(`aria-label="${t(key).replaceAll("'", '&#x27;')}"`);
             expect(html).not.toContain('aria-labelledby');
             expect(html).toContain('Supporting description');
             expect(html).toContain('Help');

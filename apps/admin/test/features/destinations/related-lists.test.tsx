@@ -29,7 +29,10 @@ import { mockEvent } from '../../fixtures/event.fixture';
 import { createTestQueryClient } from '../../helpers/create-test-query-client';
 
 vi.unmock('@tanstack/react-router');
-vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/client')>()),
+    fetchApi: vi.fn()
+}));
 // The global setup stubs only `*Icon` names; the accommodations columns import a
 // non-icon export (`getAccommodationTypeColorScheme`), so this file takes the
 // real package and stubs nothing.

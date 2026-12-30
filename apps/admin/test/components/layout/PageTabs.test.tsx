@@ -301,8 +301,12 @@ describe('PageTabs', () => {
 
         it('should export destinationTabs', () => {
             expect(destinationTabs).toBeDefined();
-            expect(destinationTabs).toHaveLength(3);
-            expect(destinationTabs.map((t) => t.id)).toEqual(['overview', 'seo', 'faqs']);
+            expect(destinationTabs.map((t) => t.id)).toEqual([
+                'overview',
+                'reviews',
+                'seo',
+                'faqs'
+            ]);
         });
 
         it('should export userTabs', () => {

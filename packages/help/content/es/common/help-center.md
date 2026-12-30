@@ -38,7 +38,7 @@ covers:
 entryFor:
   - "page:mi-cuenta/ayuda"
   - "page:mi-cuenta/ayuda/[id]"
-reviewedAt: "2026-11-25"
+reviewedAt: "2026-12-30"
 ---
 
 ## Qué podés hacer
@@ -62,7 +62,7 @@ Encontrar cómo se hace algo en tu cuenta sin salir de {{link:help|Ayuda}}: busc
 
 ## Qué NO esperar
 
-- Que todas las pantallas tengan el botón «?» al lado del título: aparece solo donde ya hay un artículo para esa pantalla. El «?» del encabezado sí está siempre.
+- Que el «?» del título abra siempre un artículo propio: si esa pantalla todavía no tiene el suyo, abre la portada de la ayuda para que busques ahí. Algunas pantallas no lo tienen al lado del título; el «?» del encabezado sí está siempre.
 - Que la ayuda haga cambios en tu cuenta: solo explica cómo hacerlos. Para que un asistente los haga por vos, mirá {{article:ai-assistants|cómo conectar un asistente de IA}}.
 
 ## Problemas comunes

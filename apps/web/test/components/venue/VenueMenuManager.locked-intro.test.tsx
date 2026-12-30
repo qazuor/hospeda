@@ -125,7 +125,9 @@ describe('VenueMenuManager locked intro (HOS-2079)', () => {
                 sectionState="available"
             />
         );
-        await screen.findByRole('heading', { name: 'Carta' });
+        // The page header already says «Carta»: the section keeps the name, not the heading.
+        await screen.findByRole('region', { name: 'Carta' });
+        expect(screen.queryByRole('heading', { level: 2, name: 'Carta' })).toBeNull();
         const stack = container.querySelector('[data-kit-section] > div > .panel');
         expect(stack).toContainElement(container.querySelector('p.intro'));
         expect(stack?.children.length).toBeGreaterThan(2);

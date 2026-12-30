@@ -14,6 +14,16 @@ vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key, locale: 'en' })
 }));
+vi.mock('@/hooks/use-user-permissions', async () => {
+    const { PermissionEnum } = await import('@repo/schemas');
+    return {
+        useUserPermissions: () => [
+            PermissionEnum.ACCESS_API_ADMIN,
+            PermissionEnum.VENUE_MODERATE_REVIEW,
+            PermissionEnum.EXPERIENCE_MODERATE_REVIEW
+        ]
+    };
+});
 vi.mock('@/components/layout/SidebarPageLayout', () => ({
     SidebarPageLayout: ({ children }: { children: ReactNode }) => <>{children}</>
 }));
