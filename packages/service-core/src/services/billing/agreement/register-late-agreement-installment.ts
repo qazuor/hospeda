@@ -8,8 +8,10 @@ import {
 } from '@repo/db';
 import { ServiceErrorCode, type VerticalValue } from '@repo/schemas';
 import { ServiceError } from '../../../types';
-import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
-import type { ManualPaymentPeriod } from '../subscription/manual-payment-reimputation';
+import {
+    insertCoverage,
+    type ManualPaymentPeriod
+} from '../subscription/manual-payment-reimputation';
 import { agreementPeriodEnd } from './manual-agreement-calendar.ts';
 import { propagatePayerTransition } from './propagate-payer-transition.ts';
 import { readAgreementPeriodTerms } from './read-agreement-period-terms.ts';
@@ -19,8 +21,6 @@ import { readAgreementPeriodTerms } from './read-agreement-period-terms.ts';
  * installment is the payer's. MP4 calls it inside its own transaction, holding the agreement, its
  * versions, the payer and the installment.
  */
-
-const COVERAGE_INDEX = 'uq_covered_period_open_subscription_period';
 
 /**
  * The period of a late payment of an agreement: it ALWAYS starts at the registration instant, and
@@ -115,20 +115,14 @@ export async function claimLateAgreementPeriod(input: {
     readonly now: Date;
 }): Promise<ManualPaymentPeriod> {
     const period = await planLateAgreementRegistration(input);
-    try {
-        await input.tx.transaction(async (savepoint) => {
-            await savepoint.insert(coveredPeriods).values({
-                subscriptionId: input.payer.id,
-                manualPaymentId: input.manualPaymentId,
-                periodStart: period.periodStart,
-                creditedAt: input.now
-            });
-        });
-    } catch (error) {
-        const cause = extractPostgresErrorCause(error);
-        if (cause?.code !== '23505' || cause.constraint !== COVERAGE_INDEX) throw error;
-        coverageConflict();
-    }
+    const claimed = await insertCoverage({
+        tx: input.tx,
+        subscriptionId: input.payer.id,
+        manualPaymentId: input.manualPaymentId,
+        periodStart: period.periodStart,
+        now: input.now
+    });
+    if (!claimed) coverageConflict();
     return period;
 }
 

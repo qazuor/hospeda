@@ -130,6 +130,8 @@ export async function previewLateManualPaymentRegistration(
             reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_CONDITION_FAILED');
         const returnPorts = ports.returnPorts ?? {};
         if (checked.subscription.class === 'ACUERDO') {
+            const { agreementVersionId } = checked.subscription;
+            if (!agreementVersionId) throw new Error('Agreement payer has no version');
             const agreementPeriod = await previewLateAgreementPeriod({
                 tx,
                 payer: checked.subscription,
@@ -148,6 +150,7 @@ export async function previewLateManualPaymentRegistration(
                 lines: await readLateAgreementReturnLines({
                     tx,
                     payerSubscriptionId: checked.subscription.id,
+                    agreementVersionId,
                     ports: returnPorts
                 })
             };
