@@ -245,20 +245,25 @@ describe('AC-12.12 the transfer that arrives around the expiry', () => {
             { clock: { now: () => o.windowEndsAt } }
         );
 
-    it('one that meets the sweep is refused loudly, then records and activates nothing', async () => {
+    it('one that meets the sweep waits for it, then records and activates nothing', async () => {
         const o = await offeredManual();
+        await expect(register(o)).rejects.toMatchObject({
+            reason: 'MANUAL_PAYMENT_OPEN_INSTALLMENT'
+        });
         let racing: Promise<unknown> = Promise.resolve();
+        let transfer: ReturnType<typeof register> | undefined;
 
+        // Both queue on the agreement, the sweep first: the transfer reads what it left.
         await getServiceTestDb().transaction(async (tx) => {
             await tx.execute(sql`SELECT id FROM agreement WHERE id = ${o.agreementId} FOR UPDATE`);
             racing = o.sweep(o.windowEndsAt);
             await waitForBlockedBackends(1);
-            await expect(register(o)).rejects.toMatchObject({
-                reason: 'MANUAL_PAYMENT_OPEN_INSTALLMENT'
-            });
+            transfer = register(o);
+            await waitForBlockedBackends(2);
         });
         await racing;
-        const late = await register(o);
+        const late = await transfer;
+        if (!late) throw new Error('No transfer');
 
         expect(late.mark).toBe('COBRO_POSTERIOR_A_LA_BAJA');
         expect(await stateOf(o)).toEqual({
