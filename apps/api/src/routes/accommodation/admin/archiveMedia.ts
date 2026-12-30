@@ -76,7 +76,9 @@ export const adminArchiveMediaRoute = createAdminRoute({
         });
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            // The unit codes need their `details` and `reason` (HOS-4051).
+            const { code, message, details, reason } = result.error;
+            throw new ServiceError(code, message, details, reason);
         }
 
         return result.data;
