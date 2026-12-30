@@ -65,6 +65,8 @@ export interface ApiErrorResponse {
 
 /** API client error with status and structured info */
 export interface ApiError {
+    /** Retry-After response header, in seconds or HTTP-date form. */
+    readonly retryAfter?: string;
     readonly status: number;
     readonly message: string;
     readonly code?: string;
