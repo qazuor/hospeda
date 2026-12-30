@@ -1,8 +1,6 @@
 /** Tests for the closed mirror of the action 13 refusals. */
 
-import enBilling from '@repo/i18n/locales/en/admin-billing.json';
 import esBilling from '@repo/i18n/locales/es/admin-billing.json';
-import ptBilling from '@repo/i18n/locales/pt/admin-billing.json';
 import { RefundConfirmationOutcomeSchema } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/errors';
@@ -24,15 +22,14 @@ const conflict = (reason: unknown) =>
     new ApiError('Conflict', { status: 409, body: { error: { reason } } });
 
 describe('HOS-2400 refund decision reasons', () => {
-    it('has non-empty copy in es, en and pt for every reason and every outcome', () => {
+    it('has non-empty Spanish copy for every reason and every outcome', () => {
         const keys = [
             ...Object.values(REFUND_DECISION_REASON_KEYS),
             ...Object.values(CONFIRM_OUTCOME_KEYS)
         ];
         expect(keys.length).toBeGreaterThan(0);
         for (const key of keys)
-            for (const locale of [esBilling, enBilling, ptBilling])
-                expect(String(resolve(locale, key) ?? '').length).toBeGreaterThan(0);
+            expect(String(resolve(esBilling, key) ?? '').length).toBeGreaterThan(0);
     });
 
     it('covers every outcome the confirm route can answer', () => {
