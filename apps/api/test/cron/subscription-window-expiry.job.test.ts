@@ -3,6 +3,7 @@ import type { CronJobContext } from '../../src/cron/types';
 
 const {
     mockCredited,
+    mockClosedCheckouts,
     mockExpire,
     mockAddonExpire,
     mockInstanceExpire,
@@ -12,6 +13,7 @@ const {
     mockComplementPorts
 } = vi.hoisted(() => ({
     mockCredited: vi.fn(),
+    mockClosedCheckouts: vi.fn(),
     mockExpire: vi.fn(),
     mockAddonExpire: vi.fn(),
     mockInstanceExpire: vi.fn(),
@@ -36,6 +38,7 @@ vi.mock('@repo/db', async (importOriginal) => ({
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
     activateCreditedPendingAuthorizations: mockCredited,
+    cancelAddonsAfterClosedCheckouts: mockClosedCheckouts,
     expireAuthorizationWindows: mockExpire,
     expireAddonAuthorizationWindows: mockAddonExpire,
     expireAddonInstances: mockInstanceExpire,
@@ -45,6 +48,9 @@ vi.mock('../../src/utils/clock.js', () => ({ getClock: () => ({ clock: mockClock
 vi.mock('../../src/utils/payment-provider.js', () => ({ getPaymentProvider: () => mockProvider }));
 vi.mock('../../src/utils/billing-complement-ports.js', () => ({
     buildComplementPolicyPorts: () => mockComplementPorts
+}));
+vi.mock('../../src/routes/billing-addon/withdrawal-ports.js', () => ({
+    buildAddonWithdrawalPorts: () => ({ provider: mockProvider, clock: mockClock })
 }));
 
 import { subscriptionWindowExpiryJob } from '../../src/cron/jobs/subscription-window-expiry.job';
@@ -81,6 +87,12 @@ beforeEach(() => {
         touristVipCancelled: 0,
         retainedReevaluated: 1,
         failed: 0
+    });
+    mockClosedCheckouts.mockResolvedValue({
+        examined: 0,
+        cancelled: 0,
+        failed: 0,
+        providerFailures: 0
     });
     mockSweep.mockResolvedValue({ cancelled: 1, deferred: 2, skipped: 0 });
     mockInstanceExpire.mockResolvedValue({ examined: 2, expired: 2, skipped: 0, failed: 0 });
@@ -224,5 +236,35 @@ describe('subscription-window-expiry cron', () => {
         expect(mockExpire).not.toHaveBeenCalled();
         expect(mockAddonExpire).not.toHaveBeenCalled();
         expect(mockInstanceExpire).not.toHaveBeenCalled();
+    });
+
+    it('cancels the addons of closed checkouts after the window expiry, and counts them (HOS-4523)', async () => {
+        mockClosedCheckouts.mockResolvedValue({
+            examined: 3,
+            cancelled: 2,
+            failed: 1,
+            providerFailures: 0
+        });
+        const baseline = 10;
+
+        const result = await subscriptionWindowExpiryJob.handler(context());
+
+        expect(mockClosedCheckouts).toHaveBeenCalledWith(
+            100,
+            expect.objectContaining({ provider: mockProvider, clock: mockClock })
+        );
+        expect(mockExpire.mock.invocationCallOrder[0]).toBeLessThan(
+            mockClosedCheckouts.mock.invocationCallOrder[0] ?? 0
+        );
+        expect(result).toMatchObject({ success: true, processed: baseline + 2, errors: 1 });
+    });
+
+    it('a failure of that pass fails the run and does not stop the VIP sweep (HOS-4523)', async () => {
+        mockClosedCheckouts.mockRejectedValue(new Error('db down'));
+
+        const result = await subscriptionWindowExpiryJob.handler(context());
+
+        expect(result).toMatchObject({ success: false, errors: 1 });
+        expect(mockSweep).toHaveBeenCalledTimes(1);
     });
 });
