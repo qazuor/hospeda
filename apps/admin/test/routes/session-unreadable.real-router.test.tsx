@@ -18,6 +18,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Component, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthState } from '@/lib/auth-session';
+import { invalidateAuthSession } from '@/lib/auth-session-cache';
 
 vi.unmock('@tanstack/react-router');
 vi.mock('@/components/layout/AppLayout', () => ({
@@ -136,6 +137,7 @@ function renderPanel({ path }: { readonly path: string }) {
 }
 
 beforeEach(() => {
+    invalidateAuthSession();
     vi.stubGlobal('scrollTo', vi.fn());
     fetchSession.mockReset().mockResolvedValue(VALID);
 });
@@ -150,6 +152,8 @@ async function openListAndType() {
     await screen.findByText('secret row');
     const input = screen.getByLabelText<HTMLInputElement>('name');
     fireEvent.change(input, { target: { value: 'unsaved' } });
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
     return { ...panel, input };
 }
 

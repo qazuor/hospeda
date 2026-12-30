@@ -30,12 +30,16 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { adminFetch } from '@/lib/api/admin-fetch';
 import { fetchAuthSession } from '@/lib/auth-session';
+import { invalidateAuthSession } from '@/lib/auth-session-cache';
 import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
 import { type AuthBackgroundImage, getRandomAuthImage } from '../../utils/auth-images';
 
 export const Route = createFileRoute('/auth/change-password')({
     beforeLoad: async () => {
         const authState = await fetchAuthSession();
+        // This route reads directly, so it can observe an externally cleared
+        // requirement even while another navigation read is in progress.
+        invalidateAuthSession();
 
         // Must be authenticated to access this page. SPEC-182: the admin no
         // longer hosts its own signin — bounce through the admin root so the
