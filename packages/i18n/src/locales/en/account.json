@@ -3069,6 +3069,10 @@
             "label": "Unfinished listing",
             "description": "Fill in the missing details to publish it"
         },
+        "agreement_installment_due": {
+            "label": "Agreement installment due",
+            "description": "Check the payment deadline and how to pay"
+        },
         "referral_updates": {
             "label": "Referral updates",
             "description": "See how the people you invited are doing"

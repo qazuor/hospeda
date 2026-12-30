@@ -1,5 +1,6 @@
 import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
+import { createPendingSources } from '../../../src/services/pending-items/sources';
 import { createBenefitUsagesToConfirmSource } from '../../../src/services/pending-items/sources/benefit-usages-to-confirm.source';
 import { createGuestUnreadMessagesSource } from '../../../src/services/pending-items/sources/guest-unread-messages.source';
 import { createOwnerUnreadMessagesSource } from '../../../src/services/pending-items/sources/owner-unread-messages.source';
@@ -9,6 +10,21 @@ import type { ServiceOutput } from '../../../src/types';
 import { createActor } from '../../factories/actorFactory';
 
 const ok = (count: number) => async () => ({ data: { count } });
+it('registers the manual agreement installment warning', () => {
+    const review = { countUnansweredReceived: vi.fn() };
+    const sources = createPendingSources({
+        conversations: { getUnreadCount: vi.fn() },
+        benefitUsages: { countPendingForHost: vi.fn() },
+        reviews: { accommodation: review, venue: review, experience: review },
+        canRespondToReviews: vi.fn(),
+        countOverduePlans: vi.fn(),
+        findIncompleteDrafts: vi.fn(),
+        countReferralUpdates: vi.fn()
+    });
+    expect(sources.filter((source) => source.kind === 'agreement_installment_due')).toMatchObject([
+        { severity: 'warning', href: '/mi-cuenta/suscripcion' }
+    ]);
+});
 const fail = async (): Promise<ServiceOutput<{ count: number }>> => ({
     error: { code: ServiceErrorCode.INTERNAL_ERROR, message: 'boom' }
 });

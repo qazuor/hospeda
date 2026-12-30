@@ -3,8 +3,7 @@ import { z } from 'zod';
 /**
  * Every kind of pending item the platform can report to the signed-in user.
  *
- * Append-only. The last two kinds are planned (HOS-2756 NG-6): they are declared
- * now so clients can already map labels and icons, and no source reports them yet.
+ * Append-only. Each added kind must have a source and client labels and icons.
  */
 export const PendingItemKindSchema = z.enum([
     'guest_unread_messages',
@@ -14,7 +13,8 @@ export const PendingItemKindSchema = z.enum([
     'plan_payment_overdue',
     'draft_missing_publish_data',
     /** Referrals (as referrer) that changed since Mi cuenta > Referidos was last viewed (HOS-3144). */
-    'referral_updates'
+    'referral_updates',
+    'agreement_installment_due'
 ]);
 
 /** A kind of pending item. See {@link PendingItemKindSchema}. */

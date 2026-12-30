@@ -2274,16 +2274,12 @@
             "symbol": "hasGraceNotice",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "One reminder per agreement, from its CARD payer (AC-16.3). A child is AGREEMENT, so neither branch takes it. A MANUAL payer is left out until its reminder can name the last payable day.",
+            "reason": "One reminder per CARD or MANUAL agreement payer; AGREEMENT children are excluded by payment method. Manual payloads carry the last payable day (HOS-3418).",
             "evidence": [
                 {
-                    "code": "if (row.class === 'ACUERDO') return row.paymentMethod === 'CARD';"
-                },
-                {
-                    "code": "row.class === 'PRINCIPAL' && (row.paymentMethod === 'CARD' || row.paymentMethod === 'MANUAL')"
+                    "code": "(row.class === 'PRINCIPAL' || row.class === 'ACUERDO') && (row.paymentMethod === 'CARD' || row.paymentMethod === 'MANUAL')"
                 }
-            ],
-            "awaits": "phase 4b (reminder of a MANUAL agreement, AC-16.4)"
+            ]
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/grant-temporary-courtesy.service.ts",
@@ -2593,16 +2589,27 @@
             "symbol": "sendGraceReminders",
             "sites": 2,
             "decision": "ADMITS_PAYER",
-            "reason": "One reminder per agreement, from its CARD payer (AC-16.3); the PRINCIPAL branch leaves children out. A MANUAL payer is left out until its reminder can name the last payable day.",
+            "reason": "One reminder per CARD or MANUAL agreement payer; the PRINCIPAL branch excludes AGREEMENT children (HOS-3418).",
             "evidence": [
                 {
-                    "code": "dbPkg.eq(dbPkg.subscriptions.class, 'ACUERDO'), dbPkg.eq(dbPkg.subscriptions.paymentMethod, 'CARD')"
+                    "code": "dbPkg.eq(dbPkg.subscriptions.class, 'ACUERDO'), dbPkg.inArray(dbPkg.subscriptions.paymentMethod, ['CARD', 'MANUAL'])"
                 },
                 {
                     "code": "dbPkg.ne(dbPkg.subscriptions.paymentMethod, 'AGREEMENT')"
                 }
-            ],
-            "awaits": "phase 4b (reminder of a MANUAL agreement, AC-16.4)"
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/pending-items/sources/agreement-installment-due.source.ts",
+            "symbol": "countAgreementInstallmentsDue",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "One pending item per live MANUAL payer with an awaiting installment, never per child (HOS-3414).",
+            "evidence": [
+                { "code": "eq(subscriptions.class, 'ACUERDO')" },
+                { "code": "eq(subscriptions.paymentMethod, 'MANUAL')" },
+                { "code": "eq(manualPayments.status, 'AWAITING')" }
+            ]
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/send-renewal-notices.service.ts",

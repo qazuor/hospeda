@@ -3069,6 +3069,10 @@
             "label": "Ficha inacabada",
             "description": "Complete os dados que faltam para publicá-la"
         },
+        "agreement_installment_due": {
+            "label": "Parcela do acordo pendente",
+            "description": "Confira o prazo e como pagar"
+        },
         "referral_updates": {
             "label": "Novidades dos seus indicados",
             "description": "Veja como estão as pessoas que você convidou"

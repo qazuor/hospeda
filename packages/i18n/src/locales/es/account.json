@@ -3069,6 +3069,10 @@
             "label": "Ficha sin terminar",
             "description": "Completá los datos que faltan para publicarla"
         },
+        "agreement_installment_due": {
+            "label": "Cuota del acuerdo pendiente",
+            "description": "Consultá el último día para pagar y cómo hacerlo"
+        },
         "referral_updates": {
             "label": "Novedades de tus referidos",
             "description": "Mirá cómo avanzan las personas que invitaste"
