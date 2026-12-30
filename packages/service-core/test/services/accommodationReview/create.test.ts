@@ -17,6 +17,14 @@ vi.mock('@repo/content-moderation', () => ({
     })
 }));
 
+// The insert runs in a transaction that shares the listing (HOS-55).
+const db = vi.hoisted(() => ({ tx: { isTx: true }, isLive: vi.fn() }));
+vi.mock('@repo/db', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    withTransaction: async (work: (tx: unknown) => Promise<unknown>) => work(db.tx),
+    shareListingForCalendarWrite: db.isLive
+}));
+
 import { AccommodationModel, AccommodationReviewModel } from '@repo/db';
 import type {
     AccommodationIdType,
@@ -55,6 +63,7 @@ describe('create', () => {
             publicationStatus: PublicationStatusEnum.PUBLISHED
         };
         vi.spyOn(AccommodationModel.prototype, 'findById').mockResolvedValue(published);
+        db.isLive.mockResolvedValue(true);
         reviewModel = new AccommodationReviewModel();
         logger = createLoggerMock();
         ctx = { logger } as ServiceConfig;
@@ -105,7 +114,7 @@ describe('create', () => {
             adminInfo: undefined
         };
         vi.spyOn(reviewModel, 'findOne').mockResolvedValue(null);
-        vi.spyOn(reviewModel, 'create').mockResolvedValue(createdReview);
+        const insert = vi.spyOn(reviewModel, 'create').mockResolvedValue(createdReview);
         vi.spyOn(reviewModel, 'findAll').mockResolvedValue({ items: [createdReview], total: 1 });
         vi.spyOn(reviewModel, 'updateById').mockResolvedValue();
         // Mock recalculateAndUpdateAccommodationStats since it now uses raw SQL (getDb())
@@ -125,7 +134,39 @@ describe('create', () => {
         // Assert
         expect(result.data).toBeDefined();
         expect(result.data?.id).toBe(createdReview.id);
+        expect(insert).toHaveBeenCalledWith(expect.anything(), db.tx);
         expect(recalcMock).toHaveBeenCalledTimes(1);
         expect(recalcMock).toHaveBeenCalledWith(accommodationId, undefined);
+    });
+
+    it('inserts nothing when the listing was deleted while the text was moderated (HOS-55)', async () => {
+        const accommodationId = getMockId('accommodation', 'acc-1') as AccommodationIdType;
+        const userId = getMockId('user', 'user-1') as UserIdType;
+        vi.spyOn(reviewModel, 'findOne').mockResolvedValue(null);
+        const insert = vi.spyOn(reviewModel, 'create');
+        db.isLive.mockResolvedValue(false);
+
+        const { error } = await service.create(
+            createActor({ permissions: [PermissionEnum.ACCOMMODATION_REVIEW_CREATE] }),
+            {
+                accommodationId,
+                userId,
+                rating: {
+                    cleanliness: 4,
+                    hospitality: 5,
+                    services: 3,
+                    accuracy: 4,
+                    communication: 5,
+                    location: 4
+                },
+                lifecycleState: LifecycleStatusEnum.ACTIVE,
+                title: 'Great stay',
+                content: 'Everything was perfect.'
+            }
+        );
+
+        expect(error?.code).toBe('NOT_FOUND');
+        expect(db.isLive).toHaveBeenLastCalledWith({ tx: db.tx, accommodationId });
+        expect(insert).not.toHaveBeenCalled();
     });
 });

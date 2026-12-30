@@ -10,7 +10,9 @@ import {
     gte,
     isNull,
     listingReviewsShownCondition,
-    lte
+    lte,
+    shareListingForCalendarWrite,
+    withTransaction
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import {
@@ -427,6 +429,26 @@ export class AccommodationReviewService extends BaseCrudService<
         });
 
         return { ...data, moderationState };
+    }
+
+    /**
+     * Inserts the review in the transaction that shares its listing, which may have been deleted
+     * while the text was moderated: a merge of listings (HOS-55) retires them holding the row.
+     *
+     * @throws {ServiceError} NOT_FOUND if the listing is no longer there.
+     */
+    protected override async _insert(
+        payload: Partial<AccommodationReview>,
+        ctx?: ServiceContext
+    ): Promise<AccommodationReview> {
+        const insert = async (tx: DrizzleClient) => {
+            const accommodationId = payload.accommodationId as string;
+            if (!(await shareListingForCalendarWrite({ tx, accommodationId }))) {
+                throw entityNotFoundError({ entityName: AccommodationService.ENTITY_NAME });
+            }
+            return this.model.create(payload, tx);
+        };
+        return ctx?.tx ? insert(ctx.tx) : withTransaction(insert);
     }
 
     /**

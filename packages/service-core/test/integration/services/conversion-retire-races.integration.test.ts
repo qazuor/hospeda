@@ -4,6 +4,7 @@
  * link and the new connection are in
  * `apps/api/test/integration/listing-publication/apply-merge.integration.test.ts`.
  */
+import { moderateText } from '@repo/content-moderation';
 import {
     accommodationCalendarSync,
     accommodationFaqs,
@@ -13,7 +14,7 @@ import {
     userBookmarks
 } from '@repo/db';
 import { EntityTypeEnum, OccupancySourceEnum, PermissionEnum } from '@repo/schemas';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { disconnectCalendarConnection } from '../../../src/services/accommodation/accommodation.calendar-disconnect';
 import {
     addOccupancy,
@@ -22,11 +23,13 @@ import {
     updateOccupancyEvent
 } from '../../../src/services/accommodation/accommodation.occupancy';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
+import { AccommodationReviewService } from '../../../src/services/accommodationReview/accommodationReview.service';
 import { AlertSubscriptionService } from '../../../src/services/alert/alert-subscription.service';
 import { ConversationService } from '../../../src/services/conversation/conversation.service';
 import { UserBookmarkService } from '../../../src/services/userBookmark/userBookmark.service';
 import { UserBookmarkCollectionService } from '../../../src/services/userBookmarkCollection/userBookmarkCollection.service';
-import type { Actor } from '../../../src/types';
+import type { Actor, ServiceContext } from '../../../src/types';
+import { withServiceTransaction } from '../../../src/utils/transaction';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 import { MERGE_STEPS } from './apply-conversion.helpers';
 import {
@@ -46,6 +49,11 @@ import {
     seedFavorite
 } from './conversion-related.helpers';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
+
+vi.mock('@repo/content-moderation', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    moderateText: vi.fn(async () => ({ score: 0 }))
+}));
 
 afterEach(cleanRelated);
 afterAll(closeServiceTestPool);
@@ -84,7 +92,82 @@ const save = (userId: string, entityId: string) =>
         'account'
     );
 
+const review = (userId: string, accommodationId: string, ctx?: ServiceContext) =>
+    new AccommodationReviewService(config).create(
+        person(userId, PermissionEnum.ACCOMMODATION_REVIEW_CREATE),
+        {
+            accommodationId,
+            userId,
+            title: 'Linda estadía',
+            content: 'Volveríamos',
+            rating: {
+                cleanliness: 5,
+                hospitality: 5,
+                services: 5,
+                accuracy: 5,
+                communication: 5,
+                location: 5
+            }
+        } as never,
+        ctx
+    );
+
 describe('while a merge retires an origin', () => {
+    it('a new review waits, is told the listing does not exist, and leaves no row', async () => {
+        const guest = await seedGuest();
+        const merge = await mergeOf(async () => undefined);
+
+        const { error } = await whileRetired(merge, () => review(guest, merge.sourceId));
+
+        expect(error?.code).toBe('NOT_FOUND');
+        expect(await rowsOf('accommodation_reviews', merge.sourceId)).toEqual([]);
+        expect(await rowsOf('accommodation_reviews', merge.targetId)).toEqual([]);
+    });
+
+    it('a review whose text is still being moderated holds nothing, and is refused after', async () => {
+        const guest = await seedGuest();
+        const merge = await mergeOf(async () => undefined);
+        const steps = await publishFor(merge, MERGE_STEPS);
+        const moderation = newGate();
+        vi.mocked(moderateText).mockImplementationOnce(async () => {
+            await moderation.pass();
+            return { score: 0 } as never;
+        });
+        const asked = review(guest, merge.sourceId);
+        await moderation.arrived;
+
+        // It ends with the review half way: nobody waits for the remote service.
+        expect((await merge.apply({ steps })).status).toBe('APPLIED');
+        moderation.open();
+
+        expect((await asked).error?.code).toBe('NOT_FOUND');
+        expect(await rowsOf('accommodation_reviews', merge.sourceId)).toEqual([]);
+    });
+
+    it('a review that was being inserted first passes to the listing that stays', async () => {
+        const guest = await seedGuest();
+        const merge = await mergeOf(async () => undefined);
+        const steps = await publishFor(merge, MERGE_STEPS);
+        const inserted = newGate();
+        const inserting = withServiceTransaction(async (ctx) => {
+            const written = await review(guest, merge.sourceId, ctx);
+            await inserted.pass();
+            return written;
+        });
+        await inserted.arrived;
+        const applying = merge.apply({ steps });
+        applying.catch(() => undefined);
+        await untilSomebodyWaits().finally(inserted.open);
+
+        const { data } = await inserting;
+        await applying;
+
+        expect(await rowsOf('accommodation_reviews', merge.sourceId)).toEqual([]);
+        expect((await rowsOf('accommodation_reviews', merge.targetId)).map(({ id }) => id)).toEqual(
+            [data?.id]
+        );
+    });
+
     it('a new inquiry waits, is told it does not exist, and leaves no row and no email', async () => {
         const merge = await mergeOf(async () => undefined);
         const mails: unknown[] = [];
