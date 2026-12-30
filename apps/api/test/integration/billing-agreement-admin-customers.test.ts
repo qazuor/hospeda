@@ -1,5 +1,5 @@
 import {
-    accountAccessGrantModel,
+    accountClosureModel,
     auditLogEntries,
     count,
     emailOutbox,
@@ -59,7 +59,7 @@ describe('agreement customer endpoints', () => {
     it('does not log an email attached to a failed database query', async () => {
         const email = `${crypto.randomUUID()}@example.test`;
         const query = vi
-            .spyOn(accountAccessGrantModel, 'findAccountByEmail')
+            .spyOn(accountClosureModel, 'findLiveAccountIdByEmail')
             .mockRejectedValueOnce(
                 Object.assign(new Error(`Query failed for ${email}`), { params: [email] })
             );
@@ -98,7 +98,7 @@ describe('agreement customer endpoints', () => {
         'system'
     ] as const)('looks up %s accounts case-insensitively', async (state) => {
         const id = crypto.randomUUID();
-        const email = `${id}@example.test`;
+        const email = `Cap.${id}@Example.TEST`;
         await getDb()
             .insert(users)
             .values({
@@ -110,7 +110,7 @@ describe('agreement customer endpoints', () => {
                 banned: state === 'banned',
                 isSystemAccount: state === 'system'
             });
-        const result = await post('/customers/lookup', { email: `  ${email.toUpperCase()}  ` });
+        const result = await post('/customers/lookup', { email: `  ${email.toLowerCase()}  ` });
         expect(result.response.status).toBe(200);
         expect(result.body.data).toEqual({
             found: true,
@@ -127,6 +127,30 @@ describe('agreement customer endpoints', () => {
         ).toEqual({ found: false });
         expect((await post('/customers/lookup', {}, actorId, false)).response.status).toBe(403);
         expect((await post('/customers/lookup', { email: 'invalid' })).response.status).toBe(400);
+    });
+    it.each([
+        'deleted',
+        'banned',
+        'system'
+    ] as const)('refuses %s customers before claimed state', async (state) => {
+        const f = await getDb().transaction((tx) => seedAgreement({ tx }));
+        for (const claimed of [false, true]) {
+            await getDb()
+                .update(users)
+                .set({
+                    provisionedAt: clock.now(),
+                    claimedAt: claimed ? clock.now() : null,
+                    deletedAt: state === 'deleted' ? clock.now() : null,
+                    banned: state === 'banned',
+                    isSystemAccount: state === 'system'
+                })
+                .where(eq(users.id, f.userId));
+            const before = await getDb().select().from(emailOutbox);
+            const result = await post(`/${f.agreementId}/customer/claim-link`);
+            expect(result.response.status).toBe(422);
+            expect(result.body.error.reason).toBe('AGREEMENT_CUSTOMER_UNAVAILABLE');
+            expect(await getDb().select().from(emailOutbox)).toEqual(before);
+        }
     });
     it('resends once inside the quiet period and refuses claimed, missing and own accounts', async () => {
         const f = await getDb().transaction((tx) => seedAgreement({ tx }));

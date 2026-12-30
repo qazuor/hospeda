@@ -4,7 +4,11 @@ import {
     AgreementCreateRequestSchema,
     PermissionEnum
 } from '@repo/schemas';
-import { createAgreementOffer, previewAgreementOffer } from '@repo/service-core';
+import {
+    createAgreementOffer,
+    mapAgreementQueryError,
+    previewAgreementOffer
+} from '@repo/service-core';
 import { z } from 'zod';
 import { buildAgreementOfferPorts } from '../../../services/agreement-offer/agreement-offer-ports.js';
 import { readAgreementCustomerEligibility } from '../../../services/billing-agreement/read-customer-eligibility.js';
@@ -37,7 +41,7 @@ export const adminPreviewAgreementRoute = createAdminRoute({
             customer,
             terms,
             now: getClock().clock.now()
-        });
+        }).catch(mapAgreementQueryError);
     }
 });
 
@@ -61,7 +65,7 @@ export const adminCreateAgreementRoute = createAdminRoute({
         const result = await createAgreementOffer(
             { actor, request: AgreementCreateRequestSchema.parse(body) },
             buildAgreementOfferPorts()
-        );
+        ).catch(mapAgreementQueryError);
         auditLog({
             auditEvent: AuditEventType.BILLING_MUTATION,
             actorId: actor.id,
@@ -86,6 +90,9 @@ export const adminAgreementEligibilityRoute = createAdminRoute({
     responseSchema: AdminAgreementEligibilityResponseSchema,
     handler: async (ctx, params) => {
         ctx.header('Cache-Control', 'private, no-store');
-        return readAgreementCustomerEligibility({ userId: params.userId as string });
+        return readAgreementCustomerEligibility({
+            userId: params.userId as string,
+            actor: getActorFromContext(ctx)
+        });
     }
 });

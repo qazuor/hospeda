@@ -3,6 +3,7 @@ import {
     AgreementCustomerLookupResponseSchema,
     PermissionEnum
 } from '@repo/schemas';
+import { mapAgreementQueryError } from '@repo/service-core';
 import { z } from 'zod';
 import {
     lookupAgreementCustomer,
@@ -29,7 +30,7 @@ export const adminLookupAgreementCustomerRoute = createAdminRoute({
         return lookupAgreementCustomer({
             email: AccountAccessEmailSchema.parse(body.email),
             now: getClock().clock.now()
-        });
+        }).catch(mapAgreementQueryError);
     }
 });
 
@@ -52,7 +53,7 @@ export const adminAgreementCustomerClaimRoute = createAdminRoute({
             actor,
             agreementId,
             now: getClock().clock.now()
-        });
+        }).catch(mapAgreementQueryError);
         auditLog({
             auditEvent: AuditEventType.BILLING_MUTATION,
             actorId: actor.id,

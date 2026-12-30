@@ -3,8 +3,10 @@ import { ServiceErrorCode } from '@repo/schemas';
 import {
     type Actor,
     assertNotOwnAgreement,
+    findAgreementCustomer,
     isAccountUnclaimed,
     isAccountUsable,
+    mapAgreementQueryError,
     ServiceError
 } from '@repo/service-core';
 import { resendClaimLink } from '../account-claim/client-account.service.js';
@@ -14,15 +16,9 @@ export async function lookupAgreementCustomer(input: {
     readonly email: string;
     readonly now: Date;
 }) {
-    // A failed query can carry its bound email; do not send that error to the route logger.
-    const account = await accountAccessGrantModel
-        .findAccountByEmail({ email: input.email })
-        .catch(() => {
-            throw new ServiceError(
-                ServiceErrorCode.INTERNAL_ERROR,
-                'Agreement customer lookup failed'
-            );
-        });
+    const account = await findAgreementCustomer({ email: input.email }).catch(
+        mapAgreementQueryError
+    );
     if (!account) return { found: false as const };
     return {
         found: true as const,
@@ -54,6 +50,15 @@ export async function resendAgreementCustomerClaim(input: {
     readonly now: Date;
 }) {
     const agreement = await readAgreementForStaff(input);
+    const account = await accountAccessGrantModel.findAccountById({ id: agreement.customerUserId });
+    if (!account || !isAccountUsable({ account, now: input.now })) {
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'Agreement customer unavailable',
+            undefined,
+            'AGREEMENT_CUSTOMER_UNAVAILABLE'
+        );
+    }
     const sent = await resendClaimLink({ userId: agreement.customerUserId, now: input.now });
     if (!sent)
         throw new ServiceError(

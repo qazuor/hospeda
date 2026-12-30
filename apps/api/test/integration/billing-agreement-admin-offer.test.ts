@@ -310,7 +310,13 @@ describe('admin agreement offers', () => {
         );
         const auditSpy = vi.spyOn(audit, 'auditLog');
         try {
-            const results = await Promise.all([post('', request), post('', request)]);
+            const results = await Promise.all([
+                post('', request),
+                post('', {
+                    ...request,
+                    customer: { ...request.customer, email: request.customer.email.toUpperCase() }
+                })
+            ]);
             expect(results.map(({ response }) => response.status).sort()).toEqual([201, 409]);
             const accounts = await getDb()
                 .select()

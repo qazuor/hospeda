@@ -1,10 +1,4 @@
-import {
-    accountAccessGrantModel,
-    accountClosureModel,
-    agreementModel,
-    type DrizzleClient,
-    getDb
-} from '@repo/db';
+import { accountAccessGrantModel, agreementModel, type DrizzleClient, getDb } from '@repo/db';
 import type {
     AdminAgreementPreviewResponse,
     AgreementCustomer,
@@ -16,6 +10,7 @@ import { ServiceErrorCode } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../../types';
 import { isAccountUsable } from '../../accountAccess/account-access.policy';
 import { assertNotOwnAgreement } from './assert-agreement-staff-access';
+import { findAgreementCustomer } from './find-agreement-customer';
 import { openAgreementRefusals } from './open-agreement-refusals';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements';
 import { type AgreementValidationResult, validateAgreementTerms } from './validate-agreement-terms';
@@ -87,13 +82,7 @@ export async function previewAgreementOffer(input: {
         customerUserId = input.customer.userId;
     } else {
         // Any letter case, as the offer's account creation looks for it (AC-18.3).
-        const userId =
-            (await accountClosureModel.findLiveAccountIdByEmail({
-                tx: db,
-                email: input.customer.email
-            })) ??
-            (await accountAccessGrantModel.findAccountByEmail({ email: input.customer.email }, db))
-                ?.id;
+        const userId = (await findAgreementCustomer({ tx: db, email: input.customer.email }))?.id;
         if (userId !== undefined) {
             if (input.actor) assertNotOwnAgreement({ actor: input.actor, customerUserId: userId });
             customerProblems.push({

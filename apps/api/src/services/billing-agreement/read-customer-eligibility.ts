@@ -1,10 +1,20 @@
-import { accountAccessGrantModel, eq, getDb, partnerApplicationModel, partners } from '@repo/db';
+import {
+    accountAccessGrantModel,
+    and,
+    eq,
+    getDb,
+    isNull,
+    partnerApplicationModel,
+    partners
+} from '@repo/db';
 import {
     AdminAgreementEligibilityResponseSchema,
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
 import {
+    type Actor,
+    assertNotOwnAgreement,
     findAgreementBlockers,
     isAccountUnclaimed,
     readCustomerOpenAgreements,
@@ -12,10 +22,14 @@ import {
 } from '@repo/service-core';
 
 /** Reads eligibility before a payment method or plan has been chosen, without writes. */
-export async function readAgreementCustomerEligibility(input: { readonly userId: string }) {
+export async function readAgreementCustomerEligibility(input: {
+    readonly userId: string;
+    readonly actor: Actor;
+}) {
     const db = getDb();
     const account = await accountAccessGrantModel.findAccountById({ id: input.userId }, db);
     if (!account) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Customer not found');
+    assertNotOwnAgreement({ actor: input.actor, customerUserId: account.id });
     const blocking = await findAgreementBlockers({
         userId: input.userId,
         verticals: Object.values(VerticalEnum),
@@ -28,7 +42,7 @@ export async function readAgreementCustomerEligibility(input: { readonly userId:
     const [partner] = await db
         .select({ id: partners.id })
         .from(partners)
-        .where(eq(partners.ownerUserId, input.userId))
+        .where(and(eq(partners.ownerUserId, input.userId), isNull(partners.deletedAt)))
         .limit(1);
     return AdminAgreementEligibilityResponseSchema.parse({
         accountLocale: await partnerApplicationModel.readAccountLocaleByUserId({
