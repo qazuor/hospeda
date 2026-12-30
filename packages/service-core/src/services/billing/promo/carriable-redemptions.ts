@@ -10,6 +10,7 @@ import {
     promoCodes,
     promoRedemptionCharges,
     promoRedemptions,
+    providerLinks,
     referralRefereeRedemptions,
     sql,
     subscriptions
@@ -27,10 +28,12 @@ export const DEAD_ATTEMPT_STATUSES = ['ABANDONED', 'CANCELLED', 'CHARGE_DECLINED
  * The dead statuses whose preapproval is known to be cancelled at the provider
  * WITHOUT a checkout of that vertical running first (HOS-3104 review M2):
  * `ABANDONED` (S39/window expiry decided the cancellation of a never-approved
- * authorization) and `CANCELLED`. A `CHARGE_DECLINED` attempt holds an APPROVED
- * preapproval that Mercado Pago may still charge; only `closeDeclinedAttempts`,
- * which runs at the start of a checkout of ITS vertical, confirms it cancelled.
- * So it is a carry source only for a new attempt of its own vertical.
+ * authorization) and `CANCELLED`. A `CHARGE_DECLINED` attempt is not one by its
+ * status alone: it may hold an APPROVED preapproval Mercado Pago can still
+ * charge. It becomes a source once a read saw that preapproval cancelled
+ * (`provider_link.cancelled_seen_at`, HOS-4534). Without that mark only
+ * `closeDeclinedAttempts`, which runs at the start of a checkout of ITS
+ * vertical, confirms it, so it carries within its own vertical alone.
  */
 export const CROSS_VERTICAL_CARRY_STATUSES = ['ABANDONED', 'CANCELLED'] as const;
 
@@ -58,7 +61,8 @@ export interface CarriableRedemption {
  *
  * - its subscription is the user's, a `PRINCIPAL` with no covered period at all, and
  *   either of `vertical` in a dead status (`DEAD_ATTEMPT_STATUSES`) or, only with
- *   `acrossVerticals`, of another vertical in `CROSS_VERTICAL_CARRY_STATUSES`;
+ *   `acrossVerticals`, of another vertical in `CROSS_VERTICAL_CARRY_STATUSES` or
+ *   `CHARGE_DECLINED` with its preapproval seen cancelled at the provider;
  * - no charge ever spent it (no `promo_redemption_charge` row) and no writer
  *   ended it (`ended_at` NULL);
  * - its code is a `DISCOUNT` valid for `vertical` (`all_verticals` or listed).
@@ -82,7 +86,14 @@ export async function readCarriableRedemptions(input: {
         inArray(subscriptions.status, [...DEAD_ATTEMPT_STATUSES])
     );
     const source = input.acrossVerticals
-        ? or(sameVertical, inArray(subscriptions.status, [...CROSS_VERTICAL_CARRY_STATUSES]))
+        ? or(
+              sameVertical,
+              inArray(subscriptions.status, [...CROSS_VERTICAL_CARRY_STATUSES]),
+              and(
+                  eq(subscriptions.status, 'CHARGE_DECLINED'),
+                  sql`exists (select 1 from ${providerLinks} where ${providerLinks.subscriptionId} = ${subscriptions.id} and ${providerLinks.cancelledSeenAt} is not null)`
+              )
+          )
         : sameVertical;
     const rows = await input.tx
         .select({
