@@ -33,6 +33,8 @@ export interface SubscriptionCancelProps {
     readonly planName: string;
     /** The localized vertical label shown on the card. */
     readonly verticalLabel: string;
+    /** Agreement wording; the shared preview and cancellation still target the payer. */
+    readonly agreement?: boolean;
 }
 
 /** Inline cancellation flow; confirmation presents consequences and fails closed without a valid preview. */
@@ -40,7 +42,8 @@ export function SubscriptionCancel({
     subscriptionId,
     locale,
     planName,
-    verticalLabel
+    verticalLabel,
+    agreement = false
 }: SubscriptionCancelProps) {
     const { t } = createTranslations(locale);
     const [state, setState] = useState<State>('idle');
@@ -95,10 +98,12 @@ export function SubscriptionCancel({
             case 'ACTIVE':
                 return t(END_LINE_KEY.ACTIVE, undefined, { date: dateFor(value.serviceEndsAt) });
             case 'GRACE_PERIOD':
+                if (agreement) return t('billing.agreements.cancel.endsNow');
                 return t(END_LINE_KEY.GRACE_PERIOD, undefined, {
                     date: dateFor(value.graceEndsAt)
                 });
             case 'SUSPENDED':
+                if (agreement) return t('billing.agreements.cancel.endsNow');
                 return t(END_LINE_KEY.SUSPENDED);
             case 'CANCEL_SCHEDULED':
                 return t('account.subscription.mine.scheduledUntil', undefined, {
@@ -114,7 +119,11 @@ export function SubscriptionCancel({
                 data-testid="self-cancel-open"
                 onClick={() => void loadPreview()}
             >
-                {t('account.subscription.cancel.open')}
+                {t(
+                    agreement
+                        ? 'billing.agreements.cancel.open'
+                        : 'account.subscription.cancel.open'
+                )}
             </Button>
         );
     if (state === 'loading' || state === 'pending')
@@ -221,16 +230,23 @@ export function SubscriptionCancel({
                 className={styles.heading}
                 data-testid="self-cancel-heading"
             >
-                {t('account.subscription.cancel.heading', undefined, {
-                    plan: planName,
-                    vertical: verticalLabel
-                })}
+                {t(
+                    agreement
+                        ? 'billing.agreements.cancel.heading'
+                        : 'account.subscription.cancel.heading',
+                    undefined,
+                    {
+                        plan: planName,
+                        vertical: verticalLabel
+                    }
+                )}
             </h4>
             <Alert
                 tone="warning"
                 locale={locale}
             >
                 <p data-testid="self-cancel-end">{endLine(preview)}</p>
+                {agreement && <p>{t('billing.agreements.cancel.allPlans')}</p>}
                 <p>{t('account.subscription.cancel.noMoreCharges')}</p>
             </Alert>
             {preview.origin === 'CANCEL_SCHEDULED' ? null : (
