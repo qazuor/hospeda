@@ -26,7 +26,9 @@ export const AGREEMENT_END_REASONS = [
     'REVOKED',
     'PROVIDER_CANCELLED',
     'FIRST_CHARGE_DECLINED',
-    'WITHDRAWN'
+    'WITHDRAWN',
+    'CUSTOMER_CONTINUED_WITHOUT_AGREEMENT',
+    'OFFER_EXPIRED'
 ] as const;
 /** Agreement termination reason. */
 export type AgreementEndReason = (typeof AGREEMENT_END_REASONS)[number];
@@ -53,7 +55,7 @@ export const agreements = pgTable(
             .references(() => users.id),
         tradeName: varchar('trade_name', { length: 120 }).notNull(),
         status: varchar('status', { length: 16 }).notNull(),
-        endReason: varchar('end_reason', { length: 32 }),
+        endReason: varchar('end_reason', { length: 64 }),
         endedAt: timestamp('ended_at', { withTimezone: true }),
         internalNotes: text('internal_notes'),
         createdBy: uuid('created_by')

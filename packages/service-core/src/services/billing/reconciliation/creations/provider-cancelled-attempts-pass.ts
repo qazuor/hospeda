@@ -60,7 +60,7 @@ export async function closeProviderCancelledAttempts(
         });
         for (const { subscription, providerLink } of page) {
             if (input.signal?.aborted) return summary('BUDGET');
-            // S41 has no agreement transition: its payer keeps the existing S3/S16 paths.
+            // A8.23 wires agreement payers into this pass together with their dedicated notice.
             // Children are never independent attempts, even if a malformed row reaches here.
             if (
                 !providerLink ||

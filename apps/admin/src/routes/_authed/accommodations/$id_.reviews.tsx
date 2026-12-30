@@ -5,12 +5,14 @@
  */
 
 import { formatNumber } from '@repo/i18n';
-import { createFileRoute } from '@tanstack/react-router';
+import { PermissionEnum } from '@repo/schemas';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AccommodationReviewRepliesSection } from '@/features/accommodations/components/AccommodationReviewRepliesSection';
 import { AccommodationSubTabLayout } from '@/features/accommodations/components/AccommodationSubTabLayout';
 import { useAccommodationQuery } from '@/features/accommodations/hooks/useAccommodationQuery';
 import { useTranslations } from '@/hooks/use-translations';
+import { useUserPermissions } from '@/hooks/use-user-permissions';
 
 export const Route = createFileRoute('/_authed/accommodations/$id_/reviews')({
     component: AccommodationReviewsPage
@@ -37,6 +39,7 @@ function StarRating({ rating }: { rating: number }) {
 function AccommodationReviewsPage() {
     const { id } = Route.useParams();
     const { t, locale } = useTranslations();
+    const permissions = useUserPermissions();
     const { data: accommodation, isLoading } = useAccommodationQuery(id);
 
     const reviewsCount = accommodation?.reviewsCount || 0;
@@ -49,6 +52,21 @@ function AccommodationReviewsPage() {
         >
             <div className="rounded-lg border bg-card p-6">
                 <h2 className="mb-4 font-semibold text-lg">{t('admin-tabs.reviews')}</h2>
+                {permissions.includes(PermissionEnum.ACCESS_API_ADMIN) &&
+                permissions.includes(PermissionEnum.ACCOMMODATION_REVIEW_VIEW) ? (
+                    <Link
+                        className="mb-4 inline-block underline"
+                        to="/pendientes/resenas"
+                        search={{
+                            tipo: 'alojamientos',
+                            estado: 'todas',
+                            accommodationId: id,
+                            page: 1
+                        }}
+                    >
+                        {t('admin-pages.reviewQueue.viewAll')}
+                    </Link>
+                ) : null}
 
                 {isLoading ? (
                     <div className="space-y-4">

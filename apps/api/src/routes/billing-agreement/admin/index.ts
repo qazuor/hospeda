@@ -1,5 +1,6 @@
 import { createRouter } from '../../../utils/create-app.js';
 import { adminPrivatePlanRoutes } from './private-plans.js';
+import { adminGetAgreementRoute, adminListAgreementsRoute } from './read.js';
 
 /**
  * Admin routes of commercial agreements (HOS-2211), administrative action 28.
@@ -9,5 +10,7 @@ import { adminPrivatePlanRoutes } from './private-plans.js';
  */
 const router = createRouter();
 router.route('/private-plans', adminPrivatePlanRoutes);
+router.route('/', adminListAgreementsRoute);
+router.route('/', adminGetAgreementRoute);
 
 export { router as adminBillingAgreementRoutes };

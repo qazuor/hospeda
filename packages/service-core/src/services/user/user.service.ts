@@ -73,6 +73,7 @@ import { entityNotFoundError, normalizePhoneNumber, serviceLogger } from '../../
 import { checkCanFindOptions, hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction';
 import { USER_ENTITY_NAME } from '../entity-names';
+import { deleteUnusedMediaFile } from '../media/delete-media-asset';
 import { grantRole } from '../user-role/user-role.service.js';
 import {
     assertCanBlockUsers,
@@ -1138,7 +1139,11 @@ export class UserService extends BaseCrudService<
                 ctx.hookState.deletedImagePublicId ??
                 `hospeda/${env}/avatars/${ctx.hookState.deletedEntityId}`;
             try {
-                await this.mediaProvider.delete({ publicId });
+                await deleteUnusedMediaFile({
+                    provider: this.mediaProvider,
+                    publicId,
+                    tx: ctx.tx
+                });
             } catch (mediaError) {
                 this.logger.warn(
                     { error: mediaError, publicId },

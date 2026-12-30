@@ -19,7 +19,7 @@
             "symbol": "childStepFor",
             "row": null,
             "subject": "subscription",
-            "why": "S50 permits every live subscription status as a child origin for payer cancellation. S41 excludes ACUERDO payers and AGREEMENT children: a provider cancellation without a charge never triggers this propagation; S3 expiry and S16 real-charge rejection retain their own family transitions."
+            "why": "S50 permits every live subscription status as a child origin for payer cancellation. S41 now propagates CHARGE_DECLINED for a wholly pending agreement family without a payment fact; S3 and S16 retain their own transitions."
         },
         {
             "file": "packages/service-core/src/services/billing/agreement/live-agreement-child-reads.ts",
@@ -288,6 +288,13 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/addon/cancel-addons-after-closed-checkout.service.ts",
+            "symbol": "findClosedCheckoutsWithLiveAddons",
+            "row": 6,
+            "why": "HOS-4523: el pase sobre las compras de plan cerradas deja afuera los pares (user, vertical) donde ya hay una principal en alguna de las seis filas vivas, incluidas las hijas AGREEMENT. El pagador ACUERDO no tiene vertical ni clase PRINCIPAL; los complementos incluidos no son addon_instance.",
+            "subject": "subscription"
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon/addon-instance-a5.ts",
             "symbol": "applyA5",
             "row": 18,
@@ -372,11 +379,11 @@
             "why": "AC:B9a:7 (HOS-1634): revocar lee las instancias vivas tituladas por sus anclas."
         },
         {
-            "file": "packages/service-core/src/services/billing/grant/permanent-grant-revoke-orphans.ts",
-            "symbol": "findAddonsOrphanedByRevocation",
+            "file": "packages/service-core/src/services/billing/addon/addons-without-plan.ts",
+            "symbol": "findAddonsWithoutPlan",
             "row": 18,
             "subject": "addon_instance",
-            "why": "HOS-4522: los complementos pagados que la revocación deja sin plan son las instancias del desde de A5 (PENDING_AUTHORIZATION y ACTIVE) del beneficiario; A5 decide y escribe."
+            "why": "HOS-4522 y HOS-4523: los complementos que una revocación o una compra de plan cerrada dejan sin plan son las instancias del desde de A5 (PENDING_AUTHORIZATION y ACTIVE) del dueño; A5 decide y escribe."
         },
         {
             "file": "packages/service-core/src/services/billing/grant/permanent-grant-preview.ts",
@@ -492,7 +499,7 @@
         },
         {
             "file": "packages/service-core/src/services/billing/agreement/resolve-agreement-payer.ts",
-            "symbol": "resolveAgreementPayer",
+            "symbol": "resolveAgreementPayers",
             "row": null,
             "subject": "subscription",
             "why": "HOS-3387 realign act: resolves the live payer of any version (else the newest) that the realign writes its children to."
@@ -556,6 +563,18 @@
         }
     ],
     "marca_abierta": [
+        {
+            "file": "apps/api/src/services/billing-agreement/read-admin-agreements.ts",
+            "symbol": "readAdminAgreement",
+            "row": null,
+            "why": "AC-10.2 staff detail reads only open MOT:25-28 on the resolved payer and its children."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/lift-agreement-applying-mark.ts",
+            "symbol": "liftAgreementApplyingMark",
+            "row": null,
+            "why": "AV4 and AV7 lift the payer's open MOT:27 through S15 in the caller's transaction."
+        },
         {
             "file": "packages/service-core/src/services/billing/insights/money-events.ts",
             "symbol": "lostPaymentsQuery",

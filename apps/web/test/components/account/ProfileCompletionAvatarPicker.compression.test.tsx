@@ -134,7 +134,8 @@ describe('ProfileCompletionAvatarPicker client-side compression wiring (HOS-332)
 
         await waitFor(() => expect(onError).toHaveBeenCalled());
         expect(global.fetch).not.toHaveBeenCalled();
-        const alert = screen.getByRole('alert');
+        // The message renders after `onError` runs, so wait for it.
+        const alert = await screen.findByRole('alert');
         expect(alert.textContent?.toLowerCase()).toContain('optimizar');
         expect(alert.textContent).toContain(String(DEFAULT_AVATAR_MAX_FILE_SIZE_MB));
     });

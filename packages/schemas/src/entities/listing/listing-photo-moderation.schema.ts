@@ -32,6 +32,7 @@ export const AdminPendingListingPhotoSchema = z.object({
     createdAt: z.iso.datetime(),
     /** Null when nobody recorded who uploaded the photo. */
     uploadedBy: PhotoQueuePersonSchema.nullable(),
+    isCoverProposal: z.boolean().optional(),
     listing: z.object({ id: z.string().uuid(), name: z.string(), slug: z.string() }),
     owner: PhotoQueuePersonSchema
 });

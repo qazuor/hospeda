@@ -18,7 +18,12 @@ import {
     PORTAL_ROUTE_TEMPLATES
 } from '@repo/portal-routes';
 import { describe, expect, it } from 'vitest';
-import { findHelpEntry, pageHelpAnchor } from '../../src/lib/help/help-entry';
+import {
+    findHelpEntry,
+    helpCenterLinkAttributes,
+    pageHelpAnchor
+} from '../../src/lib/help/help-entry';
+import { createTranslations } from '../../src/lib/i18n';
 
 const SRC = resolve(__dirname, '../../src');
 const PAGES = resolve(SRC, 'pages/[lang]');
@@ -211,11 +216,12 @@ describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
         expect(SHELL).toContain('<PageHelpLink slot="help" anchor={helpAnchor} locale={locale} />');
     });
 
-    it('HelpLink renders nothing without an entry and puts helpLinkAttributes on its <a>', () => {
+    it('HelpLink renders nothing without a link and puts its attributes on its <a>', () => {
         // The new-tab rule itself is tested as behaviour in help-entry.test.ts
         // (helpLinkAttributes); here only that the component uses all of it.
-        expect(HELP_LINK).toContain('{entry !== undefined && link !== undefined && (');
+        expect(HELP_LINK).toContain('{link !== undefined && (');
         expect(HELP_LINK).toContain('helpLinkAttributes({ anchor:');
+        expect(HELP_LINK).toContain('? helpCenterLinkAttributes({ anchor, locale, t })');
         for (const attribute of [
             'href={link.href}',
             'target={link.target}',
@@ -347,7 +353,7 @@ describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
         expect(ACCOUNT_HEADER).toContain("ariaLabel={t('account.ui.chrome.helpCenter')}");
     });
 
-    it('a page with an article gets its «?»; a page without one renders none', () => {
+    it('a page with an article gets its «?»; a page the help does not cover renders none', () => {
         // The article «?» resolves for a registered page…
         const claimed = HELP_INDEX.locales.es.find((article) =>
             article.entryFor.includes('page:mi-cuenta/complementos')
@@ -356,9 +362,12 @@ describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
         expect(findHelpEntry({ anchor: 'page:mi-cuenta/complementos', locale: 'es' })?.id).toBe(
             claimed?.id
         );
-        // …and HelpLink renders nothing when no article claims the anchor.
-        expect(findHelpEntry({ anchor: 'page:mi-cuenta/favoritos', locale: 'es' })).toBeUndefined();
-        expect(HELP_LINK).toContain('{entry !== undefined && link !== undefined && (');
+        // …and HelpLink renders nothing on a tourist page.
+        const anchor = 'page:mi-cuenta/favoritos';
+        const { t } = createTranslations('es');
+        expect(findHelpEntry({ anchor, locale: 'es' })).toBeUndefined();
+        expect(helpCenterLinkAttributes({ anchor, locale: 'es', t })).toBeUndefined();
+        expect(HELP_LINK).toContain('{link !== undefined && (');
     });
 
     it('claims outside /mi-cuenta get no «?» from the account header (AC-21)', () => {

@@ -215,6 +215,12 @@ const detailVersion = {
 };
 
 describe('admin agreement response schemas (HOS-3467)', () => {
+    it.each([
+        'CUSTOMER_CONTINUED_WITHOUT_AGREEMENT',
+        'OFFER_EXPIRED'
+    ])('accepts %s as the panel end reason', (endReason) => {
+        expect(AdminAgreementDetailResponseSchema.shape.endReason.parse(endReason)).toBe(endReason);
+    });
     it('AdminAgreementListResponseSchema accepts a list and rejects an extra key', () => {
         const valid = {
             items: [

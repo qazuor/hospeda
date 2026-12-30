@@ -12,7 +12,10 @@ import {
 import { accommodationsConfig } from '@/features/accommodations/config/accommodations.config';
 
 const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));
-vi.mock('@/lib/api/client', () => ({ fetchApi }));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/client')>()),
+    fetchApi
+}));
 
 const OWNER_ID = '550e8400-e29b-41d4-a716-446655440000';
 const { apiEndpoint, filterBarConfig, listItemSchema } = accommodationsConfig;

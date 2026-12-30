@@ -67,6 +67,7 @@ export * from './amenity/amenity.service';
 export * from './appLog/index.js';
 export * from './attraction/attraction.service';
 export * from './auditLog/index.js';
+export * from './billing/addon/activate-credited-pending-addons.service.js';
 export * from './billing/addon/addon-coverage-verticals.js';
 export * from './billing/addon/addon-instance-a2.js';
 export * from './billing/addon/addon-instance-a2-one-time-page.js';
@@ -75,6 +76,7 @@ export * from './billing/addon/addon-instance-a6.js';
 export * from './billing/addon/addon-instance-a6-provider.js';
 export * from './billing/addon/addon-orphanhood.js';
 export * from './billing/addon/addon-orphanhood-ports.js';
+export * from './billing/addon/cancel-addons-after-closed-checkout.service.js';
 export * from './billing/addon/cancel-packs-on-trial-lapse.service.js';
 export * from './billing/addon/choose-free-addon.service.js';
 export * from './billing/addon/choose-free-addon-types.js';
@@ -110,6 +112,8 @@ export {
     mapAddonVersionPublicationWriteError
 } from './billing/addon-catalog/addon-version-publication-authorization.js';
 export * from './billing/addon-catalog/admin-addon-catalog.read.js';
+export { AgreementVersionRaceError } from './billing/agreement/agreement-version-race-error.ts';
+export { failAgreementVersionInTx } from './billing/agreement/fail-agreement-version.ts';
 export {
     AGREEMENT_LINK_NO_LONGER_VALID,
     type AgreementAmountPurpose,
@@ -197,6 +201,16 @@ export {
     verticalInAgreement,
     withdrawAgreement
 } from './billing/agreement/index.js';
+export {
+    type AgreementVersionActor,
+    liftAgreementApplyingMark
+} from './billing/agreement/lift-agreement-applying-mark.ts';
+export { promoteAgreementVersionInTx } from './billing/agreement/promote-agreement-version.ts';
+export { readAgreementOpenInstallment } from './billing/agreement/read-agreement-open-installment.ts';
+export {
+    resolveAgreementPayer,
+    resolveAgreementPayers
+} from './billing/agreement/resolve-agreement-payer.ts';
 export * from './billing/coverage/addon-sources.js';
 export * from './billing/coverage/billing-coverage.js';
 export * from './billing/coverage/can-charge.js';

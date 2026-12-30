@@ -457,6 +457,7 @@
                 "subscription.status",
                 "domain_event.changes",
                 "subscription.first_charge_at",
+                "subscription.agreement_version_id",
                 "subscription.user_id",
                 "subscription.vertical",
                 "subscription.class",
@@ -1066,6 +1067,7 @@
                 "subscription.status",
                 "subscription.payment_method",
                 "subscription.succeeds_id",
+                "subscription.agreement_version_id",
                 "payment.status"
             ],
             "inputs": ["provider:read_by_id"],

@@ -775,6 +775,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing/agreements"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing/agreements/:id"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/billing/agreements/private-plans"
         },
         {

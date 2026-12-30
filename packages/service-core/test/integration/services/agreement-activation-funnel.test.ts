@@ -2,6 +2,7 @@
 import * as db from '@repo/db';
 import type { NoticeDelivery } from '@repo/payments';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { activateCreditedPendingAddons } from '../../../src/services/billing/addon/activate-credited-pending-addons.service.js';
 import { processProviderNotice } from '../../../src/services/billing/notice/process-provider-notice.service.js';
 import { createProviderNoticeMirrorDelegates } from '../../../src/services/billing/notice/provider-notice-delegates.js';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger.js';
@@ -104,6 +105,14 @@ describe('AC-5.1 each provider site activates the whole agreement', () => {
 
     it('the sweep of paid signups still pending, which never reads the children', async () => {
         const a = await authorizedAgreement({ credited: true });
+        const read = vi.spyOn(a.f.provider, 'readAuthorization');
+        expect(await activateCreditedPendingAddons(100, a.ports)).toMatchObject({
+            candidates: 0,
+            activated: 0,
+            failed: 0
+        });
+        expect(read).not.toHaveBeenCalled();
+        expect((await agreementState(a.f)).payer.status).toBe('PENDING_AUTHORIZATION');
         expect(await a.sites.sweep()).toMatchObject({ candidates: 1, activated: 1, failed: 0 });
         await expectOneActivation(a);
     });

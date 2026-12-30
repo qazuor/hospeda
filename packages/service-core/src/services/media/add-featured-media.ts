@@ -98,6 +98,7 @@ export type PreviousFeaturedOutcome = {
  * how the previous cover is addressed for deletion.
  */
 export type FeaturedMediaPort<TRow extends { readonly id: string }> = {
+    readonly prepareReplacement?: (tx: DrizzleClient) => Promise<boolean>;
     /**
      * Highest `sortOrder` among the entity's visible rows, or `-1` when there
      * are none. Used to append the new row rather than collide with an existing
@@ -183,7 +184,8 @@ export async function addFeaturedMediaRow<TRow extends { readonly id: string }>(
     }
 
     const run = async (client: DrizzleClient): Promise<AddFeaturedMediaResult<TRow>> => {
-        const previous = await port.findFeatured(client);
+        const isProposal = await port.prepareReplacement?.(client);
+        const previous = isProposal ? null : await port.findFeatured(client);
 
         let previousFeatured: PreviousFeaturedOutcome | null = null;
 

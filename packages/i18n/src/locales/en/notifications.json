@@ -127,6 +127,7 @@
         "bankReasonTrialNotExtendable": "Why: we could not add days to your trial.",
         "bankReasonOther": "Why: your subscription cannot receive it right now.",
         "monthBankedLater": "It applies on its own as soon as your subscription can receive it, and we will let you know then.",
+        "monthBankedAgreementLater": "It applies automatically if you later have a monthly subscription or a trial, and we will let you know then.",
         "closing": "You can follow all your referrals from your account.",
         "cta": "See my referrals"
     },

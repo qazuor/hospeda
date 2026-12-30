@@ -17,8 +17,8 @@
  * that `softDelete` alone leaves the row still flagged as the cover (C-1).
  */
 
-import type { DrizzleClient } from '@repo/db';
-import type { ModerationStatusEnum } from '@repo/schemas';
+import { type DrizzleClient, lockListingCover } from '@repo/db';
+import { ModerationStatusEnum } from '@repo/schemas';
 import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
 import type { FeaturedMediaPort } from './add-featured-media';
 
@@ -113,8 +113,27 @@ export function buildOwnedMediaFeaturedPort<TRow extends { readonly id: string }
     deletedById
 }: BuildOwnedMediaFeaturedPortInput<TRow>): FeaturedMediaPort<TRow> {
     const owner = { [ownerKey]: ownerId };
+    const listing = ['accommodationId', 'venueId', 'experienceId'].includes(ownerKey);
+    const moderationState =
+        (media.moderationState as ModerationStatusEnum | undefined) ??
+        resolveDefaultMediaModerationState();
+    const isProposal = listing && moderationState === ModerationStatusEnum.PENDING;
 
     return {
+        prepareReplacement: async (tx) => {
+            if (!listing) return false;
+            await lockListingCover({ client: tx, listingId: ownerId });
+            await mediaModel.softDelete(
+                {
+                    ...owner,
+                    isCoverProposal: true,
+                    deletedAt: null
+                },
+                deletedById,
+                tx
+            );
+            return isProposal;
+        },
         // Deliberately NOT filtered by `isFeatured`: this read hands out the
         // next free position, and skipping the featured row would reuse a
         // sortOrder already taken whenever that row holds the maximum.
@@ -169,13 +188,12 @@ export function buildOwnedMediaFeaturedPort<TRow extends { readonly id: string }
                 {
                     ...media,
                     ...owner,
-                    moderationState:
-                        (media.moderationState as ModerationStatusEnum | undefined) ??
-                        resolveDefaultMediaModerationState(),
+                    moderationState,
                     state: 'visible',
                     // The whole point: featured on arrival, never a gallery row
                     // awaiting a promotion that may never be requested.
-                    isFeatured: true,
+                    isFeatured: !isProposal,
+                    ...(listing ? { isCoverProposal: isProposal } : {}),
                     sortOrder,
                     // After the spread: the payload never says who uploaded it.
                     uploadedById: deletedById

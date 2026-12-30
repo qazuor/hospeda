@@ -15,11 +15,18 @@
     ],
     "writers": [
         {
+            "file": "packages/service-core/src/services/billing/agreement/close-provider-cancelled-agreement-attempt.ts",
+            "symbol": "closeProviderCancelledAgreementAttempt",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S41 closes the pending agreement family under aggregate locks through S44; the offer remains OFFERED."
+        },
+        {
             "file": "packages/service-core/src/services/billing/subscription/close-provider-cancelled-attempt.service.ts",
             "symbol": "closeProviderCancelledAttempt",
             "sites": 1,
             "decision": "REFUSES",
-            "reason": "S41 only closes a standalone PRINCIPAL CARD attempt. ACUERDO payers remain on S3 (window expiry) or S16 (an actual rejected charge); AGREEMENT children only follow their payer. HOS-2211 AC-5.2/5.3 do not define provider cancellation without a charge.",
+            "reason": "The local write is standalone only: ACUERDO returns through closeProviderCancelledAgreementAttempt before this transaction; AGREEMENT children are refused.",
             "evidence": [
                 { "code": "subscription.class !== 'PRINCIPAL'" },
                 { "code": "subscription.paymentMethod !== 'CARD'" }
@@ -629,7 +636,7 @@
             "symbol": "closeProviderCancelledAttempts",
             "sites": 1,
             "decision": "EXCLUDES_CHILDREN",
-            "reason": "S41 accepts only linked PRINCIPAL CARD attempts. Both the ACUERDO payer and its AGREEMENT children are excluded; their existing S3/S16 family transitions remain authoritative.",
+            "reason": "This sweep remains standalone-only until A8.23 wires agreement notices and sweep selection. Direct S41 already supports the payer; children remain excluded.",
             "evidence": [
                 { "code": "subscription.class !== 'PRINCIPAL'" },
                 { "code": "subscription.paymentMethod !== 'CARD'" }
@@ -640,7 +647,7 @@
             "symbol": "closeProviderCancelledAttempt",
             "sites": 1,
             "decision": "EXCLUDES_CHILDREN",
-            "reason": "An owned agreement id returns NOT_APPLICABLE without reading the provider or writing anything. The class gate also refuses the ACUERDO payer because provider cancellation without a charge is not specified for agreements.",
+            "reason": "A child returns NOT_APPLICABLE before the provider read. An ACUERDO payer delegates to the aggregate-scoped S41 write.",
             "evidence": [
                 { "code": "isAgreementChild(subscription)" },
                 { "code": "subscription.class !== 'PRINCIPAL'" }
@@ -889,10 +896,13 @@
         {
             "file": "packages/db/src/models/subscription/credited-pending.reads.ts",
             "symbol": "findCreditedPendingAuthorizations",
-            "sites": 1,
+            "sites": 2,
             "decision": "ADMITS_PAYER",
-            "reason": "Admits ACUERDO; the inner join on provider_link leaves every child and MANUAL payer out.",
+            "reason": "Default recovery admits PRINCIPAL and ACUERDO; explicit COMPLEMENTO recovery excludes payers. The inner join on provider_link leaves every agreement child out and the payment-method filter excludes MANUAL payers.",
             "evidence": [
+                {
+                    "code": "input.subscriptionClass === 'COMPLEMENTO' ? eq(subscriptions.class, 'COMPLEMENTO') : inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
+                },
                 {
                     "code": "inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
                 },
@@ -1213,7 +1223,14 @@
             "symbol": "findTrialLapseCover",
             "sites": 1,
             "decision": "PER_USER_VERTICAL_READ",
-            "reason": "A child counts as its vertical's principal."
+            "reason": "A live child counts as its vertical's principal for trial lapse, grant revocation and closed-checkout cleanup. Included private-plan complements are not addon_instance rows and are never independently cancelled or charged."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/cancel-addons-after-closed-checkout.service.ts",
+            "symbol": "findClosedCheckoutsWithLiveAddons",
+            "sites": 2,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "The payer is ACUERDO without a vertical, so never a closed plan checkout. A live PRINCIPAL agreement child holds its vertical and prevents cleanup of existing addons, just as the shared trial-lapse/grant-revocation cover does. No agreement row is written here."
         },
         {
             "file": "packages/service-core/src/services/billing/agreement/close-offered-card-payer.ts",
@@ -1253,7 +1270,7 @@
         },
         {
             "file": "packages/service-core/src/services/billing/agreement/resolve-agreement-payer.ts",
-            "symbol": "resolveAgreementPayer",
+            "symbol": "resolveAgreementPayers",
             "sites": 1,
             "decision": "ADMITS_PAYER",
             "reason": "Resolves the payer of an agreement over all its versions; a child is never one.",

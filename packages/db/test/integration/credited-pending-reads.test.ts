@@ -143,6 +143,14 @@ describe('TEST:1740:1 credited pending selector', () => {
                 [ids.yes, ids.duplicate, ids.nullWindow].sort()
             );
             expect(rows.every((row) => row.providerLink !== null)).toBe(true);
+            // HOS-4526: the same rule read for addons returns only the COMPLEMENTO row.
+            const addons = await findCreditedPendingAuthorizations({
+                now,
+                limit: 100,
+                subscriptionClass: 'COMPLEMENTO',
+                tx
+            });
+            expect(addons.map((row) => row.subscription.id)).toEqual([ids.complement]);
             expect(await findCreditedPendingAuthorizations({ now, limit: 0, tx })).toEqual([]);
         });
     });

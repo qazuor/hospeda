@@ -48,8 +48,8 @@ import { VenueDailySpecialsReplacePayloadSchema } from '@repo/schemas';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
+import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { Repeater } from '@/components/account/ui/Repeater';
-import { Section } from '@/components/account/ui/Section';
 import type { SaveOutcome } from '@/components/account/ui/use-save-bar';
 import { type ListingPlanGate, useListingPlanGate } from '@/hooks/useListingPlanGate';
 import { useSectionVaciar } from '@/hooks/useSectionVaciar';
@@ -342,7 +342,8 @@ export function VenueDailySpecialsManager({
     const newSpecial = t('venue.owner.editor.dailySpecials.newSpecial', 'Nuevo plato del día');
 
     return (
-        <Section
+        <EditorSection
+            locale={locale}
             helpId={sectionHelpId({ vertical: 'venue', slug: 'menu-del-dia' })}
             title={t('venue.owner.editor.dailySpecials.title', 'Menú del día')}
         >
@@ -440,6 +441,6 @@ export function VenueDailySpecialsManager({
                     </p>
                 )}
             </div>
-        </Section>
+        </EditorSection>
     );
 }

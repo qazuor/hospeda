@@ -64,6 +64,8 @@
             "action": "Acción"
         },
         "queues": {
+            "photos": "Fotos para moderar",
+            "videos": "Videos para moderar",
             "destinationModeration": "Destinos para moderar",
             "postModeration": "Notas para moderar",
             "eventModeration": "Eventos para moderar",
@@ -977,6 +979,15 @@
                 "blocked": "Bloqueado",
                 "blockedUntil": "Bloqueado hasta el {{date}}"
             },
+            "unban": {
+                "action": "Desbloquear",
+                "title": "¿Desbloquear a {{name}}?",
+                "description": "Va a poder entrar de nuevo. Las sesiones cerradas no se recuperan: tendrá que iniciar sesión otra vez.",
+                "reason": "Motivo del bloqueo: {{reason}}",
+                "expiry": "Vencimiento del bloqueo: {{date}}",
+                "confirm": "Confirmar desbloqueo",
+                "failed": "No pudimos desbloquear la cuenta. Probá de nuevo."
+            },
             "relatedLinks": {
                 "title": "Ver también",
                 "accommodations": "Alojamientos",
@@ -1014,7 +1025,7 @@
                 "venuesShort": "Gastro.",
                 "experiencesShort": "Exp.",
                 "eventsShort": "Ev.",
-                "postsShort": "Posts"
+                "postsShort": "Publ."
             },
             "accommodations": {
                 "title": "Alojamientos del usuario",
@@ -1931,6 +1942,10 @@
             "description": "La imagen principal que se muestra al inicio",
             "empty": "Sin portada. Subí una imagen para establecerla.",
             "altFallback": "Foto de portada",
+            "published": "Portada publicada",
+            "proposal": "Portada pendiente de aprobación",
+            "rejectedProposal": "Portada rechazada",
+            "removeProposal": "Quitar propuesta de portada",
             "actions": {
                 "upload": "Subir portada",
                 "replace": "Reemplazar portada",
@@ -1946,7 +1961,8 @@
                 "add": "Agregar foto",
                 "remove": "Quitar foto",
                 "makeCover": "Hacer portada"
-            }
+            },
+            "coverRequiresApproval": "Solo las fotos aprobadas pueden usarse como portada."
         },
         "notices": {
             "pendingApproval": "La foto se agregó y queda pendiente de aprobación. No se verá en la ficha pública hasta que la aprueben."
@@ -2759,11 +2775,19 @@
         }
     },
     "reviewQueue": {
+        "view": "Vista",
+        "reviews": "Reseñas",
+        "replies": "Respuestas",
+        "replyCount_one": "{{count}} respuesta pendiente",
+        "replyCount_other": "{{count}} respuestas pendientes",
+        "viewAll": "Ver todas las reseñas",
         "title": "Cola de reseñas",
         "type": "Tipo de reseña",
         "state": "Estado de revisión",
         "destinos": "Destinos",
         "alojamientos": "Alojamientos",
+        "locales": "Locales",
+        "experiencias": "Experiencias",
         "PENDING": "Pendiente",
         "APPROVED": "Aprobada",
         "REJECTED": "Rechazada",
@@ -2780,6 +2804,7 @@
     },
     "photoQueue": {
         "title": "Fotos pendientes",
+        "coverProposal": "Al aprobar esta foto, pasa a ser la portada de la ficha.",
         "count_one": "{{count}} foto por revisar",
         "count_other": "{{count}} fotos por revisar",
         "empty": "No hay fotos por revisar",
@@ -2796,6 +2821,7 @@
     },
     "videoQueue": {
         "title": "Videos pendientes",
+        "all": "Todos",
         "vertical": "Tipo de ficha",
         "accommodation": "Alojamientos",
         "venue": "Locales",

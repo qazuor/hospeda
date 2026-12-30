@@ -380,6 +380,10 @@ export const accountClosureModel = {
             SET requested_email = ${buildAccountEmailPseudonym({ userId }).email}
             WHERE subject_user_id = ${userId}`);
         await tx.execute(sql`DELETE FROM account_claim_invite WHERE user_id = ${userId}`);
+        // Adjustment messages can contain personal data; retain the identity, erase the text.
+        await tx.execute(sql`
+            UPDATE agreement_adjustment_request SET message = '-'
+            WHERE customer_user_id = ${userId}`);
 
         // HOS-2266: the account is closed, so its follows and "Avisame" rows are closed with it
         // (soft: `deleted_at`). A notice to a pseudonymised mailbox would only bounce.

@@ -190,7 +190,9 @@ const featuredMediaSingleImplementation: ScannerRule = {
             .filter((path) => path.endsWith('.ts') && !path.endsWith('.d.ts'));
         const out: string[] = [...scanFloor({ label: SC, files })];
         const found = files
-            .filter((path) => /isFeatured:\s*true/.test(stripCommentLines(tree.read(path))))
+            .filter((path) =>
+                /isFeatured:\s*(true|!isProposal)/.test(stripCommentLines(tree.read(path)))
+            )
             .map((path) => path.slice(SC.length + 1));
         const classified = new Set(FEATURED_TRUE_SITES.map((site) => site.file));
         for (const path of found)
@@ -258,10 +260,12 @@ const featuredMediaSingleImplementation: ScannerRule = {
         ]) {
             const whole = read(file);
             const start = whole.indexOf(fn);
-            if (start < 0 || !/mediaRow\.deletedAt/.test(whole.slice(start, start + 2500))) {
-                out.push(`${file}: ${fn} must check mediaRow.deletedAt`);
+            if (start < 0 || !/validateCoverCandidate\(/.test(whole.slice(start, start + 2500))) {
+                out.push(`${file}: ${fn} must call validateCoverCandidate`);
             }
         }
+        if (!/photo\.deletedAt/.test(read('services/media/validate-cover-candidate.ts')))
+            out.push('validate-cover-candidate.ts: must check photo.deletedAt');
         return out;
     }
 };

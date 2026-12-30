@@ -12,6 +12,7 @@ import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { ServiceError } from '../../../types';
+import { closeProviderCancelledAgreementAttempt } from '../agreement/close-provider-cancelled-agreement-attempt.js';
 import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import { enqueueAttemptNotCompletedNotice } from './attempt-not-completed-notice.js';
@@ -86,10 +87,8 @@ export async function closeProviderCancelledAttempt(
         return { outcome: 'NOT_APPLICABLE', reason: 'ALREADY_DECLINED' };
     if (subscription.status !== 'PENDING_AUTHORIZATION')
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_PENDING' };
-    // An agreement without a charge keeps its offer until S3 expires the whole family.
-    // S16 still owns a real first-charge rejection and propagates it to the children.
     if (
-        subscription.class !== 'PRINCIPAL' ||
+        (subscription.class !== 'PRINCIPAL' && subscription.class !== 'ACUERDO') ||
         subscription.paymentMethod !== 'CARD' ||
         providerLink === null
     )
@@ -113,6 +112,14 @@ export async function closeProviderCancelledAttempt(
         return { outcome: 'NOT_APPLICABLE', reason: 'AUTHORIZED_AT_PROVIDER' };
 
     const now = ports.clock.now();
+    if (subscription.class === 'ACUERDO') {
+        return closeProviderCancelledAgreementAttempt({
+            subscription,
+            providerLink,
+            now,
+            readAt
+        });
+    }
     const written = await getDb().transaction(async (tx) => {
         const locked = await reconciliationInventoryModel.lockSubscriptionForLink({
             subscriptionId: subscription.id,

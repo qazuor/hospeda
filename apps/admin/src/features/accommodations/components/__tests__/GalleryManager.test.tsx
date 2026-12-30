@@ -151,6 +151,37 @@ function renderGalleryManager() {
     return render(<GalleryManager accommodationId="acc-1" />);
 }
 
+it.each([
+    'PENDING',
+    'REJECTED'
+] as const)('shows the %s proposal apart from the published cover and removes only the proposal', (moderationState) => {
+    mockListData.data = [
+        makeFeaturedRow(),
+        {
+            ...makeGalleryRow('proposal'),
+            isCoverProposal: true,
+            moderationState,
+            rejectionReason: moderationState === 'REJECTED' ? 'La foto está borrosa' : null
+        }
+    ];
+    renderGalleryManager();
+    const cover = screen.getByRole('region', { name: 'admin-pages.gallery.portada.title' });
+    expect([...cover.querySelectorAll('img')].map((img) => img.src)).toEqual([
+        'https://example.com/featured-1.jpg',
+        'https://example.com/proposal.jpg'
+    ]);
+    expect(screen.getByText('admin-pages.gallery.portada.published')).toBeDefined();
+    expect(screen.getByTestId('gallery-photo-count').textContent).toBe('(0)');
+    if (moderationState === 'REJECTED') {
+        expect(screen.getByText('admin-pages.gallery.portada.rejectedProposal')).toBeDefined();
+        expect(screen.getByText('La foto está borrosa')).toBeDefined();
+    }
+    fireEvent.click(
+        screen.getByRole('button', { name: 'admin-pages.gallery.portada.removeProposal' })
+    );
+    expect(mockRemoveMutateAsync).toHaveBeenCalledWith({ mediaId: 'proposal' });
+});
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -392,6 +423,24 @@ describe('GalleryManager — alt derived from entity name', () => {
         const call = mockAddMutateAsync.mock.calls[0]?.[0] as Record<string, unknown>;
         expect(Object.hasOwn(call, 'alt')).toBe(false);
     });
+});
+
+it('disables stars for unapproved gallery photos and shows why', () => {
+    mockListData.data = [
+        { ...makeGalleryRow('pending'), moderationState: 'PENDING' },
+        { ...makeGalleryRow('rejected', 2), moderationState: 'REJECTED' }
+    ];
+    render(<GalleryManager accommodationId="acc-1" />);
+    const stars = screen.getAllByRole('button', {
+        name: 'admin-pages.gallery.grid.actions.makeCover'
+    });
+    expect(stars).toHaveLength(2);
+    for (const star of stars) {
+        expect(star).toHaveProperty('disabled', true);
+        fireEvent.click(star);
+    }
+    expect(screen.getAllByText('admin-pages.gallery.grid.coverRequiresApproval')).toHaveLength(2);
+    expect(mockSetFeaturedMutateAsync).not.toHaveBeenCalled();
 });
 
 describe('GalleryManager — set portada (upload → add → setFeatured)', () => {

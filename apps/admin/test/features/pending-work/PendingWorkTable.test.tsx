@@ -100,6 +100,42 @@ describe('PendingWorkTable', () => {
         expect(within(rows[2]!).getByText('sin antigüedad')).toBeVisible();
     });
 
+    it('shows both media rows in the rest group with counts, ages and all-types links', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue(
+                pendingResponse({
+                    queues: [
+                        { key: 'photos', status: 'ok', count: 3, oldestAt: '2026-01-02T02:45:00Z' },
+                        { key: 'videos', status: 'ok', count: 2, oldestAt: '2026-01-02T03:00:00Z' }
+                    ]
+                })
+            )
+        );
+        renderPendingWork();
+        const group = await screen.findByRole('region', { name: 'Lo demás' });
+        for (const { label, count, age, href } of [
+            {
+                label: 'Fotos para moderar',
+                count: '3',
+                age: 'hace 30 minutos',
+                href: '/pendientes/fotos'
+            },
+            {
+                label: 'Videos para moderar',
+                count: '2',
+                age: 'hace 15 minutos',
+                href: '/pendientes/videos?vertical=all'
+            }
+        ]) {
+            const row = within(group).getByRole('row', { name: new RegExp(label) });
+            expect(within(row).getByRole('rowheader')).toHaveTextContent(label);
+            expect(within(row).getByRole('cell', { name: count })).toBeVisible();
+            expect(within(row).getByText(age)).toBeVisible();
+            expect(within(row).getByRole('link')).toHaveAttribute('href', href);
+        }
+    });
+
     it('shows unavailable rows separately from zero and offers to open them', async () => {
         vi.stubGlobal(
             'fetch',

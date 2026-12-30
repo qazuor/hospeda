@@ -3133,7 +3133,7 @@
             "title_one": "Invite a colleague and earn a free month",
             "title_other": "Invite a colleague and earn {{count}} free months",
             "description": "Share your link: for every colleague who becomes a customer, you add free time to your subscription.",
-            "descriptionAfterPayment": "Your payment has been credited. If Hospeda works for you, share your link with a colleague and earn free time.",
+            "descriptionAfterPayment": "If Hospeda works for you, share your link with a colleague and earn free time.",
             "cta": "See my link"
         },
         "empty": {

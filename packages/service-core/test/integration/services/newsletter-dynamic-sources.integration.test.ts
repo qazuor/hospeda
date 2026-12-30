@@ -316,9 +316,16 @@ describe('newsletter dynamic sources against PostgreSQL', () => {
                 url: 'https://images.example.test/cover.jpg',
                 publicId: 'test-cover',
                 isFeatured: true,
-                sortOrder: 0
+                sortOrder: 0,
+                moderationState: 'PENDING'
             });
             const source = port({ tx });
+            const unreviewed = await source.loadCards({ ids: [id], locales: ['en'] });
+            expect(unreviewed.get(id)?.en?.imageUrl).toBeNull();
+            await tx
+                .update(accommodationMedia)
+                .set({ moderationState: 'APPROVED' })
+                .where(eq(accommodationMedia.accommodationId, id));
             const cards = await source.loadCards({ ids: [id], locales: ['es', 'en', 'pt'] });
             expect(cards.get(id)?.en).toEqual({
                 name: 'Nombre español',

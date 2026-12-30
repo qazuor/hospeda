@@ -136,6 +136,7 @@ export class VenueMediaModel extends BaseModelImpl<VenueMedia> {
             }
             if (isFeatured !== undefined) {
                 conditions.push(eq(venueMedia.isFeatured, isFeatured));
+                if (!isFeatured) conditions.push(eq(venueMedia.isCoverProposal, false));
             }
 
             const whereClause = and(...conditions);
