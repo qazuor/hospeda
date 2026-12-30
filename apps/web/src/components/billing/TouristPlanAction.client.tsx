@@ -8,6 +8,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { getIntlLocale } from '@/lib/pricing-plans';
 import { buildUrl, buildUrlWithParams } from '@/lib/urls';
+import { AgreementPricingNotice } from './AgreementPricingNotice';
 import styles from './TouristPlanAction.module.css';
 
 type Plan = Partial<Pick<PublicPlanData, 'id'>> &
@@ -23,6 +24,8 @@ type Situation = Awaited<ReturnType<typeof loadPricingSituation>>;
 export function touristPlanState({ result }: { readonly result?: Situation }) {
     if (!result?.ok) return 'public';
     switch (result.data.situation) {
+        case 'AGREEMENT':
+            return 'agreement';
         case 'SUBSCRIBED':
             return result.data.status === 'PENDING_AUTHORIZATION' ? 'public' : 'paid';
         case 'TOURIST_VIP_INHERITED':
@@ -111,6 +114,13 @@ export function TouristPlanAction({
         params: { domain: 'tourist' }
     });
 
+    if (situation?.situation === 'AGREEMENT')
+        return (
+            <AgreementPricingNotice
+                {...situation}
+                locale={locale}
+            />
+        );
     if (mode === 'column') {
         return state === 'paid' && planVersionId && current?.planVersionId === planVersionId ? (
             <strong data-current-tourist-plan>{t('pricing.planStatus.current')}</strong>
@@ -193,7 +203,7 @@ export function TouristPlanAction({
                         ))}
                     </ul>
                 )}
-            {!inheritsVip && !granted && actionHref && actionLabel && (
+            {result && !inheritsVip && !granted && actionHref && actionLabel && (
                 <GradientButton
                     href={actionHref}
                     label={actionLabel}

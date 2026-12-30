@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 describe('PlanCardTrialGate', () => {
-    it('keeps the SSR children before resolution and for first use', async () => {
+    it('withholds the SSR children until first use or a guest is confirmed', async () => {
         pricingSituation.mockResolvedValueOnce({
             ok: true,
             data: { situation: 'FIRST_USE', trialDays: 14 }
@@ -24,7 +24,7 @@ describe('PlanCardTrialGate', () => {
                 <p>Trial offer</p>
             </PlanCardTrialGate>
         );
-        expect(screen.getByText('Trial offer')).toBeInTheDocument();
+        expect(screen.queryByText('Trial offer')).not.toBeInTheDocument();
         await waitFor(() => expect(pricingSituation).toHaveBeenCalledTimes(1));
         expect(screen.getByText('Trial offer')).toBeInTheDocument();
 
@@ -66,8 +66,9 @@ describe('PlanCardTrialGate', () => {
                 <p>Trial offer</p>
             </PlanCardTrialGate>
         );
-        expect(screen.getByText('Trial offer')).toBeInTheDocument();
-        await waitFor(() => expect(screen.queryByText('Trial offer')).not.toBeInTheDocument());
+        expect(screen.queryByText('Trial offer')).not.toBeInTheDocument();
+        await waitFor(() => expect(pricingSituation).toHaveBeenCalledTimes(1));
+        expect(screen.queryByText('Trial offer')).not.toBeInTheDocument();
     });
 
     it('does not fetch for null verticals', () => {
