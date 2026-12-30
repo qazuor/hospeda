@@ -101,6 +101,8 @@ describe('resolveSearchFamily', () => {
     it.each([
         ['new search that does not name it', true, 'hotel en Colón', false],
         ['new search that names it again', true, 'otro complejo en Colón', true],
+        ['new search that describes it', true, 'un predio con varias cabañas en Concordia', true],
+        ['new search that describes it in pt', true, 'várias cabanas no mesmo lugar', true],
         ['refinement', false, 'con pileta', true],
         ['turn the model did not classify', undefined, 'con pileta', true]
     ])('carried from the previous turn, %s', (_case, isNewSearch, message, kept) => {

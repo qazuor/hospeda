@@ -21,8 +21,15 @@ import type { SearchIntentEntities } from '@repo/schemas';
 import { AccommodationService, type Actor } from '@repo/service-core';
 import { apiLogger } from '../../../utils/logger.js';
 
-/** "complejo", "complexo", "complex" and their plurals, in any of the three languages. */
-const COMPLEX_WORD = /comple[jx]/i;
+/**
+ * Words that ask for one place with several units, in any of the three languages:
+ * "complejo", "complexo", "complex", or a description ("un predio con varias
+ * cabañas", "several cabins", "várias cabanas").
+ *
+ * A wording missing here only widens the results: the filter is dropped, never added.
+ */
+const COMPLEX_WORDING =
+    /comple[jx]|\bpredio|\b(?:varias|varios|v[aá]rias|v[aá]rios|several|multiple)\s+(?:caba|departament|apart|bungal|casa|unidad|cabin|house|unit)/i;
 
 /**
  * Tells whether the public can find at least one complex or hotel, with the same
@@ -62,7 +69,7 @@ export async function hasPublicMultiUnitListings({
  *
  * - no complex or hotel is published, or
  * - the model declared a new search and still returned the family of the previous
- *   one, while the message names no complex. Left in, "hotel en Colón" after
+ *   one, while the message asks for no complex. Left in, "hotel en Colón" after
  *   "complejo con pileta" would hide every common hotel.
  *
  * @param input.entities - Validated entities of this turn.
@@ -91,7 +98,7 @@ export function resolveSearchFamily({
     const isLeftover =
         isNewSearch === true &&
         entities.family === previousEntities?.family &&
-        !COMPLEX_WORD.test(message);
+        !COMPLEX_WORDING.test(message);
     if (multiUnitAvailable && !isLeftover) {
         return entities;
     }
