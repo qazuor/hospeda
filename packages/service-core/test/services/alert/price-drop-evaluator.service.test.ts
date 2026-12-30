@@ -71,6 +71,9 @@ function makeAccommodation(
     } as unknown as Accommodation;
 }
 
+/** No database here: the reads run without a transaction. */
+const noSnapshot = <T>(read: (tx: never) => Promise<T>) => read(undefined as never);
+
 function makeService(deps: {
     alerts: PriceAlert[];
     accommodations: Accommodation[];
@@ -85,6 +88,7 @@ function makeService(deps: {
     };
 
     const service = new PriceDropEvaluatorService({
+        runInSnapshot: noSnapshot,
         alertModel: alertModel as unknown as TouristPriceAlertModel,
         accommodationModel: accommodationModel as unknown as AccommodationModel,
         experienceModel: {
@@ -401,6 +405,7 @@ describe('PriceDropEvaluatorService.evaluatePriceDrops', () => {
             .mockResolvedValueOnce({ items: secondPage, total: 201 });
 
         const service = new PriceDropEvaluatorService({
+            runInSnapshot: noSnapshot,
             alertModel: alertModel as unknown as TouristPriceAlertModel,
             accommodationModel: accommodationModel as unknown as AccommodationModel,
             globalDefaultThresholdPercent: 5

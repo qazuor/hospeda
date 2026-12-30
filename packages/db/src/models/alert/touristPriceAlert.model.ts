@@ -1,6 +1,7 @@
 import type { PriceAlert } from '@repo/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
+import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { touristPriceAlerts } from '../../schemas/alert/tourist_price_alerts.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 
@@ -32,6 +33,25 @@ export class TouristPriceAlertModel extends BaseModelImpl<PriceAlert> {
 
     protected getTableName(): string {
         return 'touristPriceAlerts';
+    }
+
+    /**
+     * Locks the row of an accommodation `FOR KEY SHARE` until the transaction ends, before its price
+     * is read to create an alert. It stops only who takes that row `FOR UPDATE`, as the recompute
+     * of a complex or hotel does; plain edits and other new alerts go on.
+     *
+     * @param input.accommodationId - The listing; one that does not exist locks nothing
+     * @param tx - The transaction that creates the alert
+     */
+    async lockListingForSnapshot(
+        { accommodationId }: { readonly accommodationId: string },
+        tx: DrizzleClient
+    ): Promise<void> {
+        await this.getClient(tx)
+            .select({ id: accommodations.id })
+            .from(accommodations)
+            .where(eq(accommodations.id, accommodationId))
+            .for('key share');
     }
 
     /**
