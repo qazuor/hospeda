@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-pages.json';
 import es from '@repo/i18n/locales/es/admin-pages.json';
-import pt from '@repo/i18n/locales/pt/admin-pages.json';
 import {
     DEFAULT_PUBLIC_STATS_RANGE,
     PermissionEnum,
@@ -26,7 +24,6 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platform-setting';
-import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import {
     configToFormValues,
@@ -37,8 +34,6 @@ import {
 } from '../public-stats-config-form';
 import { usePublicStatsLatest, usePublicStatsPreview } from '../use-public-stats';
 import { PublicStatsPreview } from './PublicStatsPreview';
-
-const COPY_BY_LOCALE = { es, en, pt } as const;
 
 /**
  * Admin control of the public stats page (HOS-3217 §6.8): which metrics are
@@ -53,9 +48,7 @@ export function PublicStatsAdminPage() {
 }
 
 function PublicStatsAdminBody() {
-    const { locale } = useTranslations();
-    const selectedLocale = locale === 'en' || locale === 'pt' ? locale : 'es';
-    const copy = COPY_BY_LOCALE[selectedLocale].publicStats;
+    const copy = es.publicStats;
     const setting = usePlatformSetting({ key: 'analytics.publicStats' });
     const mutation = useUpdatePlatformSetting({ key: 'analytics.publicStats' });
     const [range, setRange] = useState<PublicStatsRange>(DEFAULT_PUBLIC_STATS_RANGE);
@@ -91,7 +84,7 @@ function PublicStatsAdminBody() {
             key={setting.data?.row?.updatedAt ?? 'none'}
             initial={initial}
             copy={copy}
-            locale={selectedLocale}
+            locale="es"
             range={range}
             onRange={setRange}
             latest={latest.data}

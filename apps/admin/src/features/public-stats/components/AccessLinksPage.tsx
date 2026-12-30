@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-pages.json';
 import es from '@repo/i18n/locales/es/admin-pages.json';
-import pt from '@repo/i18n/locales/pt/admin-pages.json';
 import {
     PermissionEnum,
     PUBLIC_STATS_ACCESS_EXPIRY_DAYS,
@@ -33,7 +31,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { env } from '@/env';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
-import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { ACCESS_LINK_LOCALES, type AccessLinkLocale, buildAccessLinkUrl } from '../access-link-url';
@@ -41,8 +38,7 @@ import { useAccessLinks, useCreateAccessLink, useRevokeAccessLink } from '../use
 import { AccessLinksTable } from './AccessLinksTable';
 import { expiryLabel } from './access-link-expiry-label';
 
-const COPY_BY_LOCALE = { es, en, pt } as const;
-type Copy = (typeof COPY_BY_LOCALE)['es']['publicStats']['links'];
+type Copy = typeof es.publicStats.links;
 
 const SELECT_CLASS =
     'border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs';
@@ -60,9 +56,7 @@ export function AccessLinksPage() {
 }
 
 function AccessLinksBody() {
-    const { locale } = useTranslations();
-    const selectedLocale = locale === 'en' || locale === 'pt' ? locale : 'es';
-    const copy: Copy = COPY_BY_LOCALE[selectedLocale].publicStats.links;
+    const copy = es.publicStats.links;
     const links = useAccessLinks();
     const revoke = useRevokeAccessLink();
     const [createOpen, setCreateOpen] = useState(false);
@@ -131,7 +125,7 @@ function AccessLinksBody() {
                 <AccessLinksTable
                     links={links.data}
                     copy={copy}
-                    locale={selectedLocale}
+                    locale="es"
                     onRevoke={(link) => {
                         setRevokeFailed(false);
                         setToRevoke(link);
@@ -143,7 +137,7 @@ function AccessLinksBody() {
                 open={createOpen}
                 onClose={() => setCreateOpen(false)}
                 copy={copy}
-                locale={selectedLocale}
+                locale="es"
             />
 
             <AlertDialog

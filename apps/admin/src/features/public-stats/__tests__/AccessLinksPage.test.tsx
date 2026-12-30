@@ -19,7 +19,7 @@ const permissions = vi.hoisted(() => vi.fn<() => PermissionEnum[]>(() => []));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
 vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({ locale: 'es', t: (key: string) => key })
+    useTranslations: () => ({ locale: 'en', t: (key: string) => key })
 }));
 const envMock = vi.hoisted(() => ({
     VITE_SITE_URL: 'https://hospeda.test/' as string | undefined
