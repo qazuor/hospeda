@@ -15,7 +15,7 @@ vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions
 // `tPlural` resolves `<key>_one` / `<key>_other` from the real es copy, like `pluralize()`.
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
-        locale: 'es',
+        locale: 'en',
         tPlural: (key: string, count: number) => {
             const path = key.replace('admin-pages.', '').split('.');
             const parent = path

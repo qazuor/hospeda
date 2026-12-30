@@ -12,7 +12,7 @@ const fetchApi = vi.hoisted(() => vi.fn<(input: FetchApiInput) => Promise<FetchA
 const permissions = vi.hoisted(() => vi.fn<() => PermissionEnum[]>(() => []));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
-vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'es' }) }));
+vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'en' }) }));
 
 const copy = es.settings.providerWatchAuthorization;
 const SETTING = '/api/v1/admin/platform-settings/billing.providerWatchAuthorization';

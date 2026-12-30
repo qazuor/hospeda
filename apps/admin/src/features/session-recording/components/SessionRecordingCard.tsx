@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-pages.json';
 import es from '@repo/i18n/locales/es/admin-pages.json';
-import pt from '@repo/i18n/locales/pt/admin-pages.json';
 import { LoaderIcon } from '@repo/icons';
 import {
     DEFAULT_SESSION_RECORDING_RETENTION_DAYS,
@@ -33,8 +31,6 @@ import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platfo
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { usePurgeSessionRecordings } from '../hooks/use-purge-session-recordings';
-
-const COPY_BY_LOCALE = { es, en, pt } as const;
 
 type CopyKey = keyof typeof es.systemSettings.critical.sessionRecording;
 
@@ -81,15 +77,13 @@ function purgeErrorCopyKey(error: unknown): CopyKey {
 }
 
 function SessionRecordingCardBody() {
-    const { locale, tPlural } = useTranslations();
+    const { tPlural } = useTranslations();
     const query = usePlatformSetting({ key: 'analytics.sessionRecording' });
     const mutation = useUpdatePlatformSetting({ key: 'analytics.sessionRecording' });
     const purge = usePurgeSessionRecordings();
     const [dialogOpen, setDialogOpen] = useState(false);
     const [purgeDialogOpen, setPurgeDialogOpen] = useState(false);
-    const selectedLocale = locale === 'en' || locale === 'pt' ? locale : 'es';
-    const translate = (key: CopyKey): string =>
-        COPY_BY_LOCALE[selectedLocale].systemSettings.critical.sessionRecording[key];
+    const translate = (key: CopyKey): string => es.systemSettings.critical.sessionRecording[key];
 
     const row = query.data?.row ?? null;
     const enabled = row?.value.enabled === true;
@@ -112,7 +106,7 @@ function SessionRecordingCardBody() {
     const lastChanged = row
         ? translate('lastChanged').replace(
               '{{date}}',
-              new Intl.DateTimeFormat(selectedLocale, {
+              new Intl.DateTimeFormat('es', {
                   dateStyle: 'medium',
                   timeStyle: 'short'
               }).format(new Date(row.updatedAt))

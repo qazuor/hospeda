@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-billing.json';
 import es from '@repo/i18n/locales/es/admin-billing.json';
-import pt from '@repo/i18n/locales/pt/admin-billing.json';
 import { PermissionEnum, ProviderWatchAuthorizeInputSchema } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
@@ -27,8 +25,6 @@ import {
     useProviderWatchAccount,
     useProviderWatchAuthorizationPreview
 } from '../hooks';
-
-const COPY_BY_LOCALE = { es, en, pt };
 
 /** Month of an instant on the market clock (`YYYY-MM`), the one the battery compares with. */
 function currentMarketMonth(): string {
@@ -163,8 +159,7 @@ export function ProviderWatchAuthorizationCard() {
     const mutation = useAuthorizeProviderWatch();
     const [pending, setPending] = useState<Pending | null>(null);
     const [invalid, setInvalid] = useState(false);
-    const selectedLocale = locale === 'en' || locale === 'pt' ? locale : 'es';
-    const copy = COPY_BY_LOCALE[selectedLocale].settings.providerWatchAuthorization;
+    const copy = es.settings.providerWatchAuthorization;
     const translate: Translate = (key, values = {}) =>
         Object.entries(values).reduce(
             (text, [name, value]) => text.replaceAll(`{${name}}`, value),
