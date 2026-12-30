@@ -199,16 +199,23 @@ describe('AC-18.10: a person who wrote to two of the listings', () => {
         const merge = await mergeWith(
             async ([target, first, second]) => {
                 ids = [
-                    await seedConversation({ accommodationId: target as string, userId: guest }),
+                    await seedConversation({
+                        accommodationId: target as string,
+                        userId: guest,
+                        createdAt: at(2)
+                    }),
                     await seedConversation({
                         accommodationId: first as string,
                         ...verified,
-                        anonymousName: 'Ana'
+                        anonymousName: 'Ana',
+                        createdAt: at(3)
                     }),
+                    // The one that has both is the first that is read.
                     await seedConversation({
                         accommodationId: second as string,
                         userId: guest,
-                        ...verified
+                        ...verified,
+                        createdAt: at(1)
                     })
                 ];
             },
@@ -356,6 +363,31 @@ describe('who is not joined', () => {
             await readConversationRow(ids[0] as string),
             await readConversationRow(ids[1] as string)
         ]).toEqual(others);
+        expect(result).toMatchObject({ conversations: 1, mergedConversations: 0 });
+    });
+
+    it('is the same email that nobody verified, blocked by the owner in both', async () => {
+        const blocked = {
+            anonymousEmail: `${crypto.randomUUID()}@guest.test`,
+            status: 'BLOCKED' as const
+        };
+        let ids: string[] = [];
+        const merge = await mergeWith(async ([target, origin]) => {
+            ids = [
+                await seedConversation({ accommodationId: target as string, ...blocked }),
+                await seedConversation({ accommodationId: origin as string, ...blocked })
+            ];
+        });
+
+        const { result } = await merge.apply({ steps: MERGE_STEPS });
+
+        for (const id of ids) {
+            expect(await readConversationRow(id)).toMatchObject({
+                accommodationId: merge.targetId,
+                deletedAt: null,
+                ...blocked
+            });
+        }
         expect(result).toMatchObject({ conversations: 1, mergedConversations: 0 });
     });
 

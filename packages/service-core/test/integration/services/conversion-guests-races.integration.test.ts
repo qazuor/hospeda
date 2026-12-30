@@ -2,7 +2,7 @@
  * HOS-55 U13.10 — a guest or the owner who writes while the listings are merged, in both orders and
  * with two connections, and the verification link that was already sent, against PostgreSQL.
  */
-import { accommodationReviewReplies, type DrizzleClient } from '@repo/db';
+import { accommodationReviewReplies, type DrizzleClient, eq } from '@repo/db';
 import { MessageSenderTypeEnum, PublicationStatusEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { AccessTokenService } from '../../../src/services/conversation/access-token.service';
@@ -397,7 +397,7 @@ describe('a reply to the review that leaves its place', () => {
             db
                 .insert(accommodationReviewReplies)
                 .values({ reviewId: own, authorUserId: merge.ownerId, content: 'Gracias' });
-        return { ...merge, reply };
+        return { ...merge, own, reply };
     }
 
     it('goes with it when it was being written', async () => {
@@ -415,6 +415,29 @@ describe('a reply to the review that leaves its place', () => {
         await applied;
 
         expect((await guestRows([world.sourceId])).replies).toMatchObject([{ content: 'Gracias' }]);
+    });
+
+    it('goes with what the owner was correcting in it', async () => {
+        const world = await twoReviews();
+        await world.reply(getServiceTestDb());
+        const gate = newGate();
+        const corrected = getServiceTestDb().transaction(async (tx) => {
+            await tx
+                .update(accommodationReviewReplies)
+                .set({ content: 'Corregida' })
+                .where(eq(accommodationReviewReplies.reviewId, world.own));
+            await gate.pass();
+        });
+        await gate.arrived;
+        const applied = world.apply({ steps: MERGE_STEPS });
+        await untilSomebodyWaits();
+        gate.open();
+        await corrected;
+        await applied;
+
+        expect((await guestRows([world.sourceId])).replies).toMatchObject([
+            { content: 'Corregida' }
+        ]);
     });
 
     it('is refused when it arrives during the merge, and is accepted when it is sent again', async () => {
