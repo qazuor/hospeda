@@ -41,7 +41,10 @@ describe.each(PAGES)('%s content order', (path) => {
     });
 
     it('opens the description with its heading and gives it a tab', () => {
-        expect(slot({ page, name: 'description' }).trim()).toMatch(/^<ListingAboutHeading\b/);
+        // The accommodation page guards it: a complex may have units and no description (HOS-55).
+        expect(slot({ page, name: 'description' }).trim()).toMatch(
+            /^(?:\{hasDescriptionSection && \()?<ListingAboutHeading\b/
+        );
         expect(page).toContain('details: hasDescriptionSection');
     });
 });

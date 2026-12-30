@@ -1,0 +1,171 @@
+/* Units and common areas of a complex or hotel (HOS-55). */
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    /* The anchor lands below the navbar (global scroll-padding) and the sticky tabs. */
+    scroll-margin-top: calc(var(--listing-tabs-height, 48px) + 8px);
+}
+.title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--core-foreground);
+    overflow-wrap: anywhere;
+}
+.note {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--core-muted-foreground);
+}
+.list,
+.areas,
+.facts,
+.amenities {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.list {
+    container-type: inline-size;
+    display: grid;
+    gap: var(--space-4);
+}
+.areas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-4);
+}
+.card,
+.area {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background-color: var(--core-card);
+}
+.media {
+    min-inline-size: 0;
+}
+.photo {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+}
+.body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+.kind {
+    align-self: flex-start;
+    margin: 0;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    color: var(--core-muted-foreground);
+}
+.name {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--core-foreground);
+    overflow-wrap: anywhere;
+}
+.facts,
+.amenities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--core-foreground);
+}
+.facts > li,
+.amenities > li,
+.schedule {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+.facts svg,
+.amenities svg,
+.schedule svg {
+    flex-shrink: 0;
+}
+.schedule,
+.description {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--core-foreground);
+    overflow-wrap: anywhere;
+}
+.description {
+    /* Plain text: the owner's line breaks are the only format it keeps. */
+    white-space: pre-line;
+}
+.action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+.price {
+    margin: 0;
+}
+.amount {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--core-foreground);
+}
+.consult {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 44px;
+    padding-inline: var(--space-6);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    text-decoration: none;
+}
+.consult:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+@container (width >= 40rem) {
+    .card {
+        flex-direction: row;
+    }
+    .card > .media {
+        flex: 0 0 13rem;
+    }
+    .action {
+        flex: 0 0 9.5rem;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: flex-start;
+        text-align: end;
+    }
+    .price > span {
+        display: block;
+    }
+}

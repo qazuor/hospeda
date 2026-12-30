@@ -1,0 +1,32 @@
+---
+/**
+ * @file UnitGroupSection.astro
+ * @description "Elegí tu cabaña": one card for each group of identical units (HOS-55). The anchor
+ * `unidades` is where the search results and the section tabs land.
+ */
+import type { SupportedLocale } from '@/lib/i18n';
+import type { UnitGroupSectionView } from '@/lib/units/unit-group-view';
+import UnitGroupCard from './UnitGroupCard.astro';
+import styles from './Units.module.css';
+
+interface Props {
+    readonly section: UnitGroupSectionView;
+    /** Contact panel that «Consultar» opens. */
+    readonly panelId: string;
+    readonly locale: SupportedLocale;
+}
+
+const { section, panelId, locale } = Astro.props;
+---
+
+<section id="unidades" class={styles.section} aria-labelledby="unidades-title">
+    <div>
+        <h2 id="unidades-title" class={styles.title}>{section.title}</h2>
+        {section.summary && <p class={styles.note} data-units-summary>{section.summary}</p>}
+    </div>
+    <ul class={styles.list}>
+        {section.groups.map((group) => (
+            <li><UnitGroupCard group={group} panelId={panelId} locale={locale} /></li>
+        ))}
+    </ul>
+</section>

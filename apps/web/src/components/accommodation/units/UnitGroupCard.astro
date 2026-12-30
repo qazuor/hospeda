@@ -1,0 +1,79 @@
+---
+/**
+ * @file UnitGroupCard.astro
+ * @description One group of identical units on the public page of a complex or hotel (HOS-55).
+ * Everything is in the server's HTML. The owner's texts are plain text: the API does not filter
+ * their Markdown, so they are never set as HTML.
+ */
+import { BathroomsIcon, BedIcon, CheckIcon, UsersIcon } from '@repo/icons';
+import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+import type { UnitGroupCardView } from '@/lib/units/unit-group-view';
+import UnitCover from './UnitCover.astro';
+import styles from './Units.module.css';
+
+interface Props {
+    readonly group: UnitGroupCardView;
+    /** Contact panel that «Consultar» opens. */
+    readonly panelId: string;
+    readonly locale: SupportedLocale;
+}
+
+const { group, panelId, locale } = Astro.props;
+const headingId = `unit-group-${group.id}`;
+---
+
+<article class={styles.card} aria-labelledby={headingId} data-unit-group-id={group.id}>
+    {group.cover && <UnitCover cover={group.cover} locale={locale} />}
+    <div class={styles.body}>
+        {group.kindLabel && <p class={styles.kind} data-unit-kind>{group.kindLabel}</p>}
+        <h3 id={headingId} class={styles.name} lang={group.name.lang}>{group.name.text}</h3>
+        <p class={styles.note} data-unit-count>{group.countLabel}</p>
+        <ul class={styles.facts} data-unit-facts>
+            {group.guestsLabel && (
+                <li><UsersIcon size={18} aria-hidden="true" /><span>{group.guestsLabel}</span></li>
+            )}
+            {group.bedsLabel && (
+                <li><BedIcon size={18} aria-hidden="true" /><span>{group.bedsLabel}</span></li>
+            )}
+            {group.bathroomLabel && (
+                <li><BathroomsIcon size={18} aria-hidden="true" /><span>{group.bathroomLabel}</span></li>
+            )}
+            {group.areaLabel && <li><span>{group.areaLabel}</span></li>}
+        </ul>
+        {group.description && (
+            <p class={styles.description} lang={group.description.lang}>{group.description.text}</p>
+        )}
+        {group.amenities.length > 0 && (
+            <ul class={styles.amenities} aria-label={group.amenitiesLabel} data-unit-amenities>
+                {group.amenities.map((amenity) => (
+                    <li><CheckIcon size={16} aria-hidden="true" /><span>{amenity}</span></li>
+                ))}
+            </ul>
+        )}
+    </div>
+    <div class={styles.action}>
+        {group.price && (
+            <p class={styles.price} data-unit-price>
+                <span class={styles.amount}>{group.price.amount}</span>{' '}
+                <span class={styles.note}>{group.price.unit}</span>
+            </p>
+        )}
+        <PreviewInert>
+            <a
+                class:list={[styles.consult, 'btn-gradient--accent btn-gradient--flat']}
+                href="#contact"
+                aria-label={group.consultAriaLabel}
+                data-unit-group-consult
+                data-unit-group-id={group.id}
+                data-panel-id={panelId}
+            >{group.consultLabel}</a>
+        </PreviewInert>
+    </div>
+</article>
+
+<script>
+    import { initUnitGroupConsult } from '@/lib/units/unit-group-consult';
+
+    initUnitGroupConsult({ document });
+</script>

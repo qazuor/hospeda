@@ -1,0 +1,31 @@
+---
+/**
+ * @file UnitCover.astro
+ * @description The photo a unit group or a common area opens with, and its credit when the photo
+ * is somebody else's work (HOS-55).
+ */
+import ImageAttribution from '@/components/shared/ImageAttribution.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+import type { UnitCoverView } from '@/lib/units/unit-group-view';
+import styles from './Units.module.css';
+
+interface Props {
+    readonly cover: UnitCoverView;
+    readonly locale: SupportedLocale;
+}
+
+const { cover, locale } = Astro.props;
+---
+
+<div class={styles.media}>
+    <img
+        class={styles.photo}
+        src={cover.url}
+        alt={cover.alt}
+        width="640"
+        height="480"
+        loading="lazy"
+        decoding="async"
+    />
+    {cover.attribution && <ImageAttribution attribution={cover.attribution} locale={locale} />}
+</div>
