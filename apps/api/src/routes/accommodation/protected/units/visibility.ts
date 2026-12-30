@@ -8,16 +8,49 @@
  */
 import {
     AccommodationIdSchema,
+    type OwnerUnitVisibility,
     OwnerUnitVisibilitySchema,
     type UnitVisibilityHttpBody,
     UnitVisibilityHttpBodySchema,
     VerticalEnum
 } from '@repo/schemas';
+import type { Actor } from '@repo/service-core';
 import { changeUnitVisibility } from '../../../../services/listing-publication/unit-visibility.service';
 import { getActorFromContext } from '../../../../utils/actor';
 import { createProtectedRoute } from '../../../../utils/route-factory';
 import { readOwnerUnits } from './getUnits';
-import { unitReadService } from './unit-routes.shared';
+import { type RunContentCall, runDirectly, unitReadService } from './unit-routes.shared';
+
+/**
+ * Publishes and hides units, and reads how the listing is left.
+ *
+ * @param input.actor - Who changes them
+ * @param input.accommodationId - The complex or hotel
+ * @param input.publish - Ids to publish
+ * @param input.hide - Ids to send back to draft
+ * @param input.runContentCall - How the write runs; as is by default
+ * @returns The groups and the usage, as `GET /units`
+ * @throws {ServiceError} The refusal of the change. Nothing was written
+ */
+export async function changeOwnerUnitVisibility({
+    actor,
+    accommodationId,
+    publish,
+    hide,
+    runContentCall = runDirectly
+}: {
+    readonly actor: Actor;
+    readonly accommodationId: string;
+    readonly publish: readonly string[];
+    readonly hide: readonly string[];
+    readonly runContentCall?: RunContentCall;
+}): Promise<OwnerUnitVisibility> {
+    await runContentCall(() =>
+        changeUnitVisibility({ actor, accommodationId, publish, hide, unitReadService })
+    );
+    const { groups, usage } = await readOwnerUnits({ actor, accommodationId });
+    return { groups, usage };
+}
 
 /** Publishes and hides units of an owned complex or hotel. */
 export const protectedUnitVisibilityRoute = createProtectedRoute({
@@ -37,12 +70,10 @@ export const protectedUnitVisibilityRoute = createProtectedRoute({
     requestBody: UnitVisibilityHttpBodySchema,
     responseSchema: OwnerUnitVisibilitySchema,
     successStatusCode: 200,
-    handler: async (ctx, params, body) => {
-        const actor = getActorFromContext(ctx);
-        const accommodationId = params.id as string;
-        const { publish, hide } = body as UnitVisibilityHttpBody;
-        await changeUnitVisibility({ actor, accommodationId, publish, hide, unitReadService });
-        const { groups, usage } = await readOwnerUnits({ actor, accommodationId });
-        return { groups, usage };
-    }
+    handler: async (ctx, params, body) =>
+        changeOwnerUnitVisibility({
+            ...(body as UnitVisibilityHttpBody),
+            actor: getActorFromContext(ctx),
+            accommodationId: params.id as string
+        })
 });

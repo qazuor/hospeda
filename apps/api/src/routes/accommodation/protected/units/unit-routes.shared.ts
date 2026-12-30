@@ -69,6 +69,15 @@ export function unitResult<T>(result: ServiceOutput<T>): T {
     return result.data;
 }
 
+/**
+ * How an operation runs its service call. The admin routes pass the one that opens the support
+ * authorization, around the write alone; the owner's routes pass none.
+ */
+export type RunContentCall = <T>(run: () => Promise<T>) => Promise<T>;
+
+/** Runs the call as is: what the routes of the owner do. */
+export const runDirectly: RunContentCall = (run) => run();
+
 /** Answers a unit: only what its owner uses. */
 export function toOwnerUnit({
     id,
