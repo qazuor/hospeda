@@ -71,7 +71,8 @@ export function AgreementAuthorizeForm({
                 }
                 setInvalid(false);
                 setAttempted(true);
-                setSubmittedEmail(email);
+                setSubmittedEmail(email.trim());
+                setEditedEmail(email.trim());
                 void flow.submit();
             }}
         >
@@ -89,26 +90,34 @@ export function AgreementAuthorizeForm({
                         setEditedEmail(value);
                         setInvalid(false);
                     }}
-                    onBlur={(value) => setEditedEmail(value.trim())}
+                    onBlur={(value) =>
+                        setEditedEmail((previous) => (previous === null ? null : value.trim()))
+                    }
                 />
             )}
             {flow.error && flow.error.kind !== 'email_rejected' && (
-                <p role="alert">{t(flow.error.messageKey)}</p>
+                <div role="alert">
+                    {flow.error.kind === 'processing' && <p>{t(flow.processingTitleKey)}</p>}
+                    {flow.error.messageKey !== flow.processingTitleKey && (
+                        <p>{t(flow.error.messageKey)}</p>
+                    )}
+                </div>
             )}
             {!attempted && storedCause === 'CREATION_FAILED' && (
                 <p role="alert">{t('billing.checkout.signup.rejection.providerRejected')}</p>
             )}
-            {blocked && <p>{t(`billing.agreements.blocked.${blocked.reason}`)}</p>}
             <Button
                 type="submit"
                 disabled={disabled}
             >
                 {t(
-                    flow.disabled
-                        ? 'billing.agreements.processing.title'
-                        : pending && !showEmail
-                          ? 'billing.agreements.checkout.continue'
-                          : 'billing.agreements.checkout.authorize'
+                    flow.error?.kind === 'processing'
+                        ? flow.retryLabelKey
+                        : flow.disabled
+                          ? flow.processingTitleKey
+                          : pending && !showEmail
+                            ? 'billing.agreements.checkout.continue'
+                            : 'billing.agreements.checkout.authorize'
                 )}
             </Button>
             {pending && !showEmail && (

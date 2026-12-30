@@ -63,6 +63,51 @@ describe('AgreementAuthorizeForm', () => {
         expect(document.activeElement).toBe(input());
         expect(mocks.authorize).not.toHaveBeenCalled();
     });
+    it('M1 keeps an untouched field eligible for the remembered email after blur', () => {
+        const props = {
+            entry: agreementEntry(),
+            locale: 'es' as const,
+            accountEmail: 'account@mail.test'
+        };
+        const view = render(<AgreementAuthorizeForm {...props} />);
+        fireEvent.blur(input());
+        mocks.rememberedEmail = 'remembered@mail.test';
+        view.rerender(<AgreementAuthorizeForm {...props} />);
+        expect(input().value).toBe('remembered@mail.test');
+    });
+    it('M1 pins the submitted email through a late remembered read and provider rejection', async () => {
+        let finish = (_value: unknown) => {};
+        mocks.authorize.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+        );
+        const props = {
+            entry: agreementEntry(),
+            locale: 'es' as const,
+            accountEmail: 'account@mail.test'
+        };
+        const view = render(<AgreementAuthorizeForm {...props} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Autorizar' }));
+        expect(mocks.authorize).toHaveBeenCalledWith(
+            expect.objectContaining({ payerEmail: 'account@mail.test' })
+        );
+        mocks.rememberedEmail = 'late@mail.test';
+        view.rerender(<AgreementAuthorizeForm {...props} />);
+        expect(input().value).toBe('account@mail.test');
+        finish({
+            ok: false,
+            error: {
+                status: 422,
+                reason: 'PROVIDER_REJECTED',
+                details: { cause: 'PAYER_EMAIL_NOT_ACCEPTED' }
+            }
+        });
+        await screen.findByText(/Mercado Pago no aceptó ese email/);
+        expect(input().value).toBe('account@mail.test');
+        expect(document.activeElement).toBe(input());
+    });
     it('AC-3.1/3.18 authorizes the own version with a trimmed plus email', async () => {
         const redirect = mount();
         fireEvent.change(input(), { target: { value: ' plus+alias@mail.test ' } });
@@ -74,6 +119,7 @@ describe('AgreementAuthorizeForm', () => {
             versionId: agreementEntry().version.versionId,
             payerEmail: 'plus+alias@mail.test'
         });
+        expect(input().value).toBe('plus+alias@mail.test');
     });
     it('AC-3.18 continues a pending checkout without email and displays only the masked address', async () => {
         mocks.rememberedEmail = 'remembered@mail.test';
@@ -141,6 +187,26 @@ describe('AgreementAuthorizeForm', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Autorizar' }));
         await waitFor(() => expect(mocks.authorize).toHaveBeenCalledTimes(2));
     });
+    it('AC-3.19 restores CREATION_FAILED after reload and replaces it with a newer error', async () => {
+        mocks.authorize.mockResolvedValue({
+            ok: false,
+            error: { status: 503, reason: 'PROVIDER_UNAVAILABLE' }
+        });
+        mount(
+            agreementEntry({
+                payer: {
+                    ...agreementPayer('PENDING_AUTHORIZATION'),
+                    rejectionCause: 'CREATION_FAILED'
+                }
+            })
+        );
+        expect(screen.getByRole('alert').textContent).toContain(
+            'Mercado Pago no pudo crear el pago'
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Autorizar' }));
+        await screen.findByText(/proveedor de pagos no respondió/);
+        expect(screen.queryByText(/Mercado Pago no pudo crear el pago/)).toBeNull();
+    });
     it.each([
         'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
         'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT'
@@ -149,7 +215,6 @@ describe('AgreementAuthorizeForm', () => {
         expect(
             (screen.getByRole('button', { name: 'Autorizar' }) as HTMLButtonElement).disabled
         ).toBe(true);
-        expect(screen.getByText(/Contactá a Hospeda/)).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Autorizar' }));
         expect(mocks.authorize).not.toHaveBeenCalled();
     });

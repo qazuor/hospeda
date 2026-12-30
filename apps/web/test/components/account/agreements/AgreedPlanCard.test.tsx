@@ -173,6 +173,11 @@ describe('AgreedPlanCard', () => {
         );
         const cards = screen.getAllByRole('article');
         expect(cards).toHaveLength(2);
+        expect(
+            within(cards[1]).getAllByText(
+                'Tu acuerdo anterior todavía está vigente. Cuando termine, vas a poder autorizar este.'
+            )
+        ).toHaveLength(1);
         expect(within(cards[0]).queryByRole('button', { name: 'Autorizar' })).toBeNull();
         expect(within(cards[0]).getByText(/1 de enero de 2027/)).toBeTruthy();
         expect(
@@ -181,6 +186,32 @@ describe('AgreedPlanCard', () => {
         expect(
             (within(cards[1]).getByRole('button', { name: 'Autorizar' }) as HTMLButtonElement)
                 .disabled
+        ).toBe(true);
+    });
+    it.each([
+        [
+            'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+            'Ya tenés una suscripción vigente para uno de los servicios incluidos. Contactá a Hospeda.'
+        ],
+        [
+            'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
+            'Uno de los servicios incluidos ya tiene acceso permanente. Contactá a Hospeda.'
+        ]
+    ] as const)('H1 shows the %s blocking reason exactly once in the full card', (reason, message) => {
+        render(
+            <AgreedPlanCard
+                initialEntries={[
+                    agreementEntry({
+                        authorize: { allowed: false, reason, blockingVerticals: ['accommodation'] }
+                    })
+                ]}
+                locale="es"
+                accountEmail="owner@mail.test"
+            />
+        );
+        expect(screen.getAllByText(message)).toHaveLength(1);
+        expect(
+            (screen.getByRole('button', { name: 'Autorizar' }) as HTMLButtonElement).disabled
         ).toBe(true);
     });
     it('AC-12.14 mounts manual payment instructions and no authorization', () => {
