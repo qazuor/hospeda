@@ -37,6 +37,25 @@ describe('pending videos', () => {
         mocks.search = {};
     });
 
+    it('opens all three pending video lists together from the inbox search', async () => {
+        const validate = Route.options.validateSearch;
+        if (typeof validate !== 'function') throw new Error('Missing route search validator');
+        mocks.search = validate({ vertical: 'all' });
+        mocks.request.mockImplementation(async ({ path }: { path: string }) => {
+            const segment = path.split('/')[4] ?? '';
+            return list([`Video ${segment}`]);
+        });
+        mount();
+        expect(screen.getByRole('combobox')).toHaveValue('all');
+        for (const segment of ['accommodations', 'venues', 'experiences']) {
+            expect(await screen.findByRole('listitem', { name: `Video ${segment}` })).toBeVisible();
+            expect(mocks.request).toHaveBeenCalledWith(
+                expect.objectContaining({ path: `/api/v1/admin/${segment}/videos/review?page=1` })
+            );
+        }
+        expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    });
+
     it.each([
         ['accommodation', 'accommodations'],
         ['venue', 'venues'],

@@ -20,7 +20,9 @@ export const PendingQueueKeySchema = z.enum([
     'fixRequests',
     'locationDuplicates',
     'accommodationLocationExceptions',
-    'venueLocationExceptions'
+    'venueLocationExceptions',
+    'photos',
+    'videos'
 ]);
 
 /** A registered queue key. */
