@@ -61,6 +61,44 @@ export interface ReviewQueueItem {
     readonly target: { readonly label: string | undefined; readonly href: string };
 }
 
+/** The filter names are literal in each function: `check:admin-api-contracts` reads them. */
+interface ListRequest {
+    readonly page: number;
+    readonly state: string | undefined;
+    readonly targetId: string | undefined;
+    readonly signal: AbortSignal;
+}
+
+function fetchDestinationReviews({ page, state, targetId, signal }: ListRequest) {
+    const params = new URLSearchParams({
+        page: String(page),
+        pageSize: '20',
+        sort: 'createdAt:asc'
+    });
+    if (state) params.set('moderationState', state);
+    if (targetId) params.set('destinationId', targetId);
+    return fetchApi({
+        path: `/api/v1/admin/destinations/reviews?${params}`,
+        signal,
+        schema: lists.destinos
+    });
+}
+
+function fetchAccommodationReviews({ page, state, targetId, signal }: ListRequest) {
+    const params = new URLSearchParams({
+        page: String(page),
+        pageSize: '20',
+        sort: 'createdAt:asc'
+    });
+    if (state) params.set('moderationState', state);
+    if (targetId) params.set('accommodationId', targetId);
+    return fetchApi({
+        path: `/api/v1/admin/accommodations/reviews?${params}`,
+        signal,
+        schema: lists.alojamientos
+    });
+}
+
 /** Fetches reviews and refreshes the queue after a decision or a concurrent edit. */
 export function useReviewQueue({
     search,
@@ -79,18 +117,12 @@ export function useReviewQueue({
         enabled,
         placeholderData: keepPreviousPage({ queryKey }),
         queryFn: async ({ signal }) => {
-            const params = new URLSearchParams({
-                page: String(page),
-                pageSize: '20',
-                sort: 'createdAt:asc'
-            });
-            if (estado !== 'todas') params.set('moderationState', estado);
-            if (targetId) params.set(config.filter, targetId);
-            const path = `${base}?${params}`;
+            const state = estado === 'todas' ? undefined : estado;
+            const request = { page, state, targetId, signal };
             const { data } =
                 tipo === 'destinos'
-                    ? await fetchApi({ path, signal, schema: lists.destinos })
-                    : await fetchApi({ path, signal, schema: lists.alojamientos });
+                    ? await fetchDestinationReviews(request)
+                    : await fetchAccommodationReviews(request);
             const items: ReviewQueueItem[] = data.items.map((item) => {
                 const [id, label] =
                     'destinationId' in item
