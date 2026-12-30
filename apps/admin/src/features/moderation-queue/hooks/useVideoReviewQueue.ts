@@ -13,7 +13,7 @@ import { useModerationDecision } from './useModerationDecision';
 
 /** URL and pagination of the video queue. */
 export const videoQueueSearch = z.object({
-    vertical: z.enum(['accommodation', 'venue', 'experience']).catch('accommodation'),
+    vertical: z.enum(['all', 'accommodation', 'venue', 'experience']).catch('accommodation'),
     page: z.number().int().positive().catch(1)
 });
 
@@ -29,7 +29,13 @@ const collections = {
 export type VideoQueueItem = z.infer<typeof reviewList>['items'][number];
 
 /** Fetches a page of pending videos and submits decisions against those pending assets. */
-export function useVideoReviewQueue({ vertical, page }: z.infer<typeof videoQueueSearch>) {
+export function useVideoReviewQueue({
+    vertical,
+    page
+}: {
+    readonly vertical: keyof typeof collections;
+    readonly page: number;
+}) {
     const base = `/api/v1/admin/${collections[vertical]}`;
     const queryKey = ['video-review-queue', vertical] as const;
     const query = useQuery({
