@@ -11,14 +11,12 @@ import type { DrizzleClient } from '@repo/db';
 import { aiPromptVersions, eq, getDb, initializeDb, resetDb, users } from '@repo/db';
 import { RoleEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
-import { config as loadEnv } from 'dotenv';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as migration from '../../src/data-migrations/0265-hos55-search-family-prompt.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-loadEnv({ path: path.resolve(HERE, '../../../../apps/api/.env.local') });
 
 const frozen = JSON.parse(
     readFileSync(
