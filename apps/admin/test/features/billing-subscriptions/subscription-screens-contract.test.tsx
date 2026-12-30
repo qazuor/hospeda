@@ -87,6 +87,7 @@ describe.each(SCREENS)('subscription $name with an answer the panel cannot read'
 
 const validDetail = {
     id: '11111111-1111-4111-8111-111111111111',
+    agreementId: null,
     status: 'ACTIVE',
     class: 'PRINCIPAL',
     vertical: 'accommodation',

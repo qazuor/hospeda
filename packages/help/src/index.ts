@@ -5,6 +5,7 @@
  * `marked`, which belong to the generator under `src/generator/` (AC-12).
  */
 
+export * from './account-sections';
 export * from './anchors';
 export * from './article.schema';
 export * from './constants';
