@@ -14,6 +14,7 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslations } from '@/hooks/use-translations';
 import { PostTagColorBadge } from './PostTagColorBadge';
 
 /** Color options for the color select. */
@@ -99,7 +100,11 @@ export function nameToSlug(name: string): string {
  * @see SPEC-086 Phase 7 / T-029
  */
 export function PostTagForm(props: PostTagFormProps) {
+    const { t } = useTranslations();
     const isCreate = props.mode === 'create';
+    const formLabel = t(
+        isCreate ? 'admin-pages.blogTagForm.create' : 'admin-pages.blogTagForm.edit'
+    );
 
     const defaultValues: FormValues = {
         name: props.defaultValues?.name ?? '',
@@ -141,7 +146,7 @@ export function PostTagForm(props: PostTagFormProps) {
             }}
             className="space-y-6"
             noValidate
-            aria-label={isCreate ? 'Crear PostTag' : 'Editar PostTag'}
+            aria-label={formLabel}
         >
             <UnsavedChangesGuard
                 isDirty={() =>
@@ -308,11 +313,7 @@ export function PostTagForm(props: PostTagFormProps) {
                     disabled={props.isSubmitting}
                     aria-busy={props.isSubmitting}
                 >
-                    {props.isSubmitting
-                        ? 'Guardando...'
-                        : isCreate
-                          ? 'Crear PostTag'
-                          : 'Guardar cambios'}
+                    {props.isSubmitting ? 'Guardando...' : isCreate ? formLabel : 'Guardar cambios'}
                 </Button>
             </div>
         </form>

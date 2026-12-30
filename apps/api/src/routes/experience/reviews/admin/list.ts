@@ -6,6 +6,7 @@ import { ExperienceReviewSchema, ModerationStatusEnum, PermissionEnum } from '@r
 import { ExperienceReviewService, ServiceError } from '@repo/service-core';
 import { z } from 'zod';
 import { getActorFromContext } from '../../../../utils/actor';
+import { withListingReviewAuthors } from '../../../../utils/listing-review-author';
 import { apiLogger } from '../../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../../utils/pagination';
 import { createAdminListRoute } from '../../../../utils/route-factory';
@@ -68,7 +69,7 @@ export const adminListExperienceReviewsRoute = createAdminListRoute({
         }
 
         return {
-            items: result.data?.items || [],
+            items: await withListingReviewAuthors(result.data?.items ?? []),
             pagination: getPaginationResponse(result.data?.total || 0, { page, pageSize })
         };
     }

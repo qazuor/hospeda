@@ -2772,6 +2772,14 @@
             "revokeError": "No se pudo revocar el enlace."
         }
     },
+    "blogTagForm": {
+        "create": "Crear etiqueta del blog",
+        "edit": "Editar etiqueta del blog"
+    },
+    "aiMaxTokens": {
+        "chat": "Límite de salida por respuesta. Si queda vacío, se usa {{default}}. Los modelos de razonamiento pueden gastar todo el límite antes de responder. Aumentalo si las respuestas llegan vacías.",
+        "ignored": "Todavía no se aplica: esta función no usa los parámetros del modelo."
+    },
     "reviewQueue": {
         "view": "Vista",
         "reviews": "Reseñas",
@@ -2814,7 +2822,7 @@
         "unknown": "sin dato",
         "owner": "Dueño: {{name}}",
         "uploader": "La cargó: {{name}}",
-        "uploaderCannotApprove": "La cargaste vos: tiene que aprobarla otra persona",
+        "selfApprovalWarning": "La cargaste vos",
         "galleryLink": "Revisar fotos pendientes"
     },
     "videoQueue": {
