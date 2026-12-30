@@ -1253,7 +1253,7 @@
         },
         {
             "file": "packages/service-core/src/services/billing/agreement/resolve-agreement-payer.ts",
-            "symbol": "resolveAgreementPayer",
+            "symbol": "resolveAgreementPayers",
             "sites": 1,
             "decision": "ADMITS_PAYER",
             "reason": "Resolves the payer of an agreement over all its versions; a child is never one.",
