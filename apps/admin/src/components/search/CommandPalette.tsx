@@ -9,8 +9,7 @@
  * definition — a screen or action the user has no permission for is not
  * listed, and the route it navigates to keeps enforcing the permission.
  *
- * People and listings search arrives with F6.4b/F6.4c; entities are out of
- * scope here.
+ * People and listings come from independent, permission-gated list queries.
  */
 
 import { SearchIcon } from '@repo/icons';
@@ -35,6 +34,8 @@ import {
     normalizeSearchText
 } from './build-navigation-index';
 import { commandPaletteStore, useCommandPaletteOpen } from './command-palette-store';
+import { EntityResults } from './EntityResults';
+import { useEntitySearch } from './useEntitySearch';
 
 /** Whether the platform names the shortcut with the Mac symbol. */
 function isApplePlatform(): boolean {
@@ -62,6 +63,10 @@ export function CommandPalette() {
     const userPermissions = useUserPermissions() as readonly PermissionEnum[];
     const [query, setQuery] = useState('');
     const [applePlatform] = useState(isApplePlatform);
+    const entities = useEntitySearch({ text: query, open, permissions: userPermissions });
+    const hasEntityActivity = Object.values(entities).some(
+        ({ failed, loading }) => failed || loading
+    );
 
     const index = useMemo(
         () => buildNavigationIndex({ config: validatedConfig, userPermissions }),
@@ -151,7 +156,11 @@ export function CommandPalette() {
                     placeholder={t('admin-nav.search.placeholder')}
                 />
                 <CommandList>
-                    <CommandEmpty>{t('admin-nav.search.noResults', { text: query })}</CommandEmpty>
+                    {hasEntityActivity ? null : (
+                        <CommandEmpty>
+                            {t('admin-nav.search.noResults', { text: query })}
+                        </CommandEmpty>
+                    )}
                     {results.screens.length > 0 ? (
                         <CommandGroup heading={t('admin-nav.search.screens')}>
                             {results.screens.map(renderEntry)}
@@ -162,6 +171,10 @@ export function CommandPalette() {
                             {results.actions.map(renderEntry)}
                         </CommandGroup>
                     ) : null}
+                    <EntityResults
+                        results={entities}
+                        onSelect={commandPaletteStore.close}
+                    />
                 </CommandList>
             </CommandDialog>
         </>

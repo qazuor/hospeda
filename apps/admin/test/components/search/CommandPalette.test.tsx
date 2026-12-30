@@ -9,10 +9,11 @@
  */
 
 import { PermissionEnum } from '@repo/schemas';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { commandPaletteStore } from '@/components/search/command-palette-store';
+import { renderWithProviders as render } from '../../helpers/render-with-providers';
 
 const navigateMock = vi.hoisted(() => vi.fn());
 const permissionsHolder = vi.hoisted(() => ({ current: [] as readonly PermissionEnum[] }));
