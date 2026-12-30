@@ -45,6 +45,8 @@ export const PRIVATE_REFUSALS: Readonly<Record<string, readonly string[]>> = {
 
 /** Exceptions are scoped to a named reader, with a reason; a renamed reader loses its exemption. */
 export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
+    'apps/api/src/services/billing-agreement/read-admin-agreements.ts#readAdminAgreement':
+        'Permission-gated staff detail reads the immutable private plan anchors of one agreement.',
     'packages/db/src/models/creation-sweep/creation-sweep.model.ts#listPendingCreationPage':
         'Internal pending-subscription sweep joins its anchored billing option, not catalog offers.',
     'packages/seed/src/example/billingCatalog.seed.ts#seedBillingCatalog':

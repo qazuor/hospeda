@@ -518,6 +518,16 @@ export const ROUTE_BINDINGS: Readonly<Record<AdministrativeAction, BoundEntry | 
         bindings: [
             {
                 kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/read.ts',
+                route: 'adminListAgreementsRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/read.ts',
+                route: 'adminGetAgreementRoute'
+            },
+            {
+                kind: 'required',
                 file: 'apps/api/src/routes/billing-agreement/admin/private-plans.ts',
                 route: 'adminListPrivatePlansRoute'
             },
