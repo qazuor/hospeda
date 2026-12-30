@@ -118,7 +118,7 @@ smoke:
 | V1-d | Superseded by D19 (courtesy) and D20 (add-ons), same content, now owner-approved. |
 | D19 | (P6, approved 2026-11-15) No staff courtesy on an agreement in V1, neither on the payer nor on any child: refused with `AGREEMENT_COURTESY_NOT_AVAILABLE`, and the admin hides the action for those rows. Deferred to HOS-2226. Staff workaround: a price-decrease version (D5). |
 | D20 | (P7, approved 2026-11-15) No add-ons on children: purchase refused with `AGREEMENT_ADDONS_NOT_AVAILABLE`; staff puts the benefit in the private plan. P7b: an existing USER-scope add-on bought through another (non-agreement) title stays alive and keeps charging, but does NOT extend to agreement verticals (only the private plan governs those). No automatic cancel. Staff includes add-ons in the negotiation as complements of the private plan (D39), which sells nothing on top of the agreement. |
-| D21 | (P8, approved 2026-11-15) The public signed-link page shows the customer's TRADE NAME (nombre comercial, never the first name), each line (vertical + private plan name, and its complements by name, D39), the free items (D40), the amount and the cycle. CARD adds the link expiry date, an empty required field for the MercadoPago email (D31) and the button to MercadoPago; MANUAL adds the last day to pay and how to pay (D30) and has no button and no email field. It never shows a stored email, tax id, staff notes or entitlement detail. A used, expired or regenerated link shows only a generic "this link is no longer valid, ask Hospeda for a new one", with no agreement data. |
+| D21 | (P8, approved 2026-11-15; D52 navigation clarification) The public signed-link page shows the customer's TRADE NAME (nombre comercial, never the first name), each line (vertical + private plan name, complements by name, D39), free items (D40), amount and cycle. CARD adds link expiry, empty required MercadoPago email (D31) and its authorization button; MANUAL adds last payable day and how to pay (D30), with no MercadoPago button or email field. A neutral sign-in link may lead to the protected response panel; no public customer-response mutation. Never stored email, tax id, staff notes, entitlement detail or existing titles. Used/expired/regenerated links show only a generic invalid-link message, no agreement data. |
 | D22 | (P9, approved 2026-11-15) CARD only (a MANUAL link is never consumed, D43): dedicated email `billing.agreement-link-used` to the account email when a signed link was consumed and the agreement is authorized (activated): date, agreement name, "if you don't recognize this, contact us". It cannot say who paid: MP returns `payer_email` empty on preapproval reads and `declared_payer_email` is never identity. Link consumption is known from `agreement_link`. Locales es/en/pt. |
 | D23 | (P10, revised 2026-11-15) Analytics events of an agreement are always the agreement's own: only the payer emits billing facts, with subscription class `ACUERDO` and `vertical` OMITTED (not null). Children emit NO billing facts at all (no activation, cancel scheduled, cancelled, grace, suspension, recovery, charge credited/rejected). Every payer fact carries two informational properties: `agreement_verticals` (the agreement's line verticals, sorted ascending and comma-joined, e.g. `accommodation,partner,venue`) and `line_count` (integer). Consequence accepted by the owner: agreement verticals do not appear in per-vertical analytics counts; filter by class ACUERDO and `agreement_verticals` contains X. Per-vertical revenue split stays out of scope (V2); a revenue dashboard is a separate follow-up. Detail in "Analytics (D23)". |
 | D24 | (approved 2026-11-16) Staff revocation S36 on an agreement payer is allowed and automatically refunds the payer's last credited charge in full (the whole multi-vertical charge), exactly as S36 does for a normal subscription (`revocation-reading.ts:24-43`: the preview shows the payment and `requestsRefund: true`); the preview shows the refund amount before staff confirms. For a MANUAL agreement the refund stays unsettled (`REQUESTED`) until staff returns the money by hand and settles it (D37). S52 IMMEDIATE stays the no-refund termination (D14). Children are forced terminal as in AC-6.13. Detail in AC-6.16. |
@@ -149,7 +149,7 @@ smoke:
 | D49 | (approved 2026-12-26) A private plan's own limit of 0 is a value staff chose, not a missing one. When a public launch raises that limit, the 0 is kept, like any own value below the old public one. If the old public value was also 0, staff lowered nothing, and the 0 rises to the new value. Detail in US-17. |
 | D50 | (owner, 2026-12-30, M1) A current unanswered INITIAL offer blocks all new uncovered publication and every new free-trial start, across all verticals. Existing coverage and publication remain subject to their usual limits. Offer three choices: accept, request an adjustment, or continue without an agreement. Adjustment keeps the offer and block alive; confirmed continuation safely withdraws with a customer-specific reason. Expiry or staff withdrawal releases the block, but never auto-publishes claim drafts. |
 | D51 | (owner, 2026-12-30, M2) First activation presents a highlighted welcome once, for CARD and MANUAL; its included benefits, published items and per-vertical next actions remain available in My account. |
-| D52 | (owner, 2026-12-30, M3) Existing standalone subscriptions, scoped add-ons and grants are warnings at offer/preview, blockers at authorization/first MANUAL payment. The authenticated customer can express interest without a charge or cancellation. Staff schedules existing plans to end. Notify readiness once per version. No grace bridge; HOS-2226 owns automatic succession. Public links reveal no existing billing. Operational expiry and deferred MANUAL issuance are specified below, with the expiry proposal explicitly pending owner approval. |
+| D52 | (owner, 2026-12-30, M3; round 2 resolved) Existing standalone subscriptions, scoped add-ons and grants are warnings at offer/preview/replacement, blockers at authorization/first MANUAL payment. Interest creates no charge or cancellation. Staff schedules existing plans to end. Notify readiness once per version with or without interest. The offer clock uses linkExpiryDays, runs only while unblocked and restarts fully on every release; live pending attempt windows defer expiry until after S3. No grace bridge; HOS-2226 owns succession. Public links reveal no existing billing. See the operational policy below. |
 | D53 | (owner, 2026-12-30, M4) The banked-month mail for AGREEMENT_ONLY says it can apply later to a monthly subscription or a trial, in es/en/pt; it never promises application to the agreement. |
 | D54 | (owner, 2026-12-30, M5) Business metrics count agreement money once, on the payer, in Agreements; children contribute zero, labelled Via agreement, never unpriced or independent signups/losses. Paid trial conversion follows the payer. Reuse F7.39a-d; splitting revenue between verticals remains HOS-3515. |
 | D55 | (owner, 2026-12-30, M6) S41 also closes a provider-cancelled CARD agreement attempt with no payment fact: payer and children become CHARGE_DECLINED, INITIAL and agreement remain OFFERED, one customer notice permits retry. Never close a child independently or invent a rejected charge. |
@@ -1232,10 +1232,11 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   and BEFORE any provider call or write: 422 `AGREEMENT_NO_LINES`, `AGREEMENT_LINE_NOT_PRIVATE`,
   `AGREEMENT_LINE_NOT_CURRENT`, `AGREEMENT_AMOUNT_OUT_OF_RANGE` (floor and cap, CARD),
   `AGREEMENT_GRACE_NOT_BELOW_CYCLE` (D17, CARD), `AGREEMENT_TOURIST_VIP_REDUNDANT` (D18, inside
-  and outside the agreement); 409 `AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION` (with
-  `details.blocking`) and `AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT` (D8). The children of a live
+  and outside the agreement). Apply the D52 matrix: ordinary in-line live subscriptions,
+  complements and permanent grants return `warnings`, not 409; only its hard blockers refuse
+  (including the cross-vertical VIP live-subscription conflict). The children of a live
   payer of the version being replaced (`replacingVersionId`) are not blockers (they are abandoned
-  by the same act, AC-8.6); every other row is. `AGREEMENT_ALREADY_OFFERED` and
+  by the same act, AC-8.6); classify every other row by D52. `AGREEMENT_ALREADY_OFFERED` and
   `AGREEMENT_ALREADY_LIVE` do not apply (same agreement). A replacement by a MANUAL version also
   answers 409 `AGREEMENT_PREVIOUS_NOT_ENDED` while ANOTHER agreement of the customer is not
   `ENDED` or `WITHDRAWN` (D34). On any refusal the old offer, its payer and its links are
@@ -1315,8 +1316,8 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   **Given** a live permanent grant and a live child in the same vertical anyway (seeded),
   **When** the reconciliation sweep runs, **Then** the existing grant fan-out check opens (or
   accumulates) `FAN_OUT_DE_GRANT_INCOMPLETO` (MOT:10) on the child and writes nothing else. A
-  MANUAL offer creates its children at the offer, so the same race and the same rule move there
-  (AC-12.9).
+  ready MANUAL offer creates its children at offer, so the coverage-exclusion race moves there;
+  if S13 wins, terms may still be offered in waiting mode without children (AC-12.9, D52).
 
 #### US-10: Admin visibility
 
@@ -1470,8 +1471,9 @@ means the instant staff presses Register, never the date of the transfer.
   succeeds (D36); **when** it is CARD, **Then** 422 `AGREEMENT_AMOUNT_OUT_OF_RANGE`. A MANUAL
   amount of 0 is refused with 422.
 - **AC-12.9** **Given** a customer with nothing in a vertical, **When** a MANUAL offer with a line in it
-  and a permanent grant (S13) of it run at once, **Then** exactly one
-  of the two acts commits (D8, AC-9.4).
+  and a permanent grant (S13) of it run at once, **Then** at most one coverage family commits:
+  if S13 wins, the offer may commit terms only with a warning and WAITING_FOR_TITLES; if MANUAL
+  issuance wins, S13 refuses the live child. First registration rechecks D8 (AC-9.4, D52).
 
 *First installment window:*
 
@@ -1491,10 +1493,15 @@ means the instant staff presses Register, never the date of the transfer.
   complements, free items, amount, cycle, last day to pay and how to pay, with no MercadoPago button and
   no email field; the link row is unchanged after any number of visits (D43).
 - **AC-12.14** **Given** the same offer, **When** the customer opens My account, **Then** the
-  "Agreed plan" card shows the same data and no "Authorize" button. **Given** the offer lapsed
+  "Agreed plan" card shows the same data and the US-19 response panel: "Accept proposal" opens
+  the amount and payment instructions, never CARD authorization. "I'd like to adjust something"
+  and "Continue without an agreement" remain visible, including after an adjustment.
+  **Given** the installment lapsed while the offer remains `OFFERED`
   (AC-12.10: no payer, `openInstallment` null), **Then** the card says that the payment window ended and
   to contact Hospeda (`billing.agreements.card.MANUAL_OFFER_EXPIRED`), with no amount due, no last day
-  to pay and no how to pay (`howToPay` is `null`); the link answers 410 `EXPIRED` (AC-4.14).
+  to pay and no how to pay (`howToPay` is `null`); "Accept proposal" opens that contact guidance,
+  while adjustment and continuation remain visible. Staff can reissue through AC-12.11.
+  The link answers 410 `EXPIRED` (AC-4.14); installment expiry alone never withdraws the offer.
 - **AC-12.15** **Given** the payment was registered, **When** the link is opened, **Then** 410 with no
   agreement data.
 - **AC-12.16** **Given** a MANUAL version, **When** `authorize` is called through the session or the
@@ -1924,6 +1931,12 @@ Rules: "Customer account (D47)".
   (AC-19.1). On expiry, staff withdrawal or confirmed customer continuation, those drafts require
   an explicit Publish press and the ordinary trial explanation; sign-in never starts that trial
   (AC-19.7). Existing independent coverage still permits ordinary publication within quota.
+  The claim preview announces no new trial in any vertical while that offer is current, and
+  the claim page explains the pending proposal with a link to the protected response panel
+  in My account after claiming. It exposes no private titles through the claim token.
+  The wait belongs to `agreement_id`: replacing V1 with V2 is not an agreement closure.
+  On activation, only drafts in newly covered verticals resume automatically; other waiting
+  drafts become `EXPLICIT_PUBLICATION_REQUIRED`, including on subsequent sign-ins.
 - **AC-18.9** **Given** a banned or system account, **When** it is chosen, **Then** 422
   `AGREEMENT_CUSTOMER_UNAVAILABLE`.
 - **AC-18.10** **Given** an unclaimed customer, **When** an agreement mail is sent, **Then** it has no
@@ -1939,6 +1952,8 @@ a new service, **so that** neither a free trial nor an agreement starts by accid
   attempted, **Then** it fails with 409 `AGREEMENT_RESPONSE_REQUIRED`, without publishing,
   starting/consuming a trial or charging. This applies to every vertical, even one absent from
   the offer, and to customer, staff, claim, sign-in resumption, MCP and import paths.
+  Claim preview suppresses all new-trial promises and gives the pending-proposal reason;
+  its page links to My account's three choices after claim (AC-18.8).
 - **AC-19.2** **Given** an existing title that permits publication now without starting a trial
   (a subscription giving service, permanent grant or already-active trial), **When** publishing
   within its quota during that offer, **Then** the ordinary publication checks run and the
@@ -1966,6 +1981,8 @@ a new service, **so that** neither a free trial nor an agreement starts by accid
   stated as possible unless the dates are known to differ. A higher-price claim appears only
   with a complete comparable public quote for the same verticals and cycle, strictly greater
   than this offer; unavailable, equal or cheaper comparisons never claim savings.
+  A8.26 supplies this optional quote independently; without it `comparison` is null and the
+  panel and confirmation remain fully functional with no monetary claim.
 - **AC-19.7** **Given** explicit confirmation, **When** safe withdrawal succeeds, **Then** the
   agreement and current version are `WITHDRAWN`, reason `CUSTOMER_CONTINUED_WITHOUT_AGREEMENT`,
   links are revoked, staff is notified once and the customer returns to ordinary publication
@@ -1973,7 +1990,7 @@ a new service, **so that** neither a free trial nor an agreement starts by accid
   In all three cases claim drafts stay drafts until an explicit Publish press; no sign-in,
   sweep or refresh auto-publishes them or starts a trial.
 - **AC-19.8** **Given** a pending checkout, an in-flight creation, unresolved payment or a race
-  with activation, **When** continuation or expiry requests closure, **Then** the AC-8.6 closure
+  with activation, **When** continuation or eligible expiry under AC-21.5 requests closure, **Then** the AC-8.6 closure
   protocol is used, never a status-only update: refuse/keep processing until the outcome is
   known, preserve and retry cancellation, and apply AC-5.8 to a late charge. Never report a
   completed exit while an authorization can still charge. A MANUAL open installment closes
@@ -2023,16 +2040,23 @@ express interest and authorize after its paid service ends, with no double commi
   **Then** one locked readiness act issues its family and first installment, starting the
   ordinary seven-day payment window then, never at the original offer. First registration
   rechecks blockers and rolls back on conflict. A blocker-free MANUAL offer keeps AC-12.4.
-- **AC-21.4** **Given** recorded interest and a current offer, **When** reevaluation finds all
+- **AC-21.4** **Given** a current offer made with existing-title warnings or one that had
+  activation blockers, with or without recorded interest, **When** reevaluation finds all
   activation blockers gone, **Then** one `billing.agreement-ready` email per version is queued
   and My account enables the actual activation path. CARD uses the authorization dry run,
   including freeze and limits; MANUAL issues once as AC-21.3, ignoring CARD-only freeze/cap.
   Repeated events, refreshes and hourly runs do not duplicate the email. A reappearing blocker
   disables activation again, never sends a second readiness email or bypasses AC-3.7.
 - **AC-21.5** **Given** the previous plan ends in the future, **When** waiting for it, **Then** an
-  offer must remain available long enough to authorize afterward. The expiry proposal in the
-  D52 operational policy pauses the response deadline while waiting and starts a fresh window
-  on readiness; it never extends a signed token or revives a withdrawn/superseded version.
+  offer must remain available long enough to authorize afterward. The D52 operational policy
+  runs the clock only while activation is unblocked; EVERY transition from blocked to ready
+  starts a full window, including blockers acquired after offering. The duration is the existing
+  `linkExpiryDays` setting (default 14 days), governing both link and offer validity.
+  Expiry is deferred while a live `PENDING_AUTHORIZATION` payer has a checkout or installment
+  within its own window; only after that window and S3 may offer expiry be evaluated.
+  A lapsed MANUAL installment alone does not close the offer: staff can reissue it through
+  AC-12.11, and contact, adjustment and continuation remain available while `OFFERED`.
+  Readiness mail remains once per version; no token is extended or withdrawn version revived.
   The customer is explicitly told that the gap from old service end to new activation has no
   coverage or grace; HOS-2226 will address succession.
 - **AC-21.6** **Given** a valid signed link and existing-title blockers, **When** resolved or
@@ -2213,12 +2237,16 @@ AC-F7a-13.1 and AC-F7a-13.2 of `.specs/HOS-3606-admin-panel/fases/F7a.md:163-164
     (the public link page never shows it, AC-4.5), and another email replaces the attempt (AC-3.17); "processing" on a 409
     `PREVIOUS_ATTEMPT_IN_PROGRESS`/`_CLOSING` (client rule of AC-3.3); a refused email keeps the form
     open with the checkout's notice (AC-3.19).
-  - *Manual, OFFERED*: amount, last day to pay (`lastPayableDay`) and how to pay, with no button and no email field; it says
-    that the plan starts when the team registers the payment (AC-12.14).
+  - *Manual, OFFERED*: the US-19 panel; "Accept proposal" opens amount, last day to pay
+    (`lastPayableDay`) and how to pay, with no MercadoPago authorization or email field.
+    Adjustment and continuation stay visible after any adjustment. The plan starts only when
+    the team registers payment (AC-12.14).
   - *Manual, OFFERED waiting for existing titles*: the response panel and "I'm interested",
     no amount due or payment instructions; distinguish this from expiry using `responseState`.
   - *Manual, OFFERED with no open installment* (an issued attempt lapsed): the trade name, the lines and "The
     payment window ended. Contact Hospeda", with no amount due and no how to pay (AC-12.14).
+    Keep the US-19 panel: "Accept proposal" opens contact guidance, and adjustment and
+    continuation are always visible. Staff may reissue the installment through replacement.
   - *ACTIVE*: the once-highlighted welcome of US-20, plus next charge or next installment,
     payment status, "Cancel agreement" with the end date
     from the cancellation preview; while `pendingVersion` is set, the new price is shown as being
@@ -2240,7 +2268,9 @@ AC-F7a-13.1 and AC-F7a-13.2 of `.specs/HOS-3606-admin-panel/fases/F7a.md:163-164
   complements by name), free items, amount and cycle. Card adds the link expiry date, the
   required empty MercadoPago email field and "Authorize" (to MercadoPago) or, with a pending checkout,
   "Continue to MercadoPago" and "Use another MercadoPago email" (AC-4.18). Manual adds
-  the last day to pay and how to pay and has no button (AC-12.13). Never a stored email, tax id, staff
+  the last day to pay and how to pay and has no MercadoPago button (AC-12.13). A neutral sign-in
+  link leads to My account's response panel; no private response controls on this page.
+  Never a stored email, tax id, staff
   notes or entitlement detail. Both pages use `StandaloneLayout` without analytics (AC-4.6).
   States: loading, valid, manual payment due, no longer valid (one generic message for
   expired/replaced/used/unknown, no agreement data, AC-4.10), blocked (from `POST /resolve`
@@ -2472,31 +2502,40 @@ before that installment exists. Registration still rechecks blockers, with own-c
 An issued attempt that later lapses is EXPIRED, not WAITING_FOR_TITLES; never recreate it
 automatically. Staff replaces it with existing tools. D34 remains a hard block for an old agreement.
 
-#### Offer validity and readiness — DECISION A8-EXPIRY (proposal)
+#### Offer validity and readiness — DECISION A8-EXPIRY (resolved)
 
 **Observed gap:** only `agreement_link` has `expires_at`
 (`packages/db/src/schemas/vertical/agreement-link.dbschema.ts:28`); the agreement/version
 tables and S3 do not expire commercial terms. Link expiry is not offer expiry. This amendment
 requires explicit offer validity to fulfil M1 without tying publication rights to a token.
 
-**Recommended simple rule, pending owner approval:** use the existing configured
+**Owner-approved rule (round 2, 2026-12-30):** use the existing configured
 `billing.agreementDefaults.linkExpiryDays` as the response-window duration, copied when a
 window starts. Store `response_expires_at` in separate response-state data, leaving immutable
-commercial terms intact. A normal offer starts that clock at issue. An offer made with
-existing-title warnings enters WAITING_FOR_TITLES with no running response clock; when all
-activation blockers clear, start a full new response window. Waiting is independent of the
-interest button, so ignoring it cannot cause expiry before the old plan ends. Staff can still
-withdraw. A later new blocker does not repeatedly extend an already-started window: staff
-must replace the offer if necessary. No grace coverage is created.
+commercial terms intact. Create and replacement initialize the row in the same transaction:
+CARD and MANUAL start a window if ready, otherwise enter WAITING_FOR_TITLES with a null deadline.
+The clock runs only while there are no activation blockers. Any later blocker also pauses it
+(clear the deadline); EVERY blocked-to-ready transition starts a full window, even if a previous
+window already ran. Repeated ready evaluations do not restart it. This is independent of interest;
+readiness mail is still once per version. Staff may withdraw. No grace coverage is created.
+The admin setting label must state that it governs both link and offer validity (A8.4).
 
 The hourly agreement job reevaluates readiness and expires due offers with the existing safe
 withdrawal protocol. Request paths compare the deadline using the injected clock even if the
-job is late. No-payer expired offers cease blocking immediately; a payer with unresolved
+job is late. Reevaluate activation blockers under the customer lock BEFORE checking expiry,
+including titles acquired after offering. Do not count the same attempt's children as blockers.
+A live `PENDING_AUTHORIZATION` payer with a checkout or installment within its own window
+defers offer expiry, even when the response deadline is past. Run/evaluate S3 after that
+window ends, then check offer expiry; do not cancel a last-day checkout or a seven-day
+installment because `linkExpiryDays` is shorter. No-payer expired offers cease blocking
+immediately; a payer with unresolved
 authorization/payment is `CLOSING`, not a successful exit, until AC-19.8 completes. Publication
 returns a processing reason in that interval. On successful expiry, close as `WITHDRAWN` with
 `OFFER_EXPIRED`, revoke links and release pending claim drafts to explicit-publication mode.
 CARD S3 attempt expiry and S41 do not themselves expire the offer. A lapsed MANUAL installment
-does not silently create another; expiry/withdrawal or staff replacement resolves the offer.
+does not silently create another and does not itself close the offer. While the commercial
+offer remains valid, staff may reissue via the existing replacement act (AC-12.11); the customer
+sees contact guidance plus adjustment and continuation, even between installment and offer expiry.
 
 Link expiry/revocation/consumption rules never change. Readiness email links to authenticated
 My account; it contains no bearer token and does not renew one. Unclaimed accounts use the
@@ -2505,10 +2544,10 @@ link with the existing tool. A stale queued email is rechecked before delivery. 
 outbox dedupe key `(template, versionId, recipientId)` ensures one readiness occurrence per
 version, including retries; readiness is not proof that a later authorize will succeed.
 
-Alternative for the owner: no commercial-term expiry (staff withdraws manually), retaining
-only token/installment expiry. It requires less code but does not provide M1's automatic
-offer-expiry release. Do not silently reinterpret token expiration as that release. A8.1,
-A8.4 and A8.5 identify this decision; unaffected work can proceed first.
+Default duration is 14 days; the existing configurable range remains 1–60. A8.4 owns clock
+initialization, expiry integration and the setting label. A8.6 implements the core predicate
+independently: current `OFFERED` agreement + `INITIAL` `OFFERED` version, plus unfinished exits.
+A8.4 subsequently adds deadline handling; the final release includes both.
 
 #### Data additions and transaction boundaries
 
@@ -2518,7 +2557,10 @@ migration at the then-current sequence, never edits to already-landed migrations
 - `agreement_response_state`: PK/FK `agreement_version_id`, `response_expires_at` nullable,
   `waiting_for_titles` boolean, `ready_at` nullable, `interested_at` nullable,
   `interest_actor_id` nullable FK users, timestamps. Only INITIAL versions own a row. Interest
-  and readiness timestamps are write-once. Deadline/policy changes are audited. Create and
+  and first-readiness timestamps are write-once; `ready_at` is not the latest clock start.
+  `waiting_for_titles` represents any activation blocker in the D52 policy, including CARD
+  freeze, despite its name. Every blocked-to-ready transition updates the deadline independently
+  of `ready_at` and notice dedupe. Deadline/policy changes are audited. Create and
   replacement initialize state in their own transaction; reads have no side effects.
   Also persist `exit_request_id`, `exit_requested_at`, `exit_payer_id`,
   `exit_kind: CUSTOMER or EXPIRY` and `exit_completed_at`, all nullable with pair/consistency
@@ -2537,15 +2579,16 @@ migration at the then-current sequence, never edits to already-landed migrations
   `CUSTOMER_CONTINUED_WITHOUT_AGREEMENT` and `OFFER_EXPIRED`. The former exceeds the existing
   varchar(32): widen `end_reason` to varchar(64) in that same migration and update its schemas.
   Do not truncate the reason. Agreement statuses and version change kinds stay unchanged.
-- Extend claim-listing persistence with the waiting version id and a resumption disposition
-  `WAITING_AGREEMENT | EXPLICIT_PUBLICATION_REQUIRED | AUTO`. On close without activation,
-  atomically set explicit mode for the affected pending claim rows; a request-time recheck
-  covers a delayed handler. Never infer permission to auto-publish from absence of an offer.
-- Backfill already-offered INITIAL versions in a data migration: classify existing titles,
-  initialize a fresh window at rollout (not retroactively expired), and preserve live pending
-  attempts. Backfill claim wait associations conservatively; ambiguous old drafts require an
-  explicit Publish press, rather than silently starting a trial. No historical welcome is
-  synthesized: seed seen markers for agreements already active at rollout.
+- Extend claim-listing persistence with `waiting_agreement_id` (FK agreement, not version)
+  and a resumption disposition `WAITING_AGREEMENT | EXPLICIT_PUBLICATION_REQUIRED | AUTO`.
+  Replacement keeps that association and waiting disposition; V1 withdrawal is not closure.
+  Before every claim/sign-in resumption, recheck the agreement under the publication lock:
+  actual closure without activation sets explicit mode; activation sets AUTO only for covered
+  verticals and explicit mode for every other waiting draft. Persist that disposition before
+  attempting publication. Absence of an offer never grants automatic trial consent.
+  This is a request-time recheck, not a claimed atomic write from every closure handler.
+- No rollout data migration or historical welcome/claim backfill: A8 ships with the epic in
+  the same first release. Structural migrations and normal create/replacement writes suffice.
 
 **One owner policy, in server composition.** `ListingPublicationService.publish` must supply
 the unanswered-offer predicate for every caller, in addition to the claim-only live-child rule.
@@ -2581,6 +2624,7 @@ below are HTTP identifiers, not filesystem paths.
 | Protected POST agreements/:id/welcome-seen | `{}` -> 204, idempotent | Own account, actAs DENY; 409 AGREEMENT_NOT_ACTIVE if never activated; no arbitrary customer id |
 | Protected GET agreements/:id/continuation-preview | Current offered `versionId` query -> `{ versionId, itemsForgone, billingConsequences, comparison: comparable quote or null }` | Own account; 404 foreign; 409 stale/non-offered; quote unavailable -> no monetary claim, not an invented comparison |
 | Admin GET agreements/:id | Response history, interest, waiting reason, known existing-title end dates, response deadline, closing status | BILLING_MANAGE_AGREEMENTS; customer text escaped; existing write permissions unchanged |
+| Existing claim preview | Add `pendingAgreementResponse: boolean`; true suppresses all entries in `trials`, including verticals outside the offer | Existing live claim-token access only; no agreement ids or titles; existing invalid-token errors unchanged; no response mutations via token |
 | Publication / trial-start entry points | 409 ALREADY_EXISTS with reason AGREEMENT_RESPONSE_REQUIRED; authorized tiers may carry `{ agreementId, versionId }` | Existing ownership/permission checks first; no offer ids to unrelated users; processing uses AGREEMENT_RESPONSE_CLOSING |
 | Public link resolve/authorize | Retain AC-4.12's closed generic responses; a waiting MANUAL offer returns BLOCKED without private cause, not misleading 410 expired | No new public response mutation endpoint; no existingTitles, interest, notes or response history |
 | Existing insights endpoints | Extend closed kind unions with AGREEMENT, INCLUDED child representation, agreement id/label, byKind.agreement and counts.agreements; charge query adds concept=AGREEMENT | Existing BILLING_SUBSCRIPTION_INSPECT; invalid filters 400; no new money-write permission |
@@ -2602,9 +2646,10 @@ their write: `billing.agreement-adjustment-requested` (dedupe request id),
 still an active holder of BILLING_MANAGE_AGREEMENTS; otherwise notify active permission holders.
 Resolve recipients by permission, not role; no eligible recipient records a delivery failure
 for operations to recover. Link to the detail; do not include the free-text request in logs.
-`billing.agreement-ready` targets the account email in account locale, once per version, only
-after recorded interest; no card charge or acceptance is implied. Readiness before interest is
-persisted; recording interest then enqueues the same once-only notice if still ready.
+`billing.agreement-ready` targets the account email in account locale, once per version, when
+an offer made with warnings or previously blocked becomes ready, WITH OR WITHOUT recorded
+interest. No card charge or acceptance is implied. Later interest never triggers or duplicates
+that notice; recurring blocked-to-ready transitions reset the clock, not its delivery dedupe.
 
 S41 reuses `billing.attempt-not-completed` with the agreement subject, account-unclaimed policy
 and per-payer dedupe. The current enqueue payload is plan/vertical-shaped
@@ -2613,6 +2658,9 @@ well as the producer. Do not call it unchanged with a null plan and assume it re
 
 All customer strings below live under `billing.agreements.response.*` / `.welcome.*` unless
 otherwise named. Fixed UI/email copy is es/en/pt; customer-supplied request/items stay as written.
+Claim copy belongs in `account.json`. Admin-only setting/reason strings use the existing
+Spanish-only `admin-billing.json` namespace; en/pt wording below is reference copy, not a request
+to create forbidden `en/admin-*` or `pt/admin-*` files. Customer panels retain all three locales.
 
 | Key / purpose | es | en | pt |
 |---|---|---|---|
@@ -2630,8 +2678,10 @@ otherwise named. Fixed UI/email copy is es/en/pt; customer-supplied request/item
 | response.prices | Te alcanzan los cambios de precio del plan público; el acuerdo tiene su propio precio. | Public-plan price changes apply to you; the agreement has its own price. | As mudanças de preço do plano público se aplicam a você; o acordo tem seu próprio preço. |
 | response.forgone | Estos planes, complementos y extras de tu propuesta no se incluyen al seguir sin acuerdo: | These plans, complements and extras from your proposal are not included when continuing without an agreement: | Estes planos, complementos e extras da sua proposta não estão incluídos ao continuar sem acordo: |
 | response.higherPrice | Con los planes públicos comparados pagarías {{amount}} más por {{cycle}}. | With the compared public plans, you would pay {{amount}} more per {{cycle}}. | Com os planos públicos comparados, você pagaria {{amount}} a mais por {{cycle}}. |
+| admin setting: linkExpiryDays | Vigencia del enlace y de la oferta (días) | Link and offer validity (days) | Validade do link e da oferta (dias) |
 | response.gap | Cuando termine tu plan actual, no habrá cobertura hasta que se active el acuerdo. | When your current plan ends, there is no coverage until the agreement activates. | Quando seu plano atual terminar, não haverá cobertura até o acordo ser ativado. |
 | response.closing | Estamos cerrando el intento de pago. Te avisamos cuando puedas continuar. | We are closing the payment attempt. We will let you know when you can continue. | Estamos encerrando a tentativa de pagamento. Avisaremos quando você puder continuar. |
+| account claim pending proposal | Tenés una propuesta sin responder. Después de activar tu cuenta, entrá a Mi cuenta para elegir cómo seguir. Tus borradores esperan; no se inicia una prueba. | You have a proposal awaiting your response. After activating your account, open My account to choose how to continue. Your drafts stay pending; no trial starts. | Você tem uma proposta aguardando sua resposta. Após ativar sua conta, acesse Minha conta para escolher como continuar. Seus rascunhos ficam pendentes; nenhum teste é iniciado. |
 | ready email subject | Ya podés activar tu acuerdo | You can now activate your agreement | Você já pode ativar seu acordo |
 | welcome.title | Tu acuerdo está activo | Your agreement is active | Seu acordo está ativo |
 | welcome.included / published / add | Qué incluye / Ya publicado / Cargar {{vertical}} | What's included / Already published / Add {{vertical}} | O que está incluído / Já publicado / Adicionar {{vertical}} |
@@ -3137,6 +3187,9 @@ only the agreement screens read these two, so a holder of that single permission
   MANUAL agreement, shown on the link page and in My account. Absent or empty = today's copy ("the
   team sends you the details").
 - `billing.agreementDefaults`: `{ defaultGraceDays: int >= 0 (10), maxChargeMinor: int PROVIDER_AMOUNT_FLOOR_MINOR..PROVIDER_AMOUNT_CEILING_MINOR (default the ceiling), linkExpiryDays: int 1..60 (14), applyingStaleHours: int 1..168 (24) }` (Zod imports the constants; `applyingStaleHours` drives AC-8.9). `defaultGraceDays`, `maxChargeMinor` and `applyingStaleHours` apply to CARD only.
+  `linkExpiryDays` also sets the offer-response duration under D52 for both methods; A8.4
+  renames its admin label to "Vigencia del enlace y de la oferta (días)". Token expiry and
+  response deadline remain distinct stored clocks; changing the setting affects new windows.
 - **Cycle-length constants (D17, AC-1.8, CARD only).** `AGREEMENT_CYCLE_MIN_DAYS = { monthly: 28, annual:
   365 } as const` in `@repo/schemas` (next to the agreement schemas), the SHORTEST possible
   length of each cycle (February; a non-leap year), so "grace shorter than the cycle" holds for
@@ -4688,7 +4741,9 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
 3. Re-validate: lines PRIVATE, cap, AC-1.9, and `findAgreementBlockers({ userId,
    verticals, includeTouristIfVip, at: 'AUTHORIZE' })` (blocking subscriptions and live
    permanent grants, AC-3.7). `findAgreementBlockers` takes `at: 'OFFER' | 'AUTHORIZE'`: with
-   `OFFER` it skips children (`payment_method = 'AGREEMENT'`) whose payer is the customer's own
+   `OFFER` its raw result is classified by D52 into warnings and hard blockers in every
+   offer/preview/replacement path; ordinary in-line titles are not 409s. It skips children
+   (`payment_method = 'AGREEMENT'`) whose payer is the customer's own
    `CANCEL_SCHEDULED` payer (AC-1.7, D14); with `AUTHORIZE` (and `versionId` required) it
    skips exactly the children whose `payer_subscription_id` is a live payer of THIS
    `agreement_version` (`uq_subscription_live_payer_per_version`, at most one): those are the
@@ -4817,8 +4872,10 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
   `customerUserId` null only when previewing a new customer (D47), who has nothing to block; shared
   by `POST /`, `POST /preview`, `POST /:id/versions/preview` and the replace): `AGREEMENT_NO_LINES`,
   `AGREEMENT_LINE_NOT_PRIVATE`, `AGREEMENT_LINE_NOT_CURRENT`, `AGREEMENT_AMOUNT_OUT_OF_RANGE`
-  and `AGREEMENT_GRACE_NOT_BELOW_CYCLE` (both CARD only), `AGREEMENT_TOURIST_VIP_REDUNDANT` (422) and `AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION`,
-  `AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT` (409). `findAgreementBlockers` with
+  and `AGREEMENT_GRACE_NOT_BELOW_CYCLE` (both CARD only), `AGREEMENT_TOURIST_VIP_REDUNDANT` (422).
+  D52 classifies `AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION` and
+  `AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT` as warnings for ordinary in-line titles; only
+  D52 hard blockers still refuse (including its cross-vertical VIP 409). `findAgreementBlockers` with
   `replacingVersionId` also skips the children of a live payer of THAT version (the act abandons
   them). A refusal touches nothing. If the old version has a live CARD payer, the act then runs
   branches 1 to 4 of AC-8.6 (their single definition: latest `PREAPPROVAL_CREATE` key,
@@ -4831,7 +4888,9 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
   call and no cancellation decision. In every case the old payer and children are written
   `ABANDONED` before the new version's rows, or the one-per-vertical index refuses the new
   children. The new terms may carry the other payment method (D35, AC-12.41); a MANUAL result
-  issues its payer in the same act ("Manual payment (D27-D30, D34-D37)"). `withdrawAgreement`
+  issues its payer in the same act only when ready, otherwise waits under AC-21.3.
+  Both methods initialize the new version's response-state row in that transaction (A8.4).
+  `withdrawAgreement`
   follows the same sequence and adds AG3. Without this, a customer could pay a withdrawn offer
   and the three provider-driven activation sites would loop (`expire-authorization-windows.service.ts`,
   `process-provider-notice.service.ts`, the credited-pending sweep); AC-5.5 is the safety net if it happens anyway.
@@ -5131,7 +5190,10 @@ provider for MANUAL (`SUB/expire-authorization-windows.service.ts:274`), and
 instead of a vertical. The agreement stays `OFFERED`; staff replaces the offer to try again.
 
 The link's `linkExpiryDays` is a separate clock. The page shows the installment's
-`lastPayableDay`.
+`lastPayableDay`. D52 reuses that setting for a separate commercial response deadline;
+the live pending installment window takes precedence, then S3 runs before offer expiry is
+evaluated. With a longer response window, S3 leaves the still-valid offer available for staff
+reissue and the US-19 adjustment/continuation/contact UI. S3 alone never withdraws the offer.
 
 #### Link page, My account and how to pay
 
@@ -6088,8 +6150,9 @@ under `NODE_ENV=test` unless `HOSPEDA_TESTING_RATE_LIMIT` is set, so the AC-4.13
 
 ### Permanent grant exclusion (D8)
 
-Offer and authorize refuse a vertical with a live permanent grant
-(`permanent-grant-live-anchors.ts`); S13 and its preview refuse a vertical with a live child.
+Offer, preview and replacement warn about a live permanent grant in a proposed vertical
+(`permanent-grant-live-anchors.ts`), according to D52. Authorization and first MANUAL
+registration still refuse it; S13 and its preview refuse a vertical with a live child.
 
 ### Pricing situation and My account
 
@@ -6149,11 +6212,11 @@ Every `/:id` route answers 404 `NOT_FOUND` for an unknown agreement, and
 | GET `/` | `page`, `pageSize`, `q`, `status` | `AdminAgreementListResponseSchema` (below) | 400 unknown param |
 | GET `/:id` | | `AdminAgreementDetailResponseSchema` (below; never the token) | 404 |
 | POST `/customers/lookup` | `{ email }` (closed) | `{ found: false } \| { found: true, userId, displayName, claimed, available }` (D47) | 400 body |
-| GET `/customers/:userId/eligibility` | | `AdminAgreementEligibilityResponseSchema` (below; `blocking` comes from `findAgreementBlockers({ at: 'OFFER' })` evaluated over every vertical; the method is not chosen yet, so it uses the CARD rule of AC-1.7 for a `CANCEL_SCHEDULED` agreement, and step 3 shows the MANUAL refusal of D34; the VIP rule of D18 needs the chosen lines, so only `/preview` applies it) | 400 malformed id; 404 customer |
-| POST `/preview` | `AgreementCreateRequestSchema` (below) | `AdminAgreementPreviewResponseSchema` `{ valid, problems, blocking }` (below; no writes; runs the same `validateAgreementTerms` as `POST /`) | 400 body; 404 customer (`EXISTING`) |
-| POST `/` | `AgreementCreateRequestSchema` (below) | 201 `{ agreementId, versionId }` | 400 body (incl. duplicate verticals); 422 `AGREEMENT_AMOUNT_OUT_OF_RANGE`, `_GRACE_NOT_BELOW_CYCLE` (both CARD), `_TOURIST_VIP_REDUNDANT`, `_LINE_NOT_PRIVATE`, `_LINE_NOT_CURRENT`, `_NO_LINES`; 409 `AGREEMENT_ALREADY_OFFERED`, `_ALREADY_LIVE`, `_VERTICAL_HAS_PERMANENT_GRANT`, `_VERTICAL_HAS_LIVE_SUBSCRIPTION`; MANUAL also 409 `AGREEMENT_PREVIOUS_NOT_ENDED` (D34, `details.previousAgreementId`) and `PREVIOUS_ATTEMPT_CLOSING` (a declined card attempt is still closing); any method also 409 `AGREEMENT_CUSTOMER_EXISTS` (`details.userId`) and 422 `AGREEMENT_CUSTOMER_UNAVAILABLE` (D47); 404 customer (`EXISTING`). Never `NEW_PAID_SIGNUPS_FROZEN` (D36) |
+| GET `/customers/:userId/eligibility` | | `AdminAgreementEligibilityResponseSchema`: D52 classifies raw `findAgreementBlockers({ at: 'OFFER' })` into `warnings` and hard `blocking`; ordinary titles do not disable selection. Before method selection use CARD's CANCEL_SCHEDULED rule; MANUAL D34 appears at step 3; line-dependent VIP checks run in preview | 400 malformed id; 404 customer |
+| POST `/preview` | `AgreementCreateRequestSchema` (below) | `AdminAgreementPreviewResponseSchema` `{ valid, problems, blocking, warnings }`; same D52 classifier as create/replace; warnings do not make valid false; no writes | 400 body; 404 customer (`EXISTING`) |
+| POST `/` | `AgreementCreateRequestSchema` (below) | 201 `{ agreementId, versionId }`; ordinary in-line titles are warnings in eligibility/preview, never refusal | 400 body (incl. duplicate verticals); 422 `AGREEMENT_AMOUNT_OUT_OF_RANGE`, `_GRACE_NOT_BELOW_CYCLE` (CARD), `_TOURIST_VIP_REDUNDANT`, `_LINE_NOT_PRIVATE`, `_LINE_NOT_CURRENT`, `_NO_LINES`; 409 `AGREEMENT_ALREADY_OFFERED`, `_ALREADY_LIVE`, `_VERTICAL_HAS_LIVE_SUBSCRIPTION` ONLY for D52 hard cross-vertical VIP conflict. Ordinary in-line subscriptions/complements and `_VERTICAL_HAS_PERMANENT_GRANT` move to warnings. MANUAL also 409 `AGREEMENT_PREVIOUS_NOT_ENDED` and `PREVIOUS_ATTEMPT_CLOSING`; either method 409 `AGREEMENT_CUSTOMER_EXISTS` and 422 `AGREEMENT_CUSTOMER_UNAVAILABLE`; 404 customer. Never NEW_PAID_SIGNUPS_FROZEN at offer |
 | POST `/:id/versions` | `AgreementVersionTermsSchema` (below: `{ paymentMethod, cycle, amountMinor, graceDays, lines, items }`, with lines; no `tradeName`/`internalNotes`) | 201 `{ versionId, changeKind, applied: true, status }` (`INITIAL` replace -> `OFFERED`; confirmed or MANUAL `DECREASE` -> `ACTIVE`); 202 `{ versionId, changeKind: 'DECREASE', applied: false, status: 'APPLYING' }` (CARD, outcome unknown, AC-8.14) | replacing an `OFFERED` offer: exactly the 422/409 of `POST /` except `_ALREADY_OFFERED`/`_ALREADY_LIVE` (AC-8.15), plus 409 `AGREEMENT_PAYER_AUTHORIZING`, `PREVIOUS_ATTEMPT_IN_PROGRESS` (AC-8.6); on an `ACTIVE` agreement: 422 `AGREEMENT_VERSION_NO_CHANGE` (AC-8.10), `AGREEMENT_GRACE_NOT_BELOW_CYCLE`, `AGREEMENT_AMOUNT_OUT_OF_RANGE`, `AGREEMENT_PROVIDER_REJECTED_AMOUNT` (`details.versionId`, version `FAILED`, AC-8.13); 409 `AGREEMENT_PAYER_NOT_ACTIVE`, `_VERSION_CHANGE_IN_PROGRESS`, `_CHANGE_REQUIRES_NEW_AGREEMENT`, `_VERSION_NOT_APPLYING` (closed by a concurrent abandon or AG4 during the provider call, AC-8.18); any state: 409 `AGREEMENT_NOT_LIVE`; never 503 |
-| POST `/:id/versions/preview` | `AgreementVersionTermsSchema` (below) | `AdminAgreementPreviewResponseSchema` (no writes; `validateAgreementTerms` with `replacingVersionId` = the `OFFERED` version, AC-8.15) | 400 body; 404; 409 `AGREEMENT_VERSION_NOT_OFFERED` |
+| POST `/:id/versions/preview` | `AgreementVersionTermsSchema` (below) | `AdminAgreementPreviewResponseSchema` including D52 warnings, hard blocking and problems; no writes; same validator as replacement with replacingVersionId, AC-8.15 | 400 body; 404; 409 `AGREEMENT_VERSION_NOT_OFFERED` |
 | POST `/:id/versions/:versionId/apply` | `{ confirmResendOverAmountMinor?: int }` (closed; empty body allowed) | 200 `{ versionId, status }` (`ACTIVE` when the read shows the new amount; `APPLYING` after a re-send whose outcome is still unknown) | 409 `AGREEMENT_VERSION_NOT_APPLYING`, `AGREEMENT_PAYER_NOT_ACTIVE`, `AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED` (third amount without a matching confirmation, `details.providerAmountMinor`, AC-8.17); 422 `AGREEMENT_PROVIDER_REJECTED_AMOUNT` (`details.versionId`, version `FAILED`, AC-8.17); 503 read failed |
 | POST `/:id/versions/:versionId/abandon` | | 200 `{ versionId, status: 'FAILED' }` (old or third amount; a third amount also opens MOT:5, AC-8.12) | 409 `AGREEMENT_VERSION_NOT_APPLYING`, `AGREEMENT_VERSION_ALREADY_APPLIED` (the read showed the new amount: promoted instead); 503 read failed |
 | POST `/:id/withdraw` | | 200 (a live pending payer is abandoned in the same act, CARD in S40 order, MANUAL with its installment closed, AC-12.32; drifted children forced, AC-6.13) | 409 `AGREEMENT_VERSION_NOT_OFFERED`; CARD also `AGREEMENT_PAYER_AUTHORIZING`, `PREVIOUS_ATTEMPT_IN_PROGRESS` (AC-8.6) |
@@ -6627,7 +6690,7 @@ export const AdminAgreementEligibilityResponseSchema = z.strictObject({
     claimed: z.boolean(),
     /** Drives the notice of the Partner line (AC-1.13); a new customer has none. */
     hasPartnerProfile: z.boolean(),
-    /** findAgreementBlockers({ at: 'OFFER' }) over every vertical. */
+    /** D52 hard subset of findAgreementBlockers({ at: 'OFFER' }); ordinary titles are warnings. */
     blocking: z.array(AgreementBlockingRowSchema),
     /** The customer's OFFERED or ACTIVE agreement; with both (D14), the OFFERED one. */
     currentAgreement: z
@@ -6656,14 +6719,21 @@ export const AdminAgreementPreviewResponseSchema = z.strictObject({
             params: z.record(z.string(), z.union([z.string(), z.number()])).optional()
         })
     ),
-    /** The details.blocking rows of AC-1.7 / AC-1.5. */
+    /** D52 hard blockers only; warnings do not enter problems or make valid false. */
     blocking: z.array(AgreementBlockingRowSchema)
 });
 ```
 
-**i18n keys (minor 12).** es/en/pt values are written at implementation; the key set below is
-closed and a parity test asserts every enum value has its key in the three locales. Admin keys
-live in `packages/i18n/src/locales/<locale>/admin-billing.json` (namespace `admin-billing`), web
+**A8 schema amendment:** both eligibility and preview also require the `warnings` array
+defined in "API and permissions additions"; the examples above show the common base fields.
+Do not copy the raw reader into `blocking`: use D52 classification in create and replacement
+as well. `AgreementBlockingRowSchema` is shared by warning rows and actual refusal details;
+having that shape does not itself make a row a hard blocker.
+
+**i18n keys (minor 12, current namespace policy).** Customer es/en/pt values are written at
+implementation; the closed key set has parity for every customer enum value in the three
+locales. Admin-only keys live in `packages/i18n/src/locales/es/admin-billing.json`
+(namespace `admin-billing`, Spanish only), web
 keys in `.../billing.json` (namespace `billing`).
 
 | Key | Covers |
@@ -7044,7 +7114,7 @@ errors. The hourly consistency job reads tens of payers and at most a handful of
 
 | Case | Behaviour |
 |---|---|
-| Customer buys a plan in a line's vertical after the offer | authorize 409 with the blocking list in My account, the generic `AGREEMENT_NOT_AVAILABLE` on the link; staff withdraws or the customer cancels that plan |
+| Customer buys a plan in a line's vertical after the offer | authorize 409 with private blocking list, generic AGREEMENT_NOT_AVAILABLE on link; pause response clock immediately on reevaluation, restart a full window after blockers clear; mail still once/version; existing coverage works, staff may withdraw or schedule plan end |
 | Two presses / link and session at once | one payer and one preapproval per version; 409 `PREVIOUS_ATTEMPT_IN_PROGRESS` while the first creation is in flight (the island retries, then "processing"), the same checkout URL afterwards with the same email or none (AC-3.3), a replaced attempt with another one (AC-3.17) |
 | Link expired / regenerated / used | 410 `EXPIRED` / `REPLACED` / `USED` |
 | Authorizes after a newer offer exists | 409 `AGREEMENT_VERSION_NOT_OFFERED` with the offered id; old link 410 `VERSION_CLOSED` |
@@ -7249,7 +7319,8 @@ there. It is an operational gate the owner checks, not a CI check.
     field, AC-3.18, the MANUAL installment and how to pay, AC-12.14, complements and free items);
     the agreement-only customer across the site (AC-3.20) and the pending items (AC-3.21);
     `/{lang}/acuerdo/` and `/{lang}/acuerdo/resultado/` (noindex, no-referrer and
-    `NON_SITEMAP_STATIC_PAGES`); the claim page (no trial announced for a covered vertical, AC-18.8;
+    `NON_SITEMAP_STATIC_PAGES`); the claim page (no trial announced in any vertical while an
+    unanswered offer exists; pending-proposal reason and protected navigation, A8.24, AC-18.8;
     the `ACCOUNT_HAS_AGREEMENT` answer, AC-18.6); the help article and i18n es/en/pt.
 
 ### Phase 6: Admin (enables creation)
@@ -7282,6 +7353,27 @@ ships, a public launch does not reach any private plan.
 
 ### Phase 7: Docs, guards, smoke
 
+**A8 dependency amendments (coordinator updates existing issues, no new A7 duplicates):**
+A7.1 and A7.2 must incorporate the A8 state, endpoint/error and permission deltas before close;
+add A8.4, A8.5, A8.8, A8.11, A8.22 and A8.24 to their prerequisites.
+A7.3 (checklist) and A7.4 (CARD E2E) add A8.5, A8.7, A8.15, A8.16, A8.21,
+A8.23, A8.24 and A8.25; A7.5 (MANUAL E2E) additionally adds A8.3, A8.4, A8.12.
+A7.6 adds A8.1–A8.25 to its release dependencies, resolving A8.17–A8.20 to their reused
+panel issues. A8.26 has no downstream task dependency: it is a separately verifiable,
+non-blocking price-comparison enhancement; absent it, no price claim may appear.
+
+A7.3's checklist must add M1–M6: all-vertical publication and tourist trial gating; three
+choices retained after adjustment and MANUAL installment expiry; claim preview, replacement,
+covered-only resumption and explicit publication after closure; welcome CARD/MANUAL; readiness
+with/without interest, late blockers and repeated full windows; live-attempt expiry protection;
+referral copy; payer-only reporting/filter conservation; S41 family closure and notice.
+A7.4's CARD E2E must exercise offer over an existing plan, warnings, interest as optional,
+readiness email without interest, adjustment/replacement, all three Publish buttons, safe
+continuation, claim and welcome, expiry and S41 retry. A7.5 covers MANUAL waiting/issuance,
+short offer duration versus installment, lapsed installment/contact/reissue and all three exits.
+Use controlled clocks/fake for temporal and race cases; the smoke checklist distinguishes these
+from provider staging checks. These are planned checks, not evidence of execution in this task.
+
 13. [ ] Spec-consolidada amendments, `apps/api/docs/route-architecture.md`, error contract,
     `docs/billing/smoke-checklist.md` agreement section, `packages/seed/CLAUDE.md` (a republished
     plan version copies `visibility` and `payment_methods`; additive grants and private plans,
@@ -7295,26 +7387,26 @@ ships, a public launch does not reach any private plan.
 ### Phase A8: Owner's MVP improvements (2026-12-30)
 
 This phase extends already-landed A1–A6 pieces and the still-pending UI/manual leaves named
-as dependencies. It must finish before A7.6's release gate, even though its label sorts after
-A7; A8 does not depend on A7.6–A7.9, so there is no release cycle. The coordinator adds A8
-completion to A7.6's dependencies. Each row is one independently checkable delivery;
+as dependencies. A8.1–A8.25 must finish before A7.6's release gate, even though their label sorts after
+A7; A8 does not depend on A7.6–A7.9, so there is no release cycle. The coordinator adds required A8
+completion to A7.6's dependencies as specified above (A8.26 is independent). Each row is one independently checkable delivery;
 complexity is at most 3. Implementation task bodies and concrete file/test lists are in the
 handoff `.hoja/hojas-nuevas.json` (local-only, not a versioned spec dependency).
 
 | Key | Delivery | Complexity | Dependencies |
 |---|---|---|---|
 | A8.1 | Durable version responses, deadlines, adjustment history and welcome marker | 3 | A1.4, A3.1 |
-| A8.2 | Offer warnings separated from activation blockers | 3 | A3.9, A3.10, A6.4 |
+| A8.2 | Offer/replacement warnings separated from activation blockers | 3 | A3.9, A3.10, A6.4, A4.13 |
 | A8.3 | MANUAL warned offers defer family issuance | 3 | A8.1, A8.2, A4b.5, A4b.9, A4b.22 |
-| A8.4 | Expired offers safely release the response gate | 3 | A8.1, A4.12, A4b.22 |
-| A8.5 | Readiness reevaluation and once-per-version customer notice | 3 | A8.2, A8.3, A8.4, A8.14, A2.64 |
-| A8.6 | All publication paths enforce the unanswered-offer gate | 3 | A8.1, A8.4, A3.32 |
+| A8.4 | Initialize response clocks and safely expire offers; rename setting | 3 | A8.1, A8.2, A8.6, A4.12, A4b.22, A6.11 |
+| A8.5 | Readiness notice once per version, with or without interest | 3 | A8.2, A8.3, A8.4, A2.64 |
+| A8.6 | All publication paths enforce the unanswered-offer gate | 3 | A8.1, A3.32 |
 | A8.7 | Trial starts outside publication use the same gate | 2 | A8.6 |
 | A8.8 | Claim drafts distinguish activation from withdrawal | 3 | A8.4, A8.6, A8.10, A3.32 |
 | A8.9 | Customer adjustment request persists and notifies staff | 2 | A8.1, A3.26 |
 | A8.10 | Confirmed customer continuation safely withdraws | 3 | A8.1, A4.12, A4b.22 |
 | A8.11 | Protected response projection and truthful continuation preview | 3 | A8.2, A8.3, A8.9, A8.10, A8.14, A3.24, A3.27 |
-| A8.12 | Shared customer response panel with always-visible exit | 3 | A8.6, A8.11, A5.9, A5.13, A5.14 |
+| A8.12 | Card response panel and safe link navigation; all MANUAL exits | 3 | A8.11, A5.9, A5.13, A5.14 |
 | A8.13 | Wizard warnings and response history in agreement detail | 2 | A8.2, A8.9, A8.14, A6.18, A6.20 |
 | A8.14 | Interest is recorded without payment or cancellation | 2 | A8.1, A3.26 |
 | A8.15 | Once-highlighted active-package welcome in My account | 3 | A8.1, A8.8, A5.9, A4b.9 |
@@ -7326,12 +7418,17 @@ handoff `.hoja/hojas-nuevas.json` (local-only, not a versioned spec dependency).
 | A8.21 | Payer-only movement and unpaid rows | 2 | A8.17, A8.18, A8.19, A4c.13 |
 | A8.22 | S41 agreement-family closure without a payment fact | 3 | A2.4, A2.23 |
 | A8.23 | S41 sweep/check wiring and localized agreement notice | 2 | A8.22, A2.15 |
+| A8.24 | Claim preview and page explain pending offer without trial promises | 2 | A8.6, A3.32 |
+| A8.25 | Publication buttons in every vertical and staff reason display | 3 | A8.6, A8.12 |
+| A8.26 | Optional, complete public-price comparison; no downstream dependency | 2 | A8.11, A8.12 |
 
 A8.17–A8.20 are aliases for existing panel deliveries, not instructions to create duplicate
 Linear issues. Their original F7.31/panel prerequisites still apply (already represented in
 the existing panel issue graph); `blockedExternally` records the cross-epic coordination.
 A8.21 is the uncovered movement/unpaid integration, not another implementation of F7.39a.
-The expiry policy remains a labelled proposal; its dependent rollout must wait for the owner.
+Expiry and panel reuse are resolved owner decisions. There are 26 execution rows: 22 new
+deliveries and four reused issues. Round 2 explicitly adds A8.24–A8.26 without renumbering;
+the earlier 25-row limit does not remove any of these required deliveries.
 
 ## Testing Strategy
 
@@ -7346,14 +7443,19 @@ if a compiled dependency is changed, build it before its consumers' tests and af
 |---|---|
 | AC-1.5, AC-1.7, AC-21.1 | `SCIT/agreement-blockers.test.ts` (existing): same raw rows, offer warnings versus authorization refusal; add `SCIT/agreement-offer-warnings.test.ts` for every D52 matrix row |
 | AC-19.1, AC-19.2 | `APIIT/listing-publication/agreement-response-gate.test.ts` (new): each listing vertical, covered within quota, quota exceeded, outside offer, staff, MCP/import adapter entry points; assert no publication/trial writes on refusal |
+| AC-18.8, AC-19.1, AC-19.4 | A8.24: `APIIT/account-access/account-claim-response-preview.test.ts` and `apps/web/test/components/account-claim/AccountClaim.response.test.tsx` (new): no trials in any vertical, pending reason and protected navigation, no private titles |
+| AC-18.8, AC-19.7, AC-20.3 | A8.8: existing claim race test adds V1 replacement then V2 activation; covered drafts resume, uncovered drafts stay explicit on every later sign-in; all three actual closure paths require Publish |
+| AC-19.4, AC-19.9 | A8.25: new `PublishButton.agreement-response.test.tsx` under `apps/web/test/components/host/` covers accommodation, venue and experience individually; editor dialog/hub tests and `apps/admin/test/features/users/UserPublicationsCard.agreement-response.test.tsx` verify panel wiring and staff reason without customer actions |
+| AC-12.14, AC-19.4 | A8.12: `WEB/AgreedPlanCard.test.tsx` covers MANUAL open/lapsed installments, all three exits after adjustment, accept opens instructions/contact, never a CARD checkout |
 | AC-19.3 | `packages/verticals/test/trial/agreement-response-start.test.ts` (new) and `APIIT/trial/agreement-response-race.test.ts` (new): tourist event and real customer-lock race with offer; read failure does not start |
-| AC-19.4, AC-19.5, AC-19.6 | `WEB/AgreementResponsePanel.test.tsx` (new), `SCIT/agreement-adjustment-request.test.ts` (new), `SCIT/agreement-continuation-preview.test.ts` (new): three actions, sent state, exit retained, exact offer items, truthful comparison (higher/equal/lower/missing) |
+| AC-19.4, AC-19.5, AC-19.6 | `WEB/AgreementResponsePanel.test.tsx` (new), `SCIT/agreement-adjustment-request.test.ts` (new), `SCIT/agreement-continuation-preview.test.ts` (new): three actions, sent state, exit retained, exact offer items and nonmonetary consequences; comparison null works independently of A8.26 |
 | AC-19.7, AC-19.8 | `SCIT/agreement-customer-withdraw.test.ts` (new): pending/in-flight/active provider reads, unresolved payment, uncertain cancellation, retry, concurrent confirmation, MANUAL closure; `APIIT/account-access/account-claim-agreement-race.test.ts` (existing): expiry/staff/customer withdrawal never starts a trial on sign-in |
 | AC-19.9, AC-21.6 | `APIIT/billing-agreement/customer-responses.test.ts` (new): actual handler reached, owner/foreign/impersonated, stale version, public closed schema rejects private fields |
 | AC-20.1, AC-20.2, AC-20.3 | `SCIT/agreement-welcome.test.ts` and `WEB/AgreementWelcome.test.tsx` (new): CARD/MANUAL, duplicate activation, acknowledgement across sessions, read error, actual published versus incomplete/over-quota drafts, five vertical actions |
 | AC-21.2, AC-21.7 | `SCIT/agreement-interest.test.ts` (new): one intent/notice, zero provider calls, existing title unchanged, replacement preserves history but resets current response |
 | AC-21.3, AC-12.6 | `SCIT/agreement-manual-waiting.test.ts` (new): no overlapping children, no installment while waiting, one issuance after clearing, first registration still refuses a blocker, no accidental reissue of expired attempt |
-| AC-21.4, AC-21.5 | `SCIT/agreement-readiness.test.ts`, `SCIT/agreement-offer-expiry.test.ts` (new): future old end, full readiness window, stale outbox suppression, repeated/hourly/concurrent delivery, no signed-token extension, both methods, no grace |
+| AC-21.4, AC-21.5 | `SCIT/agreement-readiness.test.ts`, `SCIT/agreement-offer-expiry.test.ts` (new): create/replace initializes CARD/MANUAL state; no-interest mail; later interest no duplicate; new blocker day 2 pauses, every release resets full window but not mail; ready polls do not reset; 3-day offer versus 7-day installment, last-day checkout, S3 before offer expiry, lapsed installment alone stays offered; no token extension or grace |
+| AC-19.6 | A8.26: `SCIT/agreement-public-price-comparison.test.ts` (new) and `WEB/AgreementResponsePanel.test.tsx`: full equivalent quote higher/equal/lower, incomplete/missing/error returns null; without enhancement the panel works without price claim |
 | AC-22.1 | `apps/api/test/utils/referral-progress-mail-copy.test.ts`, `packages/notifications/test/services/outbox/referral-progress-renderers.test.tsx` (existing): AGREEMENT_ONLY exact es/en/pt copy, other reasons unchanged |
 | AC-23.1 | `SCIT/billing-insights-price-subscriptions.test.ts`, `billing-insights-subscriber-population.test.ts`, `billing-insights-list-subscribers.test.ts` (existing): payer + three children + standalone control, missing terms unknown, known children not unknown |
 | AC-23.2 | `SCIT/billing-insights-mrr.test.ts` (existing): monthly/annual, CARD/MANUAL, leaving/suspended, aggregate rounding, internal account, no fake vertical |
@@ -7484,7 +7586,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-8.12 | abandon: new-amount read -> promoted and 409 `AGREEMENT_VERSION_ALREADY_APPLIED`; old-amount read -> `FAILED`, decision with the actor, MOT:27 lifted; third amount -> 200 `FAILED`, MOT:27 lifted, MOT:5 open on the payer, later sweep sends no `changeAmount`; read failure -> 503; after `FAILED` the AUTHORIZATION expected amount is the `ACTIVE` one, a charge inside the closed interval is `NOT_COMPARABLE`, and the amount retry inside its window does NOT call `changeAmount` (fake call count 0) but reports the divergence; a full reconciliation sweep after the abandon completes without `INVALID_RECORDED_AMOUNT_MUTATION_TRANSITION` (the AV7 event is `agreement_version.failed`, invisible to `findLatest`) and makes zero `changeAmount` calls (integration, fake) |
 | AC-8.13 | fake refuses `changeAmount` -> 422 `AGREEMENT_PROVIDER_REJECTED_AMOUNT`, version `FAILED`, payer version and email unchanged; later sweep sends nothing (integration, API) |
 | AC-8.14 | fake timeout / 5xx / stale read -> exactly 202 `{ applied: false, status: 'APPLYING' }`, MOT:27 open, never 503; confirmed -> 201 `applied: true` (API, integration) |
-| AC-8.15 | replacing an offer returns each 422/409 of `POST /` (one case per code, incl. tourist VIP inside and outside, grace = cycle, line not current, outside live subscription, permanent grant); the old offer's pending children are not counted; a MANUAL replacement while another agreement is not `ENDED` -> 409 `AGREEMENT_PREVIOUS_NOT_ENDED`; any refusal leaves the old offer, payer and links untouched; `POST /:id/versions/preview` lists the same problems without `AGREEMENT_ALREADY_OFFERED` or the offer's own children, writes nothing, and answers 409 `AGREEMENT_VERSION_NOT_OFFERED` on an `ACTIVE` agreement; "Replace offer" opens the wizard prefilled (API, integration, admin) |
+| AC-8.15 | replacement and its preview classify every D52 row: ordinary in-line live subscription/complement/permanent grant -> warnings, selection and replacement allowed; only hard blockers produce 422/409 (VIP cross-vertical conflicts, invalid terms, other agreement). Own pending children excluded; MANUAL with another unended agreement -> 409 `AGREEMENT_PREVIOUS_NOT_ENDED`; refusal preserves old offer/payer/links. Preview writes nothing, same warnings/problems, no same-agreement ALREADY_OFFERED; ACTIVE -> VERSION_NOT_OFFERED. Wizard prefilled; A8.2 amends A4.13 tests (API, integration, admin) |
 | AC-5.1 (email) | `billing.agreement-confirmed` renders verticals, complements, items, amount, cycle and method in es/en/pt (email template render) |
 | AC-5.5 (payments) | the payments of the abandoned payer hang on the MOT:26 mark; `refundConfirmation = true`, `defaultProposal = 'REFUND'` (the new MOT:26 entry of `RECONCILIATION_MARK_REASON_CATALOG`, "Reconciliation mark reasons (MOT:25-29)") (integration) |
 | AC-6.11 | job registered in the manifest at `38 * * * *`; Phase 2: not exclusive, placeholder pending entry present, stagger guard green; Phase 4: `exclusive: true`, placeholder gone, stagger guard green, two overlapping runs -> one skipped by `withCronLock`; a repeated drift accumulates on the open mark (unit, integration) |
@@ -7517,11 +7619,11 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-9.4 | S13 and authorize on the same customer and vertical run concurrently: exactly one commits, the other answers its D8 409; seeded live grant + live child -> the sweep's grant fan-out check opens MOT:10 on the child, nothing else written (integration) |
 | AC-12.1, AC-12.2 | extras 074 and 075 refuse a change of `payment_method`, and a CARD payer or a `provider_link` on a MANUAL version (integration) |
 | AC-12.3 | a line whose plan version lists only the other method is accepted (API) |
-| AC-12.4, AC-12.5 | MANUAL offer: agreement, version, payer, children and one `AWAITING` installment in one commit, emails enqueued, zero fake calls; any forced insert failure leaves nothing stored or enqueued (integration, fake) |
-| AC-12.6 to AC-12.8 | live subscription in a line vertical -> 409; previous agreement with its payer `CANCEL_SCHEDULED` -> 409 `AGREEMENT_PREVIOUS_NOT_ENDED`, otherwise live -> `AGREEMENT_ALREADY_LIVE`; freeze does not stop a MANUAL offer; amount above the cap accepted for MANUAL and refused for CARD (API) |
-| AC-12.9 | offer against a concurrent S13: exactly one commits (integration) |
+| AC-12.4, AC-12.5 | Blocker-free MANUAL offer: agreement, version, payer, children and one AWAITING installment in one commit, emails enqueued, zero fake calls; forced insert failure rolls back everything. Warned offers use AC-21.3 instead (integration, fake) |
+| AC-12.6 to AC-12.8 | ordinary live subscription/complement/grant in line vertical -> warnings and terms-only MANUAL waiting offer per D52, not 409; first registration still refuses. Previous agreement CANCEL_SCHEDULED -> PREVIOUS_NOT_ENDED, otherwise live -> ALREADY_LIVE; freeze does not stop MANUAL; cap applies only to CARD (API) |
+| AC-12.9 | MANUAL issuance against S13 never creates overlapping coverage: if grant wins, terms-only waiting offer is allowed; if family issuance wins, S13 refuses. First registration rechecks (integration) |
 | AC-12.10 to AC-12.12 | S3 past the window closes payer, children and installment with the agreement still `OFFERED`; re-offer with a new last day to pay; late transfer as unallocated -> MOT:2, nothing activates (integration) |
-| AC-12.13 to AC-12.16 | link page read-only and row unchanged after N visits; same data on the card; a lapsed offer -> the card shows `MANUAL_OFFER_EXPIRED` with `howToPay` null and no amount due, and the link 410 `EXPIRED`; 410 after the payment; `authorize` -> 409 `AGREEMENT_NOT_CARD` on both paths (API, web) |
+| AC-12.13 to AC-12.16 | link read-only and row unchanged; card open/lapsed MANUAL installment always shows US-19 choices, including after adjustment. Lapsed installment: MANUAL_OFFER_EXPIRED, howToPay null, no amount due; accept opens contact, staff may reissue; link 410 EXPIRED. Payment -> link 410; authorize -> AGREEMENT_NOT_CARD on both paths (API, web) |
 | AC-12.17 | registering the first installment activates everything in one commit, one receipt, links revoked `VERSION_CLOSED`, one confirmation, no signup email (integration) |
 | AC-12.18, AC-12.19 | two registrations -> one success and one 409; registration against S3 and against a withdraw -> one winner, no `40P01` (integration) |
 | AC-12.20, AC-12.21 | no other act activates; every manual act on a child id -> 409 `AGREEMENT_CHILD_ACT_ON_PAYER` (API, integration) |
@@ -7563,7 +7665,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-18.1 to AC-18.3 | account and agreement in one transaction; rollback after the account insert; preview creates nothing; letter case; two offers for one new email (integration, API) |
 | AC-18.4, AC-18.5 | CARD by link and MANUAL registration with an unclaimed customer; one claim mail, sent by the sweep if the process stopped (integration) |
 | AC-18.6, AC-18.7 | test clock at day 61 and `rejectClaim`, per agreement status, and an offer against a removal; sign-up by password and Google (integration) |
-| AC-18.8 | publication refused before the claim and done with it; no trial announced in a covered vertical (integration, web) |
+| AC-18.8 | current offer suppresses every trial promise; claim explains pending proposal. Replacement preserves agreement wait; activation resumes only covered drafts; other drafts and all drafts after actual closure require explicit Publish on every later sign-in (integration, web) |
 | AC-18.9, AC-18.10 | banned and system accounts -> 422; mails with and without the My account button (API, email template render) |
 
 **Smoke**: staging, once the umbrella is promoted (MP sandbox: offer, once to an email without an
@@ -7577,25 +7679,27 @@ low-amount CARD agreement end to end, then cancel; the CRM shows it complete), r
 `status-needs-smoke-staging` and `status-needs-smoke-prod`. Seeing the real calendar in production (an
 installment opening on a 1st, a suspension on an 11th) is a follow-up and does not block closing.
 
-## Product decisions pending owner approval
+## Resolved product decisions (round 2)
 
-**DECISION A8-EXPIRY:** approve the recommended response-window policy under D52 (reuse
-linkExpiryDays as duration, pause only while initially waiting for titles, restart at readiness),
-or retain staff-only commercial withdrawal and accept that M1's automatic offer expiry is not
-delivered. Token expiry alone is insufficient. This is a proposal, not an approved seventh owner
-decision; affected leaves carry `ownerDecision`.
+**DECISION A8-EXPIRY — RESOLVED:** the offer expires using `linkExpiryDays` (default 14 days).
+The clock runs only without activation blockers; every blocked-to-ready transition starts a
+full window. Live pending checkout/installment windows defer expiry until after S3. A lapsed
+installment alone does not close the offer. A8.4 changes the existing Spanish admin setting
+label; reference translations are supplied above without creating admin namespaces in en/pt.
 
-**DECISION A8-PANEL:** the repository already assigns the four reporting deliveries to
-HOS-3765/HOS-3770/HOS-3767/HOS-3768. Recommended: move/reuse those existing leaves for this MVP
-and treat A8.17-A8.20 as execution aliases, not new Linear issues. Alternative: keep the work in
-the panel epic with explicit delivery gates here. Either way one implementation and one owner
-per acceptance criterion; issue mutations require the coordinator.
+**DECISION A8-PANEL — RESOLVED:** reuse HOS-3765/HOS-3770/HOS-3767/HOS-3768 respectively for
+A8.17–A8.20. Their `reuse` field is an import instruction: update the existing issue, never
+create a duplicate. Existing panel prerequisites still apply; the coordinator owns issue updates.
 
 Earlier resolved decisions: P4 became D17, P5 and P11 became D18, and P6 to P10 became D19 to D23 (all approved by
 the owner on 2026-11-15, see "Binding owner decisions"). The D20 extension to GLOBAL-scope
 add-ons was approved on 2026-11-15 and is now in the D20 row.
 
 ## Internal Review Notes
+
+The dated passes below are historical review records, not competing current rules. Where
+they describe V1-a offer refusals, immediate MANUAL issuance or claim trial promises, the
+current D50–D55 decisions, ACs and round-2 operational policy above supersede those observations.
 
 ### V1 trim
 
@@ -8449,7 +8553,8 @@ Four fixes from a scoped review of the seventh pass:
 
 | Date | Trigger | Changes |
 |---|---|---|
-| 2026-12-30 | Owner M1-M6; source inspection at `06537b0541` | D50-D55, US-19–24 and 23 A8 deliveries. Account-wide response gate, customer adjustment/continuation, active welcome, offer warnings with strict activation checks and deferred MANUAL issuance, targeted referral copy, existing-panel reporting via F7.39a-d, and S41 payer propagation. Corrected V1-a, AC-1.5/1.7/3.7/12.6/18.8, wizard and scope. Explicit pending expiry proposal and panel issue ownership; no implementation or runtime verification claimed. |
+| 2026-12-30 | Round 2; owner decisions and skeptical review | Applied B1–B4, I1–I6 and M-a–M-d: interest-independent readiness, D52 replacement warnings, repeatable unblocked response windows with pending-attempt protection, all MANUAL choices, transactional initialization, claim preview and agreement-scoped resumption, independent gate and price comparison. A8.24–A8.26 added; four panel issues reused; A7 dependencies/checklist/E2E amended. Expiry and panel decisions resolved; no A8 rollout backfill. Documentation and static JSON validation only. |
+| 2026-12-30 | Owner M1-M6; source inspection at `06537b0541` | D50-D55, US-19–24 and initial 23 A8 deliveries. Account-wide response gate, adjustment/continuation, welcome, offer warnings, deferred MANUAL issuance, referral copy, F7 reporting and S41. The initial open expiry/panel decisions were resolved by round 2 above. No runtime verification claimed. |
 | 2026-12-25 | spec-realign against `f0bfe55712` | Owner decisions D27-D43: manual payment and its calendar, required MercadoPago email, referrals, complements, free items, CRM feed, origin plan. P and D6 removed. New US-12 to US-15 and their technical sections. Code references, migration numbers, guards and frozen counts updated; `signed_action_link` became `agreement_link`. |
 | 2026-12-26 | consistency pass | One rule each for the omitted MercadoPago email, the ten payable days of an installment (late opening included), the lock order of manual acts, the MANUAL branch of withdraw and replace, and the refusal of changed free items. |
 | 2026-12-26 | two review reports (money; API and UI) | Every closed `ACUERDO` payer marks a later credited charge. A MANUAL decrease is refused while an installment is due. The public link gives one generic refusal and no reason. A missing payer email is 422 `PAYER_EMAIL_REQUIRED`. A lapsed MANUAL offer shows no amount due nor how to pay. Added customer eligibility, "Replace offer" with its preview, S1 reason wiring, the staff gate rule, 404 rows, admin payer price, the single-row emitters, the paid-after-cancellation notice and the missing frozen tests. Admin schemas use `AdminSubscriptionStatusSchema`. |
