@@ -1,4 +1,14 @@
 import { createRouter } from '../../../utils/create-app.js';
+import {
+    adminAgreementCustomerClaimRoute,
+    adminLookupAgreementCustomerRoute
+} from './customers.js';
+import {
+    adminAgreementEligibilityRoute,
+    adminCreateAgreementRoute,
+    adminPreviewAgreementRoute
+} from './offer.js';
+import { adminIssueAgreementLinkRoute, adminRevokeAgreementLinkRoute } from './payment-link.js';
 import { adminPrivatePlanRoutes } from './private-plans.js';
 import { adminGetAgreementRoute, adminListAgreementsRoute } from './read.js';
 
@@ -10,6 +20,13 @@ import { adminGetAgreementRoute, adminListAgreementsRoute } from './read.js';
  */
 const router = createRouter();
 router.route('/private-plans', adminPrivatePlanRoutes);
+router.route('/', adminIssueAgreementLinkRoute);
+router.route('/', adminRevokeAgreementLinkRoute);
+router.route('/', adminLookupAgreementCustomerRoute);
+router.route('/', adminAgreementCustomerClaimRoute);
+router.route('/', adminAgreementEligibilityRoute);
+router.route('/', adminPreviewAgreementRoute);
+router.route('/', adminCreateAgreementRoute);
 router.route('/', adminListAgreementsRoute);
 router.route('/', adminGetAgreementRoute);
 

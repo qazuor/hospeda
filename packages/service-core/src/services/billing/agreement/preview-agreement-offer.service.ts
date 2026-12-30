@@ -13,8 +13,9 @@ import type {
     VerticalEnum
 } from '@repo/schemas';
 import { ServiceErrorCode } from '@repo/schemas';
-import { ServiceError } from '../../../types';
+import { type Actor, ServiceError } from '../../../types';
 import { isAccountUsable } from '../../accountAccess/account-access.policy';
+import { assertNotOwnAgreement } from './assert-agreement-staff-access';
 import { openAgreementRefusals } from './open-agreement-refusals';
 import { readCustomerOpenAgreements } from './read-customer-open-agreements';
 import { type AgreementValidationResult, validateAgreementTerms } from './validate-agreement-terms';
@@ -58,6 +59,7 @@ async function openAgreementProblems(input: {
  * any other open agreement still lists its refusal.
  */
 export async function previewAgreementOffer(input: {
+    readonly actor?: Actor;
     readonly tx?: DrizzleClient;
     readonly terms: AgreementVersionTerms;
     readonly customer: AgreementCustomer;
@@ -78,6 +80,7 @@ export async function previewAgreementOffer(input: {
         if (!account) {
             throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Customer not found');
         }
+        if (input.actor) assertNotOwnAgreement({ actor: input.actor, customerUserId: account.id });
         if (!isAccountUsable({ account, now })) {
             customerProblems.push({ code: 'AGREEMENT_CUSTOMER_UNAVAILABLE', vertical: null });
         }
@@ -92,6 +95,7 @@ export async function previewAgreementOffer(input: {
             (await accountAccessGrantModel.findAccountByEmail({ email: input.customer.email }, db))
                 ?.id;
         if (userId !== undefined) {
+            if (input.actor) assertNotOwnAgreement({ actor: input.actor, customerUserId: userId });
             customerProblems.push({
                 code: 'AGREEMENT_CUSTOMER_EXISTS',
                 vertical: null,
