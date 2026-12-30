@@ -10,16 +10,9 @@
  * dropped in silence.
  */
 import ts from 'typescript';
-import {
-    ADMIN_SRC,
-    createCallFinder,
-    createPanelProgram,
-    type SourceText,
-    type UsedMembers,
-    useOf
-} from './panel-program.js';
+import type { SourceText, UsedMembers } from './panel-program.js';
+import { findPanelSends, placeOf } from './panel-sends.js';
 import { joinAssumptions, type Reading, WILDCARD } from './static-readings.js';
-import { createStringReader } from './static-strings.js';
 import { type Bindings, bindParameters, unwrap } from './static-ts.js';
 
 /** One route of `apps/api/route-manifest.json`. */
@@ -53,12 +46,6 @@ export interface AdminApiCalls {
 
 /** Whether the API has a route: `ambiguous` when only a dynamic segment could tell. */
 export type RouteMatch = 'registered' | 'ambiguous' | 'missing';
-
-/** The two functions that send a request, and the file that defines each one. */
-const SENDERS: Readonly<Record<string, string>> = {
-    fetchApi: `${ADMIN_SRC}/lib/api/client.ts`,
-    adminFetch: `${ADMIN_SRC}/lib/api/admin-fetch.ts`
-};
 
 /**
  * Looks for a method and a route in the ones the API registers.
@@ -161,20 +148,11 @@ export function readAdminApiCalls({
     readonly files: readonly SourceText[];
     readonly routes: readonly ApiRoute[];
 }): AdminApiCalls {
-    const program = createPanelProgram({ files });
-    const reader = createStringReader({ checker: program.getTypeChecker() });
-    const finder = createCallFinder({ program, files, symbolOf: reader.symbolOf });
+    const { finder, reader, sends } = findPanelSends({ files });
     let unused = 0;
 
     const calls = new Map<string, AdminApiCall>();
     const unresolved = new Map<string, UnresolvedAdminCall>();
-    const placeOf = (node: ts.Node) => {
-        const source = node.getSourceFile();
-        return {
-            file: source.fileName.slice(1),
-            line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1
-        };
-    };
     const asRead = (node: ts.Node | null, absent: string) =>
         node ? node.getText().replace(/\s+/g, ' ') : absent;
 
@@ -306,44 +284,30 @@ export function readAdminApiCalls({
         }
     }
 
-    let read = 0;
-    for (const [sender, home] of Object.entries(SENDERS)) {
-        const homeSymbol = (node: ts.Identifier) => {
-            const declared = reader.symbolOf(node)?.valueDeclaration;
-            return declared?.getSourceFile().fileName === `/${home}`;
-        };
-        // By name as well: a call must not escape because its import could not be followed.
-        const same = (use: ts.Identifier) => use.text === sender || homeSymbol(use);
-        for (const node of finder.usesOf({ name: sender, same })) {
-            const { file } = placeOf(node);
-            if (Object.values(SENDERS).includes(file)) continue;
-            const use = useOf(node);
-            if (use === 'mention') continue;
-            read += 1;
-            if (use === 'value' || !ts.isCallExpression(use.node))
-                unresolved.set(`${file}:${node.pos}`, {
-                    ...placeOf(node),
-                    method: sender,
-                    route: asRead(node.parent, ''),
-                    problem: `${sender} is handed over as a value`
-                });
-            else
-                readCall({
-                    send: use.node,
-                    sender,
-                    bindings: new Map(),
-                    site: use.node,
-                    shownAt: use.node,
-                    carried: 'all',
-                    before: null,
-                    visited: new Set()
-                });
-        }
+    for (const { sender, name, call } of sends) {
+        if (call)
+            readCall({
+                send: call,
+                sender,
+                bindings: new Map(),
+                site: call,
+                shownAt: call,
+                carried: 'all',
+                before: null,
+                visited: new Set()
+            });
+        else
+            unresolved.set(`${placeOf(name).file}:${name.pos}`, {
+                ...placeOf(name),
+                method: sender,
+                route: asRead(name.parent, ''),
+                problem: `${sender} is handed over as a value`
+            });
     }
     const inOrder = <T extends AdminApiCall>(items: Iterable<T>): T[] =>
         [...items].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
     return {
-        read,
+        read: sends.length,
         unused,
         calls: inOrder(calls.values()),
         unresolved: inOrder(unresolved.values())
