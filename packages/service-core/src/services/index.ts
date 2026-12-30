@@ -75,6 +75,7 @@ export * from './billing/addon/addon-instance-a6.js';
 export * from './billing/addon/addon-instance-a6-provider.js';
 export * from './billing/addon/addon-orphanhood.js';
 export * from './billing/addon/addon-orphanhood-ports.js';
+export * from './billing/addon/cancel-addons-after-closed-checkout.service.js';
 export * from './billing/addon/cancel-packs-on-trial-lapse.service.js';
 export * from './billing/addon/choose-free-addon.service.js';
 export * from './billing/addon/choose-free-addon-types.js';
