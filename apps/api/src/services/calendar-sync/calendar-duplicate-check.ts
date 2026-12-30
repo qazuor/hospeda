@@ -37,7 +37,7 @@ const alreadyConnected = (connected: ConnectedFeed | null): ServiceError =>
     );
 
 /** Whether the database refused a second unit of one listing with the same calendar. */
-const isDigestClash = (error: unknown): boolean => {
+export const isDigestClash = (error: unknown): boolean => {
     const cause = extractPostgresErrorCause(error);
     return cause?.code === '23505' && cause.constraint === CALENDAR_FEED_DIGEST_UNIQUE;
 };
