@@ -1,5 +1,10 @@
+import type { DrizzleClient } from '@repo/db';
 import { PublicationStatusEnum, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
-import type { AccommodationUnitReadService, Actor } from '@repo/service-core';
+import {
+    type AccommodationUnitReadService,
+    type Actor,
+    recordListingSubEntityEdit
+} from '@repo/service-core';
 // Same module instance `utils/response-helpers` compares against (see sectionStates.ts).
 import { ServiceError } from '@repo/service-core/types';
 import {
@@ -17,7 +22,8 @@ import { mapUnitPublishDenial } from './listing-publication.service';
  * of the owner of the listing, whoever asks.
  *
  * Publishing needs a published listing; hiding does not. The page is refreshed once the change is
- * committed, and only when guests could see it.
+ * committed, and only when guests could see it. The change is registered as an edit of the listing,
+ * in its same transaction.
  *
  * @param input.unitReadService - Tells whose listing it is, or why the actor may not edit it
  * @param input.publish - Ids to publish
@@ -44,7 +50,12 @@ export async function changeUnitVisibility({
     if (error) throw new ServiceError(error.code, error.message, error.details, error.reason);
 
     const vertical = VerticalEnum.ACCOMMODATION;
-    const { unitOfWork, clock, afterCommit } = getListingPublicationPorts();
+    let client: DrizzleClient | undefined;
+    const { unitOfWork, clock, afterCommit } = getListingPublicationPorts({
+        onTransaction: (locked) => {
+            client = locked;
+        }
+    });
     const isPagePublic = await withPublicationLock({
         unitOfWork,
         userId: editable.ownerId,
@@ -65,7 +76,17 @@ export async function changeUnitVisibility({
                 );
             const result = await applyUnitVisibility({ tx, clock, listing, publish, hide });
             if (!result.applied) throw mapUnitPublishDenial(result);
-            return result.changed && isPublished;
+            if (!result.changed) return false;
+            // Without a transaction the event would outlive a rollback.
+            if (!client) throw new Error('The publication lock gave no transaction');
+            await recordListingSubEntityEdit({
+                entityType: vertical,
+                listing: editable,
+                actor,
+                field: 'units',
+                ctx: { tx: client }
+            });
+            return isPublished;
         }
     });
     if (!isPagePublic) return;
