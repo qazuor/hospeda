@@ -145,17 +145,7 @@ async function check(
     const [subscription] = lock ? await query.for('update') : await query;
     if (!subscription) reject(ServiceErrorCode.NOT_FOUND, 'SUBSCRIPTION_NOT_FOUND');
     assertAgreementStaffAccess({ actor: input.actor, subject: subscription });
-    // A child has no installment, so it is redirected to its payer before looking for one.
-    assertNotAgreementChild(subscription);
-    const [installment] = lock
-        ? [await manualPaymentModel.lockInstallment({ manualPaymentId: input.manualPaymentId, tx })]
-        : await tx
-              .select()
-              .from(manualPayments)
-              .where(eq(manualPayments.id, input.manualPaymentId))
-              .limit(1);
-    if (!installment || installment.subscriptionId !== subscription.id)
-        reject(ServiceErrorCode.NOT_FOUND, 'MANUAL_PAYMENT_NOT_FOUND');
+    // Actor and subject come first (403): the child redirect must not precede that rule.
     const permitted = isAdministrativeActionPermitted({
         action: 'ACC_3',
         actorPermissions: input.actor.permissions
@@ -168,6 +158,17 @@ async function check(
         isSystemActor: isSystemActor(input.actor)
     });
     if (!step.allowed) reject(ServiceErrorCode.FORBIDDEN, 'ADMINISTRATIVE_ACTION_FORBIDDEN');
+    // A child has no installment, so it is redirected to its payer before looking for one.
+    assertNotAgreementChild(subscription);
+    const [installment] = lock
+        ? [await manualPaymentModel.lockInstallment({ manualPaymentId: input.manualPaymentId, tx })]
+        : await tx
+              .select()
+              .from(manualPayments)
+              .where(eq(manualPayments.id, input.manualPaymentId))
+              .limit(1);
+    if (!installment || installment.subscriptionId !== subscription.id)
+        reject(ServiceErrorCode.NOT_FOUND, 'MANUAL_PAYMENT_NOT_FOUND');
     const isAgreement = subscription.class === 'ACUERDO';
     if (
         subscription.paymentMethod !== 'MANUAL' ||

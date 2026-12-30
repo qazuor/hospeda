@@ -274,6 +274,19 @@ describe('a refused first registration writes nothing', () => {
         });
     });
 
+    it('when the actor targets a child of their own account, with 403 first', async () => {
+        const s = await offered();
+        const input = {
+            ...s.input,
+            actor: { ...s.input.actor, id: s.f.userId },
+            subscriptionId: s.f.childIds[0] ?? ''
+        };
+        const refusal = { reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' };
+
+        await expectRefused(s, () => registerManualPayment(input, s.ports(s.offeredAt)), refusal);
+        await expectRefused(s, () => previewManualPaymentRegistration(input), refusal);
+    });
+
     it('when the target is a child', async () => {
         const s = await offered();
         const input = { ...s.input, subscriptionId: s.f.childIds[0] ?? '' };

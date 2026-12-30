@@ -173,6 +173,20 @@ describe('staff declares the installment of a MANUAL agreement unpaid (MP2)', ()
         await expectUntouched(s);
     });
 
+    it('refuses the actor on their own child before redirecting it to the payer', async () => {
+        const s = await inGrace();
+        const input = {
+            actor: { ...staffActor(), id: s.f.userId },
+            subscriptionId: s.f.childIds[0] ?? '',
+            manualPaymentId: s.manualPaymentId
+        };
+        const refusal = { reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' };
+
+        await expect(previewManualUnpaidDeclaration(input)).rejects.toMatchObject(refusal);
+        await expect(declareManualPaymentUnpaid(input, s.ports(at))).rejects.toMatchObject(refusal);
+        await expectUntouched(s);
+    });
+
     it('sends a child back to its payer', async () => {
         const s = await inGrace();
         const input = {
