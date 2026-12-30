@@ -197,6 +197,16 @@ describe('the units of a complex', () => {
         expect(document.querySelector('[data-common-areas]')).toBeNull();
     });
 
+    it('draws no card on a common listing, whatever units come with it', async () => {
+        const { document } = await renderAccommodationPage({
+            renderer,
+            listing: { ...COMPLEX, family: 'SINGLE', unitNoun: null }
+        });
+
+        expect(document.querySelector('#unidades, [data-unit-group-id]')).toBeNull();
+        expect(document.querySelector('[data-common-area]')).toBeNull();
+    });
+
     it('shows its units even when it has no description', async () => {
         const { document } = await render({
             ...COMPLEX,
