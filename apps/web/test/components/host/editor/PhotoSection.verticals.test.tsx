@@ -88,6 +88,49 @@ function row(id: string, sortOrder: number, overrides: Record<string, unknown> =
 }
 
 const COVER = row('cover', 0, { isFeatured: true });
+
+describe.each([
+    'accommodation',
+    'venue',
+    'experience'
+] as const)('cover eligibility for %s', (vertical) => {
+    it('disables only the unapproved stars and shows why', async () => {
+        vi.clearAllMocks();
+        const api = vertical === 'accommodation' ? accommodationApi : listingApi;
+        api.listMedia.mockReturnValue(
+            listOk([
+                COVER,
+                row('approved', 1),
+                row('pending', 2, { moderationState: 'PENDING' }),
+                row('rejected', 3, { moderationState: 'REJECTED' })
+            ])
+        );
+        mockGetAllowance.mockImplementation(() => allowanceOk({ vertical, cap: 5, used: 3 }));
+        render(
+            <PhotoSection
+                locale="es"
+                vertical={vertical}
+                listingId={LISTING_ID}
+            />
+        );
+
+        expect(
+            await screen.findByRole('button', { name: 'Usar foto 1 como portada' })
+        ).toBeEnabled();
+        for (const index of [2, 3]) {
+            const star = screen.getByRole('button', { name: `Usar foto ${index} como portada` });
+            expect(star).toBeDisabled();
+            expect(star).toHaveAccessibleDescription(
+                'Solo las fotos aprobadas pueden usarse como portada.'
+            );
+            fireEvent.click(star);
+        }
+        expect(
+            screen.getAllByText('Solo las fotos aprobadas pueden usarse como portada.')
+        ).toHaveLength(2);
+        expect(api.setFeaturedMedia).not.toHaveBeenCalled();
+    });
+});
 /** g1 is still in moderation: it never takes a public slot and is never marked. */
 const ROWS = [
     COVER,

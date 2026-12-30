@@ -139,6 +139,46 @@ afterAll(async () => {
 });
 
 describe.each(Object.keys(KINDS))('uploader of a %s photo (HOS-4144)', (kind) => {
+    it.each([
+        ModerationStatusEnum.PENDING,
+        ModerationStatusEnum.REJECTED
+    ])('keeps the published cover when a %s gallery photo is promoted', async (moderationState) => {
+        await withServiceTestTransaction(async (tx) => {
+            const ops = await (KINDS[kind] as (typeof KINDS)[string])(tx, { tx });
+            const actor = staff(await seedUser(tx));
+            const cover = createdId(
+                await ops.addCover(actor, {
+                    url: 'https://example.com/cover.jpg',
+                    moderationState: ModerationStatusEnum.APPROVED
+                })
+            );
+            const gallery = await ops.add(actor, {
+                url: 'https://example.com/gallery.jpg',
+                moderationState
+            });
+            const target = createdId(gallery);
+            expect(gallery.data?.media).toMatchObject({ isFeatured: false, moderationState });
+
+            const result = await ops.promote(actor, target);
+            const table =
+                kind === 'accommodation'
+                    ? accommodationMedia
+                    : kind === 'venue'
+                      ? venueMedia
+                      : experienceMedia;
+            const read = async (id: string) =>
+                (
+                    await tx
+                        .select({ isFeatured: table.isFeatured })
+                        .from(table)
+                        .where(eq(table.id, id))
+                )[0];
+            expect(await read(cover)).toEqual({ isFeatured: true });
+            expect(await read(target)).toEqual({ isFeatured: false });
+            expect(result.error).toMatchObject({ code: 'VALIDATION_ERROR' });
+        });
+    });
+
     it('reorders visible photos with or without a cover proposal id', async () => {
         await withServiceTestTransaction(async (tx) => {
             const ops = await (KINDS[kind] as (typeof KINDS)[string])(tx, { tx });

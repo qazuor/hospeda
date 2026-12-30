@@ -415,6 +415,7 @@
                 "photographerTooLong": "El crédito no puede superar {{max}} caracteres",
                 "promoteFailed": "No se pudo usar esta foto como portada",
                 "promoteToFeaturedAria": "Usar foto {{index}} como portada",
+                "coverRequiresApproval": "Solo las fotos aprobadas pueden usarse como portada.",
                 "remove": "Eliminar",
                 "removeFailed": "No se pudo eliminar la imagen",
                 "reorderFailed": "No se pudo guardar el nuevo orden",

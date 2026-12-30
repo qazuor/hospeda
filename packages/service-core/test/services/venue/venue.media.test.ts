@@ -46,6 +46,7 @@ vi.mock('@repo/db', async (importOriginal) => {
         VenueMediaModel: vi.fn(function () {
             return mockMediaModel;
         }),
+        lockListingCover: vi.fn(),
         withTransaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({}))
     };
 });

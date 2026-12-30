@@ -1957,7 +1957,8 @@
                 "add": "Agregar foto",
                 "remove": "Quitar foto",
                 "makeCover": "Hacer portada"
-            }
+            },
+            "coverRequiresApproval": "Solo las fotos aprobadas pueden usarse como portada."
         },
         "notices": {
             "pendingApproval": "La foto se agregó y queda pendiente de aprobación. No se verá en la ficha pública hasta que la aprueben."

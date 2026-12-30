@@ -18,7 +18,8 @@
  * keyboard: a hover-only control is invisible to anyone tabbing through.
  */
 
-import { LoaderIcon, StarIcon, XCircleIcon } from '@repo/icons';
+import { LoaderIcon, XCircleIcon } from '@repo/icons';
+import { GalleryTileCoverAction } from '@/components/gallery/GalleryTileCoverAction';
 import type { ListingMedia } from '@/features/listing/hooks/useListingMedia';
 import type { useTranslations } from '@/hooks/use-translations';
 
@@ -61,7 +62,13 @@ export function ListingGalleryGridItem({
     onRemove
 }: ListingGalleryGridItemProps) {
     return (
-        <div className="group relative aspect-square">
+        <GalleryTileCoverAction
+            t={t}
+            moderationState={item.moderationState}
+            anyMutationPending={anyMutationPending}
+            isPromoting={isPromoting}
+            onMakeCover={onMakeCover}
+        >
             <img
                 src={item.url}
                 // Falls back to `''` rather than a literal, unlike the portada:
@@ -70,20 +77,6 @@ export function ListingGalleryGridItem({
                 alt={item.alt ?? item.caption ?? ''}
                 className="h-full w-full rounded-lg border object-cover"
             />
-
-            <button
-                type="button"
-                onClick={onMakeCover}
-                disabled={anyMutationPending}
-                aria-label={t('admin-pages.gallery.grid.actions.makeCover')}
-                className="absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-background text-foreground opacity-0 shadow transition-opacity focus:opacity-100 disabled:opacity-50 group-hover:opacity-100"
-            >
-                {isPromoting ? (
-                    <LoaderIcon className="h-3 w-3 animate-spin" />
-                ) : (
-                    <StarIcon className="h-3 w-3" />
-                )}
-            </button>
 
             <button
                 type="button"
@@ -98,6 +91,6 @@ export function ListingGalleryGridItem({
                     <XCircleIcon className="h-3 w-3" />
                 )}
             </button>
-        </div>
+        </GalleryTileCoverAction>
     );
 }

@@ -425,6 +425,24 @@ describe('GalleryManager — alt derived from entity name', () => {
     });
 });
 
+it('disables stars for unapproved gallery photos and shows why', () => {
+    mockListData.data = [
+        { ...makeGalleryRow('pending'), moderationState: 'PENDING' },
+        { ...makeGalleryRow('rejected', 2), moderationState: 'REJECTED' }
+    ];
+    render(<GalleryManager accommodationId="acc-1" />);
+    const stars = screen.getAllByRole('button', {
+        name: 'admin-pages.gallery.grid.actions.makeCover'
+    });
+    expect(stars).toHaveLength(2);
+    for (const star of stars) {
+        expect(star).toHaveProperty('disabled', true);
+        fireEvent.click(star);
+    }
+    expect(screen.getAllByText('admin-pages.gallery.grid.coverRequiresApproval')).toHaveLength(2);
+    expect(mockSetFeaturedMutateAsync).not.toHaveBeenCalled();
+});
+
 describe('GalleryManager — set portada (upload → add → setFeatured)', () => {
     it('calls upload → addFeaturedMedia in ONE request for portada upload', async () => {
         const file = new File(['data'], 'portada.jpg', { type: 'image/jpeg' });

@@ -59,6 +59,7 @@ import { addFeaturedMediaRow } from '../media/add-featured-media';
 import { deleteMediaAssetOrThrow } from '../media/delete-media-asset';
 import { buildMediaTextPatch } from '../media/media-text-patch';
 import { buildOwnedMediaFeaturedPort } from '../media/owned-media-featured-port';
+import { validateCoverCandidate } from '../media/validate-cover-candidate';
 import { checkVenueCanEditMedia } from './venue.permissions';
 
 // ---------------------------------------------------------------------------
@@ -578,36 +579,19 @@ export async function setFeaturedVenueMedia(
         checkVenueCanEditMedia(actor, venue);
 
         const mediaModel = new VenueMediaModel();
-        const mediaRow = await mediaModel.findById(validated.mediaId, ctx?.tx);
-        // `deletedAt`: `findById` does NOT filter soft-deletes and `softDelete`
-        // leaves `is_featured` set, so without this a released cover stays a
-        // promotable target — HOS-803 C-1. Mirrors `updateMedia`'s long-standing
-        // guard on the accommodation side.
-        if (!mediaRow || mediaRow.venueId !== validated.venueId || mediaRow.deletedAt) {
-            throw new ServiceError(
-                ServiceErrorCode.NOT_FOUND,
-                'Media not found for this venue listing'
-            );
-        }
-
-        // Guard: archived photos cannot be featured (DB CHECK constraint would fire).
-        if (mediaRow.isCoverProposal) {
-            throw new ServiceError(
-                ServiceErrorCode.VALIDATION_ERROR,
-                'Cover proposal requires moderation'
-            );
-        }
-        if (mediaRow.state === 'archived') {
-            throw new ServiceError(
-                ServiceErrorCode.VALIDATION_ERROR,
-                'Cannot feature an archived photo — restore it to visible first'
-            );
-        }
-
         // Transaction: clear-then-set to avoid briefly having two featured rows,
         // which would violate the partial unique index on
         // (venue_id) WHERE is_featured = true AND deleted_at IS NULL.
         const doSetFeatured = async (tx: DrizzleClient): Promise<void> => {
+            await validateCoverCandidate({
+                tx,
+                listingId: validated.venueId,
+                findOwnedPhoto: async (client) => {
+                    const row = await mediaModel.findById(validated.mediaId, client);
+                    return row?.venueId === validated.venueId ? row : null;
+                },
+                notFoundMessage: 'Media not found for this venue listing'
+            });
             const existing = await mediaModel.findFeatured({
                 venueId: validated.venueId,
                 tx
