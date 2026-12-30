@@ -54,7 +54,10 @@ vi.mock('@/features/owner-promotions/hooks', async (importOriginal) => {
     };
 });
 
-vi.mock('@/hooks/use-user-permissions', () => ({ useHasPermission: () => false }));
+vi.mock('@/hooks/use-user-permissions', () => ({
+    useHasPermission: () => false,
+    useUserPermissions: () => []
+}));
 vi.mock('@tanstack/react-router', () => ({
     createFileRoute: () => (options: { component?: unknown }) => ({
         options,

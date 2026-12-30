@@ -106,7 +106,6 @@
         "apps/admin/src/features/qr-codes/hooks/useQrCodes.ts": 4,
         "apps/admin/src/features/session-recording/hooks/use-purge-session-recordings.ts": 1,
         "apps/admin/src/features/sponsors/hooks/useSponsorQuery.ts": 5,
-        "apps/admin/src/features/sponsorships/components/CreateSponsorshipDialog.tsx": 2,
         "apps/admin/src/features/sponsorships/hooks/useSponsorshipQueries.ts": 10,
         "apps/admin/src/features/users/components/CreateHostAccountAction.tsx": 1,
         "apps/admin/src/features/users/components/UserPublicationsCard.tsx": 1,

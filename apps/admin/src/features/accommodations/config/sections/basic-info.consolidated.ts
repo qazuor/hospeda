@@ -157,7 +157,7 @@ export const createBasicInfoConsolidatedSection = (
                 edit: [PermissionEnum.ACCOMMODATION_BASIC_INFO_EDIT]
             },
             typeConfig: {
-                searchMode: 'client',
+                searchMode: 'server',
                 minCharToSearch: 1,
                 showAvatar: false,
                 clearable: true
