@@ -156,7 +156,12 @@ export async function moveConversations(ctx: ApplyConversionContext): Promise<vo
     counts.mergedConversations = groups.reduce((total, { merged }) => total + merged.length, 0);
 }
 
-/** What the stored copy says of an inquiry: no text, no contact and no link of a guest. */
+/**
+ * What the stored copy says of an inquiry. The contact of the guest (name, email, phone) is left
+ * out on purpose: it is personal data, and the copy outlives the inquiry. Its texts and links are
+ * not there either, only their ids. So the copy cannot undo the contact a joined inquiry took from
+ * another one; the row that was emptied still has its own.
+ */
 export interface MovedConversation {
     readonly id: string;
     readonly listingId: string | null;
@@ -213,6 +218,10 @@ export async function readMovedConversations({
             userId: row.userId,
             closedAt: row.closedAt,
             blockedAt: row.blockedAt,
+            blockReason: row.blockReason,
+            checkIn: row.checkIn,
+            checkOut: row.checkOut,
+            guests: row.guests,
             archivedByGuest: row.archivedByGuest,
             archivedByOwner: row.archivedByOwner,
             lastReadAtByGuest: row.lastReadAtByGuest,
