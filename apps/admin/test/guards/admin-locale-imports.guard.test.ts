@@ -25,12 +25,10 @@ it('only the public stats preview may import English or Portuguese locale JSON',
     const violations: string[] = [];
     for (const path of sources(root)) {
         const file = relative(root, path);
-        const source = ts.createSourceFile(
-            file,
-            readFileSync(path, 'utf8'),
-            ts.ScriptTarget.Latest,
-            true
-        );
+        const text = readFileSync(path, 'utf8');
+        // Parsing every file took over 15 s in CI; only these can hold a match.
+        if (!/locales\/(?:en|pt)\//.test(text)) continue;
+        const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
         function visit(node: ts.Node): void {
             let specifier: ts.Node | undefined;
             if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
