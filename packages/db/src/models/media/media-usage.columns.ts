@@ -31,9 +31,9 @@ export interface MediaUsageSource {
     /** Text or JSON columns holding the photo URL, alone or inside a larger value. */
     readonly urls: readonly AnyPgColumn[];
     /**
-     * Columns that must be NULL for the row to count. Only photo rows have them:
-     * a removed photo row has no way back, and one marked by a purge is already
-     * condemned. Every other soft-deleted or archived row still counts, because
+     * Columns that must be NULL for the row to count. Only photo rows and guides have
+     * them: neither has a way back once removed, and a photo row marked by a purge is
+     * already condemned. Every other soft-deleted or archived row still counts, because
      * restoring it shows the photo again.
      */
     readonly releasedBy: readonly AnyPgColumn[];
@@ -131,7 +131,7 @@ export const MEDIA_USAGE_SOURCES: readonly MediaUsageSource[] = [
         id: experienceGuides.id,
         publicIds: [experienceGuides.photoPublicId],
         urls: [experienceGuides.photoUrl],
-        releasedBy: []
+        releasedBy: [experienceGuides.deletedAt]
     },
     {
         table: venues,
