@@ -457,16 +457,14 @@ describe('check:package-scanners — one failing fixture per rule', () => {
     });
 
     it.each([
-        ['admin-signin-errors-i18n', 'admin-pages', 'auth.signin.errors.generic'],
-        ['admin-tour-i18n', 'admin-common', 'tour.skip'],
-        ['admin-whats-new-i18n', 'admin-whats-new', 'badge.label']
-    ])('%s asks the panel texts only in es', (id, ns, key) => {
+        'admin-signin-errors-i18n',
+        'admin-tour-i18n',
+        'admin-whats-new-i18n'
+    ])('%s asks the panel texts only in es', (id) => {
+        // The tree has no `en` or `pt` file for them (HOS-3677).
         const { results, exitCode } = run({
             rules: PACKAGE_SCANNER_RULES.filter((rule) => rule.id === id),
-            overrides: overlay([
-                { path: `${LOC}/pt/${ns}.json`, remove: true },
-                jsonSet(`${LOC}/en/${ns}.json`, key, undefined)
-            ]),
+            overrides: overlay([]),
             cache: SHARED_CACHE
         });
         expect(results).toHaveLength(1);
