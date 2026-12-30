@@ -67,6 +67,7 @@ export * from './amenity/amenity.service';
 export * from './appLog/index.js';
 export * from './attraction/attraction.service';
 export * from './auditLog/index.js';
+export * from './billing/addon/activate-credited-pending-addons.service.js';
 export * from './billing/addon/addon-coverage-verticals.js';
 export * from './billing/addon/addon-instance-a2.js';
 export * from './billing/addon/addon-instance-a2-one-time-page.js';
