@@ -93,7 +93,7 @@ function makeWidget(overrides: Partial<Widget> = {}): Widget {
     return {
         id: 'test-list',
         type: 'list',
-        label: { es: 'Consultas recientes', en: 'Recent inquiries', pt: 'Consultas recentes' },
+        label: 'Consultas recientes',
         scope: 'all',
         onMissing: 'disable',
         config: { source: 'admin.recent.consultations' },
@@ -568,7 +568,7 @@ describe('ListWidget', () => {
                 config: {
                     source: 'admin.accommodations.latest',
                     actionPerItem: {
-                        label: { es: 'Ver', en: 'View', pt: 'Ver' },
+                        label: 'Ver',
                         hrefTemplate: '/x/{id}'
                     }
                 }
@@ -760,7 +760,7 @@ describe('ListWidget', () => {
                 config: {
                     source: 'admin.recent.consultations',
                     footerLink: {
-                        label: { es: 'Ver todas', en: 'See all', pt: 'Ver todas' },
+                        label: 'Ver todas',
                         action: 'whats-new-panel'
                     },
                     onFooterLinkClick: vi.fn()
@@ -869,7 +869,7 @@ describe('ListWidget', () => {
             const widget = makeWidget({
                 config: {
                     source: 'whats-new.recent',
-                    actionPerItem: { label: { es: 'Ver', en: 'View', pt: 'Ver' } },
+                    actionPerItem: { label: 'Ver' },
                     onItemClick
                 }
             });

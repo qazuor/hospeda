@@ -82,7 +82,7 @@ function Wrapper({ children, client }: { children: ReactNode; client: QueryClien
 const adminWidget: Widget = {
     id: 'admin-card-views',
     type: 'views',
-    label: { es: 'Vistas de plataforma', en: 'Platform views', pt: 'Visualizações' },
+    label: 'Vistas de plataforma',
     scope: 'all',
     onMissing: 'hide',
     config: {

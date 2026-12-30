@@ -14,7 +14,6 @@ TanStack Start-based admin dashboard for managing the Hospeda platform. Features
 # Development
 pnpm dev               # Start dev server (port 3000)
 pnpm dev:clean         # Clear Vite cache and start dev
-pnpm dev:watch         # Watch packages for changes and restart
 
 # Build & Deploy
 pnpm build             # Production build

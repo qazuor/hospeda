@@ -67,7 +67,7 @@ function makeWidget(overrides: Partial<Widget> = {}): Widget {
     return {
         id: 'test-status',
         type: 'status',
-        label: { es: 'Estado del sistema', en: 'System status', pt: 'Estado do sistema' },
+        label: 'Estado del sistema',
         scope: 'all',
         onMissing: 'disable',
         config: {
