@@ -6,6 +6,16 @@
  */
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import type {
@@ -30,6 +40,8 @@ export interface ModerationQueueProps<TItem extends ModerationQueueItem> {
     readonly isPageLoading?: boolean;
     /** Read-only operators can inspect the queue without decision controls. */
     readonly canDecide?: boolean;
+    readonly canApproveItem?: (item: TItem) => boolean;
+    readonly canRejectItem?: (item: TItem) => boolean;
     /** Items whose decision is in flight: only their buttons are disabled. */
     readonly busyIds: ReadonlySet<string>;
     /** Result of the last decision. */
@@ -41,6 +53,7 @@ export interface ModerationQueueProps<TItem extends ModerationQueueItem> {
     readonly renderItem: (item: TItem) => ReactNode;
     /** Short name of the item, to tell its buttons apart. */
     readonly getItemLabel: (item: TItem) => string;
+    readonly approvalWarning?: (item: TItem) => string | undefined;
     readonly onDecide: (input: ModerationDecisionInput<TItem>) => Promise<ModerationOutcome>;
     readonly onPageChange: (page: number) => void;
     readonly onRetry: () => void;
@@ -80,6 +93,8 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
     status,
     isPageLoading = false,
     canDecide = true,
+    canApproveItem,
+    canRejectItem,
     busyIds,
     notice,
     failureMessage,
@@ -87,6 +102,7 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
     emptyAction,
     renderItem,
     getItemLabel,
+    approvalWarning,
     onDecide,
     onPageChange,
     onRetry
@@ -100,6 +116,10 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
     const [rejecting, setRejecting] = useState<TItem | null>(null);
     const [isRejectOpen, setIsRejectOpen] = useState(false);
     const [hasRejectFailed, setHasRejectFailed] = useState(false);
+    const [approval, setApproval] = useState<{
+        readonly item: TItem;
+        readonly warning: string;
+    } | null>(null);
 
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const hasNoItems = status === 'empty' || (status === 'ready' && items.length === 0);
@@ -210,13 +230,21 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
                     >
                         {items.map((item) => (
                             <QueueCard
-                                canDecide={canDecide}
+                                canApprove={canDecide && (canApproveItem?.(item) ?? true)}
+                                canReject={canDecide && (canRejectItem?.(item) ?? true)}
                                 disabled={isPageLoading || busyIds.has(item.id)}
                                 key={item.id}
                                 label={getItemLabel(item)}
-                                onApprove={() =>
-                                    decide({ item, decision: 'APPROVED', reason: undefined })
-                                }
+                                onApprove={() => {
+                                    const warning = approvalWarning?.(item);
+                                    if (warning) setApproval({ item, warning });
+                                    else
+                                        void decide({
+                                            item,
+                                            decision: 'APPROVED',
+                                            reason: undefined
+                                        });
+                                }}
                                 onReject={(button) => {
                                     rejectButton.current = button;
                                     setHasRejectFailed(false);
@@ -239,6 +267,41 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
                 />
             ) : null}
 
+            <AlertDialog
+                open={approval !== null}
+                onOpenChange={(open) => {
+                    if (!open) setApproval(null);
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            {approval &&
+                                t('admin-pages.moderationDecision.approveItem', {
+                                    item: getItemLabel(approval.item)
+                                })}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>{approval?.warning}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>
+                            {t('admin-pages.moderationDecision.cancel')}
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={() => {
+                                if (approval)
+                                    void decide({
+                                        item: approval.item,
+                                        decision: 'APPROVED',
+                                        reason: undefined
+                                    });
+                            }}
+                        >
+                            {t('admin-pages.moderationDecision.approve')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <RejectReasonDialog
                 hasFailed={hasRejectFailed}
                 isPending={rejecting !== null && busyIds.has(rejecting.id)}
@@ -272,7 +335,8 @@ function LoadingCards() {
 }
 
 interface QueueCardProps {
-    readonly canDecide: boolean;
+    readonly canApprove: boolean;
+    readonly canReject: boolean;
     readonly label: string;
     readonly disabled: boolean;
     readonly onApprove: () => void;
@@ -281,7 +345,15 @@ interface QueueCardProps {
 }
 
 /** One pending item with its two decisions. It takes the focus when the previous one leaves. */
-function QueueCard({ label, disabled, onApprove, onReject, children, canDecide }: QueueCardProps) {
+function QueueCard({
+    label,
+    disabled,
+    onApprove,
+    onReject,
+    children,
+    canApprove,
+    canReject
+}: QueueCardProps) {
     const { t } = useTranslations();
 
     return (
@@ -291,27 +363,33 @@ function QueueCard({ label, disabled, onApprove, onReject, children, canDecide }
             tabIndex={-1}
         >
             {children}
-            {canDecide ? (
+            {canApprove || canReject ? (
                 <div className="flex gap-2">
-                    <Button
-                        aria-label={t('admin-pages.moderationDecision.approveItem', {
-                            item: label
-                        })}
-                        disabled={disabled}
-                        onClick={onApprove}
-                        size="sm"
-                    >
-                        {t('admin-pages.moderationDecision.approve')}
-                    </Button>
-                    <Button
-                        aria-label={t('admin-pages.moderationDecision.rejectItem', { item: label })}
-                        disabled={disabled}
-                        onClick={(event) => onReject(event.currentTarget)}
-                        size="sm"
-                        variant="destructive"
-                    >
-                        {t('admin-pages.moderationDecision.reject')}
-                    </Button>
+                    {canApprove ? (
+                        <Button
+                            aria-label={t('admin-pages.moderationDecision.approveItem', {
+                                item: label
+                            })}
+                            disabled={disabled}
+                            onClick={onApprove}
+                            size="sm"
+                        >
+                            {t('admin-pages.moderationDecision.approve')}
+                        </Button>
+                    ) : null}
+                    {canReject ? (
+                        <Button
+                            aria-label={t('admin-pages.moderationDecision.rejectItem', {
+                                item: label
+                            })}
+                            disabled={disabled}
+                            onClick={(event) => onReject(event.currentTarget)}
+                            size="sm"
+                            variant="destructive"
+                        >
+                            {t('admin-pages.moderationDecision.reject')}
+                        </Button>
+                    ) : null}
                 </div>
             ) : null}
         </li>

@@ -166,8 +166,9 @@ describe('pending reviews', () => {
             .mockResolvedValue(list([]));
         mount();
         const card = await screen.findByRole('listitem');
-        const reject = within(card).getAllByRole('button')[1];
-        if (reject) fireEvent.click(reject);
+        fireEvent.click(
+            within(card).getByRole('button', { name: 'admin-pages.moderationDecision.rejectItem' })
+        );
         const input = within(await screen.findByRole('dialog')).getByRole('textbox');
         fireEvent.change(input, { target: { value: 'Motivo válido' } });
         const form = input.closest('form');
@@ -182,6 +183,50 @@ describe('pending reviews', () => {
                 body: { decision: 'REJECTED', expectedState: 'APPROVED', reason: 'Motivo válido' }
             })
         );
+    });
+
+    it.each([
+        [
+            'locales',
+            'venueId',
+            PermissionEnum.VENUE_MODERATE_REVIEW,
+            'APPROVED',
+            'approve',
+            'reject'
+        ],
+        [
+            'experiencias',
+            'experienceId',
+            PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
+            'REJECTED',
+            'reject',
+            'approve'
+        ]
+    ])('shows the API author and only an available decision in %s', async (tipo, foreignKey, permission, moderationState, hidden, offered) => {
+        mocks.permissions = [permission];
+        mocks.search = { tipo, estado: 'todas', page: 1 };
+        mocks.request.mockResolvedValue(
+            list([
+                {
+                    ...first,
+                    [foreignKey]: id,
+                    user: null,
+                    userId: id,
+                    reviewerName: 'Autora de prueba',
+                    moderationState
+                }
+            ])
+        );
+        mount();
+        const card = within(await screen.findByRole('listitem', { name: first.title }));
+        expect(
+            card.queryByRole('button', { name: `admin-pages.moderationDecision.${hidden}Item` })
+        ).not.toBeInTheDocument();
+        expect(
+            card.getByRole('button', { name: `admin-pages.moderationDecision.${offered}Item` })
+        ).toBeVisible();
+        expect(card.getByText('Autora de prueba')).toBeVisible();
+        expect(card.queryByText(id)).not.toBeInTheDocument();
     });
 
     it('replaces an approved decision with a rejection in the destination scope', async () => {

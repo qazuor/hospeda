@@ -41,7 +41,7 @@ export const adminModerateListingPhotoRoute = createAdminRoute({
             rejectionReason: rejectionReason ?? null,
             reviewerId: getActorFromContext(ctx).id,
             reviewedAt: getClock().clock.now(),
-            allowSelfApproval: false
+            allowSelfApproval: true
         });
         if (outcome.kind === 'missing')
             return createErrorResponse(
@@ -60,16 +60,9 @@ export const adminModerateListingPhotoRoute = createAdminRoute({
                 ctx,
                 409
             );
-        if (outcome.kind === 'selfApproval')
-            return createErrorResponse(
-                {
-                    code: ServiceErrorCode.FORBIDDEN,
-                    message: 'Photo uploader cannot approve it',
-                    reason: 'MEDIA_UPLOADER_CANNOT_APPROVE'
-                },
-                ctx,
-                403
-            );
+        if (outcome.kind === 'selfApproval') {
+            throw new Error('Photo moderation refused self-approval despite allowing it');
+        }
         setAuditChangedFields(
             ctx,
             decision === 'REJECTED'

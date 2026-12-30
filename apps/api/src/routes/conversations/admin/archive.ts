@@ -11,9 +11,10 @@ import {
     PermissionEnum,
     ServiceErrorCode
 } from '@repo/schemas';
-import { ConversationService, createSystemActor } from '@repo/service-core';
+import { ConversationService } from '@repo/service-core';
 import { adminMutationAudit } from '../../../middlewares/admin-mutation-audit';
 import { requireConversationPermission } from '../../../middlewares/require-conversation-permission.middleware';
+import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
 import { apiLogger } from '../../../utils/logger';
@@ -22,23 +23,7 @@ import {
     createResponse,
     handleRouteError
 } from '../../../utils/response-helpers';
-
-/** System-level actor used for service permission checks. */
-const SYSTEM_ACTOR = createSystemActor({
-    jobId: 'conversations.admin.archive',
-    permissions: [
-        PermissionEnum.CONVERSATION_VIEW_OWN,
-        PermissionEnum.CONVERSATION_VIEW_ANY,
-        PermissionEnum.CONVERSATION_VIEW_ALL,
-        PermissionEnum.CONVERSATION_REPLY_OWN,
-        PermissionEnum.CONVERSATION_REPLY_ANY,
-        PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN,
-        PermissionEnum.CONVERSATION_UPDATE_STATUS_ANY,
-        PermissionEnum.CONVERSATION_BLOCK_OWN,
-        PermissionEnum.CONVERSATION_BLOCK_ANY,
-        PermissionEnum.CONVERSATION_DELETE_ANY
-    ]
-});
+import { conversationWriteError } from '../write-error';
 
 const router = createRouter();
 
@@ -85,22 +70,14 @@ router.patch('/:id/archive', requireArchivePermission, auditArchive, async (c) =
             }
         );
 
-        const result = await conversationSvc.archive(SYSTEM_ACTOR, {
+        const result = await conversationSvc.archive(getActorFromContext(c), {
             conversationId,
             side: 'OWNER',
             archived: body.archived
         });
 
         if (result.error) {
-            const status = result.error.code === ServiceErrorCode.NOT_FOUND ? 404 : 400;
-            return createErrorResponse(
-                {
-                    code: result.error.code,
-                    message: result.error.message
-                },
-                c,
-                status
-            );
+            return conversationWriteError(result.error, c);
         }
 
         return createResponse(result.data, c, 200, ConversationSchema);

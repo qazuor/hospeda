@@ -6,7 +6,10 @@ import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { MODERATION_EXAMPLE_CONTEXTS } from '@/features/content-moderation/config/moderation-thresholds.config';
+import {
+    MODERATION_EXAMPLE_CONTEXTS,
+    type ModerationExampleContext
+} from '@/features/content-moderation/config/moderation-thresholds.config';
 import {
     useModerationThresholdsList,
     useUpdateModerationThreshold
@@ -24,7 +27,7 @@ export const Route = createFileRoute('/_authed/plataforma/moderacion/umbrales/')
 });
 
 type ResolvedThreshold = {
-    context: string;
+    context: ModerationExampleContext;
     pending: number;
     reject: number;
     source: 'row' | 'default-row' | 'code-constants';
@@ -32,7 +35,12 @@ type ResolvedThreshold = {
 
 function ModerationThresholdsPage() {
     const { t } = useTranslations();
-    const { data: listData, isLoading } = useModerationThresholdsList({ page: 1, pageSize: 100 });
+    const {
+        data: listData,
+        isLoading,
+        isError,
+        refetch
+    } = useModerationThresholdsList({ page: 1, pageSize: 100 });
     const [resolvedThresholds, setResolvedThresholds] = useState<ResolvedThreshold[]>([]);
     const [resolvedLoading, setResolvedLoading] = useState(false);
 
@@ -41,6 +49,20 @@ function ModerationThresholdsPage() {
 
     if (isLoading) {
         return <div className="p-8 text-muted-foreground">{t('admin-common.states.loading')}</div>;
+    }
+
+    if (isError && !listData) {
+        return (
+            <div className="space-y-3 p-8">
+                <h1 className="font-bold text-2xl">{t('content-moderation.thresholds.title')}</h1>
+                <p role="alert">
+                    {t('admin-common.errors.errorLoading', {
+                        name: t('content-moderation.thresholds.plural')
+                    })}
+                </p>
+                <Button onClick={() => void refetch()}>{t('admin-common.listStates.retry')}</Button>
+            </div>
+        );
     }
 
     if (!defaultRow) {
@@ -120,7 +142,7 @@ function ModerationThresholdsForm({
                     const response = await fetchApi<{ readonly data: ResolvedThreshold }>({
                         path: `/api/v1/admin/content-moderation/thresholds/resolved?context=${context}`
                     });
-                    return response.data.data;
+                    return { ...response.data.data, context };
                 })
             );
             setResolvedThresholds(results);
@@ -288,9 +310,8 @@ function ModerationThresholdsForm({
                                 >
                                     <div className="space-y-1">
                                         <span className="font-medium">
-                                            {/* biome-ignore lint/suspicious/noExplicitAny: dynamic context key resolved at runtime */}
                                             {t(
-                                                `content-moderation.thresholds.resolved.contexts.${resolved.context}` as never
+                                                `content-moderation.thresholds.resolved.contexts.${resolved.context}`
                                             )}
                                         </span>
                                         <span className="block text-muted-foreground text-xs">

@@ -6,7 +6,6 @@ import {
 } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { useTranslations } from '@/hooks/use-translations';
 import { fetchApi, paginatedSchema } from '@/lib/api/client';
 import type { ModerationDecisionInput } from '../types';
 import { keepPreviousPage } from '../utils/keep-previous-page';
@@ -22,7 +21,6 @@ const listSchema = paginatedSchema(AdminPendingListingPhotoSchema);
 
 /** Reads pending photos in API order and submits decisions against pending rows. */
 export function usePhotoReviewQueue({ vertical, page }: z.infer<typeof photoQueueSearch>) {
-    const { t } = useTranslations();
     const queryKey = ['photo-review-queue', vertical] as const;
     const query = useQuery({
         queryKey: [...queryKey, page],
@@ -41,10 +39,6 @@ export function usePhotoReviewQueue({ vertical, page }: z.infer<typeof photoQueu
     });
     const decisions = useModerationDecision({
         queryKey: ['photo-review-queue'],
-        refusalMessage: (reason) =>
-            reason === 'MEDIA_UPLOADER_CANNOT_APPROVE'
-                ? t('admin-pages.photoQueue.uploaderCannotApprove')
-                : undefined,
         mutationFn: ({
             item,
             decision,
