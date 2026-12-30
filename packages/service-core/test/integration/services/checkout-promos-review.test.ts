@@ -7,11 +7,12 @@
  * - L1: a code the replacement would refuse is refused BEFORE S1 replaces a
  *   reusable attempt (which cancels its live preapproval).
  * - L2: resubmitting a code the user already holds on the attempt is idempotent.
- * - M2: the referee discount never follows from a `CHARGE_DECLINED` attempt of
- *   ANOTHER vertical, whose preapproval may still be charged.
+ * - M2: the referee discount follows from a `CHARGE_DECLINED` attempt of
+ *   ANOTHER vertical only once its preapproval was seen cancelled (HOS-4534);
+ *   until then Mercado Pago may still charge it.
  * - L3: the referee discount respects the program code's vertical restriction.
  */
-import { eq, promoCodes, subscriptions } from '@repo/db';
+import { coveredPeriods, eq, payments, promoCodes, providerLinks, subscriptions } from '@repo/db';
 import { PaymentProviderError } from '@repo/payments';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { composePromoAmount } from '../../../src/services/billing/promo/promo-composition.js';
@@ -311,7 +312,68 @@ describe('M2 the referee discount across verticals', () => {
         return { fixture, first, venueOptionId: await monthlyOptionIn('venue') };
     }
 
-    it('is NOT carried from a CHARGE_DECLINED attempt of another vertical', async () => {
+    /** What the provider re-read writes when it sees the preapproval `cancelled`. */
+    const markSeenCancelled = async (subscriptionId: string) => {
+        const marked = await getServiceTestDb()
+            .update(providerLinks)
+            .set({ cancelledSeenAt: new Date() })
+            .where(eq(providerLinks.subscriptionId, subscriptionId))
+            .returning({ id: providerLinks.id });
+        expect(marked).toHaveLength(1);
+    };
+
+    /** A credited payment and the period it covered. */
+    const coverPeriod = async (subscriptionId: string) => {
+        const now = new Date();
+        const [payment] = await getServiceTestDb()
+            .insert(payments)
+            .values({
+                subscriptionId,
+                amount: LIST_AMOUNT,
+                currency: 'ARS',
+                status: 'SUCCEEDED',
+                provider: 'mercadopago',
+                providerFactId: `hos-4534-${crypto.randomUUID()}`,
+                factAt: now
+            })
+            .returning({ id: payments.id });
+        await getServiceTestDb()
+            .insert(coveredPeriods)
+            .values({ subscriptionId, paymentId: payment!.id, periodStart: now, creditedAt: now });
+    };
+
+    it('is carried from a CHARGE_DECLINED attempt whose preapproval was seen cancelled (HOS-4534)', async () => {
+        // Arrange
+        const { fixture, first, venueOptionId } = await refereeWithDeadAttempt('CHARGE_DECLINED');
+        await markSeenCancelled(first.subscriptionId);
+
+        // Act
+        const started = await checkout(fixture, { billingOptionId: venueOptionId });
+
+        // Assert
+        expect(await authorizedAmount(fixture, started.authorizationId)).toBe(125_000);
+        expect((await redemptionsOf(fixture.user.id)).map((row) => row.subscriptionId)).toEqual([
+            started.subscriptionId
+        ]);
+    });
+
+    it('is NOT carried from a declined attempt that covered a period, even seen cancelled', async () => {
+        // Arrange: money moved on it, so its discount was used there.
+        const { fixture, first, venueOptionId } = await refereeWithDeadAttempt('CHARGE_DECLINED');
+        await markSeenCancelled(first.subscriptionId);
+        await coverPeriod(first.subscriptionId);
+
+        // Act
+        const started = await checkout(fixture, { billingOptionId: venueOptionId });
+
+        // Assert
+        expect(await authorizedAmount(fixture, started.authorizationId)).toBe(LIST_AMOUNT);
+        expect((await redemptionsOf(fixture.user.id)).map((row) => row.subscriptionId)).toEqual([
+            first.subscriptionId
+        ]);
+    });
+
+    it('is NOT carried from a CHARGE_DECLINED attempt not yet seen cancelled', async () => {
         // Arrange: the accommodation attempt holds an approved preapproval MP may still charge.
         const { fixture, first, venueOptionId } = await refereeWithDeadAttempt('CHARGE_DECLINED');
 
