@@ -22,6 +22,8 @@ import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertNotAgreementChild } from '../agreement/agreement-errors';
+import { lockAgreementScopeForPayer } from '../agreement/agreement-scope-lock';
 import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
 import { createPaymentReconciliationMarkPayments } from '../payment/payment-ledger';
 import {
@@ -74,6 +76,8 @@ async function check(
     readonly periodStart: Date;
     readonly mark: UnallocatedManualPaymentMark;
 }> {
+    // An agreement payer takes its agreement and versions before its own row.
+    if (lock) await lockAgreementScopeForPayer({ tx, payerSubscriptionId: input.subscriptionId });
     const query = tx
         .select()
         .from(subscriptions)
@@ -94,6 +98,8 @@ async function check(
         isSystemActor: isSystemActor(input.actor)
     });
     if (!step.allowed) reject('ADMINISTRATIVE_ACTION_FORBIDDEN');
+    // A child carries the method `AGREEMENT`: it is sent to its payer before the method check.
+    assertNotAgreementChild(subscription);
     if (subscription.paymentMethod !== 'MANUAL') reject('MANUAL_PAYMENT_NOT_MANUAL');
 
     const latest = await manualPaymentModel.findLatestInstallment({
