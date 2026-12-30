@@ -772,7 +772,12 @@ export const AccommodationProtectedSchema = AccommodationSchema.pick({
      */
     unitGroups: z.array(OwnerUnitGroupWithUnitsSchema).optional(),
     /** HOS-55: the common areas in order, each with its photos. Only the own detail reads them. */
-    commonAreas: OwnerCommonAreasSchema.shape.commonAreas.optional()
+    commonAreas: OwnerCommonAreasSchema.shape.commonAreas.optional(),
+    /**
+     * HOS-55: whether a complex or hotel has a unit that could be published, by the rule of the
+     * publish gate. Only the own detail answers it; absent in a common listing.
+     */
+    hasReadyUnit: z.boolean().optional()
 });
 
 export type AccommodationProtected = z.infer<typeof AccommodationProtectedSchema>;

@@ -4,7 +4,11 @@
  * @module routes/accommodation/protected/units/own-detail-units
  */
 import type { Accommodation, AccommodationProtected } from '@repo/schemas';
-import { type Actor, readAccommodationFamily } from '@repo/service-core';
+import {
+    type Actor,
+    findAccommodationsWithReadyUnit,
+    readAccommodationFamily
+} from '@repo/service-core';
 import {
     commonAreaService,
     toOwnerCommonArea,
@@ -16,7 +20,7 @@ import {
 /** The fields of the own detail that only a complex or hotel fills. */
 export type OwnDetailUnits = Pick<
     AccommodationProtected,
-    'family' | 'unitNoun' | 'unitGroups' | 'commonAreas'
+    'family' | 'unitNoun' | 'unitGroups' | 'commonAreas' | 'hasReadyUnit'
 >;
 
 /**
@@ -39,9 +43,10 @@ export async function readOwnDetailUnits({
     if (family === 'SINGLE') return { family, unitNoun: null, unitGroups: [], commonAreas: [] };
 
     const input = { actor, accommodationId: accommodation.id };
-    const [units, areas] = await Promise.all([
+    const [units, areas, withReadyUnit] = await Promise.all([
         unitReadService.list(input),
-        commonAreaService.list(input)
+        commonAreaService.list(input),
+        findAccommodationsWithReadyUnit({ accommodations: [accommodation] })
     ]);
     const { unitNoun, groups } = unitResult(units);
     return {
@@ -51,6 +56,7 @@ export async function readOwnDetailUnits({
         commonAreas: unitResult(areas).commonAreas.map(({ area, mediaIds }) => ({
             ...toOwnerCommonArea(area),
             mediaIds: [...mediaIds]
-        }))
+        })),
+        hasReadyUnit: withReadyUnit.has(accommodation.id)
     };
 }
