@@ -1,5 +1,5 @@
 {
-  "contentHash": "96d6c633f80aafd7625d907d6dad61218e6290c30f51d4129889e4366bdd0a71",
+  "contentHash": "22bd8c1f7a6a89cc143b46db1665c4eac5f773e07cc937ed6887b9977fb5d148",
   "locales": {
     "es": [
       {
@@ -901,7 +901,7 @@
           "listing-basic-info",
           "publish-requirements"
         ],
-        "reviewedAt": "2026-12-29",
+        "reviewedAt": "2026-12-30",
         "sections": {
           "canDo": "Anunciar las próximas salidas de tu experiencia con fecha, hora, cupo y guía, declarar tu temporada y recibir pedidos de lugar sin cobro.",
           "expect": "- La ficha muestra las próximas salidas, el cupo que queda y el guía.\n- Una salida sin cupo cargado no muestra contador ni pasa sola a «Completa».",
@@ -1563,7 +1563,7 @@
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-12-27",
+        "reviewedAt": "2026-12-30",
         "sections": {
           "canDo": "Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Horarios del comercio}} o {{link:section:experience:horarios|Horarios de la experiencia}}. Cada día puede tener uno o más turnos.",
           "expect": "- Si la hora de cierre es anterior a la de apertura, el turno termina después de la medianoche.\n- Un comercio necesita al menos un día abierto con un turno para publicarse. En una experiencia los horarios son opcionales. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n- En los comercios, los horarios alimentan el cartel «Abierto ahora» de la ficha y de las tarjetas del listado.\n- Un asistente de IA conectado a tu cuenta también puede cargar tus horarios. Mirá {{article:ai-assistants|cómo conectar un asistente}}.",
