@@ -7,7 +7,9 @@ import { PostTagForm } from '@/components/tags/PostTagForm';
 import { expectNoUnhandledRejection } from '../../helpers/unhandled-rejection';
 
 vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
+const { addToast } = vi.hoisted(() => ({ addToast: vi.fn() }));
+
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast }) }));
 
 const defaults = {
     name: 'Original',
@@ -57,6 +59,8 @@ describe.each(cases)('$name tag submission', ({ Form, extra, body }) => {
             fireEvent.click(button);
             await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
         });
+        // The page already shows the failure in its banner: one notice, not two.
+        expect(addToast).not.toHaveBeenCalled();
         expect(input).toHaveValue('Borrador');
         expect(button).toBeEnabled();
         fireEvent.click(button);

@@ -13,8 +13,6 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
-import { useTranslations } from '@/hooks/use-translations';
 import { PostTagColorBadge } from './PostTagColorBadge';
 
 /** Color options for the color select. */
@@ -110,8 +108,6 @@ const TAG_TYPE_LABELS: Readonly<Record<AdminTagType, string>> = {
  * @see D-002, D-012
  */
 export function AdminTagForm(props: AdminTagFormProps) {
-    const { addToast } = useToast();
-    const { t } = useTranslations();
     const isCreate = props.mode === 'create';
     const typeLabel = TAG_TYPE_LABELS[props.tagType];
 
@@ -144,10 +140,7 @@ export function AdminTagForm(props: AdminTagFormProps) {
                     await props.onSubmit(parsed.data);
                 }
             } catch {
-                addToast({
-                    message: t('admin-common.errorBoundary.generic.description'),
-                    variant: 'error'
-                });
+                // The page shows the failure in its banner; the draft stays here.
             }
         }
     });
