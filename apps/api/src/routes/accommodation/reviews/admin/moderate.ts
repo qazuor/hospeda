@@ -22,7 +22,10 @@ import { setAuditChangedFields } from '../../../../middlewares/admin-mutation-au
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
-import { REVIEW_MODERATION_FIELDS } from '../../../moderation/review-audit-fields';
+import {
+    REVIEW_MODERATION_FIELDS,
+    REVIEW_REDECISION_FIELDS
+} from '../../../moderation/review-audit-fields';
 
 const accommodationReviewService = new AccommodationReviewService({ logger: apiLogger });
 
@@ -88,7 +91,10 @@ export const adminModerateAccommodationReviewRoute = createAdminRoute({
             reviewId: result.data.review.id
         });
 
-        if (result.data.transitioned) setAuditChangedFields(ctx, REVIEW_MODERATION_FIELDS);
+        setAuditChangedFields(
+            ctx,
+            result.data.transitioned ? REVIEW_MODERATION_FIELDS : REVIEW_REDECISION_FIELDS
+        );
         return result.data.review;
     }
 });

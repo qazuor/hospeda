@@ -112,11 +112,15 @@ it.each([
 ])('%s records only fields written by a review decision', async (entity) => {
     const [review] = await seedReview(entity);
     if (!review) throw new Error('Missing review');
+    // These two models save moderator, date and reason again; the other two write nothing.
+    const redecided = ['accommodations', 'destinations'].includes(entity)
+        ? fields.filter((field) => field !== 'moderationState')
+        : [];
     const secret = 'Marked private moderation reason';
     for (const [decision, expectedState, status, expectedFields] of [
         ['APPROVED', 'PENDING', 201, fields],
         ['REJECTED', 'PENDING', 409, []],
-        ['APPROVED', undefined, 201, []],
+        ['APPROVED', undefined, 201, redecided],
         ['REJECTED', 'APPROVED', 201, fields]
     ] as const) {
         const { id: actorId } = await createOwner();
