@@ -219,6 +219,7 @@ export function sanitizeSearchIntentEntities(entities: SearchIntentEntities): Se
  * - Features: forwarded from `resolvedFeatureIds` only when non-empty.
  * - Dates: `checkIn` / `checkOut` emitted as ISO date string (`YYYY-MM-DD`).
  *   If `checkOut <= checkIn`, both are dropped.
+ * - Family: `SINGLE` / `MULTI` forwarded verbatim, the values the listing accepts (HOS-55).
  * - Internal hints (`locationType`, `amenitySlugs`, `featureSlugs`) are never emitted.
  *
  * @param entities - Validated {@link SearchIntentEntities} (all fields optional).
@@ -292,6 +293,11 @@ export function mapIntentToSearchParams(
     // ── Accommodation type ────────────────────────────────────────────────────
     if (entities.accommodationType !== undefined) {
         params.type = entities.accommodationType;
+    }
+
+    // ── Family (complexes and hotels, or common listings only; HOS-55) ───────
+    if (entities.family !== undefined) {
+        params.family = entities.family;
     }
 
     // ── Guest capacity ────────────────────────────────────────────────────────

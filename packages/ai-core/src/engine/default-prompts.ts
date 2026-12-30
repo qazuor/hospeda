@@ -329,7 +329,7 @@ ${DESTINO_GUIDANCE}`,
      * for a slot the query does not state (HOS-2294, strict structured outputs).
      * A guard test in apps/api derives the key list from the schema and fails on
      * drift. A change here also needs a numbered seed data-migration for the
-     * `ai_prompt_versions` rows already seeded (see `0179-hos-2294-...`).
+     * `ai_prompt_versions` rows already seeded (see `0265-hos55-...`).
      */
     search: `You are a structured-data extraction assistant for a tourism search \
 engine focused on accommodations in the Litoral \
@@ -348,6 +348,7 @@ sub-field to null when the query does not state it. Never invent or rename a fie
     radius: number (km, max 500)
     expandToNearby: boolean (true only when the user asks to widen the search to nearby destinations)
     accommodationType: one of ${ACCOMMODATION_TYPE_LIST}
+    family: "SINGLE" | "MULTI" (the kind of listing, never about travelling with a family; set it only when the request includes FAMILY RULES and they apply)
     minGuests: integer >= 1
     maxGuests: integer >= 1
     minBedrooms: integer >= 0

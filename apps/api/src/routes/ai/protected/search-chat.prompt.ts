@@ -46,7 +46,7 @@ import type {
 import { AMENITY_ALLOWLIST, FEATURE_ALLOWLIST } from './amenity-allowlist.js';
 import { ATTRACTION_ALLOWLIST } from './attraction-allowlist.js';
 import { PROMPT_FEATURED_POI_SLUGS } from './poi-allowlist.js';
-import { buildSearchGlossary } from './search-glossary.js';
+import { buildSearchGlossary, COMPLEX_TERMS, GLOSSARY_LOCALES } from './search-glossary.js';
 
 /**
  * Maximum number of trailing conversation messages embedded in the prompt.
@@ -102,6 +102,21 @@ const buildAllowlistLines = (locale: 'es' | 'en' | 'pt'): readonly string[] => {
 };
 
 /**
+ * How to fill `entities.family` (HOS-55). Sent only while the public can find a
+ * complex or hotel, and with the request instead of only in the base prompt, so a
+ * prompt row edited by an operator still gets it.
+ *
+ * "A hotel" stays a type with no family: `MULTI` would hide the common listings of
+ * class HOTEL.
+ */
+const FAMILY_RULES: readonly string[] = [
+    'FAMILY RULES (entities.family says what kind of listing is wanted; it has nothing to do with travelling with a family or children):',
+    `  MULTI: the user asks for a complex, one place with several units: ${GLOSSARY_LOCALES.flatMap((locale) => COMPLEX_TERMS[locale]).join(', ')}. Set accommodationType only for the unit the user names ("cabañas en complejo" is CABIN plus MULTI); for a plain "un complejo con pileta" accommodationType is null, never RESORT.`,
+    '  SINGLE: the user rules complexes out: "sin complejos", "que no sea un complejo", "no complexes", "sem complexos".',
+    '  null: everything else. "un hotel", "a hotel", "hostel" and "complejo turístico" are only an accommodationType, and a thermal or sports complex ("complejo termal") is a place to be near, not a kind of listing.'
+];
+
+/**
  * Produces the per-request `prompt` string for a single conversational-search turn.
  *
  * @param params - Receive-object.
@@ -111,6 +126,8 @@ const buildAllowlistLines = (locale: 'es' | 'en' | 'pt'): readonly string[] => {
  *   only the last {@link CONVERSATION_HISTORY_LIMIT} are embedded.
  * @param params.message - The new user message for this turn.
  * @param params.locale - User locale; selects the amenity/feature allowlists.
+ * @param params.multiUnitAvailable - Whether the public can find a complex or hotel (HOS-55).
+ *   Without one the prompt says nothing about families. Defaults to `false`.
  * @returns The prompt string ready to pass as `prompt` to `generateObject`.
  *
  * @example
@@ -125,14 +142,22 @@ export function buildConversationalSearchPrompt({
     currentFilters,
     history,
     message,
-    locale
+    locale,
+    multiUnitAvailable = false
 }: {
     readonly currentFilters?: SearchIntentEntities;
     readonly history: readonly AiChatMessage[];
     readonly message: string;
     readonly locale: 'es' | 'en' | 'pt';
+    readonly multiUnitAvailable?: boolean;
 }): string {
-    const lines: string[] = [...buildAllowlistLines(locale), '', buildSearchGlossary(), ''];
+    const lines: string[] = [
+        ...buildAllowlistLines(locale),
+        '',
+        buildSearchGlossary({ multiUnitAvailable }),
+        '',
+        ...(multiUnitAvailable ? [...FAMILY_RULES, ''] : [])
+    ];
 
     const hasFilters = currentFilters !== undefined && Object.keys(currentFilters).length > 0;
     if (hasFilters) {
@@ -368,6 +393,16 @@ export function buildSearchReplyMessages({
     // mirrors the previous mid-array placement: base prompt first, then the
     // attraction conflict, then the POI conflict.
     const systemParts: string[] = [systemPrompt];
+
+    // HOS-55: the reply model only sees the slot name, and "family" reads as
+    // "for families".
+    if (effectiveFilters.family !== undefined) {
+        systemParts.push(
+            'The "family" filter is the kind of listing, not a family trip: MULTI means only ' +
+                'complexes and hotels with several units, SINGLE means no complexes. Never say ' +
+                'the search is for families because of it.'
+        );
+    }
 
     // HOS-111 T-016: on an attraction/location conflict, tell the model the
     // search returned ZERO results and why, so it explains the conflict rather

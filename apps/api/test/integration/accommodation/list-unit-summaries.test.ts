@@ -7,6 +7,7 @@ import { Client } from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
 import { clearCache } from '../../../src/middlewares/cache';
+import { hasPublicMultiUnitListings } from '../../../src/routes/ai/protected/search-chat.family';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
 import {
@@ -138,6 +139,21 @@ describe('GET /public/accommodations with complexes (HOS-55)', () => {
             { name: 'Cabaña para 4', price: 50_000, saleMode: 'UNIT' }
         ]);
         expect((await list('?minGuests=49')).items).toEqual([]);
+    });
+
+    it('the AI search sees a complex exactly when the list does (HOS-4096)', async () => {
+        expect(await hasPublicMultiUnitListings()).toBe(false);
+
+        const complex = await seedComplex('Complex');
+        expect((await list('?family=MULTI')).items).toHaveLength(1);
+        expect(await hasPublicMultiUnitListings()).toBe(true);
+
+        await getDb()
+            .update(accommodationUnits)
+            .set({ status: 'DRAFT' })
+            .where(eq(accommodationUnits.accommodationId, complex));
+        expect((await list('?family=MULTI')).items).toEqual([]);
+        expect(await hasPublicMultiUnitListings()).toBe(false);
     });
 
     it('leaks no internal name, unpublished group, planned count or exact address', async () => {
