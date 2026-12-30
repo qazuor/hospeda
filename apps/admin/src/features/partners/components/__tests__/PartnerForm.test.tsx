@@ -152,7 +152,10 @@ describe('PartnerForm — direct creation claim email', () => {
         });
         fireEvent.click(submitButton());
         await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-        expect(onSubmit.mock.calls[0]?.[0]).toHaveProperty('claimEmail', 'partner@example.test');
+        expect(onSubmit.mock.calls[0]?.[0]).toStrictEqual({
+            ...prodPartner(),
+            claimEmail: 'partner@example.test'
+        });
     });
 
     it('keeps the claim email control out of forms without the prop', () => {

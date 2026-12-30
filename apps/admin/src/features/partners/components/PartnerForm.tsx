@@ -191,17 +191,18 @@ export function PartnerForm({
     // even when inactive, so saving other fields never forces a type change.
     const typeOptions = usePartnerTypeOptions({ currentTypeId: initialData?.typeId });
 
-    const form = useForm<PartnerFormSubmitValues>({
-        defaultValues: {
-            name: initialData?.name ?? '',
-            slug: initialData?.slug ?? '',
-            typeId: initialData?.typeId ?? '',
-            logoUrl: initialData?.logoUrl ?? null,
-            websiteUrl: initialData?.websiteUrl ?? null,
-            description: initialData?.description ?? null,
-            lifecycleState: initialData?.lifecycleState ?? LifecycleStatusEnum.ACTIVE,
-            ...(withClaimEmail ? { claimEmail: '' } : {})
-        } as PartnerFormSubmitValues,
+    const defaultValues: PartnerFormSubmitValues = {
+        name: initialData?.name ?? '',
+        slug: initialData?.slug ?? '',
+        typeId: initialData?.typeId ?? '',
+        logoUrl: initialData?.logoUrl ?? null,
+        websiteUrl: initialData?.websiteUrl ?? null,
+        description: initialData?.description ?? null,
+        lifecycleState: initialData?.lifecycleState ?? LifecycleStatusEnum.ACTIVE,
+        ...(withClaimEmail ? { claimEmail: '' } : {})
+    };
+    const form = useForm({
+        defaultValues,
         onSubmit: async ({ value }) => {
             submitHandlerRan.current = true;
             setGlobalError(null);

@@ -114,7 +114,7 @@ function ReferralProgramForm({
     const [baseline, setBaseline] = useState(program);
     const key = (value: string) => t(value as TranslationKey);
 
-    const form = useForm<ProgramFormValues>({
+    const form = useForm({
         defaultValues: valuesOf(program),
         onSubmit: async ({ value }) => {
             setErrorMessage(null);

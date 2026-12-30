@@ -1,6 +1,7 @@
 import type { TagCreateInput, TagUpdateInput } from '@repo/schemas';
 import { LifecycleStatusEnum, TagColorEnum } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +13,7 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslations } from '@/hooks/use-translations';
 import { PostTagColorBadge } from './PostTagColorBadge';
 
 /** Color options for the color select. */
@@ -70,27 +72,31 @@ type OwnTagFormProps = OwnTagFormCreateProps | OwnTagFormEditProps;
  */
 export function OwnTagForm(props: OwnTagFormProps) {
     const isCreate = props.mode === 'create';
+    const { t } = useTranslations();
+    const [saveFailed, setSaveFailed] = useState(false);
 
-    const form = useForm<FormValues>({
-        defaultValues: {
-            name: props.defaultValues?.name ?? '',
-            color: props.defaultValues?.color ?? '',
-            icon: props.defaultValues?.icon ?? '',
-            description: props.defaultValues?.description ?? '',
-            lifecycleState: props.defaultValues?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
-        },
+    const defaultValues: FormValues = {
+        name: props.defaultValues?.name ?? '',
+        color: props.defaultValues?.color ?? '',
+        icon: props.defaultValues?.icon ?? '',
+        description: props.defaultValues?.description ?? '',
+        lifecycleState: props.defaultValues?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
+    };
+    const form = useForm({
+        defaultValues,
         onSubmit: async ({ value }) => {
-            await (
-                props.onSubmit as (
-                    v: Omit<TagCreateInput, 'type' | 'ownerId'>
-                ) => void | Promise<void>
-            )({
-                name: value.name,
-                color: value.color as TagCreateInput['color'],
-                icon: value.icon || undefined,
-                description: value.description || undefined,
-                lifecycleState: value.lifecycleState as TagCreateInput['lifecycleState']
-            });
+            setSaveFailed(false);
+            try {
+                await props.onSubmit({
+                    name: value.name,
+                    color: value.color as TagCreateInput['color'],
+                    icon: value.icon || undefined,
+                    description: value.description || undefined,
+                    lifecycleState: value.lifecycleState as TagCreateInput['lifecycleState']
+                });
+            } catch {
+                setSaveFailed(true);
+            }
         }
     });
 
@@ -107,6 +113,14 @@ export function OwnTagForm(props: OwnTagFormProps) {
             noValidate
             aria-label={isCreate ? 'Crear tag personal' : 'Editar tag personal'}
         >
+            {saveFailed && (
+                <p
+                    role="alert"
+                    className="text-destructive text-sm"
+                >
+                    {t('admin-common.errorBoundary.generic.description')}
+                </p>
+            )}
             {/* Name */}
             <form.Field name="name">
                 {(field) => (

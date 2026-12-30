@@ -208,8 +208,12 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
         await waitFor(() => expect(posts()).toHaveLength(1));
         expect(posts()[0]?.[0]).toMatchObject({
             path: AUTHORIZE,
-            method: 'POST',
-            body: { month: '2026-11', maxChargeMinor: 150000, confirmedAccountId: '100000001' }
+            method: 'POST'
+        });
+        expect(posts()[0]?.[0].body).toStrictEqual({
+            month: '2026-11',
+            maxChargeMinor: 150000,
+            confirmedAccountId: '100000001'
         });
     });
 
