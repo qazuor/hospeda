@@ -110,7 +110,11 @@ export function QrCodeForm({
             }
 
             setSubmitError(null);
-            await onSubmit(result.payload);
+            try {
+                await onSubmit(result.payload);
+            } catch {
+                // The route has already shown its translated save error.
+            }
         }
     });
 
