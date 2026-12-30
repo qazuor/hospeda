@@ -60,13 +60,13 @@ reviewedAt: "2026-12-29"
 
 Cambiar el plan o la frecuencia de cobro de una suscripción activa desde {{link:subscription|Suscripción}}.
 
-Ver y descargar tus recibos de pago desde {{link:page:accountReceipts|la pestaña «Recibos»}} de {{link:subscription|Suscripción}}.
+Ver y descargar tus recibos desde {{link:page:accountReceipts|«Recibos»}}.
 
 Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{link:plans:venue|planes para comercios}} o {{link:plans:experience|planes para experiencias}}.
 
 ## Cómo se hace
 
-1. Entrá a «Suscripción». Ahí ves tus suscripciones, el estado de cada una y el resumen de tu prueba gratis.
+1. Entrá a «Suscripción» para ver tus planes, su estado y tu prueba gratis.
 2. En la suscripción activa, tocá «Cambiar de plan».
 3. Elegí el período arriba, «Mensual» o «Anual». Cada plan muestra su precio y lo que incluye («Ver todo lo que incluye» muestra el resto). Tu plan actual lleva la marca «Plan actual» en el período en que lo pagás. En el otro período, ese mismo plan dice «Cambiar período de cobro»: cambia solo cada cuánto se te cobra. Para pasar a otro plan, tocá «Cambiar a este plan» en el que quieras.
 4. Antes de confirmar, leé qué pasa. Si hay que autorizar en Mercado Pago, ves el importe y la fecha del primer cobro; tu plan actual sigue hasta que autorices. Si el cambio se programa, ves desde qué fecha rige, cuánto vas a pagar y cuántas fichas dejan de verse si el plan nuevo permite menos (las últimas que publicaste). También ves lo que perdés.
@@ -85,6 +85,7 @@ Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{
 
 ## Qué NO esperar
 
+- Cambiar acá un plan acordado con Hospeda: escribinos para modificarlo.
 - Cambiar de plan con un pago pendiente, con la suscripción pausada o con otro cambio ya programado.
 - Deshacer una baja. Cuando termine el servicio podés suscribirte de nuevo.
 
