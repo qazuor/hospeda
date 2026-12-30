@@ -173,6 +173,10 @@
             "calls": 1,
             "reason": "The API answers with a text/event-stream: the suggestion arrives in pieces."
         },
+        "apps/admin/src/features/billing-proposals/hooks/use-proposal-pdf.ts": {
+            "calls": 1,
+            "reason": "The API answers with the PDF of a proposal version: a binary download."
+        },
         "apps/admin/src/routes/_authed/ia/-components/stream-chat.ts": {
             "calls": 1,
             "reason": "The API answers with a text/event-stream: the chat reply arrives in pieces."
