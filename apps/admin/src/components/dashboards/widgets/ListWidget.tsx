@@ -173,7 +173,7 @@ export interface ListWidgetActionConfig {
  * @example
  * ```ts
  * footerLink: {
- *   label: { es: 'Ver todas', en: 'See all', pt: 'Ver todas' },
+ *   label: 'Ver todas',
  *   action: 'whats-new-panel'
  * }
  * ```

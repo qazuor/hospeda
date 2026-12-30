@@ -66,7 +66,7 @@ import { DATA_TOUR_SECTION_PREFIX, KNOWN_DATA_TOUR_IDS, ToursRecordSchema } from
  * ```ts
  * const section: Section = {
  *   id: 'catalogo',
- *   label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
+ *   label: 'Catálogo',
  *   icon: 'package',
  *   route: '/catalogo',
  *   defaultRoute: '/catalogo/dashboard',
@@ -100,7 +100,7 @@ export const SectionSchema = z.object({
  * ```ts
  * const s: Section = {
  *   id: 'inicio',
- *   label: { es: 'Inicio', en: 'Home', pt: 'Início' },
+ *   label: 'Inicio',
  *   icon: 'house',
  *   route: '/inicio',
  *   sidebar: 'inicioSidebar',
@@ -153,7 +153,7 @@ const ItemBaseFields = {
  * const link: LinkItem = {
  *   type: 'link',
  *   id: 'aloj-list',
- *   label: { es: 'Listado', en: 'List', pt: 'Lista' },
+ *   label: 'Listado',
  *   route: '/catalogo/alojamientos',
  *   permissions: ['ACCOMMODATION_VIEW_ALL', 'ACCOMMODATION_VIEW_OWN'],
  * };
@@ -237,7 +237,7 @@ export type GroupChildItem = z.infer<typeof GroupChildItemSchema>;
  * const group: GroupItem = {
  *   type: 'group',
  *   id: 'alojamientos',
- *   label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' },
+ *   label: 'Alojamientos',
  *   defaultOpen: true,
  *   items: [
  *     { type: 'link', id: 'aloj-list', label: {...}, route: '/catalogo/alojamientos' },
@@ -399,7 +399,7 @@ export type WidgetType = z.infer<typeof WidgetTypeSchema>;
  * const widget: Widget = {
  *   id: 'admin-card-a',
  *   type: 'kpi',
- *   label: { es: 'Estadísticas de entidades', en: 'Entity statistics', pt: 'Estatísticas de entidades' },
+ *   label: 'Estadísticas de entidades',
  *   scope: 'all',
  *   config: { source: 'admin.entities.counts' },
  * };
@@ -629,7 +629,7 @@ export type MobileConfig = z.infer<typeof MobileConfigSchema>;
  * // Enabled role
  * const admin: RoleConfig = {
  *   enabled: true,
- *   label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
+ *   label: 'Admin',
  *   mainMenu: ['inicio', 'catalogo', 'editorial'],
  *   dashboard: 'adminBaseDashboard',
  *   topbar: { showSearch: true, showQuickCreate: 'all', accountInMenu: false },
@@ -640,7 +640,7 @@ export type MobileConfig = z.infer<typeof MobileConfigSchema>;
  * // Deferred role
  * const deferred: RoleConfig = {
  *   enabled: false,
- *   label: { es: 'Futuro', en: 'Future', pt: 'Futuro' },
+ *   label: 'Futuro',
  * };
  * ```
  */
@@ -712,7 +712,7 @@ export const RoleConfigSchema = z
  *
  * @example
  * ```ts
- * const rc: RoleConfig = { enabled: false, label: { es: 'Futuro', en: 'Future', pt: 'Futuro' } };
+ * const rc: RoleConfig = { enabled: false, label: 'Futuro' };
  * ```
  */
 export type RoleConfig = z.infer<typeof RoleConfigSchema>;
@@ -725,7 +725,7 @@ export type RoleConfig = z.infer<typeof RoleConfigSchema>;
  * ```ts
  * const action: CreateAction = {
  *   id: 'newAccommodation',
- *   label: { es: 'Nuevo alojamiento', en: 'New accommodation', pt: 'Nova hospedagem' },
+ *   label: 'Nuevo alojamiento',
  *   route: '/catalogo/alojamientos/new',
  *   icon: 'plus',
  *   permissions: ['ACCOMMODATION_CREATE'],
