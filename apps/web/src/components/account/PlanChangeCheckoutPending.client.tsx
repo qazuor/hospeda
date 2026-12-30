@@ -8,6 +8,13 @@ import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import styles from './PlanChangeOffer.module.css';
 import { Button, LinkButton } from './ui';
 
+/** What each answer of the check tells the person. */
+const CHECK_NOTICE_KEY = {
+    closed: 'account.subscription.mine.planChange.checkoutClosed',
+    processing: 'account.subscription.mine.pendingAuthorization.processing',
+    changed: 'account.subscription.mine.pendingAuthorization.changed'
+} as const;
+
 /** Props for the open plan-change checkout actions. */
 export interface PlanChangeCheckoutPendingProps {
     /** The pending successor S40 abandons when the person cancels. */
@@ -51,7 +58,7 @@ export function PlanChangeCheckoutPending({
         }
     }
 
-    if (checkout.state === 'closed' || checkout.state === 'changed')
+    if (checkout.state !== 'idle' && checkout.state !== 'checking')
         return (
             <p
                 className={styles.root}
@@ -59,11 +66,7 @@ export function PlanChangeCheckoutPending({
                 data-expanded="true"
                 data-testid={`my-subscription-plan-change-${checkout.state}`}
             >
-                {t(
-                    checkout.state === 'closed'
-                        ? 'account.subscription.mine.planChange.checkoutClosed'
-                        : 'account.subscription.mine.pendingAuthorization.processing'
-                )}
+                {t(CHECK_NOTICE_KEY[checkout.state])}
             </p>
         );
 

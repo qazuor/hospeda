@@ -1,5 +1,6 @@
 import {
     and,
+    creationSweepModel,
     emailOutbox,
     eq,
     payments,
@@ -7,12 +8,14 @@ import {
     subscriptionModel,
     subscriptions
 } from '@repo/db';
+import { PaymentProviderError } from '@repo/payments';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { closeProviderCancelledAttempts } from '../../../src/services/billing/reconciliation/creations/provider-cancelled-attempts-pass';
 import { closeProviderCancelledAttempt } from '../../../src/services/billing/subscription/close-provider-cancelled-attempt.service';
 import { readOwnSubscriptions } from '../../../src/services/billing/subscription/read-own-plan-state';
 import { startSubscription } from '../../../src/services/billing/subscription/start-subscription.service';
 import { startSuccession } from '../../../src/services/billing/subscription/start-succession.service';
+import { findOpenRetentionsBySubscription } from '../../../src/services/billing/subscription/succession-retained-payment';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import {
     trackSeededReconciliationRow,
@@ -26,6 +29,8 @@ import {
     successionPorts,
     successionReturnUrl
 } from './support/succession-fixtures';
+
+vi.mock('../../../src/services/billing/subscription/succession-retained-payment', { spy: true });
 
 afterAll(closeServiceTestPool);
 beforeAll(ensureBillingDeadlineVersion1);
@@ -230,6 +235,55 @@ describe('HOS-4525: an attempt the provider cancelled after rejecting the card',
         expect(result).toEqual({ outcome: 'NOT_APPLICABLE', reason: 'LOST_RACE' });
         expect((await row(seed.successorId)).status).toBe('ABANDONED');
         expect(await mailsOf(seed.choice.user.id)).toHaveLength(0);
+    });
+
+    it('re-evaluates the payments S19 retained on the predecessor, only once it closes', async () => {
+        const seed = await seedPendingPlanChange();
+        const retentions = vi.mocked(findOpenRetentionsBySubscription);
+        retentions.mockClear();
+        const close = () =>
+            closeProviderCancelledAttempt(
+                { subscriptionId: seed.successorId },
+                { provider: seed.seeded.provider, clock: successionClock }
+            );
+        await close();
+        expect(retentions).not.toHaveBeenCalled();
+        await providerCancels(seed);
+        await close();
+        expect(retentions).toHaveBeenCalledWith({ subscriptionId: seed.seeded.predecessor.id });
+    });
+
+    it('stops after three outages in a row, but a failure of one row never hides the next', async () => {
+        const seeds: Awaited<ReturnType<typeof seedPendingPlanChange>>[] = [];
+        for (let index = 0; index < 4; index++) seeds.push(await seedPendingPlanChange());
+        const [first] = seeds;
+        if (!first) throw new Error('No seed');
+        const ids = new Set(seeds.map(({ successorId }) => successorId));
+        const original = creationSweepModel.listPendingCreationPage.bind(creationSweepModel);
+        vi.spyOn(creationSweepModel, 'listPendingCreationPage').mockImplementation(async (input) =>
+            (await original({ ...input, limit: 10_000 })).filter(({ subscription }) =>
+                ids.has(subscription.id)
+            )
+        );
+        const read = vi.spyOn(first.seeded.fake, 'readAuthorization');
+        const pass = () =>
+            closeProviderCancelledAttempts(
+                {},
+                { provider: first.seeded.provider, clock: successionClock }
+            );
+
+        read.mockRejectedValue(
+            new PaymentProviderError({
+                code: 'UNAVAILABLE',
+                capability: 'read',
+                message: 'timeout',
+                transient: { kind: 'UNAVAILABLE' }
+            })
+        );
+        expect(await pass()).toMatchObject({ rowsRead: 3, stoppedOnProvider: true });
+
+        read.mockRejectedValue(new Error('this row only'));
+        expect(await pass()).toMatchObject({ rowsRead: 4, stoppedOnProvider: false });
     });
 
     it('answers NOT_FOUND to another person', async () => {

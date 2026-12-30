@@ -1,5 +1,6 @@
 import { creationSweepModel } from '@repo/db';
 import { createLogger } from '@repo/logger';
+import { PaymentProviderError } from '@repo/payments';
 import {
     type CloseProviderCancelledAttemptPorts,
     closeProviderCancelledAttempt
@@ -7,11 +8,19 @@ import {
 
 const logger = createLogger('billing-provider-cancelled-attempts');
 
+/**
+ * Transient provider failures (throttle, 5xx, timeout) in a row after which the pass leaves the
+ * rest for the next tick. Any other failure is that row's own and never stops the pass.
+ */
+const MAX_CONSECUTIVE_OUTAGES = 3;
+
 /** What one pass of {@link closeProviderCancelledAttempts} did. */
 export interface ProviderCancelledAttemptsSummary {
     readonly rowsRead: number;
     readonly closed: number;
     readonly stoppedOnBudget: boolean;
+    /** The provider failed {@link MAX_CONSECUTIVE_OUTAGES} reads in a row: it is down. */
+    readonly stoppedOnProvider: boolean;
     readonly failures: readonly { readonly subscriptionId: string; readonly message: string }[];
 }
 
@@ -34,6 +43,14 @@ export async function closeProviderCancelledAttempts(
     const failures: { subscriptionId: string; message: string }[] = [];
     let rowsRead = 0;
     let closed = 0;
+    let consecutiveOutages = 0;
+    const summary = (stopped: 'BUDGET' | 'PROVIDER' | null) => ({
+        rowsRead,
+        closed,
+        stoppedOnBudget: stopped === 'BUDGET',
+        stoppedOnProvider: stopped === 'PROVIDER',
+        failures
+    });
     let afterSubscriptionId: string | undefined;
     for (;;) {
         const page = await creationSweepModel.listPendingCreationPage({
@@ -42,7 +59,7 @@ export async function closeProviderCancelledAttempts(
             limit: pageSize
         });
         for (const { subscription, providerLink } of page) {
-            if (input.signal?.aborted) return { rowsRead, closed, stoppedOnBudget: true, failures };
+            if (input.signal?.aborted) return summary('BUDGET');
             if (!providerLink) continue;
             rowsRead++;
             try {
@@ -51,6 +68,7 @@ export async function closeProviderCancelledAttempts(
                     ports
                 );
                 if (result.outcome === 'CLOSED') closed++;
+                consecutiveOutages = 0;
             } catch (error) {
                 const message = error instanceof Error ? error.message : String(error);
                 failures.push({ subscriptionId: subscription.id, message });
@@ -58,9 +76,13 @@ export async function closeProviderCancelledAttempts(
                     { subscriptionId: subscription.id, error: message },
                     'Pending attempt could not be checked against the provider'
                 );
+                const outage =
+                    error instanceof PaymentProviderError && error.transient !== undefined;
+                consecutiveOutages = outage ? consecutiveOutages + 1 : 0;
+                if (consecutiveOutages === MAX_CONSECUTIVE_OUTAGES) return summary('PROVIDER');
             }
         }
-        if (page.length < pageSize) return { rowsRead, closed, stoppedOnBudget: false, failures };
+        if (page.length < pageSize) return summary(null);
         afterSubscriptionId = page.at(-1)?.subscription.id;
     }
 }

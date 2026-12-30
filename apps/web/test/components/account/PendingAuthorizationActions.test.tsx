@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PendingAuthorizationActions } from '@/components/account/PendingAuthorizationActions.client';
 
@@ -310,11 +310,38 @@ describe('HOS-4525: PendingAuthorizationActions asks Mercado Pago before resumin
         expect(timeout).toHaveBeenCalledWith(expect.any(Function), RELOAD_DELAY_MS);
     });
 
-    it('says the payment is being processed when the attempt already moved', async () => {
-        const assign = stubCheck(checkAnswer('CHANGED'));
+    it('says the payment is being processed when it is authorized', async () => {
+        const assign = stubCheck(checkAnswer('PROCESSING'));
         clickResume();
         const notice = await screen.findByTestId('my-subscription-pending-processing');
         expect(notice.textContent).toContain('ya se está procesando');
+        expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('refreshes the page when the attempt was closed another way', async () => {
+        const timeout = spyOnReloadTimer();
+        const assign = stubCheck(checkAnswer('CHANGED'));
+        clickResume();
+        const notice = await screen.findByTestId('my-subscription-pending-changed');
+        expect(notice.textContent).toContain('ya cambió');
+        expect(assign).not.toHaveBeenCalled();
+        expect(timeout).toHaveBeenCalledWith(expect.any(Function), RELOAD_DELAY_MS);
+    });
+
+    it('asks once on a double click and never navigates after the person left', async () => {
+        let answer: (value: unknown) => void = () => undefined;
+        const assign = stubCheck(
+            () =>
+                new Promise((resolve) => {
+                    answer = resolve;
+                })
+        );
+        clickResume();
+        fireEvent.click(screen.getByTestId('my-subscription-pending-resume'));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        cleanup();
+        answer(await checkAnswer('OPEN')());
+        await new Promise((resolve) => setTimeout(resolve, 20));
         expect(assign).not.toHaveBeenCalled();
     });
 

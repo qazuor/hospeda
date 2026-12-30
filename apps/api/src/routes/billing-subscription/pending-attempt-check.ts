@@ -1,4 +1,4 @@
-import { PaymentProviderError } from '@repo/payments';
+import { PaymentProviderError, ProviderReadRejectedError } from '@repo/payments';
 import {
     PendingAttemptCheckParamsSchema,
     PendingAttemptCheckResponseSchema,
@@ -10,6 +10,7 @@ import {
     ServiceError
 } from '@repo/service-core';
 import type { Context } from 'hono';
+import type { z } from 'zod';
 import { getActorFromContext } from '../../utils/actor';
 import { getAnalyticsFactSink } from '../../utils/analytics/analytics-facts';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
@@ -22,12 +23,16 @@ import { createErrorResponse } from '../../utils/response-helpers';
 import { createProtectedRoute } from '../../utils/route-factory';
 
 /** What the payer has to do next, from what S41 decided. */
-function toOutcome(result: CloseProviderCancelledAttemptResult): 'OPEN' | 'CLOSED' | 'CHANGED' {
+function toOutcome(
+    result: CloseProviderCancelledAttemptResult
+): z.infer<typeof PendingAttemptCheckResponseSchema>['outcome'] {
     if (result.outcome === 'CLOSED') return 'CLOSED';
     if (result.outcome === 'STILL_PENDING') return 'OPEN';
     if (result.reason === 'ALREADY_DECLINED') return 'CLOSED';
     // Nothing to read at the provider: the stored checkout is the only thing there is.
     if (result.reason === 'NOT_A_LINKED_CARD_ATTEMPT') return 'OPEN';
+    if (result.reason === 'AUTHORIZED_AT_PROVIDER' || result.reason === 'HAS_PAYMENT_FACT')
+        return 'PROCESSING';
     return 'CHANGED';
 }
 
@@ -84,7 +89,7 @@ export const protectedPendingAttemptCheckRoute = createProtectedRoute({
                     ctx,
                     404
                 );
-            if (error instanceof PaymentProviderError)
+            if (error instanceof PaymentProviderError || error instanceof ProviderReadRejectedError)
                 return createErrorResponse(
                     {
                         code: ServiceErrorCode.SERVICE_UNAVAILABLE,

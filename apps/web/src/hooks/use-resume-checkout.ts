@@ -4,15 +4,15 @@
  * checkout before going there (HOS-4525): after a rejected card the provider cancels the attempt
  * and its page no longer takes a payment.
  */
-import { type MouseEvent, useState } from 'react';
+import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 
 /** Longest wait before going to the checkout anyway. */
 const CHECK_TIMEOUT_MS = 8000;
 
-/** State of the resume link; `closed` and `changed` replace the actions with a notice. */
-export type ResumeCheckoutState = 'idle' | 'checking' | 'closed' | 'changed';
+/** State of the resume link; the last three replace the actions with a notice. */
+export type ResumeCheckoutState = 'idle' | 'checking' | 'closed' | 'processing' | 'changed';
 
 /**
  * Click handler and state of the link that goes back to a pending attempt's checkout.
@@ -25,6 +25,14 @@ export type ResumeCheckoutState = 'idle' | 'checking' | 'closed' | 'changed';
  */
 export function useResumeCheckout({ subscriptionId }: { readonly subscriptionId: string }) {
     const [state, setState] = useState<ResumeCheckoutState>('idle');
+    // The site navigates without a full load: a late answer must not pull the person off another page.
+    const mounted = useRef(true);
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
 
     async function resume(event: MouseEvent<HTMLAnchorElement>) {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -32,7 +40,7 @@ export function useResumeCheckout({ subscriptionId }: { readonly subscriptionId:
         if (state === 'checking') return;
         const { href } = event.currentTarget;
         setState('checking');
-        let outcome: 'OPEN' | 'CLOSED' | 'CHANGED' = 'OPEN';
+        let outcome: 'OPEN' | 'CLOSED' | 'PROCESSING' | 'CHANGED' = 'OPEN';
         try {
             const result = await billingSubscriptionApi.checkPendingAttempt({
                 subscriptionId,
@@ -42,13 +50,14 @@ export function useResumeCheckout({ subscriptionId }: { readonly subscriptionId:
         } catch {
             outcome = 'OPEN';
         }
-        if (outcome === 'CLOSED') {
-            setState('closed');
-            scheduleSubscriptionRefresh({});
+        if (!mounted.current) return;
+        if (outcome === 'PROCESSING') {
+            setState('processing');
             return;
         }
-        if (outcome === 'CHANGED') {
-            setState('changed');
+        if (outcome !== 'OPEN') {
+            setState(outcome === 'CLOSED' ? 'closed' : 'changed');
+            scheduleSubscriptionRefresh({});
             return;
         }
         // Idle again first: the browser may restore this page as it was when the person comes back.

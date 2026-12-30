@@ -138,18 +138,22 @@ export function PendingAuthorizationActions({
             </div>
         );
 
-    if (checkout.state === 'closed')
+    if (checkout.state === 'closed' || checkout.state === 'changed')
         return (
             <p
                 className={styles.root}
                 role="status"
-                data-testid="my-subscription-pending-closed"
+                data-testid={`my-subscription-pending-${checkout.state}`}
             >
-                {t('account.subscription.mine.pendingAuthorization.closed')}
+                {t(
+                    checkout.state === 'closed'
+                        ? 'account.subscription.mine.pendingAuthorization.closed'
+                        : 'account.subscription.mine.pendingAuthorization.changed'
+                )}
             </p>
         );
 
-    if (processing || checkout.state === 'changed')
+    if (processing || checkout.state === 'processing')
         return (
             <div
                 className={styles.root}

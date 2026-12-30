@@ -100,10 +100,10 @@ export const PendingAttemptCheckParamsSchema = z.strictObject({
 /**
  * What the provider says about a pending attempt before the payer goes back to its checkout
  * (HOS-4525): `OPEN` the checkout still works; `CLOSED` the provider cancelled it and the
- * attempt is over; `CHANGED` it is no longer waiting for the payer (authorized or closed
- * another way), so the page must be read again.
+ * attempt is over; `PROCESSING` it is authorized or has a charge being settled; `CHANGED` it was
+ * closed another way, so the page must be read again.
  */
 export const PendingAttemptCheckResponseSchema = z.strictObject({
     subscriptionId: z.uuid(),
-    outcome: z.enum(['OPEN', 'CLOSED', 'CHANGED'])
+    outcome: z.enum(['OPEN', 'CLOSED', 'PROCESSING', 'CHANGED'])
 });

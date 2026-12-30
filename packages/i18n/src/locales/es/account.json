@@ -1123,7 +1123,8 @@
                     "retrying": "Abriendo Mercado Pago…"
                 },
                 "checking": "Abriendo Mercado Pago…",
-                "closed": "Mercado Pago no pudo completar el pago, así que cerramos ese intento. No se te cobró nada. Podés probar de nuevo con otra tarjeta."
+                "closed": "Mercado Pago no pudo completar el pago, así que cerramos ese intento. No se te cobró nada. Podés probar de nuevo con otra tarjeta.",
+                "changed": "Este intento de pago ya cambió. Actualizamos la página para mostrarte cómo quedó."
             },
             "status": {
                 "ACTIVE": "Activa",

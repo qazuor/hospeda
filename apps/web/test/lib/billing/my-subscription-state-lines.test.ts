@@ -60,6 +60,10 @@ describe('resolveMySubscriptionStateLines', () => {
         const suspended = lines({ status: 'SUSPENDED', declinedPlanChange }).at(-1);
         expect(suspended?.text).toContain('tu suscripción sigue suspendida');
         expect(suspended?.text).not.toContain('plan actual sigue igual');
+        for (const status of ['GRACE_PERIOD', 'PAUSED', 'CANCEL_SCHEDULED'] as const)
+            expect(lines({ status, declinedPlanChange }).map(({ testId }) => testId)).not.toContain(
+                'my-subscription-plan-change-declined'
+            );
     });
 
     it('P-016: explains a failed card charge, remedy and deadline first, then the steps', () => {

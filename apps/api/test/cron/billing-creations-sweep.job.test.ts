@@ -94,7 +94,7 @@ describe('billing creations sweep cron', () => {
             details: { stoppedOnBudget: true }
         });
     });
-    it('HOS-4525: closes provider-cancelled attempts first and reports its failures', async () => {
+    it('HOS-4525: closes provider-cancelled attempts after the sweep and reports its failures', async () => {
         const signal = new AbortController().signal;
         closeCancelled.mockResolvedValue({
             rowsRead: 3,
@@ -122,14 +122,35 @@ describe('billing creations sweep cron', () => {
                 })
             })
         );
-        expect(closeCancelled.mock.invocationCallOrder[0]).toBeLessThan(
-            sweep.mock.invocationCallOrder[0] ?? 0
+        expect(sweep.mock.invocationCallOrder[0]).toBeLessThan(
+            closeCancelled.mock.invocationCallOrder[0] ?? 0
         );
         expect(result).toMatchObject({
             success: false,
             errors: 1,
             details: { providerCancelled: { closed: 1, failedSubscriptionIds: ['y'] } }
         });
+    });
+    it('HOS-4525: one step throwing never skips the other', async () => {
+        const summary = {
+            rowsExamined: 2,
+            rowsFailed: 0,
+            failures: [],
+            startedAt: new Date(),
+            finishedAt: new Date()
+        };
+        sweep.mockResolvedValue(summary);
+        closeCancelled.mockRejectedValueOnce(new Error('page query failed'));
+        expect(await billingCreationsSweepJob.handler(context())).toMatchObject({
+            success: false,
+            processed: 2,
+            errors: 1,
+            message: expect.stringContaining('page query failed')
+        });
+        sweep.mockRejectedValueOnce(new Error('sweep failed'));
+        closeCancelled.mockClear();
+        expect(await billingCreationsSweepJob.handler(context())).toMatchObject({ errors: 1 });
+        expect(closeCancelled).toHaveBeenCalledOnce();
     });
     it('supports dry run and translates thrown errors', async () => {
         expect(await billingCreationsSweepJob.handler(context(true))).toMatchObject({

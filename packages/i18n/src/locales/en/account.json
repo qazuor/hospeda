@@ -1123,7 +1123,8 @@
                     "retrying": "Opening Mercado Pago…"
                 },
                 "checking": "Opening Mercado Pago…",
-                "closed": "Mercado Pago could not complete the payment, so we closed that attempt. You were not charged. You can try again with another card."
+                "closed": "Mercado Pago could not complete the payment, so we closed that attempt. You were not charged. You can try again with another card.",
+                "changed": "This payment attempt has already changed. We are refreshing the page to show you how it ended up."
             },
             "status": {
                 "ACTIVE": "Active",

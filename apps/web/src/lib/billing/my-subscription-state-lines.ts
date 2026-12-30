@@ -115,6 +115,8 @@ function planChangeLine({ row, t, locale }: LineInput): readonly MySubscriptionS
 /** The last plan change, when Mercado Pago could not complete its payment (HOS-4525). */
 function planChangeDeclinedLine({ row, t }: LineInput): readonly MySubscriptionStateLine[] {
     if (!row.declinedPlanChange || row.succession?.checkoutOpen) return [];
+    // Any other state cannot change plan, and has its own, more urgent, thing to say.
+    if (row.status !== 'ACTIVE' && row.status !== 'SUSPENDED') return [];
     const { slug, name } = row.declinedPlanChange.target;
     return [
         {

@@ -162,11 +162,16 @@ describe('HOS-4525 pending attempt check API', () => {
         expect((await seed.start(seed.annual.id)).status).toBe(201);
     });
 
-    it('answers CHANGED when the provider already authorized it', async () => {
+    it('answers PROCESSING when authorized, and CHANGED once closed another way', async () => {
         const seed = await pendingSignup();
         await seed.fake.approve({ authorizationId: seed.link.providerId });
-        expect((await (await seed.check()).json()).data.outcome).toBe('CHANGED');
+        expect((await (await seed.check()).json()).data.outcome).toBe('PROCESSING');
         expect(await seed.statusOf()).toBe('PENDING_AUTHORIZATION');
+        await getDb()
+            .update(subscriptions)
+            .set({ status: 'ABANDONED' })
+            .where(eq(subscriptions.id, seed.subscriptionId));
+        expect((await (await seed.check()).json()).data.outcome).toBe('CHANGED');
     });
 
     it('answers 404 to another person and 503 when the provider cannot be read', async () => {
@@ -177,10 +182,10 @@ describe('HOS-4525 pending attempt check API', () => {
 
         vi.spyOn(seed.fake, 'readAuthorization').mockRejectedValueOnce(
             new PaymentProviderError({
-                code: 'UNKNOWN_OUTCOME',
-                capability: 'readAuthorization',
+                code: 'UNAVAILABLE',
+                capability: 'read',
                 message: 'down'
-            } as never)
+            })
         );
         const down = await seed.check();
         expect(down.status).toBe(503);
