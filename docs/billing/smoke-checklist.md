@@ -585,6 +585,25 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 - **Coverage:**
   - Mercado Pago cancelling the preapproval after rejecting the card validation: `sólo MP real`.
 
+### S26 — A rejected first payment keeps the referee discount for another vertical (HOS-4534)
+
+- **Preconditions:** On `staging` (MP sandbox), the referral program enabled with a referee code
+  valid for every vertical; a new account signed up through a referral link, with no subscription
+  and a draft listing in two verticals; a rejected test card (holder `OTHE`).
+- **Steps:**
+  1. Subscribe to a monthly plan of the first vertical and pay with the rejected card.
+  2. Wait until the subscription is `CHARGE_DECLINED` and its `provider_link.cancelled_seen_at` is
+     set.
+  3. Subscribe to a monthly plan of the second vertical and stop at the Mercado Pago page.
+- **Expected:** The Mercado Pago page of step 3 shows the discounted amount. The single
+  `promo_redemption` row of the account now points at the second subscription.
+- **Evidence:** The `subscription`, `provider_link` and `promo_redemption` rows after steps 2 and 3;
+  a screenshot of the Mercado Pago page.
+- **Covers:** HOS-4534.
+- **Coverage:**
+  - The carry and its two refusals (not seen cancelled, covered period): integration
+    `checkout-promos-review.test.ts`, block M2.
+
 ### S27 — An addon kept by an open plan checkout ends with it (HOS-4523)
 
 - **Preconditions:** On `staging` (MP sandbox), an account with a paid recurring addon and no plan
