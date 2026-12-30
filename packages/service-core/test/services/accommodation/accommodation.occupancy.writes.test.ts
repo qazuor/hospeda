@@ -146,6 +146,7 @@ async function expectServiceError(
 beforeEach(() => {
     vi.clearAllMocks();
     mockFindById.mockResolvedValue(ownedAccommodation);
+    mockShareListing.mockResolvedValue(true);
     mockBatchUpsertManual.mockResolvedValue([makeRow()]);
     mockDeleteManualByDate.mockResolvedValue(1);
     mockDeleteManualByDates.mockResolvedValue(1);
@@ -168,6 +169,38 @@ describe('addOccupancy', () => {
                 }),
             ServiceErrorCode.NOT_FOUND
         );
+    });
+
+    it('writes nothing on a listing deleted while the write waited for it (HOS-4052)', async () => {
+        mockShareListing.mockResolvedValue(false);
+        const day = { accommodationId: ACCOMMODATION_ID, date: '2026-07-10' };
+        const range = { oldStartDate: day.date, oldEndDate: day.date };
+
+        for (const write of [
+            () => addOccupancy({ actor: ownerActor, input: day }),
+            () =>
+                batchToggleOccupancy({
+                    actor: ownerActor,
+                    input: {
+                        accommodationId: ACCOMMODATION_ID,
+                        dates: [day.date],
+                        isBlocked: true
+                    }
+                }),
+            () =>
+                updateOccupancyEvent({
+                    actor: ownerActor,
+                    accommodationId: ACCOMMODATION_ID,
+                    ...range,
+                    newStartDate: day.date,
+                    newEndDate: day.date
+                })
+        ]) {
+            await expectServiceError(write, ServiceErrorCode.NOT_FOUND);
+        }
+
+        expect(mockBatchUpsertManual).not.toHaveBeenCalled();
+        expect(mockDeleteManualByDates).not.toHaveBeenCalled();
     });
 
     it('throws FORBIDDEN for a non-owner even with ACCOMMODATION_OCCUPANCY_MANAGE', async () => {
@@ -203,13 +236,16 @@ describe('addOccupancy', () => {
             input: { accommodationId: ACCOMMODATION_ID, date: '2026-07-10', note: 'off-platform' }
         });
 
-        expect(mockBatchUpsertManual).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
-            unitId: null,
-            dates: ['2026-07-10'],
-            createdById: OWNER_ID,
-            note: 'off-platform'
-        });
+        expect(mockBatchUpsertManual).toHaveBeenCalledWith(
+            {
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                dates: ['2026-07-10'],
+                createdById: OWNER_ID,
+                note: 'off-platform'
+            },
+            { execute: expect.any(Function) }
+        );
         expect(result).toEqual(expectedRow);
     });
 
@@ -299,13 +335,16 @@ describe('batchToggleOccupancy', () => {
             input: { accommodationId: ACCOMMODATION_ID, dates, isBlocked: true, note: 'busy week' }
         });
 
-        expect(mockBatchUpsertManual).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
-            unitId: null,
-            dates,
-            createdById: OWNER_ID,
-            note: 'busy week'
-        });
+        expect(mockBatchUpsertManual).toHaveBeenCalledWith(
+            {
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                dates,
+                createdById: OWNER_ID,
+                note: 'busy week'
+            },
+            { execute: expect.any(Function) }
+        );
         expect(mockDeleteManualByDates).not.toHaveBeenCalled();
         expect(result).toHaveLength(3);
     });

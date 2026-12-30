@@ -2,6 +2,7 @@ import {
     AccommodationModel,
     EntityFavoriteActivityModel,
     ExperienceModel,
+    shareListingForCalendarWrite,
     UserBookmarkModel,
     userBookmarks,
     VenueModel
@@ -189,6 +190,23 @@ export class UserBookmarkService extends BaseCrudService<
             await ctx.tx?.execute(
                 sql`SELECT pg_advisory_xact_lock(hashtextextended(${`user_bookmark:${data.userId}:${entityType}:${data.entityId}`}, 0))`
             );
+            // HOS-55: a merge moves the favourites of a listing and deletes it, with its row locked.
+            // Whoever saves waits for it, and finds the listing gone or the favourite already there.
+            if (
+                entityType === EntityTypeEnum.ACCOMMODATION &&
+                ctx.tx &&
+                !(await shareListingForCalendarWrite({
+                    tx: ctx.tx,
+                    accommodationId: data.entityId
+                }))
+            ) {
+                return {
+                    error: new ServiceError(
+                        ServiceErrorCode.NOT_FOUND,
+                        `Listing ${data.entityId} not found`
+                    )
+                };
+            }
             const existing = await this.model.findOne(
                 {
                     userId: data.userId,

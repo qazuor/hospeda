@@ -14,12 +14,19 @@ import { createActor } from '../../factories/actorFactory';
 import { createUserBookmark, createUserBookmarkInput } from '../../factories/userBookmarkFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 
-const { executeLock, committed } = vi.hoisted(() => ({
+const { executeLock, shareListing, committed } = vi.hoisted(() => ({
     executeLock: vi.fn(),
+    /** Whether the listing is still there once its row is shared. */
+    shareListing: vi.fn(),
     /** Rows that survived a transaction: what a COMMIT would have persisted. */
     committed: [] as unknown[]
 }));
 const TX = { __tx: true, execute: executeLock };
+
+vi.mock('@repo/db', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/db')>()),
+    shareListingForCalendarWrite: shareListing
+}));
 
 // The real helper opens a database transaction. This stand-in hands the callback a context
 // and models atomicity: rows created inside it persist only if the callback resolves.
@@ -52,6 +59,7 @@ describe('UserBookmarkService.createRecordingFavoriteActivity (HOS-2187)', () =>
         vi.clearAllMocks();
         committed.length = 0;
         findOne.mockResolvedValue(null);
+        shareListing.mockResolvedValue(true);
         create.mockImplementation(async (data: Record<string, unknown>) => {
             const row = { ...bookmark, ...data };
             committed.push(row);
@@ -94,6 +102,22 @@ describe('UserBookmarkService.createRecordingFavoriteActivity (HOS-2187)', () =>
             { entityType, entityId: bookmark.entityId, accountKey: 'acct-key' },
             TX
         );
+    });
+
+    it('refuses an accommodation deleted while the save waited for it (HOS-4052)', async () => {
+        shareListing.mockResolvedValue(false);
+        const input = createUserBookmarkInput({
+            userId: bookmark.userId,
+            entityId: bookmark.entityId,
+            entityType: EntityTypeEnum.ACCOMMODATION
+        });
+
+        const result = await service.createRecordingFavoriteActivity(actor, input, 'acct-key');
+
+        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+        expect(shareListing).toHaveBeenCalledWith({ tx: TX, accommodationId: bookmark.entityId });
+        expect(create).not.toHaveBeenCalled();
+        expect(insertActivity).not.toHaveBeenCalled();
     });
 
     it.each([
