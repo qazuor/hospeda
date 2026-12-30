@@ -1344,11 +1344,65 @@
         }
     },
     "agreements": {
+        "card": {
+            "OFFERED": "Your agreed plan is ready to authorize",
+            "OFFERED_BLOCKED": "You cannot authorize this agreement yet",
+            "CHECKOUT_PENDING": "Complete your authorization in Mercado Pago",
+            "MANUAL_PAYMENT_DUE": "You have an installment to pay",
+            "MANUAL_OFFER_EXPIRED": "The payment window has ended. Contact Hospeda to continue.",
+            "ACTIVE": "Your agreed plan is active",
+            "GRACE_PERIOD": "You have a payment due",
+            "SUSPENDED": "Your agreed plan is suspended",
+            "CANCEL_SCHEDULED": "Your agreed plan has a scheduled end date",
+            "PENDING_PRICE": "We are confirming your agreement's new price"
+        },
+        "link": {
+            "loading": "Loading your agreement…",
+            "valid": "This is your agreed plan with Hospeda",
+            "manualPaymentDue": "Pay the first installment to activate your agreement",
+            "noLongerValid": "This link is no longer available. Contact Hospeda.",
+            "blocked": "This agreement cannot be authorized right now. Contact Hospeda."
+        },
+        "checkout": {
+            "continue": "Continue to Mercado Pago",
+            "useAnotherEmail": "Use another Mercado Pago email"
+        },
+        "manual": {
+            "howToPayTitle": "How to pay",
+            "howToPayDefault": "Our team will send you the payment details.",
+            "lastDay": "Last day to pay: {{date}}",
+            "firstPayment": "First installment",
+            "nextPayment": "Next installment"
+        },
+        "terms": { "complements": "Included add-ons", "items": "Also included" },
+        "result": { "confirming": "We are confirming your agreement authorization…" },
+        "pricingSituation": {
+            "included": "Included in your agreed plan",
+            "pending": "Your agreement is awaiting authorization",
+            "pendingManual": "Your agreement is awaiting payment"
+        },
+        "processing": { "title": "We are processing your request", "retry": "Check again" },
         "errors": {
+            "AGREEMENT_VERSION_NOT_OFFERED": "This proposal is no longer available. Check your updated agreement.",
+            "AGREEMENT_NOT_LIVE": "This agreement is no longer available. Contact Hospeda.",
+            "AGREEMENT_NOT_CARD": "This agreement is paid by bank transfer. Check the payment instructions.",
+            "PREVIOUS_ATTEMPT_IN_PROGRESS": "We are processing your previous authorization. Wait a moment and check again.",
+            "PREVIOUS_ATTEMPT_CLOSING": "We are closing the previous attempt. Wait a moment and check again.",
+            "COMMITMENT_TAKEN": "You already have a signup in progress. Refresh the page to check it.",
+            "PAYER_EMAIL_REQUIRED": "Enter the email of the Mercado Pago account you will use to pay.",
+            "AGREEMENT_CHILD_ACT_ON_PAYER": "This service belongs to your agreed plan. Manage the whole agreement.",
+            "AGREEMENT_MANAGED": "Contact Hospeda to change your agreed plan.",
+            "AGREEMENT_PAUSE_NOT_AVAILABLE": "Agreed plans cannot be paused. Contact us if you need help.",
             "AGREEMENT_ADDONS_NOT_AVAILABLE": "Your plan was agreed directly with Hospeda and does not take separate add-ons. If something is missing, write to us.",
             "VERTICAL_IN_AGREEMENT": "You already have a plan agreed with Hospeda that covers this vertical. If you want to change something, write to us."
         },
         "blocked": {
+            "AGREEMENT_PREVIOUS_NOT_ENDED": "Your previous agreement is still active. You can authorize this one when it ends.",
+            "AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION": "You already have an active subscription for one of the included services. Contact Hospeda.",
+            "AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT": "One of the included services already has permanent access. Contact Hospeda.",
+            "AGREEMENT_AMOUNT_OUT_OF_RANGE": "We need to review your agreement amount. Contact Hospeda.",
+            "NEW_PAID_SIGNUPS_FROZEN": "New paid signups are paused for now. Please try again later.",
+            "AGREEMENT_NOT_AVAILABLE": "This agreement cannot be authorized right now. Contact Hospeda.",
             "AGREEMENT_TOURIST_VIP_REDUNDANT": "Your plan already includes the Tourist VIP benefits, so there is no need to buy it separately."
         }
     }

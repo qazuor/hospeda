@@ -1344,11 +1344,68 @@
         }
     },
     "agreements": {
+        "card": {
+            "OFFERED": "Seu plano acordado está pronto para autorizar",
+            "OFFERED_BLOCKED": "Você ainda não pode autorizar este acordo",
+            "CHECKOUT_PENDING": "Conclua a autorização no Mercado Pago",
+            "MANUAL_PAYMENT_DUE": "Você tem uma parcela a pagar",
+            "MANUAL_OFFER_EXPIRED": "O prazo para pagar terminou. Fale com a Hospeda para continuar.",
+            "ACTIVE": "Seu plano acordado está ativo",
+            "GRACE_PERIOD": "Você tem um pagamento pendente",
+            "SUSPENDED": "Seu plano acordado está suspenso",
+            "CANCEL_SCHEDULED": "Seu plano acordado tem uma data de encerramento",
+            "PENDING_PRICE": "Estamos confirmando o novo preço do seu acordo"
+        },
+        "link": {
+            "loading": "Estamos consultando seu acordo…",
+            "valid": "Este é seu plano acordado com a Hospeda",
+            "manualPaymentDue": "Pague a primeira parcela para ativar seu acordo",
+            "noLongerValid": "Este link não está mais disponível. Fale com a Hospeda.",
+            "blocked": "Não é possível autorizar este acordo agora. Fale com a Hospeda."
+        },
+        "checkout": {
+            "continue": "Continuar no Mercado Pago",
+            "useAnotherEmail": "Usar outro e-mail do Mercado Pago"
+        },
+        "manual": {
+            "howToPayTitle": "Como pagar",
+            "howToPayDefault": "Nossa equipe enviará os dados para realizar o pagamento.",
+            "lastDay": "Último dia para pagar: {{date}}",
+            "firstPayment": "Primeira parcela",
+            "nextPayment": "Próxima parcela"
+        },
+        "terms": { "complements": "Complementos incluídos", "items": "Também inclui" },
+        "result": { "confirming": "Estamos confirmando a autorização do seu acordo…" },
+        "pricingSituation": {
+            "included": "Incluído no seu plano acordado",
+            "pending": "Seu acordo está aguardando autorização",
+            "pendingManual": "Seu acordo está aguardando pagamento"
+        },
+        "processing": {
+            "title": "Estamos processando sua solicitação",
+            "retry": "Consultar novamente"
+        },
         "errors": {
+            "AGREEMENT_VERSION_NOT_OFFERED": "Esta proposta não está mais disponível. Consulte seu acordo atualizado.",
+            "AGREEMENT_NOT_LIVE": "Este acordo não está mais disponível. Fale com a Hospeda.",
+            "AGREEMENT_NOT_CARD": "Este acordo é pago por transferência. Confira as instruções de pagamento.",
+            "PREVIOUS_ATTEMPT_IN_PROGRESS": "Estamos processando sua autorização anterior. Aguarde um momento e consulte novamente.",
+            "PREVIOUS_ATTEMPT_CLOSING": "Estamos encerrando a tentativa anterior. Aguarde um momento e consulte novamente.",
+            "COMMITMENT_TAKEN": "Você já tem uma contratação em andamento. Atualize a página para consultá-la.",
+            "PAYER_EMAIL_REQUIRED": "Informe o e-mail da conta do Mercado Pago que você usará para pagar.",
+            "AGREEMENT_CHILD_ACT_ON_PAYER": "Este serviço faz parte do seu plano acordado. Gerencie o acordo completo.",
+            "AGREEMENT_MANAGED": "Para alterar seu plano acordado, fale com a Hospeda.",
+            "AGREEMENT_PAUSE_NOT_AVAILABLE": "Os planos acordados não podem ser pausados. Se precisar de ajuda, fale com a gente.",
             "AGREEMENT_ADDONS_NOT_AVAILABLE": "Seu plano foi acordado diretamente com a Hospeda e não aceita complementos à parte. Se faltar algo, fale com a gente.",
             "VERTICAL_IN_AGREEMENT": "Você já tem um plano acordado com a Hospeda que inclui esta categoria. Se quiser mudar algo, fale com a gente."
         },
         "blocked": {
+            "AGREEMENT_PREVIOUS_NOT_ENDED": "Seu acordo anterior ainda está ativo. Você poderá autorizar este quando ele terminar.",
+            "AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION": "Você já tem uma assinatura ativa para um dos serviços incluídos. Fale com a Hospeda.",
+            "AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT": "Um dos serviços incluídos já tem acesso permanente. Fale com a Hospeda.",
+            "AGREEMENT_AMOUNT_OUT_OF_RANGE": "Precisamos revisar o valor do seu acordo. Fale com a Hospeda.",
+            "NEW_PAID_SIGNUPS_FROZEN": "As novas contratações estão pausadas no momento. Tente novamente mais tarde.",
+            "AGREEMENT_NOT_AVAILABLE": "Não é possível autorizar este acordo agora. Fale com a Hospeda.",
             "AGREEMENT_TOURIST_VIP_REDUNDANT": "Seu plano já inclui os benefícios de Turista VIP, então não é preciso contratá-lo à parte."
         }
     }
