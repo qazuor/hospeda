@@ -139,6 +139,42 @@ export interface PendingListingPhotoRow {
     readonly owner: PhotoQueuePerson;
 }
 
+function pendingPhotoRows({ verticals }: { readonly verticals: readonly ListingVertical[] }) {
+    return sql.join(
+        verticals.map((vertical) => {
+            const { table, listingKey } = PHOTO_TABLES[vertical];
+            return sql`SELECT m.id, ${vertical}::text AS vertical, m.url, m.caption, m.alt, m.created_at,
+            m.uploaded_by_id, m.is_cover_proposal, l.id AS listing_id, l.name AS listing_name, l.slug AS listing_slug,
+            l.owner_id
+            FROM ${sql.identifier(table)} m
+            JOIN ${sql.identifier(TABLES[vertical])} l ON l.id = m.${sql.identifier(listingKey)}
+            WHERE ${eligiblePhoto({ pending: true })}`;
+        }),
+        sql` UNION ALL `
+    );
+}
+
+async function readPhotoStats({
+    client,
+    rows
+}: {
+    readonly client: DrizzleClient;
+    readonly rows: ReturnType<typeof pendingPhotoRows>;
+}) {
+    const result = await client.execute<{ count: number; oldestAt: Date | string | null }>(sql`
+        SELECT COUNT(*)::int AS count, MIN(created_at) AS "oldestAt" FROM (${rows}) photos`);
+    const row = result.rows[0];
+    return { count: row?.count ?? 0, oldestAt: row?.oldestAt ? new Date(row.oldestAt) : null };
+}
+
+/** Counts the same pending photos as the review queue, including proposed covers. */
+export async function readPendingListingPhotoStats(input: {
+    readonly verticals: readonly ListingVertical[];
+}) {
+    if (input.verticals.length === 0) return { count: 0, oldestAt: null };
+    return readPhotoStats({ client: getDb(), rows: pendingPhotoRows(input) });
+}
+
 interface RawPendingListingPhotoRow {
     readonly id: string;
     readonly vertical: ListingVertical;
@@ -177,21 +213,8 @@ export async function listPendingListingPhotos(input: {
     const client = input.client ?? getDb();
     if (input.verticals.length === 0) return { items: [], total: 0 };
 
-    const branches = input.verticals.map((vertical) => {
-        const { table, listingKey } = PHOTO_TABLES[vertical];
-        // The three PENDING/live/visible conditions are the predicate of the partial
-        // `*_pendingReview_idx` indexes (HOS-4145).
-        return sql`SELECT m.id, ${vertical}::text AS vertical, m.url, m.caption, m.alt, m.created_at,
-            m.uploaded_by_id, m.is_cover_proposal, l.id AS listing_id, l.name AS listing_name, l.slug AS listing_slug,
-            l.owner_id
-            FROM ${sql.identifier(table)} m
-            JOIN ${sql.identifier(TABLES[vertical])} l ON l.id = m.${sql.identifier(listingKey)}
-            WHERE ${eligiblePhoto({ pending: true })}`;
-    });
-    const union = sql.join(branches, sql` UNION ALL `);
-    const countResult = await client.execute(
-        sql`SELECT COUNT(*)::int AS total FROM (${union}) photos`
-    );
+    const union = pendingPhotoRows(input);
+    const stats = await readPhotoStats({ client, rows: union });
     const listResult = await client.execute(sql`
         SELECT p.id::text AS id, p.vertical, p.url, p.caption, p.alt, p.created_at,
             p.is_cover_proposal AS "isCoverProposal",
@@ -205,11 +228,9 @@ export async function listPendingListingPhotos(input: {
         ORDER BY p.created_at ASC, p.id ASC
         LIMIT ${input.pageSize} OFFSET ${(input.page - 1) * input.pageSize}`);
     // DRIZZLE-LIMITATION: Raw SQL results are exposed as unknown and need a row-shape assertion.
-    const countRows = countResult.rows as unknown as { total: number | string }[];
-    // DRIZZLE-LIMITATION: Raw SQL results are exposed as unknown and need a row-shape assertion.
     const rows = listResult.rows as unknown as RawPendingListingPhotoRow[];
     return {
-        total: Number(countRows[0]?.total ?? 0),
+        total: stats.count,
         items: rows.map((row) => ({
             id: row.id,
             vertical: row.vertical,

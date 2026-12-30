@@ -18,6 +18,8 @@ vi.unmock('@/hooks/use-translations');
 const REQUIRED = 'Escribí por qué la rechazás';
 const reply = {
     id: 'reply-1',
+    accommodationId: 'acc-1',
+    createdAt: '2026-03-15T12:00:00Z',
     reviewId: 'review-1',
     content: 'Gracias por su visita.',
     moderationState: 'PENDING',
@@ -89,6 +91,11 @@ describe('reason to reject an owner reply (AC-F2-1.3)', () => {
                 }
             ])
         );
+    });
+
+    it('does not repeat the accommodation detail link in its own reply section', async () => {
+        await openRow();
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
     it('should still approve without a reason', async () => {
