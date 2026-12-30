@@ -10,7 +10,7 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { HELP_INDEX } from '@repo/help';
+import { HELP_INDEX, helpAccountSection } from '@repo/help';
 import {
     EDITOR_NON_SECTION_PAGE_SLUGS,
     EDITOR_SECTION_SLUGS,
@@ -250,7 +250,11 @@ describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
 
     it.each(
         HELP_INDEX.locales.es.flatMap((article) =>
-            article.entryFor.filter((anchor) => anchor.startsWith('section:'))
+            article.entryFor.filter(
+                (anchor) =>
+                    anchor.startsWith('section:') &&
+                    helpAccountSection({ target: anchor.replace(/^section:/, '') }) === undefined
+            )
         )
     )('%s names a real editor slug of its vertical, with a page', (anchor) => {
         // Arrange
@@ -280,6 +284,30 @@ describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
             `${anchor}: no page at ${page}`
         ).toBe(true);
         expect(findHelpEntry({ anchor, locale: 'es' })).toBeDefined();
+    });
+
+    it.each(
+        HELP_INDEX.locales.es.flatMap((article) =>
+            article.entryFor.flatMap((anchor) => {
+                const section = helpAccountSection({ target: anchor.replace(/^section:/, '') });
+                return section ? [{ anchor, id: article.id, ...section }] : [];
+            })
+        )
+    )('$anchor opens $id from its component on a real account page', ({
+        anchor,
+        id,
+        page,
+        file
+    }) => {
+        expect(
+            existsSync(resolve(PAGES, `${page}.astro`)) ||
+                existsSync(resolve(PAGES, page, 'index.astro')),
+            `${anchor}: no page at ${page}`
+        ).toBe(true);
+        expect(readFileSync(resolve(PAGES, '../../../../..', file), 'utf8')).toContain(
+            `helpId="${anchor}"`
+        );
+        expect(findHelpEntry({ anchor, locale: 'es' })?.id).toBe(id);
     });
 
     it('every /mi-cuenta page has a «?» path, except the redirect-only ones', () => {
