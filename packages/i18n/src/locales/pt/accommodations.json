@@ -1236,5 +1236,99 @@
     "serp": {
         "description": "{{name}}: hospedagem no Litoral entrerriano. Veja fotos, comodidades e preços, e fale direto com o anfitrião.",
         "descriptionAt": "{{name}}: hospedagem em {{place}}. Veja fotos, comodidades e preços, e fale direto com o anfitrião."
+    },
+    "units": {
+        "title": {
+            "feminine": "Escolha sua {{noun}}",
+            "masculine": "Escolha seu {{noun}}"
+        },
+        "titleBeds": "Escolha sua cama",
+        "titleBedsAndUnits": "Escolha sua cama ou {{noun}}",
+        "forGuests": "{{units}} para {{capacity}}",
+        "samePlace": {
+            "feminine": "{{units}}, todas no mesmo terreno.",
+            "masculine": "{{units}}, todos no mesmo terreno."
+        },
+        "beds_one": "{{count}} cama",
+        "beds_other": "{{count}} camas",
+        "inDorms_one": "{{beds}} em um dormitório compartilhado",
+        "inDorms_other": "{{beds}} em dormitórios compartilhados",
+        "privateUnits": {
+            "feminine_one": "{{count}} {{noun}} privativa",
+            "feminine_other": "{{count}} {{noun}} privativas",
+            "masculine_one": "{{count}} {{noun}} privativo",
+            "masculine_other": "{{count}} {{noun}} privativos"
+        },
+        "card": {
+            "identical_one": "Há {{count}}",
+            "identical_other": "Há {{count}} iguais",
+            "studio": "estúdio",
+            "bedrooms_one": "{{count}} quarto",
+            "bedrooms_other": "{{count}} quartos",
+            "guests_one": "Até {{count}} pessoa",
+            "guests_other": "Até {{count}} pessoas",
+            "wholeUnit": {
+                "feminine": "{{noun}} inteira",
+                "masculine": "{{noun}} inteiro"
+            },
+            "dorm": "Dormitório compartilhado",
+            "dormBeds_one": "Dormitório compartilhado de {{count}} cama",
+            "dormBeds_other": "Dormitório compartilhado de {{count}} camas",
+            "soldByBed": "Vendido por cama",
+            "soldByBedCount_one": "{{count}} cama, vendido por cama",
+            "soldByBedCount_other": "{{count}} camas, vendido por cama",
+            "guestPerBed": "1 pessoa por cama",
+            "bathrooms_one": "{{count}} banheiro",
+            "bathrooms_other": "{{count}} banheiros",
+            "privateBathroom": "Banheiro privativo",
+            "sharedBathroom": "Banheiro compartilhado",
+            "dormBathroom": "Banheiro no dormitório",
+            "area": "{{count}} m²",
+            "perNight": "por noite",
+            "perBedAndNight": "por cama e por noite",
+            "consultAbout": "Enviar consulta sobre {{name}}",
+            "amenities": "Comodidades de {{name}}",
+            "photoAlt": "Foto de {{name}}"
+        },
+        "bed": {
+            "SINGLE": {
+                "full_one": "{{count}} cama de solteiro",
+                "full_other": "{{count}} camas de solteiro",
+                "short_one": "{{count}} de solteiro",
+                "short_other": "{{count}} de solteiro"
+            },
+            "DOUBLE": {
+                "full_one": "{{count}} cama de casal",
+                "full_other": "{{count}} camas de casal",
+                "short_one": "{{count}} de casal",
+                "short_other": "{{count}} de casal"
+            },
+            "QUEEN": {
+                "full_one": "{{count}} cama queen",
+                "full_other": "{{count}} camas queen",
+                "short_one": "{{count}} queen",
+                "short_other": "{{count}} queen"
+            },
+            "KING": {
+                "full_one": "{{count}} cama king",
+                "full_other": "{{count}} camas king",
+                "short_one": "{{count}} king",
+                "short_other": "{{count}} king"
+            },
+            "BUNK": {
+                "full_one": "{{count}} beliche",
+                "full_other": "{{count}} beliches"
+            },
+            "SOFA_BED": {
+                "full_one": "{{count}} sofá-cama",
+                "full_other": "{{count}} sofás-cama"
+            }
+        },
+        "commonAreas": {
+            "title": "Áreas comuns",
+            "included": "Incluída",
+            "paidExtra": "Com custo",
+            "schedule": "Horário:"
+        }
     }
 }
