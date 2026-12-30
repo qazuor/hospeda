@@ -51,8 +51,13 @@ Mounted at `/api/v1/admin/plan-catalog` (`apps/api/src/routes/plan-catalog/admin
 The version body (`PlanVersionContentSchema` in
 `packages/schemas/src/catalog/plan-publication.schema.ts`) carries `rank`,
 `sellable`, `trialDays`, `graceDays`, `allowsPause`, `inheritsTouristVip`,
-`entitlements`, `limits` and an optional `cycles` subset. It carries **no
-prices**: the price of a cycle is a `billing_option` row of the version.
+`entitlements`, `limits`, an optional `cycles` subset and optional `prices`
+(`{ cycle, amount }`, in centavos). Each price becomes a `billing_option` row,
+written in the same transaction as the version. A cycle without a price in the
+body keeps the price of the current version. A sellable version needs at least
+one cycle and a price for each one, or it is rejected; without a monthly price
+the plan would leave the public plans page. The preview returns every price
+before and after in `prices`.
 
 ---
 
@@ -70,6 +75,7 @@ prices**: the price of a cycle is a `billing_option` row of the version.
 | **Allows pause** | Whether a subscription on the version may be paused. | Only by publishing a new version |
 | **Inherits tourist VIP** | Whether the version includes the tourist VIP benefits. | Only by publishing a new version |
 | **Entitlements / Limits** | Features unlocked and numeric caps. | Only by publishing a new version |
+| **Cycles / Prices** | The billing cycles on offer and the ARS price of each one. | With a new version. While a sellable version has no customers, its monthly or annual price can also be set on its own (`/api/v1/admin/billing-prices`) |
 
 ---
 
@@ -84,7 +90,8 @@ version, so it grants nothing until a version is published.
 
 1. `POST /plans/{planId}/versions/preview` with the new content. Read the
    returned `changes` (each entitlement, limit or setting with its `from` and
-   `to`) and `anchoredCustomers`.
+   `to`), `prices` (each cycle with its previous and new amount) and
+   `anchoredCustomers`.
 2. If the diff and the reach are what you intended, send the same body to
    `POST /plans/{planId}/versions` with `confirmed: true`.
 
@@ -92,10 +99,18 @@ Publishing never rewrites history: the old version stays as it was. The preview
 reports how many customers are anchored to the current version
 (`anchoredCustomers`) so you can see who the change reaches.
 
+### Change a price
+
+Publish a new version with the new amount in `prices`. In the admin panel, edit
+the amount beside each checked cycle in the publish form. It needs the
+`BILLING_SET_CYCLE_PRICE` permission besides the one to publish. Existing
+customers keep their version and their price.
+
 ### Retire a plan
 
 Publish a new version with `sellable: false`. There is no delete endpoint: the
-old versions are referenced by subscriptions and must stay.
+old versions are referenced by subscriptions and must stay. The retired version
+keeps its prices, so publishing it again as sellable restores them.
 
 ---
 
