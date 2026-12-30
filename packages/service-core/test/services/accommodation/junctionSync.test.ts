@@ -161,7 +161,7 @@ function createMockCatalogModel() {
  * We cast to DrizzleClient so the service's `ctx.tx` check passes.
  */
 const mockTx = {
-    execute: vi.fn().mockResolvedValue([]),
+    execute: vi.fn().mockResolvedValue({ rows: [] }),
     select: vi.fn(),
     insert: vi.fn(),
     update: vi.fn(),

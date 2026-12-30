@@ -188,6 +188,16 @@ describe('addOccupancy', () => {
                     }
                 }),
             () =>
+                batchToggleOccupancy({
+                    actor: ownerActor,
+                    input: {
+                        accommodationId: ACCOMMODATION_ID,
+                        dates: [day.date],
+                        isBlocked: false
+                    }
+                }),
+            () => removeOccupancy({ actor: ownerActor, ...day }),
+            () =>
                 updateOccupancyEvent({
                     actor: ownerActor,
                     accommodationId: ACCOMMODATION_ID,
@@ -360,11 +370,14 @@ describe('batchToggleOccupancy', () => {
             input: { accommodationId: ACCOMMODATION_ID, dates, isBlocked: false }
         });
 
-        expect(mockDeleteManualByDates).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
-            unitId: null,
-            dates
-        });
+        expect(mockDeleteManualByDates).toHaveBeenCalledWith(
+            {
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                dates
+            },
+            { execute: expect.any(Function) }
+        );
         expect(mockBatchUpsertManual).not.toHaveBeenCalled();
         expect(result).toEqual([]);
     });
@@ -804,11 +817,14 @@ describe('removeOccupancy', () => {
             date: '2026-07-10'
         });
 
-        expect(mockDeleteManualByDate).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
-            unitId: null,
-            date: '2026-07-10'
-        });
+        expect(mockDeleteManualByDate).toHaveBeenCalledWith(
+            {
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                date: '2026-07-10'
+            },
+            { execute: expect.any(Function) }
+        );
         expect(result).toEqual({ deleted: true });
     });
 

@@ -68,6 +68,7 @@ import {
     type DrizzleClient,
     deleteFutureSyncOccupancy,
     lockCalendarScope,
+    shareListingForCalendarWrite,
     withTransaction
 } from '@repo/db';
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
@@ -137,23 +138,22 @@ async function deactivateConnection({
     provider,
     tx
 }: Pick<DisconnectCalendarConnectionInput, 'accommodationId' | 'unitId' | 'provider'> & {
-    readonly tx?: DrizzleClient;
+    readonly tx: DrizzleClient;
 }): Promise<AccommodationCalendarSync | null> {
-    // The client is passed only when there is one, so a common listing reads as it always did.
-    const client: [] | [DrizzleClient] = tx === undefined ? [] : [tx];
     const connection = await accommodationCalendarSyncModel.findByAccommodationAndProvider(
         { accommodationId, unitId, provider },
-        ...client
+        tx
     );
     return connection === null
         ? null
-        : accommodationCalendarSyncModel.deactivate({ connectionId: connection.id }, ...client);
+        : accommodationCalendarSyncModel.deactivate({ connectionId: connection.id }, tx);
 }
 
 /**
- * Turns the connection off and deletes its future days, both or none.
+ * Turns the connection off and deletes its future days when it was asked to, both or none.
  *
- * @throws {ServiceError} `NOT_FOUND` when the unit is deleted or of another listing.
+ * @throws {ServiceError} `NOT_FOUND` when the listing is deleted, or the unit is deleted or of
+ *   another listing.
  */
 function deactivateAndPurge({
     accommodationId,
@@ -164,6 +164,11 @@ function deactivateAndPurge({
     return withTransaction(async (tx) => {
         if (!(await lockCalendarScope({ tx, accommodationId, unitId }))) {
             throw entityNotFoundError({ entityName: 'accommodationUnit' });
+        }
+        // Behind the lock: a merge that this waited for moved the connection, which is still on in
+        // the listing that remains, and deleted this one (HOS-55).
+        if (!(await shareListingForCalendarWrite({ tx, accommodationId }))) {
+            throw entityNotFoundError({ entityName: 'accommodation' });
         }
         const row = await deactivateConnection({ accommodationId, unitId, provider, tx });
         if (purgeFutureFrom !== undefined) {
@@ -190,7 +195,8 @@ function deactivateAndPurge({
  *
  * @param input - Accommodation id, unit, provider, what to purge and logger — see {@link DisconnectCalendarConnectionInput}.
  * @returns Whether it disconnected and what happened at the provider.
- * @throws {ServiceError} `NOT_FOUND` when the unit is deleted or of another listing.
+ * @throws {ServiceError} `NOT_FOUND` when the listing is deleted, or the unit is deleted or of
+ *   another listing.
  *
  * @example
  * ```ts
@@ -205,12 +211,9 @@ function deactivateAndPurge({
 export async function disconnectCalendarConnection(
     input: DisconnectCalendarConnectionInput
 ): Promise<DisconnectCalendarConnectionResult> {
-    const { accommodationId, unitId, provider, purgeFutureFrom, logger } = input;
+    const { accommodationId, unitId, provider, logger } = input;
 
-    const row =
-        unitId === null && purgeFutureFrom === undefined
-            ? await deactivateConnection({ accommodationId, unitId, provider })
-            : await deactivateAndPurge(input);
+    const row = await deactivateAndPurge(input);
     if (row === null) {
         return { disconnected: false, revocation: 'skipped' };
     }

@@ -10,6 +10,7 @@ import {
     FeatureModel,
     RAccommodationAmenityModel,
     RAccommodationFeatureModel,
+    shareListingForCalendarWrite,
     sql,
     type UserModel,
     withTransaction
@@ -135,6 +136,7 @@ import { resolveDefaultMediaModerationState } from '../../utils/administrative-a
 import { assertListingSlugNotReserved } from '../../utils/listing-reserved-slug';
 import { shouldRegenerateSlugOnListingChange } from '../../utils/listing-slug-policy';
 import { liveParentOrNull } from '../../utils/live-parent';
+import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction.js';
 import { findAccommodationsWithReadyUnit } from '../accommodation-unit';
@@ -1210,7 +1212,10 @@ export class AccommodationService extends BaseCrudService<
             const entityId = ctx.hookState.updateId;
             if (entityId) {
                 // HOS-55: the family and the derived values below are decided on this row.
-                if (ctx.tx) await lockListingForEdit({ id: entityId, tx: ctx.tx });
+                // A merge that retired it while this waited left nothing here to edit.
+                if (ctx.tx && (await lockListingForEdit({ id: entityId, tx: ctx.tx }))) {
+                    throw entityNotFoundError({ entityName: this.entityName });
+                }
                 current = await this.model.findById(entityId, ctx.tx);
                 // HOS-1499: the row before the edit, for the owner-act event's old values.
                 ctx.hookState.ownerActBefore = (current ?? null) as Record<string, unknown> | null;
@@ -3119,6 +3124,12 @@ export class AccommodationService extends BaseCrudService<
             execute: async (validated) => {
                 // HOS-1642 (AC:V9a:6): write + owner-act event in one transaction.
                 const run = async (tx: DrizzleClient) => {
+                    // HOS-55: read behind the lock. A merge that this waits for moves the question,
+                    // or leaves it because the listing that remains asks the same one.
+                    await shareListingForCalendarWrite({
+                        tx,
+                        accommodationId: validated.accommodationId
+                    });
                     const accommodation = await this._findLiveParent(validated.accommodationId, tx);
                     if (!accommodation) {
                         throw new ServiceError(

@@ -348,7 +348,8 @@ export async function getPublicOccupancyForAccommodation(
 
 /**
  * Shares the listing until the transaction ends, and refuses one that was deleted meanwhile: a
- * merge that was retiring it already moved its days, and one more would be lost (HOS-55).
+ * merge that was retiring it already moved its days, so a new one would be lost and one to free
+ * would stay taken in the listing that remains (HOS-55).
  */
 async function shareLiveListing(input: {
     readonly tx: DrizzleClient;
@@ -367,6 +368,19 @@ function blockManualDays(
         const tx = txCtx.tx!;
         await shareLiveListing({ tx, accommodationId: days.accommodationId });
         return accommodationOccupancyModel.batchUpsertManual({ ...days, unitId: null }, tx);
+    });
+}
+
+/** Frees days blocked by hand, with `free`, on a common listing that is still there. */
+function freeManualDays(
+    accommodationId: string,
+    free: (tx: DrizzleClient) => Promise<number>
+): Promise<number> {
+    return withServiceTransaction(async (txCtx) => {
+        // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+        const tx = txCtx.tx!;
+        await shareLiveListing({ tx, accommodationId });
+        return free(tx);
     });
 }
 
@@ -478,11 +492,13 @@ export async function batchToggleOccupancy(
             note: input.note ?? null
         });
     } else {
-        await accommodationOccupancyModel.deleteManualByDates({
-            accommodationId: input.accommodationId,
-            unitId: null,
-            dates: input.dates
-        });
+        const { accommodationId, dates } = input;
+        await freeManualDays(accommodationId, (tx) =>
+            accommodationOccupancyModel.deleteManualByDates(
+                { accommodationId, unitId: null, dates },
+                tx
+            )
+        );
     }
 
     const requestedDates = new Set(input.dates);
@@ -743,11 +759,9 @@ export async function removeOccupancy(params: RemoveOccupancyInput): Promise<{ d
     assertManageAccess(actor, accommodation);
     assertUnitNotRequired({ accommodation });
 
-    const deletedCount = await accommodationOccupancyModel.deleteManualByDate({
-        accommodationId,
-        unitId: null,
-        date
-    });
+    const deletedCount = await freeManualDays(accommodationId, (tx) =>
+        accommodationOccupancyModel.deleteManualByDate({ accommodationId, unitId: null, date }, tx)
+    );
     return { deleted: deletedCount > 0 };
 }
 

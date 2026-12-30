@@ -33,6 +33,7 @@ import { BaseCrudService } from '../../base/base.crud.service';
 import type { CrudNormalizersFromSchemas } from '../../base/base.crud.types';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import { entityNotFoundError } from '../../utils/not-found';
 import { withServiceTransaction } from '../../utils/transaction';
 import { USER_BOOKMARK_ENTITY_NAME } from '../entity-names';
 import {
@@ -267,6 +268,18 @@ export class UserBookmarkService extends BaseCrudService<
     }
     protected _canSoftDelete(actor: Actor, entity: UserBookmark): void {
         canAccessBookmark(actor, entity);
+    }
+    /**
+     * A merge of listings erases a repeated favourite (HOS-55). Whoever was removing it meanwhile
+     * still has the listing that remains saved, so it is not told that it was removed.
+     */
+    protected async _afterSoftDelete(
+        result: { count: number },
+        _actor: Actor,
+        _ctx: ServiceContext
+    ): Promise<{ count: number }> {
+        if (result.count === 0) throw entityNotFoundError({ entityName: this.entityName });
+        return result;
     }
     protected _canHardDelete(actor: Actor, entity: UserBookmark): void {
         canAccessBookmark(actor, entity);
