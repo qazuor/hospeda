@@ -48,11 +48,12 @@ function ReplyQueueContext({
 /** Global pending replies for accommodations. Mount only for permitted operators. */
 export function AccommodationRepliesQueue({ canOpenTarget, ...controls }: GlobalReplyQueueProps) {
     const { tPlural } = useTranslations();
-    const result = usePendingAccommodationReplies(controls);
+    const { query, moderate } = usePendingAccommodationReplies(controls);
     return (
         <ReviewRepliesSection
             {...controls}
-            {...result}
+            query={query}
+            moderate={moderate}
             copy="admin-pages.accommodations.reviews.replies"
             renderRowContext={(reply) => (
                 <ReplyQueueContext
@@ -68,8 +69,8 @@ export function AccommodationRepliesQueue({ canOpenTarget, ...controls }: Global
                 />
             )}
             heading={
-                result.query.data &&
-                tPlural('admin-pages.reviewQueue.replyCount', result.query.data.pagination.total)
+                query.data &&
+                tPlural('admin-pages.reviewQueue.replyCount', query.data.pagination.total)
             }
         />
     );
@@ -82,13 +83,14 @@ export function ListingRepliesQueue({
     ...controls
 }: GlobalReplyQueueProps & { readonly vertical: ListingReplyVertical }) {
     const { tPlural } = useTranslations();
-    const result = usePendingListingReplies({ ...controls, vertical });
+    const { query, moderate } = usePendingListingReplies({ ...controls, vertical });
     const targetPath =
         vertical === 'venue' ? ADMIN_ROUTES.venues.detail : ADMIN_ROUTES.experiences.detail;
     return (
         <ReviewRepliesSection
             {...controls}
-            {...result}
+            query={query}
+            moderate={moderate}
             copy="admin-pages.listingReviewReplies"
             renderRowContext={(reply) => (
                 <ReplyQueueContext
@@ -99,8 +101,8 @@ export function ListingRepliesQueue({
                 />
             )}
             heading={
-                result.query.data &&
-                tPlural('admin-pages.reviewQueue.replyCount', result.query.data.pagination.total)
+                query.data &&
+                tPlural('admin-pages.reviewQueue.replyCount', query.data.pagination.total)
             }
         />
     );
