@@ -1,6 +1,7 @@
 import { ACCOMMODATION_CONVERSION_OPEN_STATUSES } from '@repo/schemas';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
+import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import {
     accommodationConversionSources,
     accommodationConversions,
@@ -182,6 +183,75 @@ export class AccommodationConversionModel extends BaseModelImpl<SelectAccommodat
                 this.entityName,
                 'closeSources',
                 { conversionId },
+                error instanceof Error ? error.message : String(error),
+                error instanceof Error ? error : undefined
+            );
+        }
+    }
+
+    /**
+     * Deletes (soft) a listing that a merge joined to another one. It frees its slug, which the
+     * caller records for the listing that stays, and empties its address exception.
+     *
+     * It is not one of the delete doors, on purpose: those disconnect calendars and erase content,
+     * and here all of it passed to the other listing or has to stay. Only the merge calls it, with
+     * the row already locked. `scripts/check-listing-delete-doors.ts` looks for `softDelete` calls
+     * and does not see this write, so it is declared in `outOfScope` of
+     * `scripts/guards/listing-delete-doors.json`.
+     *
+     * One statement: with the exception emptied first, a published listing would clash with another
+     * of its owner at the same address. The publication status does not change. The favourites it
+     * still has are erased by a trigger.
+     *
+     * @param input.accommodationId - The listing that goes away.
+     * @param input.retiredById - Who applies the merge.
+     * @param input.retiredAt - When.
+     * @param tx - The transaction of the merge.
+     * @returns The slug it had.
+     * @throws {DbError} When it does not exist or was already deleted.
+     */
+    async retireSource(
+        {
+            accommodationId,
+            retiredById,
+            retiredAt
+        }: {
+            readonly accommodationId: string;
+            readonly retiredById: string;
+            readonly retiredAt: Date;
+        },
+        tx: DrizzleClient
+    ): Promise<{ readonly slug: string }> {
+        try {
+            const isLive = and(
+                eq(accommodations.id, accommodationId),
+                isNull(accommodations.deletedAt)
+            );
+            const [listing] = await tx
+                .select({ slug: accommodations.slug })
+                .from(accommodations)
+                .where(isLive)
+                .for('update');
+            if (!listing) throw new Error('The listing does not exist or was already deleted');
+            await tx
+                .update(accommodations)
+                .set({
+                    slug: `merged-${accommodationId}`,
+                    deletedAt: retiredAt,
+                    deletedById: retiredById,
+                    updatedById: retiredById,
+                    locationExceptionBy: null,
+                    locationExceptionReason: null,
+                    locationExceptionAt: null,
+                    locationExceptionKey: null
+                })
+                .where(isLive);
+            return listing;
+        } catch (error) {
+            throw new DbError(
+                this.entityName,
+                'retireSource',
+                { accommodationId },
                 error instanceof Error ? error.message : String(error),
                 error instanceof Error ? error : undefined
             );
