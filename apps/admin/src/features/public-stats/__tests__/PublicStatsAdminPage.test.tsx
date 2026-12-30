@@ -15,7 +15,7 @@ const fetchApi = vi.hoisted(() =>
 const permissions = vi.hoisted(() => vi.fn<() => PermissionEnum[]>(() => []));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
-vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'es' }) }));
+vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'en' }) }));
 
 const copy = es.publicStats;
 const SETTING = '/api/v1/admin/platform-settings/analytics.publicStats';

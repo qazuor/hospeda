@@ -67,6 +67,7 @@ describe('unreadCountRefetchInterval', () => {
     });
 
     it('keeps polling after a non-403 error (transient) or no error', () => {
+        expect(unreadCountRefetchInterval(null)).toBe(60_000);
         expect(unreadCountRefetchInterval(new ApiError('boom', { status: 500 }))).toBe(
             UNREAD_COUNT_POLL_INTERVAL_MS
         );
@@ -92,7 +93,7 @@ describe('unreadCountShouldRetry', () => {
 describe('useUnreadCount (HOS-109 T-006)', () => {
     it('returns the unread count on success', async () => {
         mockedFetchApi.mockResolvedValue({
-            data: { success: true, data: { count: 7 } },
+            data: { count: 7 },
             status: 200
         });
 

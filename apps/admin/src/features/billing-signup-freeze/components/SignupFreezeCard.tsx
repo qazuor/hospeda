@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-billing.json';
 import es from '@repo/i18n/locales/es/admin-billing.json';
-import pt from '@repo/i18n/locales/pt/admin-billing.json';
 import { PermissionEnum } from '@repo/schemas';
 import { useState } from 'react';
 import {
@@ -17,23 +15,17 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platform-setting';
-import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-
-const COPY_BY_LOCALE = { es, en, pt };
 
 /** Shows and controls the platform-wide paid-signup freeze. */
 export function SignupFreezeCard() {
-    const { locale } = useTranslations();
     const permissions = useUserPermissions();
     const canWrite = permissions.includes(PermissionEnum.BILLING_SETTINGS_WRITE);
     const query = usePlatformSetting({ key: 'billing.paidSignupsFreeze' });
     const mutation = useUpdatePlatformSetting({ key: 'billing.paidSignupsFreeze' });
     const [dialogOpen, setDialogOpen] = useState(false);
     const frozen = query.data?.row?.value.frozen ?? false;
-    const selectedLocale = locale === 'en' || locale === 'pt' ? locale : 'es';
-    const translate = (key: keyof typeof es.settings.signupFreeze) =>
-        COPY_BY_LOCALE[selectedLocale].settings.signupFreeze[key];
+    const translate = (key: keyof typeof es.settings.signupFreeze) => es.settings.signupFreeze[key];
 
     return (
         <Card data-testid="signup-freeze-card">
