@@ -1,0 +1,193 @@
+/**
+ * HOS-3405 / HOS-3408: the admin register route over a MANUAL agreement. The service is covered
+ * in service-core; this file covers the ports the route wires, which no service test reaches.
+ */
+import {
+    agreements,
+    agreementVersions,
+    emailOutbox,
+    eq,
+    getDb,
+    manualPaymentModel,
+    subscriptions,
+    users
+} from '@repo/db';
+import { FakePaymentProvider } from '@repo/payments/fake';
+import { PermissionEnum } from '@repo/schemas';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { seedAgreement } from '../../../../../packages/service-core/test/integration/services/agreement-fixtures';
+import { initApp } from '../../../src/app';
+import { injectClock, systemClock } from '../../../src/utils/clock';
+import { validateApiEnv } from '../../../src/utils/env';
+import * as paymentProvider from '../../../src/utils/payment-provider';
+import { testDb } from '../../e2e/setup/test-database';
+import { actorHeaders, seedManualRoute } from './manual-payment-route-fixtures';
+
+vi.mock('../../../src/utils/payment-provider', async (original) => {
+    const actual = await original<typeof paymentProvider>();
+    return { ...actual, getPaymentProvider: vi.fn(actual.getPaymentProvider) };
+});
+
+/** March 6: the first transfer of the offered agreement arrives. */
+const FIRST_PAID = new Date('2027-03-06T18:30:00.000Z');
+/** April 1, 00:00 in Argentina: the next installment. */
+const NEXT_DUE = new Date('2027-04-01T03:00:00.000Z');
+
+let now = FIRST_PAID;
+const clock = { now: () => now };
+const fake = new FakePaymentProvider({ clock, idNamespace: crypto.randomUUID() });
+let app: ReturnType<typeof initApp>;
+
+beforeAll(async () => {
+    await testDb.setup();
+    validateApiEnv();
+    app = initApp({ clock, paymentProvider: fake });
+    paymentProvider.injectPaymentProvider({ provider: fake });
+});
+afterAll(async () => {
+    injectClock({ clock: systemClock });
+    await testDb.teardown();
+});
+
+const register = (input: {
+    readonly adminId: string;
+    readonly subscriptionId: string;
+    readonly manualPaymentId: string;
+}) =>
+    app.request(
+        `/api/v1/admin/billing-subscription/${input.subscriptionId}/manual-payments/${input.manualPaymentId}/register`,
+        {
+            method: 'POST',
+            headers: actorHeaders(input.adminId, [
+                PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT,
+                PermissionEnum.BILLING_MANAGE_AGREEMENTS
+            ]),
+            body: JSON.stringify({})
+        }
+    );
+
+/** An offered MANUAL agreement of an unclaimed customer, with its first installment open. */
+async function offeredAgreement() {
+    const db = getDb();
+    const agreement = await db.transaction((tx) =>
+        seedAgreement({
+            tx,
+            paymentMethod: 'MANUAL',
+            state: 'PENDING',
+            lines: [{ vertical: 'venue' }, { vertical: 'partner' }]
+        })
+    );
+    await db
+        .update(users)
+        .set({ provisionedAt: new Date('2027-03-01T12:00:00.000Z'), emailVerified: false })
+        .where(eq(users.id, agreement.userId));
+    const adminId = crypto.randomUUID();
+    await db.insert(users).values({ id: adminId, slug: adminId, email: `${adminId}@example.test` });
+    const installment = await db.transaction((tx) =>
+        manualPaymentModel.insertAwaitingInstallment({
+            subscriptionId: agreement.payerId,
+            periodStart: new Date('2027-03-01T15:00:00.000Z'),
+            tx
+        })
+    );
+    return { ...agreement, adminId, manualPaymentId: installment.id };
+}
+
+/** The four subscription rows, the version and the agreement of a seeded case. */
+async function statusesOf(f: Awaited<ReturnType<typeof offeredAgreement>>) {
+    const db = getDb();
+    const rows = await db.select().from(subscriptions).where(eq(subscriptions.userId, f.userId));
+    const [version] = await db
+        .select()
+        .from(agreementVersions)
+        .where(eq(agreementVersions.id, f.versionId));
+    const [agreement] = await db.select().from(agreements).where(eq(agreements.id, f.agreementId));
+    return {
+        subscriptions: rows.map((row) => row.status),
+        version: version?.status,
+        agreement: agreement?.status
+    };
+}
+
+const claimMailsOf = async (userId: string) =>
+    (
+        await getDb().select().from(emailOutbox).where(eq(emailOutbox.recipientUserId, userId))
+    ).filter(({ template }) => template === 'account.claim-invite');
+
+describe('admin register route over a MANUAL agreement', () => {
+    it('activates it with the post-commit work, then records the next installment', async () => {
+        now = FIRST_PAID;
+        const f = await offeredAgreement();
+
+        const first = await register({
+            adminId: f.adminId,
+            subscriptionId: f.payerId,
+            manualPaymentId: f.manualPaymentId
+        });
+
+        expect(first.status).toBe(200);
+        expect(await first.json()).toMatchObject({
+            data: { effect: 'S29', nextChargeAt: NEXT_DUE.toISOString() }
+        });
+        expect(await statusesOf(f)).toEqual({
+            subscriptions: ['ACTIVE', 'ACTIVE', 'ACTIVE'],
+            version: 'ACTIVE',
+            agreement: 'ACTIVE'
+        });
+        expect(await claimMailsOf(f.userId)).toHaveLength(1);
+
+        now = new Date('2027-04-02T15:00:00.000Z');
+        const next = await getDb().transaction((tx) =>
+            manualPaymentModel.insertAwaitingInstallment({
+                subscriptionId: f.payerId,
+                periodStart: NEXT_DUE,
+                tx
+            })
+        );
+        const second = await register({
+            adminId: f.adminId,
+            subscriptionId: f.payerId,
+            manualPaymentId: next.id
+        });
+
+        expect(second.status).toBe(200);
+        expect(await second.json()).toMatchObject({
+            data: { effect: 'NONE', nextChargeAt: '2027-05-01T03:00:00.000Z' }
+        });
+    });
+
+    it('answers 409 with the payer for one of its children', async () => {
+        now = FIRST_PAID;
+        const f = await offeredAgreement();
+
+        const response = await register({
+            adminId: f.adminId,
+            subscriptionId: f.childIds[0] ?? '',
+            manualPaymentId: f.manualPaymentId
+        });
+
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({
+            error: {
+                reason: 'AGREEMENT_CHILD_ACT_ON_PAYER',
+                details: { payerSubscriptionId: f.payerId }
+            }
+        });
+    });
+
+    it('registers a PRINCIPAL installment without asking for the payment provider', async () => {
+        now = FIRST_PAID;
+        const seeded = await seedManualRoute({ status: 'ACTIVE' });
+        vi.mocked(paymentProvider.getPaymentProvider).mockImplementation(() => {
+            throw new Error('Payment provider has not been injected');
+        });
+
+        const response = await register({
+            adminId: seeded.admin.id,
+            subscriptionId: seeded.subscription.id,
+            manualPaymentId: seeded.installment.id
+        });
+
+        expect(response.status).toBe(200);
+    });
+});

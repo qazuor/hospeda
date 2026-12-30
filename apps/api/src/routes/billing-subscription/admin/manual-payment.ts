@@ -216,7 +216,10 @@ export const adminRegisterManualPaymentRoute = createAdminRoute({
                     coverageNotices,
                     billingFacts,
                     agreementActivation: {
-                        provider: getPaymentProvider(),
+                        // Read only when an agreement is activated: a PRINCIPAL never needs it.
+                        get provider() {
+                            return getPaymentProvider();
+                        },
                         beforeCancelNotice,
                         touristVipInheritance,
                         afterAgreementActivatedForCustomer: sendClaimLinkAfterActivation
