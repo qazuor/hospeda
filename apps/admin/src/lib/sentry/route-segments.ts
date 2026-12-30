@@ -35,7 +35,7 @@ const SEGMENTS = `
     dynamic-sources edit effective-set email-previews emails empty-presence end entities
     entity errors etiquetas event-locations event-organizers eventos events exchange-rates experiencias experiences extend
     external external-charge external-reputation facets faqs feature-flags featured features
-    fetch-now fix-requests footers forbidden forward gallery geocoding gpt-action-schema grant
+    fetch-now fix-requests footers forbidden forward fotos gallery geocoding gpt-action-schema grant
     grant-preview hard hashtag-sets hashtags health history host-trade-categories
     host-trade-category-groups host-trade-reviews host-trades impact import-stock integrations
     internal internal-account internas latest leads lifecycle-state lift link-reviews links

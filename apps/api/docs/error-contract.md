@@ -1389,3 +1389,14 @@ audit with `administrativeAction: ACC_1`.
 ### Mi Suscripción: cortesía vigente y checkout sucesor (HOS-1580)
 
 `GET /api/v1/protected/billing-subscription/` agrega `liveCourtesyMonths` opcional por suscripción (meses de cortesía no diferida restantes, cero cuando no hay grant vigente) y `succession.checkoutDeadline` opcional (fecha individual de la ventana de autorización de la sucesora; `null` si no se registró). La fecha sólo aparece cuando hay una sucesión con checkout abierto.
+
+### Resending outgoing mail (HOS-3777)
+
+`POST /api/v1/admin/outgoing-mail/{id}/resend` applies authorization and request validation before checking the original message. Once found, the following refusals are evaluated in order:
+
+| Status | `error.code` | `error.reason` |
+| --- | --- | --- |
+| 422 | `VALIDATION_ERROR` | `MAIL_NOT_RESENDABLE` |
+| 409 | `ALREADY_EXISTS` | `MAIL_ADDRESS_BOUNCED` |
+| 409 | `ALREADY_EXISTS` | `MAIL_ACCOUNT_CLOSED` |
+| 409 | `ALREADY_EXISTS` | `MAIL_STILL_QUEUED` |

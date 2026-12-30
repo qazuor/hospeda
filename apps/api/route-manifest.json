@@ -1898,6 +1898,10 @@
             "path": "/api/v1/admin/outgoing-mail/:id"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/outgoing-mail/:id/resend"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/outgoing-mail/summary"
         },

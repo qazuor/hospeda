@@ -48,6 +48,7 @@ import {
     useAccommodationMediaSetFeatured
 } from '@/features/accommodations/hooks/useAccommodationMedia';
 import { ListingGalleryAlerts } from '@/features/listing/components/ListingGalleryAlerts';
+import { PhotoQueueLink } from '@/features/moderation-queue/components/PhotoQueueLink';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { useTranslations } from '@/hooks/use-translations';
 import { deriveAltFromEntityName } from '@/lib/utils/media-alt.utils';
@@ -330,6 +331,7 @@ export function GalleryManager({
 
     return (
         <div className="space-y-8">
+            <PhotoQueueLink />
             {/* Loading skeleton */}
             {isLoading && (
                 <div className="space-y-4">

@@ -43,6 +43,8 @@ export interface EnqueueEmailInput {
     readonly sendAfter?: Date | null;
     /** Dedup key from `buildEmailDedupKey`, computed before this call. */
     readonly dedupKey: string;
+    /** Original outbox row when an operator resends a message. */
+    readonly resentFromId?: string;
     /** Delivery channel. Defaults to `email`. */
     readonly channel?: string;
     /**
@@ -169,6 +171,7 @@ export class EmailOutboxModel extends BaseModelImpl<EmailOutboxRow> {
                     payload: input.payload ?? {},
                     sendAfter: input.sendAfter ?? null,
                     dedupKey: input.dedupKey,
+                    resentFromId: input.resentFromId ?? null,
                     correlationId: input.correlationId ?? null
                 })
                 .onConflictDoNothing({ target: emailOutbox.dedupKey })
@@ -178,6 +181,27 @@ export class EmailOutboxModel extends BaseModelImpl<EmailOutboxRow> {
             return { enqueued: row !== null, row };
         } catch (error) {
             this.fail('enqueue', logContext, error);
+        }
+    }
+
+    /** Looks up the winning row after a deduplicated insert, without logging the raw key. */
+    async findByDedupKey({
+        dedupKey,
+        tx
+    }: {
+        readonly dedupKey: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<{ readonly id: string } | null> {
+        const logContext = { dedupKeyDigest: keyDigest(dedupKey) };
+        try {
+            const [row] = await this.getClient(tx)
+                .select({ id: emailOutbox.id })
+                .from(emailOutbox)
+                .where(eq(emailOutbox.dedupKey, dedupKey))
+                .limit(1);
+            return row ?? null;
+        } catch (error) {
+            this.fail('findByDedupKey', logContext, error);
         }
     }
 

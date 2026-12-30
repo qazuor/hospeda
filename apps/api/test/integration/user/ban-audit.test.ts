@@ -66,6 +66,22 @@ describe('ban and unban in the panel register (HOS-4166)', () => {
     const EXPIRES = '2099-01-01T00:00:00.000Z';
     const BAN = { reason: REASON, expiresAt: EXPIRES };
 
+    it('exposes the effective ban fields on the admin detail without the private reason', async () => {
+        const { id: userId } = await createOwner();
+        expect((await post({ userId, action: 'ban', body: BAN })).status).toBe(200);
+        const response = await app.request(`/api/v1/admin/users/${userId}`, {
+            headers: actorHeaders({
+                id: actorId,
+                role: RoleEnum.SUPER_ADMIN,
+                permissions: Object.values(PermissionEnum)
+            })
+        });
+        expect(response.status).toBe(200);
+        const { data } = await response.json();
+        expect(data).toMatchObject({ banned: true, banExpires: EXPIRES });
+        expect(data).not.toHaveProperty('banReason');
+    });
+
     /** Runs the decisions in order; the fields the register keeps for each one. */
     const fieldsOf = async (
         steps: readonly {
