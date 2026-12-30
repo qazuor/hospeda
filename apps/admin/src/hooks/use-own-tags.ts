@@ -75,13 +75,6 @@ async function fetchOwnTagsList(filters: OwnTagListFilters) {
     return result.data;
 }
 
-async function fetchOwnTag(id: string) {
-    const result = await fetchApi<OwnTagItemResponse>({
-        path: `/api/v1/admin/tags/own/${id}`
-    });
-    return result.data.data;
-}
-
 async function fetchOwnTagImpact(id: string) {
     const result = await fetchApi<OwnTagImpactResponse>({
         path: `/api/v1/admin/tags/own/${id}/impact`
@@ -135,20 +128,6 @@ export function useOwnTags(filters: OwnTagListFilters = {}) {
     return useQuery({
         queryKey: ownTagQueryKeys.list(filters as Record<string, unknown>),
         queryFn: () => fetchOwnTagsList(filters),
-        staleTime: 30_000
-    });
-}
-
-/**
- * Fetches a single own USER tag by ID.
- *
- * @param id - Tag UUID
- */
-export function useOwnTag(id: string) {
-    return useQuery({
-        queryKey: ownTagQueryKeys.detail(id),
-        queryFn: () => fetchOwnTag(id),
-        enabled: !!id,
         staleTime: 30_000
     });
 }

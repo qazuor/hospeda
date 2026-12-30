@@ -304,6 +304,8 @@ vi.mock('@/hooks/use-auth-context', () => ({
     })
 }));
 
+vi.mock('@/hooks/useCanReportProblem', () => ({ useCanReportProblem: () => true }));
+
 vi.mock('@/lib/auth-client', () => ({
     signOut: vi.fn().mockResolvedValue(undefined)
 }));
