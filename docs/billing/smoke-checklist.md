@@ -618,6 +618,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
   one addon-cancelled mail and there is no refund.
 - **Evidence:** The `addon_instance`, `subscription` and `refund` rows after steps 2 and 4; the
   preapproval read at the provider.
+- **Covers:** HOS-4523.
 - **Coverage:**
   - The preapproval of the addon ending at Mercado Pago: `sólo MP real`.
 
@@ -634,6 +635,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
   counts the addon.
 - **Evidence:** The `addon_instance`, `subscription`, `payment` and `provider_notification` rows;
   the `cron_runs` row.
+- **Covers:** HOS-4526.
 - **Coverage:**
   - The recovery with the notice missing: integration `addon-credited-pending-recovery.test.ts`. On
     staging the notice normally arrives, so the step may only show that nothing breaks.
