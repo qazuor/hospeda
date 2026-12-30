@@ -143,7 +143,8 @@ export async function getCalendarExportState(
  * @param input.ownerId - The listing's current owner; pins the token to them.
  * @param input.now - Issue instant (injected for tests).
  * @returns The raw token (show once) and the row timestamps.
- * @throws {ServiceError} `NOT_FOUND` when the unit is deleted or of another listing.
+ * @throws {ServiceError} `NOT_FOUND` when the listing is deleted, or the unit is deleted or of
+ *   another listing.
  */
 export async function issueCalendarExport(
     input: CalendarExportScope & { readonly ownerId: string; readonly now?: Date }
@@ -151,11 +152,15 @@ export async function issueCalendarExport(
     const { token, digest } = generateCalendarExportToken();
     const now = input.now ?? new Date();
     const [row] = await getDb().transaction(async (tx) => {
-        await tx
-            .select({ id: accommodations.id })
+        const [listing] = await tx
+            .select({ deletedAt: accommodations.deletedAt })
             .from(accommodations)
             .where(eq(accommodations.id, input.accommodationId))
             .for('no key update');
+        // A merge that this waited for moved the link of the listing and deleted it (HOS-55).
+        if (!listing || listing.deletedAt) {
+            throw entityNotFoundError({ entityName: 'accommodation' });
+        }
         const { accommodationId, unitId } = input;
         if (
             unitId !== null &&

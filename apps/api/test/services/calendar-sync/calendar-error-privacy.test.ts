@@ -40,6 +40,7 @@ vi.mock('@repo/db', () => ({
     },
     getDb: () => ({}),
     lockCalendarFeedsOfOwner: async () => 'owner-1',
+    shareListingForCalendarWrite: async () => true,
     sql: () => 'sql',
     withTransaction: async (run: (tx: unknown) => Promise<unknown>) =>
         run({ execute: async () => undefined })
