@@ -42,7 +42,7 @@ covers:
 entryFor:
   - "section:venue.horarios"
   - "section:experience.horarios"
-reviewedAt: "2026-12-27"
+reviewedAt: "2026-12-30"
 ---
 
 ## Qué podés hacer

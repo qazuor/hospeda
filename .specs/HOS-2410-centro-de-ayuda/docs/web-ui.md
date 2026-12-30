@@ -110,7 +110,8 @@ Audience selection:
 
 - Component `HelpLink.astro`, props `{ anchor: string; locale }`. It looks the
   anchor up in a map built once from `HELP_INDEX` (`entryFor` → article). With no
-  hit it renders nothing (AC-22). With a hit it renders
+  hit it opens the help center on a publisher's screen and renders nothing on
+  the rest (AC-22, changed on 2026-12-30). With a hit it renders
   `<a class=… href="<helpArticle url>" target="_blank" rel="noopener" aria-label="Ayuda: <title> (se abre en una pestaña nueva)">?</a>`.
   A new tab is used because editor forms may hold unsaved input.
 - Placement, so that no page needs editing:
