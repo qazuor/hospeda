@@ -281,6 +281,20 @@
             "reason": "The path POST /units/visibility, which publishes and hides units (HOS-4483), not a listing column."
         },
         {
+            "file": "apps/api/src/routes/accommodation/admin/units/units.ts",
+            "name": "visibility",
+            "count": 1,
+            "table": "accommodation_unit (status)",
+            "reason": "The path POST /units/visibility of the panel (HOS-4051), not a listing column."
+        },
+        {
+            "file": "apps/api/test/routes/accommodation/admin/units.test.ts",
+            "name": "visibility",
+            "count": 2,
+            "table": "accommodation_unit (status)",
+            "reason": "The path POST /units/visibility under test and the file of its service, not a listing column."
+        },
+        {
             "file": "apps/api/test/routes/accommodation/protected/unit-visibility.test.ts",
             "name": "visibility",
             "count": 3,

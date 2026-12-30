@@ -110,6 +110,22 @@
             "path": "/api/v1/admin/accommodations/:id"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/accommodations/:id/common-areas"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/:id/common-areas"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/accommodations/:id/common-areas/:areaId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/accommodations/:id/common-areas/:areaId"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/accommodations/:id/external-reputation/disable"
         },
@@ -196,6 +212,58 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/accommodations/:id/purge"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/:id/unit-groups"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/accommodations/:id/unit-groups/:groupId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/accommodations/:id/unit-groups/:groupId"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/:id/unit-groups/:groupId/media"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/admin/accommodations/:id/unit-groups/:groupId/media/order"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/:id/unit-groups/:groupId/units"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/admin/accommodations/:id/unit-groups/order"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/admin/accommodations/:id/unit-noun"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/accommodations/:id/units"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/accommodations/:id/units/:unitId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/accommodations/:id/units/:unitId"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/:id/units/occupancy/batch"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/:id/units/visibility"
         },
         {
             "method": "POST",
