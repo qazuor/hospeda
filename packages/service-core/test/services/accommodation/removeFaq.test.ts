@@ -37,6 +37,7 @@ vi.mock('@repo/db', async (importOriginal) => {
     return {
         ...actual,
         domainEventModel: doubles.domainEventModelDouble,
+        shareListingForCalendarWrite: async () => true,
         withTransaction: doubles.fakeDbWithTransaction
     };
 });

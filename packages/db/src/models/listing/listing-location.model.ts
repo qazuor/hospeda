@@ -87,6 +87,7 @@ export const listingLocationModel = {
      * @param args.locationKey - The key to look for (never null).
      * @param args.ownerId - Only this owner's listings are considered.
      * @param args.excludeId - The listing being published or edited.
+     * @param args.alsoExcludeIds - Others that do not count: the origins a conversion deletes.
      * @param args.tx - Optional transaction.
      * @returns The id of the occupant, or `null`.
      */
@@ -95,13 +96,14 @@ export const listingLocationModel = {
         readonly locationKey: string;
         readonly ownerId: string;
         readonly excludeId: string;
+        readonly alsoExcludeIds?: readonly string[];
         readonly tx?: DrizzleClient;
     }): Promise<string | null> {
         const result = await (args.tx ?? getDb()).execute(
             sql`SELECT id FROM ${sql.identifier(TABLES[args.vertical])}
                 WHERE location_key = ${args.locationKey}
                   AND owner_id = ${args.ownerId}
-                  AND id <> ${args.excludeId}
+                  AND id <> ALL(${sql.param([args.excludeId, ...(args.alsoExcludeIds ?? [])])}::uuid[])
                   AND publication_status = ${PublicationStatusEnum.PUBLISHED}
                   AND deleted_at IS NULL
                   AND (location_exception_at IS NULL

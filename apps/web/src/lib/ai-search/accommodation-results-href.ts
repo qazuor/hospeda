@@ -12,6 +12,10 @@
  */
 
 import type { AccommodationSearchHttp } from '@repo/schemas';
+import {
+    COMPLEX_FILTER_PARAM,
+    COMPLEX_FILTER_VALUE_BY_FAMILY
+} from '@/lib/accommodation-listing-filters/listing-filter-params';
 import { canonicalizeFacetValues } from '@/lib/filters/canonical-facet-order';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
@@ -47,6 +51,7 @@ function setParam(
  * - `destinationId` (singular) → `destinationIds` (the listing only reads the plural).
  * - `minGuests` → `adults` (the listing derives `minGuests = adults + children`,
  *   and `children` defaults to 0, so `adults=N` yields `minGuests=N`).
+ * - `family` → `complejos=solo|sin` (HOS-55).
  *
  * Prices stay raw numbers (accommodation prices are pesos end-to-end; unlike
  * experiences there is no centavo ↔ peso conversion in the listing).
@@ -78,6 +83,11 @@ export function buildAccommodationResultsHref({
 
     setParam(search, 'q', params.q);
     setParam(search, 'type', params.type);
+    setParam(
+        search,
+        COMPLEX_FILTER_PARAM,
+        params.family && COMPLEX_FILTER_VALUE_BY_FAMILY[params.family]
+    );
 
     // Geo / POI proximity (the three travel together; poiId/poiSlug passed through).
     setParam(search, 'latitude', params.latitude);

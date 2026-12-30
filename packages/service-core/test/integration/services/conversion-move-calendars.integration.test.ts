@@ -15,16 +15,13 @@ import {
 import { OccupancySourceEnum, ServiceErrorCode } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { suspendLegacyUnitUniques } from '../../../../db/test/integration/helpers/drop-legacy-unit-uniques';
-import { AccommodationConversionService } from '../../../src/services/accommodation-conversion';
+import {
+    AccommodationConversionService,
+    APPLY_CONVERSION_STEPS
+} from '../../../src/services/accommodation-conversion';
 import { extractPostgresErrorCause } from '../../../src/utils/postgres-error-cause';
 import { flagsOn, seedListing } from './accommodation-conversion.helpers';
-import {
-    arrange,
-    cleanConversions,
-    expectRefused,
-    MERGE_STEPS,
-    service
-} from './apply-conversion.helpers';
+import { arrange, cleanConversions, expectRefused, service } from './apply-conversion.helpers';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
 const { AIRBNB, GOOGLE_CALENDAR, MANUAL } = OccupancySourceEnum;
@@ -146,7 +143,7 @@ describe('merging three listings', () => {
         const before = await calendarsOf(world.ids);
         const other = await calendarsOf([world.otherId]);
 
-        const { result, snapshot } = await world.apply({ steps: MERGE_STEPS });
+        const { result, snapshot } = await world.apply();
 
         const { units } = await world.read();
         const { units: planned } = (await world.read()).conversion.plan as {
@@ -190,7 +187,7 @@ describe('merging three listings', () => {
 
     it('a later sync of one unit does not touch the others', async () => {
         const world = await threeListings();
-        await world.apply({ steps: MERGE_STEPS });
+        await world.apply();
         const { days } = await calendarsOf([world.targetId]);
         const unitId = days[0]?.unitId ?? '';
 
@@ -225,7 +222,7 @@ describe('merging three listings', () => {
                     })
                 );
         });
-        await world.apply({ steps: MERGE_STEPS });
+        await world.apply();
         expect((await calendarsOf(world.sourceIds)).connections).toMatchObject([
             { accommodationId: world.sourceIds[1], provider: 'BOOKING', unitId: null }
         ]);
@@ -278,13 +275,13 @@ describe('one calendar connected twice', () => {
         expect(JSON.stringify(shown)).not.toContain(FEED);
         const refusal = { code: ServiceErrorCode.CALENDAR_ALREADY_CONNECTED, details };
         const before = await calendarsOf([world.targetId, ...world.sourceIds]);
-        await expectRefused(world, refusal, { steps: MERGE_STEPS });
+        await expectRefused(world, refusal, { steps: APPLY_CONVERSION_STEPS });
         expect(await calendarsOf([world.targetId, ...world.sourceIds])).toEqual(before);
 
         // An inactive one reads nothing, so it does not count.
         await setFeed(world.sourceIds[0] ?? '', { isActive: false });
         expect((await preview(world)).preview.impediments).toEqual([]);
-        await world.apply({ steps: MERGE_STEPS });
+        await world.apply();
     });
 
     it('stops the sending too', async () => {
@@ -336,7 +333,7 @@ describe('one calendar connected twice', () => {
                 code: ServiceErrorCode.CALENDAR_ALREADY_CONNECTED,
                 details: { unitName: null, listingName: 'Seed Listing' }
             },
-            { steps: MERGE_STEPS }
+            { steps: APPLY_CONVERSION_STEPS }
         );
         expect(await calendarsOf([...world.ids, world.otherId])).toEqual(before);
     });
@@ -352,7 +349,7 @@ describe('a database that still has the indexes that predate the units', () => {
         const days = (await calendarsOf(world.ids)).days;
         await restoreIndexes();
         try {
-            const error = await world.apply({ steps: MERGE_STEPS }).catch((cause) => cause);
+            const error = await world.apply().catch((cause) => cause);
             expect(extractPostgresErrorCause(error)).toMatchObject({
                 code: '23505',
                 constraint: 'accommodationCalendarSync_accommodationId_provider_uq'

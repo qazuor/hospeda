@@ -258,6 +258,7 @@ const FACET_URLS = [
     ...[
         'types=HOTEL',
         'type=HOTEL',
+        'complejos=solo',
         'amenities=wifi',
         'features=balcony',
         'minPrice=100',

@@ -73,7 +73,7 @@ const pageSize = listingQuery.pageSize;
 const sortKey = listingQuery.sortKey;
 
 const {
-	q, types, legacyType, destinationIds, minPrice, maxPrice, adults, childrenCount,
+	q, types, legacyType, family, destinationIds, minPrice, maxPrice, adults, childrenCount,
 	minBedrooms, minBathrooms, minRating, maxGuests, maxBedrooms, maxBathrooms, maxRating,
 	currency, amenitiesParam, featuresParam, includeNoPrice,
 	includeNoReviews, hasWifi, hasPool, hasParking, allowsPets, isFeatured, latitude, longitude,
@@ -165,6 +165,7 @@ const hasActiveFilters = hasActiveAccommodationEmptyStateFilters({
 	q,
 	types: typesArray,
 	legacyType,
+	family,
 	destinationIds,
 	minPrice,
 	maxPrice,
@@ -272,6 +273,7 @@ const typeActiveValues = readFacetActiveValues({
 // inside the predicate).
 const hasOtherAccommodationFilters = Boolean(
 	q ||
+		family !== undefined ||
 		destinationIds ||
 		minPrice !== undefined ||
 		maxPrice !== undefined ||
@@ -581,6 +583,15 @@ if (minPrice !== undefined || maxPrice !== undefined) {
 	activeFilterChips.push({
 		label: priceLabel,
 		removeUrl: urlWithoutKeys(['minPrice', 'maxPrice', 'includeNoPrice']),
+	});
+}
+if (family !== undefined) {
+	activeFilterChips.push({
+		label:
+			family === 'MULTI'
+				? t('aiSearch.chips.familyMulti', 'Solo complejos')
+				: t('aiSearch.chips.familySingle', 'Sin complejos'),
+		removeUrl: urlWithoutKeys(['complejos']),
 	});
 }
 if (isFeatured) {

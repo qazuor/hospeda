@@ -159,6 +159,7 @@
         "packages/seed/test/data-migrations/0178-hos-2250-accommodation-import-prompt-keys.test.ts",
         "packages/seed/test/data-migrations/0179-hos-2294-search-prompt-strict.test.ts",
         "packages/seed/test/data-migrations/0217-hos-2181-chat-voseo-subjunctive.test.ts",
+        "packages/seed/test/data-migrations/0265-hos55-search-family-prompt.test.ts",
         "packages/seed/test/example/userBookmarkCollections.seed.test.ts",
         "packages/seed/test/integration/billing-catalog.seed.integration.test.ts",
         "packages/seed/test/integration/hos25-t022-reseed-determinism.integration.test.ts",

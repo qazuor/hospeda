@@ -1071,10 +1071,8 @@ export class UserBookmarkCollectionService extends BaseCrudService<
                     .returning();
 
                 if (!updated) {
-                    throw new ServiceError(
-                        ServiceErrorCode.INTERNAL_ERROR,
-                        `Failed to update bookmark ${validated.bookmarkId}`
-                    );
+                    // Erased meanwhile, as a repeated one by a merge of listings (HOS-55).
+                    throw entityNotFoundError({ entityName: USER_BOOKMARK_ENTITY_NAME });
                 }
 
                 return updated as UserBookmark;

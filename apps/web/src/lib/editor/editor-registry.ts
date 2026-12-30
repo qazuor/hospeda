@@ -114,6 +114,11 @@ export interface EditorRegistry {
     readonly groupLabelKeys: Readonly<Record<EditorSectionGroup, string>>;
     /** Path of the owner's listing index, e.g. `mi-cuenta/propiedades`. */
     readonly indexPath: string;
+    /**
+     * Label keys of sections this listing has but whose page is not offered yet, by
+     * id, so a missing publish requirement can still be named (without a link).
+     */
+    readonly hiddenSectionLabelKeys?: Readonly<Record<string, string>>;
     /** Legacy index label key; account breadcrumbs use the sidebar section label. */
     readonly indexLabelKey: string;
     /** Path of one entity's editor hub, e.g. `mi-cuenta/propiedades/<id>/editar`. */

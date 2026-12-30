@@ -5,7 +5,11 @@
  * @module services/accommodation-conversion/photo-placement
  */
 import type { ConversionPlan } from '@repo/schemas';
-import type { ConversionPhoto, ConversionSource } from './conversion-source-reader';
+import {
+    type ConversionPhoto,
+    type ConversionSource,
+    existingTargetOf
+} from './conversion-source-reader';
 
 /**
  * The photo caps of the owner's plan, as the API reads them for any upload: `-1` is unlimited and
@@ -43,9 +47,31 @@ const roomOf = (cap: number | undefined): number =>
     cap === undefined || cap <= 0 ? Number.POSITIVE_INFINITY : cap;
 
 /**
+ * The cover the listing that stays ends with. One that already is a complex or hotel keeps its own.
+ *
+ * @param input.source - The listings, as they were read
+ * @param input.plan - A plan that fits them
+ */
+export function finalCoverId({
+    source,
+    plan
+}: {
+    readonly source: ConversionSource;
+    readonly plan: ConversionPlan;
+}): string | null {
+    const target = existingTargetOf(source);
+    if (!target) return plan.coverPhotoId;
+    const isCover = ({ isFeatured, state }: ConversionPhoto) => isFeatured && state === 'visible';
+    return target.photos.find(isCover)?.id ?? null;
+}
+
+/**
  * Places every photo: the ones of the listing that stays first, and then those of each origin, in
  * the order of the units of the plan. Each gallery is numbered without holes, and what does not
  * fit in its cap is archived from the end.
+ *
+ * A listing that already is a complex or hotel keeps its photos as they are: only the ones of the
+ * origins are placed, after the last of its general gallery and in the room that is left.
  *
  * An origin gives its old cover first: it was the photo the owner had chosen to show.
  *
@@ -69,10 +95,20 @@ export function placeConversionPhotos({
     );
     const orderOf = (id: string) =>
         id === source.targetId ? -1 : (unitOrder.get(id) ?? plan.units.length);
-    const listings = [...source.listings].sort((a, b) => orderOf(a.id) - orderOf(b.id));
+    const target = existingTargetOf(source);
+    const listings = source.listings
+        .filter(({ id }) => id !== target?.id)
+        .sort((a, b) => orderOf(a.id) - orderOf(b.id));
 
-    const nextIn = new Map<string | null, number>();
-    const usedIn = new Map<string | null, number>();
+    const gallery = (target?.photos ?? []).filter(
+        ({ state, unitGroupId }) => state === 'visible' && unitGroupId === null
+    );
+    const nextIn = new Map<string | null, number>([
+        [null, Math.max(-1, ...gallery.map(({ sortOrder }) => sortOrder)) + 1]
+    ]);
+    const usedIn = new Map<string | null, number>([
+        [null, gallery.filter(({ isFeatured }) => !isFeatured).length]
+    ]);
     return listings.flatMap(({ id: listingId, photos }) =>
         [...photos]
             .sort(

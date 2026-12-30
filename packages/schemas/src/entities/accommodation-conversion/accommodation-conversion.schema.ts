@@ -60,6 +60,15 @@ export const AccommodationConversionSchema = z.object({
     updatedById: UserIdSchema.nullable()
 });
 
+/**
+ * The address a listing is left with once a merge joined it to another one. It frees its own, which
+ * redirects to the listing that stays, and it opens no page. No other listing has this one.
+ *
+ * @param accommodationId - The listing that was joined.
+ */
+export const mergedAccommodationSlug = (accommodationId: string): string =>
+    `merged-${accommodationId}`;
+
 /** A stored `accommodation_conversion` row. */
 export type AccommodationConversion = z.infer<typeof AccommodationConversionSchema>;
 

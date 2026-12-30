@@ -39,7 +39,7 @@ entryFor:
   - "section:accommodation.seo"
   - "section:venue.seo"
   - "section:experience.seo"
-reviewedAt: "2026-12-15"
+reviewedAt: "2026-12-30"
 ---
 
 ## Qué podés hacer

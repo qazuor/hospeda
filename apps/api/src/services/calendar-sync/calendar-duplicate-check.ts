@@ -19,6 +19,7 @@ import {
     getDb,
     lockCalendarFeedsOfOwner,
     lockCalendarScope,
+    shareListingForCalendarWrite,
     sql,
     withTransaction
 } from '@repo/db';
@@ -36,7 +37,7 @@ const alreadyConnected = (connected: ConnectedFeed | null): ServiceError =>
     );
 
 /** Whether the database refused a second unit of one listing with the same calendar. */
-const isDigestClash = (error: unknown): boolean => {
+export const isDigestClash = (error: unknown): boolean => {
     const cause = extractPostgresErrorCause(error);
     return cause?.code === '23505' && cause.constraint === CALENDAR_FEED_DIGEST_UNIQUE;
 };
@@ -53,7 +54,7 @@ const isDigestClash = (error: unknown): boolean => {
  * @param input.save - Writes the connection with the given transaction.
  * @returns Whatever `save` returns.
  * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` (409) with `unitName` and `listingName`,
- *   or `NOT_FOUND` when the listing does not exist or the unit is not a live one of it.
+ *   or `NOT_FOUND` when the listing does not exist, is deleted or the unit is not a live one of it.
  */
 export async function saveUnlessConnected<T>({
     scope,
@@ -74,6 +75,14 @@ export async function saveUnlessConnected<T>({
                 accommodationId: scope.accommodationId
             });
             if (ownerId === null) {
+                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
+            }
+            // Behind the lock: a merge that this waited for deleted the listing (HOS-55).
+            const isLive = await shareListingForCalendarWrite({
+                tx,
+                accommodationId: scope.accommodationId
+            });
+            if (!isLive) {
                 throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
             }
             // A unit deleted while its feed was being read must not get a connection.

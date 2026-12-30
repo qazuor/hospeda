@@ -149,8 +149,9 @@ overrides:
   # ---------------------------------------------------------------------------
   typescript: "6.0.3"
   "zod@>=4.0.0 <5": "4.6.6"
-  # GHSA-37g9-w4hg-h9qr (high): ws < 8.23.0. Floor raised from 8.21.0.
-  ws: ">=8.23.0"
+  # GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr (high): ws < 8.23.2. Floor raised
+  # from 8.23.0 (GHSA-37g9-w4hg-h9qr).
+  ws: ">=8.23.2"
   # GHSA (medium): glob 13 < 13.0.7, AbortSignal cancellation bypass. The expo
   # packages ask for ^13.0.0 but pnpm kept 13.0.6; this floor stays inside 13.
   "glob@>=13.0.0 <13.0.7": "13.0.7"
@@ -240,7 +241,9 @@ overrides:
   # cuando el rango de un advisory se amplía, el piso que lo cerraba pasa a ser
   # el techo de lo vulnerable. Además de xmlbuilder2, ahora también entra por
   # apps/api > @better-auth/expo > expo > @expo/cli > @expo/xcpretty.
-  "js-yaml@<4.3.2": "^4.3.2"
+  #
+  # Raised again on 2026-12-30: GHSA-2xrw-5p2q-h55j (high) reaches up to <4.3.3.
+  "js-yaml@<4.3.3": "^4.3.3"
   # The 5.x line is a separate advisory track from the 4.x pin above: 5.2.0 is
   # installed and is hit by both the flow-collection and the !!omap DoS. Already
   # above the !!omap fix, so this line needed no change.

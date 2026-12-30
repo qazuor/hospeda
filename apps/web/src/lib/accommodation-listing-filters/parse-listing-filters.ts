@@ -1,6 +1,14 @@
-import { PriceCurrencyEnum } from '@repo/schemas';
+import {
+    ACCOMMODATION_FAMILY_FILTERS,
+    type AccommodationFamilyFilter,
+    PriceCurrencyEnum
+} from '@repo/schemas';
 import { buildAvailabilityParams } from '@/lib/availability-params';
-import { ACCOMMODATION_LISTING_FILTER_PARAMS } from './listing-filter-params';
+import {
+    ACCOMMODATION_LISTING_FILTER_PARAMS,
+    COMPLEX_FILTER_PARAM,
+    COMPLEX_FILTER_VALUE_BY_FAMILY
+} from './listing-filter-params';
 
 /** Currency codes the listing accepts (`AccommodationSearchHttpSchema.currency`). */
 const PRICE_CURRENCY_VALUES: ReadonlySet<string> = new Set(Object.values(PriceCurrencyEnum));
@@ -13,6 +21,7 @@ export interface AccommodationListingApiQuery {
     readonly q?: string;
     readonly types?: string;
     readonly type?: string;
+    readonly family?: AccommodationFamilyFilter;
     readonly destinationIds?: string;
     readonly minPrice?: number;
     readonly maxPrice?: number;
@@ -51,6 +60,8 @@ export interface ParsedAccommodationListingFilters {
     readonly q?: string;
     readonly types?: string;
     readonly legacyType?: string;
+    /** From `complejos=solo|sin`; any other value is ignored (HOS-55). */
+    readonly family?: AccommodationFamilyFilter;
     readonly destinationIds?: string;
     readonly minPrice?: number;
     readonly maxPrice?: number;
@@ -128,6 +139,10 @@ export function parseAccommodationListingFilters(input: {
     const q = text('q');
     const types = text('types');
     const legacyType = text('type');
+    const complexFilter = text(COMPLEX_FILTER_PARAM);
+    const family = ACCOMMODATION_FAMILY_FILTERS.find(
+        (value) => COMPLEX_FILTER_VALUE_BY_FAMILY[value] === complexFilter
+    );
     const destinationIds = text('destinationIds');
     const minPrice = numeric('minPrice');
     const maxPrice = numeric('maxPrice');
@@ -181,6 +196,7 @@ export function parseAccommodationListingFilters(input: {
         q,
         types,
         type: legacyType,
+        family,
         destinationIds,
         minPrice,
         maxPrice,
@@ -223,6 +239,7 @@ export function parseAccommodationListingFilters(input: {
         q,
         types,
         legacyType,
+        family,
         destinationIds,
         minPrice,
         maxPrice,

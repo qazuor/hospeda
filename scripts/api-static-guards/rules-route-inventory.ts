@@ -58,7 +58,8 @@ import {
 // HOS-4473: +1 (accommodation/protected/units/getCommonAreas.ts, the owner's common areas, READ_OWN via listingAccess, no permission).
 // HOS-4089: +1 (accommodation/protected/units/calendarExport.ts GET, strictly owner-scoped, status only, no URL).
 // HOS-4088: +1 (accommodation/protected/units/calendarSync.ts GET, the calendars of the units, owner-scoped via assertOccupancyReadAccess, no URL).
-const EXPECTED_GET_PROTECTED_COUNT = 152;
+// HOS-4054: +1 (accommodation/protected/units/conversion.ts GET, the owner's open conversion, READ_OWN via listingAccess, no permission).
+const EXPECTED_GET_PROTECTED_COUNT = 153;
 /** HOS-1703: empty on purpose; add a file only with a linked owner decision. */
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

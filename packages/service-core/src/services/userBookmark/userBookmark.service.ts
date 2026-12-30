@@ -2,6 +2,7 @@ import {
     AccommodationModel,
     EntityFavoriteActivityModel,
     ExperienceModel,
+    shareListingForCalendarWrite,
     UserBookmarkModel,
     userBookmarks,
     VenueModel
@@ -32,6 +33,7 @@ import { BaseCrudService } from '../../base/base.crud.service';
 import type { CrudNormalizersFromSchemas } from '../../base/base.crud.types';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import { entityNotFoundError } from '../../utils/not-found';
 import { withServiceTransaction } from '../../utils/transaction';
 import { USER_BOOKMARK_ENTITY_NAME } from '../entity-names';
 import {
@@ -189,6 +191,23 @@ export class UserBookmarkService extends BaseCrudService<
             await ctx.tx?.execute(
                 sql`SELECT pg_advisory_xact_lock(hashtextextended(${`user_bookmark:${data.userId}:${entityType}:${data.entityId}`}, 0))`
             );
+            // HOS-55: a merge moves the favourites of a listing and deletes it, with its row locked.
+            // Whoever saves waits for it, and finds the listing gone or the favourite already there.
+            if (
+                entityType === EntityTypeEnum.ACCOMMODATION &&
+                ctx.tx &&
+                !(await shareListingForCalendarWrite({
+                    tx: ctx.tx,
+                    accommodationId: data.entityId
+                }))
+            ) {
+                return {
+                    error: new ServiceError(
+                        ServiceErrorCode.NOT_FOUND,
+                        `Listing ${data.entityId} not found`
+                    )
+                };
+            }
             const existing = await this.model.findOne(
                 {
                     userId: data.userId,
@@ -249,6 +268,18 @@ export class UserBookmarkService extends BaseCrudService<
     }
     protected _canSoftDelete(actor: Actor, entity: UserBookmark): void {
         canAccessBookmark(actor, entity);
+    }
+    /**
+     * A merge of listings erases a repeated favourite (HOS-55). Whoever was removing it meanwhile
+     * still has the listing that remains saved, so it is not told that it was removed.
+     */
+    protected async _afterSoftDelete(
+        result: { count: number },
+        _actor: Actor,
+        _ctx: ServiceContext
+    ): Promise<{ count: number }> {
+        if (result.count === 0) throw entityNotFoundError({ entityName: this.entityName });
+        return result;
     }
     protected _canHardDelete(actor: Actor, entity: UserBookmark): void {
         canAccessBookmark(actor, entity);

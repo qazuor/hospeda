@@ -203,6 +203,24 @@ describe('readCalendarExportFeed', () => {
 });
 
 describe('issueCalendarExport', () => {
+    const live = [{ deletedAt: null }];
+    beforeEach(() => {
+        state.selects = [live, live];
+    });
+
+    it.each([
+        ['is not there', []],
+        ['was deleted while this waited for it', [{ deletedAt: new Date() }]]
+    ])('issues nothing for a listing that %s (HOS-4052)', async (_what, rows) => {
+        state.selects = [rows];
+        state.upsertValues = null;
+
+        await expect(
+            issueCalendarExport({ accommodationId: ACCOMMODATION, unitId: null, ownerId: OWNER })
+        ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+        expect(state.upsertValues).toBeNull();
+    });
+
     it('stores only the digest, pins the owner and returns the raw token once', async () => {
         const now = new Date('2026-12-06T10:00:00Z');
 
@@ -234,7 +252,7 @@ describe('issueCalendarExport', () => {
     });
 
     it('issues nothing for a unit that is no longer live once the listing is locked', async () => {
-        state.selects = [[{ id: ACCOMMODATION }], []];
+        state.selects = [live, []];
         state.upsertValues = null;
 
         await expect(
@@ -264,6 +282,17 @@ describe('issueCalendarExport', () => {
 });
 
 describe('revokeCalendarExport', () => {
+    beforeEach(() => {
+        state.selects = [[{ deletedAt: null }], [{ deletedAt: null }]];
+    });
+
+    it('answers that a deleted listing does not exist (HOS-4052)', async () => {
+        state.selects = [[{ deletedAt: new Date() }]];
+        await expect(
+            revokeCalendarExport({ accommodationId: ACCOMMODATION, unitId: null })
+        ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+
     it('reports whether a live feed was revoked, and stays idempotent', async () => {
         expect(
             await revokeCalendarExport({ accommodationId: ACCOMMODATION, unitId: null })

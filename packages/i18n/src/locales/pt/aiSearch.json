@@ -56,6 +56,8 @@
     "lowConfidenceMessage": "Não conseguimos interpretar sua busca. Tente reformulá-la com outras palavras.",
     "chips": {
         "type": "Tipo: {{value}}",
+        "familyMulti": "Só complexos",
+        "familySingle": "Sem complexos",
         "minGuests_one": "Mín. {{value}} hóspede",
         "minGuests_other": "Mín. {{value}} hóspedes",
         "maxGuests_one": "Até {{value}} hóspede",

@@ -16,6 +16,7 @@ import { Section } from '@/components/account/ui/Section';
 import { TextInput } from '@/components/account/ui/TextInput';
 import type { ListingPolicyChange } from '@/components/listing/editor/PoliciesPanel.client';
 import type { AccommodationEditData } from '@/lib/api/types';
+import { ACCOMMODATION_STAY_LABEL_KEY } from '@/lib/editor/accommodation-editor-sections';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -40,6 +41,8 @@ export interface CapacitySectionProps {
      * requires) and `policies.maxNights`.
      */
     readonly onPolicyChange: ListingPolicyChange;
+    /** HOS-55: a complex or hotel shows only the stay length. */
+    readonly stayOnly?: boolean;
 }
 
 /** Parses a nights input; `undefined` when empty or not an integer. */
@@ -67,7 +70,8 @@ export function CapacitySection({
     data,
     errors,
     onFieldChange,
-    onPolicyChange
+    onPolicyChange,
+    stayOnly = false
 }: CapacitySectionProps): JSX.Element {
     const { t } = createTranslations(locale);
     const idOf = (name: string) => ({ prefix: ACCOMMODATION_FIELD_PREFIX, name });
@@ -75,57 +79,69 @@ export function CapacitySection({
     return (
         <Section
             id="editor-capacity"
-            title={t('host.properties.editor.section.capacity', 'Capacidad')}
+            // «Estadía» is already the page heading: no second one (HOS-55).
+            title={stayOnly ? null : t('host.properties.editor.section.capacity', 'Capacidad')}
+            ariaLabel={stayOnly ? t(ACCOMMODATION_STAY_LABEL_KEY, 'Estadía') : undefined}
             helpId={sectionHelpId({ vertical: 'accommodation', slug: 'capacidad-precio' })}
         >
             <div className={styles.grid}>
-                <Field
-                    locale={locale}
-                    idParts={idOf('maxGuests')}
-                    label={t('host.properties.editor.field.maxGuests', 'Huéspedes máx.')}
-                    error={errors.maxGuests}
-                >
-                    <TextInput
-                        type="number"
-                        inputMode="numeric"
-                        value={data.maxGuests ?? ''}
-                        min={1}
-                        max={200}
-                        onChange={(e) => onFieldChange('maxGuests', readCount(e.target.value))}
-                    />
-                </Field>
+                {!stayOnly && (
+                    <>
+                        <Field
+                            locale={locale}
+                            idParts={idOf('maxGuests')}
+                            label={t('host.properties.editor.field.maxGuests', 'Huéspedes máx.')}
+                            error={errors.maxGuests}
+                        >
+                            <TextInput
+                                type="number"
+                                inputMode="numeric"
+                                value={data.maxGuests ?? ''}
+                                min={1}
+                                max={200}
+                                onChange={(e) =>
+                                    onFieldChange('maxGuests', readCount(e.target.value))
+                                }
+                            />
+                        </Field>
 
-                <Field
-                    locale={locale}
-                    idParts={idOf('bedrooms')}
-                    label={t('host.properties.editor.field.bedrooms', 'Dormitorios')}
-                    error={errors.bedrooms}
-                >
-                    <TextInput
-                        type="number"
-                        inputMode="numeric"
-                        value={data.bedrooms ?? ''}
-                        min={0}
-                        max={100}
-                        onChange={(e) => onFieldChange('bedrooms', readCount(e.target.value))}
-                    />
-                </Field>
+                        <Field
+                            locale={locale}
+                            idParts={idOf('bedrooms')}
+                            label={t('host.properties.editor.field.bedrooms', 'Dormitorios')}
+                            error={errors.bedrooms}
+                        >
+                            <TextInput
+                                type="number"
+                                inputMode="numeric"
+                                value={data.bedrooms ?? ''}
+                                min={0}
+                                max={100}
+                                onChange={(e) =>
+                                    onFieldChange('bedrooms', readCount(e.target.value))
+                                }
+                            />
+                        </Field>
 
-                <Field
-                    locale={locale}
-                    idParts={idOf('bathrooms')}
-                    label={t('host.properties.editor.field.bathrooms', 'Baños')}
-                    error={errors.bathrooms}
-                >
-                    <TextInput
-                        type="number"
-                        inputMode="numeric"
-                        value={data.bathrooms ?? ''}
-                        min={1}
-                        max={100}
-                        onChange={(e) => onFieldChange('bathrooms', readCount(e.target.value))}
-                    />
-                </Field>
+                        <Field
+                            locale={locale}
+                            idParts={idOf('bathrooms')}
+                            label={t('host.properties.editor.field.bathrooms', 'Baños')}
+                            error={errors.bathrooms}
+                        >
+                            <TextInput
+                                type="number"
+                                inputMode="numeric"
+                                value={data.bathrooms ?? ''}
+                                min={1}
+                                max={100}
+                                onChange={(e) =>
+                                    onFieldChange('bathrooms', readCount(e.target.value))
+                                }
+                            />
+                        </Field>
+                    </>
+                )}
 
                 <div className={styles.stayBounds}>
                     <Field

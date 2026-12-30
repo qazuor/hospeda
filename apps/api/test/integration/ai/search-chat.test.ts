@@ -129,8 +129,17 @@ const {
     nextPoiDestinationIdsResult,
     poiGetBySlugCalls,
     poiDestinationIdsCalls,
+    nextMultiUnitCount,
+    multiUnitCountCalls,
     mockRecordAiUsage
 } = vi.hoisted(() => ({
+    /**
+     * HOS-55: published complexes and hotels, or the error of that read. `0` (the default) is
+     * the state before the first complex is published.
+     */
+    nextMultiUnitCount: { current: 0 as number | Error },
+    /** HOS-55: params of every `AccommodationService.count` call. */
+    multiUnitCountCalls: [] as unknown[],
     /**
      * `recordAiUsage` spy (HOS-328).
      *
@@ -522,6 +531,14 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/service-core')>();
     return {
         ...actual,
+        // HOS-55: answers how many complexes and hotels are published.
+        AccommodationService: class {
+            async count(_actor: unknown, params: unknown) {
+                multiUnitCountCalls.push(params);
+                if (nextMultiUnitCount.current instanceof Error) throw nextMultiUnitCount.current;
+                return { data: { count: nextMultiUnitCount.current } };
+            }
+        },
         DestinationService: class {
             async getNearby(_actor: unknown, params: { destinationId: string }) {
                 nearbyGetCalls.push({ destinationId: params.destinationId });
@@ -824,6 +841,8 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
         attractionResolveCalls.length = 0;
         // HOS-113 §6.3: reset POI-resolution stub state ("no landmark resolvable" default).
         nextPoiGetBySlugResult.current = { error: { code: 'NOT_FOUND', message: 'not found' } };
+        nextMultiUnitCount.current = 0;
+        multiUnitCountCalls.length = 0;
         nextPoiDestinationIdsResult.current = { data: { destinationIds: [] } };
         poiGetBySlugCalls.length = 0;
         poiDestinationIdsCalls.length = 0;
@@ -4514,6 +4533,113 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
             expect(payload.intent.hasPool).toBe(true);
             expect(payload.params.hasPool).toBe('true');
             expect(payload.params.maxPrice).toBe('50000');
+        });
+    });
+
+    // =========================================================================
+    // HOS-55 (U6.4b): complexes and hotels through the whole route.
+    // =========================================================================
+
+    describe('HOS-55: family (complexes and hotels)', () => {
+        const ask = async (input: {
+            readonly message: string;
+            readonly entities: Record<string, unknown>;
+            readonly isNewSearch?: boolean;
+            readonly currentFilters?: Record<string, unknown>;
+        }) => {
+            nextGenerateObjectResult.current = {
+                object: {
+                    confidence: 0.9,
+                    isNewSearch: input.isNewSearch ?? null,
+                    entities: input.entities
+                },
+                usage: { promptTokens: 20, completionTokens: 10, totalTokens: 30 },
+                provider: 'stub',
+                model: 'stub-model',
+                finishReason: 'stop'
+            };
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: makeMockActorHeaders(),
+                body: makeValidBody({
+                    messages: [{ role: 'user', content: input.message }],
+                    currentFilters: input.currentFilters,
+                    locale: 'es'
+                })
+            });
+            expect(res.status).toBe(200);
+            const frames = await readSseFrames(res);
+            return JSON.parse(frames.find((f) => f.event === 'filters')?.data ?? '{}') as {
+                params: Record<string, unknown>;
+                intent: Record<string, unknown>;
+            };
+        };
+
+        it('sends "un complejo con pileta" to the search as family MULTI', async () => {
+            nextMultiUnitCount.current = 3;
+
+            const { params, intent } = await ask({
+                message: 'un complejo con pileta',
+                entities: { accommodationType: null, family: 'MULTI', hasPool: true }
+            });
+
+            expect(params).toMatchObject({ family: 'MULTI', hasPool: 'true' });
+            expect(params).not.toHaveProperty('type');
+            expect(intent.family).toBe('MULTI');
+            expect(multiUnitCountCalls).toEqual([{ family: 'MULTI', page: 1, pageSize: 1 }]);
+            expect(generateObjectCalls[0]?.prompt).toContain('FAMILY RULES');
+            expect(streamTextCalls[0]?.system).toContain('not a family trip');
+        });
+
+        it('drops MULTI while no complex is published, so the search still finds places', async () => {
+            const { params, intent } = await ask({
+                message: 'un complejo con pileta',
+                entities: { family: 'MULTI', hasPool: true }
+            });
+
+            expect(params).not.toHaveProperty('family');
+            expect(params.hasPool).toBe('true');
+            expect(intent).not.toHaveProperty('family');
+            expect(generateObjectCalls[0]?.prompt).not.toContain('FAMILY RULES');
+            expect(streamTextCalls[0]?.system).not.toContain('not a family trip');
+        });
+
+        it('goes on without the filter when the count of complexes fails', async () => {
+            nextMultiUnitCount.current = new Error('db down');
+
+            const { params } = await ask({
+                message: 'un complejo con pileta',
+                entities: { family: 'MULTI', hasPool: true }
+            });
+
+            expect(params).not.toHaveProperty('family');
+            expect(params.hasPool).toBe('true');
+            expect(mockApiLogger.warn).toHaveBeenCalled();
+        });
+
+        it('forgets the complex of the previous search when a new one does not name it', async () => {
+            nextMultiUnitCount.current = 3;
+
+            const { params } = await ask({
+                message: 'hotel con wifi',
+                isNewSearch: true,
+                currentFilters: { family: 'MULTI', hasPool: true },
+                entities: { accommodationType: 'HOTEL', family: 'MULTI', hasWifi: true }
+            });
+
+            expect(params).toMatchObject({ type: 'HOTEL', hasWifi: 'true' });
+            expect(params).not.toHaveProperty('family');
+        });
+
+        it.each([0, 3])('leaves a common search as it was with %i complexes', async (count) => {
+            nextMultiUnitCount.current = count;
+
+            const { params } = await ask({
+                message: 'cabaña con pileta para 4',
+                entities: { accommodationType: 'CABIN', family: null, minGuests: 4, hasPool: true }
+            });
+
+            expect(params).toEqual({ type: 'CABIN', minGuests: '4', hasPool: 'true' });
         });
     });
 });

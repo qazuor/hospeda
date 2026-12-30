@@ -186,6 +186,7 @@ describe('hasActiveAccommodationEmptyStateFilters', () => {
         { q: 'hotel' },
         { types: ['HOTEL'] },
         { legacyType: 'HOTEL' },
+        { family: 'MULTI' },
         { destinationIds: 'dest-1' },
         { minPrice: 5000 },
         { maxPrice: 10000 },

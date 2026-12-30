@@ -63,6 +63,8 @@ export interface AccommodationListingEmptyStateFilters {
      * empty grid must read as "no matches", not as an empty catalog.
      */
     readonly legacyType: string | undefined;
+    /** Complexes only, or none of them (HOS-55). */
+    readonly family?: string | undefined;
     readonly destinationIds: string | undefined;
     readonly minPrice: number | undefined;
     readonly maxPrice: number | undefined;
@@ -153,6 +155,7 @@ export function hasActiveAccommodationEmptyStateFilters({
     q,
     types,
     legacyType,
+    family,
     destinationIds,
     minPrice,
     maxPrice,
@@ -182,6 +185,7 @@ export function hasActiveAccommodationEmptyStateFilters({
         hasNonEmptyText(q) ||
             types.some((type) => type.trim().length > 0) ||
             hasNonEmptyText(legacyType) ||
+            hasNonEmptyText(family) ||
             hasNonEmptyCsv(destinationIds) ||
             hasFiniteNumber(minPrice) ||
             hasFiniteNumber(maxPrice) ||

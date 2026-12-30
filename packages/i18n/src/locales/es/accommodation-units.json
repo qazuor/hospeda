@@ -30,6 +30,16 @@
         "feminine": "todas las {{noun}}",
         "masculine": "todos los {{noun}}"
     },
+    "editor": {
+        "stayTitle": "Estadía",
+        "sectionTitle": {
+            "CABIN": "Cabañas",
+            "APARTMENT": "Departamentos",
+            "BUNGALOW": "Bungalows",
+            "HOUSE": "Casas",
+            "ROOM": "Habitaciones"
+        }
+    },
     "create": {
         "question": "¿Qué querés publicar?",
         "help": "¿Tenés varias propiedades en lugares distintos? Elegí «Un alojamiento» y cargalas de a una.",

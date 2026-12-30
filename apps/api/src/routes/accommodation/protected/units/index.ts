@@ -17,6 +17,7 @@ import {
     protectedDeleteCommonAreaRoute,
     protectedPatchCommonAreaRoute
 } from './commonAreas';
+import { protectedConversionRoutes } from './conversion';
 import { protectedDeleteUnitGroupRoute, protectedDeleteUnitRoute } from './deleteUnits';
 import { protectedChangeFamilyRoute } from './family';
 import { protectedGetCommonAreasRoute } from './getCommonAreas';
@@ -60,5 +61,6 @@ for (const route of protectedUnitCalendarExportRoutes) app.route('/', route);
 app.route('/', protectedUnitCalendarConnectIcalRoute);
 app.route('/', protectedUnitCalendarSyncRoute);
 app.route('/', protectedUnitCalendarDisconnectRoute);
+for (const route of protectedConversionRoutes) app.route('/', route);
 
 export { app as protectedAccommodationUnitRoutes };

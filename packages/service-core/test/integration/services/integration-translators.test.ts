@@ -10,6 +10,7 @@
  * code with the same read port, minus the commit.
  */
 import {
+    accommodationConversionModel,
     asc,
     type DrizzleClient,
     eq,
@@ -374,6 +375,37 @@ describe('catalog tables', () => {
             expect(productDrafts.map((draft) => draft.data)).toEqual([
                 { reason: 'addon_published' },
                 { reason: 'addon_retired' }
+            ]);
+        });
+    });
+});
+
+describe('an accommodation joined to another one (HOS-4054)', () => {
+    it('is ARCHIVED for the CRM, though the capture does not carry its deletion', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId, userId } = await seedAccommodation(tx);
+            const row = { table: 'accommodations', rowId: accommodationId } as const;
+            await tx.execute(
+                sql`UPDATE accommodations SET publication_status = 'PUBLISHED' WHERE id = ${accommodationId}`
+            );
+            const before = await translate({ tx, ...row });
+
+            await accommodationConversionModel.retireSource(
+                { accommodationId, retiredById: userId, retiredAt: new Date() },
+                tx
+            );
+
+            const fact = (await factsOf({ tx, ...row })).at(-1);
+            expect(fact?.new).toMatchObject({ publication_status: 'PUBLISHED' });
+            expect(fact?.new).not.toHaveProperty('deleted_at');
+            const drafts = (await translate({ tx, ...row })).slice(before.length);
+            expectValid(drafts);
+            expect(drafts.map(({ type, data }) => ({ type, data }))).toMatchObject([
+                {
+                    type: 'listing.status_changed',
+                    data: { status: 'ARCHIVED', previousStatus: 'PUBLISHED', publicUrl: null }
+                },
+                { type: 'listing.updated', data: { status: 'ARCHIVED', publicUrl: null } }
             ]);
         });
     });

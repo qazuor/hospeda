@@ -257,7 +257,8 @@ export class AlertSubscriptionService extends BaseCrudService<
         // composition in progress, and one that starts later waits for this alert and moves it.
         if (ctx.tx) await this.model.lockListingForSnapshot({ accommodationId }, ctx.tx);
         const accommodation = await this.accommodationModel.findById(accommodationId, ctx.tx);
-        if (!accommodation) {
+        // Deleted, too: a merge may have retired it while this waited (HOS-55).
+        if (!accommodation || accommodation.deletedAt) {
             throw new ServiceError(
                 ServiceErrorCode.NOT_FOUND,
                 `Accommodation not found: ${accommodationId}`

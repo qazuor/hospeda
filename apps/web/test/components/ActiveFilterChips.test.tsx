@@ -133,6 +133,16 @@ describe('ActiveFilterChips', () => {
             expect(screen.getAllByRole('listitem')).toHaveLength(4);
         });
 
+        it.each([
+            ['MULTI', 'Solo complejos'],
+            ['SINGLE', 'Sin complejos']
+        ] as const)('names family %s as "%s" (HOS-55)', (family, label) => {
+            const { onRemove } = renderChips({ filters: { family } });
+            expect(screen.getByText(label)).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button'));
+            expect(onRemove).toHaveBeenCalledWith('family');
+        });
+
         it('renders exactly one chip for a single active key', () => {
             renderChips({ filters: { minGuests: 2 } });
             expect(screen.getAllByRole('listitem')).toHaveLength(1);

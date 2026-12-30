@@ -93,6 +93,7 @@ import { LISTING_SEARCH_CHAT_RUNNERS } from './listing-search/listing-search-cha
 import { matchPoiTerms } from './poi-allowlist.js';
 import { resolvePoiConstraint } from './poi-resolver.js';
 import { destinationRowExists, resolveDestinationIdFromCity } from './search-chat.destination.js';
+import { hasPublicMultiUnitListings, resolveSearchFamily } from './search-chat.family.js';
 import {
     normalizeSearchModelOutput,
     SearchIntentModelOutputSchema
@@ -316,11 +317,13 @@ const runAccommodationSearchChat: SearchChatRunner = async ({ body, actor, handl
     // next turn instead of staying poisoned until the user starts over.
     const sanitizedCurrentFilters =
         currentFilters === undefined ? undefined : sanitizeSearchIntentEntities(currentFilters);
+    const multiUnitAvailable = await hasPublicMultiUnitListings({ actor });
     const prompt = buildConversationalSearchPrompt({
         currentFilters: sanitizedCurrentFilters,
         history,
         message,
-        locale
+        locale,
+        multiUnitAvailable
     });
 
     // Step 4: Extract the full updated filter set via generateObject.
@@ -458,6 +461,16 @@ const runAccommodationSearchChat: SearchChatRunner = async ({ body, actor, handl
         },
         'search-chat: refine-vs-new classification'
     );
+
+    // HOS-55: no filter by complex when none is published, nor one left over
+    // from the previous search. See `search-chat.family.ts`.
+    validatedEntities = resolveSearchFamily({
+        entities: validatedEntities,
+        previousEntities: sanitizedCurrentFilters,
+        isNewSearch: modelSaysNewSearch,
+        message,
+        multiUnitAvailable
+    });
 
     // Step 6: Resolve amenity slugs, feature slugs, and city → destinationId
     // to DB-verified values in parallel.

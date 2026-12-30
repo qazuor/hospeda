@@ -93,9 +93,10 @@ const statusText = (status: EditorSectionStatus): string =>
 const missingItems = (completeness?.missing ?? []).map((sectionId) => {
 	const section = registry.sections.find((entry) => entry.id === sectionId);
 	const isVisible = visible.some((entry) => entry.id === sectionId);
+	const labelKey = section?.labelKey ?? registry.hiddenSectionLabelKeys?.[sectionId];
 	return {
 		id: sectionId,
-		label: section ? t(section.labelKey) : sectionId,
+		label: labelKey ? t(labelKey) : sectionId,
 		href:
 			section && isVisible
 				? buildEditorSectionUrl({ locale, registry, entityId, section })

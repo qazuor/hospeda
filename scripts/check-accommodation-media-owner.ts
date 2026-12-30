@@ -92,6 +92,11 @@ export const RAW_READ_EXCEPTIONS: readonly RawReadException[] = [
         file: 'packages/service-core/src/services/accommodation-conversion/apply-conversion.service.ts',
         reads: 1,
         why: 'Only locks the photos a conversion distributes, whoever they belong to.'
+    },
+    {
+        file: 'packages/service-core/src/services/accommodation-conversion/conversion-table-map.ts',
+        reads: 1,
+        why: 'Reads nothing: a map with the name of every table tied to a listing.'
     }
 ];
 

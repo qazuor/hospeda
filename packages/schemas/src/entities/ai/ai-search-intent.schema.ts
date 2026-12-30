@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ACCOMMODATION_FAMILY_FILTERS } from '../../enums/accommodation-family.enum.js';
 import { AccommodationTypeEnumSchema } from '../../enums/accommodation-type.schema.js';
 import { PriceCurrencyEnumSchema } from '../../enums/currency.schema.js';
 import { LanguageEnumSchema } from '../user/user.settings.schema.js';
@@ -173,6 +174,14 @@ export const SearchIntentEntitiesSchema = z.object({
      * ROOM, MOTEL, RESORT.
      */
     accommodationType: AccommodationTypeEnumSchema.optional(),
+
+    /**
+     * Kind of listing asked for (HOS-55, maps to the `family` param): `MULTI` for
+     * complexes and hotels, `SINGLE` for common listings only. Absent means every
+     * family. Same closed list the public listing accepts. "A hotel" is
+     * `accommodationType: 'HOTEL'` and never a family, so common hotels stay in.
+     */
+    family: z.enum(ACCOMMODATION_FAMILY_FILTERS).optional(),
 
     // ── Guest capacity ────────────────────────────────────────────────────────
     /** Minimum number of guests (1–50). */

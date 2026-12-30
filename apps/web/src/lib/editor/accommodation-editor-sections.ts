@@ -18,6 +18,12 @@
  */
 
 import {
+    ACCOMMODATION_FAMILIES,
+    type AccommodationFamily,
+    LISTING_SECTIONS,
+    type UnitNoun
+} from '@repo/schemas';
+import {
     buildEditorHubUrl as buildRegistryHubUrl,
     buildEditorSectionUrl as buildRegistrySectionUrl,
     type EditorRegistry,
@@ -30,7 +36,12 @@ import {
     buildCatalogEditorSections,
     type ListingSectionStates
 } from '@/lib/editor/listing-editor-registry';
-import { ACCOMMODATION_TRANSLATIONS_VISIBILITY_KEY } from '@/lib/editor/listing-section-presentation';
+import {
+    ACCOMMODATION_STAY_LABEL_KEY,
+    ACCOMMODATION_TRANSLATIONS_VISIBILITY_KEY,
+    LISTING_SECTION_PRESENTATION,
+    type ListingSectionPresentation
+} from '@/lib/editor/listing-section-presentation';
 import type { SupportedLocale } from '@/lib/i18n';
 
 // Re-exported so the many call sites that reason in accommodation terms keep
@@ -43,18 +54,86 @@ export type { EditorSection, EditorSectionGroup };
  *
  * Re-exported: it lives with the presentation of the section that declares it.
  */
-export { ACCOMMODATION_TRANSLATIONS_VISIBILITY_KEY };
+export { ACCOMMODATION_STAY_LABEL_KEY, ACCOMMODATION_TRANSLATIONS_VISIBILITY_KEY };
 
 // ---------------------------------------------------------------------------
 // Registry
 // ---------------------------------------------------------------------------
 
 /**
- * The catalog sections of an accommodation, in nav order, with none hidden.
+ * What decides which sections an accommodation has and how they are named
+ * (HOS-55). Left empty, a common listing.
+ */
+export interface AccommodationEditorSubject {
+    readonly family?: AccommodationFamily;
+    readonly unitNoun?: UnitNoun | null;
+}
+
+/** A hotel is always rented by the room, whatever word was stored. */
+const FIXED_UNIT_NOUN: Readonly<Partial<Record<AccommodationFamily, UnitNoun>>> = {
+    HOTEL: 'ROOM'
+};
+
+/** The web presentation of a catalog section; `undefined` for a web-only page. */
+function presentationOf(sectionId: string): ListingSectionPresentation | undefined {
+    return LISTING_SECTION_PRESENTATION.accommodation[sectionId];
+}
+
+/**
+ * The catalog states that leave out the sections the family does not have.
  *
- * Accommodation has one rubro (`standard`) that offers every section, so the
- * resolver never marks one `absent`; this list therefore does not depend on the
- * owner. `locked` sections stay in (their treatment belongs to the page).
+ * @param params - The family of the listing.
+ * @returns An `absent` entry per section of another family.
+ */
+function familySectionStates({
+    family
+}: {
+    readonly family: AccommodationFamily;
+}): ListingSectionStates {
+    return Object.fromEntries(
+        LISTING_SECTIONS.accommodation
+            .filter(
+                (definition) =>
+                    'families' in definition &&
+                    !(definition.families as readonly AccommodationFamily[]).includes(family)
+            )
+            .map((definition) => [definition.id, { state: 'absent' as const }])
+    );
+}
+
+/**
+ * The label key of one section for this listing: a complex or hotel names its
+ * units by the owner's word and some pages differently. The presentation says
+ * which; nothing here decides by section id.
+ *
+ * @param params - The section id, the key a common listing uses, and the subject.
+ * @returns The i18n key to show.
+ */
+function familyLabelKey({
+    sectionId,
+    labelKey,
+    family = 'SINGLE',
+    unitNoun
+}: AccommodationEditorSubject & {
+    readonly sectionId: string;
+    readonly labelKey: string;
+}): string {
+    if (family === 'SINGLE') return labelKey;
+    const presentation = presentationOf(sectionId);
+    const noun = FIXED_UNIT_NOUN[family] ?? unitNoun;
+    if (presentation?.unitNounLabelKeyPrefix && noun) {
+        return `${presentation.unitNounLabelKeyPrefix}.${noun}`;
+    }
+    return presentation?.multiUnitLabelKey ?? labelKey;
+}
+
+/**
+ * The catalog sections of a common listing, in nav order.
+ *
+ * Accommodation has one rubro (`standard`) that offers every section, so this
+ * list does not depend on the owner: only the family of the listing changes it
+ * (see {@link buildAccommodationEditorSections}). `locked` sections stay in
+ * (their treatment belongs to the page).
  *
  * Deliberately absent: the featured-listing toggle. It self-hides for every
  * owner without a live `FEATURED_LISTING` entitlement, so a nav item would
@@ -63,7 +142,7 @@ export { ACCOMMODATION_TRANSLATIONS_VISIBILITY_KEY };
  */
 export const ACCOMMODATION_EDITOR_SECTIONS: readonly EditorSection[] = buildCatalogEditorSections({
     vertical: 'accommodation',
-    sectionStates: {}
+    sectionStates: familySectionStates({ family: 'SINGLE' })
 });
 
 /** Group order for rendering, derived from first appearance in the registry. */
@@ -139,27 +218,77 @@ function insertAfter({
 }
 
 /**
- * The editor's sections for one resolved state map: the catalog sections plus
+ * The editor's sections for one listing: the catalog sections of its family plus
  * the policies page (after the services page) and the AI questions page (after
- * the FAQs).
+ * the FAQs). In a complex or hotel the units go right after the basic data.
  *
- * @param params - The resolved section states (`{}` when none is `absent`).
+ * @param params - The resolved section states (`{}` when none is `absent`) and
+ * the listing's family and unit word.
  * @returns The ordered editor sections.
  */
 export function buildAccommodationEditorSections({
-    sectionStates
-}: {
+    sectionStates,
+    family = 'SINGLE',
+    unitNoun
+}: AccommodationEditorSubject & {
     readonly sectionStates: ListingSectionStates;
 }): readonly EditorSection[] {
-    return insertAfter({
+    const sections = insertAfter({
         sections: insertAfter({
-            sections: buildCatalogEditorSections({ vertical: 'accommodation', sectionStates }),
+            sections: buildCatalogEditorSections({
+                vertical: 'accommodation',
+                sectionStates: { ...sectionStates, ...familySectionStates({ family }) }
+            }),
             afterId: 'amenities',
             extra: ACCOMMODATION_POLICIES_SECTION
         }),
         afterId: 'faqs',
         extra: ACCOMMODATION_AI_QUESTIONS_SECTION
-    });
+    }).map((section) => ({
+        ...section,
+        labelKey: familyLabelKey({
+            sectionId: section.id,
+            labelKey: section.labelKey,
+            family,
+            unitNoun
+        })
+    }));
+
+    return sections.reduce<readonly EditorSection[]>((ordered, section) => {
+        const afterId = presentationOf(section.id)?.listedAfter;
+        if (afterId === undefined) return ordered;
+        return insertAfter({
+            sections: ordered.filter((candidate) => candidate !== section),
+            afterId,
+            extra: section
+        });
+    }, sections);
+}
+
+/**
+ * The names of the sections the listing has whose page has not shipped.
+ *
+ * @param params - The listing's family and unit word.
+ * @returns Label keys by section id; empty for a common listing.
+ */
+function hiddenSectionLabelKeys({
+    family = 'SINGLE',
+    unitNoun
+}: AccommodationEditorSubject): Readonly<Record<string, string>> {
+    const absent = familySectionStates({ family });
+    return Object.fromEntries(
+        LISTING_SECTIONS.accommodation.flatMap((definition): [string, string][] => {
+            const presentation = presentationOf(definition.id);
+            if (!presentation?.unreleased || absent[definition.id]) return [];
+            const labelKey = familyLabelKey({
+                sectionId: definition.id,
+                labelKey: presentation.labelKey,
+                family,
+                unitNoun
+            });
+            return [[definition.id, labelKey]];
+        })
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -176,13 +305,17 @@ export function buildAccommodationEditorSections({
  * so the paths are declared once.
  */
 export function buildAccommodationEditorRegistry({
-    sectionStates
-}: {
+    sectionStates,
+    family,
+    unitNoun
+}: AccommodationEditorSubject & {
     readonly sectionStates: ListingSectionStates;
 }): EditorRegistry {
+    const hidden = hiddenSectionLabelKeys({ family, unitNoun });
     return {
         id: 'accommodation',
-        sections: buildAccommodationEditorSections({ sectionStates }),
+        sections: buildAccommodationEditorSections({ sectionStates, family, unitNoun }),
+        ...(Object.keys(hidden).length > 0 ? { hiddenSectionLabelKeys: hidden } : {}),
         groups: EDITOR_SECTION_GROUPS,
         groupLabelKeys: EDITOR_SECTION_GROUP_LABEL_KEYS,
         indexPath: 'mi-cuenta/propiedades',
@@ -191,7 +324,10 @@ export function buildAccommodationEditorRegistry({
     };
 }
 
-/** The registry every accommodation page reads; no section is ever `absent`. */
+/**
+ * The registry of a common listing. A page that renders nav or section lists
+ * builds its own with the listing's family; the paths are the same for all.
+ */
 export const ACCOMMODATION_EDITOR_REGISTRY: EditorRegistry = buildAccommodationEditorRegistry({
     sectionStates: {}
 });
@@ -214,15 +350,25 @@ export function buildAccommodationEditorVisibility({
 /**
  * Finds a section by its URL slug.
  *
- * @param params - The slug to look up.
- * @returns The matching section, or `undefined` when the slug is unknown.
+ * @param params - The slug to look up, and the family it must exist in. Without a
+ * family, any family's section matches (the route is known before the listing is).
+ * @returns The matching section, or `undefined`.
  */
 export function findEditorSectionBySlug({
-    slug
+    slug,
+    family
 }: {
     readonly slug: string;
+    readonly family?: AccommodationFamily;
 }): EditorSection | undefined {
-    return findRegistrySectionBySlug({ registry: ACCOMMODATION_EDITOR_REGISTRY, slug });
+    for (const candidate of family === undefined ? ACCOMMODATION_FAMILIES : [family]) {
+        const found = findRegistrySectionBySlug({
+            registry: buildAccommodationEditorRegistry({ sectionStates: {}, family: candidate }),
+            slug
+        });
+        if (found) return found;
+    }
+    return undefined;
 }
 
 /**

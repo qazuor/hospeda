@@ -4,8 +4,9 @@
  *
  * Lock order of the whole program: publication of the owner, conversion, calendars of the owner,
  * listings by `id`, and then what hangs from them, groups and units by `id`. Of what hangs, photos,
- * amenities, questions, reviews, their replies and conversations, in that order and by `id`. Who
- * writes to a conversation takes it alone, or after its listing.
+ * amenities, questions, reviews, their replies and conversations, in that order and by `id`, and
+ * the price alerts at the very end. Who writes to a conversation takes it alone, or after its
+ * listing.
  *
  * @module services/accommodation-conversion/apply-conversion
  */
@@ -43,13 +44,16 @@ import { readStoredPlan } from './conversion-planning';
 import { buildConversionSnapshot } from './conversion-snapshot';
 import { isPublishedByOwner } from './conversion-source-reader';
 import { createPlannedUnits, placeTargetData } from './convert-target-listing';
-import { publishConvertedUnit } from './publish-converted-unit';
 import { findStateProblem } from './source-validation';
+import { moveAlerts } from './steps/move-alerts';
 import { moveAmenitiesAndFaqs } from './steps/move-amenities-and-faqs';
 import { moveCalendars } from './steps/move-calendars';
 import { moveConversations } from './steps/move-conversations';
 import { moveMedia } from './steps/move-media';
+import { moveRelatedRecords } from './steps/move-related-records';
 import { moveReviews } from './steps/move-reviews';
+import { publishConvertedUnits } from './steps/publish-converted-units';
+import { retireSources } from './steps/retire-sources';
 import {
     CONVERSION_TRANSITIONS,
     canApplyConversionTransition,
@@ -183,18 +187,6 @@ async function check(ctx: ApplyConversionContext): Promise<'FRESH' | 'STALE'> {
     return 'FRESH';
 }
 
-/**
- * Refuses a merge while some of its steps do not exist (U13.11 and U13.12): it would leave the
- * origins behind. The leaf that completes them removes this step. Only a test runs without it.
- */
-async function requireSupportedKind({ conversion }: ApplyConversionContext): Promise<void> {
-    if (conversion.kind === 'CONVERT') return;
-    throw new ServiceError(
-        ServiceErrorCode.NOT_IMPLEMENTED,
-        'Merging listings cannot be applied yet'
-    );
-}
-
 /** A listing the owner has published needs a plan with room for units. A trial has it. */
 async function requireCap(ctx: ApplyConversionContext): Promise<void> {
     const { source, plan } = checkedConversion(ctx);
@@ -252,12 +244,11 @@ async function finish({
 
 /**
  * The steps, in the order of docs/06 section 8. What a merge moves from its origins goes after
- * `target-data`, and does nothing without them; their addresses and their removal go before
- * `publish`.
+ * `target-data`, and does nothing without them; they are deleted before `publish`. The alerts go
+ * last: nothing else is locked after them.
  */
 export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
     { name: 'check', run: check },
-    { name: 'merge-support', run: requireSupportedKind },
     { name: 'cap', run: requireCap },
     { name: 'snapshot', run: saveSnapshot },
     { name: 'units', run: createPlannedUnits },
@@ -267,7 +258,9 @@ export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
     { name: 'amenities-and-faqs', run: moveAmenitiesAndFaqs },
     { name: 'reviews', run: moveReviews },
     { name: 'conversations', run: moveConversations },
-    { name: 'publish', run: publishConvertedUnit },
+    { name: 'related-records', run: moveRelatedRecords },
+    { name: 'retire-sources', run: retireSources },
+    { name: 'publish', run: publishConvertedUnits },
     {
         name: 'recompute',
         run: ({ tx, conversion }) =>
@@ -277,6 +270,7 @@ export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
                 tx
             })
     },
+    { name: 'alerts', run: moveAlerts },
     { name: 'finish', run: finish }
 ];
 
@@ -307,8 +301,8 @@ async function returnToPrepared({ tx, conversion, actor }: ApplyConversionContex
  * @param steps - The steps; only a test gives others
  * @returns The conversion, applied
  * @throws {ServiceError} `CONVERSION_ALREADY_APPLIED`, `CONVERSION_NOT_ACCEPTED`,
- *   `CONVERSION_STALE`, `CONVERSION_PLAN_REQUIRED`, `CALENDAR_ALREADY_CONNECTED`, the one of the
- *   first impediment, or `NOT_IMPLEMENTED` for a merge
+ *   `CONVERSION_STALE`, `CONVERSION_PLAN_REQUIRED`, `CALENDAR_ALREADY_CONNECTED`, or the one of
+ *   the first impediment
  */
 export async function applyConversion(
     { actor, conversionId }: { readonly actor: Actor; readonly conversionId: string },

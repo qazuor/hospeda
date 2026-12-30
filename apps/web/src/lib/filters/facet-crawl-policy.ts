@@ -52,6 +52,8 @@ export const FACET_QUERY_PARAM_KEYS: readonly string[] = Object.freeze([
     'types',
     'type',
     'attractions',
+    // Complexes and hotels, or none of them (HOS-55).
+    'complejos',
 
     // --- Listing sidebar refinements ---------------------------------------
     'amenities',

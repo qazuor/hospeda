@@ -30,6 +30,16 @@
         "feminine": "all the {{noun}}",
         "masculine": "all the {{noun}}"
     },
+    "editor": {
+        "stayTitle": "Stay",
+        "sectionTitle": {
+            "CABIN": "Cabins",
+            "APARTMENT": "Apartments",
+            "BUNGALOW": "Bungalows",
+            "HOUSE": "Houses",
+            "ROOM": "Rooms"
+        }
+    },
     "create": {
         "question": "What do you want to publish?",
         "help": "Do you have several properties in different places? Choose “One accommodation” and add them one by one.",

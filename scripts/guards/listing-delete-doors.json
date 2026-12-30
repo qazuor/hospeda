@@ -246,6 +246,16 @@
                 ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/02-nucleo.md:1457-1458",
                 ".specs/HOS-1353-verticales-capacidades-y-autorizacion/descomposicion.md:547"
             ]
+        },
+        {
+            "file": "packages/db/src/models/accommodation/accommodationConversion.model.ts",
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/conversions/:conversionId/apply",
+            "door": "a merge deletes (soft) each origin with its own write, retireSource, that this guard does not see: the known doors disconnect calendars and erase content, and here it passed to the other listing or stays",
+            "source": "rule",
+            "spec": [
+                ".specs/HOS-55-multi-unit-accommodation-capacity/docs/06-conversion.md:141-150"
+            ]
         }
     ]
 }

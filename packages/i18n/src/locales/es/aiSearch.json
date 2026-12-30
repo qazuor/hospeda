@@ -73,6 +73,8 @@
     },
     "chips": {
         "type": "Tipo: {{value}}",
+        "familyMulti": "Solo complejos",
+        "familySingle": "Sin complejos",
         "minGuests_one": "Mínimo {{value}} huésped",
         "minGuests_other": "Mínimo {{value}} huéspedes",
         "maxGuests_one": "Hasta {{value}} huésped",

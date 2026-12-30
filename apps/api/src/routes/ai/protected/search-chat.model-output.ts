@@ -54,6 +54,7 @@ const AI_ENTITY_FIELDS = {
     radius: z.number(),
     expandToNearby: z.boolean(),
     accommodationType: SearchIntentEntitiesSchema.shape.accommodationType.unwrap(),
+    family: SearchIntentEntitiesSchema.shape.family.unwrap(),
     minGuests: z.number(),
     maxGuests: z.number(),
     minBedrooms: z.number(),

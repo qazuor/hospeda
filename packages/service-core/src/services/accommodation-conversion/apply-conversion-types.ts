@@ -44,7 +44,6 @@ export interface ApplyConversionContext extends LockedConversionTransaction {
 /** The name of each step, in the order of docs/06 section 8. */
 export type ApplyConversionStepName =
     | 'check'
-    | 'merge-support'
     | 'cap'
     | 'snapshot'
     | 'units'
@@ -54,8 +53,11 @@ export type ApplyConversionStepName =
     | 'amenities-and-faqs'
     | 'reviews'
     | 'conversations'
+    | 'related-records'
+    | 'retire-sources'
     | 'publish'
     | 'recompute'
+    | 'alerts'
     | 'finish';
 
 /**

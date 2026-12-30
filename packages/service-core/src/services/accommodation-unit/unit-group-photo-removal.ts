@@ -10,6 +10,7 @@
  * @module services/accommodation-unit/unit-group-photo-removal
  */
 import {
+    accommodationConversionModel,
     accommodationMedia,
     accommodationMediaModel,
     type DrizzleClient,
@@ -65,6 +66,63 @@ export async function lockRemovableUnitGroupPhoto({
     });
     if (items.some(({ id }) => id !== photo.id)) return;
     await assertPublishedGroupKeeps({ unitGroupId, before: [], after: ['photo'], tx });
+}
+
+/**
+ * Whether a photo has to be removed row first. The one of a unit group always is, and so is any
+ * photo of a listing in an open conversion: a merge may give it to a group while the storage
+ * answers, and with the file gone nobody could keep the photo that group needs.
+ *
+ * @param input.photo - The photo, as read before any lock
+ * @param input.tx - The transaction of the caller, if any
+ */
+export async function isRemovedRowFirst({
+    photo,
+    tx
+}: {
+    readonly photo: AccommodationMedia;
+    readonly tx?: DrizzleClient;
+}): Promise<boolean> {
+    if (readPhotoUnitGroupId({ photo })) return true;
+    const open = await accommodationConversionModel.findOpenSourcesByAccommodationIds(
+        [photo.accommodationId],
+        tx
+    );
+    return open.length > 0;
+}
+
+/**
+ * Takes a photo that is removed row first, wherever it is once the locks are given: a merge that
+ * was running may have passed it to another listing and to a group of it.
+ *
+ * @param input.photo - The photo, as read before the locks
+ * @param input.tx - The transaction of the removal
+ * @returns The photo as it is now
+ * @throws {ServiceError} `NOT_FOUND` when somebody removed it, or moved it between groups;
+ *   `PUBLISHED_UNIT_REQUIREMENT` when its group needs it
+ */
+export async function lockPhotoRemovedRowFirst({
+    photo,
+    tx
+}: {
+    readonly photo: AccommodationMedia;
+    readonly tx: DrizzleClient;
+}): Promise<AccommodationMedia> {
+    const unitGroupId = readPhotoUnitGroupId({ photo });
+    if (unitGroupId) {
+        await lockRemovableUnitGroupPhoto({ photo, unitGroupId, tx });
+        return photo;
+    }
+    await lockPhotoListing({ accommodationId: photo.accommodationId, tx });
+    const saved = await accommodationMediaModel.findById(photo.id, tx);
+    if (!saved || saved.deletedAt) throw entityNotFoundError({ entityName: 'accommodationMedia' });
+    const newGroupId = readPhotoUnitGroupId({ photo: saved });
+    if (newGroupId) {
+        await lockRemovableUnitGroupPhoto({ photo: saved, unitGroupId: newGroupId, tx });
+    } else if (saved.accommodationId !== photo.accommodationId) {
+        await lockPhotoListing({ accommodationId: saved.accommodationId, tx });
+    }
+    return saved;
 }
 
 /**

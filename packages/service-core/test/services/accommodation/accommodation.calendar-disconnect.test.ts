@@ -15,7 +15,15 @@ import { OccupancySourceEnum } from '@repo/schemas';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { findByAccommodationAndProvider, deactivate, markRevocationFailed } = vi.hoisted(() => ({
+const {
+    TX,
+    shareListingForCalendarWrite,
+    findByAccommodationAndProvider,
+    deactivate,
+    markRevocationFailed
+} = vi.hoisted(() => ({
+    TX: { transaction: true },
+    shareListingForCalendarWrite: vi.fn(),
     findByAccommodationAndProvider: vi.fn(),
     deactivate: vi.fn(),
     markRevocationFailed: vi.fn()
@@ -25,6 +33,9 @@ vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
     return {
         ...actual,
+        withTransaction: async (run: (tx: unknown) => Promise<unknown>) => run(TX),
+        lockCalendarScope: async () => true,
+        shareListingForCalendarWrite,
         accommodationCalendarSyncModel: {
             findByAccommodationAndProvider,
             deactivate,
@@ -57,12 +68,28 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         setCalendarConnectionRevocationPort({ revoke });
+        shareListingForCalendarWrite.mockResolvedValue(true);
         findByAccommodationAndProvider.mockResolvedValue({ id: 'conn-1' });
         markRevocationFailed.mockResolvedValue({ id: 'conn-1' });
     });
 
     afterEach(() => {
         setCalendarConnectionRevocationPort(undefined);
+    });
+
+    it('refuses a listing deleted while this waited, and asks nobody to revoke (HOS-4052)', async () => {
+        shareListingForCalendarWrite.mockResolvedValue(false);
+
+        await expect(
+            disconnectCalendarConnection({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                provider: OccupancySourceEnum.GOOGLE_CALENDAR,
+                logger
+            })
+        ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+        expect(deactivate).not.toHaveBeenCalled();
+        expect(revoke).not.toHaveBeenCalled();
     });
 
     it('revokes the Google grant after deactivating the connection', async () => {
@@ -80,12 +107,15 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
 
         // Assert
         expect(result).toEqual({ disconnected: true, revocation: 'revoked' });
-        expect(findByAccommodationAndProvider).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
-            unitId: null,
-            provider: OccupancySourceEnum.GOOGLE_CALENDAR
-        });
-        expect(deactivate).toHaveBeenCalledWith({ connectionId: 'conn-1' });
+        expect(findByAccommodationAndProvider).toHaveBeenCalledWith(
+            {
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                provider: OccupancySourceEnum.GOOGLE_CALENDAR
+            },
+            TX
+        );
+        expect(deactivate).toHaveBeenCalledWith({ connectionId: 'conn-1' }, TX);
         expect(revoke).toHaveBeenCalledWith({
             connectionId: 'conn-1',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR

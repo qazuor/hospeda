@@ -116,7 +116,7 @@ vi.mock('@repo/db', async (importActual) => {
             findById = async () => db.listing;
         },
         findFullyOccupiedDates: db.findFullyOccupiedDates,
-        shareListingForCalendarWrite: async () => undefined,
+        shareListingForCalendarWrite: async () => true,
         withTransaction: async (work: (tx: unknown) => Promise<unknown>) =>
             work({ execute: async () => undefined }),
         accommodationOccupancyModel: {

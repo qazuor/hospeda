@@ -5,12 +5,13 @@
 import { accommodations, ConversationModel, eq, messages } from '@repo/db';
 import { ConversationStatusEnum, PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { APPLY_CONVERSION_STEPS } from '../../../src/services/accommodation-conversion';
 import {
     ConversationService,
     type VerificationEmailPayload
 } from '../../../src/services/conversation/conversation.service';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { arrange, MERGE_STEPS, setListing } from './apply-conversion.helpers';
+import { arrange, setListing } from './apply-conversion.helpers';
 import {
     at,
     cleanGuests,
@@ -90,13 +91,13 @@ async function during<T>(merge: Merge, ask: () => Promise<T>): Promise<T> {
 
 /** Asks for something, and merges while it is not over. */
 async function justBefore<T>(
-    merge: { readonly apply: (input: { steps: typeof MERGE_STEPS }) => Promise<unknown> },
+    merge: { readonly apply: () => Promise<unknown> },
     ask: (slow: ConversationService) => Promise<T>
 ): Promise<T> {
     const { gate, slow } = slowService();
     const asked = ask(slow);
     await gate.arrived;
-    const applied = merge.apply({ steps: MERGE_STEPS });
+    const applied = merge.apply();
     await untilSomebodyWaits();
     gate.open();
     const answer = await asked;
@@ -126,7 +127,7 @@ describe('a new inquiry of a visitor to an origin', () => {
         /** The merge accepted drafts: it sees the origin as it was. */
         const draftAgain = {
             ...merge,
-            apply: ({ steps }: { steps: typeof MERGE_STEPS }) =>
+            apply: ({ steps = APPLY_CONVERSION_STEPS } = {}) =>
                 merge.apply({
                     steps: steps.map((step) =>
                         step.name === 'check'
@@ -152,14 +153,10 @@ describe('a new inquiry of a visitor to an origin', () => {
         let asked: ReturnType<typeof ask> | undefined;
 
         await merge.apply({
-            steps: stepsWith('conversations', async ({ tx }) => {
+            // The merge retires the origin after this, with the inquiry already waiting.
+            steps: stepsWith('conversations', async () => {
                 asked = ask(service);
                 await untilSomebodyWaits();
-                // What U13.11 will do with the origins.
-                await tx
-                    .update(accommodations)
-                    .set({ deletedAt: new Date() })
-                    .where(eq(accommodations.id, merge.sourceId));
             })
         });
 
@@ -277,7 +274,7 @@ describe('the state of a conversation', () => {
 
     it('changes by the id it had, with the permissions of the one that has the messages', async () => {
         const merge = await twoInquiries();
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
         const owner = {
             ...writer(merge.ownerId),
             permissions: [PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN]
@@ -361,7 +358,7 @@ describe('the stored copy', () => {
             }
         });
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const { moved } = (await merge.read()).conversion.snapshot as {
             moved: { conversations: { before: object }[] };

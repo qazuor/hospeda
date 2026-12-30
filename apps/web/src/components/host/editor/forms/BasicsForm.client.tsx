@@ -10,6 +10,7 @@ import { PublicationStatusEnum } from '@repo/schemas';
 import { useCallback, useEffect, useState } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
 import type { AccommodationEditData, DestinationData } from '@/lib/api/types';
+import { readFamilyReadiness } from '@/lib/editor/publish-ready-prompt';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildSlugRefreshPayload, getSlugRefreshOptInPlacement } from '@/lib/listing-slug-refresh';
 import { AccommodationBasicsSchema } from '../accommodation-edit-form.schema';
@@ -56,7 +57,8 @@ export function BasicsForm({
                     minNights: before.policies.minNights ?? null,
                     bedrooms: before.bedrooms,
                     bathrooms: before.bathrooms,
-                    hasMainImage
+                    hasMainImage,
+                    ...readFamilyReadiness({ accommodation: before })
                 },
                 after: {
                     description: after.description,
@@ -64,7 +66,8 @@ export function BasicsForm({
                     minNights: after.policies.minNights ?? null,
                     bedrooms: after.bedrooms,
                     bathrooms: after.bathrooms,
-                    hasMainImage
+                    hasMainImage,
+                    ...readFamilyReadiness({ accommodation: after })
                 },
                 isDraft: after.publicationStatus === PublicationStatusEnum.DRAFT
             });

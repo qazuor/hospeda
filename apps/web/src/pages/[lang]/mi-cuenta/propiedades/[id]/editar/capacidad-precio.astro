@@ -9,6 +9,7 @@
 import { CapacityPricingForm } from '@/components/host/editor/forms/CapacityPricingForm.client';
 import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
 import { resolveGenericOwnerTrialDays } from '@/lib/billing/generic-trial-days';
+import { ACCOMMODATION_STAY_LABEL_KEY } from '@/lib/editor/accommodation-editor-sections';
 import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
 import { createTranslations } from '@/lib/i18n';
 
@@ -42,10 +43,13 @@ const trialDays = await resolveGenericOwnerTrialDays();
 	locale={locale}
 	accommodationId={accommodationId}
 	accommodationName={data.accommodation.name}
+	accommodation={data.accommodation}
 	currentSectionId={sectionId}
 	currentSectionSlug="capacidad-precio"
 	hasTranslations={data.translations !== null}
-	title={t('host.properties.editor.section.capacityPricing', 'Capacidad y precio')}
+	title={(data.accommodation.family ?? 'SINGLE') === 'SINGLE'
+		? t('host.properties.editor.section.capacityPricing', 'Capacidad y precio')
+		: t(ACCOMMODATION_STAY_LABEL_KEY, 'Estadía')}
 >
 	<CapacityPricingForm
 		locale={locale}

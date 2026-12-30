@@ -40,6 +40,15 @@ export interface ListingSectionPresentation {
      * the leaf that adds the page. Data, not dispatch by section id (G-FAC-05).
      */
     readonly unreleased?: boolean;
+    /** HOS-55: the label of a complex or hotel, when it differs. */
+    readonly multiUnitLabelKey?: string;
+    /**
+     * HOS-55: the section is named by the owner's unit word: its label is
+     * `<prefix>.<noun>`. Without a word, {@link labelKey} applies.
+     */
+    readonly unitNounLabelKeyPrefix?: string;
+    /** HOS-55: id of the section this one is listed right after. */
+    readonly listedAfter?: string;
 }
 
 /**
@@ -47,6 +56,9 @@ export interface ListingSectionPresentation {
  * translations page, shown only when translation data exists).
  */
 export const ACCOMMODATION_TRANSLATIONS_VISIBILITY_KEY = 'translations';
+
+/** The label of «Capacidad y precio» in a complex or hotel («Estadía», HOS-55). */
+export const ACCOMMODATION_STAY_LABEL_KEY = 'accommodation-units.editor.stayTitle';
 
 const SEO_SECTION_PRESENTATION = {
     slug: 'seo',
@@ -252,7 +264,9 @@ const ACCOMMODATION_SECTION_PRESENTATION = {
         saveModel: 'bar',
         // Not `section.capacity` — that key reads just "Capacidad", while this
         // page also owns the price fields.
-        labelKey: 'host.properties.editor.section.capacityPricing'
+        labelKey: 'host.properties.editor.section.capacityPricing',
+        // HOS-55: price and capacity come from the units, so only the stay is left.
+        multiUnitLabelKey: ACCOMMODATION_STAY_LABEL_KEY
     },
     location: {
         slug: 'ubicacion',
@@ -304,6 +318,8 @@ const ACCOMMODATION_SECTION_PRESENTATION = {
         slug: 'unidades',
         saveModel: 'auto',
         labelKey: 'host.properties.editor.section.units',
+        unitNounLabelKeyPrefix: 'accommodation-units.editor.sectionTitle',
+        listedAfter: 'basicInfo',
         unreleased: true
     },
     commonAreas: {

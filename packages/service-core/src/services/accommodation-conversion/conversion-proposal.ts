@@ -17,7 +17,12 @@ import {
     UNIT_GROUP_MAX_PRICE_MINOR,
     type UnitNoun
 } from '@repo/schemas';
-import type { ConversionListing, ConversionSource } from './conversion-source-reader';
+import { currencyOfExisting } from './conversion-impediments';
+import {
+    type ConversionListing,
+    type ConversionSource,
+    existingTargetOf
+} from './conversion-source-reader';
 
 /** The word for the units of a class. Every class of a hotel has rooms. */
 const NOUN_BY_TYPE: Readonly<Partial<Record<AccommodationTypeEnum, UnitNoun>>> = {
@@ -72,9 +77,9 @@ function extraInfoValue(
 /** Cuts by characters, so an emoji is never split in two. */
 const cut = (name: string, max: number): string => [...name.trim()].slice(0, max).join('').trim();
 
-/** Names each unit like its listing, adding a number to the ones that repeat. */
-function nameUnits(names: readonly string[]): readonly string[] {
-    const taken = new Set<string>();
+/** Names each unit like its listing, adding a number to the ones that repeat or are used already. */
+function nameUnits(names: readonly string[], used: readonly string[]): readonly string[] {
+    const taken = new Set<string>(used.map((name) => name.trim().toLowerCase()));
     return names.map((name) => {
         let candidate = cut(name, MAX_UNIT_NAME);
         for (let number = 2; taken.has(candidate.toLowerCase()); number += 1) {
@@ -88,8 +93,8 @@ function nameUnits(names: readonly string[]): readonly string[] {
 
 /** Input of {@link buildConversionProposal}. */
 export interface BuildConversionProposalInput {
-    /** What was read. The target must be a common listing. */
     readonly source: ConversionSource;
+    /** Not used when the target already is a complex or hotel: it keeps its own. */
     readonly family: AccommodationConversionTargetFamily;
     /** Makes the ids of the groups and units. Defaults to random ones. */
     readonly newId?: () => string;
@@ -100,6 +105,9 @@ export interface BuildConversionProposalInput {
  * the oldest. An amenity in every listing is of the whole place. The photos of the target stay in
  * the general gallery and those of the origins go to their group; the only cover is the one of the
  * target. The target keeps its features, and none of an origin is added.
+ *
+ * To a target that already is a complex or hotel it only adds: one new group with one unit per
+ * origin, whose amenities all stay in its group. Joining a group the target has is up to the admin.
  *
  * A listing without a price, or without a value a group needs, leaves its group incomplete. The
  * number of beds of a listing does not say of which kind they are, so the beds start empty.
@@ -116,21 +124,29 @@ export function buildConversionProposal({
     const origins = source.listings
         .filter(({ id }) => id !== target.id)
         .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || (a.id < b.id ? -1 : 1));
-    const listings = [target, ...origins];
+    const existing = existingTargetOf(source);
+    // What is distributed: nothing of a target that has units already.
+    const listings = existing ? origins : [target, ...origins];
 
     const types = ACCOMMODATION_TYPES_BY_FAMILY[family];
-    const type = types.includes(target.type as AccommodationTypeEnum)
-        ? (target.type as AccommodationTypeEnum)
-        : (types[0] as AccommodationTypeEnum);
+    const type =
+        existing || types.includes(target.type as AccommodationTypeEnum)
+            ? (target.type as AccommodationTypeEnum)
+            : (types[0] as AccommodationTypeEnum);
 
     const groupIds = new Map(listings.map(({ id }) => [id, newId()]));
     const groupOf = (listingId: string) => groupIds.get(listingId) as string;
-    const unitNames = nameUnits(listings.map(({ name }) => name));
+    const unitNames = nameUnits(
+        listings.map(({ name }) => name),
+        target.units.map(({ name }) => name)
+    );
 
-    const amenityIds = [...new Set(listings.flatMap((listing) => listing.amenityIds))].sort();
+    const amenityIds = [...new Set(listings.flatMap((listing) => listing.amenityIds))]
+        .filter((id) => !existing?.amenityIds.includes(id))
+        .sort();
     const amenities = amenityIds.map((amenityId): ConversionPlanAmenity => {
         const having = listings.filter((listing) => listing.amenityIds.includes(amenityId));
-        return having.length === listings.length
+        return !existing && having.length === listings.length
             ? { scope: 'ALL', amenityId }
             : { scope: 'UNIT', amenityId, groupIds: having.map(({ id }) => groupOf(id)) };
     });
@@ -147,16 +163,18 @@ export function buildConversionProposal({
     );
 
     return {
-        family,
+        family: (existing?.family ?? family) as AccommodationConversionTargetFamily,
         type,
-        unitNoun: NOUN_BY_TYPE[type] ?? 'ROOM',
+        unitNoun: existing?.unitNoun ?? NOUN_BY_TYPE[type] ?? 'ROOM',
         texts: { name: target.id, summary: target.id, description: target.id },
         groups: listings.map((listing) => ({
             id: groupOf(listing.id),
             sourceListingId: listing.id,
             name: cut(listing.name, MAX_GROUP_NAME),
             saleMode: 'UNIT',
-            ...priceOf(listing),
+            ...(existing && typeof listing.price?.price !== 'number'
+                ? { priceMinor: null, currency: currencyOfExisting(existing) }
+                : priceOf(listing)),
             capacity: extraInfoValue(listing, 'capacity', { min: 1, max: 100 }),
             bedrooms: extraInfoValue(listing, 'bedrooms', { min: 0, max: 50 }),
             bathrooms: extraInfoValue(listing, 'bathrooms', { min: 0, max: 50 }),
@@ -173,9 +191,11 @@ export function buildConversionProposal({
         amenities,
         addedFeatureIds: [],
         photos,
-        coverPhotoId:
-            target.photos.find(({ isFeatured, state }) => isFeatured && state === 'visible')?.id ??
-            null,
+        // A target with units keeps its cover, so the plan chooses none.
+        coverPhotoId: existing
+            ? null
+            : (target.photos.find(({ isFeatured, state }) => isFeatured && state === 'visible')
+                  ?.id ?? null),
         verifiedAddresses: [],
         priceCorrections: []
     };

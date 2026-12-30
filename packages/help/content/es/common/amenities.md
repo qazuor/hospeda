@@ -46,7 +46,7 @@ covers:
   - "tool:list_amenities_and_features"
 entryFor:
   - "section:accommodation.servicios"
-reviewedAt: "2026-12-02"
+reviewedAt: "2026-12-30"
 ---
 
 ## Qué podés hacer

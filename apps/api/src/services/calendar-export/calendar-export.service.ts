@@ -126,6 +126,19 @@ export async function getCalendarExportState(
 }
 
 /**
+ * Locks the listing of a link until the transaction ends, and refuses one that is deleted: a merge
+ * that this waited for moved its link, which still answers, to another listing (HOS-55).
+ */
+async function lockLiveListing(tx: DrizzleClient, accommodationId: string): Promise<void> {
+    const [listing] = await tx
+        .select({ deletedAt: accommodations.deletedAt })
+        .from(accommodations)
+        .where(eq(accommodations.id, accommodationId))
+        .for('no key update');
+    if (!listing || listing.deletedAt) throw entityNotFoundError({ entityName: 'accommodation' });
+}
+
+/**
  * Issues or regenerates the feed token in one atomic upsert. A previous token
  * stops working the instant this commits. A revoked feed is revived. `uid_scope` is left
  * alone, so the subscribers of a converted listing do not see every event replaced.
@@ -143,7 +156,8 @@ export async function getCalendarExportState(
  * @param input.ownerId - The listing's current owner; pins the token to them.
  * @param input.now - Issue instant (injected for tests).
  * @returns The raw token (show once) and the row timestamps.
- * @throws {ServiceError} `NOT_FOUND` when the unit is deleted or of another listing.
+ * @throws {ServiceError} `NOT_FOUND` when the listing is deleted, or the unit is deleted or of
+ *   another listing.
  */
 export async function issueCalendarExport(
     input: CalendarExportScope & { readonly ownerId: string; readonly now?: Date }
@@ -151,11 +165,7 @@ export async function issueCalendarExport(
     const { token, digest } = generateCalendarExportToken();
     const now = input.now ?? new Date();
     const [row] = await getDb().transaction(async (tx) => {
-        await tx
-            .select({ id: accommodations.id })
-            .from(accommodations)
-            .where(eq(accommodations.id, input.accommodationId))
-            .for('no key update');
+        await lockLiveListing(tx, input.accommodationId);
         const { accommodationId, unitId } = input;
         if (
             unitId !== null &&
@@ -202,16 +212,20 @@ export async function issueCalendarExport(
  * @param input.accommodationId - The accommodation.
  * @param input.unitId - The unit, or `null` for a common listing.
  * @param input.now - Revoke instant (injected for tests).
+ * @throws {ServiceError} `NOT_FOUND` when the listing is deleted.
  */
 export async function revokeCalendarExport(
     input: CalendarExportScope & { readonly now?: Date }
 ): Promise<{ readonly revoked: boolean }> {
     const now = input.now ?? new Date();
-    const rows = await getDb()
-        .update(accommodationCalendarExport)
-        .set({ revokedAt: now, updatedAt: now })
-        .where(and(matchesScope(input), isNull(accommodationCalendarExport.revokedAt)))
-        .returning({ id: accommodationCalendarExport.id });
+    const rows = await getDb().transaction(async (tx) => {
+        await lockLiveListing(tx, input.accommodationId);
+        return tx
+            .update(accommodationCalendarExport)
+            .set({ revokedAt: now, updatedAt: now })
+            .where(and(matchesScope(input), isNull(accommodationCalendarExport.revokedAt)))
+            .returning({ id: accommodationCalendarExport.id });
+    });
     return { revoked: rows.length > 0 };
 }
 

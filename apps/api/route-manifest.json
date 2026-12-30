@@ -211,6 +211,38 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/accommodations/conversions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/conversions"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/accommodations/conversions/:conversionId"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/conversions/:conversionId/apply"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/conversions/:conversionId/cancel"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/admin/accommodations/conversions/:conversionId/plan"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/accommodations/conversions/:conversionId/preview"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/conversions/:conversionId/send"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/accommodations/location-duplicates"
         },
         {
@@ -2936,6 +2968,22 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/contact"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/conversion"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/conversion-requests"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/conversion/:conversionId/accept"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/conversion/:conversionId/decline"
         },
         {
             "method": "GET",

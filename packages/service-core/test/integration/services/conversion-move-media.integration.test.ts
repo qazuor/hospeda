@@ -4,9 +4,12 @@
  */
 import { accommodationMedia, asc, inArray } from '@repo/db';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AccommodationConversionService } from '../../../src/services/accommodation-conversion';
+import {
+    AccommodationConversionService,
+    APPLY_CONVERSION_STEPS
+} from '../../../src/services/accommodation-conversion';
 import { flagsOn } from './accommodation-conversion.helpers';
-import { arrange, cleanConversions, MERGE_STEPS, NOW } from './apply-conversion.helpers';
+import { arrange, cleanConversions, NOW } from './apply-conversion.helpers';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
 let fetchSpy: ReturnType<typeof vi.fn>;
@@ -105,7 +108,7 @@ describe('three listings, each with its cover', () => {
         const { target, first, second, targetId } = world;
         const other = await photosOf([world.otherId]);
 
-        const { result } = await world.apply({ steps: MERGE_STEPS });
+        const { result } = await world.apply();
 
         const after = await photosOf(world.listings);
         const placed = (photo: Photo | undefined, values: Partial<Photo> = {}) => ({
@@ -150,7 +153,7 @@ describe('three listings, each with its cover', () => {
             readPhotoCaps: async () => photoCaps
         }).preview({ actor: world.admin, conversionId: world.conversionId });
 
-        await world.apply({ steps: MERGE_STEPS, photoCaps });
+        await world.apply({ steps: APPLY_CONVERSION_STEPS, photoCaps });
 
         const after = await photosOf(world.listings);
         expect(after.map(({ id }) => id).sort()).toEqual(before.map(({ id }) => id).sort());
@@ -171,7 +174,7 @@ describe('three listings, each with its cover', () => {
 
     it('a photo that was no cover can be the chosen one', async () => {
         const world = await threeCovers(2);
-        await world.apply({ steps: MERGE_STEPS });
+        await world.apply();
         const covers = (await photosOf(world.listings)).filter(({ isFeatured }) => isFeatured);
         expect(covers.map(({ id }) => id)).toEqual([world.first[2]?.id]);
     });

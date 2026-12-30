@@ -115,6 +115,21 @@ export const ACCOMMODATION_TYPE_SYNONYMS: Readonly<
 };
 
 /**
+ * Words that ask for a complex: one place with several units (HOS-55). They fill
+ * `entities.family`, not a type, and the per-request FAMILY RULES carry them.
+ *
+ * Some are also colloquial names of `RESORT`. While the public can find a complex
+ * the glossary leaves them out of that line, or "un complejo" would search for
+ * resorts; until then they keep the meaning they always had. "Complejo turístico"
+ * stays with `RESORT` in both cases: it is the label of that class.
+ */
+export const COMPLEX_TERMS: Readonly<Record<GlossaryLocale, readonly string[]>> = {
+    es: ['complejo', 'complejo de cabañas', 'cabañas en complejo'],
+    en: ['complex', 'cabin complex', 'cabins in a complex'],
+    pt: ['complexo', 'complexo de cabanas', 'cabanas em complexo']
+};
+
+/**
  * Words that mean "pets allowed" per locale. They feed the `allowsPets` flag
  * (house rules, not an amenity slug), so no allowlist carries them.
  */
@@ -196,15 +211,25 @@ function groupTermsBySlug({
  * glossary instead of guessing, and to prefer the most specific match
  * ("casa quinta" is `COUNTRY_HOUSE`, never `HOUSE`).
  *
+ * @param params.multiUnitAvailable - Whether the public can find a complex or hotel. When it
+ *   can, the {@link COMPLEX_TERMS} are not listed as a type. Defaults to `false`.
  * @returns The glossary as one multi-line string.
  *
  * @example
  * buildSearchGlossary().includes('COUNTRY_HOUSE: casa quinta'); // true
  */
-export function buildSearchGlossary(): string {
-    const typeLines = Object.values(AccommodationTypeEnum).map(
-        (type) => `  ${type}: ${getAccommodationTypeTerms({ type }).join(', ')}`
+export function buildSearchGlossary({
+    multiUnitAvailable = false
+}: {
+    readonly multiUnitAvailable?: boolean;
+} = {}): string {
+    const familyTerms = new Set(
+        multiUnitAvailable ? GLOSSARY_LOCALES.flatMap((locale) => COMPLEX_TERMS[locale]) : []
     );
+    const typeLines = Object.values(AccommodationTypeEnum).map((type) => {
+        const terms = getAccommodationTypeTerms({ type }).filter((term) => !familyTerms.has(term));
+        return `  ${type}: ${terms.join(', ')}`;
+    });
 
     const amenityLines = [...groupTermsBySlug({ allowlist: AMENITY_ALLOWLIST })].map(
         ([slug, terms]) => {

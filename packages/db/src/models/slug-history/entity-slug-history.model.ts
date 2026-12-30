@@ -11,7 +11,7 @@ import type { DrizzleClient } from '../../types.ts';
  * Model over `entity_slug_history` (HOS-3080): the retired slugs of the six
  * slug-addressed content entities.
  *
- * Three operations. The write is an UPSERT on
+ * The write is an UPSERT on
  * `(entity_type, old_slug)` so a slug retired twice — by two different entities
  * of the same type — ends up owned by the most recent one; the read is the
  * resolver's single-row lookup on that same key. {@link lockCurrentSlug}
@@ -90,6 +90,41 @@ export class EntitySlugHistoryModel extends BaseModelImpl<SelectEntitySlugHistor
             })
             .returning();
         return row;
+    }
+
+    /**
+     * Passes every slug an entity had to another one of its type: the entity was joined to it
+     * (HOS-55). Each row keeps its `created_at`. The slug the entity has now is not here: record it
+     * with {@link recordRetiredSlug}.
+     *
+     * @param params.entityType - The type of both entities.
+     * @param params.fromEntityId - The entity that goes away.
+     * @param params.toEntityId - The entity its old addresses lead to from now on.
+     * @param params.tx - The transaction that joins them.
+     * @returns How many slugs passed.
+     */
+    async reassignRetiredSlugs({
+        entityType,
+        fromEntityId,
+        toEntityId,
+        tx
+    }: {
+        readonly entityType: SlugRedirectEntityTypeEnum;
+        readonly fromEntityId: string;
+        readonly toEntityId: string;
+        readonly tx: DrizzleClient;
+    }): Promise<number> {
+        const rows = await tx
+            .update(entitySlugHistory)
+            .set({ entityId: toEntityId })
+            .where(
+                and(
+                    eq(entitySlugHistory.entityType, entityType),
+                    eq(entitySlugHistory.entityId, fromEntityId)
+                )
+            )
+            .returning({ id: entitySlugHistory.id });
+        return rows.length;
     }
 
     /**

@@ -1,4 +1,5 @@
 import type { PassthroughFilter } from '@/components/shared/filters/filter-types/filter.types';
+import { COMPLEX_FILTER_PARAM, COMPLEX_FILTER_VALUE_BY_FAMILY } from './listing-filter-params';
 import type { ParsedAccommodationListingFilters } from './parse-listing-filters';
 
 /** Translation helpers the page already holds. */
@@ -10,7 +11,7 @@ interface PassthroughTranslators {
 /**
  * Builds the filters that narrow the accommodations listing through the URL but
  * have no control in the filters panel (`maxGuests`, `maxBedrooms`,
- * `maxBathrooms`, `maxRating`, `currency`), so the panel can show them as
+ * `maxBathrooms`, `maxRating`, `currency`, `complejos`), so the panel can show them as
  * removable active filters (HOS-3197). Labels reuse the `aiSearch.chips.*` keys.
  *
  * @param params.filters - Output of `parseAccommodationListingFilters`.
@@ -25,7 +26,7 @@ export function buildAccommodationPassthroughFilters({
 }: {
     readonly filters: Pick<
         ParsedAccommodationListingFilters,
-        'maxGuests' | 'maxBedrooms' | 'maxBathrooms' | 'maxRating' | 'currency'
+        'maxGuests' | 'maxBedrooms' | 'maxBathrooms' | 'maxRating' | 'currency' | 'family'
     >;
 } & PassthroughTranslators): readonly PassthroughFilter[] {
     const result: PassthroughFilter[] = [];
@@ -56,6 +57,18 @@ export function buildAccommodationPassthroughFilters({
                 value: filters.currency
             }),
             params: { currency: filters.currency }
+        });
+    }
+    // HOS-55: until the panel has its own control for complexes.
+    if (filters.family !== undefined) {
+        result.push({
+            id: COMPLEX_FILTER_PARAM,
+            label: t(
+                filters.family === 'MULTI'
+                    ? 'aiSearch.chips.familyMulti'
+                    : 'aiSearch.chips.familySingle'
+            ),
+            params: { [COMPLEX_FILTER_PARAM]: COMPLEX_FILTER_VALUE_BY_FAMILY[filters.family] }
         });
     }
     return result;

@@ -68,6 +68,17 @@
                                 }
                             ]
                         },
+                        "family": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "enum": ["SINGLE", "MULTI"]
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
                         "minGuests": {
                             "type": ["number", "null"]
                         },
@@ -189,6 +200,7 @@
                         "radius",
                         "expandToNearby",
                         "accommodationType",
+                        "family",
                         "minGuests",
                         "maxGuests",
                         "minBedrooms",

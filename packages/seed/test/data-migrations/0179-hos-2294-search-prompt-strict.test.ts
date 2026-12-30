@@ -9,8 +9,8 @@
  *    `rules` only where it still equals the old rules.
  * 2. **Operator edits are reported**, never written.
  * 3. **Idempotency.** Zero matches reports "no change".
- * 4. **Data coherence.** `after` equals the current source defaults (a later edit
- *    without a new migration fails here) and carries the strict-mode wording;
+ * 4. **Data coherence.** `after` carries the strict-mode wording, and its rules equal
+ *    the current source (0265 took the content from here and guards it now);
  *    `before` carries the retired "omit" wording.
  *
  * @module test/data-migrations/0179-hos-2294-search-prompt-strict
@@ -20,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 // Read from SOURCE, never from the build `@repo/ai-core` resolves to.
-import { DEFAULT_PROMPTS, DEFAULT_RULES } from '../../../ai-core/src/engine/default-prompts.js';
+import { DEFAULT_RULES } from '../../../ai-core/src/engine/default-prompts.js';
 import * as migration from '../../src/data-migrations/0179-hos-2294-search-prompt-strict.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
@@ -169,9 +169,8 @@ describe('0179-hos-2294-search-prompt-strict', () => {
         expect(frozen.after.rules).toContain('Set every other field to null');
     });
 
-    it('chain: after is the current source default', () => {
+    it('chain: the rules are the current source default', () => {
         // Assert
-        expect(frozen.after.content).toBe(DEFAULT_PROMPTS.search);
         expect(frozen.after.rules).toBe(DEFAULT_RULES.search);
     });
 });

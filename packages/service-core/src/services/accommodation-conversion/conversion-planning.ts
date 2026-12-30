@@ -29,6 +29,7 @@ import { buildConversionProposal } from './conversion-proposal';
 import {
     type ConversionSource,
     countUnitsInUse,
+    existingTargetOf,
     readConversionSource
 } from './conversion-source-reader';
 import type { ReadConversionPhotoCaps } from './photo-placement';
@@ -70,13 +71,13 @@ export function withConversionSnapshot<T>(
     }, existingTx);
 }
 
-/** Reads the listings. Adding to a target that already has units is prepared by U13.12. */
+/** Reads the listings. Only a merge may have a target that already has units: it adds to them. */
 async function readPlannable(
     conversion: SelectAccommodationConversion,
     tx: DrizzleClient
 ): Promise<ConversionSource> {
     const source = await readConversionSource({ conversion, tx });
-    if (source.listings.some(({ id, family }) => id === source.targetId && family !== 'SINGLE')) {
+    if (conversion.kind === 'CONVERT' && existingTargetOf(source)) {
         throw invalidSources('NOT_SINGLE');
     }
     return source;

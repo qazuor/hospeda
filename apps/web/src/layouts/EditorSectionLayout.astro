@@ -6,8 +6,8 @@
  * Since HOS-1080 this is a thin adapter over `EditorShellLayout.astro`, which
  * carries the geometry, account/list/entity breadcrumbs and route nav for every vertical.
  * What is left here is the accommodation-specific vocabulary — its registry, the
- * `propiedades` sidebar entry, and the single `hasTranslations` flag the eleven
- * accommodation pages already pass.
+ * `propiedades` sidebar entry, and what the accommodation pages pass about the
+ * listing (`hasTranslations`, its family and unit word).
  *
  * Kept as its own file rather than folded into the shell so those eleven routes
  * did not have to grow four registry props each for a refactor that changes
@@ -18,7 +18,8 @@
 
 import EditorShellLayout from '@/layouts/EditorShellLayout.astro';
 import {
-	ACCOMMODATION_EDITOR_REGISTRY,
+	type AccommodationEditorSubject,
+	buildAccommodationEditorRegistry,
 	buildAccommodationEditorVisibility,
 } from '@/lib/editor/accommodation-editor-sections';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -27,6 +28,8 @@ interface Props {
 	readonly locale: SupportedLocale;
 	readonly accommodationId: string;
 	readonly accommodationName: string;
+	/** HOS-55: its family and unit word decide the sections and their names. */
+	readonly accommodation: AccommodationEditorSubject;
 	/** `null` on the hub, where no section is active. */
 	readonly currentSectionId: string | null;
 	/** `null` on the hub. Drives the section help anchor. */
@@ -42,6 +45,7 @@ const {
 	locale,
 	accommodationId,
 	accommodationName,
+	accommodation,
 	currentSectionId,
 	currentSectionSlug,
 	hasTranslations,
@@ -49,11 +53,17 @@ const {
 	description,
 	subtitle,
 } = Astro.props;
+
+const registry = buildAccommodationEditorRegistry({
+	sectionStates: {},
+	family: accommodation.family,
+	unitNoun: accommodation.unitNoun,
+});
 ---
 
 <EditorShellLayout
 	locale={locale}
-	registry={ACCOMMODATION_EDITOR_REGISTRY}
+	registry={registry}
 	entityId={accommodationId}
 	entityName={accommodationName}
 	currentSectionId={currentSectionId}

@@ -101,9 +101,6 @@ export async function addPhotos(accommodationId: string, count: number, cover = 
         );
 }
 
-/** The steps of a merge. Without this filter it is refused until the last of them exists. */
-export const MERGE_STEPS = APPLY_CONVERSION_STEPS.filter(({ name }) => name !== 'merge-support');
-
 /** A conversion of listings of one owner, prepared and accepted. */
 export async function arrange({
     status = DRAFT,

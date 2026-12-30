@@ -200,6 +200,15 @@ describe('SearchIntentEntitiesSchema', () => {
         expect(result.success).toBe(true);
     });
 
+    it('accepts the listing family values and no other (HOS-55)', () => {
+        for (const family of ['SINGLE', 'MULTI']) {
+            expect(SearchIntentEntitiesSchema.safeParse({ family }).success).toBe(true);
+        }
+        for (const family of ['COMPLEX', 'HOTEL', 'multi', '', null]) {
+            expect(SearchIntentEntitiesSchema.safeParse({ family }).success).toBe(false);
+        }
+    });
+
     it('rejects latitude below -90', () => {
         // Arrange
         const input = { latitude: -90.001 };

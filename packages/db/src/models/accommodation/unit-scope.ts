@@ -33,6 +33,7 @@ export function matchesUnit({
  *
  * @param input.tx - The transaction that writes.
  * @param input.accommodationId - The listing.
+ * @returns Whether the listing is there: `false` when it was deleted while this waited.
  */
 export async function shareListingForCalendarWrite({
     tx,
@@ -40,12 +41,13 @@ export async function shareListingForCalendarWrite({
 }: {
     readonly tx: DrizzleClient;
     readonly accommodationId: string;
-}): Promise<void> {
-    await tx
-        .select({ id: accommodations.id })
+}): Promise<boolean> {
+    const [listing] = await tx
+        .select({ deletedAt: accommodations.deletedAt })
         .from(accommodations)
         .where(eq(accommodations.id, accommodationId))
         .for('key share');
+    return listing !== undefined && listing.deletedAt === null;
 }
 
 /**

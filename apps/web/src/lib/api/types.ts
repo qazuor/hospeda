@@ -3,7 +3,7 @@
  * Maps to the standard response shapes from @repo/schemas.
  */
 
-import type { LocationExceptionOwnerView } from '@repo/schemas';
+import type { AccommodationFamily, LocationExceptionOwnerView, UnitNoun } from '@repo/schemas';
 import type { ListingPolicyValues } from '../listing/listing-policies';
 import type { MediaAttribution } from '../media';
 
@@ -238,6 +238,15 @@ export interface MarketComparisonData {
  * the UI but excluded from the PATCH payload.
  */
 export interface AccommodationEditData {
+    /**
+     * HOS-55 (read-only): set only for a complex or hotel. A common listing carries
+     * none of these three, so its editor payload is the one it always had.
+     */
+    readonly family?: AccommodationFamily;
+    /** HOS-55 (read-only): the owner's word for the units. */
+    readonly unitNoun?: UnitNoun | null;
+    /** HOS-55 (read-only): the publish gate's answer to «is some unit ready». */
+    readonly hasReadyUnit?: boolean;
     readonly id: string;
     readonly slug: string;
     /** The listing's publication state (`PublicationStatusEnum`, HOS-1641). */

@@ -119,6 +119,16 @@ export async function resolveEditorPage({
         };
     }
 
+    // HOS-55: a page of another family (units of a common listing) does not exist here.
+    const family = result.data.accommodation.family ?? 'SINGLE';
+    if (sectionSlug !== null && !findEditorSectionBySlug({ slug: sectionSlug, family })) {
+        return {
+            redirect: astro.redirect(
+                buildUrl({ locale, path: `mi-cuenta/propiedades/${accommodationId}/editar` })
+            )
+        };
+    }
+
     return {
         data: result.data,
         locale,

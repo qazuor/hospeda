@@ -10,6 +10,7 @@ import { adminAddFeaturedMediaRoute } from './addFeaturedMedia';
 import { adminAddMediaRoute } from './addMedia';
 import { adminArchiveMediaRoute } from './archiveMedia';
 import { adminBatchAccommodationsRoute } from './batch';
+import { adminAccommodationConversionRoutes } from './conversions';
 import { adminCreateAccommodationRoute } from './create';
 import { adminGetAccommodationByIdRoute } from './getById';
 import { adminGetFaqsRoute } from './getFaqs';
@@ -70,6 +71,10 @@ app.route('/', adminAccommodationLocationRoutes.listDuplicates);
 app.route('/', adminAccommodationLocationRoutes.listRequests);
 app.route('/', adminAccommodationLocationRoutes.approveRequest);
 app.route('/', adminAccommodationLocationRoutes.rejectRequest);
+
+// GET|POST /conversions, GET /conversions/:conversionId, and its plan, preview, send, cancel and
+// apply - conversion into a complex or hotel (HOS-4054). Literal first segment: before /{id}.
+app.route('/', adminAccommodationConversionRoutes);
 
 // GET /:id - Get by ID
 app.route('/', adminGetAccommodationByIdRoute);

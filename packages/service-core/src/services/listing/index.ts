@@ -74,6 +74,7 @@ export {
     composeListingMedia
 } from './listing-media-compose';
 export { recordListingSubEntityEdit } from './listing-owner-act';
+export { resolveListingDestinationSlug, scheduleListingRevalidation } from './listing-revalidation';
 export {
     assertSupportCreateIsDraft,
     assertSupportEditContentOnly,

@@ -56,6 +56,8 @@
     "lowConfidenceMessage": "We couldn't understand your search. Try rephrasing it with different words.",
     "chips": {
         "type": "Type: {{value}}",
+        "familyMulti": "Complexes only",
+        "familySingle": "No complexes",
         "minGuests_one": "Min. {{value}} guest",
         "minGuests_other": "Min. {{value}} guests",
         "maxGuests_one": "Up to {{value}} guest",

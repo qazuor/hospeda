@@ -67,7 +67,11 @@ export const ownerWithUnits = (units: number) =>
     );
 
 /** A common listing with everything a unit needs, and a second photo for its group. */
-export async function commonListing(ownerId: string, status: PublicationStatusEnum) {
+export async function commonListing(
+    ownerId: string,
+    status: PublicationStatusEnum,
+    firstPublished = FIRST_PUBLISHED
+) {
     const db = getDb();
     const listingId = await createListing({
         ownerId,
@@ -92,7 +96,7 @@ export async function commonListing(ownerId: string, status: PublicationStatusEn
             entityId: listingId,
             actorType: 'owner',
             actorId: ownerId,
-            occurredAt: FIRST_PUBLISHED,
+            occurredAt: firstPublished,
             changes: [{ field: 'publicationStatus', old: 'DRAFT', new: 'PUBLISHED' }],
             correlationId: crypto.randomUUID()
         } as never);
@@ -154,9 +158,6 @@ export async function addPrivateRows(ownerId: string, accommodationId: string): 
     return token;
 }
 
-/** The steps of a merge. Without this filter it is refused until the last of them exists. */
-export const MERGE_STEPS = APPLY_CONVERSION_STEPS.filter(({ name }) => name !== 'merge-support');
-
 /** The conversion of a listing, accepted by its owner. Its second photo goes to the group. */
 export async function acceptedConversion(
     ownerId: string,
@@ -210,6 +211,14 @@ export async function acceptedConversion(
         unitOf: (listingId: string) =>
             plan.units.find(({ sourceListingId }) => sourceListingId === listingId)?.id ?? '',
         groupId: group?.id,
+        /** What the owner is shown, with the caps the application reads. */
+        preview: async (cap: number) =>
+            (
+                await new AccommodationConversionService({
+                    readUnitLimit: async () => cap,
+                    readPhotoCaps: () => getConversionPorts().readPhotoCaps({ listingId: targetId })
+                }).preview({ actor, conversionId })
+            ).preview,
         apply: (steps = APPLY_CONVERSION_STEPS) =>
             applyConversion({ actor, conversionId }, getConversionPorts(), steps)
     };

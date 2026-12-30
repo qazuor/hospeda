@@ -3,8 +3,6 @@
  * Airbnb reads at the link it already has, and a real sync before, during and after the merge.
  * Only the remote feed is faked. How each row moves is in
  * `packages/service-core/test/integration/services/conversion-move-*.integration.test.ts`.
- *
- * Merging is still refused, so these cases run its steps without that refusal.
  */
 import https from 'node:https';
 import {
@@ -24,8 +22,13 @@ import {
     PublicationStatusEnum,
     ServiceErrorCode
 } from '@repo/schemas';
+import { APPLY_CONVERSION_STEPS } from '@repo/service-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
+import {
+    issueCalendarExport,
+    revokeCalendarExport
+} from '../../../src/services/calendar-export/calendar-export.service';
 import {
     generateCalendarExportToken,
     hashCalendarExportToken
@@ -43,7 +46,6 @@ import {
     acceptedConversion,
     calendarOf,
     commonListing,
-    MERGE_STEPS,
     NOW,
     ownerWithUnits
 } from './apply-conversion.helpers';
@@ -64,7 +66,7 @@ vi.mock('@repo/utils/safe-fetch', async (importOriginal) => ({
     }
 }));
 
-const { AIRBNB, GOOGLE_CALENDAR, MANUAL } = OccupancySourceEnum;
+const { AIRBNB, BOOKING, GOOGLE_CALENDAR, MANUAL } = OccupancySourceEnum;
 const inDays = (days: number) => addDaysToDate({ date: getTodayInMarketTimezone(), days });
 const noProvider = () => {
     throw new Error('No provider may be called');
@@ -237,7 +239,7 @@ describe('the links the owner pasted', () => {
         expect(before.every((feed) => feed.match(/^UID:/gm)?.length === 2)).toBe(true);
         expect(new Set(before).size).toBe(3);
 
-        await world.apply(MERGE_STEPS);
+        await world.apply();
 
         expect(await read()).toEqual(before);
         expect((await calendarOf(world.targetId)).exports).toHaveLength(3);
@@ -245,20 +247,12 @@ describe('the links the owner pasted', () => {
         expect(outgoing.fetch).not.toHaveBeenCalled();
         expect(outgoing.https).not.toHaveBeenCalled();
     });
-
-    it('is still refused through the steps the product runs', async () => {
-        const world = await threeListings();
-        await expect(world.apply()).rejects.toMatchObject({
-            code: ServiceErrorCode.NOT_IMPLEMENTED
-        });
-        expect((await calendarOf(world.first)).connections).toHaveLength(2);
-    });
 });
 
 describe('the calendars the owner connected', () => {
     it('are read again with the same credential, each one into its unit (AC-18.7)', async () => {
         const world = await threeListings();
-        await world.apply(MERGE_STEPS);
+        await world.apply();
         const unitId = world.unitOf(world.second);
         const others = async () =>
             (await calendarOf(world.targetId)).days
@@ -274,6 +268,77 @@ describe('the calendars the owner connected', () => {
         expect(remote.asked).toEqual(['https://calendars.example.test/ical/2.ics?s=synthetic']);
         expect(await airbnbDays(world.targetId, unitId)).toEqual([inDays(30), inDays(31)]);
         expect(await others()).toEqual(before);
+    });
+});
+
+describe('the owner on another connection', () => {
+    it('that revokes the link of a listing being retired is refused, and the link still answers', async () => {
+        const world = await threeListings();
+        let asked: Promise<unknown> | undefined;
+        await world.apply(
+            APPLY_CONVERSION_STEPS.map((step) =>
+                step.name === 'finish'
+                    ? {
+                          name: step.name,
+                          run: async (ctx) => {
+                              asked = revokeCalendarExport({
+                                  accommodationId: world.first,
+                                  unitId: null
+                              });
+                              asked.catch(() => undefined);
+                              await waiting(1);
+                              await step.run(ctx);
+                          }
+                      }
+                    : step
+            )
+        );
+
+        await expect(asked).rejects.toMatchObject({ code: ServiceErrorCode.NOT_FOUND });
+        const { exports } = await calendarOf(world.targetId);
+        expect(exports.map(({ revokedAt }) => revokedAt)).toEqual([null, null, null]);
+        expect(await feedOf(world.tokens[world.first] ?? '')).toContain('BEGIN:VCALENDAR');
+    });
+
+    it.each([
+        [
+            'a new link',
+            (accommodationId: string, ownerId: string) =>
+                issueCalendarExport({ accommodationId, unitId: null, ownerId })
+        ],
+        [
+            'a new connection',
+            (accommodationId: string, ownerId: string) =>
+                saveIcalConnection({
+                    accommodationId,
+                    unitId: null,
+                    provider: BOOKING,
+                    feedUrl: 'https://calendars.example.test/ical/new.ics',
+                    createdById: ownerId
+                })
+        ]
+    ])('that asks for %s of a listing being retired is refused, and nothing is left there', async (_what, ask) => {
+        const world = await threeListings();
+        let asked: Promise<unknown> | undefined;
+        await world.apply(
+            APPLY_CONVERSION_STEPS.map((step) =>
+                step.name === 'finish'
+                    ? {
+                          name: step.name,
+                          run: async (ctx) => {
+                              asked = ask(world.first, world.ownerId);
+                              asked.catch(() => undefined);
+                              await waiting(1);
+                              await step.run(ctx);
+                          }
+                      }
+                    : step
+            )
+        );
+
+        await expect(asked).rejects.toMatchObject({ code: ServiceErrorCode.NOT_FOUND });
+        expect(await calendarOf(world.first)).toMatchObject({ connections: [], exports: [] });
+        expect((await calendarOf(world.targetId)).exports).toHaveLength(3);
     });
 });
 
@@ -304,7 +369,7 @@ describe('a sync on another connection', () => {
         };
         const sync = syncAirbnb(world.first, null);
         await reached.opened;
-        await world.apply(MERGE_STEPS);
+        await world.apply();
         const before = await calendarOf(world.targetId);
         release.open();
 
@@ -318,7 +383,7 @@ describe('a sync on another connection', () => {
         remote.answer = async () => stays(40);
         let sync: ReturnType<typeof syncAirbnb> | undefined;
         await world.apply(
-            MERGE_STEPS.map((step) =>
+            APPLY_CONVERSION_STEPS.map((step) =>
                 step.name === 'calendars'
                     ? {
                           name: step.name,
@@ -353,7 +418,7 @@ describe('a sync on another connection', () => {
                 },
                 tx as never
             );
-            merge = world.apply(MERGE_STEPS);
+            merge = world.apply();
             await waiting(1);
         });
         await merge;

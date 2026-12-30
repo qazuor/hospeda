@@ -313,3 +313,17 @@ describe('editor routes — preserved behaviours', () => {
         }
     });
 });
+
+describe('editor routes — the listing family (HOS-55)', () => {
+    it('should hand the listing to the shell on every route', () => {
+        for (const file of ROUTE_FILES) {
+            expect(readRoute(file), file).toMatch(/accommodation=\{(data\.)?accommodation\}/);
+        }
+    });
+
+    it('should build the hub from the listing family and title «Estadía»', () => {
+        expect(readRoute('index.astro')).toContain('family: accommodation.family');
+        expect(readRoute('index.astro')).toContain('readFamilyReadiness({ accommodation })');
+        expect(readRoute('capacidad-precio.astro')).toContain('t(ACCOMMODATION_STAY_LABEL_KEY');
+    });
+});

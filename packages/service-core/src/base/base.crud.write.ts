@@ -88,6 +88,14 @@ export abstract class BaseCrudWrite<
         );
     }
 
+    /**
+     * Inserts the row of `create`. A service overrides it to check something in the transaction
+     * that inserts, after everything slow of `_beforeCreate` has ended.
+     */
+    protected _insert(payload: Partial<TEntity>, ctx?: ServiceContext): Promise<TEntity> {
+        return this.model.create(payload, ctx?.tx);
+    }
+
     /** Runs the same create lifecycle with a caller-specific input contract. */
     protected async _createWithSchema(
         actor: Actor,
@@ -124,10 +132,10 @@ export abstract class BaseCrudWrite<
                 payload.createdById = validatedActor.id;
                 payload.updatedById = validatedActor.id;
 
-                const entity = await this.model.create(
+                const entity = await this._insert(
                     // TYPE-WORKAROUND: Generic base class cannot narrow Record<string, unknown> payload to concrete Partial<TEntity>; payload is structurally validated upstream by Zod create schema.
                     payload as unknown as Partial<TEntity>,
-                    execCtx?.tx
+                    execCtx
                 );
                 if (!entity) {
                     throw new ServiceError(

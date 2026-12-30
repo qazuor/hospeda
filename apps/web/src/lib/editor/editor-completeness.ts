@@ -6,7 +6,7 @@
  *
  * It computes nothing new. Both editors already decide what blocks a publish:
  *
- * - accommodation: `ACCOMMODATION_PUBLISH_REQUIREMENTS` +
+ * - accommodation: `publishRequirementsForFamily` +
  *   `resolveMissingPublishRequirements` (each requirement names its
  *   `editorSectionId`), the same list the server rejects a publish from;
  * - venue / experience: `resolveListingCompleteness`, whose missing fields map
@@ -19,9 +19,9 @@
  */
 
 import {
-    ACCOMMODATION_PUBLISH_REQUIREMENTS,
     type AccommodationPublishReadinessInput,
     type ListingCompletenessListing,
+    publishRequirementsForFamily,
     resolveListingCompleteness,
     resolveMissingPublishRequirements
 } from '@repo/schemas';
@@ -93,10 +93,12 @@ export function resolveAccommodationCompleteness({
     readonly input: AccommodationPublishReadinessInput;
 }): EditorCompleteness {
     return buildEditorCompleteness({
-        requirements: ACCOMMODATION_PUBLISH_REQUIREMENTS.map((requirement) => ({
-            id: requirement.id,
-            sectionId: requirement.editorSectionId
-        })),
+        requirements: publishRequirementsForFamily({ family: input.family ?? 'SINGLE' }).map(
+            (requirement) => ({
+                id: requirement.id,
+                sectionId: requirement.editorSectionId
+            })
+        ),
         missingIds: resolveMissingPublishRequirements({ input })
     });
 }

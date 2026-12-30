@@ -49,13 +49,26 @@ export {
     type ConversionPreviewUnit
 } from './conversion-preview';
 export { type BuildConversionProposalInput, buildConversionProposal } from './conversion-proposal';
+export {
+    assertOwnConversion,
+    findOwnOpenConversion,
+    type OwnListing,
+    readConversionForStaff,
+    readOwnListing
+} from './conversion-reader';
 export type { ConversionSnapshot } from './conversion-snapshot';
 export {
     type ConversionListing,
     type ConversionSource,
     readConversionSource
 } from './conversion-source-reader';
+export {
+    CONVERSION_TABLE_MAP,
+    type ConversionTableEntry,
+    type ConversionTableFate
+} from './conversion-table-map';
 export type { ConversionPhotoCaps, ReadConversionPhotoCaps } from './photo-placement';
+export { type SettledConversionUnits, settleConversionUnits } from './settle-units';
 export {
     CONVERSION_TRANSITION_ACTIONS,
     CONVERSION_TRANSITIONS,

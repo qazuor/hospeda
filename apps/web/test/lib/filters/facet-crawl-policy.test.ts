@@ -42,6 +42,10 @@ describe('FACET_QUERY_PARAM_KEYS', () => {
         }
     });
 
+    it('covers the complexes filter (HOS-55)', () => {
+        expect(FACET_QUERY_PARAM_KEYS).toContain('complejos');
+    });
+
     it('covers the venue business-line filter (HOS-1869, AC:6:2)', () => {
         expect(FACET_QUERY_PARAM_KEYS).toContain('businessLine');
     });

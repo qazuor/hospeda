@@ -26,6 +26,7 @@ describe('accommodation listing URL allowlist', () => {
             q: 'centro',
             types: 'HOTEL,CABIN',
             type: 'HOTEL',
+            complejos: 'solo',
             destinationIds: 'a,b',
             minPrice: '100',
             maxPrice: '200',
@@ -64,6 +65,7 @@ describe('accommodation listing URL allowlist', () => {
         expect(result.apiQuery).toMatchObject({
             q: 'centro',
             types: 'HOTEL,CABIN',
+            family: 'MULTI',
             destinationIds: 'a,b',
             minPrice: 100,
             maxPrice: 200,
@@ -93,6 +95,20 @@ describe('accommodation listing URL allowlist', () => {
             checkIn: '2026-12-01',
             checkOut: '2026-12-05'
         });
+    });
+
+    it('reads complejos=solo|sin as the family and ignores anything else (HOS-55)', () => {
+        expect(parse('complejos=solo').apiQuery.family).toBe('MULTI');
+        expect(parse('complejos=sin').apiQuery.family).toBe('SINGLE');
+        for (const query of [
+            '',
+            'complejos=',
+            'complejos=todos',
+            'complejos=MULTI',
+            'family=MULTI'
+        ]) {
+            expect(parse(query).apiQuery.family, query).toBeUndefined();
+        }
     });
 
     it('accepts legacy singular types and ignores query types when fixed by the route', () => {
@@ -166,5 +182,18 @@ describe('accommodation listing URL allowlist', () => {
         for (const key of ACCOMMODATION_LISTING_FILTER_PARAMS) {
             expect(source).not.toContain(`searchParams.get('${key}')`);
         }
+    });
+
+    it.each([
+        'index.astro',
+        'tipo/[type]/index.astro'
+    ])('shows the filters without a control as removable in %s (HOS-55)', (page) => {
+        const source = readFileSync(
+            resolve(__dirname, `../../../pages/[lang]/alojamientos/${page}`),
+            'utf8'
+        );
+
+        expect(source).toContain('buildAccommodationPassthroughFilters({');
+        expect(source).toContain('passthroughFilters={passthroughFilters}');
     });
 });
