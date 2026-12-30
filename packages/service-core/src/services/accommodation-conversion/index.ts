@@ -49,6 +49,13 @@ export {
     type ConversionPreviewUnit
 } from './conversion-preview';
 export { type BuildConversionProposalInput, buildConversionProposal } from './conversion-proposal';
+export {
+    assertOwnConversion,
+    findOwnOpenConversion,
+    type OwnListing,
+    readConversionForStaff,
+    readOwnListing
+} from './conversion-reader';
 export type { ConversionSnapshot } from './conversion-snapshot';
 export {
     type ConversionListing,
