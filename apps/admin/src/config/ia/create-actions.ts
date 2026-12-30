@@ -227,7 +227,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new user. Gated by USER_CREATE.
-     * Real route: apps/admin/src/routes/_authed/access/users/new.tsx
+     * Real route: apps/admin/src/routes/_authed/clientes/usuarios/new.tsx
      */
     newUser: {
         id: 'newUser',

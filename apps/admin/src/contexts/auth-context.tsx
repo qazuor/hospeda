@@ -13,6 +13,7 @@ import { identifyUser, markVisitorAnonymous, resetUser } from '@/lib/analytics/u
 import { fetchApi } from '@/lib/api/client';
 import { signOut as authSignOut, useSession } from '@/lib/auth-client';
 import type { AuthState as ServerAuthState } from '@/lib/auth-session';
+import { invalidateAuthSession } from '@/lib/auth-session-cache';
 import { ADMIN_SIGNIN_PATH } from '@/lib/auth-signin-redirect';
 import { isSentryInitialized, setSentryUser } from '@/lib/sentry';
 import { adminLogger } from '../utils/logger';
@@ -294,6 +295,7 @@ export function AuthProvider({ children, initialAuthState }: AuthProviderProps) 
      * Clear session
      */
     const clearSession = useCallback((): void => {
+        invalidateAuthSession();
         clearStoredSession();
         setAuthState({
             isLoading: false,

@@ -133,7 +133,7 @@ const FINAL_SECTIONS: Readonly<
     clientes: {
         label: 'Clientes y cobros',
         entries: [
-            ['Personas', 'Usuarios', '/access/users', ['USER_READ_ALL']],
+            ['Personas', 'Usuarios', '/clientes/usuarios', ['USER_READ_ALL']],
             ['Cobros', 'Resumen del negocio', '/clientes/resumen', ['ANALYTICS_VIEW']],
             [
                 'Cobros',
@@ -241,7 +241,7 @@ const CREATE_SCREENS = [
     '/contenido/blog/new',
     '/contenido/eventos/new',
     '/comunicacion/newsletter/campanas/new',
-    '/access/users/new'
+    '/clientes/usuarios/new'
 ];
 
 const ROLES = Object.entries(validatedConfig.roles);
@@ -266,7 +266,7 @@ function linksOf({ sectionId }: { readonly sectionId: string }): MenuEntry[] {
 
 /** Old names of the entries renamed in Clientes y cobros: the search still finds them. */
 const OLD_NAMES = [
-    ['Todos los usuarios', '/access/users'],
+    ['Todos los usuarios', '/clientes/usuarios'],
     ['Negocio', '/clientes/resumen'],
     ['Devoluciones propuestas', '/clientes/devoluciones'],
     ['Planes y claves', '/clientes/planes'],

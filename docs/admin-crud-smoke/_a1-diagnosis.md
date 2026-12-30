@@ -87,5 +87,5 @@ it('list returns 200 when a user has NULL profile/settings', async () => {
 
 - `GET /api/v1/admin/users?page=1&pageSize=25` returns 200.
 - Dashboard "Users" counter renders the actual count.
-- `/access/users` page shows the user list.
+- `/clientes/usuarios` page shows the user list.
 - Contract test added and passing.

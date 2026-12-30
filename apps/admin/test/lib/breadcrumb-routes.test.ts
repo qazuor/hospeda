@@ -24,7 +24,7 @@ const ISSUE_ROUTE_PATHS: readonly string[] = [
     '/clientes/cotizaciones',
     CANCELLATION_PATTERN,
     REVOCATION_PATTERN,
-    '/access/users'
+    '/clientes/usuarios'
 ];
 
 describe('matchesRoutePattern', () => {
@@ -167,9 +167,9 @@ describe('isRegisteredPath', () => {
         expect(
             isRegisteredPath({ path: '/clientes/cotizaciones', routePaths: ISSUE_ROUTE_PATHS })
         ).toBe(true);
-        expect(isRegisteredPath({ path: '/access/users', routePaths: ISSUE_ROUTE_PATHS })).toBe(
-            true
-        );
+        expect(
+            isRegisteredPath({ path: '/clientes/usuarios', routePaths: ISSUE_ROUTE_PATHS })
+        ).toBe(true);
     });
 
     it('fail-opens when the route table is empty', () => {
@@ -192,12 +192,12 @@ describe('getRoutePaths', () => {
             getRoutePaths({
                 router: {
                     routesByPath: {
-                        '/access': {},
-                        '/access/users': {}
+                        '/clientes': {},
+                        '/clientes/usuarios': {}
                     }
                 }
             })
-        ).toEqual(['/access', '/access/users']);
+        ).toEqual(['/clientes', '/clientes/usuarios']);
     });
 
     it('returns an empty list when routesByPath is absent', () => {

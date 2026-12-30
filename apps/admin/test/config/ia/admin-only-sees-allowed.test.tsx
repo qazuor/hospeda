@@ -97,7 +97,7 @@ describe('the menu of an ADMIN (HOS-4497)', () => {
 
     it('keeps people and allies, and leaves charging out', () => {
         expect(drawn('clientes', ADMIN)).toEqual([
-            '/access/users',
+            '/clientes/usuarios',
             '/clientes/resumen',
             '/clientes/promociones',
             '/partners',

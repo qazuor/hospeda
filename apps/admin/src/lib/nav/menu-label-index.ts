@@ -8,7 +8,7 @@
  * step). Registration order (review H2 of the F6.13 pass):
  *
  * 1. every sidebar link first — a link wins for its own route, so
- *    `/access/users` reads «Todos los usuarios» (the name the menu shows) even
+ *    `/clientes/usuarios` reads «Todos los usuarios» (the name the menu shows) even
  *    where the section lands on it, and its deeper prefixes read as the group
  *    the link lives under;
  * 2. every section afterwards — its route, its deeper prefixes and its

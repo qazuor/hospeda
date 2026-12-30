@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-router';
 import type * as React from 'react';
 import type { ErrorInfo } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { UmamiPageviews } from '@/components/analytics/UmamiPageviews';
 import { BrowserGateBanner } from '@/components/BrowserGateBanner';
 import { DevtoolsGate } from '@/components/DevtoolsGate';
@@ -22,6 +22,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { useCanReportProblem } from '@/hooks/useCanReportProblem';
 import { initUmami } from '@/lib/analytics/umami-client';
 import { useSession } from '@/lib/auth-client';
+import { invalidateAuthSession } from '@/lib/auth-session-cache';
 import { GlobalErrorBoundary } from '@/lib/error-boundaries';
 import { reportComponentError } from '@/lib/errors/error-reporter';
 import { BASE_TITLE, getDocumentTitle } from '@/lib/nav/document-title';
@@ -127,7 +128,16 @@ function DocumentTitle() {
  * layout, so the shortcut would stop working on them.
  */
 function PanelContent({ children }: { readonly children: React.ReactNode }) {
-    const { data: session } = useSession();
+    const { data: session, isPending } = useSession();
+    const sessionUserId = session?.user.id ?? null;
+    const observedUser = useRef<string | null | undefined>(undefined);
+    useEffect(() => {
+        if (isPending) return;
+        if (observedUser.current !== undefined && observedUser.current !== sessionUserId) {
+            invalidateAuthSession();
+        }
+        observedUser.current = sessionUserId;
+    }, [isPending, sessionUserId]);
     const canReportProblem = useCanReportProblem({ hasSession: Boolean(session) });
 
     return (

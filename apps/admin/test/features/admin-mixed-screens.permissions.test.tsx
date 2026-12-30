@@ -12,7 +12,7 @@ import { DashboardSchema } from '@/config/ia/schema';
 import { TranslationSection } from '@/features/content/components/TranslationSection';
 import { PartnerBillingSetupCard } from '@/features/partners/components/PartnerBillingSetupCard';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
-import { Route as UserPermissionsRoute } from '@/routes/_authed/access/users/$id_.permissions';
+import { Route as UserPermissionsRoute } from '@/routes/_authed/clientes/usuarios/$id_.permissions';
 import { Route as RevalidationRoute } from '@/routes/_authed/plataforma/cache/index';
 import { ROLE_PERMISSIONS } from '../../../../packages/seed/src/required/rolePermissions.seed';
 

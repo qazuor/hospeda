@@ -17,6 +17,7 @@
  */
 
 import { AUTH_SURFACE_HEADER } from '@repo/config';
+import { invalidateAuthSession, withAuthSessionChange } from '../auth-session-cache';
 
 /** The surface every admin request declares. */
 const ADMIN_SURFACE = 'admin';
@@ -78,9 +79,18 @@ const withSurfaceHeader = ({
  * ```
  */
 export const adminFetch = async ({ url, init }: AdminFetchInput): Promise<Response> => {
-    return fetch(url, {
-        ...init,
-        headers: withSurfaceHeader({ headers: init?.headers }),
-        credentials: 'include'
-    });
+    const send = () =>
+        fetch(url, {
+            ...init,
+            headers: withSurfaceHeader({ headers: init?.headers }),
+            credentials: 'include'
+        });
+    const pathname = url.split(/[?#]/, 1)[0];
+    const changesSession =
+        init?.method?.toUpperCase() === 'POST' &&
+        (pathname?.endsWith('/api/v1/protected/auth/change-password') ||
+            pathname?.endsWith('/api/v1/admin/auth/sessions/revoke-others'));
+    const response = await (changesSession ? withAuthSessionChange({ change: send }) : send());
+    if (response.status === 401) invalidateAuthSession();
+    return response;
 };

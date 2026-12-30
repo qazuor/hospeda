@@ -264,7 +264,7 @@ registerDataSource('admin.accommodations.latest', (ctx) => ({
                     ? ACCOMMODATION_LIFECYCLE_BADGE[item.lifecycleState]
                     : undefined,
                 ownerName: item.owner?.displayName,
-                ownerHref: item.owner?.id ? `/access/users/${item.owner.id}` : undefined
+                ownerHref: item.owner?.id ? `/clientes/usuarios/${item.owner.id}` : undefined
             };
         });
     },
