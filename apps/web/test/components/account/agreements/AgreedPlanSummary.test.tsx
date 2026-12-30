@@ -36,8 +36,9 @@ describe('AgreedPlanSummary', () => {
         expect(screen.getByText('Portada')).toBeTruthy();
         expect(container.textContent).not.toContain('internal-');
         expect(container.textContent).not.toContain('× 1');
-        expect(container.textContent?.indexOf('Sesión de fotos')).toBeLessThan(
-            container.textContent?.indexOf('Banner de julio') ?? 0
+        const items = container.querySelector('h4 + ul');
+        expect(Array.from(items?.querySelectorAll('li') ?? [], (item) => item.textContent)).toEqual(
+            ['Sesión de fotos', 'Banner de julio']
         );
         expect(container.textContent).toContain('1.234,56');
         expect(container.textContent).toContain('Mensual');
