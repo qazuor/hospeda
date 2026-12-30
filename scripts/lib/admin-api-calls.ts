@@ -27,6 +27,8 @@ export interface AdminApiCall {
     readonly line: number;
     readonly method: string;
     readonly route: string;
+    /** Resolved request text before dropping its query string. */
+    readonly requestText?: string;
 }
 
 /** A call that cannot be compared: `method` and `route` are as they read in the code. */
@@ -105,6 +107,7 @@ interface SentPair {
 
 /** A pair compared with the API; `method` and `route` are null when they are not known. */
 interface Judged {
+    readonly requestText?: string;
     readonly method: string | null;
     readonly route: string | null;
     readonly problem: string | null;
@@ -132,7 +135,7 @@ function judge({
         match === 'ambiguous'
             ? 'a segment of the path is unknown and the API only has fixed ones there'
             : null;
-    return { method, route, free, match, problem };
+    return { method, route, free, match, problem, requestText: pair.path ?? undefined };
 }
 
 /**
@@ -143,10 +146,12 @@ function judge({
  */
 export function readAdminApiCalls({
     files,
-    routes
+    routes,
+    includeQuery = false
 }: {
     readonly files: readonly SourceText[];
     readonly routes: readonly ApiRoute[];
+    readonly includeQuery?: boolean;
 }): AdminApiCalls {
     const { finder, reader, sends } = findPanelSends({ files });
     let unused = 0;
@@ -276,11 +281,20 @@ export function readAdminApiCalls({
         const routeText = asRead(argument ? written(argument, ['path', 'url']) : null, '');
         const at = placeOf(node);
         const nothing = { method: null, route: null, problem: 'the argument could not be read' };
-        for (const { method, route, problem } of results.length ? results : [nothing]) {
+        for (const [index, { method, route, problem }] of (results.length
+            ? results
+            : [nothing]
+        ).entries()) {
             const call = { ...at, method: method ?? methodText, route: route ?? routeText };
             const key = `${at.file}:${node.pos}:${call.method}:${call.route}`;
             if (problem) unresolved.set(key, { ...call, problem });
-            else calls.set(key, call);
+            else {
+                const requestText = includeQuery ? results[index]?.requestText : undefined;
+                calls.set(requestText?.includes('?') ? `${key}:${requestText}` : key, {
+                    ...call,
+                    ...(requestText ? { requestText } : {})
+                });
+            }
         }
     }
 
