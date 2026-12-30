@@ -100,6 +100,21 @@ describe('VenueSummary', () => {
             VENUE_PAGE.indexOf('descriptionBlocks.map')
         );
     });
+
+    it('HOS-4527: leads with the own carta and keeps «Consultar» beside it as secondary', () => {
+        expect(VENUE_SUMMARY).toContain(
+            'resolveVenueSummaryAction({ action: resolved, ownCartaHref })'
+        );
+        expect(VENUE_SUMMARY).toContain('resolveSafeExternalUrl(summaryAction.externalMenuHref)');
+        // The own carta replaces the card's «Consultar», so the page offers it
+        // beside the card even in «panel» mode, and never as the filled button.
+        expect(VENUE_PAGE).toContain("(contactMode.kind !== 'panel' || hasOwnCarta) && (");
+        // A venue whose only channel is its own carta still mounts the card.
+        expect(VENUE_PAGE).toMatch(/const hasSummarySection = [^\n]*\|\| hasOwnCarta;/);
+        expect(VENUE_PAGE).toMatch(
+            /tone=\{[^}]*\|\| hasOwnCarta \|\|[^}]*'secondary' : 'primary'\}/
+        );
+    });
 });
 
 describe('ExperienceSummary', () => {
