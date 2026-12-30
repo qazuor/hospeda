@@ -1,40 +1,10 @@
 {
     "calls": [
         {
-            "file": "apps/admin/src/components/entity-form/fields/entity-selects/utils/create-select-utils.ts",
-            "method": "GET",
-            "route": "`${endpoint}?search=${encodeURIComponent(query)}&pageSize=20`",
-            "reason": "createSelectUtils has no caller: the relation selectors use createOptionsSelectUtils, so nothing gives `endpoint` a value for search. Goes away when the old factory is deleted."
-        },
-        {
-            "file": "apps/admin/src/components/entity-form/fields/entity-selects/utils/create-select-utils.ts",
-            "method": "POST",
-            "route": "batchEndpoint",
-            "reason": "createSelectUtils has no caller: the relation selectors use createOptionsSelectUtils, so nothing gives `batchEndpoint` a value for loadByIds. Goes away when the old factory is deleted."
-        },
-        {
-            "file": "apps/admin/src/components/entity-form/fields/entity-selects/utils/create-select-utils.ts",
-            "method": "GET",
-            "route": "`${endpoint}/${id}`",
-            "reason": "createSelectUtils has no caller: the relation selectors use createOptionsSelectUtils, so nothing gives `endpoint` a value for the one by one read of loadByIds. Goes away when the old factory is deleted."
-        },
-        {
-            "file": "apps/admin/src/components/entity-form/fields/entity-selects/utils/create-select-utils.ts",
-            "method": "GET",
-            "route": "`${endpoint}?pageSize=20`",
-            "reason": "createSelectUtils has no caller: the relation selectors use createOptionsSelectUtils, so nothing gives `endpoint` a value for loadAll. Goes away when the old factory is deleted."
-        },
-        {
             "file": "apps/admin/src/hooks/newsletter/use-newsletter-schedules.ts",
             "method": "POST",
             "route": "/api/v1/admin/newsletter/schedules/${*}/${*}",
             "reason": "The last segment is `input.action` of the Control type, which also takes a type from @repo/schemas that this check does not load. Its six actions (activate, resume, pause, skip-next, end, skip-until) were compared by hand: the API has a POST for each."
-        },
-        {
-            "file": "apps/admin/src/hooks/use-own-tags.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/tags/own/${*}",
-            "reason": "useOwnTag has no caller. The API has no GET for one own tag (only PATCH and DELETE on /own/:id), but GET /own/quota has the same shape, so the check cannot rule the call out. Delete the hook or add the route."
         },
         {
             "file": "apps/admin/src/lib/auth-session.ts",

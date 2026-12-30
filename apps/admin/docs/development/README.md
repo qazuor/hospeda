@@ -136,11 +136,9 @@ This section provides **comprehensive development guides** for engineers buildin
 **[Factory Functions Guide](./factories.md)**
 
 - createEntityHooks - Query/mutation hook generation
-- createEntityLayout - Layout with tab navigation
 - createEntityRoutes - Route component generation
 - createEntityListPage - List page configuration
 - createEntityColumnsFactory - Table column definitions
-- Base columns and utility factories
 
 ### UI Components
 

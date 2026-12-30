@@ -427,7 +427,6 @@ describe('createListingEntityHooks', () => {
         expect(typeof hooks.useCreate).toBe('function');
         expect(typeof hooks.useUpdate).toBe('function');
         expect(typeof hooks.useDelete).toBe('function');
-        expect(typeof hooks.useSoftDelete).toBe('function');
         expect(typeof hooks.useRestore).toBe('function');
     });
 

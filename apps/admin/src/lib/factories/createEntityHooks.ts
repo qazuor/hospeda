@@ -278,27 +278,6 @@ export const createEntityHooks = <
     };
 
     /**
-     * Hook for soft deleting entities
-     */
-    const useSoftDelete = () => {
-        const queryClient = useQueryClient();
-
-        return useMutation({
-            mutationFn: async (id: string) => {
-                await fetchApi({
-                    path: `${apiEndpoint}/${id}/soft-delete`,
-                    method: 'POST'
-                });
-                return id;
-            },
-            onSuccess: (id) => {
-                queryClient.invalidateQueries({ queryKey: queryKeys.detail(id) });
-                queryClient.invalidateQueries({ queryKey: queryKeys.lists() });
-            }
-        });
-    };
-
-    /**
      * Hook for restoring soft-deleted entities
      */
     const useRestore = () => {
@@ -337,7 +316,6 @@ export const createEntityHooks = <
             useUpdate: useUpdate(),
             usePatch: usePatch(),
             useDelete: useDelete(),
-            useSoftDelete: useSoftDelete(),
             useRestore: useRestore()
         };
 
@@ -377,7 +355,6 @@ export const createEntityHooks = <
         useUpdate,
         usePatch,
         useDelete,
-        useSoftDelete,
         useRestore,
 
         // Combined hook
