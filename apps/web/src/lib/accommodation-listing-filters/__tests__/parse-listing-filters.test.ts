@@ -26,6 +26,7 @@ describe('accommodation listing URL allowlist', () => {
             q: 'centro',
             types: 'HOTEL,CABIN',
             type: 'HOTEL',
+            complejos: 'solo',
             destinationIds: 'a,b',
             minPrice: '100',
             maxPrice: '200',
@@ -64,6 +65,7 @@ describe('accommodation listing URL allowlist', () => {
         expect(result.apiQuery).toMatchObject({
             q: 'centro',
             types: 'HOTEL,CABIN',
+            family: 'MULTI',
             destinationIds: 'a,b',
             minPrice: 100,
             maxPrice: 200,
@@ -93,6 +95,20 @@ describe('accommodation listing URL allowlist', () => {
             checkIn: '2026-12-01',
             checkOut: '2026-12-05'
         });
+    });
+
+    it('reads complejos=solo|sin as the family and ignores anything else (HOS-55)', () => {
+        expect(parse('complejos=solo').apiQuery.family).toBe('MULTI');
+        expect(parse('complejos=sin').apiQuery.family).toBe('SINGLE');
+        for (const query of [
+            '',
+            'complejos=',
+            'complejos=todos',
+            'complejos=MULTI',
+            'family=MULTI'
+        ]) {
+            expect(parse(query).apiQuery.family, query).toBeUndefined();
+        }
     });
 
     it('accepts legacy singular types and ignores query types when fixed by the route', () => {

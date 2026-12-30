@@ -10,6 +10,7 @@
  *
  * Label strategy:
  * - `accommodationType`: translated type name via `accommodations.types.*`
+ * - `family`: "Solo complejos" or "Sin complejos" (HOS-55).
  * - Numeric ranges (`minGuests`, `maxPrice`, etc.): formatted with
  *   `aiSearch.chips.*` keys that accept a `{{value}}` interpolation.
  * - Booleans (`hasPool`, `hasWifi`, `allowsPets`, `hasParking`): fixed label
@@ -228,6 +229,17 @@ function resolveChipLabel(
         const typeLabel = typeI18nKey ? t(typeI18nKey, typeVal) : typeVal;
         return {
             label: t('aiSearch.chips.type', 'Tipo: {{value}}', { value: typeLabel }),
+            visible: true
+        };
+    }
+
+    // Family — complexes and hotels only, or none of them (HOS-55).
+    if (key === 'family') {
+        return {
+            label:
+                value === 'MULTI'
+                    ? t('aiSearch.chips.familyMulti', 'Solo complejos')
+                    : t('aiSearch.chips.familySingle', 'Sin complejos'),
             visible: true
         };
     }

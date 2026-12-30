@@ -3,6 +3,7 @@
  * Each entity has a namespace with typed methods for its endpoints.
  */
 import type {
+    AccommodationFamilyFilter,
     AccommodationPublic,
     AccommodationSummary,
     AllianceLeadCreateInput,
@@ -162,6 +163,8 @@ export const accommodationsApi = {
         sortOrder?: 'asc' | 'desc';
         type?: string;
         types?: string;
+        /** `MULTI` complexes and hotels, `SINGLE` common listings only (HOS-55). */
+        family?: AccommodationFamilyFilter;
         isFeatured?: boolean;
         destinationId?: string;
         destinationIds?: string;

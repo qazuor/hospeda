@@ -46,6 +46,16 @@ describe('buildAccommodationResultsHref → readAccommodationListingQuery round-
         expect(read(value).query.destinationIds).toBe(DEST);
     });
 
+    it.each([
+        ['MULTI', 'solo'],
+        ['SINGLE', 'sin']
+    ] as const)('translates family %s into complejos=%s and back (HOS-55)', (family, value) => {
+        const result = href({ family });
+        expect(searchOf(result).get('complejos')).toBe(value);
+        expect(searchOf(result).has('family')).toBe(false);
+        expect(read(result).query.family).toBe(family);
+    });
+
     it('keeps the nearby destinationIds array in canonical order', () => {
         const value = href({ destinationIds: [DEST, AMENITY_A] });
         expect(searchOf(value).get('destinationIds')).toBe([AMENITY_A, DEST].join(','));
