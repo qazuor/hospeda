@@ -16,9 +16,11 @@ import {
 } from '@repo/schemas';
 import { DestinationReviewService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
+import { setAuditChangedFields } from '../../../../middlewares/admin-mutation-audit';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
+import { REVIEW_MODERATION_FIELDS } from '../../../moderation/review-audit-fields';
 
 const destinationReviewService = new DestinationReviewService({ logger: apiLogger });
 
@@ -50,6 +52,7 @@ export const adminModerateDestinationReviewRoute = createAdminRoute({
         id: DestinationReviewIdSchema
     },
     requestBody: ReviewModerateInputSchema,
+    audit: { effectiveFields: REVIEW_MODERATION_FIELDS },
     responseSchema: DestinationReviewAdminSchema,
     handler: async (
         ctx: Context,
@@ -77,6 +80,7 @@ export const adminModerateDestinationReviewRoute = createAdminRoute({
             );
         }
 
+        if (result.data.transitioned) setAuditChangedFields(ctx, REVIEW_MODERATION_FIELDS);
         return result.data.review;
     }
 });
