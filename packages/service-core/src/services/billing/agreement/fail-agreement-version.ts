@@ -1,4 +1,11 @@
-import { agreementModel, type DrizzleClient, domainEventModel, SYSTEM_USER_ID } from '@repo/db';
+import {
+    agreementModel,
+    type DrizzleClient,
+    domainEventModel,
+    eq,
+    SYSTEM_USER_ID,
+    subscriptions
+} from '@repo/db';
 import type { AgreementScopeLock } from './agreement-scope-lock.ts';
 import { AgreementVersionRaceError } from './agreement-version-race-error.ts';
 import {
@@ -18,6 +25,18 @@ export async function failAgreementVersionInTx(input: {
     const { tx, scopeLock, versionId, actor, now } = input;
     const agreementId = await agreementModel.findAgreementIdForVersion({ tx, versionId });
     if (agreementId !== scopeLock.agreementId) throw new AgreementVersionRaceError();
+    // The mark lifted below is the payer's: another agreement's payer must never reach it.
+    const [payer] = await tx
+        .select({ class: subscriptions.class, versionId: subscriptions.agreementVersionId })
+        .from(subscriptions)
+        .where(eq(subscriptions.id, input.payerId));
+    if (
+        payer?.class !== 'ACUERDO' ||
+        !payer.versionId ||
+        (await agreementModel.findAgreementIdForVersion({ tx, versionId: payer.versionId })) !==
+            scopeLock.agreementId
+    )
+        throw new AgreementVersionRaceError();
     if (
         !(await agreementModel.transitionVersion({
             tx,

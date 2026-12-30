@@ -148,6 +148,31 @@ describe('A4.5 atomic version transitions', () => {
         });
     });
 
+    it('refuses to fail a version with the payer of another agreement', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await fixture(tx);
+            const other = await fixture(tx);
+            const scopeLock = await lockAgreementScope({ tx, agreementId: f.agreementId });
+            await expect(
+                failAgreementVersionInTx({
+                    tx,
+                    scopeLock,
+                    payerId: other.payerId,
+                    versionId: f.applyingVersionId,
+                    actor: { type: 'job' },
+                    now
+                })
+            ).rejects.toBeInstanceOf(AgreementVersionRaceError);
+            const versions = await agreementModel.findVersions({ tx, agreementId: f.agreementId });
+            expect(versions.find((v) => v.id === f.applyingVersionId)?.status).toBe('APPLYING');
+            const [mark] = await tx
+                .select()
+                .from(reconciliationMarks)
+                .where(eq(reconciliationMarks.subscriptionId, other.payerId));
+            expect(mark?.liftedAt).toBeNull();
+        });
+    });
+
     it('rolls back AV5 when AV4 affects zero rows', async () => {
         await withServiceTestTransaction(async (tx) => {
             const f = await fixture(tx);
