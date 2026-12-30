@@ -11,6 +11,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { readApiRefusal } from '@/lib/errors';
@@ -40,6 +41,20 @@ export function BanUserDialog({
     const [revoked, setRevoked] = useState<number>();
     const reasonId = useId();
     const expiryId = useId();
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => !ban.isPending && (reason !== '' || expiry !== ''),
+        onOpenChange: (next) => {
+            if (ban.isPending) return;
+            if (next) {
+                setReason('');
+                setExpiry('');
+                setSubmitted(false);
+                setFailure('');
+            }
+            setOpen(next);
+        }
+    });
     if (!allowed) return null;
 
     const expiresAt = banExpiry({ value: expiry });
@@ -85,16 +100,7 @@ export function BanUserDialog({
             {!disabled || open ? (
                 <Dialog
                     open={open}
-                    onOpenChange={(next) => {
-                        if (ban.isPending) return;
-                        if (next) {
-                            setReason('');
-                            setExpiry('');
-                            setSubmitted(false);
-                            setFailure('');
-                        }
-                        setOpen(next);
-                    }}
+                    onOpenChange={handleOpenChange}
                 >
                     <DialogTrigger asChild>
                         <Button variant="destructive">
@@ -159,6 +165,7 @@ export function BanUserDialog({
                             </Button>
                         </form>
                     </DialogContent>
+                    {confirmDialog}
                 </Dialog>
             ) : null}
         </>

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { BanUserDialog } from '@/features/users/components/BanUserDialog';
 import { ApiError } from '@/lib/errors';
@@ -70,6 +70,17 @@ it.each([
     fireEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(reason).toHaveValue('Motivo original');
+});
+
+it('asks before losing what was typed, and closes at once when nothing was', async () => {
+    const reason = open();
+    fireEvent.change(reason, { target: { value: 'Motivo original' } });
+    fireEvent.keyDown(reason, { key: 'Escape' });
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(reason).toHaveValue('Motivo original');
+    cleanup();
+    fireEvent.keyDown(open(), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
 it.each(['no permission', 'own account'])('hides the action for %s', (scenario) => {
