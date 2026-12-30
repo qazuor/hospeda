@@ -6,6 +6,7 @@
 import { AccommodationUnitGroupModel, type DrizzleClient } from '@repo/db';
 import {
     type ConversationRequestedUnit,
+    INQUIRY_MAX_REQUESTED_UNITS,
     mergeRequestedUnits,
     type RequestedUnitInput,
     ServiceErrorCode
@@ -66,4 +67,32 @@ export async function resolveRequestedUnits({
         }
         return { unitGroupId, name, count };
     });
+}
+
+/**
+ * Joins the units of several inquiries of one person, without repeating a group. The first lists
+ * come first, so when there are more than an inquiry admits it is the last ones that are left out.
+ *
+ * @param input.lists - The units of each inquiry, as stored
+ * @returns The lines to store, or `null` when there is none
+ */
+export function joinRequestedUnits({
+    lists
+}: {
+    readonly lists: readonly (readonly ConversationRequestedUnit[] | null)[];
+}): ConversationRequestedUnit[] | null {
+    const lines = new Map<string, ConversationRequestedUnit>();
+    for (const line of lists.flatMap((list) => list ?? [])) {
+        const known = lines.get(line.unitGroupId);
+        // The same group asked twice is one request: the greater number covers both.
+        if (known) {
+            lines.set(line.unitGroupId, {
+                ...known,
+                count: Math.max(known.count, line.count)
+            });
+        } else if (lines.size < INQUIRY_MAX_REQUESTED_UNITS) {
+            lines.set(line.unitGroupId, line);
+        }
+    }
+    return lines.size > 0 ? [...lines.values()] : null;
 }

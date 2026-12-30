@@ -293,6 +293,10 @@ describe('ConversationService', () => {
     beforeEach(async () => {
         // Model mocks
         conversationModelMock = createTypedModelMock(ConversationModel, [
+            'findMergedInto',
+            'findVerifiedSuccessor',
+            'lockForVerification',
+            'lockListing',
             'findById',
             'findByAnonymousEmailAndAccommodationId',
             'findByUserIdAndAccommodationId',

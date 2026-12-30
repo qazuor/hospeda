@@ -246,6 +246,10 @@ describe('MessageService', () => {
             'listByAccommodationIds',
             'closeAllForAccommodation'
         ]);
+        // Under the lock the conversation is the one that was read, unless a test says otherwise.
+        asMock(conversationModelMock.lockCurrent).mockImplementation((id: string, tx: unknown) =>
+            asMock(conversationModelMock.findById)(id, tx)
+        );
         accommodationModelMock = createTypedModelMock(AccommodationModel, ['findById']);
         notificationScheduleMock = {
             upsertForMessage: vi.fn(),
@@ -632,7 +636,8 @@ describe('MessageService', () => {
                     ? asMock(accommodationModelMock.findById)
                     : vi.spyOn(Model.prototype, 'findById');
             listing.mockResolvedValueOnce(makeAccommodation({ deletedAt: new Date() }) as never);
-            listing.mockResolvedValueOnce(makeAccommodation() as never);
+            // Read twice: before the text is checked, and with the conversation locked.
+            listing.mockResolvedValue(makeAccommodation() as never);
             const reply = () =>
                 service.createMessage(ACTOR, {
                     conversationId: CONVERSATION_ID,
@@ -697,6 +702,55 @@ describe('MessageService', () => {
     // -----------------------------------------------------------------------
     // Guard: conversation not found
     // -----------------------------------------------------------------------
+
+    describe('createMessage — conversation joined to another in a merge (HOS-55)', () => {
+        const joined = makeConversation({ id: crypto.randomUUID(), guestMessageCount: 5 });
+        const send = () =>
+            service.createMessage(ACTOR, {
+                conversationId: CONVERSATION_ID,
+                senderType: MessageSenderTypeEnum.GUEST,
+                body: 'Hola',
+                userId: ACTOR.id
+            });
+        beforeEach(() => {
+            asMock(accommodationModelMock.findById).mockResolvedValue(makeAccommodation());
+            asMock(messageModelMock.create).mockResolvedValue(makeMessage());
+        });
+
+        it('writes in the one that was there when the lock was given', async () => {
+            asMock(conversationModelMock.findById).mockResolvedValue(makeConversation());
+            asMock(conversationModelMock.lockCurrent).mockResolvedValue(joined);
+
+            expectSuccess(await send());
+
+            expect(asMock(messageModelMock.create).mock.calls[0]?.[0]).toMatchObject({
+                conversationId: joined.id
+            });
+            expect(asMock(conversationModelMock.update).mock.calls[0]?.slice(0, 2)).toMatchObject([
+                { id: joined.id },
+                { guestMessageCount: 6 }
+            ]);
+            for (const notice of [
+                notificationScheduleMock.upsertForMessage,
+                notificationScheduleMock.cancelForRecipient
+            ]) {
+                expect(asMock(notice).mock.calls[0]?.[1]).toMatchObject({
+                    conversationId: joined.id
+                });
+            }
+        });
+
+        it('refuses it when it was blocked while the text was checked', async () => {
+            asMock(conversationModelMock.findById).mockResolvedValue(makeConversation());
+            asMock(conversationModelMock.lockCurrent).mockResolvedValue({
+                ...joined,
+                status: 'BLOCKED'
+            });
+
+            expect((await send()).error?.reason).toBe('CONVERSATION_BLOCKED');
+            expect(messageModelMock.create).not.toHaveBeenCalled();
+        });
+    });
 
     describe('createMessage — conversation not found', () => {
         it('should reject with CONVERSATION_NOT_FOUND reason', async () => {

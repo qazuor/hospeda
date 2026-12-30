@@ -58,13 +58,14 @@ const venueConversation = (overrides: Partial<SelectConversation> = {}) =>
 
 describe('ConversationService — listing per vertical (HOS-2186)', () => {
     let service: ConversationService;
-    let conversationModel: { findById: Mock; listByAccommodationIds: Mock };
+    let conversationModel: { findById: Mock; findMergedInto: Mock; listByAccommodationIds: Mock };
     let messageModel: { findByConversationId: Mock };
 
     beforeEach(() => {
         vi.clearAllMocks();
         conversationModel = {
             findById: vi.fn(),
+            findMergedInto: vi.fn().mockResolvedValue(null),
             listByAccommodationIds: vi.fn().mockResolvedValue({ items: [], total: 0 })
         };
         messageModel = { findByConversationId: vi.fn().mockResolvedValue([]) };

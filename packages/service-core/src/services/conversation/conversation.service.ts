@@ -79,6 +79,7 @@ import {
     checkCanUpdateStatus,
     checkCanViewConversation
 } from './conversation.permissions.js';
+import { deliverToVerifiedConversation } from './deliver-to-verified-conversation.js';
 import { computeInquiryPayloadHash, inquiryHashesMatch } from './inquiry-payload-hash.js';
 import { MessageService } from './message.service.js';
 import { NotificationScheduleService } from './notification-schedule.service.js';
@@ -799,10 +800,10 @@ export class ConversationService extends BaseService {
                     ctx?.tx,
                     ref.vertical
                 );
-                if (existing) {
+                const resume = async (openId: string) => {
                     const systemActor = this._buildSystemActor();
                     const msgResult = await this.messageService.createMessage(systemActor, {
-                        conversationId: existing.id,
+                        conversationId: openId,
                         senderType: MessageSenderTypeEnum.GUEST,
                         body: validated.message,
                         userId: validatedActor.id
@@ -815,11 +816,13 @@ export class ConversationService extends BaseService {
                         );
                     }
                     return {
-                        conversationId: existing.id,
+                        // A merge may have joined it to another while the message waited.
+                        conversationId: msgResult.data.conversationId ?? openId,
                         isNew: false,
                         messageId: msgResult.data.id
                     };
-                }
+                };
+                if (existing) return resume(existing.id);
 
                 const locale = validated.locale ?? validated.urlLang ?? 'es';
 
@@ -827,6 +830,27 @@ export class ConversationService extends BaseService {
                     async (txCtx) => {
                         // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
                         const tx = txCtx.tx!;
+                        // A merge of listings (HOS-55) may be bringing another inquiry of this
+                        // person to this listing: wait for it, and write in that one.
+                        if (ref.vertical === 'accommodation') {
+                            const listing = await this.conversationModel.lockListing(ref.id, tx);
+                            if (listing?.isDeleted) {
+                                throw new ServiceError(
+                                    ServiceErrorCode.NOT_FOUND,
+                                    'Listing not found',
+                                    undefined,
+                                    'ACCOMMODATION_DELETED'
+                                );
+                            }
+                            const arrived =
+                                await this.conversationModel.findByUserIdAndAccommodationId(
+                                    validatedActor.id,
+                                    ref.id,
+                                    tx,
+                                    ref.vertical
+                                );
+                            if (arrived) return { conversationId: arrived.id, messageId: null };
+                        }
                         // Create conversation
                         const [newConversation] = await tx
                             .insert(conversations)
@@ -907,6 +931,7 @@ export class ConversationService extends BaseService {
                     }
                 );
 
+                if (messageId === null) return resume(conversationId);
                 return { conversationId, isNew: true, messageId };
             }
         });
@@ -954,9 +979,10 @@ export class ConversationService extends BaseService {
             schema: GetThreadInputSchema,
             ctx,
             execute: async (validated, validatedActor) => {
-                const conversation = await this.conversationModel.findById(
-                    validated.conversationId
-                );
+                // A link sent before a merge of listings (HOS-55) names the inquiry it had then.
+                const conversation =
+                    (await this.conversationModel.findById(validated.conversationId)) ??
+                    (await this.conversationModel.findMergedInto(validated.conversationId));
                 if (!conversation) {
                     throw new ServiceError(
                         ServiceErrorCode.NOT_FOUND,
@@ -992,7 +1018,7 @@ export class ConversationService extends BaseService {
                 );
 
                 const loadedMessages = await this.messageModel.findByConversationId(
-                    validated.conversationId,
+                    conversation.id,
                     { cursor: validated.cursor, limit: effectiveLimit + 1 }
                 );
 
@@ -1009,7 +1035,7 @@ export class ConversationService extends BaseService {
                 // caller asked for a pure read (`markAsRead: false`).
                 if (validated.markAsRead !== false) {
                     await this._markRead({
-                        conversationId: validated.conversationId,
+                        conversationId: conversation.id,
                         side: validated.actorSide === 'GUEST' ? 'GUEST' : 'OWNER'
                     });
                 }
@@ -1316,11 +1342,17 @@ export class ConversationService extends BaseService {
                 if (!validatedActor.permissions.includes(PermissionEnum.CONVERSATION_REPLY_OWN)) {
                     throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Insufficient permissions');
                 }
-                const row = await readOwnedListingConversation({
-                    conversationId,
-                    ownerId: validatedActor.id,
-                    includeDeleted: true
-                });
+                const readOwned = (id: string) =>
+                    readOwnedListingConversation({
+                        conversationId: id,
+                        ownerId: validatedActor.id,
+                        includeDeleted: true
+                    });
+                let row = await readOwned(conversationId);
+                if (!row) {
+                    const merged = await this.conversationModel.findMergedInto(conversationId);
+                    row = merged ? await readOwned(merged.id) : null;
+                }
                 return row?.status === ConversationStatusEnum.PENDING_VERIFICATION ? null : row;
             }
         });
@@ -2056,7 +2088,9 @@ export class ConversationService extends BaseService {
                     );
                 }
 
-                const conversation = await this.conversationModel.findById(conversationId);
+                const conversation =
+                    (await this.conversationModel.findById(conversationId)) ??
+                    (await this.conversationModel.findVerifiedSuccessor(conversationId));
                 if (!conversation) {
                     throw new ServiceError(
                         ServiceErrorCode.NOT_FOUND,
@@ -2070,7 +2104,7 @@ export class ConversationService extends BaseService {
                 if (conversation.status !== 'PENDING_VERIFICATION') {
                     const tokenResult = await this.accessTokenService.generateToken(
                         validatedActor,
-                        { conversationId },
+                        { conversationId: conversation.id },
                         ctx
                     );
                     if (tokenResult.error) {
@@ -2080,7 +2114,7 @@ export class ConversationService extends BaseService {
                             tokenResult.error.details
                         );
                     }
-                    return { conversationId, rawToken: tokenResult.data.rawToken };
+                    return { conversationId: conversation.id, rawToken: tokenResult.data.rawToken };
                 }
 
                 // HOS-2568: the link delivers only the payload it was issued for. A stored
@@ -2115,10 +2149,19 @@ export class ConversationService extends BaseService {
                 }
 
                 // Primary path: PENDING_VERIFICATION → PENDING_OWNER
-                const rawToken = await withServiceTransaction(async (txCtx) => {
+                const verified = await withServiceTransaction(async (txCtx) => {
                     const now = new Date();
                     // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
                     const tx = txCtx.tx!;
+
+                    // A merge of listings (HOS-55) may have left here another conversation of this
+                    // email, already verified. The database admits one, so the message goes there.
+                    const locked = await this.conversationModel.lockForVerification(
+                        conversationId,
+                        tx
+                    );
+                    const sibling = locked?.sibling ?? null;
+                    const receivingId = sibling?.id ?? conversationId;
 
                     // Conditional flip: only the request that actually moves the row out of
                     // PENDING_VERIFICATION may deliver the pending message, so two concurrent
@@ -2126,7 +2169,9 @@ export class ConversationService extends BaseService {
                     const claimed = await tx
                         .update(conversations)
                         .set({
-                            status: 'PENDING_OWNER' as const,
+                            ...(sibling
+                                ? { status: 'CLOSED' as const, closedAt: now, deletedAt: now }
+                                : { status: 'PENDING_OWNER' as const }),
                             anonymousEmailVerified: true,
                             pendingMessage: null,
                             updatedAt: now
@@ -2135,6 +2180,7 @@ export class ConversationService extends BaseService {
                             and(
                                 eq(conversations.id, conversationId),
                                 eq(conversations.status, 'PENDING_VERIFICATION' as const),
+                                isNull(conversations.deletedAt),
                                 // The payload verified above is still the one stored: a
                                 // submission landing in between must not be delivered
                                 // under this link.
@@ -2182,7 +2228,9 @@ export class ConversationService extends BaseService {
                     // the same counter semantics as `initiateAuthenticated` (no user id: the
                     // guest is anonymous).
                     const pendingMessage = conversation.pendingMessage;
-                    if (claimed.length > 0 && pendingMessage) {
+                    if (claimed.length > 0 && sibling) {
+                        await deliverToVerifiedConversation({ tx, sibling, held: conversation });
+                    } else if (claimed.length > 0 && pendingMessage) {
                         await tx.insert(messages).values({
                             conversationId,
                             senderType: 'GUEST' as const,
@@ -2203,7 +2251,7 @@ export class ConversationService extends BaseService {
 
                     const tokenResult = await this.accessTokenService.generateToken(
                         validatedActor,
-                        { conversationId },
+                        { conversationId: receivingId },
                         txCtx
                     );
                     if (tokenResult.error) {
@@ -2217,16 +2265,16 @@ export class ConversationService extends BaseService {
                     await this.notificationScheduleService.upsertForMessage(
                         this._buildSystemActor(),
                         {
-                            conversationId,
+                            conversationId: receivingId,
                             recipientSide: NotificationRecipientSideEnum.OWNER
                         },
                         txCtx
                     );
 
-                    return tokenResult.data.rawToken;
+                    return { conversationId: receivingId, rawToken: tokenResult.data.rawToken };
                 });
 
-                return { conversationId, rawToken };
+                return verified;
             }
         });
     }

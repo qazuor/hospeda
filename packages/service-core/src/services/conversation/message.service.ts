@@ -1,26 +1,20 @@
 import { moderateText } from '@repo/content-moderation';
 import type { SelectMessage } from '@repo/db';
-import {
-    AccommodationModel,
-    ConversationModel,
-    MessageModel,
-    readConversationListing
-} from '@repo/db';
+import { AccommodationModel, ConversationModel, MessageModel } from '@repo/db';
 import {
     ConversationStatusEnum,
     MessageSenderTypeEnum,
     NotificationRecipientSideEnum,
     PermissionEnum,
-    PublicationStatusEnum,
     ServiceErrorCode
 } from '@repo/schemas';
-import { readListingAccessFacts, resolveResourceStep } from '@repo/verticals';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { withServiceTransaction } from '../../utils/transaction.js';
 import { getThresholdForContext } from '../contentModeration/get-threshold-for-context.js';
+import { assertWritableConversation } from './assert-writable-conversation.js';
 import { NotificationScheduleService } from './notification-schedule.service.js';
 
 // ---------------------------------------------------------------------------
@@ -309,10 +303,12 @@ export class MessageService extends BaseService {
      * notifications atomically inside a single database transaction.
      *
      * Pipeline (all steps within one transaction):
-     * 1. Load conversation (reject if not found → CONVERSATION_NOT_FOUND).
+     * 1. Load conversation, or the one a merge of listings joined it to (HOS-55)
+     *    (reject if not found → CONVERSATION_NOT_FOUND).
      * 2. Load accommodation (reject if soft-deleted → ACCOMMODATION_DELETED, HTTP 410).
      * 3. Reject if conversation is BLOCKED → CONVERSATION_BLOCKED.
      * 4. Validate body content (length + blocklist → MESSAGE_TOO_LONG / MESSAGE_CONTENT_BLOCKED).
+     *    Then the conversation is locked, read again and checked again: 1 to 3.
      * 5. Compute next conversation status via state machine.
      * 6. Insert message row.
      * 7. Update conversation metrics (counters, timestamps, status).
@@ -363,82 +359,34 @@ export class MessageService extends BaseService {
                 return withServiceTransaction(async (txCtx) => {
                     const { conversationId, senderType, body, userId } = validated;
 
-                    // ---- Step 1: Load conversation -----------------------------------------------
-                    const conversation = await this.conversationModel.findById(
-                        conversationId,
-                        txCtx.tx
-                    );
-                    if (!conversation) {
-                        throw new ServiceError(
-                            ServiceErrorCode.NOT_FOUND,
-                            `Conversation not found: ${conversationId}`,
-                            undefined,
-                            'CONVERSATION_NOT_FOUND'
-                        );
-                    }
-
-                    // ---- Step 2: Check accommodation soft-delete ---------------------------------
-                    const accommodation = await readConversationListing(
-                        conversation,
-                        txCtx.tx,
-                        this.accommodationModel
-                    );
-                    // Even a soft-deleted accommodation returns its row from findById because
-                    // AccommodationModel.findById queries WITHOUT filtering deletedAt.
-                    // We check deletedAt manually, matching SPEC-085 discriminator logic.
-                    // Using != null (loose equality) to catch both null and undefined.
-                    if (!accommodation || accommodation.deletedAt != null) {
-                        throw new ServiceError(
-                            ServiceErrorCode.VALIDATION_ERROR,
-                            `Accommodation has been removed: ${conversation.accommodationId}`,
-                            undefined,
-                            'ACCOMMODATION_DELETED'
-                        );
-                    }
-
-                    // A PURGED listing no longer exists for anybody: its conversation is
-                    // read-only for the guest AND the owner (HOS-1492, AC:V8a:5, row 28).
-                    // Checked before the guest-only step so the owner is refused too.
-                    if (
-                        readListingAccessFacts({ entity: accommodation })?.publicationStatus ===
-                        PublicationStatusEnum.PURGED
-                    ) {
-                        throw new ServiceError(
-                            ServiceErrorCode.VALIDATION_ERROR,
-                            `Accommodation no longer exists: ${conversation.accommodationId}`,
-                            undefined,
-                            'ACCOMMODATION_DELETED'
-                        );
-                    }
-
-                    if (
-                        senderType === MessageSenderTypeEnum.GUEST &&
-                        !resolveResourceStep({
-                            actorId: validatedActor.id,
-                            facts: readListingAccessFacts({ entity: accommodation }),
-                            operation: 'WRITE_ABOUT_LISTING'
-                        }).allowed
-                    ) {
-                        throw new ServiceError(
-                            ServiceErrorCode.NOT_FOUND,
-                            `Conversation not found: ${conversationId}`,
-                            undefined,
-                            'CONVERSATION_NOT_FOUND'
-                        );
-                    }
-
-                    // ---- Step 3: Reject BLOCKED conversations ------------------------------------
-                    if (conversation.status === ConversationStatusEnum.BLOCKED) {
-                        throw new ServiceError(
-                            ServiceErrorCode.FORBIDDEN,
-                            'This conversation has been blocked',
-                            undefined,
-                            'CONVERSATION_BLOCKED'
-                        );
-                    }
+                    // ---- Steps 1 to 3: conversation, listing and block --------------------------
+                    const requested =
+                        (await this.conversationModel.findById(conversationId, txCtx.tx)) ??
+                        (await this.conversationModel.findMergedInto(conversationId, txCtx.tx));
+                    const check = {
+                        requestedId: conversationId,
+                        senderType,
+                        actorId: validatedActor.id,
+                        tx: txCtx.tx,
+                        accommodationModel: this.accommodationModel
+                    };
+                    await assertWritableConversation({ ...check, conversation: requested });
 
                     // ---- Step 4: Content moderation ----------------------------------------------
                     await this._validateMessageContent(body);
+
+                    // Taken only now: the moderation may call another service. A merge of
+                    // listings (HOS-55) may have joined it to another conversation meanwhile, and
+                    // the message goes to that one. The counters below are read under this lock.
+                    const conversation = await assertWritableConversation({
+                        ...check,
+                        conversation: await this.conversationModel.lockCurrent(
+                            conversationId,
+                            // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                            txCtx.tx!
+                        )
+                    });
+                    const { id: currentId } = conversation;
 
                     // ---- Step 5: Determine next conversation status ------------------------------
                     const currentStatus = conversation.status as ConversationStatusEnum;
@@ -448,7 +396,7 @@ export class MessageService extends BaseService {
                     const now = new Date();
                     const newMessage = await this.messageModel.create(
                         {
-                            conversationId,
+                            conversationId: currentId,
                             senderType,
                             userId: userId ?? null,
                             body,
@@ -502,7 +450,7 @@ export class MessageService extends BaseService {
                     }
 
                     await this.conversationModel.update(
-                        { id: conversationId },
+                        { id: currentId },
                         metricsUpdate,
                         // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
                         txCtx.tx!
@@ -523,7 +471,7 @@ export class MessageService extends BaseService {
                         if (validated.suppressRecipientNotification !== true) {
                             await this.notificationScheduleSvc.upsertForMessage(
                                 validatedActor,
-                                { conversationId, recipientSide },
+                                { conversationId: currentId, recipientSide },
                                 txCtx
                             );
                         }
@@ -531,7 +479,7 @@ export class MessageService extends BaseService {
                         // Cancel sender's pending notification (they just took action)
                         await this.notificationScheduleSvc.cancelForRecipient(
                             validatedActor,
-                            { conversationId, recipientSide: senderSide },
+                            { conversationId: currentId, recipientSide: senderSide },
                             // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
                             txCtx.tx!
                         );
