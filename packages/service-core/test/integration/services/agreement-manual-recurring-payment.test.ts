@@ -161,11 +161,17 @@ async function race<A, B>(
         lockAgreementScope({ tx, agreementId: s.f.agreementId })
     );
     await holder.ready;
-    const one = Promise.allSettled([first()]);
-    await waitForLockWaiters(1);
-    const two = Promise.allSettled([second()]);
-    await waitForLockWaiters(2);
-    await holder.release();
+    let one: Promise<[PromiseSettledResult<A>]>;
+    let two: Promise<[PromiseSettledResult<B>]>;
+    try {
+        one = Promise.allSettled([first()]);
+        await waitForLockWaiters(1);
+        two = Promise.allSettled([second()]);
+        await waitForLockWaiters(2);
+    } finally {
+        // A missing waiter must fail this test, not leave the lock held for the next ones.
+        await holder.release();
+    }
     return [(await one)[0], (await two)[0]] as const;
 }
 
