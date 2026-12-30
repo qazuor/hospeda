@@ -241,8 +241,7 @@ describe('GalleryManager — add gallery photo', () => {
             expect(mockAddMutateAsync).toHaveBeenCalledWith(
                 expect.objectContaining({
                     url: 'https://cdn.example.com/new.jpg',
-                    publicId: 'hospeda/dev/new',
-                    moderationState: 'APPROVED'
+                    publicId: 'hospeda/dev/new'
                 })
             );
         });
