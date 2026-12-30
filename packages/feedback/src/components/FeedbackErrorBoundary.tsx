@@ -65,6 +65,11 @@ export interface FeedbackErrorBoundaryProps {
      */
     readonly feedbackPageUrl?: string;
     /**
+     * Whether the default error card offers to report the error (default `true`).
+     * Turning it off hides the button but never closes a report already open.
+     */
+    readonly canReport?: boolean;
+    /**
      * Optional render-prop for a fully custom fallback UI.
      *
      * When provided this completely replaces the default error card.
@@ -319,14 +324,16 @@ export class FeedbackErrorBoundary extends Component<
                     <p className="errorMessage">{FEEDBACK_STRINGS.errorBoundary.message}</p>
 
                     <div className="errorActions">
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            onClick={this.handleReportClick}
-                            data-testid="error-boundary-report-button"
-                        >
-                            {FEEDBACK_STRINGS.buttons.reportError}
-                        </Button>
+                        {this.props.canReport !== false && (
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                onClick={this.handleReportClick}
+                                data-testid="error-boundary-report-button"
+                            >
+                                {FEEDBACK_STRINGS.buttons.reportError}
+                            </Button>
+                        )}
 
                         <Button
                             type="button"

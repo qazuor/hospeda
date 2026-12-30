@@ -12,6 +12,7 @@
  * - No ve la palabra en binarios ni imágenes.
  * - No ve strings armados en runtime.
  * - No ve contenido fuera de git ls-files.
+ * - No ve `apps/api/route-contracts.json`, generado desde rutas y schemas que sí lee.
  * - No juzga si un texto de (b) es tema o vertical.
  */
 import { execFileSync } from 'node:child_process';
@@ -31,7 +32,10 @@ const CONFIG = 'scripts/guards/venue-retired-word.json';
 const EXEMPT_FILES = [
     'scripts/check-venue-retired-word.ts',
     'scripts/__tests__/check-venue-retired-word.test.ts',
-    CONFIG
+    CONFIG,
+    // Generated from the admin routes (HOS-3965). Its words come from the schemas and the
+    // routes, which this guard reads; a count here would change with every new route.
+    'apps/api/route-contracts.json'
 ];
 
 type Exemption = {

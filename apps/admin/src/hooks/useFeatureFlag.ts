@@ -16,10 +16,17 @@ const REFRESH_MS = 60_000;
  * on focus off for every query, so this one asks for it.
  *
  * @param input.key - A flag declared in the registry.
+ * @param input.enabled - `false` asks the API for nothing; what is already read still counts.
  * @returns `isEnabled` (the registry default until there is an answer),
  *   `isLoading` and `error`.
  */
-export function useFeatureFlag({ key }: { readonly key: KnownFeatureFlagKey }) {
+export function useFeatureFlag({
+    key,
+    enabled = true
+}: {
+    readonly key: KnownFeatureFlagKey;
+    readonly enabled?: boolean;
+}) {
     const { data, isLoading, error } = useQuery({
         queryKey: ['feature-flags', 'evaluated'],
         queryFn: async ({ signal }) => {
@@ -30,6 +37,7 @@ export function useFeatureFlag({ key }: { readonly key: KnownFeatureFlagKey }) {
             });
             return response.data;
         },
+        enabled,
         staleTime: REFRESH_MS,
         refetchInterval: REFRESH_MS,
         refetchOnWindowFocus: 'always'
