@@ -1,5 +1,6 @@
 import type { DrizzleClient } from '@repo/db';
 import {
+    agreementModel,
     and,
     billingOptions,
     desc,
@@ -12,6 +13,7 @@ import {
 import { type RevokeSubscriptionRejection, ServiceErrorCode } from '@repo/schemas';
 import { startOfMarketDay } from '@repo/utils';
 import { ServiceError } from '../../../types';
+import { readAgreementAmountAt } from '../agreement/read-agreement-amount.ts';
 import {
     type BillingOptionReader,
     readAnchoredBillingOption
@@ -281,7 +283,8 @@ async function lockSource(input: {
  * The amount S36 returns for a candidate (I-2, I-3): the payment amount, or the anchored
  * price of a manual payment, minus every refund that already claims it (the shared
  * `claimedRefundAmount`, every status but `FAILED`; HOS-1680). A manual payment
- * without an anchored option answers 0 (the service rejects it as unavailable).
+ * of an agreement uses the version at its installment's period start. Other manual payments
+ * without an anchored option answer 0 (the service rejects them as unavailable).
  */
 async function amountOf(input: {
     readonly tx: DrizzleClient;
@@ -300,12 +303,31 @@ async function amountOf(input: {
     }
     const [owner] = await tx
         .select({
+            class: subscriptions.class,
+            agreementVersionId: subscriptions.agreementVersionId,
             planVersionId: subscriptions.planVersionId,
             billingOptionId: subscriptions.billingOptionId
         })
         .from(subscriptions)
         .where(eq(subscriptions.id, input.ownerSubscriptionId))
         .limit(1);
+    if (owner?.class === 'ACUERDO' && owner.agreementVersionId) {
+        const agreementId = await agreementModel.findAgreementIdForVersion({
+            tx,
+            versionId: owner.agreementVersionId
+        });
+        const [installment] = await tx
+            .select({ periodStart: manualPayments.periodStart })
+            .from(manualPayments)
+            .where(eq(manualPayments.id, candidate.source.id));
+        const amount =
+            agreementId && installment
+                ? await readAgreementAmountAt({ tx, agreementId, at: installment.periodStart })
+                : null;
+        if (!amount) return { amount: UNKNOWN, currency: null };
+        const claimed = await claimedRefundAmount({ tx, source: candidate.source });
+        return { amount: amount.amountMinor - claimed, currency: amount.currency };
+    }
     if (!owner?.planVersionId || !owner.billingOptionId) return { amount: UNKNOWN, currency: null };
     const option = await readAnchoredBillingOption({
         subscription: {
