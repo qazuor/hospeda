@@ -5,7 +5,8 @@
  * Requires CONVERSATION_VIEW_OWN or CONVERSATION_VIEW_ANY.
  * Actors with VIEW_OWN can only read threads for conversations
  * linked to their own accommodations (enforced at service level via ownerAccommodationIds).
- * Actors with VIEW_ANY bypass the accommodation scope check.
+ * Actors with VIEW_ANY bypass the accommodation scope check, and their read
+ * never marks the thread read for the owner.
  */
 
 import { AccommodationModel, MessageModel, readConversationListing, UserModel } from '@repo/db';
@@ -109,7 +110,11 @@ router.get('/:id', async (c) => {
                 conversationId,
                 actorSide: 'OWNER',
                 cursor,
-                limit: query.limit
+                limit: query.limit,
+                // Owner decision (29/12/2026): staff reading someone else's thread
+                // is a pure read. Marking it would clear the owner's unread badge
+                // and cancel their notification for a message they never saw.
+                ...(hasViewAny ? { markAsRead: false } : {})
             },
             hasViewAny ? [] : 'allVerticals'
         );
