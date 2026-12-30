@@ -25,7 +25,13 @@ export function trackManualAgreement(agreement: { readonly userId: string }): vo
 }
 
 /** An `ACTIVE` MANUAL agreement over three verticals whose next installment is due on the 1st. */
-export async function activeManualAgreement(input: { readonly cycle?: 'monthly' | 'annual' } = {}) {
+export async function activeManualAgreement(
+    input: {
+        readonly cycle?: 'monthly' | 'annual';
+        /** Three verticals when omitted. */
+        readonly lines?: Parameters<typeof seedAgreement>[0]['lines'];
+    } = {}
+) {
     const db = getServiceTestDb();
     const agreement = await db.transaction((tx) =>
         seedAgreement({
@@ -33,7 +39,7 @@ export async function activeManualAgreement(input: { readonly cycle?: 'monthly' 
             paymentMethod: 'MANUAL',
             cycle: input.cycle ?? 'monthly',
             amountMinor: 9_000,
-            lines: threeLines
+            lines: input.lines ?? threeLines
         })
     );
     trackManualAgreement(agreement);

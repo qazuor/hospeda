@@ -2,16 +2,18 @@
 // re-dates the period to the instant it is registered (MP4, S47, AC-12.27, AC-12.48, AC-12.51).
 import type { CoverageChangedEvent } from '@repo/billing-verticals-contract';
 import {
+    accommodations,
     coveredPeriods,
     domainEvent,
     eq,
     manualPaymentModel,
     receipts,
     subscriptions,
-    users
+    users,
+    venues
 } from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
-import { CancellationReasonEnum, PermissionEnum } from '@repo/schemas';
+import { CancellationReasonEnum, PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { lockAgreementScope } from '../../../src/services/billing/agreement/agreement-scope-lock.js';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
@@ -21,7 +23,7 @@ import {
     registerLateManualPayment
 } from '../../../src/services/billing/subscription/register-late-manual-payment.service.js';
 import { registerUnallocatedManualPayment } from '../../../src/services/billing/subscription/register-unallocated-manual-payment.service.js';
-import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, seedAccommodation, seedVenue } from './helpers.js';
 import { noAddonPorts, ownerActor } from './support/agreement-cancel-fixtures.js';
 import {
     agreementClock,
@@ -52,9 +54,31 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
+/** Listings of the customer that billing took down, one per count. */
+async function hiddenListings(userId: string, vertical: 'accommodation' | 'venue', count: number) {
+    const db = getServiceTestDb();
+    const publicationStatus = PublicationStatusEnum.UNPUBLISHED_BY_BILLING;
+    const ids: string[] = [];
+    for (let index = 0; index < count; index++) {
+        if (vertical === 'venue') {
+            const { venueId } = await seedVenue(db, { publicationStatus });
+            await db.update(venues).set({ ownerId: userId }).where(eq(venues.id, venueId));
+            ids.push(venueId);
+        } else {
+            const { accommodationId } = await seedAccommodation(db, { publicationStatus });
+            await db
+                .update(accommodations)
+                .set({ ownerId: userId })
+                .where(eq(accommodations.id, accommodationId));
+            ids.push(accommodationId);
+        }
+    }
+    return ids;
+}
+
 /** An agreement in grace with its April installment open. */
-async function inGrace() {
-    const f = await activeManualAgreement();
+async function inGrace(input: Parameters<typeof activeManualAgreement>[0] = {}) {
+    const f = await activeManualAgreement(input);
     const db = getServiceTestDb();
     await db
         .update(subscriptions)
@@ -111,8 +135,8 @@ function expiryOf(s: Scenario) {
 }
 
 /** An agreement the expiry job suspended on April 11. */
-async function suspended() {
-    const s = await inGrace();
+async function suspended(input: Parameters<typeof activeManualAgreement>[0] = {}) {
+    const s = await inGrace(input);
     await expect(expiryOf(s)()).resolves.toMatchObject({ suspended: 1, errors: 0 });
     return s;
 }
@@ -198,6 +222,53 @@ describe('a late payment of a suspended MANUAL agreement', () => {
         expect(await written(s)).toEqual(before);
     });
 
+    it('previews each line with its own plan name and what that plan publishes', async () => {
+        const s = await suspended({
+            lines: [
+                { vertical: 'accommodation', planName: 'Lodging line', publicationLimit: 1 },
+                { vertical: 'venue', planName: 'Venue line', publicationLimit: 5 }
+            ]
+        });
+        const lodgings = await hiddenListings(s.f.userId, 'accommodation', 3);
+        const venuesOwned = await hiddenListings(s.f.userId, 'venue', 2);
+
+        const preview = await previewLateManualPaymentRegistration(
+            { actor: s.actor, subscriptionId: s.f.payerId, manualPaymentId: s.manualPaymentId },
+            { clock: { now: () => APRIL_12 } }
+        );
+
+        if (!('lines' in preview)) throw new Error('No lines');
+        const byVertical = Object.fromEntries(
+            preview.lines.map((line) => {
+                if (line.returns.kind !== 'LISTINGS') throw new Error('No listings');
+                const { limit, listings } = line.returns;
+                return [
+                    line.vertical,
+                    {
+                        planName: line.planName,
+                        limit,
+                        ids: listings.map((row) => row.id).sort(),
+                        outcomes: listings.map((row) => row.outcome).sort()
+                    }
+                ];
+            })
+        );
+        expect(byVertical).toEqual({
+            accommodation: {
+                planName: 'Lodging line',
+                limit: 1,
+                ids: [...lodgings].sort(),
+                outcomes: ['NO_SLOT', 'NO_SLOT', 'RETURNS']
+            },
+            venue: {
+                planName: 'Venue line',
+                limit: 5,
+                ids: [...venuesOwned].sort(),
+                outcomes: ['RETURNS', 'RETURNS']
+            }
+        });
+    });
+
     it('sends one coverage event per child vertical and runs no plan or add-on work', async () => {
         const s = await suspended();
 
@@ -245,11 +316,15 @@ describe('a late payment of a suspended MANUAL agreement', () => {
             creditedAt: APRIL_12
         });
         const before = await written(s);
+        const conflict = { code: 'ALREADY_EXISTS', reason: 'MANUAL_PAYMENT_COVERAGE_CONFLICT' };
 
-        await expect(s.register(APRIL_12)).rejects.toMatchObject({
-            code: 'ALREADY_EXISTS',
-            reason: 'MANUAL_PAYMENT_COVERAGE_CONFLICT'
-        });
+        await expect(
+            previewLateManualPaymentRegistration(
+                { actor: s.actor, subscriptionId: s.f.payerId, manualPaymentId: s.manualPaymentId },
+                { clock: { now: () => APRIL_12 } }
+            )
+        ).rejects.toMatchObject(conflict);
+        await expect(s.register(APRIL_12)).rejects.toMatchObject(conflict);
 
         expect(await written(s)).toEqual(before);
         expect(s.coverage).toEqual([]);

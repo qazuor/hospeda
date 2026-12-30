@@ -1,6 +1,6 @@
 // HOS-3401 (A4b.11): before registering an installment of a MANUAL agreement, staff reads what
 // activates and when the next one opens (MP1 preview, AC-12.17, AC-10.3).
-import { manualPaymentModel, users } from '@repo/db';
+import { coveredPeriods, manualPaymentModel, users } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { lockAgreementScope } from '../../../src/services/billing/agreement/agreement-scope-lock.js';
@@ -106,6 +106,39 @@ describe('preview of the first installment of a MANUAL agreement', () => {
         } finally {
             await holder.release();
         }
+    });
+
+    it('refuses a period already covered with the same start, as the registration does', async () => {
+        const { f, input } = await offered();
+        const db = getServiceTestDb();
+        const other = await manualPaymentModel.insertRegisteredUnallocated({
+            subscriptionId: f.payerId,
+            periodStart: ON_THE_14TH,
+            registeredBy: input.actor.id,
+            registeredAt: ON_THE_14TH,
+            tx: db
+        });
+        await db.insert(coveredPeriods).values({
+            subscriptionId: f.payerId,
+            periodStart: ON_THE_14TH,
+            manualPaymentId: other.id,
+            creditedAt: ON_THE_14TH
+        });
+        const conflict = { code: 'ALREADY_EXISTS', reason: 'MANUAL_PAYMENT_COVERAGE_CONFLICT' };
+
+        await expect(
+            previewManualPaymentRegistration(input, at(ON_THE_14TH))
+        ).rejects.toMatchObject(conflict);
+        await expect(
+            registerManualPayment(input, {
+                ...at(ON_THE_14TH),
+                agreementActivation: {
+                    provider: undefined as never,
+                    beforeCancelNotice: { beforeCancel: async () => 'SENT' as const },
+                    touristVipInheritance: { inherits: async () => false }
+                }
+            })
+        ).rejects.toMatchObject(conflict);
     });
 
     it('is computed again on confirmation: past midnight of the 15th the dates move', async () => {

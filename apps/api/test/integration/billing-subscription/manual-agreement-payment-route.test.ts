@@ -10,12 +10,14 @@ import {
     getDb,
     manualPaymentModel,
     subscriptions,
-    users
+    users,
+    venues
 } from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seedAgreement } from '../../../../../packages/service-core/test/integration/services/agreement-fixtures';
+import { seedVenue } from '../../../../../packages/service-core/test/integration/services/helpers';
 import { initApp } from '../../../src/app';
 import { injectClock, systemClock } from '../../../src/utils/clock';
 import { validateApiEnv } from '../../../src/utils/env';
@@ -263,6 +265,11 @@ describe('admin late and unallocated routes over a MANUAL agreement', () => {
     it('brings every line back and publishes their coverage without a provider', async () => {
         now = FIRST_PAID;
         const f = await suspendedAgreement();
+        // A venue billing took down that does not pass the publish completeness check.
+        const { venueId } = await seedVenue(getDb(), {
+            publicationStatus: PublicationStatusEnum.UNPUBLISHED_BY_BILLING
+        });
+        await getDb().update(venues).set({ ownerId: f.userId }).where(eq(venues.id, venueId));
         now = new Date('2027-04-12T15:00:00.000Z');
         vi.mocked(paymentProvider.getPaymentProvider).mockImplementation(() => {
             throw new Error('Payment provider has not been injected');
@@ -288,7 +295,14 @@ describe('admin late and unallocated routes over a MANUAL agreement', () => {
                 nextChargeAt: '2027-05-01T03:00:00.000Z',
                 lines: expect.arrayContaining([
                     expect.objectContaining({ vertical: 'partner' }),
-                    expect.objectContaining({ vertical: 'venue' })
+                    expect.objectContaining({
+                        vertical: 'venue',
+                        returns: expect.objectContaining({
+                            listings: [
+                                expect.objectContaining({ id: venueId, outcome: 'INCOMPLETE' })
+                            ]
+                        })
+                    })
                 ])
             }
         });
