@@ -28,6 +28,7 @@ import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUpdateUserProfile, useUserProfile } from '@/hooks/use-user-profile';
+import { fieldErrorText } from '@/lib/forms';
 
 export const Route = createFileRoute('/_authed/cuenta/perfil')({
     component: MyProfilePage
@@ -46,6 +47,12 @@ function buildInitialValues(profile: UserProtected | undefined): ProfileEditInpu
         avatarUrl: profile?.profile?.avatar ?? '',
         phone: profile?.phone ?? ''
     };
+}
+
+/** The message under a field, when it has an error to show. */
+function FieldError({ errors }: { readonly errors: unknown }) {
+    const text = fieldErrorText({ errors });
+    return text ? <p className="mt-1 text-destructive text-xs">{text}</p> : null;
 }
 
 function MyProfilePage() {
@@ -241,11 +248,7 @@ function MyProfilePage() {
                                                 onBlur={field.handleBlur}
                                                 disabled={isSaving}
                                             />
-                                            {field.state.meta.errors?.[0] && (
-                                                <p className="mt-1 text-destructive text-xs">
-                                                    {String(field.state.meta.errors[0])}
-                                                </p>
-                                            )}
+                                            <FieldError errors={field.state.meta.errors} />
                                         </div>
                                     )}
                                 </form.Field>
@@ -275,11 +278,7 @@ function MyProfilePage() {
                                                 onBlur={field.handleBlur}
                                                 disabled={isSaving}
                                             />
-                                            {field.state.meta.errors?.[0] && (
-                                                <p className="mt-1 text-destructive text-xs">
-                                                    {String(field.state.meta.errors[0])}
-                                                </p>
-                                            )}
+                                            <FieldError errors={field.state.meta.errors} />
                                         </div>
                                     )}
                                 </form.Field>
@@ -309,11 +308,7 @@ function MyProfilePage() {
                                                 onBlur={field.handleBlur}
                                                 disabled={isSaving}
                                             />
-                                            {field.state.meta.errors?.[0] && (
-                                                <p className="mt-1 text-destructive text-xs">
-                                                    {String(field.state.meta.errors[0])}
-                                                </p>
-                                            )}
+                                            <FieldError errors={field.state.meta.errors} />
                                         </div>
                                     )}
                                 </form.Field>
@@ -344,11 +339,7 @@ function MyProfilePage() {
                                                 onBlur={field.handleBlur}
                                                 disabled={isSaving}
                                             />
-                                            {field.state.meta.errors?.[0] && (
-                                                <p className="mt-1 text-destructive text-xs">
-                                                    {String(field.state.meta.errors[0])}
-                                                </p>
-                                            )}
+                                            <FieldError errors={field.state.meta.errors} />
                                         </div>
                                     )}
                                 </form.Field>
@@ -378,11 +369,7 @@ function MyProfilePage() {
                                             onBlur={field.handleBlur}
                                             disabled={isSaving}
                                         />
-                                        {field.state.meta.errors?.[0] && (
-                                            <p className="mt-1 text-destructive text-xs">
-                                                {String(field.state.meta.errors[0])}
-                                            </p>
-                                        )}
+                                        <FieldError errors={field.state.meta.errors} />
                                     </div>
                                 )}
                             </form.Field>
@@ -409,11 +396,7 @@ function MyProfilePage() {
                                             onBlur={field.handleBlur}
                                             disabled={isSaving}
                                         />
-                                        {field.state.meta.errors?.[0] && (
-                                            <p className="mt-1 text-destructive text-xs">
-                                                {String(field.state.meta.errors[0])}
-                                            </p>
-                                        )}
+                                        <FieldError errors={field.state.meta.errors} />
                                     </div>
                                 )}
                             </form.Field>

@@ -211,8 +211,8 @@ describe('no real route falls back to the raw segment (HOS-4241)', () => {
 
     it('reads the routes from file names, not from a generated tree', () => {
         // Spot-check two known addresses to prove the derivation is honest.
-        expect(addressPatternOf('billing/subscriptions/$subscriptionId.pause.tsx')).toBe(
-            '/billing/subscriptions/:param/pause'
+        expect(addressPatternOf('clientes/suscripciones/$subscriptionId.pause.tsx')).toBe(
+            '/clientes/suscripciones/:param/pause'
         );
         expect(addressPatternOf('dashboard.lazy.tsx')).toBe('/dashboard');
         expect(collectRouteFiles(join(ROUTES_ROOT, 'ai'), 'ai/')).toContain(

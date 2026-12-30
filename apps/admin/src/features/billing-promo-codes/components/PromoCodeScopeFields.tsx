@@ -1,15 +1,14 @@
 import { VerticalEnum } from '@repo/schemas';
-import type { ReactFormExtendedApi } from '@tanstack/react-form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { PromoCodeFormValues } from './promo-code-form-values';
+import type { PromoCodeForm } from './use-promo-code-form';
 
 /** Reach, quota, validity and promo-only stacking controls. */
 export function PromoCodeScopeFields({
     form,
     t
 }: {
-    readonly form: ReactFormExtendedApi<PromoCodeFormValues>;
+    readonly form: PromoCodeForm;
     readonly t: (key: string) => string;
 }) {
     return (

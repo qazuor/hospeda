@@ -318,9 +318,9 @@ export const AddonAnalyticsEventSchemas = {
     addon_cancelled: z.object({
         ...addonCommon,
         /**
-         * `GRANT_REVOKED` stays in the enum (owner decision, HOS-1883) but no flow emits it today:
-         * a grant revocation only ends free (grant-titled) instances, and a free instance owes no
-         * `addon_cancelled` (AC-7). It is kept so a future paid case needs no schema change.
+         * `GRANT_REVOKED`: a paid add-on that revoking a permanent grant left without any plan
+         * (HOS-4522). The free (grant-titled) instances the same act ends owe no
+         * `addon_cancelled` (AC-7).
          */
         path: z.enum([
             'OWNER_WITHDREW',

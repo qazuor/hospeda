@@ -143,9 +143,9 @@ describe('Sidebar', () => {
     });
 
     it.each([
-        ['/platform/host-trades/abc/edit', 'host-trades', 'clientesSidebar'],
-        ['/platform/host-trades/usages', 'host-trade-usages', 'clientesSidebar'],
-        ['/platform/host-trades/usages/abc', 'host-trade-usages', 'clientesSidebar'],
+        ['/clientes/oficios/abc/edit', 'host-trades', 'clientesSidebar'],
+        ['/clientes/oficios/usos', 'host-trade-usages', 'clientesSidebar'],
+        ['/clientes/oficios/usos/abc', 'host-trade-usages', 'clientesSidebar'],
         ['/pendientes/consultas/abc', 'conversations-inbox', 'pendientesSidebar']
     ])('marks only the owning entry on %s', (pathname, activeId, sidebarId) => {
         mockPathname = pathname;

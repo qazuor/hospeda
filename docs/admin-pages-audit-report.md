@@ -164,12 +164,12 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 |---|---|---|
 | `/billing/plans` | ✅ | 9 plans, no API call (read from local config). Note: the page warns "Los planes son de solo lectura desde este panel — La fuente única de verdad es packages/billing/src/config/plans.config.ts". |
 | `/billing/addons` | 🔴 | Error boundary: "Algo salio mal". Console: `TypeError: Cannot read properties of undefined (reading 'reduce')` inside `<Lazy>` component. **No API calls made before crash** — bug is in client code (probably destructuring an `undefined` props or initial state). |
-| `/billing/subscriptions` | 🔴 | Same exact crash signature as `/billing/addons` — same root cause likely. No API calls before crash. |
+| `/clientes/suscripciones` | 🔴 | Same exact crash signature as `/billing/addons` — same root cause likely. No API calls before crash. |
 | `/billing/payments` | 🟠 | Shell + filters render. "Error al cargar pagos". `/protected/billing/payments?` → 503 then 429 (B2). |
 | `/billing/invoices` | 🟠 | Shell renders. "Error al cargar facturas". `/protected/billing/invoices?` → 503 then 429 (B2). |
 | `/clientes/cotizaciones` | ✅ | Empty list expected (no rates seeded). |
 | `/clientes/codigos-promocionales` | 🟡 | Falls back to sample data after `/protected/billing/promo-codes` 503/429. UX message is graceful: "Mostrando datos de ejemplo como fallback". |
-| `/billing/sponsorships` | ✅ | Empty list expected. 200 from API. |
+| `/clientes/patrocinios` | ✅ | Empty list expected. 200 from API. |
 | `/clientes/promociones` | ✅ | Empty list expected. 200 from API. |
 | `/billing/cron` | ✅ | 17 cron jobs listed, all "Activo". Job descriptions in English ("Check and expire trials...", "Send scheduled notifications..."). |
 | `/billing/metrics` | ✅ | Renders ("Total de Clientes 0", "Cerca del Límite 0"). No data because no billing customers. |
@@ -193,7 +193,7 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 | `/sponsor/sponsorships` | ✅ | Empty list expected. |
 | `/sponsor/analytics` | ✅ | "Próximamente" placeholder — known. |
 | `/sponsor/invoices` | 🟠 | "Error al cargar facturas. Verifica que la API esté funcionando." 429 + 503 from `/protected/billing/sponsor-invoices` (B2). |
-| `/sponsors` | ✅ | 5 rows. |
+| `/clientes/patrocinadores` | ✅ | 5 rows. |
 
 ### Newsletter
 
@@ -251,7 +251,7 @@ Status legend per row: ✅ OK, 🟡 minor, 🟠 serious data error, 🔴 broken.
 ## E. Suggested triage / fix order
 
 1. **B1 (admin LIST endpoints 500)** — highest impact: blocks 6 admin pages + dashboard counters. Diagnose by hitting `/api/v1/admin/users?page=1&pageSize=1` with a SUPER_ADMIN token and reading the actor's response in `apps/api` logs to see which Zod field rejects. Likely a recent schema field added in `service-core` for `users` / `posts` / `tags` that was never reflected in the Admin response schema in `@repo/schemas`.
-2. **🔴 `/billing/addons`, `/billing/subscriptions`, `/revalidation`** — three full crashes from client-side `TypeError`s. All before any API call. Likely a hook returning `undefined` instead of `[]` and a downstream `.reduce()` / `.map()` blowing up. Add nullish-coalesce defaults in those hooks.
+2. **🔴 `/billing/addons`, `/clientes/suscripciones`, `/revalidation`** — three full crashes from client-side `TypeError`s. All before any API call. Likely a hook returning `undefined` instead of `[]` and a downstream `.reduce()` / `.map()` blowing up. Add nullish-coalesce defaults in those hooks.
 3. **B2 (503/429 on billing/protected)** — root-cause the 503 first (probably MP/QZPay misconfig), THEN add the retry backoff so the 429 follow-up disappears.
 4. **B3 (`{entity}` placeholder leak in create pages)** — single fix in the i18n key feeding `EntityCreateContent`.
 5. **B4 + B5 + B6 (English text leaks)** — i18n sweep in `EntityPageBase`, `/plataforma/roles` seed data, and a couple of tabular column headers.

@@ -10,5 +10,6 @@ export const {
     useUpdate: useUpdateModerationThreshold
 } = createEntityHooks<ContentModerationThreshold>({
     entityName: 'moderation-thresholds',
-    apiEndpoint: '/api/v1/admin/content-moderation/thresholds'
+    apiEndpoint: '/api/v1/admin/content-moderation/thresholds',
+    updateMethod: 'PATCH'
 });

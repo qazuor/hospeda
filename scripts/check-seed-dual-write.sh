@@ -77,6 +77,7 @@
 #      - packages/seed/src/required/aiSettings.seed.ts
 #      - packages/seed/src/required/contentModeration.seed.ts
 #      - packages/seed/src/required/systemUser.seed.ts
+#      - packages/seed/src/required/featureFlags.seed.ts
 #
 #    EXTERNAL BASELINES (HOS-789): `required/aiPrompts.seed.ts` is listed above
 #    as though its data were inline, and it is not — it only READS
@@ -219,6 +220,7 @@ INLINE_CONSTANT_FILES=(
     'packages/seed/src/required/aiSettings.seed.ts'
     'packages/seed/src/required/contentModeration.seed.ts'
     'packages/seed/src/required/systemUser.seed.ts'
+    'packages/seed/src/required/featureFlags.seed.ts'
 )
 
 # Baselines that live OUTSIDE packages/seed but are seeded from, verbatim, into

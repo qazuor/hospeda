@@ -242,7 +242,7 @@ export const createActions: Record<string, CreateAction> = {
 
     /**
      * Create a new sponsor (entity). Gated by POST_SPONSOR_CREATE.
-     * Real route: apps/admin/src/routes/_authed/sponsors/new.tsx
+     * Real route: apps/admin/src/routes/_authed/clientes/patrocinadores/new.tsx
      */
     newSponsor: {
         id: 'newSponsor',

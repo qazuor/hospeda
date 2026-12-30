@@ -32,7 +32,10 @@ export const adminPermanentGrantRevocationPreviewRoute = createAdminRoute({
         const { permanentGrantId } = PermanentGrantRevocationParamsSchema.parse(params);
         const actor = getActorFromContext(ctx);
         try {
-            const result = await previewPermanentGrantRevocation({ actor, permanentGrantId });
+            const result = await previewPermanentGrantRevocation(
+                { actor, permanentGrantId },
+                buildPermanentGrantPorts()
+            );
             const response: PermanentGrantRevocationPreviewResponse = {
                 ...result,
                 verticalsLosingService: result.verticalsLosingService.map((vertical) =>
@@ -51,15 +54,15 @@ export const adminPermanentGrantRevocationPreviewRoute = createAdminRoute({
  * POST revoke a live grant. billing.grantComplimentary is the route scope; the
  * service decides the action permission, subject and system actor. The
  * beneficiary is left without grant and without subscription, the old debit is
- * not resumed, the addons the grant had converted to $0 are turned off and the
- * trial does not come back.
+ * not resumed, the addons the grant had converted to $0 and the paid ones left
+ * without any plan are turned off (HOS-4522), and the trial does not come back.
  */
 export const adminRevokePermanentGrantRoute = createAdminRoute({
     method: 'post',
     path: '/{permanentGrantId}/revocation',
     summary: 'Revoke a permanent grant (ACC:2)',
     description:
-        'Revokes a live permanent grant. billing.grantComplimentary is the route scope; the service decides the action permission, subject and system actor. The beneficiary keeps neither grant nor subscription, the old debit is not resumed, the addons the grant converted are turned off and the trial does not return.',
+        'Revokes a live permanent grant. billing.grantComplimentary is the route scope; the service decides the action permission, subject and system actor. The beneficiary keeps neither grant nor subscription, the old debit is not resumed, the addons the grant converted and the paid addons left without any plan are turned off, and the trial does not return.',
     tags: ['Billing permanent grants', 'Admin'],
     requiredPermissions: [PermissionEnum.BILLING_GRANT_COMPLIMENTARY],
     requestParams: PermanentGrantRevocationParamsSchema.shape,

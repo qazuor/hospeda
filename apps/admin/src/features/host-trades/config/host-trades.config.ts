@@ -66,7 +66,7 @@ export const hostTradesConfig: EntityConfig<HostTradeListItem> = {
 
     // Routes
     basePath: ADMIN_ROUTES.hostTrades.list,
-    detailPath: '/platform/host-trades/[id]',
+    detailPath: '/clientes/oficios/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<HostTradeListItem>, but HostTradeListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.

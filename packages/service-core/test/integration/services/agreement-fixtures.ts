@@ -6,16 +6,21 @@ import {
     type DrizzleClient,
     eq,
     plans,
+    planVersionLimits,
     planVersions,
     subscriptions,
     users
 } from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import type { VerticalValue } from '@repo/schemas';
+import { PUBLICATION_LIMIT_KEYS, type PublicationVertical } from '@repo/verticals';
 import type { SubscriptionStatus } from '../../../src/services/billing/agreement/payer-transition.ts';
 
 /** Derived fixture state; pending and grace aliases match the phase worksheets. */
 export type AgreementFixtureState = 'PENDING' | 'GRACE' | Exclude<SubscriptionStatus, 'PAUSED'>;
+const isPublicationVertical = (vertical: string): vertical is PublicationVertical =>
+    vertical in PUBLICATION_LIMIT_KEYS;
+
 /** Fixed clock shared by agreement integration fixtures. */
 export const agreementFixtureNow = new Date('2026-12-26T12:00:00Z');
 
@@ -26,6 +31,7 @@ export async function seedAgreement({
     cycle = 'monthly',
     amountMinor = 1500,
     graceDays = 7,
+    planGraceDays,
     lines = [{ vertical: 'venue' }],
     state = 'ACTIVE',
     userId: explicitUserId
@@ -35,9 +41,15 @@ export async function seedAgreement({
     readonly cycle?: 'monthly' | 'annual';
     readonly amountMinor?: number;
     readonly graceDays?: number;
+    /** Grace days of the private plan versions; the column default when omitted. */
+    readonly planGraceDays?: number;
     readonly lines?: readonly {
         readonly vertical: VerticalValue;
         readonly inheritsTouristVip?: boolean;
+        /** Name of the line's private plan. */
+        readonly planName?: string;
+        /** Listings the private plan publishes; no limit row when omitted. */
+        readonly publicationLimit?: number;
     }[];
     readonly state?: AgreementFixtureState;
     /** Reuse an existing customer instead of creating a fresh one. */
@@ -113,7 +125,7 @@ export async function seedAgreement({
             id: planId,
             vertical: line.vertical,
             slug: planId,
-            name: 'Private plan',
+            name: line.planName ?? 'Private plan',
             visibility: 'PRIVATE',
             originPlanId
         });
@@ -126,9 +138,18 @@ export async function seedAgreement({
             current: false,
             sellable: false,
             trialDays: 0,
+            ...(planGraceDays === undefined ? {} : { graceDays: planGraceDays }),
             allowsPause: false,
             inheritsTouristVip: line.inheritsTouristVip ?? false
         });
+        if (line.publicationLimit !== undefined) {
+            if (!isPublicationVertical(line.vertical)) throw new Error('Line without listings');
+            await tx.insert(planVersionLimits).values({
+                planVersionId,
+                key: PUBLICATION_LIMIT_KEYS[line.vertical],
+                value: line.publicationLimit
+            });
+        }
         await tx
             .insert(agreementVersionLines)
             .values({ agreementVersionId: versionId, vertical: line.vertical, planVersionId });

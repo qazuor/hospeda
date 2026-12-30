@@ -138,6 +138,31 @@ export async function propagateArrearsSuspension(input: {
     return { changedVerticals, factLines: await readAgreementFactLines({ tx, payer }) };
 }
 
+/**
+ * Announces a committed S6 to coverage: one change per vertical an agreement's children stopped
+ * covering, or the removal of the subscription's own.
+ *
+ * @param input.row - The suspended row
+ * @param input.agreement - What the propagation returned, present for an agreement payer only
+ * @param input.coverageNotices - The coverage listener
+ */
+export async function emitArrearsSuspensionCoverage(input: {
+    readonly row: {
+        readonly id: string;
+        readonly userId: string | null;
+        readonly vertical: string | null;
+    };
+    readonly agreement?: AgreementArrearsSuspension;
+    readonly coverageNotices: CoverageNotices;
+}): Promise<void> {
+    if (!input.agreement) return emitArrearsSuspensionCoverageChanged(input);
+    if (!input.row.userId) return;
+    await emitAgreementCoverageChanges(
+        { userId: input.row.userId, verticals: input.agreement.changedVerticals },
+        input.coverageNotices
+    );
+}
+
 /** Emits the S6 coverage removal after the subscription commit. */
 export async function emitArrearsSuspensionCoverageChanged(input: {
     readonly row: {
@@ -237,19 +262,10 @@ export async function writeArrearsSuspension(
         return 'RETAINED_PAYMENT';
     }
     if (written.kind === 'LOST_RACE') return 'LOST_RACE';
-    const updated = written.row;
-    if (agreement) {
-        input.onAgreementSuspended?.(agreement.factLines);
-        if (updated.userId)
-            await emitAgreementCoverageChanges(
-                { userId: updated.userId, verticals: agreement.changedVerticals },
-                input.coverageNotices
-            );
-        return 'SUSPENDED';
-    }
-
-    await emitArrearsSuspensionCoverageChanged({
-        row: updated,
+    if (agreement) input.onAgreementSuspended?.(agreement.factLines);
+    await emitArrearsSuspensionCoverage({
+        row: written.row,
+        agreement,
         coverageNotices: input.coverageNotices
     });
     return 'SUSPENDED';

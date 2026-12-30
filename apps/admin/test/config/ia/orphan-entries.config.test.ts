@@ -13,7 +13,7 @@ const SCREENS = [
     { route: '/contenido/comentarios', permissions: [PermissionEnum.EVENT_COMMENT_VIEW] },
     { route: '/contenido/comentarios', permissions: [PermissionEnum.POST_COMMENT_VIEW] },
     {
-        route: '/platform/host-trades/moderation',
+        route: '/clientes/oficios/moderacion',
         permissions: [PermissionEnum.HOST_TRADE_REVIEW_VIEW_ALL]
     },
     {

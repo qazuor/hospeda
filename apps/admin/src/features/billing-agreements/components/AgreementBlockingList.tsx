@@ -3,6 +3,7 @@ import type { AgreementBlockingRow } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { PROPOSAL_VERTICAL_KEYS } from '@/features/billing-proposals/lib/proposal-vertical-labels';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { looseStatusKey } from '../lib/agreement-format';
 
 /** What blocks an agreement, one row each, with a link to where staff can solve it. */
@@ -40,7 +41,7 @@ export function AgreementBlockingList({
                     )}
                     {row.kind === 'SUBSCRIPTION' ? (
                         <Link
-                            to="/billing/subscriptions/$subscriptionId"
+                            to={ADMIN_ROUTES.subscriptions.detail}
                             params={{ subscriptionId: row.id }}
                             className="text-primary underline underline-offset-4"
                         >

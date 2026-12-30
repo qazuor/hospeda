@@ -2,11 +2,13 @@ import type { Clock } from '@repo/billing-verticals-contract';
 import { eq, getDb, manualPaymentModel, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { z } from 'zod';
+import { lockAgreementScopeForPayer } from '../agreement/agreement-scope-lock';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
 import { graceExpiredOccurrenceId } from '../reconciliation/sweep/grace-expiry-check';
-import { readArrearsSuspensionNoticeContent } from './arrears-suspension-notice';
+import { readSuspensionNoticeContent } from './arrears-suspension-notice';
 import {
-    emitArrearsSuspensionCoverageChanged,
+    emitArrearsSuspensionCoverage,
+    propagateArrearsSuspension,
     writeArrearsSuspensionInTx
 } from './arrears-suspension-write';
 import type { BeforeCancelNotice } from './start-subscription.service';
@@ -27,7 +29,10 @@ export interface ExpireManualGracesPorts {
     readonly coverageNotices?: CoverageNotices;
 }
 
-/** Declares due manual installments unpaid and suspends each row atomically. */
+/**
+ * Declares due manual installments unpaid and suspends each row atomically. An agreement payer
+ * (HOS-3402) suspends its children in that same transaction (S46).
+ */
 export async function expireManualGraces(
     input: { readonly pageSize: number },
     ports: ExpireManualGracesPorts
@@ -38,11 +43,13 @@ export async function expireManualGraces(
     const summary = { scanned: candidates.length, suspended: 0, skipped: 0, errors: 0 };
     for (const candidate of candidates) {
         try {
-            const content = await readArrearsSuspensionNoticeContent({
+            const content = await readSuspensionNoticeContent({
                 subscription: candidate,
                 now
             });
             const committed = await getDb().transaction(async (tx) => {
+                // Lock order: agreement and versions before the payer.
+                await lockAgreementScopeForPayer({ tx, payerSubscriptionId: candidate.id });
                 const [subscription] = await tx
                     .select()
                     .from(subscriptions)
@@ -52,7 +59,7 @@ export async function expireManualGraces(
                 if (
                     subscription?.status !== 'GRACE_PERIOD' ||
                     subscription.paymentMethod !== 'MANUAL' ||
-                    subscription.class !== 'PRINCIPAL' ||
+                    (subscription.class !== 'PRINCIPAL' && subscription.class !== 'ACUERDO') ||
                     !subscription.graceEndsAt ||
                     subscription.graceEndsAt > now
                 )
@@ -80,11 +87,21 @@ export async function expireManualGraces(
                     now
                 });
                 if (written.kind !== 'SUSPENDED') throw new CandidateSkipped(written.kind);
-                return { subscription, row: written.row };
+                const agreement =
+                    subscription.class === 'ACUERDO'
+                        ? await propagateArrearsSuspension({
+                              tx,
+                              payerSubscriptionId: subscription.id,
+                              origin: 'GRACE_PERIOD',
+                              now
+                          })
+                        : undefined;
+                return { subscription, row: written.row, agreement };
             });
             summary.suspended++;
-            await emitArrearsSuspensionCoverageChanged({
+            await emitArrearsSuspensionCoverage({
                 row: committed.row,
+                agreement: committed.agreement,
                 coverageNotices: ports.coverageNotices ?? unwiredCoverageNotices
             });
             try {

@@ -25,6 +25,7 @@ import {
 } from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
 import type { Context } from 'hono';
+import { sendClaimLinkAfterActivation } from '../../../services/agreement-offer/send-claim-link-after-activation';
 import { getActorFromContext } from '../../../utils/actor';
 import { getAnalyticsFactSink } from '../../../utils/analytics/analytics-facts';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
@@ -155,11 +156,14 @@ export const adminManualPaymentRegistrationPreviewRoute = createAdminRoute({
     handler: async (ctx, params) => {
         const actor = getActorFromContext(ctx);
         try {
-            const preview = await previewManualPaymentRegistration({
-                actor,
-                subscriptionId: params.subscriptionId as string,
-                manualPaymentId: params.manualPaymentId as string
-            });
+            const preview = await previewManualPaymentRegistration(
+                {
+                    actor,
+                    subscriptionId: params.subscriptionId as string,
+                    manualPaymentId: params.manualPaymentId as string
+                },
+                { clock: getClock().clock }
+            );
             auditLog({
                 auditEvent: AuditEventType.BILLING_READ,
                 actorId: actor.id,
@@ -170,7 +174,15 @@ export const adminManualPaymentRegistrationPreviewRoute = createAdminRoute({
             return {
                 ...preview,
                 periodStart: preview.periodStart.toISOString(),
-                nextChargeAt: preview.nextChargeAt.toISOString()
+                nextChargeAt: preview.nextChargeAt.toISOString(),
+                ...(preview.agreement
+                    ? {
+                          agreement: {
+                              ...preview.agreement,
+                              periodEnd: preview.agreement.periodEnd.toISOString()
+                          }
+                      }
+                    : {})
             };
         } catch (error) {
             return answerRejection({ error, ctx });
@@ -214,6 +226,15 @@ export const adminRegisterManualPaymentRoute = createAdminRoute({
                     clock,
                     coverageNotices,
                     billingFacts,
+                    agreementActivation: {
+                        // Read only when an agreement is activated: a PRINCIPAL never needs it.
+                        get provider() {
+                            return getPaymentProvider();
+                        },
+                        beforeCancelNotice,
+                        touristVipInheritance,
+                        afterAgreementActivatedForCustomer: sendClaimLinkAfterActivation
+                    },
                     afterActivation: (activation) =>
                         afterSubscriptionActivated(activation, {
                             provider: getPaymentProvider(),

@@ -62,7 +62,7 @@ describe('createActions', () => {
         ['Invitar usuario', '/access/users/new'],
         ['Nueva locación', '/contenido/lugares/new'],
         ['Nuevo post tag', '/contenido/etiquetas/blog/new'],
-        ['Nuevo sponsor', '/sponsors/new'],
+        ['Nuevo sponsor', '/clientes/patrocinadores/new'],
         ['Nuevo partner', '/partners/new'],
         ['Nuevo tag de sistema', '/contenido/etiquetas/sistema/new'],
         ['Nuevo tag interno', '/contenido/etiquetas/internas/new']

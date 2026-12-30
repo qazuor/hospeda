@@ -35,6 +35,8 @@ interface Endpoint {
     readonly body?: Readonly<Record<string, unknown>>;
     /** What the act itself answers on a payer and on a child once the gate lets it through. */
     readonly own?: string;
+    /** Present when a child answers something else than its payer. */
+    readonly ownOnChild?: string;
 }
 
 const COURTESY = PermissionEnum.BILLING_GRANT_COMPLIMENTARY;
@@ -89,53 +91,61 @@ const ENDPOINTS: readonly Endpoint[] = [
         name: 'manual registration preview',
         path: `${INSTALLMENT}/register`,
         permission: REGISTER,
-        own: 'MANUAL_PAYMENT_NOT_MANUAL'
+        own: 'MANUAL_PAYMENT_NOT_MANUAL',
+        ownOnChild: 'AGREEMENT_CHILD_ACT_ON_PAYER'
     },
     {
         name: 'manual registration',
         path: `${INSTALLMENT}/register`,
         permission: REGISTER,
         body: {},
-        own: 'MANUAL_PAYMENT_NOT_MANUAL'
+        own: 'MANUAL_PAYMENT_NOT_MANUAL',
+        ownOnChild: 'AGREEMENT_CHILD_ACT_ON_PAYER'
     },
     {
         name: 'manual unpaid preview',
         path: `${INSTALLMENT}/declare-unpaid`,
         permission: DECLARE,
-        own: 'MANUAL_PAYMENT_NOT_MANUAL'
+        own: 'MANUAL_PAYMENT_NOT_MANUAL',
+        ownOnChild: 'AGREEMENT_CHILD_ACT_ON_PAYER'
     },
     {
         name: 'manual unpaid',
         path: `${INSTALLMENT}/declare-unpaid`,
         permission: DECLARE,
         body: {},
-        own: 'MANUAL_PAYMENT_NOT_MANUAL'
+        own: 'MANUAL_PAYMENT_NOT_MANUAL',
+        ownOnChild: 'AGREEMENT_CHILD_ACT_ON_PAYER'
     },
     {
         name: 'late registration preview',
         path: `${INSTALLMENT}/register-late`,
         permission: REGISTER,
-        own: 'MANUAL_PAYMENT_NOT_MANUAL'
+        own: 'MANUAL_PAYMENT_NOT_MANUAL',
+        ownOnChild: 'AGREEMENT_CHILD_ACT_ON_PAYER'
     },
     {
         name: 'late registration',
         path: `${INSTALLMENT}/register-late`,
         permission: REGISTER,
         body: {},
-        own: 'MANUAL_PAYMENT_NOT_MANUAL'
+        own: 'MANUAL_PAYMENT_NOT_MANUAL',
+        ownOnChild: 'AGREEMENT_CHILD_ACT_ON_PAYER'
     },
     {
         name: 'unallocated preview',
         path: 'manual-payments/unallocated',
         permission: REGISTER,
-        own: 'MANUAL_PAYMENT_NOT_MANUAL'
+        own: 'MANUAL_PAYMENT_NOT_MANUAL',
+        ownOnChild: 'AGREEMENT_CHILD_ACT_ON_PAYER'
     },
     {
         name: 'unallocated',
         path: 'manual-payments/unallocated',
         permission: REGISTER,
         body: {},
-        own: 'MANUAL_PAYMENT_NOT_MANUAL'
+        own: 'MANUAL_PAYMENT_NOT_MANUAL',
+        ownOnChild: 'AGREEMENT_CHILD_ACT_ON_PAYER'
     }
 ];
 
@@ -270,7 +280,9 @@ describe.each(ENDPOINTS)('agreement staff gate on $name (AC-10.3)', (endpoint) =
 
                 expect(result.refusal.status).not.toBe(403);
                 expect(result.refusal.status).toBeLessThan(500);
-                if (endpoint.own) expect(result.refusal.reason).toBe(endpoint.own);
+                const own =
+                    id === agreement.payerId ? endpoint.own : (endpoint.ownOnChild ?? endpoint.own);
+                if (own) expect(result.refusal.reason).toBe(own);
             }
         });
     });

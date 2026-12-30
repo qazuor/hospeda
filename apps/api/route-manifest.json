@@ -1523,6 +1523,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/feature-flags/evaluated"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/features"
         },
         {

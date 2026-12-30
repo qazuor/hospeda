@@ -298,3 +298,20 @@ export async function readArrearsSuspensionNoticeContent(input: {
         now
     });
 }
+
+/**
+ * The suspension notice content of one row, whatever it is: one line per child for an agreement
+ * payer, which has no vertical of its own, and the single vertical for any other subscription.
+ *
+ * @param input.subscription - The row being suspended (still in its origin status)
+ * @param input.now - The instant the remaining addon days are counted from
+ * @returns The content, or `undefined` for an agreement with nobody to write to
+ */
+export async function readSuspensionNoticeContent(input: {
+    readonly subscription: SelectSubscription;
+    readonly now: Date;
+}): Promise<ArrearsSuspensionNoticeContent | AgreementSuspensionNoticeContent | undefined> {
+    return input.subscription.class === 'ACUERDO'
+        ? readAgreementSuspensionNoticeContent(input)
+        : readArrearsSuspensionNoticeContent(input);
+}

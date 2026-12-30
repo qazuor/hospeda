@@ -12,6 +12,7 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { useTranslations } from '@/hooks/use-translations';
+import { fieldErrorText } from '@/lib/forms';
 import type {
     AutosaveStatus,
     CampaignEditorForm,
@@ -106,9 +107,9 @@ export function CampaignEditorFields({
                             placeholder="Nombre interno de la campaña"
                             aria-required="true"
                         />
-                        {field.state.meta.errors.length > 0 && (
+                        {fieldErrorText({ errors: field.state.meta.errors }) && (
                             <p className="text-destructive text-xs">
-                                {String(field.state.meta.errors[0])}
+                                {fieldErrorText({ errors: field.state.meta.errors })}
                             </p>
                         )}
                     </div>
@@ -144,9 +145,9 @@ export function CampaignEditorFields({
                             placeholder="Asunto que verá el destinatario en su bandeja"
                             aria-required="true"
                         />
-                        {field.state.meta.errors.length > 0 && (
+                        {fieldErrorText({ errors: field.state.meta.errors }) && (
                             <p className="text-destructive text-xs">
-                                {String(field.state.meta.errors[0])}
+                                {fieldErrorText({ errors: field.state.meta.errors })}
                             </p>
                         )}
                     </div>

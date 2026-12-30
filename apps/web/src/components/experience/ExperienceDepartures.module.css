@@ -11,6 +11,9 @@
 .row {
     display: flex;
     flex-wrap: wrap;
+    /* Grid cells share the tallest card's height: without this the lines of a
+       shorter card (no guide) float to its middle and the row looks misaligned. */
+    align-content: flex-start;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-3);
@@ -162,8 +165,37 @@
     object-fit: cover;
 }
 
+/* The native file input is hidden behind a pill that reads like the other
+   actions; it stays focusable, and the label shows its focus ring. */
 .upload {
-    display: grid;
-    gap: var(--space-1);
-    min-inline-size: 0;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-lg);
+    padding-inline: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    color: var(--brand-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.upload:hover {
+    border-color: var(--brand-primary);
+}
+.upload:focus-within {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+.upload input {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.upload:has(input:disabled) {
+    opacity: 0.6;
+    cursor: not-allowed;
 }

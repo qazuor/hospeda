@@ -20,6 +20,7 @@
  * Paths are relative to the app root, exactly as vitest's `include` expects.
  */
 export const DOM_TEST_FILES: readonly string[] = [
+    'src/features/content/components/__tests__/TranslationSection.api.test.ts',
     'src/components/entity-list/filters/__tests__/useFilterState-range.test.ts',
     'src/components/entity-list/filters/__tests__/useFilterState.test.ts',
     'src/components/newsletter/RichTextEditor.v3-roundtrip.test.ts',

@@ -287,6 +287,8 @@ vi.mock('@/utils/logger', () => ({
 // signOut mock (used by HeaderUser)
 // ---------------------------------------------------------------------------
 
+vi.mock('@/hooks/useCanReportProblem', () => ({ useCanReportProblem: () => true }));
+
 vi.mock('@/lib/auth-client', () => ({
     signOut: vi.fn()
 }));

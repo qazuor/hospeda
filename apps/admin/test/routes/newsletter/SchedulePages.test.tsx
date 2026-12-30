@@ -35,6 +35,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/components/auth/RoutePermissionGuard', () => ({
     RoutePermissionGuard: ({ children }: { children: ReactNode }) => children
 }));
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
 vi.mock('@/components/newsletter/RichTextEditor', () => ({ RichTextEditor: () => null }));
 vi.mock('@/hooks/use-user-permissions', () => ({
     useHasPermission: (permission: string) => permission === 'newsletter.schedule.write'

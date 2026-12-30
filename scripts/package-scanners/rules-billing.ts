@@ -107,12 +107,17 @@ const ACTIVATION_SITES = [
     'subscription/expire-authorization-windows.service.ts'
 ];
 
+/** MP1's branch for an agreement payer (HOS-3405): the fourth activation site, split in two. */
+const AGREEMENT_REGISTRATION = 'agreement/register-agreement-installment.ts';
+const MANUAL_REGISTRATION = 'subscription/register-manual-payment.service.ts';
+
 /**
  * TEST:1741:4 every S2 activation has the shared post-commit step. The three provider sites
  * activate through one funnel, `activatePending` (HOS-3559), the only caller of
  * `activatePendingWithSignupNotice`, which must run `afterSubscriptionActivated`. An agreement
  * payer (HOS-3553) activates only through `activateAgreementPayer`, whose returned `afterCommit`
- * is `afterAgreementActivated`: the function must wire it and every caller must run it.
+ * is `afterAgreementActivated`: the function must wire it and every caller must run it. MP1's
+ * branch (HOS-3405) hands the closure back to the registration, which runs it after its commit.
  */
 const activationAfterCommit: ScannerRule = {
     id: 'activation-after-commit',
@@ -147,12 +152,28 @@ const activationAfterCommit: ScannerRule = {
             out.push(`${BILLING}/${agreementFile}: afterCommit is not afterAgreementActivated`);
         }
         for (const path of tree.walk({ dir: BILLING })) {
-            if (!path.endsWith('.ts') || path === `${BILLING}/${agreementFile}`) continue;
+            if (
+                !path.endsWith('.ts') ||
+                path === `${BILLING}/${agreementFile}` ||
+                path === `${BILLING}/${AGREEMENT_REGISTRATION}`
+            )
+                continue;
             const code = stripCommentsSpace(tree.read(path));
             if (/\bactivateAgreementPayer\s*\(/.test(code) && !/\bafterCommit\s*\(/.test(code)) {
                 out.push(`${path}: activates an agreement without running afterCommit`);
             }
         }
+        const handBack = stripCommentsSpace(tree.read(`${BILLING}/${AGREEMENT_REGISTRATION}`));
+        if (!/\breturn\s*\{\s*afterCommit:\s*activation\.afterCommit\s*\}/.test(handBack))
+            out.push(`${BILLING}/${AGREEMENT_REGISTRATION}: does not hand back the after-commit`);
+        const registration = stripCommentsSpace(tree.read(`${BILLING}/${MANUAL_REGISTRATION}`));
+        if (
+            !/\bactivateAgreementRegistration\s*\(/.test(registration) ||
+            !/\bagreementAfterCommit\s*\(\s*\)/.test(registration)
+        )
+            out.push(
+                `${BILLING}/${MANUAL_REGISTRATION}: registers without running the after-commit`
+            );
         return out;
     }
 };

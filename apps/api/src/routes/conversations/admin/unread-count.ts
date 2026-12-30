@@ -1,9 +1,12 @@
 /**
  * GET /api/v1/admin/conversations/unread-count
  *
- * Returns the number of conversations with unread OWNER-side activity for the
- * authenticated admin actor. Used for the admin inbox badge.
- * Requires CONVERSATION_VIEW_OWN.
+ * Returns the number of conversations with unread OWNER-side activity, for the
+ * admin inbox badge. An actor with CONVERSATION_VIEW_ALL counts every
+ * conversation of the platform, the same set the inbox lists with its `all`
+ * scope (HOS-4518). A CONVERSATION_VIEW_OWN-only actor counts its own listings
+ * in every vertical, like the owner badge: deleted and purged listings are left
+ * out there, while the inbox's `own` scope still lists them.
  */
 
 import { PermissionEnum, ServiceErrorCode, UnreadCountResponseSchema } from '@repo/schemas';
@@ -32,19 +35,20 @@ const router = createRouter();
 
 /**
  * GET /unread-count
- * Returns `{ count: number }` for the admin actor's OWNER-side inbox badge.
+ * Returns `{ count: number }` for the admin inbox badge.
  */
 router.get('/unread-count', async (c) => {
     try {
         const actor = getActorFromContext(c);
 
         const hasViewOwn = actor.permissions.includes(PermissionEnum.CONVERSATION_VIEW_OWN);
+        const hasViewAll = actor.permissions.includes(PermissionEnum.CONVERSATION_VIEW_ALL);
 
-        if (!hasViewOwn) {
+        if (!hasViewOwn && !hasViewAll) {
             return createErrorResponse(
                 {
                     code: ServiceErrorCode.FORBIDDEN,
-                    message: 'Permission denied: CONVERSATION_VIEW_OWN required for unread count'
+                    message: 'Permission denied: conversation view permission required'
                 },
                 c,
                 403
@@ -61,17 +65,28 @@ router.get('/unread-count', async (c) => {
 
         const result = await conversationSvc.getUnreadCount(SYSTEM_ACTOR, {
             actorId: actor.id,
-            actorSide: 'OWNER'
+            actorSide: 'OWNER',
+            // HOS-4518: without a scope the service answered 0 for everyone.
+            // VIEW_ALL wins: staff also holds VIEW_OWN and owns no listing.
+            ...(hasViewAll ? { allConversations: true } : { allVerticals: true })
         });
 
         if (result.error) {
+            // A refused input is the caller's; anything else is ours (error contract:
+            // a 4xx is never INTERNAL_ERROR).
+            const status =
+                result.error.code === ServiceErrorCode.VALIDATION_ERROR
+                    ? 400
+                    : result.error.code === ServiceErrorCode.FORBIDDEN
+                      ? 403
+                      : 500;
             return createErrorResponse(
                 {
                     code: result.error.code,
                     message: result.error.message
                 },
                 c,
-                400
+                status
             );
         }
 

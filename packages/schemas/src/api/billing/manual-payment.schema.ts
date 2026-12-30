@@ -31,7 +31,15 @@ export const ManualPaymentRegistrationPreviewResponseSchema = z.strictObject({
     manualPaymentId: z.uuid(),
     periodStart: iso,
     effect,
-    nextChargeAt: iso
+    nextChargeAt: iso,
+    /** Only for an agreement payer (AC-12.17): the period's end and the lines that activate. */
+    agreement: z
+        .strictObject({
+            periodEnd: iso,
+            /** Empty on an installment after the first: nothing activates. */
+            lines: z.array(z.strictObject({ vertical: z.string(), planName: z.string() }))
+        })
+        .optional()
 });
 
 /** Result of MP1. */
@@ -113,8 +121,8 @@ export const LateManualPaymentS7EffectsSchema = z.strictObject({
     scheduledChange: z.strictObject({ effectiveAt: iso }).nullable()
 });
 
-/** Read-only confirmation of MP4 (fila 10-bis, HOS-1640). */
-export const LateManualPaymentPreviewResponseSchema = z.strictObject({
+/** MP4 confirmation of a subscription of its own (fila 10-bis, HOS-1640). */
+export const LateManualPaymentSubscriptionPreviewSchema = z.strictObject({
     subscriptionId: z.uuid(),
     manualPaymentId: z.uuid(),
     periodStart: iso,
@@ -129,6 +137,41 @@ export const LateManualPaymentPreviewResponseSchema = z.strictObject({
     /** Null under S19. */
     s7Effects: LateManualPaymentS7EffectsSchema.nullable()
 });
+
+/** What comes back on one line of an agreement: its vertical, its plan and its presence. */
+export const LateManualPaymentAgreementLineSchema = z.strictObject({
+    vertical: z.string(),
+    planName: z.string(),
+    returns: LateManualPaymentPresenceSchema
+});
+
+/**
+ * MP4 confirmation of an agreement payer (HOS-2211, AC-12.27): one entry per line instead of one
+ * vertical. The period is always re-dated to the registration instant, and a payer has none of
+ * the other S7 effects.
+ */
+export const LateManualPaymentAgreementPreviewSchema = z.strictObject({
+    subscriptionId: z.uuid(),
+    manualPaymentId: z.uuid(),
+    periodStart: iso,
+    reimputedPeriodStart: iso,
+    nextChargeAt: iso,
+    effect: z.literal('S7'),
+    periodCase: z.literal('REIMPUTED'),
+    nextChargeOverdue: z.literal(false),
+    lines: z.array(LateManualPaymentAgreementLineSchema)
+});
+
+/** Read-only confirmation of MP4: a subscription of its own, or an agreement payer. */
+export const LateManualPaymentPreviewResponseSchema = z.union([
+    LateManualPaymentSubscriptionPreviewSchema,
+    LateManualPaymentAgreementPreviewSchema
+]);
+
+/** The MP4 confirmation of a subscription of its own. */
+export type LateManualPaymentSubscriptionPreview = z.infer<
+    typeof LateManualPaymentSubscriptionPreviewSchema
+>;
 
 /** The MP4 confirmation as the admin reads it. */
 export type LateManualPaymentPreviewResponse = z.infer<

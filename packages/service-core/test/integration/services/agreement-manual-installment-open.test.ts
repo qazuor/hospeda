@@ -4,11 +4,13 @@ import {
     agreements,
     agreementVersions,
     asc,
+    coverageLosses,
     emailOutbox,
     eq,
     inArray,
     manualPaymentModel,
     manualPayments,
+    planVersions,
     subscriptions,
     userRole,
     users
@@ -40,10 +42,16 @@ afterEach(async () => {
 afterAll(closeServiceTestPool);
 
 /** An ACTIVE MANUAL agreement whose next installment is due. */
-async function activeAgreement() {
+async function activeAgreement(planGraceDays?: number) {
     const db = getServiceTestDb();
     const f = await db.transaction((tx) =>
-        seedAgreement({ tx, paymentMethod: 'MANUAL', amountMinor: 9_000, lines: threeLines })
+        seedAgreement({
+            tx,
+            paymentMethod: 'MANUAL',
+            amountMinor: 9_000,
+            planGraceDays,
+            lines: threeLines
+        })
     );
     customers.push(f.userId);
     await db
@@ -58,7 +66,7 @@ async function activeAgreement() {
 }
 
 /** Runs the clock over this file's rows only: other files leave due rows in the database. */
-async function run() {
+async function run(at: Date = RUN, times = 1) {
     const find = manualPaymentModel.findDueManualSubscriptions.bind(manualPaymentModel);
     const spy = vi
         .spyOn(manualPaymentModel, 'findDueManualSubscriptions')
@@ -69,12 +77,20 @@ async function run() {
         );
     const facts: SinkFact[] = [];
     // No plan policy: an agreement payer has no plan to read.
-    const summary = await openDueManualInstallments(
-        { pageSize: 1000 },
-        { clock: { now: () => RUN }, billingFacts: { emit: (fact) => void facts.push(fact) } }
+    const summaries = await Promise.all(
+        Array.from({ length: times }, () =>
+            openDueManualInstallments(
+                { pageSize: 1000 },
+                {
+                    clock: { now: () => at },
+                    billingFacts: { emit: (fact) => void facts.push(fact) }
+                }
+            )
+        )
     );
     spy.mockRestore();
-    return { summary, facts };
+    const summary = summaries[0] ?? { opened: 0, alreadyOpen: 0, skipped: 0, errors: -1 };
+    return { summary, summaries, facts };
 }
 
 const rows = (ids: readonly string[]) =>
@@ -155,6 +171,87 @@ describe('the installment clock of a MANUAL agreement', () => {
         await run();
         expect(await installments([f.payerId])).toHaveLength(1);
         expect(await mails(f.userId)).toHaveLength(1);
+    });
+
+    it.each([
+        ['on the 1st', '2027-02-01T03:13:00.000Z', '2027-02-11T03:00:00.000Z', '2027-02-10'],
+        ['on the 4th', '2027-02-04T12:00:00.000Z', '2027-02-14T03:00:00.000Z', '2027-02-13'],
+        ['on the 12th', '2027-02-12T12:00:00.000Z', '2027-02-22T03:00:00.000Z', '2027-02-21']
+    ])('a run %s keeps the 1st as start and gives ten payable days', async (_, at, end, last) => {
+        const f = await activeAgreement();
+
+        await run(new Date(at));
+
+        const [installment] = await installments([f.payerId]);
+        expect(installment?.periodStart).toEqual(DUE);
+        const all = await rows([f.payerId, ...f.childIds]);
+        expect(all.map((row) => row.graceEndsAt)).toEqual(all.map(() => new Date(end)));
+        expect(all.map((row) => row.graceStartedAt)).toEqual(all.map(() => new Date(at)));
+        const [mail] = await mails(f.userId);
+        expect(mail?.payload).toMatchObject({
+            lastPayableDay: last,
+            amountMinor: 9_000,
+            agreement: { tradeName: 'Integration agreement' }
+        });
+        expect(mail?.payload).toHaveProperty('howToPay');
+    });
+
+    it('takes no grace days from the private plans (AC-12.25)', async () => {
+        const f = await activeAgreement(3);
+        const versions = await getServiceTestDb()
+            .select({ graceDays: planVersions.graceDays })
+            .from(planVersions)
+            .innerJoin(subscriptions, eq(subscriptions.planVersionId, planVersions.id))
+            .where(inArray(subscriptions.id, f.childIds));
+        expect(versions.map((version) => version.graceDays)).toEqual([3, 3, 3]);
+
+        const { facts } = await run(new Date('2027-02-01T03:13:00.000Z'));
+
+        const all = await rows([f.payerId, ...f.childIds]);
+        expect(all.map((row) => row.graceEndsAt)).toEqual(
+            all.map(() => new Date('2027-02-11T03:00:00.000Z'))
+        );
+        expect(facts).toEqual([expect.objectContaining({ daysOfGrace: 10 })]);
+    });
+
+    it('two runs at once open one installment, one mail and one fact', async () => {
+        const f = await activeAgreement();
+
+        const { summaries, facts } = await run(RUN, 2);
+
+        expect(summaries.map((summary) => summary?.errors)).toEqual([0, 0]);
+        expect(summaries.reduce((total, summary) => total + (summary?.opened ?? 0), 0)).toBe(1);
+        expect(await installments([f.payerId, ...f.childIds])).toHaveLength(1);
+        expect(await mails(f.userId)).toHaveLength(1);
+        expect(facts.map((fact) => fact.kind)).toEqual(['GRACE_STARTED']);
+        expect(
+            await getServiceTestDb()
+                .select()
+                .from(coverageLosses)
+                .where(eq(coverageLosses.userId, f.userId))
+        ).toEqual([]);
+    });
+
+    it.each([
+        'CANCEL_SCHEDULED',
+        'SUSPENDED'
+    ] as const)('opens nothing for a %s agreement', async (status) => {
+        const f = await activeAgreement();
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({
+                status,
+                serviceEndsAt: status === 'CANCEL_SCHEDULED' ? SUSPENDS : null
+            })
+            .where(inArray(subscriptions.id, [f.payerId, ...f.childIds]));
+
+        const { facts } = await run();
+
+        expect(await installments([f.payerId, ...f.childIds])).toEqual([]);
+        expect(await mails(f.userId)).toEqual([]);
+        expect(facts).toEqual([]);
+        const all = await rows([f.payerId, ...f.childIds]);
+        expect(all.map((row) => row.status)).toEqual(all.map(() => status));
     });
 
     it('a failed customer mail undoes the installment and the grace', async () => {

@@ -238,6 +238,25 @@ describe('branches with no fixture of their own', () => {
         expect(violations).toEqual([`${file}: afterCommit is not afterAgreementActivated`]);
     });
 
+    it.each([
+        [
+            'agreement/register-agreement-installment.ts',
+            'return { afterCommit: activation.afterCommit };',
+            'return { afterCommit: async () => undefined };',
+            'does not hand back the after-commit'
+        ],
+        [
+            'subscription/register-manual-payment.service.ts',
+            'await committed.agreementAfterCommit()',
+            'await Promise.resolve()',
+            'registers without running the after-commit'
+        ]
+    ])('activation-after-commit fails when %s drops the registration clause', (site, from, to, why) => {
+        const file = `${BILLING}/${site}`;
+        const violations = violationsOf('activation-after-commit', [{ path: file, from, to }]);
+        expect(violations).toEqual([`${file}: ${why}`]);
+    });
+
     it('activation-after-commit fails when a caller never runs the agreement after-commit', () => {
         const file = `${BILLING}/notice/complement-authorized.ts`;
         const violations = violationsOf('activation-after-commit', [

@@ -413,7 +413,7 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         );
         const literals = adminRoutesLiterals(source);
         expect(literals.get('dashboard.list')).toBe('/dashboard');
-        expect(literals.get('subscriptions.list')).toBe('/billing/subscriptions');
+        expect(literals.get('subscriptions.list')).toBe('/clientes/suscripciones');
     });
 
     it('fails when a literal address only matches a route through its parameter (I1)', () => {

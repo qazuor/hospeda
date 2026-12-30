@@ -55,7 +55,7 @@ export const ADMIN_PANEL_PATHS = {
     },
     subscription: {
         path: ({ id }: { readonly id: string }) =>
-            `/billing/subscriptions/${segment({ name: 'id', value: id })}`,
+            `/clientes/suscripciones/${segment({ name: 'id', value: id })}`,
         menuPath: 'Clientes y cobros → Suscripciones'
     },
     whatsappSpend: {

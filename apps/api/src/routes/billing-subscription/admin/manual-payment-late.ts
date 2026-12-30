@@ -11,7 +11,7 @@ import {
     UnallocatedManualPaymentResponseSchema
 } from '@repo/schemas';
 import {
-    type LateManualPaymentRegistrationPreview,
+    type LateManualPaymentPreview,
     previewLateManualPaymentRegistration,
     previewUnallocatedManualPayment,
     REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS,
@@ -97,7 +97,15 @@ async function auditSubjectOf(subscriptionId: string): Promise<string | null> {
 }
 
 /** Serializes the MP4 confirmation's dates for the HTTP response. */
-function serializeLatePreview(preview: LateManualPaymentRegistrationPreview) {
+function serializeLatePreview(preview: LateManualPaymentPreview) {
+    // An agreement payer answers one entry per line and has none of the other S7 effects.
+    if ('lines' in preview)
+        return {
+            ...preview,
+            periodStart: preview.periodStart.toISOString(),
+            reimputedPeriodStart: preview.reimputedPeriodStart.toISOString(),
+            nextChargeAt: preview.nextChargeAt.toISOString()
+        };
     const effects = preview.s7Effects;
     return {
         ...preview,
@@ -197,7 +205,10 @@ export const adminRegisterLateManualPaymentRoute = createAdminRoute({
                     billingFacts,
                     scheduledChangeApplier: collector.applier,
                     complementPorts: {
-                        provider: getPaymentProvider(),
+                        // Read only by a PRINCIPAL's return: an agreement has no add-ons.
+                        get provider() {
+                            return getPaymentProvider();
+                        },
                         beforeCancelNotice,
                         touristVipInheritance,
                         complements: buildComplementPolicyPorts()

@@ -17,6 +17,19 @@ import { type PlanVersionDraft, toContent, toDraft } from '../lib/plan-version-d
 import { PlanVersionKeyRows } from './PlanVersionKeyRows';
 import { PlanVersionReview } from './PlanVersionReview';
 
+/** Creates the form of a plan version. Its type is {@link PlanVersionFormApi}. */
+function usePlanVersionForm({
+    defaultValues,
+    onSubmit
+}: {
+    readonly defaultValues: PlanVersionDraft;
+    readonly onSubmit: (input: { readonly value: PlanVersionDraft }) => Promise<void>;
+}) {
+    return useForm({ defaultValues, onSubmit });
+}
+
+type PlanVersionFormApi = ReturnType<typeof usePlanVersionForm>;
+
 /** Edits a plan version, previews the full payload, and hosts its review step. */
 export function PlanVersionForm({
     plan,
@@ -38,7 +51,7 @@ export function PlanVersionForm({
         confirmation: PlanPublicationConfirmation;
     } | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const form = useForm<PlanVersionDraft>({
+    const form = usePlanVersionForm({
         defaultValues: initial,
         onSubmit: async ({ value }) => {
             setError(null);
@@ -203,7 +216,7 @@ function FormNumberField({
     name,
     label
 }: {
-    readonly form: ReturnType<typeof useForm<PlanVersionDraft>>;
+    readonly form: PlanVersionFormApi;
     readonly name: 'rank' | 'trialDays' | 'graceDays';
     readonly label: string;
 }) {
@@ -229,7 +242,7 @@ function FormBooleanField({
     name,
     label
 }: {
-    readonly form: ReturnType<typeof useForm<PlanVersionDraft>>;
+    readonly form: PlanVersionFormApi;
     readonly name: 'sellable' | 'allowsPause' | 'inheritsTouristVip';
     readonly label: string;
 }) {

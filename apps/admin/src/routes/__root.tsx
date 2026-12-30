@@ -19,6 +19,7 @@ import { ToastProvider } from '@/components/ui/ToastProvider';
 import { validatedConfig } from '@/config/ia/validate';
 import { env, validateAdminEnv } from '@/env';
 import { useTranslations } from '@/hooks/use-translations';
+import { useCanReportProblem } from '@/hooks/useCanReportProblem';
 import { initUmami } from '@/lib/analytics/umami-client';
 import { useSession } from '@/lib/auth-client';
 import { GlobalErrorBoundary } from '@/lib/error-boundaries';
@@ -118,9 +119,65 @@ function DocumentTitle() {
     return null;
 }
 
-function RootDocument({ children }: { children: React.ReactNode }) {
+/**
+ * The screens, the error screen that replaces them and the feedback host.
+ *
+ * The host stays here and not in `_authed` (HOS-3695): the forced password change, the
+ * no-access page, the root 404 and the error screen have a session and are outside that
+ * layout, so the shortcut would stop working on them.
+ */
+function PanelContent({ children }: { readonly children: React.ReactNode }) {
     const { data: session } = useSession();
+    const canReportProblem = useCanReportProblem({ hasSession: Boolean(session) });
 
+    return (
+        <>
+            <GlobalErrorBoundary>
+                <FeedbackErrorBoundary
+                    onError={reportScreenError}
+                    appSource="admin"
+                    apiUrl={env.VITE_API_URL}
+                    feedbackPageUrl={`${env.VITE_SITE_URL}/es/feedback`}
+                    deployVersion={env.VITE_APP_VERSION}
+                    userId={session?.user.id}
+                    userEmail={session?.user.email}
+                    userName={session?.user.name}
+                    canReport={canReportProblem}
+                >
+                    {children}
+                </FeedbackErrorBoundary>
+            </GlobalErrorBoundary>
+            {/*
+             * SPEC-301 T-010 — Headless feedback host (no visible FAB).
+             * Activates on Ctrl+Shift+F or the `feedback:open` CustomEvent
+             * dispatched by the "Reportar un problema" item in the user menu.
+             * Wraps in FeedbackErrorBoundary so errors in the host don't
+             * crash the outer admin shell.
+             */}
+            {import.meta.env.VITE_FEEDBACK_ENABLED !== 'false' && (
+                <FeedbackErrorBoundary
+                    appSource="admin"
+                    apiUrl={env.VITE_API_URL}
+                    feedbackPageUrl={`${env.VITE_SITE_URL}/es/feedback`}
+                    deployVersion={env.VITE_APP_VERSION}
+                    canReport={canReportProblem}
+                >
+                    <AdminFeedbackHeadlessHost
+                        canOpen={canReportProblem}
+                        apiUrl={env.VITE_API_URL}
+                        deployVersion={env.VITE_APP_VERSION}
+                        userId={session?.user.id}
+                        userEmail={session?.user.email}
+                        userName={session?.user.name}
+                        turnstileSiteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
+                    />
+                </FeedbackErrorBoundary>
+            )}
+        </>
+    );
+}
+
+function RootDocument({ children }: { children: React.ReactNode }) {
     // QueryClient is intentionally created via a useState lazy initializer (per-request on SSR,
     // once on the client). This is the recommended TanStack Query pattern for SSR — each server
     // render gets an isolated QueryClient so cache from one request never leaks into another.
@@ -219,46 +276,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                  */}
                 <QueryClientProvider client={queryClient}>
                     <ToastProvider>
-                        <GlobalErrorBoundary>
-                            <FeedbackErrorBoundary
-                                onError={reportScreenError}
-                                appSource="admin"
-                                apiUrl={env.VITE_API_URL}
-                                feedbackPageUrl={`${env.VITE_SITE_URL}/es/feedback`}
-                                deployVersion={env.VITE_APP_VERSION}
-                                userId={session?.user.id}
-                                userEmail={session?.user.email}
-                                userName={session?.user.name}
-                            >
-                                {children}
-                            </FeedbackErrorBoundary>
-                        </GlobalErrorBoundary>
+                        <PanelContent>{children}</PanelContent>
                     </ToastProvider>
                 </QueryClientProvider>
-                {/*
-                 * SPEC-301 T-010 — Headless feedback host (no visible FAB).
-                 * Activates on Ctrl+Shift+F or the `feedback:open` CustomEvent
-                 * dispatched by the "Reportar un problema" item in the user menu.
-                 * Wraps in FeedbackErrorBoundary so errors in the host don't
-                 * crash the outer admin shell.
-                 */}
-                {import.meta.env.VITE_FEEDBACK_ENABLED !== 'false' && (
-                    <FeedbackErrorBoundary
-                        appSource="admin"
-                        apiUrl={env.VITE_API_URL}
-                        feedbackPageUrl={`${env.VITE_SITE_URL}/es/feedback`}
-                        deployVersion={env.VITE_APP_VERSION}
-                    >
-                        <AdminFeedbackHeadlessHost
-                            apiUrl={env.VITE_API_URL}
-                            deployVersion={env.VITE_APP_VERSION}
-                            userId={session?.user.id}
-                            userEmail={session?.user.email}
-                            userName={session?.user.name}
-                            turnstileSiteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
-                        />
-                    </FeedbackErrorBoundary>
-                )}
                 <DevtoolsGate />
                 <Scripts />
             </body>

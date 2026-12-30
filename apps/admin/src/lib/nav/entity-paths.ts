@@ -94,10 +94,10 @@ export const ADMIN_ROUTES = {
         create: '/catalogo/caracteristicas/new'
     },
     hostTrades: {
-        list: '/platform/host-trades',
-        detail: '/platform/host-trades/$id',
-        edit: '/platform/host-trades/$id/edit',
-        create: '/platform/host-trades/new'
+        list: '/clientes/oficios',
+        detail: '/clientes/oficios/$id',
+        edit: '/clientes/oficios/$id/edit',
+        create: '/clientes/oficios/new'
     },
     allianceLeads: { list: '/platform/alliance-leads' },
     integrations: {
@@ -194,20 +194,20 @@ export const ADMIN_ROUTES = {
         list: '/auth/signin'
     },
     sponsors: {
-        list: '/sponsors',
-        detail: '/sponsors/$id',
-        edit: '/sponsors/$id/edit',
-        create: '/sponsors/new'
+        list: '/clientes/patrocinadores',
+        detail: '/clientes/patrocinadores/$id',
+        edit: '/clientes/patrocinadores/$id/edit',
+        create: '/clientes/patrocinadores/new'
     },
     subscriptions: {
-        list: '/billing/subscriptions',
-        detail: '/billing/subscriptions/$subscriptionId',
-        cancellation: '/billing/subscriptions/$subscriptionId/cancellation',
-        courtesy: '/billing/subscriptions/$subscriptionId/courtesy',
-        pause: '/billing/subscriptions/$subscriptionId/pause',
-        planChange: '/billing/subscriptions/$subscriptionId/plan-change',
-        refunds: '/billing/subscriptions/$subscriptionId/refunds',
-        revocation: '/billing/subscriptions/$subscriptionId/revocation'
+        list: '/clientes/suscripciones',
+        detail: '/clientes/suscripciones/$subscriptionId',
+        cancellation: '/clientes/suscripciones/$subscriptionId/cancellation',
+        courtesy: '/clientes/suscripciones/$subscriptionId/courtesy',
+        pause: '/clientes/suscripciones/$subscriptionId/pause',
+        planChange: '/clientes/suscripciones/$subscriptionId/plan-change',
+        refunds: '/clientes/suscripciones/$subscriptionId/refunds',
+        revocation: '/clientes/suscripciones/$subscriptionId/revocation'
     },
     systemTags: {
         list: '/contenido/etiquetas/sistema',

@@ -59,9 +59,22 @@ export function planPartnerReturn(input: {
 export type ReturnPresenceKind = 'LISTINGS' | 'PARTNER' | 'NONE';
 
 /**
+ * The children of an agreement that a late payment brings back: the suspended ones, which are the
+ * ones S47 moves. A drifted child is marked and left where it is, so nothing of it returns.
+ *
+ * @param input.children - The payer's children
+ * @returns The returning children, in the order given
+ */
+export function planReturningAgreementChildren<T extends { readonly status: string }>(input: {
+    readonly children: readonly T[];
+}): readonly T[] {
+    return input.children.filter((child) => child.status === 'SUSPENDED');
+}
+
+/**
  * Maps a subscription vertical to its presence branch: listings (a), Partner (b), or
  * none (a vertical with no public presence, such as Tourist). The commercial agreement
- * branch (c, HOS-2211) has no code yet, so it has no kind.
+ * branch (c, HOS-2211) reads this once per child line.
  *
  * @param input.vertical - The subscription's vertical
  * @returns The presence kind

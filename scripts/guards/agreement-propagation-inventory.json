@@ -7,6 +7,10 @@
         {
             "file": "packages/service-core/src/services/billing/subscription/arrears-suspension-write.ts",
             "symbol": "propagateArrearsSuspension"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/register-late-agreement-installment.ts",
+            "symbol": "reactivateLateAgreementChildren"
         }
     ],
     "writers": [
@@ -67,7 +71,7 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/register-manual-payment.service.ts",
                     "symbol": "registerManualPayment",
-                    "reason": "Its check() admits only a PRINCIPAL MANUAL row; the MANUAL payer arrives in phase 4b and must propagate then."
+                    "reason": "It calls it only for a PRINCIPAL; a MANUAL payer takes activateAgreementRegistration (HOS-3405)."
                 }
             ]
         },
@@ -242,19 +246,7 @@
             "symbol": "writeArrearsSuspensionInTx",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S6/S46: arrears suspension.",
-            "callersWithoutPayer": [
-                {
-                    "file": "packages/service-core/src/services/billing/subscription/declare-manual-unpaid.service.ts",
-                    "symbol": "declareManualPaymentUnpaid",
-                    "reason": "Its check() admits only a PRINCIPAL MANUAL row; the MANUAL payer arrives in phase 4b and must propagate then."
-                },
-                {
-                    "file": "packages/service-core/src/services/billing/subscription/expire-manual-grace.service.ts",
-                    "symbol": "expireManualGraces",
-                    "reason": "It admits only a PRINCIPAL MANUAL row; the MANUAL payer arrives in phase 4b and must propagate then."
-                }
-            ]
+            "reason": "S6/S46: arrears suspension."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/cancel-active-subscription.service.ts",
@@ -471,9 +463,8 @@
             "file": "packages/service-core/src/services/billing/subscription/register-late-manual-payment.service.ts",
             "symbol": "registerLateManualPayment",
             "sites": 1,
-            "decision": "INVENTORIED",
-            "reason": "Late MANUAL payment: check() still admits only a PRINCIPAL MANUAL row; the MANUAL payer must be admitted and propagated.",
-            "awaits": "phase 4b (MANUAL agreements)"
+            "decision": "PROPAGATES",
+            "reason": "S47: a late MANUAL payment reactivates the payer and, through reactivateLateAgreementChildren, its children (HOS-3407)."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/reissue-deferred-courtesy.service.ts",
@@ -870,16 +861,24 @@
             "symbol": "findDueManualSubscriptions",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "A child is AGREEMENT, never MANUAL. The payer must be admitted; today the class filter leaves it out.",
-            "awaits": "phase 4b (MANUAL agreements)"
+            "reason": "A child is AGREEMENT, never MANUAL. The payer is admitted and its installment opens on it.",
+            "evidence": [
+                {
+                    "code": "inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
+                }
+            ]
         },
         {
             "file": "packages/db/src/models/subscription/manual-payment.model.ts",
             "symbol": "findManualGracesDue",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "A child is AGREEMENT, never MANUAL. The payer must be admitted; today the class filter leaves it out.",
-            "awaits": "phase 4b (MANUAL agreements)"
+            "reason": "A child is AGREEMENT, never MANUAL. The payer is admitted and suspends its children.",
+            "evidence": [
+                {
+                    "code": "inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
+                }
+            ]
         },
         {
             "file": "packages/db/src/models/subscription/subscription.model.ts",
@@ -2109,8 +2108,12 @@
             "symbol": "check",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
-            "awaits": "phase 4b (MANUAL agreements)"
+            "reason": "The MANUAL payer is admitted; a child is sent to it before anything else is read.",
+            "evidence": [
+                {
+                    "code": "subscription.class !== 'PRINCIPAL' && subscription.class !== 'ACUERDO'"
+                }
+            ]
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/decline-first-charge.service.ts",
@@ -2247,8 +2250,12 @@
             "symbol": "expireManualGraces",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
-            "awaits": "phase 4b (MANUAL agreements)"
+            "reason": "The MANUAL payer is admitted and suspends its children in the same transaction.",
+            "evidence": [
+                {
+                    "code": "subscription.class !== 'PRINCIPAL' && subscription.class !== 'ACUERDO'"
+                }
+            ]
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/forfeit-courtesy-pause.service.ts",
@@ -2470,20 +2477,28 @@
             ]
         },
         {
-            "file": "packages/service-core/src/services/billing/subscription/register-late-manual-payment.service.ts",
-            "symbol": "check",
+            "file": "packages/service-core/src/services/billing/subscription/late-manual-payment-check.ts",
+            "symbol": "checkLateManualPayment",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
-            "awaits": "phase 4b (MANUAL agreements)"
+            "reason": "The MANUAL payer is admitted and registerLateManualPayment propagates REACTIVATED; a child is sent to it.",
+            "evidence": [
+                {
+                    "code": "subscription.class !== 'PRINCIPAL' && !isAgreement"
+                }
+            ]
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/register-manual-payment.service.ts",
             "symbol": "check",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
-            "awaits": "phase 4b (MANUAL agreements)"
+            "reason": "The MANUAL payer is admitted; a child is sent to it, and the preview waits for A4b.11.",
+            "evidence": [
+                {
+                    "code": "subscription.class !== 'PRINCIPAL' && !isAgreement"
+                }
+            ]
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/reissue-deferred-courtesy.service.ts",

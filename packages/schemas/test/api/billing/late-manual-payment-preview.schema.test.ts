@@ -81,3 +81,63 @@ describe('HOS-1640 LateManualPaymentPreviewResponseSchema', () => {
         expect(result.success).toBe(false);
     });
 });
+
+describe('HOS-3412 LateManualPaymentPreviewResponseSchema for an agreement', () => {
+    const agreement = {
+        subscriptionId: base.subscriptionId,
+        manualPaymentId: base.manualPaymentId,
+        periodStart: '2027-04-01T03:13:00.000Z',
+        reimputedPeriodStart: '2027-04-12T15:00:00.000Z',
+        nextChargeAt: '2027-05-01T03:00:00.000Z',
+        effect: 'S7',
+        periodCase: 'REIMPUTED',
+        nextChargeOverdue: false,
+        lines: [
+            {
+                vertical: 'tourist',
+                planName: 'Tourist',
+                returns: { kind: 'NONE', vertical: 'tourist' }
+            }
+        ]
+    };
+
+    it('accepts one entry per line', () => {
+        expect(LateManualPaymentPreviewResponseSchema.parse(agreement)).toEqual(agreement);
+    });
+
+    it.each([
+        ['a vertical', { vertical: 'venue' }],
+        ['a presence', { presence: null }],
+        ['the S7 effects', { s7Effects: null }],
+        ['an unknown key', { extra: true }]
+    ])('rejects an agreement confirmation that also carries %s', (_name, extra) => {
+        const result = LateManualPaymentPreviewResponseSchema.safeParse({ ...agreement, ...extra });
+
+        expect(result.success).toBe(false);
+    });
+
+    it('rejects an unknown key inside a line', () => {
+        const [line] = agreement.lines;
+
+        const result = LateManualPaymentPreviewResponseSchema.safeParse({
+            ...agreement,
+            lines: [{ ...line, price: 1 }]
+        });
+
+        expect(result.success).toBe(false);
+    });
+
+    it('rejects a confirmation of a subscription of its own that carries lines', () => {
+        const result = LateManualPaymentPreviewResponseSchema.safeParse({
+            ...base,
+            effect: 'S19',
+            periodCase: 'ORIGINAL_PERIOD',
+            nextChargeOverdue: true,
+            presence: null,
+            s7Effects: null,
+            lines: []
+        });
+
+        expect(result.success).toBe(false);
+    });
+});

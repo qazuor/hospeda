@@ -442,7 +442,7 @@ Rules:
 Migration numbers are taken at implementation: structural, permission enum value and seed
 data-migration alike. `0334` is already taken (`0334_hos3253_whatsapp_assistant_addons.sql`), and
 whichever of this spec and HOS-2211 lands first takes the next free ones. As landed: the permission value in
-`0345`, the tables in `0346`, the grant in seed `0263`, the default terms in seed `0264`, the
+`0345`, the tables in `0346`, the grant in seed `0264`, the default terms in seed `0265`, the
 immutability triggers in extras `076` and the conversion columns in `0350`. Objects Drizzle cannot
 express go to `migrations/extras/`.
 
@@ -1024,3 +1024,4 @@ emails, reused). Only the PR that completes the issue carries `Closes HOS-3250`.
 | 2026-12-27 | The conversion columns land in migration `0346`, after the permission and agreement migrations. Section 14 names the register of panel changes. |
 | 2026-12-27 | The account of a converted proposal cannot be linked or unlinked (section 11, section 12): it is refused like every other change to a converted proposal. The subject and the message of an email reject text the database cannot store. |
 | 2026-12-29 | P16: only a superadministrator grants the permission, and the account of its holder is protected (HOS-4498). After the merge of staging the migrations are 0345, 0346 and 0350, extras 076 and seed 0263 and 0264. The admin screens live under `/clientes/propuestas`; API routes are unchanged. |
+| 2026-12-29 | Staging took seed 0263 (HOS-3690), so the seed migrations of this spec are 0264 and 0265; they replace the numbers of the row above. |

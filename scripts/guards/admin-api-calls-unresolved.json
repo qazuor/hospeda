@@ -1,0 +1,16 @@
+{
+    "calls": [
+        {
+            "file": "apps/admin/src/hooks/newsletter/use-newsletter-schedules.ts",
+            "method": "POST",
+            "route": "/api/v1/admin/newsletter/schedules/${*}/${*}",
+            "reason": "The last segment is `input.action` of the Control type, which also takes a type from @repo/schemas that this check does not load. Its six actions (activate, resume, pause, skip-next, end, skip-until) were compared by hand: the API has a POST for each."
+        },
+        {
+            "file": "apps/admin/src/lib/auth-session.ts",
+            "method": "GET",
+            "route": "url",
+            "reason": "The session read of resolveAuthSession: the path starts with ADMIN_AUTH_BASE_PATH, a constant of @repo/config that this check does not load. It is /api/admin-auth/get-session, which the API serves through GET /api/admin-auth/*."
+        }
+    ]
+}

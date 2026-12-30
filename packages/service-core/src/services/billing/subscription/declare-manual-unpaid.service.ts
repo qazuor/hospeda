@@ -19,11 +19,14 @@ import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertNotAgreementChild } from '../agreement/agreement-errors';
+import { lockAgreementScopeForPayer } from '../agreement/agreement-scope-lock';
 import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
-import { readArrearsSuspensionNoticeContent } from './arrears-suspension-notice';
+import { readSuspensionNoticeContent } from './arrears-suspension-notice';
 import {
-    emitArrearsSuspensionCoverageChanged,
+    emitArrearsSuspensionCoverage,
+    propagateArrearsSuspension,
     writeArrearsSuspensionInTx
 } from './arrears-suspension-write';
 import { pauseComplementsS32 } from './complement-pause-s32';
@@ -68,7 +71,9 @@ function reject(code: ServiceErrorCode, reason: DeclareManualUnpaidRejection): n
 }
 
 async function check(input: Input, tx: DrizzleClient, lock: boolean) {
-    // S19 and MP1 use the same order: subscription, then installment.
+    // S19 and MP1 use the same order: subscription, then installment. An agreement payer takes
+    // its agreement and versions first.
+    if (lock) await lockAgreementScopeForPayer({ tx, payerSubscriptionId: input.subscriptionId });
     const query = tx
         .select()
         .from(subscriptions)
@@ -77,15 +82,7 @@ async function check(input: Input, tx: DrizzleClient, lock: boolean) {
     const [subscription] = lock ? await query.for('update') : await query;
     if (!subscription) reject(ServiceErrorCode.NOT_FOUND, 'SUBSCRIPTION_NOT_FOUND');
     assertAgreementStaffAccess({ actor: input.actor, subject: subscription });
-    const [installment] = lock
-        ? [await manualPaymentModel.lockInstallment({ manualPaymentId: input.manualPaymentId, tx })]
-        : await tx
-              .select()
-              .from(manualPayments)
-              .where(eq(manualPayments.id, input.manualPaymentId))
-              .limit(1);
-    if (!installment || installment.subscriptionId !== subscription.id)
-        reject(ServiceErrorCode.NOT_FOUND, 'MANUAL_PAYMENT_NOT_FOUND');
+    // Actor and subject come first (403): the child redirect must not precede that rule.
     const permitted = isAdministrativeActionPermitted({
         action: 'ACC_4',
         actorPermissions: input.actor.permissions
@@ -98,7 +95,21 @@ async function check(input: Input, tx: DrizzleClient, lock: boolean) {
         isSystemActor: isSystemActor(input.actor)
     });
     if (!step.allowed) reject(ServiceErrorCode.FORBIDDEN, 'ADMINISTRATIVE_ACTION_FORBIDDEN');
-    if (subscription.paymentMethod !== 'MANUAL' || subscription.class !== 'PRINCIPAL')
+    // A child has no installment, so it is redirected to its payer before looking for one.
+    assertNotAgreementChild(subscription);
+    const [installment] = lock
+        ? [await manualPaymentModel.lockInstallment({ manualPaymentId: input.manualPaymentId, tx })]
+        : await tx
+              .select()
+              .from(manualPayments)
+              .where(eq(manualPayments.id, input.manualPaymentId))
+              .limit(1);
+    if (!installment || installment.subscriptionId !== subscription.id)
+        reject(ServiceErrorCode.NOT_FOUND, 'MANUAL_PAYMENT_NOT_FOUND');
+    if (
+        subscription.paymentMethod !== 'MANUAL' ||
+        (subscription.class !== 'PRINCIPAL' && subscription.class !== 'ACUERDO')
+    )
         reject(ServiceErrorCode.VALIDATION_ERROR, 'MANUAL_PAYMENT_NOT_MANUAL');
     if (installment.status !== 'AWAITING')
         reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_NOT_AWAITING');
@@ -139,7 +150,7 @@ export async function declareManualPaymentUnpaid(
     const value = { ...parsed, actor: input.actor };
     const prechecked = await getDb().transaction((tx) => check(value, tx, false));
     const now = ports.clock.now();
-    const content = await readArrearsSuspensionNoticeContent({
+    const content = await readSuspensionNoticeContent({
         subscription: prechecked.subscription,
         now
     });
@@ -159,10 +170,20 @@ export async function declareManualPaymentUnpaid(
         if (written.kind === 'RETAINED_PAYMENT')
             reject(ServiceErrorCode.ALREADY_EXISTS, 'RETAINED_PAYMENT');
         if (written.kind === 'LOST_RACE') reject(ServiceErrorCode.ALREADY_EXISTS, 'LOST_RACE');
-        return { subscription, row: written.row };
+        const agreement =
+            subscription.class === 'ACUERDO'
+                ? await propagateArrearsSuspension({
+                      tx,
+                      payerSubscriptionId: subscription.id,
+                      origin: 'GRACE_PERIOD',
+                      now
+                  })
+                : undefined;
+        return { subscription, row: written.row, agreement };
     });
-    await emitArrearsSuspensionCoverageChanged({
+    await emitArrearsSuspensionCoverage({
         row: committed.row,
+        agreement: committed.agreement,
         coverageNotices: ports.coverageNotices ?? unwiredCoverageNotices
     });
     let notice: 'SENT' | 'FAILED' | 'NO_RECIPIENT';
@@ -187,7 +208,8 @@ export async function declareManualPaymentUnpaid(
         );
         notice = 'FAILED';
     }
-    if (ports.complements && ports.provider) {
+    // An agreement has no add-ons to pause (D20).
+    if (!committed.agreement && ports.complements && ports.provider) {
         try {
             await pauseComplementsS32(
                 { principalSubscriptionId: input.subscriptionId, trigger: 'PRINCIPAL_SUSPENDED' },

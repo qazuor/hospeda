@@ -42,7 +42,8 @@ vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
     UnsavedChangesGuard: ({ isDirty }: { isDirty: () => boolean }) => {
         guard.isDirty = isDirty;
         return null;
-    }
+    },
+    UnsavedChangesConfirmation: () => null
 }));
 vi.mock('@/hooks/direct-email', () => ({
     getDirectEmailErrorKey: () => 'admin-direct-email.errors.generic',

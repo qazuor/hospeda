@@ -57,7 +57,7 @@ Manage the 9 subscription plans (3 owner tiers, 3 complex tiers, 3 tourist tiers
 - Configure trial days
 - Toggle active status
 
-### Subscriptions (`/billing/subscriptions`)
+### Subscriptions (`/clientes/suscripciones`)
 
 Monitor and manage all active subscriptions across the platform.
 
@@ -242,7 +242,7 @@ Moderate owner-created promotions for their accommodations.
 - Delete promotion
 - View promotion performance
 
-### Sponsorships (`/billing/sponsorships`)
+### Sponsorships (`/clientes/patrocinios`)
 
 Manage sponsorship deals for events and posts.
 

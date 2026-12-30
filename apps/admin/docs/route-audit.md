@@ -68,12 +68,12 @@
 | 48 | `/posts/:id/seo` | `routes/_authed/posts/$id.seo.tsx` | **Yes** | **TanStack Query** .. post SEO metadata management | Tab on post detail page |
 | 49 | `/posts/:id/sponsorship` | `routes/_authed/posts/$id.sponsorship.tsx` | **Yes** | **TanStack Query** .. post sponsorship details management | Tab on post detail page |
 | 50 | `/billing/plans` | `routes/_authed/billing/plans.tsx` | **Yes** | **TanStack Query** .. `usePlansQuery()`, `useCreatePlanMutation()`, `useDeletePlanMutation()`, `useTogglePlanActiveMutation()`, `useUpdatePlanMutation()`. Fallback to `ALL_PLANS` from `@repo/billing` as static data. | Sidebar "Planes" under Facturacion |
-| 51 | `/billing/subscriptions` | `routes/_authed/billing/subscriptions.tsx` | **Yes** | **TanStack Query** .. subscriptions list query | Sidebar "Suscripciones" under Facturacion |
+| 51 | `/clientes/suscripciones` | `routes/_authed/clientes/suscripciones.tsx` | **Yes** | **TanStack Query** .. subscriptions list query | Sidebar "Suscripciones" under Facturacion |
 | 52 | `/billing/addons` | `routes/_authed/billing/addons.tsx` | **Yes** | **TanStack Query** .. addons CRUD queries/mutations, fallback to static config from `@repo/billing` | Sidebar "Add-ons" under Facturacion |
 | 53 | `/billing/payments` | `routes/_authed/billing/payments.tsx` | **Yes** | **TanStack Query** .. payment transactions list query | Sidebar "Pagos" under Facturacion |
 | 54 | `/billing/invoices` | `routes/_authed/billing/invoices.tsx` | **Yes** | **TanStack Query** .. invoices list query | Sidebar "Facturas" under Facturacion |
 | 55 | `/clientes/codigos-promocionales` | `routes/_authed/clientes/codigos-promocionales.tsx` | **Yes** | **TanStack Query** .. promotional codes CRUD queries/mutations | Sidebar "Codigos Promocionales" under Facturacion |
-| 56 | `/billing/sponsorships` | `routes/_authed/billing/sponsorships.tsx` | **Yes** | **TanStack Query** .. sponsorships list query | Sidebar "Patrocinios" under Facturacion |
+| 56 | `/clientes/patrocinios` | `routes/_authed/clientes/patrocinios.tsx` | **Yes** | **TanStack Query** .. sponsorships list query | Sidebar "Patrocinios" under Facturacion |
 | 57 | `/clientes/promociones` | `routes/_authed/clientes/promociones.tsx` | **Yes** | **TanStack Query** .. owner promotions CRUD queries/mutations. Hardcoded Spanish UI strings (~60). | Sidebar "Promociones de Propietarios" under Facturacion |
 | 58 | `/clientes/cotizaciones` | `routes/_authed/clientes/cotizaciones.tsx` | **Yes** | **TanStack Query** .. exchange rates CRUD queries/mutations | Sidebar "Tasas de Cambio" under Facturacion |
 | 59 | `/billing/metrics` | `routes/_authed/billing/metrics.tsx` | **Yes** | **TanStack Query** .. billing metrics/KPI queries. Hardcoded Spanish UI strings (~40). | Sidebar "Metricas" under Facturacion |
@@ -104,10 +104,10 @@
 | 84 | `/settings/tags/:id/edit` | `routes/_authed/settings/tags.$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on tag detail |
 | 85 | `/settings/seo` | `routes/_authed/settings/seo.tsx` | **Yes** | **TanStack Query** .. site SEO configuration query + mutation | Sidebar "SEO" under Configuracion |
 | 86 | `/settings/critical` | `routes/_authed/settings/critical.tsx` | **Yes** | **TanStack Query** .. critical system settings query + mutation | Sidebar "Configuracion Critica" under Configuracion |
-| 87 | `/sponsors` | `routes/_authed/sponsors.tsx` | **Yes** | **Feature config** .. imports `SponsorsRoute` from feature config (TanStack Query + TanStack Table) | Sidebar "Patrocinadores" |
-| 88 | `/sponsors/new` | `routes/_authed/sponsors.new.tsx` | **Yes** | **TanStack Query** .. `useCreateSponsorMutation()` | Action button on sponsors list |
-| 89 | `/sponsors/:id` | `routes/_authed/sponsors.$id.tsx` | **Yes** | **TanStack Query** .. loader passes sponsor ID, fetches entity data | Row click in sponsors list |
-| 90 | `/sponsors/:id/edit` | `routes/_authed/sponsors.$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on sponsor detail |
+| 87 | `/clientes/patrocinadores` | `routes/_authed/clientes/patrocinadores/index.tsx` | **Yes** | **Feature config** .. imports `SponsorsRoute` from feature config (TanStack Query + TanStack Table) | Sidebar "Patrocinadores" |
+| 88 | `/clientes/patrocinadores/new` | `routes/_authed/clientes/patrocinadores/new.tsx` | **Yes** | **TanStack Query** .. `useCreateSponsorMutation()` | Action button on sponsors list |
+| 89 | `/clientes/patrocinadores/:id` | `routes/_authed/clientes/patrocinadores/$id.tsx` | **Yes** | **TanStack Query** .. loader passes sponsor ID, fetches entity data | Row click in sponsors list |
+| 90 | `/clientes/patrocinadores/:id/edit` | `routes/_authed/clientes/patrocinadores/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on sponsor detail |
 | 91 | `/sponsor` | `routes/_authed/sponsor/index.tsx` | **Yes** | **TanStack Query** .. sponsor dashboard landing page data | Sidebar (sponsor role view) |
 | 92 | `/sponsor/analytics` | `routes/_authed/sponsor/analytics.tsx` | **Yes** | **TanStack Query** .. sponsor analytics data | Sidebar "Analiticas" (sponsor view) |
 | 93 | `/sponsor/invoices` | `routes/_authed/sponsor/invoices.tsx` | **Yes** | **TanStack Query** .. sponsor invoices list | Sidebar "Facturas" (sponsor view) |

@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import { fieldErrorText } from '@/lib/forms';
 import { useReplyMutation } from '../hooks/useReplyMutation';
 import type { ConversationStatus } from '../types';
 
@@ -71,52 +72,55 @@ export function ReplyForm({ conversationId, status }: ReplyFormProps) {
                     }
                 }}
             >
-                {(field) => (
-                    <div className="flex flex-col gap-1">
-                        <Textarea
-                            id={field.name}
-                            name={field.name}
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            placeholder={t('conversations.thread.replyPlaceholder')}
-                            rows={3}
-                            maxLength={MAX_LENGTH}
-                            disabled={mutation.isPending}
-                            aria-label={t('conversations.thread.replyPlaceholder')}
-                        />
+                {(field) => {
+                    const errorKey = fieldErrorText({ errors: field.state.meta.errors });
+                    return (
+                        <div className="flex flex-col gap-1">
+                            <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(e) => field.handleChange(e.target.value)}
+                                placeholder={t('conversations.thread.replyPlaceholder')}
+                                rows={3}
+                                maxLength={MAX_LENGTH}
+                                disabled={mutation.isPending}
+                                aria-label={t('conversations.thread.replyPlaceholder')}
+                            />
 
-                        {/* Character counter */}
-                        <div className="flex items-center justify-between">
-                            <span className="text-muted-foreground text-xs">
-                                {t('conversations.form.charCount', {
-                                    current: String(field.state.value.length),
-                                    max: String(MAX_LENGTH)
-                                })}
-                            </span>
+                            {/* Character counter */}
+                            <div className="flex items-center justify-between">
+                                <span className="text-muted-foreground text-xs">
+                                    {t('conversations.form.charCount', {
+                                        current: String(field.state.value.length),
+                                        max: String(MAX_LENGTH)
+                                    })}
+                                </span>
 
-                            <Button
-                                type="submit"
-                                size="sm"
-                                disabled={
-                                    mutation.isPending ||
-                                    field.state.value.length === 0 ||
-                                    Boolean(field.state.meta.errors.length)
-                                }
-                            >
-                                {t('conversations.thread.send')}
-                            </Button>
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    disabled={
+                                        mutation.isPending ||
+                                        field.state.value.length === 0 ||
+                                        Boolean(field.state.meta.errors.length)
+                                    }
+                                >
+                                    {t('conversations.thread.send')}
+                                </Button>
+                            </div>
+
+                            {/* Field validation error */}
+                            {field.state.meta.isTouched && errorKey && (
+                                <p className="text-destructive text-xs">
+                                    {/* The validator above answers with translation keys. */}
+                                    {t(errorKey as TranslationKey)}
+                                </p>
+                            )}
                         </div>
-
-                        {/* Field validation error */}
-                        {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                            <p className="text-destructive text-xs">
-                                {/* TYPE-WORKAROUND: TanStack Form types errors[0] as unknown; cast narrows to TranslationKey for the i18n t() call. */}
-                                {t(field.state.meta.errors[0] as unknown as TranslationKey)}
-                            </p>
-                        )}
-                    </div>
-                )}
+                    );
+                }}
             </form.Field>
 
             {/* Inline mutation error (422 and other API errors) */}

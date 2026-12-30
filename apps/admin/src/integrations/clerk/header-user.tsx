@@ -29,6 +29,7 @@ import {
     useWelcomeTourForRole
 } from '@/hooks/use-tours';
 import { useTranslations } from '@/hooks/use-translations';
+import { useCanReportProblem } from '@/hooks/useCanReportProblem';
 import { signOut } from '@/lib/auth-client';
 import { ADMIN_SIGNIN_PATH } from '@/lib/auth-signin-redirect';
 import { getInitialsFromName } from '@/lib/avatar-utils';
@@ -42,6 +43,7 @@ export function HeaderUser() {
     const { pathname } = useLocation();
     const { t } = useTranslations();
     const { startTour } = useTour();
+    const canReportProblem = useCanReportProblem({ hasSession: Boolean(user) });
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -201,23 +203,27 @@ export function HeaderUser() {
                          * point for the in-page feedback modal. Dispatches
                          * `feedback:open` so AdminFeedbackHeadlessHost (mounted in
                          * __root.tsx) intercepts and opens the modal, without any
-                         * page navigation.
+                         * page navigation. Gone while `feedback-widget` is cut.
                          */}
-                        <hr className="my-1" />
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setIsOpen(false);
-                                if (typeof window !== 'undefined') {
-                                    window.dispatchEvent(new CustomEvent('feedback:open'));
-                                }
-                            }}
-                            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-accent"
-                            aria-label={t('admin-nav.topbar.reportProblem')}
-                        >
-                            <ChatIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                            {t('admin-nav.topbar.reportProblem')}
-                        </button>
+                        {canReportProblem && (
+                            <>
+                                <hr className="my-1" />
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setIsOpen(false);
+                                        if (typeof window !== 'undefined') {
+                                            window.dispatchEvent(new CustomEvent('feedback:open'));
+                                        }
+                                    }}
+                                    className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-accent"
+                                    aria-label={t('admin-nav.topbar.reportProblem')}
+                                >
+                                    <ChatIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                    {t('admin-nav.topbar.reportProblem')}
+                                </button>
+                            </>
+                        )}
 
                         <hr className="my-1" />
                         <button

@@ -1,7 +1,7 @@
 import { withTransaction } from '@repo/db';
 import { grantExperienceDepartures } from '../data-migrations/0233-hos-1040-experience-departures-grant.js';
 import { ensureWhatsAppSpendAlertSetting } from '../data-migrations/0256-hos-3020-whatsapp-spend-alert-setting.js';
-import { ensureProposalDefaultsSetting } from '../data-migrations/0264-hos-3250-proposal-defaults-setting.js';
+import { ensureProposalDefaultsSetting } from '../data-migrations/0265-hos-3250-proposal-defaults-setting.js';
 import { describeError } from '../utils/errorSerialization.js';
 import { STATUS_ICONS } from '../utils/icons.js';
 import { logger } from '../utils/logger.js';
@@ -15,6 +15,7 @@ import { seedContentModerationData } from './contentModeration.seed.js';
 import { seedDestinations } from './destinations.seed.js';
 import { seedExchangeRateConfig } from './exchangeRateConfig.seed.js';
 import { seedExchangeRates } from './exchangeRates.seed.js';
+import { seedFeatureFlags } from './featureFlags.seed.js';
 import { seedFeatures } from './features.seed.js';
 import {
     seedHostTradeCategories,
@@ -114,6 +115,8 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
                 await withTransaction(async (db) => grantExperienceDepartures({ db }));
             }
         },
+        // HOS-3690: a row for every feature flag the code declares. Standalone.
+        { name: 'FeatureFlags', run: () => seedFeatureFlags() },
         // HOS-3020: monthly WhatsApp spend thresholds; `updatedBy` is the system user.
         {
             name: 'WhatsAppSpendAlert',

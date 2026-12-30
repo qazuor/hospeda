@@ -95,7 +95,7 @@ describe('agreement-staff-gate-declared', () => {
         [`${ADMIN}/pause.ts`, 3],
         [`${SERVICES}/register-manual-payment.service.ts`, 2],
         [`${SERVICES}/declare-manual-unpaid.service.ts`, 2],
-        [`${SERVICES}/register-late-manual-payment.service.ts`, 2],
+        [`${SERVICES}/late-manual-payment-check.ts`, 2],
         [`${SERVICES}/register-unallocated-manual-payment.service.ts`, 2]
     ])('fails for every route that relies on %s when it loses the gate', (file, routes) => {
         const without = source(file).replace(/assertAgreementStaffAccess\(/g, 'skip(');

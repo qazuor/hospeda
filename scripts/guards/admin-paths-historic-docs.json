@@ -137,6 +137,12 @@
             "address": "/billing/settings",
             "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
             "expiresAt": "2027-06-30"
+        },
+        {
+            "file": ".claude/audit/admin-redesign/phase-1/01-code-structure.md",
+            "address": "/sponsors",
+            "motive": "Historical inventory; this path identifies the screen as observed at the time of the audit.",
+            "expiresAt": "2027-06-30"
         }
     ]
 }

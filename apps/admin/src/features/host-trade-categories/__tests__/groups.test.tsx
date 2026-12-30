@@ -233,7 +233,7 @@ describe('host trade category menu entry', () => {
 
         expect(link).toBeDefined();
         expect(link).toMatchObject({
-            route: '/content/host-trade-categories',
+            route: '/clientes/oficios/categorias',
             permissions: ['HOST_TRADE_CATEGORY_VIEW']
         });
     });

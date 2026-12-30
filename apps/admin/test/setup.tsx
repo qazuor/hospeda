@@ -7,11 +7,16 @@ import * as jestDomMatchers from '@testing-library/jest-dom/matchers';
 // Type-only: provides the `vitest` Assertion augmentation without jest-dom's own
 // `require('vitest')` side effect, which breaks `rejects.toThrow` on vitest 5.
 import type {} from '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeAll, expect, vi } from 'vitest';
 
 // vitest 5: register jest-dom on this file's own `expect`; the '/vitest' entry breaks `rejects.toThrow`.
 expect.extend(jestDomMatchers);
+
+// Same budget as `apps/web/test/setup.ts` (HOS-3164): the default second for `findBy*` and
+// `waitFor` is not enough for a cold mount on a loaded CI shard. A wait that can never succeed
+// still fails, just later; the per-test `testTimeout` stays the cap.
+configure({ asyncUtilTimeout: 5_000 });
 
 // Inject required Vite env vars into import.meta.env for test environment.
 // These are accessed by validateAdminEnv() in src/env.ts via import.meta.env.

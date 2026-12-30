@@ -13,7 +13,6 @@ The admin app provides several factory functions in `src/lib/factories/` that ge
 | Factory | Purpose | Use Case |
 |---------|---------|----------|
 | `createEntityHooks` | Generate query/mutation hooks | Entity data fetching |
-| `createEntityLayout` | Generate layout with tabs | Entity section layouts |
 | `createEntityRoutes` | Generate route components | View/edit route boilerplate |
 | `createEntityListPage` | Generate list page config | Entity list views |
 | `createEntityColumnsFactory` | Generate table columns | Entity tables |
@@ -91,7 +90,6 @@ interface EntityHooksConfig {
     useUpdate,           // useMutation for full update (PUT)
     usePatch,            // useMutation for partial update (PATCH)
     useDelete,           // useMutation for hard delete
-    useSoftDelete,       // useMutation for soft delete
     useRestore,          // useMutation for restoring soft-deleted items
     useEntityOperations, // Combined hook returning all operations + utilities
     queryKeys,           // Query key factory for manual cache management
@@ -114,74 +112,6 @@ function ProductList() {
     // ...
 }
 ```
-
----
-
-### createEntityLayout
-
-Creates entity-level layouts with optional tab navigation.
-
-**Import:**
-
-```tsx
-import { createEntityLayout, COMMON_TAB_PRESETS } from '@/lib/factories';
-```
-
-**Configuration:**
-
-```tsx
-interface EntityLayoutConfig {
-    entityName: string;           // Entity identifier
-    displayName: string;          // Display name (singular)
-    basePath: string;             // Base route path
-    tabs?: EntityTabConfig[];     // Optional tab navigation
-    showBreadcrumbs?: boolean;    // Show breadcrumbs
-    headerComponent?: () => ReactNode; // Custom header
-    className?: string;           // Additional CSS classes
-}
-
-interface EntityTabConfig {
-    id: string;          // Tab identifier
-    label: string;       // Display label
-    path: string;        // Path relative to basePath
-    icon?: string;       // Optional icon
-    permission?: string; // Required permission
-    badge?: number | string; // Badge indicator
-}
-```
-
-**Example:**
-
-```tsx
-// With custom tabs
-const { Layout, tabs } = createEntityLayout({
-    entityName: 'accommodations',
-    displayName: 'Accommodation',
-    basePath: '/accommodations',
-    tabs: [
-        { id: 'all', label: 'All', path: '' },
-        { id: 'pending', label: 'Pending Review', path: '/pending' },
-        { id: 'archived', label: 'Archived', path: '/archived' }
-    ]
-});
-
-// With preset tabs
-import { createEntityLayoutWithPreset, COMMON_TAB_PRESETS } from '@/lib/factories';
-
-const { Layout } = createEntityLayoutWithPreset({
-    entityName: 'posts',
-    displayName: 'Post',
-    basePath: '/contenido/blog',
-    tabPreset: 'moderation' // Uses COMMON_TAB_PRESETS.moderation
-});
-```
-
-**Available Presets:**
-
-- `lifecycle` - All, Active, Drafts, Archived
-- `moderation` - All, Pending Review, Approved, Rejected
-- `content` - Published, Drafts, Scheduled
-- `users` - All Users, Admins, Moderators, Banned
 
 ---
 
@@ -414,48 +344,6 @@ productKeys.detail(id)   // ['products', 'detail', id]
 
 ---
 
-## Base Columns Factory
-
-For common table column patterns.
-
-**Import:**
-
-```tsx
-import {
-    createAllBaseColumns,
-    createTimestampColumns,
-    createAuditColumns,
-    createLifecycleColumn,
-    mergeWithBaseColumns
-} from '@/lib/factories';
-```
-
-**Available Functions:**
-
-- `createAllBaseColumns(t)` - All base columns (lifecycle, audit, timestamps)
-- `createTimestampColumns(t)` - createdAt, updatedAt columns
-- `createAuditColumns(t)` - createdBy, updatedBy columns
-- `createLifecycleColumn(t)` - Status badge column
-- `createModerationColumn(t)` - Moderation status column
-- `createVisibilityColumn(t)` - Visibility badge column
-- `createFeaturedColumn(t)` - Featured checkbox column
-- `createEntityRefColumn(t, config)` - Link to related entity
-- `createNameColumn(t, config)` - Name with optional link
-
-**Example:**
-
-```tsx
-const columns = mergeWithBaseColumns(
-    [
-        createNameColumn(t, { linkTo: '/products/$id' }),
-        // ... entity-specific columns
-    ],
-    createAllBaseColumns(t)
-);
-```
-
----
-
 ## Type Definitions
 
 ### EntityPageHookConfig
@@ -507,7 +395,6 @@ const useProductPage: CreateEntityPageHook<Product> = (id) => {
 // features/products/index.ts
 import {
     createEntityHooks,
-    createEntityLayout,
     createRouteComponents,
     createEntityQueryKeys
 } from '@/lib/factories';
@@ -520,17 +407,6 @@ export const productHooks = createEntityHooks<Product>({
     entityName: 'product',
     pluralName: 'products',
     apiEndpoint: '/api/v1/products'
-});
-
-// Layout with tabs
-export const { Layout: ProductLayout } = createEntityLayout({
-    entityName: 'products',
-    displayName: 'Product',
-    basePath: '/products',
-    tabs: [
-        { id: 'all', label: 'All', path: '' },
-        { id: 'active', label: 'Active', path: '/active' }
-    ]
 });
 
 // Route components

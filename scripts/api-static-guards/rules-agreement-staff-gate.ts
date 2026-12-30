@@ -116,6 +116,11 @@ const helper = (name: string): StaffGateDecision => ({
     gate: 'SERVICE',
     file: `${API_SRC}/routes/billing-subscription/admin/${name}.ts`
 });
+/** Both late payment acts read and gate the row in their shared check. */
+const LATE_PAYMENT: StaffGateDecision = {
+    gate: 'SERVICE',
+    file: `${SUBSCRIPTION_SERVICES}/late-manual-payment-check.ts`
+};
 const GRANT: StaffGateDecision = {
     gate: 'NOT_REACHED',
     why: 'S13 refuses a vertical with a live agreement child for every actor (AC-9.1)',
@@ -163,8 +168,8 @@ export const AGREEMENT_STAFF_GATE_DECISIONS: Readonly<Record<string, StaffGateDe
     adminRegisterManualPaymentRoute: service('register-manual-payment'),
     adminManualUnpaidPreviewRoute: service('declare-manual-unpaid'),
     adminDeclareManualUnpaidRoute: service('declare-manual-unpaid'),
-    adminLateManualPaymentPreviewRoute: service('register-late-manual-payment'),
-    adminRegisterLateManualPaymentRoute: service('register-late-manual-payment'),
+    adminLateManualPaymentPreviewRoute: LATE_PAYMENT,
+    adminRegisterLateManualPaymentRoute: LATE_PAYMENT,
     adminUnallocatedManualPaymentPreviewRoute: service('register-unallocated-manual-payment'),
     adminRegisterUnallocatedManualPaymentRoute: service('register-unallocated-manual-payment'),
 

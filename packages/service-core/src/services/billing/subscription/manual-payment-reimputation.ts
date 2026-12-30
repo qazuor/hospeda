@@ -32,7 +32,12 @@ export function candidateManualPaymentPeriod(input: {
     };
 }
 
-async function insertCoverage(input: {
+/**
+ * Claims one paid period of a manual payment, in a savepoint.
+ *
+ * @returns `false` when an open period with the same start already covers the subscription
+ */
+export async function insertCoverage(input: {
     readonly tx: DrizzleClient;
     readonly subscriptionId: string;
     readonly manualPaymentId: string;

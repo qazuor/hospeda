@@ -16,9 +16,9 @@ import { describe, expect, it } from 'vitest';
 import { getRoutePaths, isRegisteredPath, matchesRoutePattern } from '@/lib/breadcrumb-routes';
 
 const SUBSCRIPTION_ID = '04c89660-09eb-40ec-8294-35a1c165192b';
-const CANCELLATION_PATTERN = '/billing/subscriptions/$subscriptionId/cancellation';
-const REVOCATION_PATTERN = '/billing/subscriptions/$subscriptionId/revocation';
-const SUBSCRIPTION_PATTERN = '/billing/subscriptions/$subscriptionId';
+const CANCELLATION_PATTERN = '/clientes/suscripciones/$subscriptionId/cancellation';
+const REVOCATION_PATTERN = '/clientes/suscripciones/$subscriptionId/revocation';
+const SUBSCRIPTION_PATTERN = '/clientes/suscripciones/$subscriptionId';
 
 const ISSUE_ROUTE_PATHS: readonly string[] = [
     '/clientes/cotizaciones',
@@ -60,13 +60,13 @@ describe('matchesRoutePattern', () => {
     it('accepts any non-empty value for a $param segment', () => {
         expect(
             matchesRoutePattern({
-                path: `/billing/subscriptions/${SUBSCRIPTION_ID}/cancellation`,
+                path: `/clientes/suscripciones/${SUBSCRIPTION_ID}/cancellation`,
                 pattern: CANCELLATION_PATTERN
             })
         ).toBe(true);
         expect(
             matchesRoutePattern({
-                path: `/billing/subscriptions/${SUBSCRIPTION_ID}/revocation`,
+                path: `/clientes/suscripciones/${SUBSCRIPTION_ID}/revocation`,
                 pattern: REVOCATION_PATTERN
             })
         ).toBe(true);
@@ -75,7 +75,7 @@ describe('matchesRoutePattern', () => {
     it('rejects an empty value for a $param segment', () => {
         expect(
             matchesRoutePattern({
-                path: '/billing/subscriptions',
+                path: '/clientes/suscripciones',
                 pattern: SUBSCRIPTION_PATTERN
             })
         ).toBe(false);
@@ -84,7 +84,7 @@ describe('matchesRoutePattern', () => {
     it('rejects a $param segment that spans a slash', () => {
         expect(
             matchesRoutePattern({
-                path: '/billing/subscriptions/abc/def',
+                path: '/clientes/suscripciones/abc/def',
                 pattern: SUBSCRIPTION_PATTERN
             })
         ).toBe(false);
@@ -93,7 +93,7 @@ describe('matchesRoutePattern', () => {
     it('does not match a prefix against the longer leaf pattern', () => {
         expect(
             matchesRoutePattern({
-                path: `/billing/subscriptions/${SUBSCRIPTION_ID}`,
+                path: `/clientes/suscripciones/${SUBSCRIPTION_ID}`,
                 pattern: CANCELLATION_PATTERN
             })
         ).toBe(false);
@@ -102,7 +102,7 @@ describe('matchesRoutePattern', () => {
     it('does not match the longer leaf against the shorter prefix pattern', () => {
         expect(
             matchesRoutePattern({
-                path: `/billing/subscriptions/${SUBSCRIPTION_ID}/cancellation`,
+                path: `/clientes/suscripciones/${SUBSCRIPTION_ID}/cancellation`,
                 pattern: SUBSCRIPTION_PATTERN
             })
         ).toBe(false);
@@ -141,11 +141,11 @@ describe('isRegisteredPath', () => {
     it('rejects the subscription prefixes that have no page', () => {
         expect(isRegisteredPath({ path: '/billing', routePaths: ISSUE_ROUTE_PATHS })).toBe(false);
         expect(
-            isRegisteredPath({ path: '/billing/subscriptions', routePaths: ISSUE_ROUTE_PATHS })
+            isRegisteredPath({ path: '/clientes/suscripciones', routePaths: ISSUE_ROUTE_PATHS })
         ).toBe(false);
         expect(
             isRegisteredPath({
-                path: `/billing/subscriptions/${SUBSCRIPTION_ID}`,
+                path: `/clientes/suscripciones/${SUBSCRIPTION_ID}`,
                 routePaths: ISSUE_ROUTE_PATHS
             })
         ).toBe(false);
@@ -154,13 +154,13 @@ describe('isRegisteredPath', () => {
     it('accepts the subscription leaves and the other registered routes', () => {
         expect(
             isRegisteredPath({
-                path: `/billing/subscriptions/${SUBSCRIPTION_ID}/cancellation`,
+                path: `/clientes/suscripciones/${SUBSCRIPTION_ID}/cancellation`,
                 routePaths: ISSUE_ROUTE_PATHS
             })
         ).toBe(true);
         expect(
             isRegisteredPath({
-                path: `/billing/subscriptions/${SUBSCRIPTION_ID}/revocation`,
+                path: `/clientes/suscripciones/${SUBSCRIPTION_ID}/revocation`,
                 routePaths: ISSUE_ROUTE_PATHS
             })
         ).toBe(true);
