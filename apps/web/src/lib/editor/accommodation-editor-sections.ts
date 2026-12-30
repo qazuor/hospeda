@@ -37,8 +37,10 @@ import {
     type ListingSectionStates
 } from '@/lib/editor/listing-editor-registry';
 import {
+    ACCOMMODATION_STAY_LABEL_KEY,
     ACCOMMODATION_TRANSLATIONS_VISIBILITY_KEY,
-    LISTING_SECTION_PRESENTATION
+    LISTING_SECTION_PRESENTATION,
+    type ListingSectionPresentation
 } from '@/lib/editor/listing-section-presentation';
 import type { SupportedLocale } from '@/lib/i18n';
 
@@ -52,7 +54,7 @@ export type { EditorSection, EditorSectionGroup };
  *
  * Re-exported: it lives with the presentation of the section that declares it.
  */
-export { ACCOMMODATION_TRANSLATIONS_VISIBILITY_KEY };
+export { ACCOMMODATION_STAY_LABEL_KEY, ACCOMMODATION_TRANSLATIONS_VISIBILITY_KEY };
 
 // ---------------------------------------------------------------------------
 // Registry
@@ -67,8 +69,15 @@ export interface AccommodationEditorSubject {
     readonly unitNoun?: UnitNoun | null;
 }
 
-/** The label of «Capacidad y precio» in a complex or hotel. */
-export const ACCOMMODATION_STAY_LABEL_KEY = 'accommodation-units.editor.stayTitle';
+/** A hotel is always rented by the room, whatever word was stored. */
+const FIXED_UNIT_NOUN: Readonly<Partial<Record<AccommodationFamily, UnitNoun>>> = {
+    HOTEL: 'ROOM'
+};
+
+/** The web presentation of a catalog section; `undefined` for a web-only page. */
+function presentationOf(sectionId: string): ListingSectionPresentation | undefined {
+    return LISTING_SECTION_PRESENTATION.accommodation[sectionId];
+}
 
 /**
  * The catalog states that leave out the sections the family does not have.
@@ -93,8 +102,9 @@ function familySectionStates({
 }
 
 /**
- * The label key of one section for this listing: a complex or hotel calls its
- * units by the owner's word and has a «Estadía» instead of capacity and price.
+ * The label key of one section for this listing: a complex or hotel names its
+ * units by the owner's word and some pages differently. The presentation says
+ * which; nothing here decides by section id.
  *
  * @param params - The section id, the key a common listing uses, and the subject.
  * @returns The i18n key to show.
@@ -109,11 +119,12 @@ function familyLabelKey({
     readonly labelKey: string;
 }): string {
     if (family === 'SINGLE') return labelKey;
-    if (sectionId === 'capacityPricing') return ACCOMMODATION_STAY_LABEL_KEY;
-    if (sectionId !== 'units') return labelKey;
-    // A hotel is always rented by the room.
-    const noun = family === 'HOTEL' ? 'ROOM' : unitNoun;
-    return noun ? `accommodation-units.editor.sectionTitle.${noun}` : labelKey;
+    const presentation = presentationOf(sectionId);
+    const noun = FIXED_UNIT_NOUN[family] ?? unitNoun;
+    if (presentation?.unitNounLabelKeyPrefix && noun) {
+        return `${presentation.unitNounLabelKeyPrefix}.${noun}`;
+    }
+    return presentation?.multiUnitLabelKey ?? labelKey;
 }
 
 /**
@@ -243,13 +254,15 @@ export function buildAccommodationEditorSections({
         })
     }));
 
-    const units = sections.find((section) => section.id === 'units');
-    if (units === undefined) return sections;
-    return insertAfter({
-        sections: sections.filter((section) => section !== units),
-        afterId: 'basicInfo',
-        extra: units
-    });
+    return sections.reduce<readonly EditorSection[]>((ordered, section) => {
+        const afterId = presentationOf(section.id)?.listedAfter;
+        if (afterId === undefined) return ordered;
+        return insertAfter({
+            sections: ordered.filter((candidate) => candidate !== section),
+            afterId,
+            extra: section
+        });
+    }, sections);
 }
 
 /**
@@ -265,7 +278,7 @@ function hiddenSectionLabelKeys({
     const absent = familySectionStates({ family });
     return Object.fromEntries(
         LISTING_SECTIONS.accommodation.flatMap((definition): [string, string][] => {
-            const presentation = LISTING_SECTION_PRESENTATION.accommodation[definition.id];
+            const presentation = presentationOf(definition.id);
             if (!presentation?.unreleased || absent[definition.id]) return [];
             const labelKey = familyLabelKey({
                 sectionId: definition.id,
