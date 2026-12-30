@@ -651,6 +651,13 @@ export function createDbMock() {
             values: b
         })),
 
+        // Every photo deletion asks whether another row still shows the file.
+        // Nothing does by default; a test that needs a use overrides it per call.
+        mediaUsageModel: {
+            isFileInUse: vi.fn(async () => false),
+            isFolderInUse: vi.fn(async () => false)
+        },
+
         // HOS-1499: every listing create/update records the owner act through
         // this singleton; without it a real service under this mock throws
         // "Cannot read properties of undefined (reading 'insert')".
