@@ -258,6 +258,27 @@ describe('createAnchorHasher', () => {
         );
     });
 
+    it('hashes an account section from the component that owns it, and refuses it without one', () => {
+        // Arrange
+        const root = syntheticRoot();
+        const anchor = 'section:suscripcion.plan-acordado';
+        const owner = 'apps/web/src/components/account/agreements/AgreedPlanCard.client.tsx';
+        const hash = () => createAnchorHasher({ root, sources: sources() })(anchor);
+
+        // Act
+        const missing = hash();
+        put(root, owner, 'one\n');
+        const first = hash();
+        put(root, owner, 'two\n');
+        const second = hash();
+
+        // Assert
+        expect(missing.ok).toBe(false);
+        expect(first.ok).toBe(true);
+        expect(second.ok).toBe(true);
+        expect(second).not.toEqual(first);
+    });
+
     it('keeps a section hash when only its menu order changes (owner decision 2026-11-21)', () => {
         // Arrange
         const root = syntheticRoot();
