@@ -15,6 +15,7 @@ import { z } from 'zod';
 
 /** Free text that never names a person. Keep it short: hiding is the safe choice. */
 const NOT_PERSONAL: ReadonlySet<string> = new Set([
+    'vertical', // Billing vertical key.
     'sort',
     'sortBy',
     'context',
