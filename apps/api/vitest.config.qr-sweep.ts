@@ -23,7 +23,7 @@ export default defineConfig({
         maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
             .workers,
         projects: undefined,
-        setupFiles: ['./test/setup.ts'],
+        setupFiles: ['./test/helpers/block-mercadopago.setup.ts', './test/setup.ts'],
         include: ['test/utils/qr-center-logo.sweep.ts'],
         exclude: ['**/node_modules/**'],
         // The sweep file sets its own per-case budget; these are the generous caps
