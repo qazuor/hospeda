@@ -18,6 +18,7 @@ import {
     checkCanListOwn
 } from './alert-subscription.permissions';
 import { isPublishedAlertExperience, readExperienceAlertPrice } from './experience-alert-price';
+import { toPriceCentavos } from './price-centavos';
 
 /**
  * Local extension of `ListPriceAlertsInputSchema` (SPEC-286 T-002,
@@ -256,7 +257,7 @@ export class AlertSubscriptionService extends BaseCrudService<
         // is explicitly documented as integer centavos (the project-wide money
         // convention from CLAUDE.md). This is the one boundary where the two
         // conventions meet — convert here, once.
-        return Math.round(priceInDecimalCurrency * 100);
+        return toPriceCentavos(priceInDecimalCurrency);
     }
 
     // ── view / softDelete: owner or staff bypass ──────────────────────────────

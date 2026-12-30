@@ -241,12 +241,22 @@ describe('patch', () => {
     it.each([
         ['PRICE_EDIT', 'only the price', { price: 2_000 }, undefined],
         ['COMPOSITION', 'the price and the capacity', { price: 2_000, capacity: 5 }, undefined],
-        ['COMPOSITION', 'the price and the amenities', { price: 2_000 }, [groupId]]
+        ['COMPOSITION', 'the price and the amenities', { price: 2_000 }, [groupId]],
+        ['COMPOSITION', 'the price and the name', { price: 2_000, name: 'Otro' }, undefined],
+        ['COMPOSITION', 'the price is removed', { price: null }, undefined]
     ])('recomputes with %s when %s change', async (cause, _case, data, amenityIds) => {
         vi.mocked(syncUnitGroupAmenities).mockResolvedValueOnce(true);
         await patch(data, amenityIds);
         expect(recomputeUnitDerivedFields).toHaveBeenCalledWith(
             expect.objectContaining({ accommodationId, cause })
+        );
+    });
+
+    it('recomputes with COMPOSITION when the group gets its first price', async () => {
+        db.lockedGroup.mockResolvedValue([savedGroup({ priceMinor: null })]);
+        await patch({ price: 2_000 });
+        expect(recomputeUnitDerivedFields).toHaveBeenCalledWith(
+            expect.objectContaining({ accommodationId, cause: 'COMPOSITION' })
         );
     });
 

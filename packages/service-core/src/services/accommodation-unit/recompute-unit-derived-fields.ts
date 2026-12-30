@@ -6,9 +6,16 @@
  */
 import { isDeepStrictEqual } from 'node:util';
 import type { DrizzleClient } from '@repo/db';
-import { accommodations, accommodationUnitGroupModel, accommodationUnitModel, eq } from '@repo/db';
+import {
+    accommodations,
+    accommodationUnitGroupModel,
+    accommodationUnitModel,
+    eq,
+    touristPriceAlertModel
+} from '@repo/db';
 import { PublicationStatusEnum, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../types';
+import { toPriceCentavos } from '../alert/price-centavos';
 import { computeUnitDerivedFields, UNIT_DERIVED_EXTRA_INFO_KEYS } from './unit-derived-fields';
 
 /**
@@ -19,7 +26,10 @@ export type UnitDerivedFieldsCause = 'PRICE_EDIT' | 'COMPOSITION';
 /** Input of {@link recomputeUnitDerivedFields}. */
 export interface RecomputeUnitDerivedFieldsInput {
     readonly accommodationId: string;
-    /** Accepted and without effect yet: the price alerts will read it (U11.6). */
+    /**
+     * What the price alerts do when the "From" price changes: `PRICE_EDIT` leaves them, so the
+     * drop is notified; `COMPOSITION` moves their base to the new price, so it is not.
+     */
     readonly cause: UnitDerivedFieldsCause;
     /** The transaction of the change that made this necessary. */
     readonly tx: DrizzleClient;
@@ -29,8 +39,13 @@ export interface RecomputeUnitDerivedFieldsInput {
  * Recomputes and stores what a complex or hotel shows from its units. Does nothing on a `SINGLE`
  * listing, nor when the stored values are already right.
  *
+ * On `COMPOSITION`, a "From" price (amount or currency) that changed also becomes the base of the
+ * active alerts of the listing, in the same transaction. A listing left without a price keeps the
+ * base it had.
+ *
  * Locks the row of the listing. Lock order of the whole program: publication, listing, group,
- * units by `id`. A caller that locked a group must hold the listing already.
+ * units by `id`. A caller that locked a group must hold the listing already. The alerts are the last
+ * rows written here.
  *
  * It does not go through `AccommodationModel.update`: that one MERGES `price` and `extraInfo` with
  * what is stored, so no key could be removed and the old extra charges of the price would survive.
@@ -40,6 +55,7 @@ export interface RecomputeUnitDerivedFieldsInput {
  */
 export async function recomputeUnitDerivedFields({
     accommodationId,
+    cause,
     tx
 }: RecomputeUnitDerivedFieldsInput): Promise<void> {
     const [listing] = await tx
@@ -85,4 +101,16 @@ export async function recomputeUnitDerivedFields({
         .update(accommodations)
         .set({ price: derived.price, extraInfo, updatedAt: new Date() })
         .where(eq(accommodations.id, accommodationId));
+
+    const { price } = derived;
+    if (
+        cause === 'COMPOSITION' &&
+        price &&
+        (price.price !== listing.price?.price || price.currency !== listing.price?.currency)
+    ) {
+        await touristPriceAlertModel.rebaseActiveAlerts(
+            { accommodationId, basePriceCentavos: toPriceCentavos(price.price) },
+            tx
+        );
+    }
 }

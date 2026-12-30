@@ -1,6 +1,7 @@
 import { AccommodationModel, ExperienceModel, TouristPriceAlertModel } from '@repo/db';
 import type { PriceAlert } from '@repo/schemas';
 import { isPublishedAlertExperience, readExperienceAlertPrice } from './experience-alert-price';
+import { toPriceCentavos } from './price-centavos';
 
 /**
  * Fallback threshold (percent) used when neither a per-alert
@@ -57,6 +58,10 @@ export type PriceDropMatch = PriceDropTarget & {
     dropPercent: number;
     /** Accommodation's price currency, when set. */
     currency: string | undefined;
+    /**
+     * The price is the lowest one of a complex or hotel, shown as "From". Absent means false.
+     */
+    isFromPrice?: boolean;
 };
 
 type PriceDropTarget =
@@ -198,6 +203,11 @@ export function resolveGlobalDefaultThresholdPercent(): number {
     return parsed;
 }
 
+/** Whether the listing is a complex or hotel. The entity type does not declare `family`. */
+function isMultiUnit(listing: object): boolean {
+    return 'family' in listing && (listing.family === 'COMPLEX' || listing.family === 'HOTEL');
+}
+
 // ---------------------------------------------------------------------------
 // I/O orchestration
 // ---------------------------------------------------------------------------
@@ -324,7 +334,7 @@ export class PriceDropEvaluatorService {
                 const price = accommodation.price?.price;
                 if (price === null || price === undefined) continue;
                 // Accommodation prices are decimal currency units; experiences already store cents.
-                currentPriceCentavos = Math.round(price * 100);
+                currentPriceCentavos = toPriceCentavos(price);
                 currency = accommodation.price?.currency;
                 target = {
                     accommodationId: accommodation.id,
@@ -347,6 +357,10 @@ export class PriceDropEvaluatorService {
             });
 
             if (match) {
+                // Only a complex or hotel says so: the match of a common listing stays as it was.
+                if (!experience && accommodation && isMultiUnit(accommodation)) {
+                    match.isFromPrice = true;
+                }
                 const existing = result.get(alert.userId);
                 if (existing) {
                     existing.push(match);

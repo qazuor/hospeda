@@ -279,8 +279,13 @@ export class AccommodationUnitGroupService extends BaseService {
                         );
                         if (!updated) throw entityNotFoundError({ entityName: this.entityName });
                         group = updated;
+                        // A first price, or removing it, changes which groups count: that is
+                        // not the owner lowering or raising a price.
                         const onlyPrice =
-                            !amenitiesChanged && changedKeys.every((key) => key === 'priceMinor');
+                            !amenitiesChanged &&
+                            changedKeys.every((key) => key === 'priceMinor') &&
+                            saved.priceMinor !== null &&
+                            group.priceMinor !== null;
                         await recomputeUnitDerivedFields({
                             accommodationId,
                             cause: onlyPrice ? 'PRICE_EDIT' : 'COMPOSITION',

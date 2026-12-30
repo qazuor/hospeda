@@ -414,3 +414,23 @@ describe('PriceDropEvaluatorService.evaluatePriceDrops', () => {
         expect(result.get(USER_ID)).toHaveLength(fullPage.length + secondPage.length);
     });
 });
+
+describe('"From" of a complex or hotel', () => {
+    it.each([
+        ['COMPLEX', true],
+        ['HOTEL', true],
+        ['SINGLE', undefined]
+    ])('marks the match of a %s listing as %s', async (family, isFromPrice) => {
+        const accommodation = makeAccommodation({ price: { price: 15_999.99 } });
+        const { service } = makeService({
+            alerts: [makeAlert()],
+            accommodations: [{ ...accommodation, family } as unknown as Accommodation]
+        });
+
+        const result = await service.evaluatePriceDrops({ since: WINDOW_START });
+
+        const [match] = result.get(USER_ID) ?? [];
+        expect(match?.currentPrice).toBe(1_599_999);
+        expect(match?.isFromPrice).toBe(isFromPrice);
+    });
+});
