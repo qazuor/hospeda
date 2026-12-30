@@ -527,7 +527,8 @@ const showReservations = venue.reservationsEnabled === true && reservationKinds.
 // owner's plan lacks the key), so the page reads no session and names no plan.
 const groupEnabled = showReservations && venue.groupReservationsEnabled === true;
 const birthdayBenefit = venue.birthdayBenefit ?? null;
-const hasSummarySection = Boolean(venue.priceRange || barPhoneHref || venue.contactInfo?.workEmail) || contactMode.kind !== 'none' || showReservations;
+// HOS-4527: an own carta alone is enough for the card, which leads with it.
+const hasSummarySection = Boolean(venue.priceRange || barPhoneHref || venue.contactInfo?.workEmail) || contactMode.kind !== 'none' || showReservations || hasOwnCarta;
 const hasPoliciesSection = hasHouseRules({ policies: houseRulePolicies, locale });
 const sectionTabs = buildListingSectionTabs({
     present: {

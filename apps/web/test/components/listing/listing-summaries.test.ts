@@ -109,6 +109,8 @@ describe('VenueSummary', () => {
         // The own carta replaces the card's «Consultar», so the page offers it
         // beside the card even in «panel» mode, and never as the filled button.
         expect(VENUE_PAGE).toContain("(contactMode.kind !== 'panel' || hasOwnCarta) && (");
+        // A venue whose only channel is its own carta still mounts the card.
+        expect(VENUE_PAGE).toMatch(/const hasSummarySection = [^\n]*\|\| hasOwnCarta;/);
         expect(VENUE_PAGE).toMatch(
             /tone=\{[^}]*\|\| hasOwnCarta \|\|[^}]*'secondary' : 'primary'\}/
         );
