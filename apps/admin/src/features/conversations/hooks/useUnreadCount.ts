@@ -1,10 +1,11 @@
 /**
  * Hook for polling the total unread conversation count.
  *
- * Calls GET /api/v1/admin/conversations/unread-count every 30 seconds.
+ * Calls GET /api/v1/admin/conversations/unread-count every 60 seconds.
  * Used by the sidebar badge component to show pending messages.
  */
 
+import { UnreadCountResponseSchema } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
 import { isApiError } from '@/lib/errors';
@@ -12,12 +13,12 @@ import type { UnreadCountResponse } from '../types';
 import { conversationQueryKeys } from './useConversations';
 
 /** Base polling cadence for the unread-count badge. */
-export const UNREAD_COUNT_POLL_INTERVAL_MS = 30_000;
+export const UNREAD_COUNT_POLL_INTERVAL_MS = 60_000;
 
 /**
  * A 403 is terminal for this poller: the current actor lacks the conversations
  * permission and will not gain it within the session, so re-polling is pointless
- * and only floods the API logs + rate limiter with 403s every 30s (HOS-109 T-006).
+ * and only floods the API logs + rate limiter with 403s (HOS-109 T-006).
  *
  * @param error - The last query error, if any.
  * @returns True when the error is an API 403 (forbidden).
@@ -69,14 +70,12 @@ export function useUnreadCount() {
     return useQuery({
         queryKey: conversationQueryKeys.unreadCount(),
         queryFn: async (): Promise<UnreadCountResponse> => {
-            const response = await fetchApi<{
-                success: boolean;
-                data: UnreadCountResponse;
-            }>({
-                path: '/api/v1/admin/conversations/unread-count'
+            const response = await fetchApi({
+                path: '/api/v1/admin/conversations/unread-count',
+                schema: UnreadCountResponseSchema
             });
 
-            return response.data.data;
+            return response.data;
         },
         refetchInterval: (query) => unreadCountRefetchInterval(query.state.error),
         retry: unreadCountShouldRetry,
