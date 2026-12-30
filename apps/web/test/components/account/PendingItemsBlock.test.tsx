@@ -57,6 +57,34 @@ afterEach(() => {
 });
 
 describe('PendingItemsBlock', () => {
+    it.each([
+        1, 2
+    ])('AC-12.53 / AC-3.21: renders one agreement row with count %s, receipt and subscription destination', async (count) => {
+        mocks.getPending.mockResolvedValue(
+            ok({
+                total: count,
+                partial: false,
+                items: [
+                    {
+                        kind: 'agreement_installment_due',
+                        count,
+                        href: '/mi-cuenta/suscripcion',
+                        severity: 'info'
+                    }
+                ]
+            })
+        );
+        const { container } = render(<PendingItemsBlock locale="es" />);
+        const link = await screen.findByRole('link', { name: /Cuota del acuerdo pendiente/ });
+        expect(container.querySelectorAll('[data-pending-kind]')).toHaveLength(1);
+        expect(container.querySelector('[data-pending-kind="plan_payment_overdue"]')).toBeNull();
+        expect(link.getAttribute('href')).toBe('/es/mi-cuenta/suscripcion/');
+        expect(link.textContent).toContain(count === 1 ? '1 pendiente' : '2 pendientes');
+        expect(link.textContent).toContain('Consultá el último día para pagar y cómo hacerlo');
+        expect(link.textContent).not.toMatch(/vencid/i);
+        expect(link.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+    });
+
     it('shows a two-row skeleton while loading', async () => {
         let release: (value: unknown) => void = () => {};
         mocks.getPending.mockReturnValue(
