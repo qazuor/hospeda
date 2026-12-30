@@ -704,7 +704,7 @@ The two reasons differ because the retry differs: a 429 is refused before proces
 
 ### Pending attempt check (HOS-4525)
 
-`POST /api/v1/protected/billing/subscriptions/{subscriptionId}/pending-attempt-check` returns 200 with `{ subscriptionId, outcome }`: `OPEN` (the stored checkout still works), `CLOSED` (the provider had cancelled the attempt, now `CHARGE_DECLINED`) or `CHANGED` (it no longer waits for the payer). An unknown subscription or one owned by another person returns 404 `NOT_FOUND`. A provider read that fails returns 503 `SERVICE_UNAVAILABLE` with `reason: PROVIDER_UNAVAILABLE`, and writes nothing.
+`POST /api/v1/protected/billing/subscriptions/{subscriptionId}/pending-attempt-check` returns 200 with `{ subscriptionId, outcome }`: `OPEN` (the stored checkout still works), `CLOSED` (the provider had cancelled the attempt, now `CHARGE_DECLINED`) `PROCESSING` (authorized, or with a charge being settled) or `CHANGED` (closed another way). An unknown subscription or one owned by another person returns 404 `NOT_FOUND`. A provider read that fails returns 503 `SERVICE_UNAVAILABLE` with `reason: PROVIDER_UNAVAILABLE`, and writes nothing.
 
 ## Action 14 rejections (B5.3)
 
