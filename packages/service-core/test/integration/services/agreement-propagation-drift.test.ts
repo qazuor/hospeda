@@ -144,8 +144,8 @@ describe('previous payer and child states (H2/H3)', () => {
     });
 
     it.each([
-        ['S51', 'STAFF_CANCELLED', false],
-        ['S51', 'STAFF_CANCELLED', true],
+        ['S52', 'STAFF_CANCELLED', false],
+        ['S52', 'STAFF_CANCELLED', true],
         ['S36', 'REVOKED', false],
         ['S36', 'REVOKED', true]
     ] as const)('%s (%s) repairs drift and lifts MOT:25 (existing mark: %s)', async (_act, cause, existingMark) => {

@@ -191,7 +191,7 @@ describe('TEST:B11:20 el juego de salida contra el falso', () => {
         // the thirteenth is REJECTION_REVIVED, the revived rejection terminal (Coord-351 F3, B11 §3);
         // the fourteenth is S39, the replaced pending attempt (HOS-1732);
         // the fifteenth is S40, the pending attempt the person cancelled (HOS-1735);
-        // the sixteenth is S51, the agreement a staff act ends at once (HOS-3386).
+        // the sixteenth is S52, the agreement a staff act ends at once (HOS-3386).
         const spec = ['S12', 'S3', 'S13', 'S16', 'S20', 'S22', 'S23', 'S24', 'S31', 'S36'];
         expect(SALVEDAD_4_TRANSITIONS).toHaveLength(16);
         expect([...SALVEDAD_4_TRANSITIONS].sort()).toEqual(
@@ -202,7 +202,7 @@ describe('TEST:B11:20 el juego de salida contra el falso', () => {
                 'REJECTION_REVIVED',
                 'S39',
                 'S40',
-                'S51'
+                'S52'
             ].sort()
         );
         expect(SALVEDAD_4_TRANSITIONS.filter((code) => code.endsWith('_TOMBSTONE'))).toEqual([

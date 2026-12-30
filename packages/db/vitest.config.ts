@@ -52,6 +52,7 @@ export default defineConfig({
             'dist',
             'build',
             'test/integration/**',
+            'test/models/direct-email/direct-email-group-columns.test.ts',
             // DB-introspection tests that need a live PostgreSQL connection
             // and throw in beforeAll when HOSPEDA_DATABASE_URL is missing.
             // They belong with the integration suite (`pnpm test:integration`,

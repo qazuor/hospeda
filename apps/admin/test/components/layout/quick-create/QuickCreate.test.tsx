@@ -17,7 +17,6 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { I18nLabel } from '@/config/ia/primitives';
 import type { RoleConfig } from '@/config/ia/schema';
 
 // ---------------------------------------------------------------------------
@@ -39,11 +38,6 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (k: string) => k, locale: 'es' })
 }));
-
-vi.mock('@/hooks/use-localized-label', async () => {
-    const { resolveLabel } = await import('@/config/ia/primitives');
-    return { useLocalizedLabel: (label: I18nLabel) => resolveLabel({ label }) };
-});
 
 // ---------------------------------------------------------------------------
 // Mock icons
@@ -136,21 +130,21 @@ vi.mock('@/config/ia/validate', () => ({
         createActions: {
             newAccommodation: {
                 id: 'newAccommodation',
-                label: { es: 'Nuevo alojamiento', en: 'New accommodation', pt: 'Novo alojamento' },
+                label: 'Nuevo alojamiento',
                 route: '/accommodations/new',
                 icon: 'AccommodationIcon',
                 permissions: ['ACCOMMODATION_CREATE']
             },
             newPost: {
                 id: 'newPost',
-                label: { es: 'Nueva entrada', en: 'New post', pt: 'Nova publicação' },
+                label: 'Nueva entrada',
                 route: '/contenido/blog/new',
                 icon: 'PostIcon',
                 permissions: ['POST_CREATE']
             },
             publicAction: {
                 id: 'publicAction',
-                label: { es: 'Acción pública', en: 'Public action', pt: 'Ação pública' },
+                label: 'Acción pública',
                 route: '/public/new'
             }
         },
@@ -194,7 +188,7 @@ type ShowQuickCreate = 'all' | string[] | null;
 function buildRoleConfig(showQuickCreate: ShowQuickCreate): RoleConfig {
     return {
         enabled: true,
-        label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
+        label: 'Admin',
         mainMenu: [],
         dashboard: 'd',
         topbar: { ...BASE_TOPBAR, showQuickCreate },

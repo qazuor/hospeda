@@ -10,6 +10,7 @@
  * |---|---|
  * | `page:` | the page `.astro` file only (components are not followed) |
  * | `section:` | the section's editor page file + its `LISTING_SECTIONS` entry, when one exists |
+ * | `section:` of the account | the component file that owns the section (`packages/help/src/account-sections.ts`) |
  * | `entitlement:` / `limit:` | the key's definition row `[key, scope, aggregation, enforcement, class]` (values are DB rows, never hashed) |
  * | `enum:` | the full value set of the vocabulary |
  * | `tool:` | the source file that defines the tool |
@@ -27,6 +28,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { helpAccountSection } from '../packages/help/src/account-sections.js';
 import { parseHelpAnchor } from '../packages/help/src/anchors.js';
 import { toCanonicalJson } from '../packages/help/src/generator/canonical-json.js';
 import { ENTITLEMENT_KEY_DEFINITIONS } from '../packages/schemas/src/catalog/entitlement-keys.js';
@@ -114,7 +116,7 @@ function pageFile({ root, template }: { readonly root: string; readonly template
     return undefined;
 }
 
-/** The page file and catalog entry a `section:<vertical>.<slug>` anchor reads. */
+/** What a `section:` anchor reads: the owning component of an account section, or the page file and catalog entry of `<vertical>.<slug>`. */
 function sectionInput({
     root,
     target,
@@ -124,6 +126,11 @@ function sectionInput({
     readonly target: string;
     readonly sources: HelpHashSources;
 }): string | undefined {
+    const accountSection = helpAccountSection({ target });
+    if (accountSection !== undefined) {
+        const text = readText({ root, file: accountSection.file });
+        return text === undefined ? undefined : `${accountSection.file}\n${text}`;
+    }
     const [vertical = '', slug = ''] = target.split('.');
     const data = sources.routeData;
     const sectionIds = Object.entries(data.sectionSlugs[vertical] ?? {});

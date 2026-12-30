@@ -23,6 +23,8 @@ export interface UseModerationDecisionInput<TItem extends ModerationQueueItem> {
     readonly mutationFn: (input: ModerationDecisionInput<TItem>) => Promise<unknown>;
     /** Key of the queue, without the page: every page refreshes after a decision. */
     readonly queryKey: QueryKey;
+    /** Queue-specific copy for a refusal reason, when the generic failure is insufficient. */
+    readonly refusalMessage?: (reason: string) => string | undefined;
 }
 
 /**
@@ -35,11 +37,13 @@ export interface UseModerationDecisionInput<TItem extends ModerationQueueItem> {
  */
 export function useModerationDecision<TItem extends ModerationQueueItem>({
     mutationFn,
-    queryKey
+    queryKey,
+    refusalMessage
 }: UseModerationDecisionInput<TItem>) {
     const queryClient = useQueryClient();
     const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(() => new Set());
     const [notice, setNotice] = useState<ModerationNotice | null>(null);
+    const [failureMessage, setFailureMessage] = useState<string>();
     const { mutateAsync } = useMutation({ mutationFn, meta: { errorNotice: 'silent' } });
 
     function release(id: string): void {
@@ -57,11 +61,14 @@ export function useModerationDecision<TItem extends ModerationQueueItem>({
     async function onDecide(input: ModerationDecisionInput<TItem>): Promise<ModerationOutcome> {
         const { id } = input.item;
         setNotice(null);
+        setFailureMessage(undefined);
         setBusyIds((current) => new Set([...current, id]));
         try {
             await mutateAsync(input);
         } catch (error) {
-            if (readApiRefusal(error)?.reason !== MODERATION_ALREADY_RESOLVED_REASON) {
+            const reason = readApiRefusal(error)?.reason;
+            if (reason !== MODERATION_ALREADY_RESOLVED_REASON) {
+                setFailureMessage(reason ? refusalMessage?.(reason) : undefined);
                 setNotice('failed');
                 release(id);
                 return 'failed';
@@ -75,5 +82,5 @@ export function useModerationDecision<TItem extends ModerationQueueItem>({
         return 'resolved';
     }
 
-    return { onDecide, busyIds, notice };
+    return { onDecide, busyIds, notice, failureMessage };
 }

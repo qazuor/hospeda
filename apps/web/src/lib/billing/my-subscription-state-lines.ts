@@ -61,6 +61,21 @@ export function hasOwnSubscriptionContent({
     );
 }
 
+/** Keep own-read errors and content visible, but omit empty sections beside an agreement or trial. */
+export function shouldShowMySubscriptions({
+    readFailed,
+    hasOwnContent,
+    hasAgreement,
+    hasActiveTrial
+}: {
+    readonly readFailed: boolean;
+    readonly hasOwnContent: boolean;
+    readonly hasAgreement: boolean;
+    readonly hasActiveTrial: boolean;
+}): boolean {
+    return readFailed || hasOwnContent || (!hasAgreement && !hasActiveTrial);
+}
+
 interface LineInput {
     readonly row: Row;
     readonly t: TranslationFn;
@@ -106,6 +121,32 @@ function planChangeLine({ row, t, locale }: LineInput): readonly MySubscriptionS
                     }),
                     cycle: t(SIGNUP_CYCLE_LABEL_KEY[target.cycle]),
                     date: formatSelfCancelDate({ iso: checkoutDeadline, locale }) ?? ''
+                }
+            )
+        }
+    ];
+}
+
+/** The last plan change, when Mercado Pago could not complete its payment (HOS-4525). */
+function planChangeDeclinedLine({ row, t }: LineInput): readonly MySubscriptionStateLine[] {
+    if (!row.declinedPlanChange || row.succession?.checkoutOpen) return [];
+    // Any other state cannot change plan, and has its own, more urgent, thing to say.
+    if (row.status !== 'ACTIVE' && row.status !== 'SUSPENDED') return [];
+    const { slug, name } = row.declinedPlanChange.target;
+    return [
+        {
+            testId: 'my-subscription-plan-change-declined',
+            text: t(
+                row.status === 'SUSPENDED'
+                    ? 'account.subscription.mine.planChange.declinedSuspended'
+                    : 'account.subscription.mine.planChange.declined',
+                undefined,
+                {
+                    plan: getPlanDisplayName({
+                        plan: { slug, name, description: '' },
+                        vertical: row.vertical,
+                        t
+                    })
                 }
             )
         }
@@ -254,6 +295,7 @@ export function resolveMySubscriptionStateLines(
     return [
         ...(LINES_BY_STATUS[input.row.status]?.(input) ?? []),
         ...scheduledChangeLine(input),
-        ...planChangeLine(input)
+        ...planChangeLine(input),
+        ...planChangeDeclinedLine(input)
     ];
 }

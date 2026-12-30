@@ -53,14 +53,14 @@ covers:
 entryFor:
   - "page:mi-cuenta/suscripcion"
   - "page:mi-cuenta/recibos"
-reviewedAt: "2026-12-29"
+reviewedAt: "2026-12-30"
 ---
 
 ## Qué podés hacer
 
 Cambiar el plan o la frecuencia de cobro de una suscripción activa desde {{link:subscription|Suscripción}}.
 
-Ver y descargar tus recibos de pago desde {{link:page:accountReceipts|la pestaña «Recibos»}} de {{link:subscription|Suscripción}}.
+Ver y descargar tus recibos desde {{link:page:accountReceipts|«Recibos»}}.
 
 Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{link:plans:venue|planes para comercios}} o {{link:plans:experience|planes para experiencias}}.
 
@@ -85,6 +85,7 @@ Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{
 
 ## Qué NO esperar
 
+- Cambiar un {{article:agreed-plan|plan acordado}}: escribinos.
 - Cambiar de plan con un pago pendiente, con la suscripción pausada o con otro cambio ya programado.
 - Deshacer una baja. Cuando termine el servicio podés suscribirte de nuevo.
 

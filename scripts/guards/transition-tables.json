@@ -1058,6 +1058,23 @@
             "id": "TRANS:B:S41",
             "machine": "subscription",
             "from": ["PENDING_AUTHORIZATION"],
+            "events": ["pending_attempt_cancelled_by_provider"],
+            "to": ["CHARGE_DECLINED"],
+            "guard": {},
+            "reads": [
+                "subscription.class",
+                "subscription.status",
+                "subscription.payment_method",
+                "subscription.succeeds_id",
+                "payment.status"
+            ],
+            "inputs": ["provider:read_by_id"],
+            "writes": ["subscription.status"]
+        },
+        {
+            "id": "TRANS:B:S42",
+            "machine": "subscription",
+            "from": ["PENDING_AUTHORIZATION"],
             "events": ["agreement_payer_activated"],
             "to": ["ACTIVE"],
             "guard": {},
@@ -1066,7 +1083,7 @@
             "writes": ["subscription.status"]
         },
         {
-            "id": "TRANS:B:S42",
+            "id": "TRANS:B:S43",
             "machine": "subscription",
             "from": ["PENDING_AUTHORIZATION"],
             "events": ["agreement_payer_abandoned"],
@@ -1077,7 +1094,7 @@
             "writes": ["subscription.status"]
         },
         {
-            "id": "TRANS:B:S43",
+            "id": "TRANS:B:S44",
             "machine": "subscription",
             "from": ["PENDING_AUTHORIZATION", "ACTIVE"],
             "events": ["agreement_payer_charge_declined"],
@@ -1088,7 +1105,7 @@
             "writes": ["subscription.status"]
         },
         {
-            "id": "TRANS:B:S44",
+            "id": "TRANS:B:S45",
             "machine": "subscription",
             "from": ["ACTIVE"],
             "events": ["agreement_payer_grace_entered"],
@@ -1103,7 +1120,7 @@
             ]
         },
         {
-            "id": "TRANS:B:S45",
+            "id": "TRANS:B:S46",
             "machine": "subscription",
             "from": ["GRACE_PERIOD"],
             "events": ["agreement_payer_grace_exited"],
@@ -1118,7 +1135,7 @@
             ]
         },
         {
-            "id": "TRANS:B:S46",
+            "id": "TRANS:B:S47",
             "machine": "subscription",
             "from": ["ACTIVE", "GRACE_PERIOD"],
             "events": ["agreement_payer_suspended"],
@@ -1129,7 +1146,7 @@
             "writes": ["subscription.status"]
         },
         {
-            "id": "TRANS:B:S47",
+            "id": "TRANS:B:S48",
             "machine": "subscription",
             "from": ["SUSPENDED"],
             "events": ["agreement_payer_reactivated"],
@@ -1145,7 +1162,7 @@
             ]
         },
         {
-            "id": "TRANS:B:S48",
+            "id": "TRANS:B:S49",
             "machine": "subscription",
             "from": ["ACTIVE"],
             "events": ["agreement_payer_cancellation_scheduled"],
@@ -1156,7 +1173,7 @@
             "writes": ["subscription.status", "subscription.service_ends_at"]
         },
         {
-            "id": "TRANS:B:S49",
+            "id": "TRANS:B:S50",
             "machine": "subscription",
             "from": ["*LIVE_PRINCIPAL"],
             "events": ["agreement_payer_cancelled"],
@@ -1167,7 +1184,7 @@
             "writes": ["subscription.status"]
         },
         {
-            "id": "TRANS:B:S50",
+            "id": "TRANS:B:S51",
             "machine": "subscription",
             "from": ["CANCEL_SCHEDULED"],
             "events": ["agreement_payer_service_end_moved"],

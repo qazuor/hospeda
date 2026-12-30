@@ -14,7 +14,7 @@ vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
-        locale: 'es'
+        locale: 'en'
     })
 }));
 

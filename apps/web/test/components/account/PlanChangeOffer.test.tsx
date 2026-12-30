@@ -8,6 +8,10 @@ vi.mock('@/lib/billing/refresh-subscription-card', () => ({
 
 import { PlanChangeOffer } from '@/components/account/PlanChangeOffer.client';
 
+vi.mock('@/lib/billing/pricing-situation', () => ({
+    loadPricingSituation: async () => ({ ok: true, data: { situation: 'CHECKOUT' } })
+}));
+
 const subscriptionId = '123e4567-e89b-42d3-a456-426614174000';
 const currentId = '123e4567-e89b-42d3-a456-426614174001';
 const higherId = '123e4567-e89b-42d3-a456-426614174002';

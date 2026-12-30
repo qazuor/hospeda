@@ -254,7 +254,12 @@ async function request<T>({
             if (!response.ok) {
                 return {
                     ok: false,
-                    error: parseError({ status: response.status, body: responseBody })
+                    error: {
+                        ...parseError({ status: response.status, body: responseBody }),
+                        ...(response.headers?.get('retry-after')
+                            ? { retryAfter: response.headers.get('retry-after') ?? undefined }
+                            : {})
+                    }
                 };
             }
 

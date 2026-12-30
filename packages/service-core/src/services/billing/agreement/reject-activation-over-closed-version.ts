@@ -39,7 +39,7 @@ export interface CancelRejectedActivationPorts {
 /**
  * The provider authorized a pending payer whose version or agreement is no longer offered
  * (HOS-3554, AC-5.5): nothing is activated. In the funnel's transaction the payer and its
- * children become `ABANDONED` (S42, never AG4), the decision to cancel the preapproval is
+ * children become `ABANDONED` (S43, never AG4), the decision to cancel the preapproval is
  * recorded, and MOT:26 opens on the payer with every credited payment hung on it, so staff
  * refunds from the mark. The caller holds the agreement, its versions and the payer, and
  * already checked that the payer is still pending: without that check a second activation would

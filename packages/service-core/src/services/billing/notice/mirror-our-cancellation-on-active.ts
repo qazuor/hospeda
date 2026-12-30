@@ -128,7 +128,7 @@ export type MirrorOurCancellationResult =
  * same transaction after the `UPDATE`, in HOS-1562 (B7.5).
  *
  * An agreement payer (HOS-3572) ends when the paid period of its agreed version ends, whatever
- * cadence the provider reports, and its children take the same date in the same transaction (S48).
+ * cadence the provider reports, and its children take the same date in the same transaction (S49).
  *
  * @param input - The receiver's already re-read subscription and cadence
  * @param ports - Clock, optional post-commit coverage listener and fact sink

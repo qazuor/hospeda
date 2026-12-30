@@ -105,7 +105,7 @@ export interface SuspendForChargebackPorts {
  * S19 retention and live succession are arrears guards: the chargeback bypasses
  * both, and S31 reevaluates a predecessor's retained payment.
  *
- * A card agreement payer takes its children along in the same transaction (S46, HOS-3564): one
+ * A card agreement payer takes its children along in the same transaction (S47, HOS-3564): one
  * notice with a line per vertical, one coverage change per vertical, and no complements to pause.
  */
 export async function suspendForChargeback(

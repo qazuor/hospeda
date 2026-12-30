@@ -47,7 +47,7 @@ async function compare(f: Agreement, versionId: string | null) {
         clock: f.clock,
         mutations: {
             findLatest: async () => ({
-                transition: 'S52',
+                transition: 'S53',
                 decidedAt: new Date(startedAt.getTime() - DAY_MS),
                 agreementVersionId: versionId
             })

@@ -75,6 +75,27 @@ describe('buildHelpIndex', () => {
     });
 
     describe('interlinking (D-H9)', () => {
+        it('links a registered account section through its page, but rejects unknown or unlinked sections', () => {
+            const frontmatter = {
+                covers: ['section:suscripcion.plan-acordado'],
+                entryFor: ['section:suscripcion.plan-acordado']
+            };
+            expect(predicatesOf(greenCatalog({ a: { frontmatter } }))).toEqual([]);
+            expect(
+                predicatesOf(
+                    greenCatalog({ a: { frontmatter, canDo: 'Leer {{article:b|el otro}}.' } })
+                )
+            ).toContain('IL-1');
+            expect(
+                predicatesOf(
+                    greenCatalog({
+                        a: {
+                            frontmatter: { covers: ['section:suscripcion.unknown'], entryFor: [] }
+                        }
+                    })
+                )
+            ).toContain('IL-1');
+        });
         it('fails IL-1 when a covered page has no link token in the body', () => {
             // Arrange: drop the only {{link:subscription}}.
             const files = greenCatalog({ a: { canDo: 'Leer {{article:b|el otro}}.' } });

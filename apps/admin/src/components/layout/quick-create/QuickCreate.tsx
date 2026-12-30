@@ -39,7 +39,6 @@ import {
 import type { CreateAction } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
 import { useCurrentRoleConfig } from '@/hooks/use-current-role-config';
-import { useLocalizedLabel } from '@/hooks/use-localized-label';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 import { resolveNavIcon } from '@/lib/nav-icon-map';
@@ -76,7 +75,7 @@ interface QuickCreateItemProps {
  * Renders a single create action inside the dropdown menu.
  */
 function QuickCreateItem({ action }: QuickCreateItemProps) {
-    const label = useLocalizedLabel(action.label);
+    const label = action.label;
     const navigate = useNavigate();
     const IconComponent = action.icon ? resolveNavIcon({ iconName: action.icon }) : undefined;
 

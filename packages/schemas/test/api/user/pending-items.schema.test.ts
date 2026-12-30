@@ -18,7 +18,8 @@ describe('pending-items schema', () => {
             'reviews_to_answer',
             'plan_payment_overdue',
             'draft_missing_publish_data',
-            'referral_updates'
+            'referral_updates',
+            'agreement_installment_due'
         ]);
     });
 

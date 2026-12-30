@@ -31,8 +31,6 @@ const KNOWN_GAPS_REGISTRY_NOT_IN_SCHEMA = new Set<string>([
     // HOSPEDA_* vars renamed to VITE_* by the Vite build. The schema
     // validates the VITE_* form, not the HOSPEDA_* originals.
     'HOSPEDA_DEBUG_ACTOR_ID',
-    'HOSPEDA_SUPPORTED_LOCALES',
-    'HOSPEDA_DEFAULT_LOCALE',
 
     // VITE_LOG_* vars — consumed by the client-side logger via its own
     // section schema (sections/logger.schema.ts), not by AdminEnvSchema.

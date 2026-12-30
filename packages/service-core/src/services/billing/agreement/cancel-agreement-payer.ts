@@ -84,7 +84,7 @@ export interface AgreementPayerCancellation {
 
 /**
  * The agreement half of an act that cancels a payer (S11, S23, S24, S36), in the act's own
- * transaction and AFTER its guarded write of the payer: the children follow (S48, S49), the
+ * transaction and AFTER its guarded write of the payer: the children follow (S49, S50), the
  * agreement ends when the transition is terminal (AG4), and the customer's one mail is queued.
  * It writes no payer, records no decision and calls no provider: those stay in the act.
  *

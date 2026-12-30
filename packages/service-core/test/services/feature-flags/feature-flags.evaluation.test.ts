@@ -243,7 +243,8 @@ describe('two API instances (AC-F3-6.8)', () => {
         expect(await second.evaluateFlag(GLOBAL_KEY)).toBe(true);
         vi.advanceTimersByTime(1_001);
         expect(await second.evaluateFlag(GLOBAL_KEY)).toBe(false);
-    });
+        // Loads the service graph twice from scratch, which alone passed 5 s on a busy CI runner.
+    }, 30_000);
 });
 
 describe('while the database is down (AC-F3-6.3)', () => {

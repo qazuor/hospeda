@@ -53,9 +53,8 @@ describe('mi-cuenta/suscripcion — row 4 trial summary (HOS-1492)', () => {
         expect(trial).toBeGreaterThan(-1);
         expect(subscriptions).toBeGreaterThan(trial);
         expect(ended).toBeGreaterThan(subscriptions);
-        expect(source).toContain(
-            'activeTrials.length === 0 || !shownSubscriptions || hasOwnSubscriptionContent({ result: shownSubscriptions })'
-        );
+        expect(source).toContain('const showSubscriptions = shouldShowMySubscriptions({');
+        expect(source).toContain('hasActiveTrial: activeTrials.length > 0');
     });
 
     it('TEST:1772:7 — hands TrialSummary the verticals of the live own subscriptions and permanent grants (HOS-3022)', () => {

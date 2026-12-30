@@ -105,19 +105,27 @@ export function PostTagForm(props: PostTagFormProps) {
     const { t } = useTranslations();
     const isCreate = props.mode === 'create';
 
-    const form = useForm<FormValues>({
-        defaultValues: {
-            name: props.defaultValues?.name ?? '',
-            slug: props.defaultValues?.slug ?? '',
-            color: props.defaultValues?.color ?? '',
-            icon: props.defaultValues?.icon ?? '',
-            description: props.defaultValues?.description ?? '',
-            lifecycleState: props.defaultValues?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
-        },
+    const defaultValues: FormValues = {
+        name: props.defaultValues?.name ?? '',
+        slug: props.defaultValues?.slug ?? '',
+        color: props.defaultValues?.color ?? '',
+        icon: props.defaultValues?.icon ?? '',
+        description: props.defaultValues?.description ?? '',
+        lifecycleState: props.defaultValues?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
+    };
+    const form = useForm({
+        defaultValues,
         onSubmit: async ({ value }) => {
             const parsed = CreatePostTagSchema.safeParse(value);
             if (!parsed.success) return;
-            await (props.onSubmit as (v: CreatePostTagInput) => void | Promise<void>)(parsed.data);
+            try {
+                await props.onSubmit(parsed.data);
+            } catch {
+                addToast({
+                    message: t('admin-common.errorBoundary.generic.description'),
+                    variant: 'error'
+                });
+            }
         }
     });
 
@@ -136,12 +144,7 @@ export function PostTagForm(props: PostTagFormProps) {
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                void form.handleSubmit().catch(() => {
-                    addToast({
-                        message: t('admin-common.errorBoundary.generic.description'),
-                        variant: 'error'
-                    });
-                });
+                void form.handleSubmit();
             }}
             className="space-y-6"
             noValidate

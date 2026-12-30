@@ -5,7 +5,7 @@ import {
 } from './propagate-payer-transition.ts';
 
 /**
- * Abandons a pending agreement payer and its children (S42) in the caller's transaction. It
+ * Abandons a pending agreement payer and its children (S43) in the caller's transaction. It
  * never ends the agreement (no AG4), so it takes no agreement lock: only the payer, its open
  * manual installment and its children. The caller records why, and calls the provider only after
  * its commit.

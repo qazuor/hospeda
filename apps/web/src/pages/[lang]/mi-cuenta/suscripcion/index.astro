@@ -43,6 +43,8 @@ import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import SubscriptionTabs from '@/components/account/SubscriptionTabs.astro';
 import TrialSummary from '@/components/account/TrialSummary.astro';
 import MySubscriptions from '@/components/account/MySubscriptions.astro';
+import { AgreedPlanCard } from '@/components/account/agreements/AgreedPlanCard.client';
+import { agreementsApi } from '@/lib/api/endpoints-protected-agreements';
 import { ExpiredDeclinedSignupNotice } from '@/components/account/ExpiredDeclinedSignupNotice';
 import { PromoCodeRedeem } from '@/components/account/PromoCodeRedeem.client';
 import StripMercadoPagoReturnParams from '@/components/billing/StripMercadoPagoReturnParams.astro';
@@ -53,7 +55,7 @@ import { parseOwnSubscriptions } from '@/lib/billing/self-cancel';
 import { parseReturnRefreshed, parseReturnSubscriptionId, resolveReturnCardState, selectDeclinedNoticesToShow } from '@/lib/billing/subscription-return';
 import { getPlanName } from '@/lib/billing-i18n';
 import { eligibleSubscriptionTargets, plansPathForVertical } from '@/lib/billing/addon-purchase';
-import { hasOwnSubscriptionContent } from '@/lib/billing/my-subscription-state-lines';
+import { hasOwnSubscriptionContent, shouldShowMySubscriptions } from '@/lib/billing/my-subscription-state-lines';
 import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
 import { buildUrl } from '@/lib/urls';
 import { createTranslations } from '@/lib/i18n';
@@ -97,18 +99,21 @@ const trialSummaryReads = await Promise.all(
 	})
 );
 const trialSummaries = trialSummaryReads.flat();
-let ownSubscriptions = null;
-try {
-	ownSubscriptions = parseOwnSubscriptions({ result: await billingSubscriptionApi.listMine({ cookieHeader }) });
-} catch {
-	 ownSubscriptions = null;
-}
+const [ownRead, agreementRead] = await Promise.allSettled([
+    billingSubscriptionApi.listMine({ cookieHeader }),
+    agreementsApi.mine({ cookieHeader })
+]);
+const ownSubscriptions = ownRead.status === 'fulfilled' ? parseOwnSubscriptions({ result: ownRead.value }) : null;
+const agreements = agreementRead.status === 'fulfilled' && agreementRead.value.ok ? agreementRead.value.data.agreements : null;
+const hasAgreement = (agreements?.length ?? 0) > 0;
 
 // HOS-2694: help line at the bottom. `null` when the configured number is not dialable:
 // the whole block is then left out instead of rendering a dead link.
 const whatsappHref = getBrandPhoneWhatsAppUrl();
 
-const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader });
+const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader,
+    agreementPresence: agreements === null ? null : hasAgreement
+});
 // HOS-2713: «Recibos» also shows for an ex-subscriber with receipts. With billing presence the
 // tab shows anyway, so the extra read is skipped.
 const tabs = resolveSubscriptionTabVisibility({
@@ -136,13 +141,19 @@ const shownSubscriptions = ownSubscriptions && {
 	...(isActingAs && { declinedSignups: [], expiredDeclinedSignups: [] }),
 	endedSubscriptions: ownSubscriptions.endedSubscriptions?.filter(({ vertical }) => !activeTrialVerticals.includes(vertical))
 };
-const showSubscriptions = activeTrials.length === 0 || !shownSubscriptions || hasOwnSubscriptionContent({ result: shownSubscriptions });
+const showSubscriptions = shouldShowMySubscriptions({
+    readFailed: shownSubscriptions === null,
+    hasOwnContent: shownSubscriptions !== null && hasOwnSubscriptionContent({ result: shownSubscriptions }),
+    hasAgreement,
+    hasActiveTrial: activeTrials.length > 0
+});
 const audience = isOwnerAudience({ roles: user.roles }) ? 'owner' : 'tourist';
 const trialProps = {
 	locale,
 	entries: trialSummaries,
 	// Verticals whose own card already speaks for them: a live title, or an ended subscription.
 	liveSubscriptionVerticals: [
+		...(agreements?.filter((entry) => entry.status === 'ACTIVE').flatMap((entry) => entry.version.lines.map((line) => line.vertical)) ?? []),
 		...(shownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []),
 		...(shownSubscriptions?.permanentGrants?.map((grant) => grant.vertical) ?? []),
 		...(shownSubscriptions?.endedSubscriptions?.map((ended) => ended.vertical) ?? [])
@@ -232,6 +243,7 @@ const returnAlreadyRefreshed = parseReturnRefreshed({ search: Astro.url.search }
 		/>
 	))}
 	<div data-subscription-sections class="sub-page__sections" hidden={returnHidesSections}>
+	{(agreements === null || hasAgreement) && <AgreedPlanCard client:load initialEntries={agreements} locale={locale} accountEmail={user.email} readOnly={isActingAs} />}
 	{activeTrials.length > 0 && <TrialSummary {...trialProps} />}
 	{showSubscriptions && <MySubscriptions locale={locale} result={shownSubscriptions} accountEmail={user.email} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} addonsHref={addonsHref} audience={audience} readOnly={isActingAs} />}
 	{activeTrials.length === 0 && <TrialSummary {...trialProps} />}

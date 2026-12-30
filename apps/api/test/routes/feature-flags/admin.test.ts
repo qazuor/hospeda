@@ -108,16 +108,21 @@ function actorHeaders(actor: Actor): Record<string, string> {
     };
 }
 
-/** Admin panel screens that call the feature flags admin API (HOS-1123). */
-const ADMIN_SCREENS_DIR = join(__dirname, '../../../../admin/src/routes/_authed/plataforma/flags');
+const ADMIN_SRC_DIR = join(__dirname, '../../../../admin/src');
+/** Admin panel screens and components that call the feature flags admin API (HOS-1123). */
+const ADMIN_SCREENS_DIRS = ['routes/_authed/plataforma/flags', 'features/feature-flags'];
 
 /** Collects every `/api/v1/admin/<segment>` prefix the admin screens request. */
 function collectAdminApiBases(): ReadonlySet<string> {
     const bases = new Set<string>();
-    for (const file of readdirSync(ADMIN_SCREENS_DIR)) {
-        const source = readFileSync(join(ADMIN_SCREENS_DIR, file), 'utf8');
-        for (const match of source.matchAll(/\/api\/v1\/admin\/([a-z-]+)/g)) {
-            bases.add(`/api/v1/admin/${match[1]}`);
+    for (const directory of ADMIN_SCREENS_DIRS) {
+        const root = join(ADMIN_SRC_DIR, directory);
+        for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
+            if (!/\.tsx?$/.test(file)) continue;
+            const source = readFileSync(join(root, file), 'utf8');
+            for (const match of source.matchAll(/\/api\/v1\/admin\/([a-z-]+)/g)) {
+                bases.add(`/api/v1/admin/${match[1]}`);
+            }
         }
     }
     return bases;

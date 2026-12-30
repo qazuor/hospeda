@@ -337,7 +337,7 @@ export async function revokeSubscription(
                 now,
                 clock: ports.clock
             });
-        // S49 and AG4: children and agreement end with their payer. A staff act is never refused
+        // S50 and AG4: children and agreement end with their payer. A staff act is never refused
         // for a drifted child: it is forced, and its mark opened and lifted here (AC-6.13).
         const agreement = reading.agreement
             ? await cancelAgreementPayerInTx({

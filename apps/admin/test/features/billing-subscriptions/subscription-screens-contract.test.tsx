@@ -84,3 +84,71 @@ describe.each(SCREENS)('subscription $name with an answer the panel cannot read'
         expect(alert).not.toHaveTextContent(MESSAGE);
     });
 });
+
+const validDetail = {
+    id: '11111111-1111-4111-8111-111111111111',
+    agreementId: null,
+    status: 'ACTIVE',
+    class: 'PRINCIPAL',
+    vertical: 'accommodation',
+    owner: null,
+    plan: null,
+    cycle: 'monthly',
+    paymentMethod: 'CARD',
+    nextChargeAt: '2027-01-01T12:00:00Z',
+    nextAmountMinor: 800000,
+    promos: [{ code: 'BIENVENIDA', effect: 'PERCENTAGE', amountMinor: 20, chargesLeft: 2 }],
+    lastCharge: { at: '2026-12-01T12:00:00Z', amountMinor: null, source: 'PROVIDER' },
+    createdAt: '2026-01-01T12:00:00Z',
+    serviceEndsAt: null,
+    planVersion: null,
+    price: { amountMinor: 1000000, currency: 'ARS', cycle: 'monthly' },
+    succeedsId: null,
+    succeededById: null,
+    pause: null,
+    courtesy: null
+};
+
+describe('subscription charge details over HTTP', () => {
+    beforeEach(() => {
+        vi.stubGlobal('fetch', fetchMock);
+        vi.stubEnv('VITE_API_URL', 'http://api.test');
+    });
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+    });
+
+    it('shows price, promo balance, and both charges from the validated response', async () => {
+        show(<SubscriptionDetailScreen subscriptionId={validDetail.id} />, {
+            success: true,
+            data: validDetail
+        });
+        expect(await screen.findByRole('heading', { name: 'Qué paga' })).toBeInTheDocument();
+        expect(screen.getByText(/BIENVENIDA: 20% menos.*2 cobros/)).toBeInTheDocument();
+        expect(screen.getByText(/^\$\s*10\.000,00$/)).toBeInTheDocument();
+        expect(screen.getByText(/8\.000,00.*01\/01\/2027/)).toBeInTheDocument();
+        expect(screen.getByText(/Sin datos.*01\/12\/2026/)).toBeInTheDocument();
+    });
+
+    it('ignores a stale next charge for subscriptions that do not pay', async () => {
+        show(<SubscriptionDetailScreen subscriptionId={validDetail.id} />, {
+            success: true,
+            data: { ...validDetail, status: 'CANCELLED' }
+        });
+        expect(await screen.findByText('No se cobra')).toBeInTheDocument();
+        expect(screen.queryByText(/01\/01\/2027/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+        { promos: undefined },
+        { lastCharge: { ...validDetail.lastCharge, at: 'invalid' } }
+    ])('rejects malformed money fields: %j', async (invalid) => {
+        show(<SubscriptionDetailScreen subscriptionId={validDetail.id} />, {
+            success: true,
+            data: { ...validDetail, ...invalid }
+        });
+        expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE);
+        expect(screen.queryByRole('heading', { name: 'Qué paga' })).not.toBeInTheDocument();
+    });
+});

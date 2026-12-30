@@ -1,4 +1,4 @@
-// HOS-3561 (A2.26): a CARD agreement enters grace (S4, S44) and leaves it (S5, S45).
+// HOS-3561 (A2.26): a CARD agreement enters grace (S4, S45) and leaves it (S5, S46).
 import { emailOutboxModel, eq, getDb, payments, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service.js';

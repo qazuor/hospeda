@@ -38,14 +38,14 @@ function makeValidConfig(): ConfigInput {
         sections: {
             sectionA: {
                 id: 'sectionA',
-                label: { es: 'Sección A', en: 'Section A', pt: 'Seção A' },
+                label: 'Sección A',
                 icon: 'HomeIcon',
                 route: '/section-a',
                 sidebar: 'sidebarA'
             },
             sectionB: {
                 id: 'sectionB',
-                label: { es: 'Sección B', en: 'Section B', pt: 'Seção B' },
+                label: 'Sección B',
                 icon: 'BookIcon',
                 route: '/section-b',
                 sidebar: null // no sidebar — valid
@@ -57,18 +57,18 @@ function makeValidConfig(): ConfigInput {
                     {
                         type: 'link' as const,
                         id: 'itemLink',
-                        label: { es: 'Enlace', en: 'Link', pt: 'Link' },
+                        label: 'Enlace',
                         route: '/section-a/page'
                     },
                     {
                         type: 'group' as const,
                         id: 'itemGroup',
-                        label: { es: 'Grupo', en: 'Group', pt: 'Grupo' },
+                        label: 'Grupo',
                         items: [
                             {
                                 type: 'link' as const,
                                 id: 'nestedLink',
-                                label: { es: 'Anidado', en: 'Nested', pt: 'Aninhado' },
+                                label: 'Anidado',
                                 route: '/section-a/nested'
                             }
                         ]
@@ -82,7 +82,7 @@ function makeValidConfig(): ConfigInput {
                     {
                         id: 'widget1',
                         type: 'kpi' as const,
-                        label: { es: 'KPI', en: 'KPI', pt: 'KPI' }
+                        label: 'KPI'
                     }
                 ]
             }
@@ -90,14 +90,14 @@ function makeValidConfig(): ConfigInput {
         createActions: {
             createFoo: {
                 id: 'createFoo',
-                label: { es: 'Crear Foo', en: 'Create Foo', pt: 'Criar Foo' },
+                label: 'Crear Foo',
                 route: '/foo/new'
             }
         },
         roles: {
             [RoleEnum.ADMIN]: {
                 enabled: true,
-                label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
+                label: 'Admin',
                 mainMenu: ['sectionA', 'sectionB'],
                 dashboard: 'mainDashboard',
                 topbar: {
@@ -110,12 +110,12 @@ function makeValidConfig(): ConfigInput {
                     fab: 'createFoo'
                 },
                 labelOverrides: {
-                    'sidebarA.itemLink': { es: 'Override', en: 'Override', pt: 'Override' }
-                } as Record<string, { es: string; en: string; pt: string }>
+                    'sidebarA.itemLink': 'Override'
+                } as Record<string, string>
             },
             [DEFERRED_ROLE]: {
                 enabled: false,
-                label: { es: 'Futuro', en: 'Future', pt: 'Futuro' }
+                label: 'Futuro'
             }
         },
         // SPEC-174 T-006: tours field is now required in AdminIAConfigSchema.
@@ -131,7 +131,7 @@ function makeValidConfig(): ConfigInput {
 function getAdmin(config: ConfigInput) {
     return config.roles[RoleEnum.ADMIN] as {
         enabled: boolean;
-        label: { es: string; en: string; pt: string };
+        label: string;
         mainMenu?: string[];
         dashboard?: string;
         topbar?: {
@@ -143,7 +143,7 @@ function getAdmin(config: ConfigInput) {
             bottomNav: string[] | null;
             fab: string | null;
         };
-        labelOverrides?: Record<string, { es: string; en: string; pt: string }>;
+        labelOverrides?: Record<string, string>;
     };
 }
 
@@ -305,7 +305,7 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
             const config = makeValidConfig();
             const admin = getAdmin(config);
             admin.labelOverrides = {
-                'ghostSidebar.someItem': { es: 'X', en: 'X', pt: 'X' }
+                'ghostSidebar.someItem': 'X'
             };
 
             const result = Schema.safeParse(config);
@@ -318,7 +318,7 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
             const config = makeValidConfig();
             const admin = getAdmin(config);
             admin.labelOverrides = {
-                'sidebarA.nonExistentItem': { es: 'X', en: 'X', pt: 'X' }
+                'sidebarA.nonExistentItem': 'X'
             };
 
             const result = Schema.safeParse(config);
@@ -333,7 +333,7 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
             const config = makeValidConfig();
             const admin = getAdmin(config);
             admin.labelOverrides = {
-                ghostSection: { es: 'X', en: 'X', pt: 'X' }
+                ghostSection: 'X'
             };
 
             const result = Schema.safeParse(config);
@@ -346,7 +346,7 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
             const config = makeValidConfig();
             const admin = getAdmin(config);
             admin.labelOverrides = {
-                'sidebarA.itemLink': { es: 'Renombrado', en: 'Renamed', pt: 'Renomeado' }
+                'sidebarA.itemLink': 'Renombrado'
             };
             const result = Schema.safeParse(config);
             expect(result.success).toBe(true);
@@ -357,11 +357,7 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
             const admin = getAdmin(config);
             // 'nestedLink' is inside itemGroup inside sidebarA
             admin.labelOverrides = {
-                'sidebarA.nestedLink': {
-                    es: 'Anidado renombrado',
-                    en: 'Renamed nested',
-                    pt: 'Aninhado renomeado'
-                }
+                'sidebarA.nestedLink': 'Anidado renombrado'
             };
             const result = Schema.safeParse(config);
             expect(result.success).toBe(true);
@@ -371,7 +367,7 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
             const config = makeValidConfig();
             const admin = getAdmin(config);
             admin.labelOverrides = {
-                sectionA: { es: 'Mi sección', en: 'My section', pt: 'Minha seção' }
+                sectionA: 'Mi sección'
             };
             const result = Schema.safeParse(config);
             expect(result.success).toBe(true);
@@ -381,9 +377,9 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
             const config = makeValidConfig();
             (
                 config.roles[DEFERRED_ROLE] as {
-                    labelOverrides?: Record<string, { es: string; en: string; pt: string }>;
+                    labelOverrides?: Record<string, string>;
                 }
-            ).labelOverrides = { ghostPath: { es: 'X', en: 'X', pt: 'X' } };
+            ).labelOverrides = { ghostPath: 'X' };
             const result = Schema.safeParse(config);
             const sponsorOverrideIssues =
                 result.error?.issues.filter((i) =>
@@ -402,13 +398,13 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
                 {
                     type: 'link' as const,
                     id: 'dupId',
-                    label: { es: 'A', en: 'A', pt: 'A' },
+                    label: 'A',
                     route: '/a'
                 },
                 {
                     type: 'link' as const,
                     id: 'dupId', // duplicate
-                    label: { es: 'B', en: 'B', pt: 'B' },
+                    label: 'B',
                     route: '/b'
                 }
             ];
@@ -425,18 +421,18 @@ describe('AdminIAConfigSchema cross-reference validations (T-018)', () => {
                 {
                     type: 'link' as const,
                     id: 'uniqueTop',
-                    label: { es: 'Top', en: 'Top', pt: 'Top' },
+                    label: 'Top',
                     route: '/top'
                 },
                 {
                     type: 'group' as const,
                     id: 'grp',
-                    label: { es: 'Grupo', en: 'Group', pt: 'Grupo' },
+                    label: 'Grupo',
                     items: [
                         {
                             type: 'link' as const,
                             id: 'uniqueTop', // duplicate across levels
-                            label: { es: 'Nested', en: 'Nested', pt: 'Nested' },
+                            label: 'Nested',
                             route: '/nested'
                         }
                     ]

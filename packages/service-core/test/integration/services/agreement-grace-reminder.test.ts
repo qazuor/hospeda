@@ -172,7 +172,7 @@ describe('the grace reminder of a CARD agreement', () => {
         });
     });
 
-    it('leaves a MANUAL agreement out, picked by the job or not (its reminder is phase 4b)', async () => {
+    it('includes a MANUAL agreement once through the job and direct application', async () => {
         await inRollback(async (tx) => {
             const { userId, payerId } = await seedGrace(tx, { paymentMethod: 'MANUAL' });
             await insertDeadline(tx, { version: 900001, daysBefore: [3, 1] });
@@ -184,9 +184,9 @@ describe('the grace reminder of a CARD agreement', () => {
                 now: graceReminderNow('2001-03-17')
             });
 
-            expect(result.rows.map((row) => row.subscriptionId)).not.toContain(payerId);
-            expect(direct).toEqual({ outcome: 'SKIPPED', milestone: null });
-            expect(await readMailsTo(tx, userId)).toEqual([]);
+            expect(result.rows.map((row) => row.subscriptionId)).toContain(payerId);
+            expect(direct).toEqual({ outcome: 'ALREADY_ENQUEUED', milestone: 'grace:-3d' });
+            expect(await readMailsTo(tx, userId)).toHaveLength(1);
         });
     });
 

@@ -106,7 +106,7 @@ export interface AgreementArrearsSuspension {
 }
 
 /**
- * Suspends the children of a payer S6 just suspended (S46), in that same transaction, with one
+ * Suspends the children of a payer S6 just suspended (S47), in that same transaction, with one
  * coverage loss per child. Every caller of {@link writeArrearsSuspensionInTx} on a payer needs it.
  *
  * @param input.tx - The transaction that suspended the payer

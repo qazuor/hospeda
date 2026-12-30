@@ -46,7 +46,7 @@ async function isOfferOpen(input: {
  * Decides, in one transaction, whether the sweep may re-create an agreement payer's checkout
  * (HOS-3361, "Class gates that must admit the payer"). It re-reads the offer under the
  * agreement -> version locks: an open offer mints the creation key, a closed one abandons the
- * payer with its children (S42) and mints nothing.
+ * payer with its children (S43) and mints nothing.
  *
  * It makes no provider call: the caller creates the checkout after this commits. Once the key is
  * committed the offer cannot be withdrawn or replaced until that creation is answered, because

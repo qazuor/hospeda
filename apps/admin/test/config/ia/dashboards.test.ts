@@ -43,7 +43,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { dashboards, superAdminOnlySection } from '@/config/ia/dashboards';
-import { DashboardSchema, type I18nLabel, resolveLabel, WidgetSchema } from '@/config/ia/schema';
+import { DashboardSchema, WidgetSchema } from '@/config/ia/schema';
 
 // ---------------------------------------------------------------------------
 // Source object IDs — AC-4
@@ -239,9 +239,9 @@ describe('widget integrity', () => {
         for (const [key, dashboard] of Object.entries(dashboards)) {
             for (const widget of dashboard.widgets ?? []) {
                 expect(
-                    resolveLabel({ label: widget.label }),
-                    `dashboards['${key}'].${widget.id} has no label`
-                ).toBeTruthy();
+                    widget.label,
+                    `dashboards['${key}'].${widget.id} must have a Spanish string label`
+                ).toMatch(/\S/);
             }
         }
     });
@@ -533,7 +533,7 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
             const result = WidgetSchema.safeParse({
                 id: 'test-status',
                 type: 'status',
-                label: { es: 'Estado', en: 'Status', pt: 'Estado' },
+                label: 'Estado',
                 scope: 'all'
             });
             expect(result.success, result.success ? '' : JSON.stringify(result.error?.issues)).toBe(
@@ -631,9 +631,7 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
 
         it("'whats-new' widget is labelled", () => {
             const widget = findWnWidget(dashboards.adminBaseDashboard.widgets);
-            expect(widget && resolveLabel({ label: widget.label as I18nLabel })).toBe(
-                'Últimas novedades'
-            );
+            expect(widget?.label).toBe('Últimas novedades');
         });
 
         it("'whats-new' widget footerLink carries 'whats-new-panel' action", () => {

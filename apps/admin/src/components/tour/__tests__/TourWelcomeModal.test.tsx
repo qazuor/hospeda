@@ -54,22 +54,14 @@ const TOUR: Tour = {
         {
             id: 'greeting',
             target: 'center',
-            title: {
-                es: 'Bienvenido al panel',
-                en: 'Welcome to the panel',
-                pt: 'Bem-vindo ao painel'
-            },
-            body: {
-                es: 'Te mostramos cómo funciona todo.',
-                en: 'Let us show you how everything works.',
-                pt: 'Vamos te mostrar como tudo funciona.'
-            }
+            title: 'Bienvenido al panel',
+            body: 'Te mostramos cómo funciona todo.'
         },
         {
             id: 'main-nav',
             target: 'data-tour:main-menu',
-            title: { es: 'Menú principal', en: 'Main menu', pt: 'Menu principal' },
-            body: { es: 'Tu navegación.', en: 'Your navigation.', pt: 'Sua navegação.' }
+            title: 'Menú principal',
+            body: 'Tu navegación.'
         }
     ]
 };
@@ -82,8 +74,8 @@ const TOUR_NO_CENTER: Tour = {
         {
             id: 'nav',
             target: 'data-tour:main-menu',
-            title: { es: 'Menú', en: 'Menu', pt: 'Menu' },
-            body: { es: 'Tu navegación.', en: 'Your navigation.', pt: 'Sua navegação.' }
+            title: 'Menú',
+            body: 'Tu navegación.'
         }
     ]
 };

@@ -10,6 +10,7 @@ export * from './agreement-confirmed.js';
 export * from './agreement-features-added.js';
 export * from './arrears-suspension.js';
 export * from './attempt-cancelled-cancel.js';
+export * from './attempt-not-completed.js';
 export * from './attempt-replaced-cancel.js';
 export * from './chargeback-suspension.js';
 export * from './closed-subscription-authorization-cancel.js';

@@ -104,7 +104,7 @@ describe('check-help-catalog on the real repo', () => {
         const result = run({ now: new Date() });
 
         // Assert
-        expect(result.output).toMatch(/^OK GUARD:help-catalog: 33 articles/);
+        expect(result.output).toMatch(/^OK GUARD:help-catalog: 34 articles/);
         expect(result.exitCode).toBe(0);
     });
 
@@ -130,6 +130,23 @@ describe('check-help-catalog on the real repo', () => {
 });
 
 describe('checkHelpCatalog on a synthetic repo', () => {
+    it('requires the registered account section component to actually declare the help anchor', () => {
+        const files = greenCatalog({
+            a: {
+                frontmatter: {
+                    covers: ['section:suscripcion.plan-acordado'],
+                    entryFor: ['section:suscripcion.plan-acordado']
+                }
+            }
+        });
+        const tree = syntheticTree({ files });
+        expect(predicatesOf(tree)).toContain('a5');
+        const component = 'apps/web/src/components/account/agreements/AgreedPlanCard.client.tsx';
+        put(tree.root, component, '<Section helpId="section:suscripcion.plan-acordado" />');
+        expect(predicatesOf(tree)).toEqual([]);
+        put(tree.root, component, '<Section helpId="section:suscripcion.other" />');
+        expect(predicatesOf(tree)).toContain('a5');
+    });
     it('is green on the starting tree', () => {
         // Arrange
         const tree = syntheticTree();

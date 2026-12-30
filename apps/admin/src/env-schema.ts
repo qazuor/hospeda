@@ -218,13 +218,6 @@ export const AdminEnvSchema = z.object({
         .optional()
         .describe('Umami website id (UUID) of hospeda-admin'),
 
-    // Locale Configuration
-    VITE_SUPPORTED_LOCALES: z
-        .string()
-        .default('es,en,pt')
-        .describe('Comma-separated list of supported locales'),
-    VITE_DEFAULT_LOCALE: z.string().default('es').describe('Default locale for the admin app'),
-
     // Debug / Developer Flags
     VITE_DEBUG_LAZY_SECTIONS: z.coerce
         .boolean()

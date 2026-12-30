@@ -381,7 +381,8 @@
             "body_one": "You have 1 day to pay your {{tradeName}} agreement: through {{date}}. If not, what your agreement includes stops being active.",
             "body_other": "You have {{days}} days to pay your {{tradeName}} agreement: through {{date}}. If not, what your agreement includes stops being active.",
             "card": "If you change your card in Mercado Pago, the charge is retried immediately.",
-            "manual": "You can pay it by bank transfer."
+            "manual": "You can pay it by bank transfer.",
+            "manualBody": "You have until {{date}} to pay the installment for your {{tradeName}} agreement. After that date, the benefits included in your agreement will no longer be active."
         }
     },
     "accessEnding": {

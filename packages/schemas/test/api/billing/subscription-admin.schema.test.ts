@@ -65,6 +65,9 @@ describe('HOS-2081 the admin subscription detail schemas validate ids and strip 
             cycle: null,
             paymentMethod: null,
             nextChargeAt: null,
+            nextAmountMinor: null,
+            promos: [],
+            lastCharge: null,
             createdAt: new Date('2026-01-01T00:00:00.000Z'),
             serviceEndsAt: null,
             planVersion: null,
@@ -83,6 +86,8 @@ describe('HOS-2081 the admin subscription detail schemas validate ids and strip 
             'createdAt',
             'cycle',
             'id',
+            'lastCharge',
+            'nextAmountMinor',
             'nextChargeAt',
             'owner',
             'pause',
@@ -90,6 +95,7 @@ describe('HOS-2081 the admin subscription detail schemas validate ids and strip 
             'plan',
             'planVersion',
             'price',
+            'promos',
             'serviceEndsAt',
             'status',
             'succeededById',
@@ -143,6 +149,9 @@ describe('HOS-2081 the admin subscription HTTP schemas require ISO strings for d
             cycle: null,
             paymentMethod: null,
             nextChargeAt: null,
+            nextAmountMinor: null,
+            promos: [],
+            lastCharge: null,
             serviceEndsAt: null,
             planVersion: null,
             price: null,
@@ -162,7 +171,17 @@ describe('HOS-2081 the admin subscription HTTP schemas require ISO strings for d
             AdminSubscriptionDetailHttpSchema.safeParse({
                 ...base,
                 createdAt: iso,
+                lastCharge: { at: new Date(iso), amountMinor: 10_000, source: 'PROVIDER' }
+            }).success
+        ).toBe(false);
+        expect(
+            AdminSubscriptionDetailHttpSchema.safeParse({
+                ...base,
+                createdAt: iso,
                 serviceEndsAt: iso,
+                nextAmountMinor: 9000,
+                promos: [{ code: 'TEN', effect: 'PERCENTAGE', amountMinor: 10, chargesLeft: null }],
+                lastCharge: { at: iso, amountMinor: 10_000, source: 'PROVIDER' },
                 planVersion: {
                     id: crypto.randomUUID(),
                     current: true,

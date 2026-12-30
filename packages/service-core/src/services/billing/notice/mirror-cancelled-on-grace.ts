@@ -58,7 +58,7 @@ export type MirrorProviderCancellationOnGraceResult =
  * cancellation back.
  *
  * On an agreement payer the children and the agreement end with it in the same transaction
- * (S49, AG4: `PROVIDER_CANCELLED`).
+ * (S50, AG4: `PROVIDER_CANCELLED`).
  *
  * Registered as the `CANCELLED_ON_GRACE` delegate by `createProviderNoticeMirrorDelegates`
  * (`provider-notice-delegates.ts`, HOS-1676). In the same transaction as the cancellation it

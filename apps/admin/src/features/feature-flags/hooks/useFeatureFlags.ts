@@ -1,4 +1,5 @@
 import {
+    createSingleItemResponseSchema,
     type FeatureFlagAdmin,
     FeatureFlagAdminSchema,
     type FeatureFlagToggleHttp
@@ -13,7 +14,23 @@ const FLAGS_KEY = ['feature-flags'] as const;
 const FLAG_LISTS_KEY = [...FLAGS_KEY, 'list'] as const;
 
 const FeatureFlagPageSchema = paginatedSchema(FeatureFlagAdminSchema);
+const FeatureFlagDetailSchema = createSingleItemResponseSchema(FeatureFlagAdminSchema);
 type FeatureFlagPage = z.infer<typeof FeatureFlagPageSchema>;
+
+/** Reads a single flag, validating the data inside the API success envelope. */
+export function useFeatureFlagDetail({ id }: { readonly id: string }) {
+    return useQuery({
+        queryKey: ['feature-flag', id],
+        queryFn: async ({ signal }) => {
+            const response = await fetchApi({
+                path: `/api/v1/admin/feature-flags/${id}`,
+                schema: FeatureFlagDetailSchema.shape.data,
+                signal
+            });
+            return response.data;
+        }
+    });
+}
 
 /** What narrows the flag list. */
 export interface FeatureFlagListFilters {

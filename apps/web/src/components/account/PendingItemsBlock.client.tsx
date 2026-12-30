@@ -42,7 +42,8 @@ const KIND_ICONS: Readonly<Partial<Record<PendingItemKind, ComponentType<IconPro
     reviews_to_answer: StarIcon,
     plan_payment_overdue: CreditCardIcon,
     draft_missing_publish_data: AlertTriangleIcon,
-    referral_updates: UsersIcon
+    referral_updates: UsersIcon,
+    agreement_installment_due: ReceiptIcon
 };
 
 /** Props of {@link PendingItemsBlock}. */

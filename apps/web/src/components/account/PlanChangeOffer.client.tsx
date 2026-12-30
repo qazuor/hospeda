@@ -1,5 +1,6 @@
 import type { BillingCycle, PricingSituationVertical } from '@repo/schemas';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { AgreementPricingNotice } from '@/components/billing/AgreementPricingNotice';
 import { PayerEmailPlusWarning } from '@/components/billing/PayerEmailPlusWarning';
 import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEmailNote';
 import type { PlanChangeOfferView, PlanChangePlan } from '@/lib/billing/plan-change-cards';
@@ -9,6 +10,7 @@ import {
     parsePayerEmail,
     submitPlanChange
 } from '@/lib/billing/plan-change-offer';
+import { loadPricingSituation } from '@/lib/billing/pricing-situation';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
@@ -48,6 +50,19 @@ export function PlanChangeOffer({
     const [payerEmailError, setPayerEmailError] = useState(false);
     // HOS-2616: the field fell back to the remembered email, so a note explains it.
     const [usingRememberedEmail, setUsingRememberedEmail] = useState(false);
+    const [situation, setSituation] = useState<Awaited<
+        ReturnType<typeof loadPricingSituation>
+    > | null>(null);
+    useEffect(() => {
+        let active = true;
+        setSituation(null);
+        void loadPricingSituation({ vertical }).then((result) => {
+            if (active) setSituation(result);
+        });
+        return () => {
+            active = false;
+        };
+    }, [vertical]);
 
     async function open() {
         setState('loading');
@@ -93,6 +108,13 @@ export function PlanChangeOffer({
         view?.plans.find((plan) =>
             Object.values(plan.options).some((option) => option?.id === selected?.id)
         )?.reductions ?? [];
+    if (situation?.ok && situation.data.situation === 'AGREEMENT')
+        return (
+            <AgreementPricingNotice
+                {...situation.data}
+                locale={locale}
+            />
+        );
     return (
         <SubscriptionActionOffer
             testId="plan-change-offer"

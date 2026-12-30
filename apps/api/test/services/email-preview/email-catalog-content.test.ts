@@ -371,6 +371,11 @@ describe('email catalog: a CTA in every user mail that asks for an action (HOS-2
             targets: [SUBSCRIPTION]
         },
         {
+            key: 'outbox.billing.attempt-not-completed',
+            label: 'Intentar de nuevo',
+            targets: [SUBSCRIPTION]
+        },
+        {
             key: 'outbox.billing.signup-incomplete',
             label: 'Volver a suscribirme',
             targets: [SUBSCRIPTION]
@@ -402,8 +407,8 @@ describe('email catalog: a CTA in every user mail that asks for an action (HOS-2
         }
     ];
 
-    it('covers the 11 entries of spec 7.5', () => {
-        expect(cases).toHaveLength(11);
+    it('covers the 11 entries of spec 7.5 and the HOS-4525 one', () => {
+        expect(cases).toHaveLength(12);
     });
 
     it.each(cases)('$key has a "$label" button to the right place on every scenario', async ({

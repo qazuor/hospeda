@@ -23,6 +23,7 @@ import {
     handleListPendingListingVideos,
     handleModerateListingVideo
 } from '../../listing-video/listing-video-moderation';
+import { VIDEO_MODERATION_AUDIT } from '../../listing-video/video-audit-fields';
 
 /** GET /api/v1/admin/experiences/videos/review */
 export const adminListPendingExperienceVideosRoute = createAdminRoute({
@@ -60,6 +61,7 @@ export const adminModerateExperienceVideoRoute = createAdminRoute({
         assetId: ListingVideoAssetIdSchema
     },
     requestBody: ListingVideoModerationBodySchema,
+    audit: VIDEO_MODERATION_AUDIT,
     responseSchema: ListingVideoReviewItemSchema,
     handler: async (ctx: Context, params: Record<string, unknown>, body: Record<string, unknown>) =>
         handleModerateListingVideo({

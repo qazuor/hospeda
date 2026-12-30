@@ -1,6 +1,4 @@
-import enAdminBilling from '@repo/i18n/locales/en/admin-billing.json';
 import esAdminBilling from '@repo/i18n/locales/es/admin-billing.json';
-import ptAdminBilling from '@repo/i18n/locales/pt/admin-billing.json';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/errors';
 import {
@@ -31,7 +29,7 @@ function resolveKey(key: string, locale: Record<string, unknown>): unknown {
         );
 }
 describe('TEST:1696:3 AC:1696:3 cancellation reasons', () => {
-    it('has exhaustive key counts and every key exists in es, en and pt', () => {
+    it('has exhaustive key counts and every key exists in Spanish', () => {
         const maps = [
             CANCELLATION_REASON_KEYS,
             CANCELLATION_NOTICE_KEYS,
@@ -45,8 +43,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation reasons', () => {
         ];
         for (const map of maps)
             for (const key of Object.values(map))
-                for (const locale of [esAdminBilling, enAdminBilling, ptAdminBilling])
-                    expect(typeof resolveKey(key, locale), key).toBe('string');
+                expect(typeof resolveKey(key, esAdminBilling), key).toBe('string');
         expect(KNOWN_CANCELLATION_REASONS).toHaveLength(6);
         expect(Object.keys(CANCELLATION_REASON_KEYS)).toHaveLength(5);
         expect(Object.keys(CANCELLATION_NOTICE_KEYS)).toHaveLength(1);

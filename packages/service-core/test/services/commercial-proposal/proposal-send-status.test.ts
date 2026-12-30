@@ -8,6 +8,9 @@ import { DIRECT_EMAIL_PENDING_MARKER } from '../../../src/services/direct-email/
 
 describe('resolveProposalSendStatus (HOS-3272)', () => {
     it.each([
+        ['a group-only pending row', Stored.PENDING, null, 'unknown'],
+        ['a group-only sending row', Stored.SENDING, null, 'unknown'],
+        ['a group-only not-sent row', Stored.NOT_SENT, null, 'unknown'],
         ['a pending row', Stored.FAILED, DIRECT_EMAIL_PENDING_MARKER, 'unknown'],
         ['a not allowlisted row', Stored.FAILED, PROPOSAL_SEND_SKIPPED_MARKER, 'skipped'],
         ['a provider failure', Stored.FAILED, 'invalid sender', 'failed'],

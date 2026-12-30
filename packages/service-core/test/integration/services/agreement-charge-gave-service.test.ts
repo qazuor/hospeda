@@ -297,7 +297,7 @@ describe('a charge that gave service opens nothing when its notice is repeated',
         expect(await servedBy(paymentId)).toEqual(['S7']);
     });
 
-    it('moved a scheduled end (S50), also when the notice repeats before that end', async () => {
+    it('moved a scheduled end (S51), also when the notice repeats before that end', async () => {
         // Arrange
         const a = await setup();
         await creditedCharge(a.f, a.ports);
@@ -306,7 +306,7 @@ describe('a charge that gave service opens nothing when its notice is repeated',
         a.later(0.01);
         await a.schedule();
         expect(await a.notice(chargeId)).toMatchObject({ crossing: { outcome: 'EXTENDED' } });
-        expect(await servedBy(await paymentOf(chargeId))).toEqual(['S50']);
+        expect(await servedBy(await paymentOf(chargeId))).toEqual(['S51']);
         expect(await a.notice(chargeId)).toMatchObject({ crossing: { outcome: 'NOT_EXTENDED' } });
         await a.serviceEnds();
 
@@ -314,7 +314,7 @@ describe('a charge that gave service opens nothing when its notice is repeated',
         expect(Object.keys(await a.notice(chargeId))).not.toContain('crossing');
         const paymentId = await paymentOf(chargeId);
         expect(await marksOf(paymentId)).toEqual([]);
-        expect(await servedBy(paymentId)).toEqual(['S50']);
+        expect(await servedBy(paymentId)).toEqual(['S51']);
     });
 
     it('paid an earlier cycle than the last one, and was credited after the scheduled end was decided', async () => {
@@ -328,7 +328,7 @@ describe('a charge that gave service opens nothing when its notice is repeated',
         expect(await a.settle(paymentId)).toMatchObject({ outcome: 'NOT_EXTENDED' });
         await a.serviceEnds();
         expect(await a.settle(paymentId)).toEqual(OUT_OF_SCOPE);
-        expect(await servedBy(paymentId)).toEqual(['S50']);
+        expect(await servedBy(paymentId)).toEqual(['S51']);
         expect(await servedBy(later)).toEqual(['ACTIVE']);
     });
 });

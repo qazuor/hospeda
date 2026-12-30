@@ -960,6 +960,23 @@
             }
         },
         "users": {
+            "ban": {
+                "action": "Bloquear cuenta",
+                "title": "¿Bloquear a {{name}}?",
+                "description": "No va a poder entrar y se cierran sus sesiones abiertas.",
+                "reason": "Motivo",
+                "reasonError": "Escribí un motivo de 1 a 500 caracteres.",
+                "expiry": "Hasta cuándo (opcional, hora de Argentina)",
+                "expiryError": "Ingresá una fecha y hora futuras.",
+                "confirm": "Bloquear",
+                "self": "No podés bloquear tu propia cuenta",
+                "protected": "Esta persona puede bloquear cuentas: hace falta un permiso mayor",
+                "failed": "No pudimos bloquear la cuenta. Probá de nuevo.",
+                "success_one": "Cuenta bloqueada. Cerramos {{count}} sesión.",
+                "success_other": "Cuenta bloqueada. Cerramos {{count}} sesiones.",
+                "blocked": "Bloqueado",
+                "blockedUntil": "Bloqueado hasta el {{date}}"
+            },
             "relatedLinks": {
                 "title": "Ver también",
                 "accommodations": "Alojamientos",
@@ -1265,6 +1282,11 @@
             "errorExhausted": "El servicio de IA no está disponible temporalmente.",
             "errorGeneric": "No se pudo generar el borrador. Intentá de nuevo."
         }
+    },
+    "createSponsorship": {
+        "userReadDenied": "No tenés permiso para ver usuarios. Pedile a un superadministrador que cree el sponsoreo.",
+        "levelsTruncated": "No se muestran todos los niveles. La lista está limitada a los primeros 100.",
+        "levelsUnavailable": "No pudimos cargar los niveles. Cerrá el diálogo y volvé a intentarlo."
     },
     "seo": {
         "searchEnginePreview": "Vista previa en Google",
@@ -2736,6 +2758,57 @@
             "revokeError": "No se pudo revocar el enlace."
         }
     },
+    "reviewQueue": {
+        "title": "Cola de reseñas",
+        "type": "Tipo de reseña",
+        "state": "Estado de revisión",
+        "destinos": "Destinos",
+        "alojamientos": "Alojamientos",
+        "PENDING": "Pendiente",
+        "APPROVED": "Aprobada",
+        "REJECTED": "Rechazada",
+        "todas": "Todas",
+        "count_one": "{{count}} reseña",
+        "count_other": "{{count}} reseñas",
+        "empty": "No hay reseñas para este filtro",
+        "approved": "Reseña aprobada",
+        "rejected": "Reseña rechazada",
+        "rejectTitle": "Rechazar la reseña «{{item}}»",
+        "rating": "Puntaje: {{rating}} de 5",
+        "unknownAuthor": "Autor sin dato",
+        "target": "Ver ficha"
+    },
+    "photoQueue": {
+        "title": "Fotos pendientes",
+        "count_one": "{{count}} foto por revisar",
+        "count_other": "{{count}} fotos por revisar",
+        "empty": "No hay fotos por revisar",
+        "emptyFiltered": "No hay fotos de {{vertical}} por revisar",
+        "all": "Ver todas",
+        "approved": "Foto aprobada",
+        "rejected": "Foto rechazada",
+        "rejectTitle": "Rechazar foto de {{item}}",
+        "unknown": "sin dato",
+        "owner": "Dueño: {{name}}",
+        "uploader": "La cargó: {{name}}",
+        "uploaderCannotApprove": "La cargaste vos: tiene que aprobarla otra persona",
+        "galleryLink": "Revisar fotos pendientes"
+    },
+    "videoQueue": {
+        "title": "Videos pendientes",
+        "vertical": "Tipo de ficha",
+        "accommodation": "Alojamientos",
+        "venue": "Locales",
+        "experience": "Experiencias",
+        "count_one": "{{count}} video por revisar",
+        "count_other": "{{count}} videos por revisar",
+        "empty": "No hay videos por revisar",
+        "approved": "Video aprobado",
+        "rejected": "Video rechazado",
+        "rejectTitle": "Rechazar el video de {{item}}",
+        "unknownOwner": "Dueño sin dato",
+        "noPreview": "Vista previa no disponible"
+    },
     "moderationDecision": {
         "reasonRequired": "Escribí por qué la rechazás",
         "reasonLabel": "Motivo",
@@ -2800,6 +2873,60 @@
         }
     },
     "featureFlags": {
+        "loading": "Cargando…",
+        "detailError": "No pudimos cargar la función.",
+        "detail": {
+            "back": "Volver a funciones",
+            "createdAt": "Creación"
+        },
+        "delete": {
+            "action": "Borrar",
+            "title": "¿Borrar «{{name}}»?",
+            "description": "Donde se consulte va a usar su valor por defecto.",
+            "defaultOn": "Por defecto queda prendida.",
+            "defaultOff": "Por defecto queda apagada.",
+            "error": "No pudimos borrar la función."
+        },
+        "history": {
+            "title": "Historial",
+            "empty": "Todavía no hubo cambios.",
+            "error": "No pudimos cargar el historial.",
+            "activated": "La reactivó",
+            "deactivated": "La cortó",
+            "created": "La creó",
+            "deleted": "La borró",
+            "updated": "Cambió la función",
+            "changed": "Cambió: {{fields}}",
+            "fields": {
+                "key": "clave",
+                "description": "descripción",
+                "enabled": "valor general",
+                "forceOnUserIds": "personas para las que está siempre prendida",
+                "forceOffUserIds": "personas para las que está siempre apagada",
+                "enabledForRoles": "roles",
+                "isActive": "corte general"
+            }
+        },
+        "form": {
+            "edit": "Editar función",
+            "key": "Clave",
+            "description": "Descripción",
+            "enabled": "Prendida para todos",
+            "forceOnUserIds": "Siempre prendida para",
+            "forceOffUserIds": "Siempre apagada para",
+            "enabledForRoles": "Prendida para roles",
+            "reason": "Motivo del cambio (opcional)",
+            "keyError": "Usá minúsculas, números y guiones.",
+            "duplicate": "Ya existe una función con esa clave.",
+            "overlap": "Esta persona ya está en la otra lista.",
+            "global": "Esta función se prende o se apaga para todos.",
+            "descriptionError": "Ingresá una descripción válida.",
+            "reasonError": "El motivo no puede superar los 500 caracteres.",
+            "invalid": "Revisá los datos de la función.",
+            "unchanged": "No hay cambios para guardar.",
+            "save": "Guardar",
+            "cancel": "Cancelar"
+        },
         "intro": "Prendé o cortá funciones del sitio, el panel y la API sin publicar una versión nueva.",
         "create": "Nueva función",
         "searchLabel": "Buscar",

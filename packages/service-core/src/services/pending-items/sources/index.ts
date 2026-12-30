@@ -1,4 +1,5 @@
 import type { PendingSource } from '../pending-source';
+import { createAgreementInstallmentDueSource } from './agreement-installment-due.source';
 import {
     createBenefitUsagesToConfirmSource,
     type PendingBenefitUsagesPort
@@ -55,6 +56,7 @@ export function createPendingSources(deps: PendingSourceDeps): readonly PendingS
         }),
         createPlanPaymentOverdueSource(deps),
         createDraftMissingPublishDataSource(deps),
-        createReferralUpdatesSource(deps)
+        createReferralUpdatesSource(deps),
+        createAgreementInstallmentDueSource()
     ] as const;
 }

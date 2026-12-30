@@ -214,8 +214,8 @@ describe('TEST:1683:1 AC:1683:1 AC:1683:3 every cancellation declares its notice
         expect(values).not.toContain('CHARGEBACK_SUSPENSION');
     });
 
-    it('(g) S51 repeats the notice of a direct cancellation: the service ends today (HOS-3386)', () => {
-        expect(declaredKind('S51')).toBe('DIRECT_CANCELLATION');
+    it('(g) S52 repeats the notice of a direct cancellation: the service ends today (HOS-3386)', () => {
+        expect(declaredKind('S52')).toBe('DIRECT_CANCELLATION');
     });
 
     it('(f) ignores a recorded transition that only appears in a comment', () => {

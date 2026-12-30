@@ -1,4 +1,4 @@
-// HOS-3576 (A2.36): the provider cancels the authorization, so the agreement ends (S49, AG4).
+// HOS-3576 (A2.36): the provider cancels the authorization, so the agreement ends (S50, AG4).
 import { eq, subscriptions } from '@repo/db';
 import type { NoticeDelivery } from '@repo/payments';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';

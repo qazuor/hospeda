@@ -123,8 +123,8 @@ describe('TEST:1715:3 AC:1715:3 — each writer is required', () => {
             // 2026-11-27, HOS-2668 final round: 193 (A8 declares all eight reads; A9 adds six).
             // 2026-12-11, HOS-2966: 195 (T9 reads trial.status and trial.ends_at).
             // 2026-12-11, HOS-2966 T4 declared reads: 197 (T4 adds trial.started_at and domain_event.changes).
-            // 2026-12-27, HOS-3600: 208 (S41-S50, the agreement transitions, read subscription.status; S50 also service_ends_at).
-            output: 'OK GUARD:G-R6: verified 208 read columns.'
+            // Merged corpus: child transitions S42-S51 plus S41, including its class exclusion.
+            output: 'OK GUARD:G-R6: verified 213 read columns.'
         });
     });
 

@@ -1,8 +1,6 @@
 /** Tests for the stuck-refund list and the forms that pick from it (HOS-2560). */
 
-import en from '@repo/i18n/locales/en/admin-billing.json';
 import es from '@repo/i18n/locales/es/admin-billing.json';
-import pt from '@repo/i18n/locales/pt/admin-billing.json';
 import type { StuckRefund } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -284,17 +282,5 @@ describe('stuck-refund helpers', () => {
         expect(age('2026-11-22T11:50:00.000Z')).toBe('hace 10 min');
         expect(age('2026-11-21T06:00:00.000Z')).toBe('hace 30 h');
         expect(age('2026-11-18T12:00:00.000Z')).toBe('hace 4 d');
-    });
-
-    it('has the same stuck, picker and by-id keys in es, en and pt', () => {
-        const keysOf = (node: unknown, prefix = ''): string[] =>
-            typeof node === 'object' && node !== null
-                ? Object.entries(node).flatMap(([key, value]) => keysOf(value, `${prefix}${key}.`))
-                : [prefix];
-        for (const section of ['stuck', 'picker', 'operateById'] as const) {
-            const esKeys = keysOf(es.proposedRefunds[section]).sort();
-            expect(keysOf(en.proposedRefunds[section]).sort()).toEqual(esKeys);
-            expect(keysOf(pt.proposedRefunds[section]).sort()).toEqual(esKeys);
-        }
     });
 });

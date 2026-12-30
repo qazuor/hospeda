@@ -75,7 +75,7 @@ interface ModerationTermEditFormProps {
  */
 function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
     const navigate = useNavigate();
-    const updateMutation = useUpdateModerationTerm();
+    const updateMutation = useUpdateModerationTerm({ errorNotice: 'silent' });
     const { t } = useTranslations();
     const { addToast } = useToast();
 
@@ -113,7 +113,15 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                 });
                 return;
             }
-            await updateMutation.mutateAsync({ id, data: validation.data });
+            try {
+                await updateMutation.mutateAsync({ id, data: validation.data });
+            } catch {
+                addToast({
+                    message: t('content-moderation.terms.messages.updateError'),
+                    variant: 'error'
+                });
+                return;
+            }
             await navigate({ to: `/plataforma/moderacion/terminos/${id}` });
         }
     });
@@ -137,8 +145,7 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                         onSubmit={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            // The mutation cache already reports API errors.
-                            void form.handleSubmit().catch(() => undefined);
+                            void form.handleSubmit();
                         }}
                         className="space-y-4"
                     >

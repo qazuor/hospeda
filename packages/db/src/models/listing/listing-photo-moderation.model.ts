@@ -14,6 +14,72 @@ const PHOTO_TABLES: Readonly<
     experience: { table: 'experience_media', listingKey: 'experience_id' }
 };
 
+function eligiblePhoto({ pending }: { readonly pending: boolean }) {
+    return sql`m.deleted_at IS NULL AND m.state = 'visible'
+        AND m.remote_deletion_pending_at IS NULL AND l.deleted_at IS NULL
+        AND l.publication_status <> ${PublicationStatusEnum.PURGED}
+        ${pending ? sql`AND m.moderation_state = 'PENDING'` : sql``}`;
+}
+
+/** Records a decision once; a read only classifies an unsuccessful write. */
+export async function decideListingPhoto(input: {
+    readonly client?: DrizzleClient;
+    readonly vertical: ListingVertical;
+    readonly mediaId: string;
+    readonly reviewerId: string;
+    readonly reviewedAt: Date;
+    readonly decision: 'APPROVED' | 'REJECTED';
+    readonly rejectionReason: string | null;
+    readonly allowSelfApproval: boolean;
+}) {
+    const { vertical, mediaId, reviewerId, reviewedAt, decision } = input;
+    const client = input.client ?? getDb();
+    const { table, listingKey } = PHOTO_TABLES[vertical];
+    const media = sql.identifier(table);
+    const listing = sql.identifier(TABLES[vertical]);
+    const scope = sql`l.id = m.${sql.identifier(listingKey)} AND m.id = ${mediaId}`;
+    const uploaderGuard =
+        decision === 'APPROVED' && !input.allowSelfApproval
+            ? sql`AND (m.uploaded_by_id IS NULL OR m.uploaded_by_id <> ${reviewerId})`
+            : sql``;
+    const rejectionReason = decision === 'REJECTED' ? input.rejectionReason : null;
+    const updated = await client.execute<{ listingId: string }>(sql`
+        UPDATE ${media} m SET moderation_state = ${decision}, reviewed_by_id = ${reviewerId},
+            reviewed_at = ${reviewedAt}, rejection_reason = ${rejectionReason}
+        FROM ${listing} l WHERE ${scope} AND ${eligiblePhoto({ pending: true })} ${uploaderGuard}
+        RETURNING l.id AS "listingId"
+    `);
+    const row = updated.rows[0];
+    if (row)
+        return {
+            kind: 'updated',
+            row: {
+                ...row,
+                id: mediaId,
+                vertical,
+                moderationState: decision,
+                reviewedById: reviewerId,
+                reviewedAt,
+                rejectionReason
+            }
+        } as const;
+    const classified = await client.execute<{
+        currentState: string;
+        uploaderId: string | null;
+    }>(sql`
+        SELECT m.moderation_state AS "currentState", m.uploaded_by_id AS "uploaderId"
+        FROM ${media} m JOIN ${listing} l ON ${scope} WHERE ${eligiblePhoto({ pending: false })}
+    `);
+    const current = classified.rows[0];
+    if (!current) return { kind: 'missing' } as const;
+    if (current.currentState !== 'PENDING')
+        return { kind: 'conflict', currentState: current.currentState } as const;
+    if (decision === 'APPROVED' && !input.allowSelfApproval && current.uploaderId === reviewerId) {
+        return { kind: 'selfApproval' } as const;
+    }
+    return { kind: 'missing' } as const;
+}
+
 /** A person named in the photo queue. The name is null when the account has none. */
 export interface PhotoQueuePerson {
     readonly id: string;
@@ -80,11 +146,7 @@ export async function listPendingListingPhotos(input: {
             l.owner_id
             FROM ${sql.identifier(table)} m
             JOIN ${sql.identifier(TABLES[vertical])} l ON l.id = m.${sql.identifier(listingKey)}
-            WHERE m.moderation_state = 'PENDING'
-              AND m.deleted_at IS NULL AND m.state = 'visible'
-              AND m.remote_deletion_pending_at IS NULL
-              AND l.deleted_at IS NULL
-              AND l.publication_status <> ${PublicationStatusEnum.PURGED}`;
+            WHERE ${eligiblePhoto({ pending: true })}`;
     });
     const union = sql.join(branches, sql` UNION ALL `);
     const countResult = await client.execute(

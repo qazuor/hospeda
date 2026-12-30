@@ -85,7 +85,7 @@ async function isPeriodPaid(input: {
 
 /**
  * S4: re-reads the rejected charge by id and opens grace for a paid card principal, or for a paid
- * card agreement payer and its children with the same grace clock (S44, HOS-3561).
+ * card agreement payer and its children with the same grace clock (S45, HOS-3561).
  *
  * A credit takes the payer's row before it writes the payment, so for an agreement the period is
  * checked again under that row's lock: a retry credited meanwhile never leaves it in grace.

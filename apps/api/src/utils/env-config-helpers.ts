@@ -152,14 +152,15 @@ export const getCorsConfig = () => {
             return [...parsed, ...missing];
         })(),
         exposeHeaders: (() => {
-            // X-Correlation-ID is enforced like the required allow headers: a
-            // browser can only read the correlation minted for its intention
-            // (HOS-1424) when the header is exposed, whatever an env override says.
+            // Browsers must read correlation and retry timing even with an env override.
             const parsed = parseCommaSeparated(
                 _safe.get('API_CORS_EXPOSE_HEADERS', 'Content-Length,X-Request-ID')
             );
-            const lowerParsed = new Set(parsed.map((h) => h.toLowerCase()));
-            return lowerParsed.has('x-correlation-id') ? parsed : [...parsed, 'X-Correlation-ID'];
+            const headers = new Map(parsed.map((header) => [header.toLowerCase(), header]));
+            for (const header of ['X-Correlation-ID', 'Retry-After']) {
+                if (!headers.has(header.toLowerCase())) headers.set(header.toLowerCase(), header);
+            }
+            return [...headers.values()];
         })()
     };
 };

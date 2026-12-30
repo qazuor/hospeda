@@ -7,9 +7,7 @@
  *   is partial the param is omitted and a hint is shown; the typed text stays.
  */
 
-import enFilters from '@repo/i18n/locales/en/admin-filters.json';
 import esFilters from '@repo/i18n/locales/es/admin-filters.json';
-import ptFilters from '@repo/i18n/locales/pt/admin-filters.json';
 import { MCP_TOOL_NAMES } from '@repo/schemas';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,12 +44,8 @@ describe('tool filter', () => {
         expect(values).toEqual([...MCP_TOOL_NAMES]);
     });
 
-    it.each([
-        ['es', esFilters],
-        ['en', enFilters],
-        ['pt', ptFilters]
-    ])('has a %s label for every tool, the raw tool name', (_locale, copy) => {
-        expect(copy.mcpActivity.tool.options).toEqual(
+    it('has a Spanish label for every tool, the raw tool name', () => {
+        expect(esFilters.mcpActivity.tool.options).toEqual(
             Object.fromEntries(MCP_TOOL_NAMES.map((name) => [name, name]))
         );
     });

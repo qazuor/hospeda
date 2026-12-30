@@ -7,6 +7,9 @@ const { listMine, listRecurringAddons } = vi.hoisted(() => ({
     listRecurringAddons: vi.fn()
 }));
 vi.mock('@/lib/api/endpoints-protected', () => ({ billingSubscriptionApi: { listMine } }));
+vi.mock('@/lib/api/endpoints-protected-agreements', () => ({
+    agreementsApi: { mine: async () => ({ ok: true, data: { agreements: [] } }) }
+}));
 vi.mock('@/lib/api/endpoints-protected-addons', () => ({
     billingAddonApi: { listRecurringAddons }
 }));

@@ -22,6 +22,7 @@ import {
 import { SIGNUP_CYCLE_LABEL_KEY, SIGNUP_VERTICAL_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrlWithParams } from '@/lib/urls';
+import { AgreementPricingNotice } from './AgreementPricingNotice';
 import styles from './PlanCardCta.module.css';
 
 /** Per-card action derived from the API's shared pricing situation. */
@@ -183,6 +184,12 @@ export function PlanCardCta({
             data-has-both-cycles={billingOptions.annual !== null}
             className={styles.root}
         >
+            {view.kind === 'agreement' && (
+                <AgreementPricingNotice
+                    {...view}
+                    locale={locale}
+                />
+            )}
             {view.kind === 'checkout' &&
                 view.links.map(({ cycle, href, resumes }) => (
                     <LinkButton

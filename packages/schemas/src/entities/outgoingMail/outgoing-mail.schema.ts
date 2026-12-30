@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** Idempotency key scoped to a single original outgoing message. */
+export const OutgoingMailResendInputSchema = z.strictObject({ requestId: z.uuid() });
+
 /**
  * Closed vocabularies `@repo/db` owns (`mail_delivery_event.dbschema.ts`); these
  * copies are kept aligned by `packages/db/test/mail-delivery-vocabulary-parity.test.ts`.
@@ -154,6 +157,12 @@ export const OutgoingMailSchema = z.object({
     resentFromId: z.uuid().nullable()
 });
 
+/** Identity of the newly queued message, or the existing row on retry, as the list names it. */
+export const OutgoingMailResendResultSchema = z.object({
+    id: OutgoingMailSchema.shape.id,
+    alreadyQueued: z.boolean()
+});
+
 /** One outgoing-mail row. */
 export type OutgoingMail = z.infer<typeof OutgoingMailSchema>;
 
@@ -172,3 +181,34 @@ export const OutgoingMailFilterSchema = z.object({
 
 /** Filters and page of the outgoing-mail list. */
 export type OutgoingMailFilter = z.infer<typeof OutgoingMailFilterSchema>;
+
+/** A chronological mail event with a safe detail code, never provider text. */
+export const OutgoingMailTimelineItemSchema = z.object({
+    at: z.date(),
+    kind: z.enum(['created', 'attempt', 'sent', 'suppressed', 'escalated', 'notice']),
+    detail: z.string().nullable()
+});
+
+/** One event in the outgoing mail timeline. */
+export type OutgoingMailTimelineItem = z.infer<typeof OutgoingMailTimelineItemSchema>;
+const summaryCount = z.number().int().nonnegative();
+
+/** Outgoing mail counts and availability of delivery notices. */
+export const OutgoingMailSummarySchema = z.object({
+    windows: z.array(
+        z.object({
+            period: z.enum(['24h', '7d']),
+            sent: summaryCount,
+            delivered: summaryCount.nullable(),
+            bounced: summaryCount,
+            blocked: summaryCount,
+            failed: summaryCount,
+            suppressed: summaryCount,
+            withoutNotice: summaryCount
+        })
+    ),
+    provider: z.object({
+        lastNoticeAt: z.iso.datetime().nullable(),
+        state: z.enum(['ok', 'no_notices', 'unknown'])
+    })
+});

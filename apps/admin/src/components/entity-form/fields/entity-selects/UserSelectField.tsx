@@ -27,6 +27,8 @@ export interface UserSelectFieldProps {
     onChange: (value: string | string[] | undefined) => void;
     error?: string;
     className?: string;
+    /** Disable interaction while the parent form is submitting. */
+    disabled?: boolean;
     /** Set inside a modal dialog, so the option list can be scrolled. */
     modalPopover?: boolean;
 }
@@ -35,7 +37,7 @@ export interface UserSelectFieldProps {
  * UserSelectField component with encapsulated user search logic
  */
 export const UserSelectField = React.forwardRef<HTMLButtonElement, UserSelectFieldProps>(
-    ({ config, value, onChange, error, className, modalPopover }, ref) => {
+    ({ config, value, onChange, error, className, disabled, modalPopover }, ref) => {
         // Extract configuration with defaults
         const {
             multiple = false,
@@ -94,6 +96,7 @@ export const UserSelectField = React.forwardRef<HTMLButtonElement, UserSelectFie
                 ref={ref}
                 config={entitySelectConfig}
                 value={value}
+                disabled={disabled}
                 onChange={onChange}
                 hasError={!!error}
                 errorMessage={error}

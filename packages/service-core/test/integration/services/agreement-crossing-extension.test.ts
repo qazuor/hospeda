@@ -1,4 +1,4 @@
-// HOS-3577 (A2.38): a charge that crosses the cancellation moves the whole agreement's end (S50).
+// HOS-3577 (A2.38): a charge that crosses the cancellation moves the whole agreement's end (S51).
 import { eq, reconciliationMarks, subscriptions } from '@repo/db';
 import type { VerticalValue } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';

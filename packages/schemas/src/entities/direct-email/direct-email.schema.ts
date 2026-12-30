@@ -96,7 +96,9 @@ export type DirectEmailRecipient = z.infer<typeof DirectEmailRecipientSchema>;
  * leaves the server (responses use {@link DirectEmailRecipientSchema}).
  */
 export const DirectEmailRecipientRowSchema = DirectEmailRecipientSchema.extend({
-    optOutToken: z.string()
+    optOutToken: z.string(),
+    userId: z.uuid().nullish(),
+    failureKind: z.enum(['rejected', 'uncertain']).nullish()
 });
 
 /** TypeScript type inferred from {@link DirectEmailRecipientRowSchema}. */

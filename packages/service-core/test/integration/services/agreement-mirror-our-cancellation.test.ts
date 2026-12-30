@@ -1,4 +1,4 @@
-// HOS-3572 (A2.37): our own cancellation, seen at the provider, schedules the agreement's end (S48).
+// HOS-3572 (A2.37): our own cancellation, seen at the provider, schedules the agreement's end (S49).
 import { eq, subscriptions } from '@repo/db';
 import type { NoticeDelivery } from '@repo/payments';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';

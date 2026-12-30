@@ -1,4 +1,4 @@
-// HOS-3555 (A2.23): the first charge of an agreement is rejected (S16, S43, AG4, AC-5.3).
+// HOS-3555 (A2.23): the first charge of an agreement is rejected (S16, S44, AG4, AC-5.3).
 import { getDb, payments, type reconciliationMarks } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service.js';

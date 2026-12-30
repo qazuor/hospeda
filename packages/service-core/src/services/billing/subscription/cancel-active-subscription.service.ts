@@ -154,7 +154,7 @@ interface S11Reading {
     readonly authorizationId: string | null;
     readonly cancellationReason: z.infer<typeof CancellationReasonSchema> | null;
     readonly actorKind: 'USER' | 'ADMIN';
-    /** Only for an agreement payer (S48). */
+    /** Only for an agreement payer (S49). */
     readonly agreement: AgreementPayerCancellation | null;
 }
 
@@ -181,7 +181,7 @@ async function writeS11Cancellation(input: {
 }
 
 /**
- * S11: schedule the cancellation of a principal, or of an agreement payer with its children (S48), retain paid service, and cancel its provider authorization after commit.
+ * S11: schedule the cancellation of a principal, or of an agreement payer with its children (S49), retain paid service, and cancel its provider authorization after commit.
  *
  * @param input.actor - Owner or ACC_8 administrator requesting cancellation
  * @param input.subscriptionId - Subscription identifier (invalid UUIDs are hidden as not found)

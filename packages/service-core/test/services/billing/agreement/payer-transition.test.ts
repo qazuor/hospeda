@@ -70,7 +70,7 @@ const cases: readonly [PayerTransition, readonly string[], string, object][] = [
     ]
 ];
 
-describe('S41-S50 child steps', () => {
+describe('S42-S51 child steps', () => {
     it.each(
         cases
     )('maps %j with exact origins, destination and columns', (transition, from, to, columns) => {

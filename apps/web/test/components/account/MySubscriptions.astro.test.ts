@@ -8,6 +8,34 @@ const source = readFileSync(
 );
 const locales = ['es', 'en', 'pt'] as const;
 describe('MySubscriptions SSR block', () => {
+    it('AC-3.20/3.14 gates the whole own-subscriptions section with the tested visibility policy', () => {
+        const page = readFileSync(
+            resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/suscripcion/index.astro'),
+            'utf8'
+        );
+        expect(page).toMatch(
+            /const showSubscriptions = shouldShowMySubscriptions\(\{\s*readFailed: shownSubscriptions === null,\s*hasOwnContent: shownSubscriptions !== null && hasOwnSubscriptionContent\(\{ result: shownSubscriptions \}\),\s*hasAgreement,\s*hasActiveTrial: activeTrials.length > 0\s*\}\);/u
+        );
+        expect(page).toMatch(/\{showSubscriptions && <MySubscriptions\s/u);
+        expect(source).not.toContain('hasAgreement');
+        expect(page).toContain('Promise.allSettled([');
+        expect(page).toContain('agreementsApi.mine({ cookieHeader })');
+        expect(page.indexOf('<AgreedPlanCard')).toBeLessThan(page.indexOf('<MySubscriptions'));
+        expect(source).not.toContain('entry.payer');
+        expect(source).toContain('result?.subscriptions.map((row)');
+    });
+    it('H6 preserves unknown agreement presence and mounts retry after a failed SSR read', () => {
+        const page = readFileSync(
+            resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/suscripcion/index.astro'),
+            'utf8'
+        );
+        expect(page).toMatch(
+            /const billingPresence = await hasBillingPresence\(\{\s*userId: user.id,\s*cookieHeader,\s*agreementPresence: agreements === null \? null : hasAgreement\s*\}\);/u
+        );
+        expect(page).toMatch(
+            /\{\(agreements === null \|\| hasAgreement\) && <AgreedPlanCard\s+client:load\s+initialEntries=\{agreements\}/u
+        );
+    });
     it('shows the active successor notice instead of predecessor details and actions', () => {
         expect(source).toMatch(
             /\{activeSuccessor && successorSummary[\s\S]*?\? <p[^>]*data-testid="my-subscription-replaced"[\s\S]*?: <>[\s\S]*?<SubscriptionCancel/u
@@ -72,6 +100,10 @@ describe('MySubscriptions SSR block', () => {
                 [
                     'cancel',
                     'cancelled',
+                    // HOS-4525: asking Mercado Pago before resuming, and what it answers.
+                    'changed',
+                    'checking',
+                    'closed',
                     'confirm',
                     'deadline',
                     'expired',

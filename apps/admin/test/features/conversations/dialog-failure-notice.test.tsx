@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlockDialog } from '@/features/conversations/components/BlockDialog';
 import { DeleteDialog } from '@/features/conversations/components/DeleteDialog';
 import { ApiError } from '@/lib/errors';
+import { expectNoUnhandledRejection } from '../../helpers/unhandled-rejection';
 
 const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));
 
@@ -75,7 +76,10 @@ function confirmDialog({
     const client = new QueryClient();
     render(<QueryClientProvider client={client}>{dialog}</QueryClientProvider>);
     fireEvent.click(screen.getByRole('button', { name: open }));
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: confirm }));
+    const scope = within(screen.getByRole('alertdialog'));
+    const reason = scope.queryByRole('textbox');
+    if (reason) fireEvent.change(reason, { target: { value: 'Motivo pendiente' } });
+    fireEvent.click(scope.getByRole('button', { name: confirm }));
     return client;
 }
 
@@ -88,13 +92,21 @@ describe('conversation dialogs when the API fails', () => {
         fetchApi.mockRejectedValue(refusal());
         const onSuccess = vi.fn();
 
-        const client = confirmDialog({ ...entry, dialog: entry.dialog(onSuccess) });
+        await expectNoUnhandledRejection(async () => {
+            expect(screen.queryByText(entry.failure)).not.toBeInTheDocument();
+            const client = confirmDialog({ ...entry, dialog: entry.dialog(onSuccess) });
+            expect(await screen.findAllByText(entry.failure)).toHaveLength(1);
+            expect(client.getMutationCache().getAll()[0]?.meta).toEqual({ errorNotice: 'silent' });
+        });
 
         const message = await screen.findByText(entry.failure);
         expect(screen.getByRole('alertdialog')).toContainElement(message);
         expect(screen.queryByText(/Permission denied/)).not.toBeInTheDocument();
         expect(onSuccess).not.toHaveBeenCalled();
-        expect(client.getMutationCache().getAll()[0]?.meta).toEqual({ errorNotice: 'silent' });
+        const dialog = within(screen.getByRole('alertdialog'));
+        expect(dialog.getByRole('button', { name: entry.confirm })).toBeEnabled();
+        if (entry.name === 'block')
+            expect(dialog.getByRole('textbox')).toHaveValue('Motivo pendiente');
     });
 
     it.each(CASES)('should close the $name dialog when the action succeeds', async (entry) => {

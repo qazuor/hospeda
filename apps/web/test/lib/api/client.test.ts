@@ -48,6 +48,23 @@ function mockDelayedFetch(delayMs: number) {
 // ---------------------------------------------------------------------------
 
 describe('apiClient request timeout', () => {
+    it('preserves Retry-After for agreement authorization throttling', async () => {
+        const { apiClient } = await import('@/lib/api/client');
+        global.fetch = vi.fn().mockResolvedValue(
+            new Response(
+                JSON.stringify({
+                    success: false,
+                    error: { code: 'RATE_LIMIT_EXCEEDED', message: 'Wait' }
+                }),
+                { status: 429, headers: { 'Retry-After': '7' } }
+            )
+        );
+        const result = await apiClient.postProtected({
+            path: '/api/v1/protected/example',
+            body: {}
+        });
+        expect(result).toMatchObject({ ok: false, error: { status: 429, retryAfter: '7' } });
+    });
     beforeEach(() => {
         vi.resetModules();
         vi.useFakeTimers();

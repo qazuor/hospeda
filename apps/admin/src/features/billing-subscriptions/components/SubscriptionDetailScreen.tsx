@@ -10,6 +10,7 @@ import { formatDateWithTime } from '@/lib/format-helpers';
 import { useAdminSubscriptionDetail } from '../hooks/useAdminSubscriptionDetail';
 import { LateManualPaymentSection } from './LateManualPaymentSection';
 import { SubscriptionActionLinks } from './SubscriptionActionLinks';
+import { SubscriptionMoneySection } from './SubscriptionMoneySection';
 
 type Detail = AdminSubscriptionDetailHttp;
 
@@ -80,6 +81,7 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
                 locale={locale}
                 t={t}
             />
+            <SubscriptionMoneySection detail={detail} />
             <PauseSection
                 pause={detail.pause}
                 locale={locale}
@@ -176,14 +178,6 @@ function DetailFields({
             <Field
                 label={t('admin-billing.subscriptionAdmin.detail.price')}
                 value={priceLabel(detail, t, locale)}
-            />
-            <Field
-                label={t('admin-billing.subscriptionAdmin.detail.nextCharge')}
-                value={
-                    detail.nextChargeAt
-                        ? formatDateWithTime({ date: detail.nextChargeAt, locale })
-                        : unknown
-                }
             />
             <Field
                 label={t('admin-billing.subscriptionAdmin.detail.serviceEndsAt')}

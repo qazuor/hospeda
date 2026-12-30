@@ -12,6 +12,7 @@ import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
 import { EntityViewContent } from '@/components/entity-pages/EntityViewContent';
 import { PageTabs, userTabs } from '@/components/layout/PageTabs';
 import { AccountCloseOnRequestCard } from '@/features/users/components/AccountCloseOnRequestCard';
+import { BanUserDialog } from '@/features/users/components/BanUserDialog';
 import { UserAccommodationsCard } from '@/features/users/components/UserAccommodationsCard';
 import { UserPublicationsCard } from '@/features/users/components/UserPublicationsCard';
 import { UserRelatedLinksCard } from '@/features/users/components/UserRelatedLinksCard';
@@ -19,6 +20,7 @@ import { UserTrialSummaryCard } from '@/features/users/components/UserTrialSumma
 import { useUserHeaderProps } from '@/features/users/hooks/useUserHeaderProps';
 import { useUserPage } from '@/features/users/hooks/useUserPage';
 import { useDeleteUserMutation } from '@/features/users/hooks/useUserQuery';
+import { isUserBanned } from '@/features/users/utils/ban-expiry';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
@@ -44,15 +46,22 @@ function UserViewPage() {
     });
 
     const headerExtraActions = (
-        <DeleteRowButton
-            entityId={id}
-            entityName={displayName}
-            entityLabel={t('admin-entities.entities.user.singular')}
-            permission={PermissionEnum.USER_DELETE}
-            useDeleteMutation={useDeleteUserMutation}
-            variant="responsive"
-            onDeleted={() => navigate({ to: '/access/users' })}
-        />
+        <>
+            <BanUserDialog
+                userId={id}
+                name={displayName}
+                disabled={!entityData.entity || isUserBanned({ entity: entityData.entity })}
+            />
+            <DeleteRowButton
+                entityId={id}
+                entityName={displayName}
+                entityLabel={t('admin-entities.entities.user.singular')}
+                permission={PermissionEnum.USER_DELETE}
+                useDeleteMutation={useDeleteUserMutation}
+                variant="responsive"
+                onDeleted={() => navigate({ to: '/access/users' })}
+            />
+        </>
     );
 
     const headerTabs = (

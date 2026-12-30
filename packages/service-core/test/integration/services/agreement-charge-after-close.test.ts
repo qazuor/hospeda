@@ -94,7 +94,7 @@ describe('AC-5.8 a charge credited on a closed agreement', () => {
         ['CHARGE_DECLINED', 'S16'],
         ['CANCELLED', 'S36'],
         ['CANCELLED', 'S12'],
-        ['CANCELLED', 'S51'],
+        ['CANCELLED', 'S52'],
         ['CANCELLED', null]
     ] as const)('%s with decision %s hangs on one mark to refund', async (state, transition) => {
         // Arrange
@@ -250,7 +250,7 @@ describe('a notice of the provider that arrives twice', () => {
 
     it('a charge credited after the close is marked although its first notice settled nothing', async () => {
         // Arrange: the end commits while the provider keeps charging
-        const { f, ports } = await closedAgreement('CANCELLED', 'S51');
+        const { f, ports } = await closedAgreement('CANCELLED', 'S52');
         const { chargeId } = await chargeAtProvider(f);
         const { credit } = await creditWithoutSettling(f, chargeId);
         expect(credit.outcome).toBe('CREDITED');
@@ -309,7 +309,7 @@ describe('a notice of the provider that arrives twice', () => {
 describe('AC-5.9 the old agreement charges after a new one was authorized', () => {
     it('marks the old payer and leaves the new agreement untouched', async () => {
         // Arrange
-        const old = await closedAgreement('CANCELLED', 'S51');
+        const old = await closedAgreement('CANCELLED', 'S52');
         const current = await linkedAgreement({ lines: threeLines, userId: old.f.userId });
         const before = await agreementState(current);
 
@@ -339,7 +339,7 @@ describe('AC-5.9 the old agreement charges after a new one was authorized', () =
 describe('AC-5.9 the provider cancellation of an immediate end that failed', () => {
     it('is retried with the notice of a direct cancellation', async () => {
         // Arrange
-        const { f } = await closedAgreement('CANCELLED', 'S51');
+        const { f } = await closedAgreement('CANCELLED', 'S52');
         const beforeCancel = vi.fn<BeforeCancelNotice['beforeCancel']>(async () => 'SENT');
         trackSeededReconciliationRow(f.payerId);
 

@@ -17,7 +17,7 @@ import { ServiceError } from '../../../types';
  * H-8): B11 §3 says «desde esa relectura la fila entra a la salvedad 4», so that re-read
  * records the decision and starts the 3-day clock. The fourteenth, S39, closes a replaced
  * pending signup whatever happens to the cancellation call (HOS-1732); the fifteenth, S40,
- * closes the pending attempt the person cancelled (HOS-1735); the sixteenth, S51, ends an
+ * closes the pending attempt the person cancelled (HOS-1735); the sixteenth, S52, ends an
  * agreement at once by a staff act (HOS-3386). Local literals on purpose: nothing
  * from `@repo/db` is evaluated at module level.
  */
@@ -40,8 +40,8 @@ export const SALVEDAD_4_TRANSITIONS = [
     'S39',
     // HOS-1735: S40 closes the pending attempt the person cancelled whatever happens to the call.
     'S40',
-    // HOS-3386: S51 ends the agreement payer whatever happens to the call.
-    'S51'
+    // HOS-3386: S52 ends the agreement payer whatever happens to the call.
+    'S52'
 ] as const;
 
 /**

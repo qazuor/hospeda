@@ -16,6 +16,29 @@ const base = {
 };
 
 describe('TEST:1707:5 AC:1707:5 grace reminder renderer', () => {
+    it('renders the manual agreement deadline as the 10th without failed-card language', () => {
+        const result = renderers['billing.grace-reminder']!({
+            row: row({
+                template: 'billing.grace-reminder',
+                payload: {
+                    ...base,
+                    paymentMethod: 'MANUAL',
+                    locale: 'es',
+                    graceEndsAt: '2027-02-11T03:00:00Z',
+                    lastPayableDay: '2027-02-10',
+                    accountUnclaimed: false,
+                    agreement: {
+                        tradeName: 'Costa',
+                        lines: [{ vertical: 'venue', planName: 'Local' }]
+                    }
+                }
+            })
+        });
+        const body = mailBodyOf({ html: renderToStaticMarkup(result.react) });
+        expect(body).toContain('Te queda hasta el 10 de febrero de 2027');
+        expect(body).not.toContain('11 de febrero');
+        expect(body).not.toMatch(/tarjeta|Mercado Pago|cobro fallido/i);
+    });
     it('renders configured subject, local end date, Mercado Pago retry, and subscription link without identifiers', () => {
         const result = renderers['billing.grace-reminder']!({
             row: row({ template: 'billing.grace-reminder', payload: base })

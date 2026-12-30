@@ -348,7 +348,7 @@ describe('public agreement link resolve', () => {
         expect(JSON.stringify(logs.flatMap((spy) => spy.mock.calls))).not.toContain(f.token);
     });
 
-    it('does not fabricate MANUAL_PAYMENT_DUE without installment data', async () => {
+    it('expires a manual link without installment data instead of fabricating MANUAL_PAYMENT_DUE', async () => {
         const f = await fixture({ manual: true });
         await f.db.insert(subscriptions).values({
             userId: f.userId,
@@ -358,8 +358,9 @@ describe('public agreement link resolve', () => {
             agreementVersionId: f.versionId
         });
         const { response, json } = await call({ token: f.token });
-        expect(response.status).toBe(500);
-        expect(json.error.code).toBe('INTERNAL_ERROR');
+        expect(response.status).toBe(410);
+        expect(json.error.code).toBe('GONE');
+        expect(json.error.details).toEqual({ cause: 'EXPIRED' });
         expect(json.data).toBeUndefined();
     });
 

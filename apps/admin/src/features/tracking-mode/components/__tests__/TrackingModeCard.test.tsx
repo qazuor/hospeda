@@ -12,7 +12,7 @@ const fetchApi = vi.hoisted(() => vi.fn<(input: FetchApiInput) => Promise<FetchA
 const permissions = vi.hoisted(() => vi.fn<() => PermissionEnum[]>(() => []));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
-vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'es' }) }));
+vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'en' }) }));
 
 const copy = es.systemSettings.critical.trackingMode;
 const PATH = '/api/v1/admin/platform-settings/analytics.trackingMode';
@@ -219,15 +219,5 @@ describe('TrackingModeCard (HOS-3216)', () => {
             copy.statusConsent
         );
         expect(screen.getByTestId('tracking-mode-toggle')).toBeEnabled();
-    });
-
-    it('ships the copy in es, en and pt with the same keys', async () => {
-        const [en, pt] = await Promise.all([
-            import('@repo/i18n/locales/en/admin-pages.json'),
-            import('@repo/i18n/locales/pt/admin-pages.json')
-        ]);
-        const keys = Object.keys(copy).sort();
-        expect(Object.keys(en.systemSettings.critical.trackingMode).sort()).toEqual(keys);
-        expect(Object.keys(pt.systemSettings.critical.trackingMode).sort()).toEqual(keys);
     });
 });

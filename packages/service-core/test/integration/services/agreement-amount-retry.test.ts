@@ -64,7 +64,7 @@ async function decidedDecrease(input: {
     await getServiceTestDb().transaction((tx) =>
         recordAmountMutationDecided({
             subscriptionId: f.payerId,
-            transition: 'S52',
+            transition: 'S53',
             decidedAt,
             actor: { type: 'admin', id: f.userId },
             correlationId: crypto.randomUUID(),

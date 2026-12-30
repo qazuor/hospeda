@@ -73,7 +73,7 @@ export interface DeclineFirstChargePorts {
  * a live checkout could destroy a successful retry. Active signups retain the existing path.
  * `CHARGE_DECLINED` emits no coverage source, so active coverage removal is notified after commit.
  *
- * On an agreement payer the children follow (S43) and an agreement that had started ends (AG4)
+ * On an agreement payer the children follow (S44) and an agreement that had started ends (AG4)
  * in the same transaction; one still offered stays offered (HOS-3555, AC-5.3). A credit takes the
  * payer's row before it writes the payment, so the payer is asked again under that lock, and the
  * authorization is cancelled only after the commit: a retry approved meanwhile keeps both the

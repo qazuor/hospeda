@@ -1,0 +1,54 @@
+---
+id: agreed-plan
+title: "Tu plan acordado"
+summary: "Cómo autorizar, pagar y cancelar un plan acordado con Hospeda desde tu cuenta."
+audiences:
+  - host
+  - venue
+  - experience
+verticals:
+  - accommodation
+  - venue
+  - experience
+keywords:
+  - "plan acordado"
+  - "acuerdo"
+  - "transferencia"
+  - "autorizar"
+destinations:
+  - kind: subscription
+    label: "Suscripción"
+public: false
+related:
+  - change-plan
+  - addons
+covers:
+  - "section:suscripcion.plan-acordado"
+  - "file:apps/web/src/components/account/agreements/AgreedPlanCard.client.tsx"
+entryFor:
+  - "section:suscripcion.plan-acordado"
+reviewedAt: "2026-12-30"
+---
+
+## Qué podés hacer
+
+Consultar los planes, complementos, importe y forma de pago de tu acuerdo en {{link:subscription|Suscripción}}.
+
+## Cómo se hace
+
+1. Buscá la tarjeta «Plan acordado» en la pestaña «Plan».
+2. Si pagás con tarjeta, revisá el correo de tu cuenta de Mercado Pago y tocá «Autorizar». Si ya empezaste, usá «Continuar en Mercado Pago». «Usar otro email de Mercado Pago» abre un campo vacío para cambiarlo.
+3. Si pagás por transferencia, seguí las instrucciones de «Cómo pagar» y la fecha que muestra la cuota. Tu plan empieza cuando nuestro equipo registra el primer pago.
+4. Para dar de baja el acuerdo completo, tocá «Cancelar acuerdo» y leé la fecha de finalización antes de confirmar. Se cancelan todos los planes incluidos.
+
+## Qué esperar
+
+Si hay una cuota pendiente, la tarjeta indica hasta qué día podés pagar. Si el servicio está suspendido, vuelve cuando registramos el pago. Una cancelación programada muestra hasta cuándo sigue el servicio.
+
+## Qué NO esperar
+
+No podés cancelar un plan incluido por separado ni cambiar las condiciones desde esta tarjeta. Para modificar el acuerdo, contactá a Hospeda. Las suscripciones comunes tienen su propio flujo para {{article:change-plan|cambiar de plan}}.
+
+## Problemas comunes
+
+Si Mercado Pago rechaza el correo, corregilo y volvé a intentar. Si terminó el plazo de una transferencia o el botón «Autorizar» está deshabilitado, leé el motivo y contactá a Hospeda.

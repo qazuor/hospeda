@@ -26,6 +26,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { helpAccountSection } from '../packages/help/src/account-sections.js';
 import { parseHelpAnchor } from '../packages/help/src/anchors.js';
 import {
     EDITOR_NON_SECTION_PAGE_SLUGS,
@@ -110,6 +111,15 @@ export function mcpToolNames({ root }: { readonly root: string }): ReadonlySet<s
 
 /** Whether a `section:<vertical>.<slug>` target resolves. */
 function sectionResolves({ root, target }: { readonly root: string; readonly target: string }) {
+    const accountSection = helpAccountSection({ target });
+    if (accountSection) {
+        const source = join(root, accountSection.file);
+        return (
+            pageExists({ pagesRoot: join(root, PORTAL_PAGES_DIR), path: accountSection.page }) &&
+            existsSync(source) &&
+            readFileSync(source, 'utf8').includes(`helpId="section:${target}"`)
+        );
+    }
     const [vertical, slug = ''] = target.split('.');
     if (vertical !== 'accommodation' && vertical !== 'venue' && vertical !== 'experience') {
         return false;

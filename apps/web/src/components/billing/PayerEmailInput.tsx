@@ -18,6 +18,8 @@ export interface PayerEmailInputProps {
     readonly value: string;
     /** The typed value is not a valid address. */
     readonly invalid: boolean;
+    /** Mark the account agreement field as required without changing other checkout surfaces. */
+    readonly required?: boolean;
     /** Mercado Pago refused the address the last attempt declared (HOS-2728), and why. */
     readonly refused: 'PAYER_EMAIL_NOT_ACCEPTED' | 'PAYER_SITE_MISMATCH' | null;
     /** The refused email contains «+»: only then does the notice blame it (HOS-3021). */
@@ -37,6 +39,7 @@ export function PayerEmailInput({
     inputRef,
     value,
     invalid,
+    required,
     refused,
     refusedHasPlus = false,
     onChange,
@@ -91,6 +94,7 @@ export function PayerEmailInput({
                 ref={inputRef}
                 className={styles.payerEmailInput}
                 type="email"
+                required={required}
                 inputMode="email"
                 autoComplete="email"
                 data-testid="signup-checkout-payer-email"

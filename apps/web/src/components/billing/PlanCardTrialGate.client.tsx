@@ -2,7 +2,7 @@ import type { PricingSituationVertical } from '@repo/schemas';
 import { type ReactNode, useEffect, useState } from 'react';
 import { loadPricingSituation, resolvePlanCardTrialOffer } from '@/lib/billing/pricing-situation';
 
-/** Keeps the cacheable SSR offer until the account situation says its trial is unavailable. */
+/** Render the public trial offer until the account situation replaces it. */
 export function PlanCardTrialGate({
     vertical,
     children
@@ -13,10 +13,15 @@ export function PlanCardTrialGate({
     const [showOffer, setShowOffer] = useState(true);
 
     useEffect(() => {
+        setShowOffer(true);
         if (vertical === null) return;
+        let active = true;
         void loadPricingSituation({ vertical }).then((result) => {
-            setShowOffer(resolvePlanCardTrialOffer({ result }));
+            if (active) setShowOffer(resolvePlanCardTrialOffer({ result }));
         });
+        return () => {
+            active = false;
+        };
     }, [vertical]);
 
     return showOffer ? children : null;

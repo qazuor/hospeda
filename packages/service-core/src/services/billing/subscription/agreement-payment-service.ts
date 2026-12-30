@@ -12,9 +12,9 @@ const ENTITY_TYPE = 'payment';
 
 /**
  * How a payment gave service: credited on an agreement in force, or the transition it caused
- * (S5 out of grace, S7 out of suspension, S50 for a charge that crossed a scheduled end).
+ * (S5 out of grace, S7 out of suspension, S51 for a charge that crossed a scheduled end).
  */
-export type AgreementServiceSource = 'ACTIVE' | 'S5' | 'S7' | 'S50';
+export type AgreementServiceSource = 'ACTIVE' | 'S5' | 'S7' | 'S51';
 
 /** Statuses in which a credited charge pays for service with no further act. */
 const SERVING_STATUSES = ['ACTIVE', 'PENDING_AUTHORIZATION'];
@@ -61,7 +61,7 @@ export async function recordAgreementServiceGiven(input: {
  * The credit's half of the record: a charge credited on an agreement in force gives service at
  * once. On a pending payer too, because only a payer that was activated can end as `CANCELLED`,
  * the one status in which the record is read. In grace, suspended or with a scheduled end the
- * credit alone gives nothing: S5, S7 or S50 record it if they run.
+ * credit alone gives nothing: S5, S7 or S51 record it if they run.
  *
  * @param input.subscription - The payer as the credit locked it
  */

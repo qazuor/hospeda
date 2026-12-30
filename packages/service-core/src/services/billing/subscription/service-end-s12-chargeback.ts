@@ -6,7 +6,7 @@
  * whether service remains live; the scheduled date no longer describes this row.
  *
  * On a CARD agreement payer it ends the payer, its children and the agreement in one transaction
- * (S49, AG4: `CHARGEBACK`). A payer has no successor and no add-on, so S31, orphanhood and S32
+ * (S50, AG4: `CHARGEBACK`). A payer has no successor and no add-on, so S31, orphanhood and S32
  * have nothing to do. Like the principal, it emits no analytics fact of the subscription.
  */
 import type { Clock } from '@repo/billing-verticals-contract';

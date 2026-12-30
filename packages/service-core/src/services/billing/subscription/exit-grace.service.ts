@@ -74,7 +74,7 @@ export interface ExitGracePorts {
 /**
  * The single write of S5: `GRACE_PERIOD → ACTIVE` with the grace clock turned off.
  * The `status` guard makes a concurrent transition lose instead of overwriting it.
- * An agreement payer takes its children back to `ACTIVE` in the same transaction (S45, HOS-3561).
+ * An agreement payer takes its children back to `ACTIVE` in the same transaction (S46, HOS-3561).
  *
  * When `paymentId` is given (S5 deciding a credited payment), that payment's open
  * S19 retention, if any, is closed with `REEVALUATED` in the same transaction as

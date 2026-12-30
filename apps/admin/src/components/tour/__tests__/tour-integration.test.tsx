@@ -136,14 +136,14 @@ const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
             {
                 id: 'greeting',
                 target: 'center',
-                title: { es: 'Bienvenido', en: 'Welcome', pt: 'Bem-vindo' },
-                body: { es: 'Te mostramos cómo funciona todo.', en: 'Description', pt: 'Descrição' }
+                title: 'Bienvenido',
+                body: 'Te mostramos cómo funciona todo.'
             },
             {
                 id: 'menu',
                 target: 'data-tour:main-menu',
-                title: { es: 'Menú principal', en: 'Main menu', pt: 'Menu principal' },
-                body: { es: 'Navegación', en: 'Navigation', pt: 'Navegação' }
+                title: 'Menú principal',
+                body: 'Navegación'
             }
         ]
     };
@@ -160,8 +160,8 @@ const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
             {
                 id: 'list',
                 target: 'center',
-                title: { es: 'Tu listado', en: 'Your list', pt: 'Sua lista' },
-                body: { es: 'Descripción', en: 'Description', pt: 'Descrição' }
+                title: 'Tu listado',
+                body: 'Descripción'
             }
         ]
     };
@@ -559,7 +559,12 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             });
 
             // Act — click "Saltar"
-            await user.click(screen.getByRole('button', { name: /admin-common\.tour\.skip/i }));
+            const skip = screen.getByRole('button', { name: /admin-common\.tour\.skip/i });
+            // Same Radix readiness wait as in the "Mostrame" test above.
+            await waitFor(() => {
+                expect(getComputedStyle(skip).pointerEvents).not.toBe('none');
+            });
+            await user.click(skip);
 
             // Assert — modal unmounts
             await waitFor(() => {

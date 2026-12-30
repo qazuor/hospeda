@@ -2,7 +2,7 @@
  * HOS-3361 (AC-5.10, AC-3.13) — the creations sweep admits the agreement payer (`ACUERDO`):
  * it links a loose preapproval by reference, re-creates it from the version's terms, refuses
  * a rejected creation, and builds the agreement result return URL in the account locale. A
- * closed offer is never re-created: its payer is abandoned with its children (S42).
+ * closed offer is never re-created: its payer is abandoned with its children (S43).
  */
 
 import {
@@ -239,7 +239,7 @@ async function withdrawAgreement(agreementId: string) {
         .where(eq(agreements.id, agreementId));
 }
 
-/** Nothing was created, no key was minted and the payer closed with its children (S42). */
+/** Nothing was created, no key was minted and the payer closed with its children (S43). */
 async function expectAbandoned(setup: LostCreation) {
     expect(setup.authorize).not.toHaveBeenCalled();
     expect(await keysOf(setup.payerId)).toHaveLength(1);
@@ -247,7 +247,7 @@ async function expectAbandoned(setup: LostCreation) {
         expect(await statusOf(id)).toBe('ABANDONED');
 }
 
-describe('a closed offer is never re-created (HOS-3361, S42)', () => {
+describe('a closed offer is never re-created (HOS-3361, S43)', () => {
     it.each([
         ['the version', (setup: LostCreation) => withdrawVersion(setup.versionId)],
         ['the agreement', (setup: LostCreation) => withdrawAgreement(setup.agreementId)]

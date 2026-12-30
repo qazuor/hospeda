@@ -1,4 +1,4 @@
-import pt from '@repo/i18n/locales/pt/admin-commercial-proposals.json';
+import es from '@repo/i18n/locales/es/admin-commercial-proposals.json';
 import { type CommercialProposalDetail, VerticalEnum } from '@repo/schemas';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -223,9 +223,9 @@ it.each([
     expect(screen.getByRole('alert')).not.toHaveTextContent(reason);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
 });
-it('uses the same Portuguese term for the note label and its length error', () => {
-    expect(pt.answer.note).toContain('Observação');
-    expect(pt.answer.noteLimit).toContain('observação');
+it('uses the same Spanish term for the note label and its length error', () => {
+    expect(es.answer.note).toContain('Nota');
+    expect(es.answer.noteLimit).toContain('nota');
 });
 it('offers renewal when the server reports expiration', async () => {
     mocks.answer.mockRejectedValue(
