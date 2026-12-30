@@ -17,7 +17,7 @@ import { SectionSchema } from '@/config/ia/schema';
 
 const validBase = {
     id: 'catalogo',
-    label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
+    label: 'Catálogo',
     icon: 'package',
     route: '/catalogo',
     sidebar: null

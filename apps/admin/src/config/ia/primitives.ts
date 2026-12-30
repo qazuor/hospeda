@@ -13,7 +13,7 @@
  * work without any changes to consumers.
  *
  * Primitives defined here:
- *   - {@link I18nLabelSchema} / {@link I18nLabel} / {@link resolveLabel}
+ *   - {@link I18nLabelSchema}
  *   - {@link PermissionExpressionSchema} / {@link PermissionExpression}
  *   - {@link PermissionGateSchema} / {@link PermissionGate}
  *   - {@link OnMissingSchema} / {@link OnMissing}
@@ -28,49 +28,8 @@ import { z } from 'zod';
 // I18nLabel
 // ============================================================================
 
-/**
- * Label of a navigation, dashboard or tour entry.
- *
- * The panel is Spanish only, so a label is a single non-empty string. The old
- * `{ es, en, pt }` object is still accepted while the config files are converted;
- * read either form with {@link resolveLabel}.
- *
- * @example
- * ```ts
- * const label: I18nLabel = 'Inicio';
- * const old: I18nLabel = { es: 'Inicio', en: 'Home', pt: 'Início' };
- * ```
- */
-export const I18nLabelSchema = z.union([
-    z.string().min(1),
-    z.object({
-        es: z.string().min(1),
-        en: z.string().min(1),
-        pt: z.string().min(1)
-    })
-]);
-
-/** Inferred TypeScript type for {@link I18nLabelSchema}. */
-export type I18nLabel = z.infer<typeof I18nLabelSchema>;
-
-/** Input of {@link resolveLabel}. */
-export interface ResolveLabelInput {
-    /** The label, in either accepted form. */
-    readonly label: I18nLabel;
-}
-
-/**
- * Returns the Spanish text of a label, whichever form it is written in.
- *
- * @example
- * ```ts
- * resolveLabel({ label: 'Catálogo' }); // 'Catálogo'
- * resolveLabel({ label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' } }); // 'Catálogo'
- * ```
- */
-export function resolveLabel({ label }: ResolveLabelInput): string {
-    return typeof label === 'string' ? label : label.es;
-}
+/** A non-empty Spanish label for the admin IA. */
+export const I18nLabelSchema = z.string().trim().min(1);
 
 // ============================================================================
 // PermissionExpression

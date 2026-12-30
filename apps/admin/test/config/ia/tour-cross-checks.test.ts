@@ -60,14 +60,14 @@ function makeValidConfig(): ConfigInput {
             // In this minimal config we use a purely-lowercase ID to test the prefix path.
             catalogo: {
                 id: 'catalogo',
-                label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
+                label: 'Catálogo',
                 icon: 'HomeIcon',
                 route: '/section-a',
                 sidebar: null
             },
             editorial: {
                 id: 'editorial',
-                label: { es: 'Editorial', en: 'Editorial', pt: 'Editorial' },
+                label: 'Editorial',
                 icon: 'BookIcon',
                 route: '/section-b',
                 defaultRoute: '/section-b/dashboard',
@@ -81,7 +81,7 @@ function makeValidConfig(): ConfigInput {
                     {
                         id: 'w1',
                         type: 'kpi' as const,
-                        label: { es: 'KPI', en: 'KPI', pt: 'KPI' }
+                        label: 'KPI'
                     }
                 ]
             }
@@ -90,7 +90,7 @@ function makeValidConfig(): ConfigInput {
         roles: {
             [RoleEnum.HOST]: {
                 enabled: true,
-                label: { es: 'Anfitrión', en: 'Host', pt: 'Anfitrião' },
+                label: 'Anfitrión',
                 mainMenu: ['catalogo', 'editorial'],
                 dashboard: 'mainDashboard',
                 topbar: { showSearch: false, showQuickCreate: null, accountInMenu: true },
@@ -98,7 +98,7 @@ function makeValidConfig(): ConfigInput {
             },
             [RoleEnum.SPONSOR]: {
                 enabled: false,
-                label: { es: 'Sponsor', en: 'Sponsor', pt: 'Patrocinador' }
+                label: 'Sponsor'
             }
         },
         tours: {}

@@ -146,7 +146,7 @@ describe('RoleConfigSchema superRefine — enabled role missing dashboard', () =
         // Arrange — construct an inline invalid object
         const invalidRole = {
             enabled: true,
-            label: { es: 'Test', en: 'Test', pt: 'Test' },
+            label: 'Test',
             mainMenu: ['inicio'],
             // dashboard intentionally omitted
             topbar: { showSearch: false, showQuickCreate: null, accountInMenu: false },

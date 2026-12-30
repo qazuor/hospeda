@@ -1,7 +1,5 @@
 import type { TranslationKey } from '@repo/i18n';
-import enAdminBilling from '@repo/i18n/locales/en/admin-billing.json';
 import esAdminBilling from '@repo/i18n/locales/es/admin-billing.json';
-import ptAdminBilling from '@repo/i18n/locales/pt/admin-billing.json';
 import {
     AdminSubscriptionStatusSchema,
     RECONCILIATION_ADDON_INSTANCE_STATUS_VALUES,
@@ -42,65 +40,53 @@ function resolveKey(key: string, locale: Record<string, unknown>): unknown {
 function expectTranslatedValues<K extends string>(input: {
     readonly values: readonly K[];
     readonly map: Readonly<Record<K, TranslationKey>>;
-    readonly locales: readonly Record<string, unknown>[];
 }): void {
     expect(Object.keys(input.map)).toEqual([...input.values]);
     for (const value of input.values) {
-        for (const locale of input.locales) {
-            const label = resolveKey(input.map[value], locale);
-            expect(typeof label).toBe('string');
-            if (locale === esAdminBilling) expect(label).not.toBe(value);
-        }
+        const label = resolveKey(input.map[value], esAdminBilling);
+        expect(typeof label).toBe('string');
+        expect(label).not.toBe(value);
     }
 }
 
 const t = (key: string) => String(resolveKey(key, esAdminBilling));
 
 describe('HOS-1761 reconciliation labels', () => {
-    it('every enum value has a key in its map and a string in es, en and pt', () => {
+    it('every enum value has a key in its map and a Spanish string', () => {
         // Arrange
-        const locales = [esAdminBilling, enAdminBilling, ptAdminBilling];
         // Act
         // Assert
         expectTranslatedValues({
             values: RECONCILIATION_MARK_REASON_VALUES,
-            map: RECONCILIATION_REASON_KEYS,
-            locales
+            map: RECONCILIATION_REASON_KEYS
         });
         expectTranslatedValues({
             values: AdminSubscriptionStatusSchema.options,
-            map: RECONCILIATION_SUBSCRIPTION_STATUS_KEYS,
-            locales
+            map: RECONCILIATION_SUBSCRIPTION_STATUS_KEYS
         });
         expectTranslatedValues({
             values: RECONCILIATION_ADDON_INSTANCE_STATUS_VALUES,
-            map: RECONCILIATION_ADDON_STATUS_KEYS,
-            locales
+            map: RECONCILIATION_ADDON_STATUS_KEYS
         });
         expectTranslatedValues({
             values: RECONCILIATION_PAYMENT_STATUS_VALUES,
-            map: RECONCILIATION_PAYMENT_STATUS_KEYS,
-            locales
+            map: RECONCILIATION_PAYMENT_STATUS_KEYS
         });
         expectTranslatedValues({
             values: RECONCILIATION_MANUAL_PAYMENT_STATUS_VALUES,
-            map: RECONCILIATION_MANUAL_PAYMENT_STATUS_KEYS,
-            locales
+            map: RECONCILIATION_MANUAL_PAYMENT_STATUS_KEYS
         });
         expectTranslatedValues({
             values: ['SUBSCRIPTION', 'ADDON_INSTANCE'],
-            map: RECONCILIATION_SUBJECT_KIND_KEYS,
-            locales
+            map: RECONCILIATION_SUBJECT_KIND_KEYS
         });
         expectTranslatedValues({
             values: RECONCILIATION_EVENT_ACTOR_TYPE_VALUES,
-            map: RECONCILIATION_ACTOR_TYPE_KEYS,
-            locales
+            map: RECONCILIATION_ACTOR_TYPE_KEYS
         });
         expectTranslatedValues({
             values: RECONCILIATION_MARK_OUTCOME_VALUES,
-            map: RECONCILIATION_OUTCOME_KEYS,
-            locales
+            map: RECONCILIATION_OUTCOME_KEYS
         });
     });
 
@@ -158,13 +144,9 @@ describe('HOS-1761 reconciliation labels', () => {
 });
 
 describe('HOS-2179 mark 23 names the one-time payment, not the order', () => {
-    it.each([
-        [esAdminBilling, 'Pago único cobrado sin complemento activo'],
-        [enAdminBilling, 'One-time payment charged with no active add-on'],
-        [ptAdminBilling, 'Pagamento único cobrado sem complemento ativo']
-    ])('labels ORDEN_PAGADA_SIN_INSTANCIA as a one-time payment (%#)', (locale, expected) => {
+    it('labels ORDEN_PAGADA_SIN_INSTANCIA as a one-time payment', () => {
         // Arrange
-        const translate = (key: string) => String(resolveKey(key, locale));
+        const translate = (key: string) => String(resolveKey(key, esAdminBilling));
         // Act
         const label = reconciliationLabel({
             map: RECONCILIATION_REASON_KEYS,
@@ -172,6 +154,6 @@ describe('HOS-2179 mark 23 names the one-time payment, not the order', () => {
             t: translate
         });
         // Assert
-        expect(label).toBe(expected);
+        expect(label).toBe('Pago único cobrado sin complemento activo');
     });
 });

@@ -32,8 +32,7 @@
 
 import { TrendingDownIcon, TrendingUpIcon } from '@repo/icons';
 import { useQuery } from '@tanstack/react-query';
-import { resolveLabel } from '@/config/ia/primitives';
-import type { I18nLabel, Widget } from '@/config/ia/schema';
+import type { Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { cn } from '@/lib/utils';
 import { accentVars, resolveDashboardIcon } from '../dashboard-accents';
@@ -121,14 +120,14 @@ export interface KpiCompanionItem {
 /**
  * A single mini-KPI entry rendered in GRID MODE (see {@link KpiData.kpis}).
  *
- * The label is read with `resolveLabel`. When `href` is set the whole tile is a navigation
+ * When `href` is set the whole tile is a navigation
  * link to the matching admin list.
  */
 export interface KpiGridItem {
     /** Stable key used for the React list key (e.g. the entity name). */
     readonly key: string;
     /** Display label for this metric. */
-    readonly label: I18nLabel;
+    readonly label: string;
     /**
      * Numeric value for this metric. When `undefined`, the tile renders a
      * neutral `—` placeholder (see `KpiGridTile`), used for empty states such
@@ -284,7 +283,7 @@ interface KpiGridTileProps {
 }
 
 function KpiGridTile({ item }: KpiGridTileProps) {
-    const itemLabel = resolveLabel({ label: item.label });
+    const itemLabel = item.label;
     const itemValue = typeof item.value === 'number' ? item.value.toLocaleString('es-AR') : '—';
     const vars = accentVars(item.accent);
     const ItemIcon = resolveDashboardIcon(item.icon);
@@ -532,7 +531,7 @@ export function KpiWidget({ widget }: KpiWidgetProps) {
     // -- 3. Fetch with TanStack Query ----------------------------------------
     const { data, isLoading, error, refetch } = useQuery(options);
 
-    const displayLabel = resolveLabel({ label: widget.label });
+    const displayLabel = widget.label;
 
     // -- 4. Unavailable (source not registered) ------------------------------
     if (!found) {

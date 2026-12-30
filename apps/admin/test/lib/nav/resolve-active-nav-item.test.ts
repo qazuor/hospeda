@@ -32,14 +32,14 @@ const config = {
                 LinkItemSchema.parse({
                     id: 'directory',
                     type: 'link',
-                    label: { es: 'Directorio', en: 'Directory', pt: 'Diretório' },
+                    label: 'Directorio',
                     route: '/directory',
                     matches: ['/records/$id']
                 }),
                 LinkItemSchema.parse({
                     id: 'reports',
                     type: 'link',
-                    label: { es: 'Informes', en: 'Reports', pt: 'Relatórios' },
+                    label: 'Informes',
                     route: '/records/reports'
                 })
             ]

@@ -20,7 +20,7 @@ import {
 // Shared fixtures
 // ============================================================================
 
-const validLabel = { es: 'Widget', en: 'Widget', pt: 'Widget' } as const;
+const validLabel = 'Widget';
 
 const validWidget = {
     id: 'my-count',

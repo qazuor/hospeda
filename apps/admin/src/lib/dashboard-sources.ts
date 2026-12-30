@@ -41,6 +41,7 @@
  */
 
 import type { QueryFunctionContext } from '@tanstack/react-query';
+import type { KpiGridItem } from '@/components/dashboards/widgets/KpiWidget';
 import type { WidgetScope } from '@/config/ia/schema';
 import { fetchApi } from '@/lib/api/client';
 
@@ -426,7 +427,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 href: '/accommodations',
                 accent: 'river',
                 icon: 'buildings',
-                label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' }
+                label: 'Alojamientos'
             },
             {
                 name: 'destinations',
@@ -435,7 +436,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 href: '/catalogo/destinos',
                 accent: 'forest',
                 icon: 'compass',
-                label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' }
+                label: 'Destinos'
             },
             {
                 name: 'events',
@@ -444,7 +445,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 href: '/contenido/eventos',
                 accent: 'accent',
                 icon: 'calendar',
-                label: { es: 'Eventos', en: 'Events', pt: 'Eventos' }
+                label: 'Eventos'
             },
             {
                 name: 'posts',
@@ -453,7 +454,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 href: '/contenido/blog',
                 accent: 'terracotta',
                 icon: 'article',
-                label: { es: 'Posts', en: 'Posts', pt: 'Posts' }
+                label: 'Posts'
             }
         ] as const;
 
@@ -483,7 +484,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
             })),
             {
                 key: 'tourists',
-                label: { es: 'Turistas', en: 'Tourists', pt: 'Turistas' },
+                label: 'Turistas',
                 value: tourists,
                 href: '/access/users',
                 accent: 'sky',
@@ -491,13 +492,13 @@ registerDataSource('admin.entities.counts', (ctx) => ({
             },
             {
                 key: 'owners',
-                label: { es: 'Owners', en: 'Owners', pt: 'Owners' },
+                label: 'Owners',
                 value: owners,
                 href: '/access/users',
                 accent: 'purple',
                 icon: 'users'
             }
-        ];
+        ] satisfies readonly KpiGridItem[];
 
         const total = kpis.reduce((sum, k) => sum + k.value, 0);
 

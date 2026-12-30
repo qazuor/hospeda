@@ -31,13 +31,11 @@ import {
 // Helpers
 // ---------------------------------------------------------------------------
 
-const makeLabel = (text: string) => ({ es: `${text} es`, en: `${text} en`, pt: `${text} pt` });
-
 const makeStep = (id: string, target = 'center') => ({
     id,
     target,
-    title: makeLabel(`${id} title`),
-    body: makeLabel(`${id} body`)
+    title: `${id} title`,
+    body: `${id} body`
 });
 
 const makeWelcomeTour = (overrides: Record<string, unknown> = {}) => ({
