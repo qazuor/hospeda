@@ -22,6 +22,9 @@
         "next": "Siguiente"
     },
     "status": {
+        "pending": "Pendiente",
+        "sending": "Enviando",
+        "not_sent": "No enviado",
         "sent": "Enviado",
         "failed": "Falló",
         "suppressed": "Omitido (baja)",

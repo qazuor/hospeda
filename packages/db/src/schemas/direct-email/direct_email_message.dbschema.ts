@@ -1,6 +1,8 @@
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
+    check,
     index,
+    integer,
     jsonb,
     pgTable,
     text,
@@ -52,10 +54,29 @@ export const directEmailMessages = pgTable(
          */
         idempotencyKey: uuid('idempotency_key').notNull(),
 
+        segmentKey: varchar('segment_key', { length: 60 }),
+        groupStatus: varchar('group_status', {
+            length: 20,
+            enum: ['queued', 'sending', 'done', 'stopped']
+        }),
+        stopReason: varchar('stop_reason', { length: 40 }),
+        audienceTotal: integer('audience_total'),
+        fromName: varchar('from_name', { length: 120 }),
+        lockedBy: varchar('locked_by', { length: 100 }),
+        lockedUntil: timestamp('locked_until', { withTimezone: true }),
+        finishedAt: timestamp('finished_at', { withTimezone: true }),
+
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
     },
     (table) => ({
+        groupFields: check(
+            'direct_email_message_group_fields_ck',
+            sql`(${table.segmentKey} IS NULL) = (${table.groupStatus} IS NULL) AND ${table.groupStatus} IN ('queued', 'sending', 'done', 'stopped')`
+        ),
+        activeGroup: uniqueIndex('direct_email_message_active_group_uidx')
+            .on(sql`(1)`)
+            .where(sql`${table.groupStatus} IN ('queued', 'sending')`),
         /** History list: newest first. */
         direct_email_message_created_at_idx: index('direct_email_message_created_at_idx').on(
             table.createdAt
