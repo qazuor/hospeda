@@ -559,7 +559,12 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             });
 
             // Act — click "Saltar"
-            await user.click(screen.getByRole('button', { name: /admin-common\.tour\.skip/i }));
+            const skip = screen.getByRole('button', { name: /admin-common\.tour\.skip/i });
+            // Same Radix readiness wait as in the "Mostrame" test above.
+            await waitFor(() => {
+                expect(getComputedStyle(skip).pointerEvents).not.toBe('none');
+            });
+            await user.click(skip);
 
             // Assert — modal unmounts
             await waitFor(() => {

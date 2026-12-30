@@ -5,6 +5,7 @@ import { insightsExpectedRoute } from './expected';
 import { insightsMovementRoute } from './movement';
 import { insightsMrrRoute } from './mrr';
 import { insightsProjectionRoute } from './projection';
+import { insightsSubscribersRoute, insightsSubscribersSummaryRoute } from './subscribers';
 import { insightsTrialConversionRoute, insightsTrialsRoute } from './trials';
 import { insightsUnpaidRoute } from './unpaid';
 
@@ -19,3 +20,5 @@ adminBillingInsightsRoutes.route('/', insightsChargesRoute);
 adminBillingInsightsRoutes.route('/', insightsExpectedRoute);
 adminBillingInsightsRoutes.route('/', insightsProjectionRoute);
 adminBillingInsightsRoutes.route('/', insightsUnpaidRoute);
+adminBillingInsightsRoutes.route('/', insightsSubscribersRoute);
+adminBillingInsightsRoutes.route('/', insightsSubscribersSummaryRoute);

@@ -1,5 +1,5 @@
 /** HOS-2081 CA-1 and the detail clause: admin subscription list and overview routes. */
-import { PermissionEnum } from '@repo/schemas';
+import { AdminSubscriptionDetailHttpSchema, PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
 import { AuditEventType } from '../../../src/utils/audit-logger';
@@ -90,6 +90,9 @@ const expectedItem = (seeded: SeededBrowseSubscription) => ({
 
 const expectedDetail = (seeded: SeededBrowseSubscription) => ({
     ...expectedItem(seeded),
+    nextAmountMinor: BROWSE_AMOUNT_MINOR,
+    promos: [],
+    lastCharge: null,
     serviceEndsAt: BROWSE_SERVICE_ENDS_AT.toISOString(),
     planVersion: {
         id: seeded.planVersionId,
@@ -255,7 +258,8 @@ describe('HOS-2081 el detalle de suscripción', () => {
             headers: inspectionActor()
         });
         expect(response.status).toBe(200);
-        expect((await response.json()).data).toEqual(expectedDetail(seeded));
+        const { data } = await response.json();
+        expect(AdminSubscriptionDetailHttpSchema.parse(data)).toEqual(expectedDetail(seeded));
         expect(audit).toHaveBeenCalledWith(
             expect.objectContaining({
                 auditEvent: AuditEventType.BILLING_READ,

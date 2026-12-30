@@ -555,6 +555,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing-insights/subscribers"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/subscribers/summary"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/billing-insights/trials"
         },
         {
@@ -1662,6 +1670,10 @@
             "path": "/api/v1/admin/listing-fix-requests"
         },
         {
+            "method": "PATCH",
+            "path": "/api/v1/admin/listing-photos/:vertical/:mediaId/moderation"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/listing-photos/review"
         },
@@ -1884,6 +1896,10 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/outgoing-mail/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/outgoing-mail/summary"
         },
         {
             "method": "GET",
