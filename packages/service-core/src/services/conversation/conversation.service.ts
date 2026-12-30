@@ -81,6 +81,12 @@ import {
 } from './conversation.permissions.js';
 import { deliverToVerifiedConversation } from './deliver-to-verified-conversation.js';
 import { computeInquiryPayloadHash, inquiryHashesMatch } from './inquiry-payload-hash.js';
+import {
+    conversationGoneError,
+    listingGoneError,
+    lockLiveConversation,
+    lockLiveListing
+} from './lock-live-conversation.js';
 import { MessageService } from './message.service.js';
 import { NotificationScheduleService } from './notification-schedule.service.js';
 import { resolveRequestedUnits } from './requested-units.js';
@@ -229,7 +235,8 @@ const UpdateStatusInputSchema = z.object({
 const ArchiveInputSchema = z.object({
     conversationId: z.string().uuid(),
     side: z.enum(['GUEST', 'OWNER']),
-    archived: z.boolean()
+    archived: z.boolean(),
+    guestUserId: z.string().uuid().optional()
 });
 
 const SoftDeleteInputSchema = z.object({
@@ -569,12 +576,7 @@ export class ConversationService extends BaseService {
                         operation: 'WRITE_ABOUT_LISTING'
                     }).allowed
                 ) {
-                    throw new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        'Listing not found',
-                        undefined,
-                        'ACCOMMODATION_DELETED'
-                    );
+                    throw listingGoneError();
                 }
 
                 const requestedUnits = await resolveRequestedUnits({
@@ -660,27 +662,34 @@ export class ConversationService extends BaseService {
                 }
 
                 // 3. Create new PENDING_VERIFICATION conversation
-                const [newConversation] = await db
-                    .insert(conversations)
-                    .values({
-                        accommodationId: validated.accommodationId,
-                        venueId: validated.venueId,
-                        experienceId: validated.experienceId,
-                        anonymousName: validated.guestName,
-                        anonymousEmail: normalizedEmail,
-                        anonymousPhone: validated.guestPhone,
-                        anonymousEmailVerified: false,
-                        // HOS-2568: held here until the email is verified; replaced by
-                        // the `resent` path (last submission wins, link bound by hash).
-                        pendingMessage: validated.message,
-                        status: 'PENDING_VERIFICATION' as const,
-                        locale,
-                        checkIn: validated.checkIn,
-                        checkOut: validated.checkOut,
-                        guests: validated.guests,
-                        requestedUnits
-                    } satisfies InsertConversation)
-                    .returning();
+                // A merge of listings (HOS-55) may be retiring this one: wait for it, and leave
+                // neither a row in a retired listing nor an email about it.
+                const [newConversation] = await withServiceTransaction(async ({ tx }) => {
+                    // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                    await lockLiveListing({ model: this.conversationModel, ref, tx: tx! });
+                    // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                    return tx!
+                        .insert(conversations)
+                        .values({
+                            accommodationId: validated.accommodationId,
+                            venueId: validated.venueId,
+                            experienceId: validated.experienceId,
+                            anonymousName: validated.guestName,
+                            anonymousEmail: normalizedEmail,
+                            anonymousPhone: validated.guestPhone,
+                            anonymousEmailVerified: false,
+                            // HOS-2568: held here until the email is verified; replaced by
+                            // the `resent` path (last submission wins, link bound by hash).
+                            pendingMessage: validated.message,
+                            status: 'PENDING_VERIFICATION' as const,
+                            locale,
+                            checkIn: validated.checkIn,
+                            checkOut: validated.checkOut,
+                            guests: validated.guests,
+                            requestedUnits
+                        } satisfies InsertConversation)
+                        .returning();
+                });
 
                 if (!newConversation) {
                     throw new ServiceError(
@@ -776,12 +785,7 @@ export class ConversationService extends BaseService {
                         operation: 'WRITE_ABOUT_LISTING'
                     }).allowed
                 ) {
-                    throw new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        'Listing not found',
-                        undefined,
-                        'ACCOMMODATION_DELETED'
-                    );
+                    throw listingGoneError();
                 }
 
                 // Checked before the thread is touched: a foreign group refuses the inquiry
@@ -832,16 +836,8 @@ export class ConversationService extends BaseService {
                         const tx = txCtx.tx!;
                         // A merge of listings (HOS-55) may be bringing another inquiry of this
                         // person to this listing: wait for it, and write in that one.
+                        await lockLiveListing({ model: this.conversationModel, ref, tx });
                         if (ref.vertical === 'accommodation') {
-                            const listing = await this.conversationModel.lockListing(ref.id, tx);
-                            if (listing?.isDeleted) {
-                                throw new ServiceError(
-                                    ServiceErrorCode.NOT_FOUND,
-                                    'Listing not found',
-                                    undefined,
-                                    'ACCOMMODATION_DELETED'
-                                );
-                            }
                             const arrived =
                                 await this.conversationModel.findByUserIdAndAccommodationId(
                                     validatedActor.id,
@@ -1078,7 +1074,11 @@ export class ConversationService extends BaseService {
             schema: z.object({ conversationId: z.string().min(1) }),
             ctx,
             execute: async (validated) => {
-                await this._markRead({ conversationId: validated.conversationId, side: 'OWNER' });
+                const isMarked = await this._markRead({
+                    conversationId: validated.conversationId,
+                    side: 'OWNER'
+                });
+                if (!isMarked) throw conversationGoneError(validated.conversationId);
                 return { conversationId: validated.conversationId };
             }
         });
@@ -1088,6 +1088,11 @@ export class ConversationService extends BaseService {
      * Stamps the side's `lastReadAt*` column and cancels that side's pending
      * notification schedule, in one transaction. Shared by `getThread` and
      * `markReadByOwner`.
+     *
+     * When a merge of listings (HOS-55) joined it to another in the meantime nothing is marked:
+     * the other one has messages this reader was not shown.
+     *
+     * @returns Whether it was marked
      */
     private async _markRead({
         conversationId,
@@ -1095,8 +1100,11 @@ export class ConversationService extends BaseService {
     }: {
         readonly conversationId: string;
         readonly side: 'GUEST' | 'OWNER';
-    }): Promise<void> {
-        await withServiceTransaction(async (txCtx) => {
+    }): Promise<boolean> {
+        return withServiceTransaction(async (txCtx) => {
+            // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+            const live = await this.conversationModel.lockCurrent(conversationId, txCtx.tx!);
+            if (live?.id !== conversationId) return false;
             const now = new Date();
             const readPatch =
                 side === 'GUEST'
@@ -1120,6 +1128,7 @@ export class ConversationService extends BaseService {
                 // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
                 txCtx.tx!
             );
+            return true;
         });
     }
 
@@ -1395,74 +1404,70 @@ export class ConversationService extends BaseService {
             schema: UpdateStatusInputSchema,
             ctx,
             execute: async (validated, validatedActor) => {
-                const conversation = await this.conversationModel.findById(
-                    validated.conversationId
-                );
-                if (!conversation) {
-                    throw new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        `Conversation not found: ${validated.conversationId}`,
-                        undefined,
-                        'CONVERSATION_NOT_FOUND'
-                    );
-                }
+                const updated = await withServiceTransaction(async (txCtx) => {
+                    // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                    const tx = txCtx.tx!;
+                    // The one that has the messages now: a merge of listings may have joined it.
+                    const conversation = await lockLiveConversation({
+                        model: this.conversationModel,
+                        id: validated.conversationId,
+                        tx
+                    });
 
-                checkCanUpdateStatus(validatedActor, conversation, ownerAccommodationIds);
+                    checkCanUpdateStatus(validatedActor, conversation, ownerAccommodationIds);
 
-                const currentStatus = conversation.status as ConversationStatusEnum;
-                const allowed: readonly ConversationStatusEnum[] =
-                    ALLOWED_TRANSITIONS[currentStatus] ?? [];
+                    const currentStatus = conversation.status as ConversationStatusEnum;
+                    const allowed: readonly ConversationStatusEnum[] =
+                        ALLOWED_TRANSITIONS[currentStatus] ?? [];
 
-                if (!allowed.includes(validated.status)) {
-                    throw new ServiceError(
-                        ServiceErrorCode.ALREADY_EXISTS,
-                        `Invalid status transition: ${currentStatus} → ${validated.status}`,
-                        { from: currentStatus, to: validated.status }
-                    );
-                }
+                    if (!allowed.includes(validated.status)) {
+                        throw new ServiceError(
+                            ServiceErrorCode.ALREADY_EXISTS,
+                            `Invalid status transition: ${currentStatus} → ${validated.status}`,
+                            { from: currentStatus, to: validated.status }
+                        );
+                    }
 
-                const db = getDb();
-                const now = new Date();
+                    const now = new Date();
 
-                const patch: Record<string, unknown> = {
-                    status: validated.status,
-                    updatedAt: now,
-                    updatedById: validatedActor.id
-                };
+                    const patch: Record<string, unknown> = {
+                        status: validated.status,
+                        updatedAt: now,
+                        updatedById: validatedActor.id
+                    };
 
-                if (validated.status === ConversationStatusEnum.BLOCKED) {
-                    patch.blockedAt = now;
-                    patch.blockReason = validated.blockReason ?? null;
-                }
+                    if (validated.status === ConversationStatusEnum.BLOCKED) {
+                        patch.blockedAt = now;
+                        patch.blockReason = validated.blockReason ?? null;
+                    }
 
-                if (validated.status === ConversationStatusEnum.CLOSED) {
-                    patch.closedAt = now;
-                }
+                    if (validated.status === ConversationStatusEnum.CLOSED) {
+                        patch.closedAt = now;
+                    }
 
-                const [updated] = await db
-                    .update(conversations)
-                    .set(patch)
-                    .where(eq(conversations.id, validated.conversationId))
-                    .returning();
+                    const [row] = await tx
+                        .update(conversations)
+                        .set(patch)
+                        .where(eq(conversations.id, conversation.id))
+                        .returning();
 
-                if (!updated) {
-                    throw new ServiceError(
-                        ServiceErrorCode.INTERNAL_ERROR,
-                        'Failed to update conversation status'
-                    );
-                }
+                    if (!row) {
+                        throw new ServiceError(
+                            ServiceErrorCode.INTERNAL_ERROR,
+                            'Failed to update conversation status'
+                        );
+                    }
 
-                // On BLOCKED: cancel all active notification schedules
-                if (validated.status === ConversationStatusEnum.BLOCKED) {
-                    await withServiceTransaction(async (txCtx) => {
+                    // On BLOCKED: cancel all active notification schedules
+                    if (validated.status === ConversationStatusEnum.BLOCKED) {
                         await this.notificationScheduleService.cancelAllForConversation(
                             this._buildSystemActor(),
-                            { conversationId: validated.conversationId },
-                            // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
-                            txCtx.tx!
+                            { conversationId: conversation.id },
+                            tx
                         );
-                    });
-                }
+                    }
+                    return row;
+                });
 
                 // On CLOSED: append a SYSTEM message to the thread so both sides see
                 // the closure event in the conversation log (AC-003-05). Best-effort:
@@ -1471,12 +1476,12 @@ export class ConversationService extends BaseService {
                 if (validated.status === ConversationStatusEnum.CLOSED) {
                     try {
                         await this.messageService.createSystemMessage(this._buildSystemActor(), {
-                            conversationId: validated.conversationId,
+                            conversationId: updated.id,
                             body: 'Conversation closed.'
                         });
                     } catch (error) {
                         this.logger.error(
-                            { conversationId: validated.conversationId, error },
+                            { conversationId: updated.id, error },
                             'Failed to append CLOSED SYSTEM message; status change preserved'
                         );
                     }
@@ -1494,7 +1499,8 @@ export class ConversationService extends BaseService {
      * The action is reversible (pass `archived: false` to un-archive).
      *
      * @param actor - Actor performing the action.
-     * @param input - `{ conversationId, side, archived }`.
+     * @param input - `{ conversationId, side, archived, guestUserId? }`. With `guestUserId`, one
+     *   that is of somebody else is not found.
      * @param ctx - Optional service context.
      * @returns ServiceOutput wrapping the updated `SelectConversation`.
      *
@@ -1505,7 +1511,12 @@ export class ConversationService extends BaseService {
      */
     public async archive(
         actor: Actor,
-        input: { conversationId: string; side: 'GUEST' | 'OWNER'; archived: boolean },
+        input: {
+            conversationId: string;
+            side: 'GUEST' | 'OWNER';
+            archived: boolean;
+            guestUserId?: string;
+        },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<SelectConversation>> {
         return this.runWithLoggingAndValidation({
@@ -1514,7 +1525,6 @@ export class ConversationService extends BaseService {
             schema: ArchiveInputSchema,
             ctx,
             execute: async (validated, validatedActor) => {
-                const db = getDb();
                 const now = new Date();
 
                 const field =
@@ -1522,16 +1532,24 @@ export class ConversationService extends BaseService {
                         ? ({ archivedByGuest: validated.archived } as Record<string, unknown>)
                         : ({ archivedByOwner: validated.archived } as Record<string, unknown>);
 
-                const [updated] = await db
-                    .update(conversations)
-                    .set({ ...field, updatedAt: now, updatedById: validatedActor.id })
-                    .where(
-                        and(
-                            eq(conversations.id, validated.conversationId),
-                            isNull(conversations.deletedAt)
-                        )
-                    )
-                    .returning();
+                const updated = await withServiceTransaction(async (txCtx) => {
+                    // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                    const tx = txCtx.tx!;
+                    const live = await lockLiveConversation({
+                        model: this.conversationModel,
+                        id: validated.conversationId,
+                        tx
+                    });
+                    if (validated.guestUserId && live.userId !== validated.guestUserId) {
+                        throw conversationGoneError(validated.conversationId);
+                    }
+                    const [row] = await tx
+                        .update(conversations)
+                        .set({ ...field, updatedAt: now, updatedById: validatedActor.id })
+                        .where(and(eq(conversations.id, live.id), isNull(conversations.deletedAt)))
+                        .returning();
+                    return row;
+                });
 
                 if (!updated) {
                     throw new ServiceError(
@@ -1564,6 +1582,7 @@ export class ConversationService extends BaseService {
      * @returns ServiceOutput wrapping `void`.
      *
      * @throws {ServiceError} FORBIDDEN when the actor lacks `CONVERSATION_DELETE_ANY`.
+     * @throws {ServiceError} STALE_VERSION when it got other messages in the meantime.
      *
      * @example
      * ```ts
@@ -1594,8 +1613,28 @@ export class ConversationService extends BaseService {
                 }
 
                 checkCanDelete(validatedActor, conversation);
+                const seen = new Set(await this.messageModel.findIds(conversation.id));
 
                 await withServiceTransaction(async (txCtx) => {
+                    // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                    const tx = txCtx.tx!;
+                    const live = await lockLiveConversation({
+                        model: this.conversationModel,
+                        id: conversation.id,
+                        tx
+                    });
+                    checkCanDelete(validatedActor, live);
+                    // A merge of listings may have joined it to another, or others to it. That
+                    // is more than what was asked to delete, so it has to be asked again.
+                    const present = await this.messageModel.findIds(live.id, tx);
+                    if (live.id !== conversation.id || present.some((id) => !seen.has(id))) {
+                        throw new ServiceError(
+                            ServiceErrorCode.STALE_VERSION,
+                            'The conversation changed while it was being deleted. Try again.',
+                            undefined,
+                            'CONVERSATION_CHANGED'
+                        );
+                    }
                     const now = new Date();
                     const systemActor = this._buildSystemActor();
 
