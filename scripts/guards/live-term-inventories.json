@@ -274,6 +274,13 @@
             "why": "AC:B9a:7 (HOS-1634): revocar lee las instancias vivas tituladas por sus anclas."
         },
         {
+            "file": "packages/service-core/src/services/billing/grant/permanent-grant-revoke-orphans.ts",
+            "symbol": "findAddonsOrphanedByRevocation",
+            "row": 18,
+            "subject": "addon_instance",
+            "why": "HOS-4522: los complementos pagados que la revocación deja sin plan son las instancias del desde de A5 (PENDING_AUTHORIZATION y ACTIVE) del beneficiario; A5 decide y escribe."
+        },
+        {
             "file": "packages/service-core/src/services/billing/grant/permanent-grant-preview.ts",
             "symbol": "previewPermanentGrantRevocation",
             "row": 19,
