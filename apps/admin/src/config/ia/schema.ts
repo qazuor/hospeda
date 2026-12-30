@@ -6,7 +6,7 @@
  * all structural types used throughout `apps/admin/src/config/ia/`.
  *
  * File layout (tasks build on top of each other in order):
- *   T-001 — Core primitives (I18nLabel, PermissionExpression, PermissionGate, OnMissing)
+ *   T-001 — Core primitives (PermissionExpression, PermissionGate, OnMissing)
  *   T-002 — SectionSchema + SidebarItem discriminated union (link | group | separator)
  *   T-003 — SidebarConfig
  *   T-004 — DashboardConfig, TopbarConfig, MobileConfig
@@ -36,18 +36,11 @@ import {
     I18nLabelSchema,
     OnMissingSchema,
     PermissionExpressionSchema,
-    PermissionGateSchema,
-    resolveLabel
+    PermissionGateSchema
 } from './primitives';
 
-export type { I18nLabel, OnMissing, PermissionExpression, PermissionGate } from './primitives';
-export {
-    I18nLabelSchema,
-    OnMissingSchema,
-    PermissionExpressionSchema,
-    PermissionGateSchema,
-    resolveLabel
-};
+export type { OnMissing, PermissionExpression, PermissionGate } from './primitives';
+export { I18nLabelSchema, OnMissingSchema, PermissionExpressionSchema, PermissionGateSchema };
 
 // ============================================================================
 // TOUR CONFIG (re-exported from tour.schema.ts — SPEC-174)

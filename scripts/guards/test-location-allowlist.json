@@ -303,7 +303,6 @@
         "apps/admin/src/lib/dashboard-sources/__tests__/whats-new-recent.test.ts",
         "apps/admin/src/lib/tour/__tests__/build-driver-steps.test.ts",
         "apps/admin/src/lib/tour/__tests__/decide-auto-trigger.test.ts",
-        "apps/admin/src/lib/tour/__tests__/resolve-step-text.test.ts",
         "apps/admin/src/lib/whats-new/__tests__/has-unseen-highlights.test.ts",
         "apps/admin/src/lib/whats-new/render-markdown.test.ts",
         "apps/api/src/data/whats-new/__tests__/image-origin.test.ts",

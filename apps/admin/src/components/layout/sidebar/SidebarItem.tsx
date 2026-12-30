@@ -4,7 +4,6 @@
  * Individual sidebar link item for the NEW config-driven IA system (SPEC-154).
  *
  * Breaking changes from the OLD system:
- * - Label is now an I18nLabel resolved via `useLocalizedLabel` (not a plain string).
  * - Icon is now a string icon-name resolved via `resolveNavIcon` (not a ReactNode).
  * - Navigation uses `route` (not `href`).
  * - Items may be `disabled` (greyed-out with tooltip) when the user lacks
@@ -13,7 +12,6 @@
  */
 
 import { Link } from '@tanstack/react-router';
-import { useLocalizedLabel } from '@/hooks/use-localized-label';
 import type { VisibleLinkItem } from '@/hooks/use-visible-sidebar-items';
 import { resolveNavIcon } from '@/lib/nav-icon-map';
 import { cn } from '@/lib/utils';
@@ -47,7 +45,7 @@ export function SidebarItem({
     onClick,
     className
 }: SidebarItemProps) {
-    const label = useLocalizedLabel(item.label);
+    const label = item.label;
     const IconComponent = item.icon ? resolveNavIcon({ iconName: item.icon }) : undefined;
 
     if (item.disabled) {

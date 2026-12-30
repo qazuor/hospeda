@@ -8,14 +8,13 @@
  * 3. Renders disabled items (greyed-out, no navigation) for items with no access
  * 4. Handles mobile open/close via sidebar context
  * 5. Injects the unread-badge into the conversations-inbox item by ID
- * 6. Renders groups correctly (uses I18nLabel + resolveIcon)
+ * 6. Renders groups correctly (uses the label and resolveIcon)
  */
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { I18nLabel } from '@/config/ia/primitives';
 import { validatedConfig } from '@/config/ia/validate';
 import type { VisibleGroupItem, VisibleLinkItem } from '@/hooks/use-visible-sidebar-items';
 
@@ -91,12 +90,6 @@ let mockVisibleItems: readonly MockVisibleItem[] = [];
 vi.mock('@/hooks/use-visible-sidebar-items', () => ({
     useVisibleSidebarItems: () => mockVisibleItems
 }));
-
-// ── useLocalizedLabel mock ────────────────────────────────────────────────────
-vi.mock('@/hooks/use-localized-label', async () => {
-    const { resolveLabel } = await import('@/config/ia/primitives');
-    return { useLocalizedLabel: (label: I18nLabel) => resolveLabel({ label }) };
-});
 
 // ── Icons mock ────────────────────────────────────────────────────────────────
 vi.mock('@repo/icons', () => ({
@@ -192,7 +185,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'home',
-                    label: { es: 'Inicio', en: 'Home', pt: 'Início' },
+                    label: 'Inicio',
                     route: '/dashboard',
                     exact: true,
                     onMissing: 'disable',
@@ -201,7 +194,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'about',
-                    label: { es: 'Acerca', en: 'About', pt: 'Sobre' },
+                    label: 'Acerca',
                     route: '/about',
                     exact: false,
                     onMissing: 'disable',
@@ -249,7 +242,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'home',
-                    label: { es: 'Inicio', en: 'Home', pt: 'Início' },
+                    label: 'Inicio',
                     route: '/dashboard',
                     exact: true,
                     onMissing: 'disable',
@@ -259,7 +252,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'about',
-                    label: { es: 'Acerca', en: 'About', pt: 'Sobre' },
+                    label: 'Acerca',
                     route: '/about',
                     exact: false,
                     onMissing: 'disable',
@@ -278,7 +271,7 @@ describe('Sidebar', () => {
                 {
                     type: 'group',
                     id: 'content',
-                    label: { es: 'Contenido', en: 'Content', pt: 'Conteúdo' },
+                    label: 'Contenido',
                     defaultOpen: false,
                     onMissing: 'disable',
                     disabled: false,
@@ -286,7 +279,7 @@ describe('Sidebar', () => {
                         {
                             type: 'link',
                             id: 'posts',
-                            label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
+                            label: 'Posts',
                             route: '/contenido/blog',
                             exact: false,
                             onMissing: 'disable',
@@ -307,7 +300,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'admin',
-                    label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
+                    label: 'Admin',
                     route: '/admin',
                     exact: false,
                     onMissing: 'disable',
@@ -333,7 +326,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'conversations-inbox',
-                    label: { es: 'Inbox', en: 'Inbox', pt: 'Inbox' },
+                    label: 'Inbox',
                     route: '/pendientes/consultas',
                     exact: false,
                     onMissing: 'disable',
@@ -353,7 +346,7 @@ describe('Sidebar', () => {
                 {
                     type: 'link',
                     id: 'dashboard',
-                    label: { es: 'Dashboard', en: 'Dashboard', pt: 'Dashboard' },
+                    label: 'Dashboard',
                     route: '/dashboard',
                     exact: true,
                     onMissing: 'disable',

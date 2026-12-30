@@ -5,7 +5,6 @@
  * @see apps/admin/src/lib/nav/menu-label-index.ts — how the names are derived
  */
 
-import { resolveLabel } from '@/config/ia/primitives';
 import { validatedConfig } from '@/config/ia/validate';
 import { menuLabelIndex } from './menu-label-index';
 
@@ -42,5 +41,5 @@ export interface CreateActionTitleInput {
  */
 export function createActionTitle({ id }: CreateActionTitleInput): string {
     const action = validatedConfig.createActions[id];
-    return action ? resolveLabel({ label: action.label }) : '';
+    return action ? action.label : '';
 }
