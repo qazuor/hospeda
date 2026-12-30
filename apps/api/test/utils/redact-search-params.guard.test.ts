@@ -29,7 +29,9 @@ const NOT_PERSONAL: ReadonlySet<string> = new Set([
     'roles',
     'authProvider',
     'entityIds',
-    'publicId'
+    'publicId',
+    // A digest of 64 hexadecimal digits the API gave (HOS-4051).
+    'occupancyToken'
 ]);
 
 /** Text formats that cannot carry what a person typed. */
