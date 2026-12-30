@@ -21,7 +21,10 @@ vi.unmock('@tanstack/react-router');
 const fetchApi = vi.hoisted(() => vi.fn());
 const permissions = vi.hoisted(() => ({ current: [] as readonly string[] }));
 
-vi.mock('@/lib/api/client', () => ({ fetchApi }));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/client')>()),
+    fetchApi
+}));
 vi.mock('@/hooks/use-auth-context', () => ({
     useAuthContext: () => ({
         user: { id: 'u1', permissions: permissions.current },
