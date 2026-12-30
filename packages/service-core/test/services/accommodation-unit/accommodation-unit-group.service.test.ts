@@ -240,9 +240,11 @@ describe('patch', () => {
 
     it.each([
         ['PRICE_EDIT', 'only the price', { price: 2_000 }, undefined],
-        ['COMPOSITION', 'the price and the capacity', { price: 2_000, capacity: 5 }, undefined],
-        ['COMPOSITION', 'the price and the amenities', { price: 2_000 }, [groupId]],
-        ['COMPOSITION', 'the price and the name', { price: 2_000, name: 'Otro' }, undefined],
+        ['PRICE_EDIT', 'the price and the capacity', { price: 2_000, capacity: 5 }, undefined],
+        ['PRICE_EDIT', 'the price and the amenities', { price: 2_000 }, [groupId]],
+        ['PRICE_EDIT', 'the price and the name', { price: 2_000, name: 'Otro' }, undefined],
+        ['COMPOSITION', 'the price and the currency', { price: 2_000, currency: 'USD' }, undefined],
+        ['COMPOSITION', 'only the name', { name: 'Otro' }, undefined],
         ['COMPOSITION', 'the price is removed', { price: null }, undefined]
     ])('recomputes with %s when %s change', async (cause, _case, data, amenityIds) => {
         vi.mocked(syncUnitGroupAmenities).mockResolvedValueOnce(true);

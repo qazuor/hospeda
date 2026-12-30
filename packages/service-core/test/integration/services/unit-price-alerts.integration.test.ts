@@ -177,6 +177,18 @@ describe('a price the owner lowers (AC-21.1)', () => {
         ]);
     });
 
+    it.each([
+        ['the capacity', { capacity: 3 }],
+        ['the name', { name: 'Otra' }]
+    ])('is notified although %s was saved with it', async (_name, data) => {
+        const alert = await addAlert();
+
+        await patchGroup(complex.pair, { price: 15_999.99, ...data });
+
+        expect(await baseOf(alert)).toBe(CHEAP_CENTS);
+        expect(await notified()).toMatchObject([{ alertId: alert, currentPrice: 1_599_999 }]);
+    });
+
     it('on a group that is not the cheapest is not notified', async () => {
         const alert = await addAlert();
 
@@ -214,15 +226,18 @@ describe('a change of composition (AC-21.2)', () => {
         expect(await notified()).toEqual([]);
     });
 
-    it.each([
-        ['the price and the capacity', { price: 15_999.99, capacity: 3 }, 1_599_999],
-        ['the price and the name', { price: 15_999.99, name: 'Otra' }, 1_599_999]
-    ])('counts %s in one request as composition', async (_name, data, base) => {
+    it('counts a price in another currency as composition', async () => {
+        // Every group of a listing has the same currency: only one can change it.
+        await deletions.deleteGroup({
+            actor: owner,
+            accommodationId: complex.accommodationId,
+            groupId: complex.single
+        });
         const alert = await addAlert();
 
-        await patchGroup(complex.pair, data);
+        await patchGroup(complex.pair, { price: 99.99, currency: 'USD' });
 
-        expect(await baseOf(alert)).toBe(base);
+        expect(await baseOf(alert)).toBe(9_999);
         expect(await notified()).toEqual([]);
     });
 
