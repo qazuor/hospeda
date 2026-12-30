@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { AgreedPlanSummary } from '../../../../src/components/account/agreements/AgreedPlanSummary';
@@ -5,6 +7,16 @@ import { AgreementManualPayment } from '../../../../src/components/account/agree
 import { agreementEntry, openInstallment } from '../../../lib/billing/agreed-plan-fixture';
 
 describe('AgreementManualPayment', () => {
+    it('AC-12.54 preserves line breaks in the instructions CSS rule', () => {
+        const css = readFileSync(
+            resolve(
+                __dirname,
+                '../../../../src/components/account/agreements/AgreedPlanCard.module.css'
+            ),
+            'utf8'
+        );
+        expect(css).toMatch(/\.instructions\s*\{[^}]*\bwhite-space:\s*pre-line\s*;/u);
+    });
     it('AC-12.14 first installment states that activation waits for registration, with no action', () => {
         render(
             <AgreementManualPayment
