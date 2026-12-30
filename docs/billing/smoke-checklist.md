@@ -599,10 +599,8 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
   one addon-cancelled mail and there is no refund.
 - **Evidence:** The `addon_instance`, `subscription` and `refund` rows after steps 2 and 4; the
   preapproval read at the provider.
-
-| Date | Executor | PR | Result | Notes |
-| --- | --- | --- | --- | --- |
-| | | | | |
+- **Coverage:**
+  - The preapproval of the addon ending at Mercado Pago: `sólo MP real`.
 
 ## Part 2 — Production (cutover step 5c)
 
