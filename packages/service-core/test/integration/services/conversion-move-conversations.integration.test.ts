@@ -7,7 +7,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { AccessTokenService } from '../../../src/services/conversation/access-token.service';
 import { ConversationService } from '../../../src/services/conversation/conversation.service';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { arrange, MERGE_STEPS, NOW } from './apply-conversion.helpers';
+import { arrange, NOW } from './apply-conversion.helpers';
 import {
     at,
     cleanGuests,
@@ -106,7 +106,7 @@ describe('AC-18.10: a person who wrote to two of the listings', () => {
         const unit = await unitOf(merge, merge.sourceId);
         const { moves } = await previewOf(merge);
 
-        const { result, snapshot } = await merge.apply({ steps: MERGE_STEPS });
+        const { result, snapshot } = await merge.apply();
 
         expect(await textsOf(own)).toEqual(['1', '2', '3', '4', '5', '6', 'borrado']);
         expect(await textsOf(other)).toEqual([]);
@@ -179,7 +179,7 @@ describe('AC-18.10: a person who wrote to two of the listings', () => {
             await unitOf(merge, merge.sourceIds[0] as string)
         ];
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         expect(await readConversationRow(ids[1] as string)).toMatchObject({
             accommodationId: merge.targetId,
@@ -222,7 +222,7 @@ describe('AC-18.10: a person who wrote to two of the listings', () => {
             { origins: 2 }
         );
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         expect(await readConversationRow(ids[0] as string)).toMatchObject({
             userId: guest,
@@ -259,7 +259,7 @@ describe('AC-18.10: a person who wrote to two of the listings', () => {
             });
         });
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const row = await readConversationRow(own);
         expect(row.status).toBe(status);
@@ -287,7 +287,7 @@ describe('the links and the notices', () => {
             await seedNotice(own, 'GUEST', at(7));
         });
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const actor = writer(merge.ownerId);
         const tokens = new AccessTokenService({ logger: createLoggerMock() });
@@ -351,7 +351,7 @@ describe('who is not joined', () => {
             await readConversationRow(ids[1] as string)
         ];
 
-        const { result } = await merge.apply({ steps: MERGE_STEPS });
+        const { result } = await merge.apply();
 
         const after = await readConversationRow(ids[2] as string);
         expect(after).toEqual({
@@ -379,7 +379,7 @@ describe('who is not joined', () => {
             ];
         });
 
-        const { result } = await merge.apply({ steps: MERGE_STEPS });
+        const { result } = await merge.apply();
 
         for (const id of ids) {
             expect(await readConversationRow(id)).toMatchObject({
@@ -415,7 +415,7 @@ describe('who is not joined', () => {
         );
         const before = await guestRows([other.targetId, merge.sourceId, merge.targetId]);
 
-        const { result } = await merge.apply({ steps: MERGE_STEPS });
+        const { result } = await merge.apply();
 
         expect(await guestRows([other.targetId, merge.sourceId, merge.targetId])).toEqual(before);
         expect(await textsOf(live)).toEqual([]);

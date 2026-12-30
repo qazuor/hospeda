@@ -7,11 +7,9 @@
 import {
     type ConversionPlan,
     type ConversionPlanGroup,
-    PublicationStatusEnum,
     UNLIMITED_LIMIT_VALUE,
     type UnitStatus
 } from '@repo/schemas';
-import { allocateUnitSlots } from '@repo/verticals';
 import { computeUnitDerivedFields } from '../accommodation-unit/unit-derived-fields';
 import type { UnitGroupMissing } from '../accommodation-unit/unit-readiness';
 import {
@@ -23,9 +21,11 @@ import {
 import {
     type ConversionListing,
     type ConversionSource,
+    existingTargetOf,
     isPublishedByOwner
 } from './conversion-source-reader';
-import { type ConversionPhotoCaps, placeConversionPhotos } from './photo-placement';
+import { type ConversionPhotoCaps, finalCoverId, placeConversionPhotos } from './photo-placement';
+import { settleConversionUnits } from './settle-units';
 
 /** What the origins of a merge have and the resulting listing does not take (docs/06 section 6). */
 export const CONVERSION_LOST_ITEMS = [
@@ -112,7 +112,7 @@ export interface ConversionPreview {
     };
     /**
      * Rows of the origins that pass to the listing that stays. `calendars` and `calendarExports`
-     * include the ones of the target, which pass to its unit.
+     * include the ones of a common target, which pass to its unit.
      */
     readonly moves: {
         readonly reviews: number;
@@ -132,14 +132,20 @@ export interface ConversionPreview {
         readonly items: readonly ConversionLostItem[];
         /** Features of the origins that the target does not have and the plan does not add. */
         readonly featureIds: readonly string[];
+        /**
+         * Amenities of the origins that the result has nowhere: an origin that joins a group the
+         * target has takes the ones of that group.
+         */
+        readonly amenityIds: readonly string[];
     };
     readonly plan: {
         /** The cap of units of the family. `null` means unlimited. */
         readonly maxUnits: number | null;
-        /** Units of other listings that already use that cap. */
+        /** Units that already use that cap: of other listings, and the ones the target has. */
         readonly unitsInUse: number;
         /** Whether the owner has some listing published and the plan covers no unit at all. */
         readonly planRequired: boolean;
+        /** The new units. The ones a target already has do not change. */
         readonly units: readonly ConversionPreviewUnit[];
         /** Ids of the units that would be stored, in the order they would come back. */
         readonly storedUnitIds: readonly string[];
@@ -163,51 +169,6 @@ export interface BuildConversionPreviewInput {
 }
 
 /**
- * Decides the status of each unit. Only the one of a listing the owner has published, with a
- * complete group, is published, and only while it fits: the rest of those are stored, in the order
- * the publication uses. Every other unit is a draft.
- *
- * A listing the system took down for lack of coverage is not visible today, so its unit competes as
- * a stored one: however old, it never takes the place of the unit of a visible listing.
- */
-function settleUnits(input: BuildConversionPreviewInput, incomplete: ReadonlySet<string>) {
-    const { source, plan, maxUnits, unitsInUse } = input;
-    const listings = new Map(source.listings.map((listing) => [listing.id, listing]));
-    const candidates = plan.units.flatMap(({ id, groupId, sourceListingId }) => {
-        const listing = sourceListingId === null ? undefined : listings.get(sourceListingId);
-        return listing && isPublishedByOwner(listing) && !incomplete.has(groupId)
-            ? [
-                  {
-                      id,
-                      status:
-                          listing.publicationStatus === PublicationStatusEnum.PUBLISHED
-                              ? ('PUBLISHED' as const)
-                              : ('STORED' as const),
-                      firstPublishedAt: listing.firstPublishedAt
-                  }
-              ]
-            : [];
-    });
-    const { published, stored } = allocateUnitSlots({
-        units: candidates,
-        slots: maxUnits === UNLIMITED_LIMIT_VALUE ? candidates.length : maxUnits - unitsInUse
-    });
-    const publishedIds = new Set(published.map(({ id }) => id));
-    const storedUnitIds = stored.map(({ id }) => id);
-    const statusOf = (id: string): UnitStatus =>
-        publishedIds.has(id) ? 'PUBLISHED' : storedUnitIds.includes(id) ? 'STORED' : 'DRAFT';
-    return {
-        storedUnitIds,
-        units: plan.units.map(({ id, groupId, name }) => ({
-            id,
-            groupId,
-            name,
-            status: statusOf(id)
-        }))
-    };
-}
-
-/**
  * Works out the preview of a plan.
  *
  * @param input - {@link BuildConversionPreviewInput}
@@ -224,31 +185,33 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
         .filter(({ id }) => id !== target.id)
         .sort((a, b) => (a.id < b.id ? -1 : 1));
 
-    const groups = effectivePlanGroups(plan);
-    const missing = findIncompletePlanGroups(plan);
-    const incomplete = new Set(missing.keys());
-    const { units, storedUnitIds } = settleUnits(input, incomplete);
+    const existing = existingTargetOf(source);
+    const missing = findIncompletePlanGroups({ source, plan });
+    const { statusOf, storedUnitIds, isShown } = settleConversionUnits(input);
+    const units = plan.units.map(({ id, groupId, name }) => ({
+        id,
+        groupId,
+        name,
+        status: statusOf(id)
+    }));
+    const groups = [...(existing?.groups ?? []), ...effectivePlanGroups(plan)].map((group) => ({
+        ...group,
+        deletedAt: null,
+        units: [
+            ...(existing?.units ?? []).filter(({ unitGroupId }) => unitGroupId === group.id),
+            ...units
+                .filter(({ groupId }) => groupId === group.id)
+                .map(({ status }) => ({ status, outOfService: false }))
+        ].map(({ status, outOfService }) => ({ status, outOfService, deletedAt: null }))
+    }));
+    const { price: priceFrom } = computeUnitDerivedFields({ isPublished: isShown, groups });
 
-    const unitsOf = (groupId: string) => units.filter((unit) => unit.groupId === groupId);
-    const { price: priceFrom } = computeUnitDerivedFields({
-        // By the outcome, not by the target today: a stored unit must not set a visible price.
-        isPublished: units.some(({ status }) => status === 'PUBLISHED'),
-        groups: groups.map((group) => ({
-            ...group,
-            deletedAt: null,
-            units: unitsOf(group.id).map(({ status }) => ({
-                status,
-                outOfService: false,
-                deletedAt: null
-            }))
-        }))
-    });
-
+    const coverPhotoId = finalCoverId({ source, plan });
     const placements = placeConversionPhotos({ source, plan, caps: photoCaps });
     const photosArchived = placements.filter(
         ({ photo, isArchived }) => isArchived && photo.state === 'visible'
     ).length;
-    const groupPhotos = groups
+    const groupPhotos = plan.groups
         .map(({ id }) => ({
             groupId: id,
             photos: placements.filter(
@@ -264,6 +227,13 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
     const kept = new Set([...target.featureIds, ...plan.addedFeatureIds]);
     const lostFeatures = new Set(
         origins.flatMap(({ featureIds }) => featureIds).filter((id) => !kept.has(id))
+    );
+    const keptAmenities = new Set<string>([
+        ...target.amenityIds,
+        ...plan.amenities.map(({ amenityId }) => amenityId)
+    ]);
+    const lostAmenities = new Set(
+        origins.flatMap(({ amenityIds }) => amenityIds).filter((id) => !keptAmenities.has(id))
     );
 
     const notices: readonly ConversionNotice[] = [
@@ -283,14 +253,12 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
         ...(photoCaps?.unitGroup === 0 && groupPhotos.length > 0
             ? [{ code: 'GROUP_PHOTOS_DEPEND_ON_PLAN' as const, groups: groupPhotos }]
             : []),
-        ...plan.groups
-            .filter(({ id }) => incomplete.has(id))
-            .map(({ id }) => ({
-                code: 'GROUP_INCOMPLETE' as const,
-                groupId: id,
-                missing: missing.get(id) ?? []
-            })),
-        ...(plan.coverPhotoId === null ? [{ code: 'NO_COVER' as const }] : [])
+        ...[...missing].map(([groupId, keys]) => ({
+            code: 'GROUP_INCOMPLETE' as const,
+            groupId,
+            missing: keys
+        })),
+        ...(coverPhotoId === null ? [{ code: 'NO_COVER' as const }] : [])
     ];
 
     return {
@@ -303,15 +271,15 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
             family: plan.family,
             type: plan.type,
             unitNoun: plan.unitNoun,
-            coverPhotoId: plan.coverPhotoId,
+            coverPhotoId,
             priceFrom,
-            groups: groups.map(({ id, name, priceMinor, currency, capacity }) => ({
-                id,
-                name,
-                priceMinor,
-                currency,
-                capacity,
-                unitCount: unitsOf(id).length
+            groups: groups.map((group) => ({
+                id: group.id,
+                name: group.name,
+                priceMinor: group.priceMinor,
+                currency: group.currency as ConversionPlanGroup['currency'],
+                capacity: group.capacity,
+                unitCount: group.units.length
             }))
         },
         moves: {
@@ -319,18 +287,21 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
             conversations: sum(origins, 'conversations'),
             photos: origins.reduce((total, { photos }) => total + photos.length, 0),
             favorites: sum(origins, 'favorites'),
-            calendars: sum(source.listings, 'calendars'),
-            calendarExports: sum(source.listings, 'calendarExports')
+            calendars: sum(existing ? origins : source.listings, 'calendars'),
+            calendarExports: sum(existing ? origins : source.listings, 'calendarExports')
         },
         lost: {
             listings: origins.map(({ id, name, slug }) => ({ id, name, slug })),
             // A `CONVERT` has no origins: everything of the listing stays where it is.
             items: origins.length > 0 ? CONVERSION_LOST_ITEMS : [],
-            featureIds: [...lostFeatures].sort()
+            featureIds: [...lostFeatures].sort(),
+            amenityIds: [...lostAmenities].sort()
         },
         plan: {
             maxUnits: maxUnits === UNLIMITED_LIMIT_VALUE ? null : maxUnits,
-            unitsInUse,
+            unitsInUse:
+                unitsInUse +
+                (existing?.units ?? []).filter(({ status }) => status === 'PUBLISHED').length,
             planRequired: maxUnits < 1 && source.listings.some(isPublishedByOwner),
             units,
             storedUnitIds

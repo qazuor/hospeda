@@ -23,6 +23,7 @@ import {
     updateOccupancyEvent
 } from '../../../src/services/accommodation/accommodation.occupancy';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
+import { APPLY_CONVERSION_STEPS } from '../../../src/services/accommodation-conversion';
 import { AccommodationReviewService } from '../../../src/services/accommodationReview/accommodationReview.service';
 import { AlertSubscriptionService } from '../../../src/services/alert/alert-subscription.service';
 import { ConversationService } from '../../../src/services/conversation/conversation.service';
@@ -31,7 +32,6 @@ import { UserBookmarkCollectionService } from '../../../src/services/userBookmar
 import type { Actor, ServiceContext } from '../../../src/types';
 import { withServiceTransaction } from '../../../src/utils/transaction';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { MERGE_STEPS } from './apply-conversion.helpers';
 import {
     publishFor,
     seedGuest,
@@ -127,7 +127,7 @@ describe('while a merge retires an origin', () => {
     it('a review whose text is still being moderated holds nothing, and is refused after', async () => {
         const guest = await seedGuest();
         const merge = await mergeOf(async () => undefined);
-        const steps = await publishFor(merge, MERGE_STEPS);
+        const steps = await publishFor(merge, APPLY_CONVERSION_STEPS);
         const moderation = newGate();
         vi.mocked(moderateText).mockImplementationOnce(async () => {
             await moderation.pass();
@@ -147,7 +147,7 @@ describe('while a merge retires an origin', () => {
     it('a review that was being inserted first passes to the listing that stays', async () => {
         const guest = await seedGuest();
         const merge = await mergeOf(async () => undefined);
-        const steps = await publishFor(merge, MERGE_STEPS);
+        const steps = await publishFor(merge, APPLY_CONVERSION_STEPS);
         const inserted = newGate();
         const inserting = withServiceTransaction(async (ctx) => {
             const written = await review(guest, merge.sourceId, ctx);
@@ -415,7 +415,7 @@ describe('while a merge retires an origin', () => {
         await removing.arrived;
 
         await merge.apply({
-            steps: MERGE_STEPS.map((step) =>
+            steps: APPLY_CONVERSION_STEPS.map((step) =>
                 step.name === name
                     ? {
                           name,

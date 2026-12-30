@@ -17,8 +17,9 @@ import {
 import { SlugRedirectEntityTypeEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { suspendLegacyUnitUniques } from '../../../../db/test/integration/helpers/drop-legacy-unit-uniques';
+import { APPLY_CONVERSION_STEPS } from '../../../src/services/accommodation-conversion';
 import { seedListing } from './accommodation-conversion.helpers';
-import { arrange, MERGE_STEPS, NOW, setListing } from './apply-conversion.helpers';
+import { arrange, NOW, setListing } from './apply-conversion.helpers';
 import { seedGuest } from './conversion-guests.helpers';
 import {
     cleanRelated,
@@ -61,7 +62,7 @@ describe('the printed codes', () => {
         const [first, second] = merge.sourceIds as [string, string];
         const before = await getServiceTestDb().select().from(qrCodes).orderBy(qrCodes.id);
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const after = await getServiceTestDb().select().from(qrCodes).orderBy(qrCodes.id);
         expect(
@@ -96,7 +97,7 @@ describe('the printed codes', () => {
             await seedQr(origin as string, 'BROCHURE', { targetUrl: elsewhere });
         });
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const rows = await rowsOf('qr_codes', merge.targetId);
         expect(new Map(rows.map((row) => [row.purpose, row.target_url]))).toEqual(
@@ -121,7 +122,7 @@ describe('the favourites and the alerts of one person', () => {
             });
         }, 2);
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const favorites = await rowsOf('user_bookmarks', merge.targetId);
         expect(favorites.map(({ id }) => id)).toEqual([kept.favorite]);
@@ -149,7 +150,7 @@ describe('the favourites and the alerts of one person', () => {
             await write(first, 2, { description: 'Nota segunda', collectionId: collection?.id });
         }, 2);
 
-        const { snapshot } = await merge.apply({ steps: MERGE_STEPS });
+        const { snapshot } = await merge.apply();
 
         expect(await rowsOf('user_bookmarks', merge.targetId)).toMatchObject([
             {
@@ -173,7 +174,7 @@ describe('the favourites and the alerts of one person', () => {
             (await accommodationModel.findById(merge.targetId))?.price?.price as number;
         const before = await from();
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         expect(await from()).toBe(before);
         const alerts = await rowsOf('tourist_price_alerts', merge.targetId);
@@ -192,7 +193,7 @@ describe('the favourites and the alerts of one person', () => {
         });
 
         await merge.apply({
-            steps: MERGE_STEPS.map((step) =>
+            steps: APPLY_CONVERSION_STEPS.map((step) =>
                 step.name === 'recompute'
                     ? {
                           name: step.name,
@@ -217,7 +218,7 @@ describe('the favourites and the alerts of one person', () => {
             await seedAlert(person, origin as string, { deletedAt: NOW });
         });
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         expect(await rowsOf('tourist_price_alerts', merge.targetId)).toEqual([]);
         const [row] = await getServiceTestDb()
@@ -242,7 +243,7 @@ describe('the rest', () => {
             await seedPromotion(ownerId, null);
         });
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const { rows } = await getServiceTestDb().execute(sql`
             SELECT entity_id IS NULL AS "ofAll", lifecycle_state AS state, vip_paused_at AS paused
@@ -264,7 +265,7 @@ describe('the rest', () => {
         });
         const [moved] = await rowsOf('accommodation_external_reputation', merge.sourceId);
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const after = await rowsOf('accommodation_external_reputation', merge.targetId);
         expect(after.map(({ id }) => id)).toEqual([moved?.id]);
@@ -281,7 +282,7 @@ describe('the rest', () => {
         const locationKey = (rows[0] as { key: string | null }).key ?? 'one-place';
 
         await merge.apply({
-            steps: MERGE_STEPS.map((step) =>
+            steps: APPLY_CONVERSION_STEPS.map((step) =>
                 step.name === 'retire-sources'
                     ? {
                           name: step.name,

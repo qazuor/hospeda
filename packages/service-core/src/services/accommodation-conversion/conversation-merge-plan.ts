@@ -16,6 +16,7 @@ import {
 import { type ConversationRequestedUnit, ConversationStatusEnum } from '@repo/schemas';
 import { joinRequestedUnits } from '../conversation/requested-units';
 import type { CheckedConversion } from './apply-conversion-types';
+import { existingTargetOf } from './conversion-source-reader';
 
 const { PENDING_VERIFICATION, PENDING_OWNER, OPEN, PENDING_GUEST, BLOCKED, CLOSED } =
     ConversationStatusEnum;
@@ -121,7 +122,8 @@ function unitOf(
 ): ConversationRequestedUnit[] | null {
     if (accommodationId === source.targetId) return null;
     const unit = plan.units.find(({ sourceListingId }) => sourceListingId === accommodationId);
-    const group = plan.groups.find(({ id }) => id === unit?.groupId);
+    const groups = [...plan.groups, ...(existingTargetOf(source)?.groups ?? [])];
+    const group = groups.find(({ id }) => id === unit?.groupId);
     return group ? [{ unitGroupId: group.id, name: group.name, count: 1 }] : null;
 }
 

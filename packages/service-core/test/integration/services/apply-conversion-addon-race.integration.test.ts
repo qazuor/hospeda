@@ -7,7 +7,7 @@ import { VerticalEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { APPLY_CONVERSION_STEPS } from '../../../src/services/accommodation-conversion';
 import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addon.service';
-import { arrange, cleanConversions, NOW } from './apply-conversion.helpers';
+import { arrange, cleanConversions } from './apply-conversion.helpers';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { purchaseFixture, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 
@@ -106,23 +106,21 @@ describe('a paid add-on bought for an origin while the conversion is applied', (
 
     it('the application goes first: the purchase waits and finds no listing', async () => {
         const { world, inside, release, buy } = await buyer();
-        const [check] = APPLY_CONVERSION_STEPS;
+        // The whole merge, stopped once its first step has the listings.
         const application = world.apply({
-            steps: [
-                {
-                    name: 'check',
-                    // The real check, with its locks, and then what a merge does to its origins.
-                    run: async (ctx) => {
-                        expect(await check!.run(ctx)).toBe('FRESH');
-                        inside.open();
-                        await release.opened;
-                        await ctx.tx
-                            .update(accommodations)
-                            .set({ deletedAt: NOW })
-                            .where(eq(accommodations.id, world.sourceId));
-                    }
-                }
-            ]
+            steps: APPLY_CONVERSION_STEPS.map((step) =>
+                step.name === 'check'
+                    ? {
+                          name: step.name,
+                          run: async (ctx) => {
+                              const answer = (await step.run(ctx)) as 'FRESH';
+                              inside.open();
+                              await release.opened;
+                              return answer;
+                          }
+                      }
+                    : step
+            )
         });
         await inside.opened;
         const purchase = buy();
@@ -131,7 +129,7 @@ describe('a paid add-on bought for an origin while the conversion is applied', (
         } finally {
             release.open();
         }
-        await application;
+        expect((await application).status).toBe('APPLIED');
         expect(await purchase).toEqual({ outcome: 'REFUSED', reason: 'TARGET_NOT_FOUND' });
     });
 });

@@ -20,6 +20,7 @@ import {
 import {
     type ConversionListing,
     type ConversionSource,
+    existingTargetOf,
     isPublishedByOwner
 } from './conversion-source-reader';
 import { findStateProblem } from './source-validation';
@@ -95,25 +96,53 @@ export function effectivePlanGroups({
 }
 
 /**
- * What each group of a plan still needs for its units to be published.
+ * What each group that receives a listing still needs for its units to be published. One the target
+ * already has is judged by its own data and photos.
  *
- * @param plan - The plan
+ * @param input - {@link ConversionImpedimentsInput}
  * @returns Only the incomplete groups, by id
  */
-export function findIncompletePlanGroups(
-    plan: ConversionPlan
-): ReadonlyMap<string, readonly UnitGroupMissing[]> {
-    return new Map(
-        effectivePlanGroups(plan).flatMap((group) => {
-            const missing = resolveUnitGroupMissing({
+export function findIncompletePlanGroups({
+    source,
+    plan
+}: ConversionImpedimentsInput): ReadonlyMap<string, readonly UnitGroupMissing[]> {
+    const target = existingTargetOf(source);
+    const used = new Set<string>(plan.existingGroupIds);
+    const groups = [
+        ...effectivePlanGroups(plan).map((group) => ({
+            group,
+            hasVisiblePhoto: plan.photos.some(
+                (photo) => photo.destination === 'GROUP' && photo.groupId === group.id
+            )
+        })),
+        ...(target?.groups ?? [])
+            .filter(({ id }) => used.has(id))
+            .map((group) => ({
                 group,
-                hasVisiblePhoto: plan.photos.some(
-                    (photo) => photo.destination === 'GROUP' && photo.groupId === group.id
+                hasVisiblePhoto: (target?.photos ?? []).some(
+                    ({ unitGroupId, state }) => unitGroupId === group.id && state === 'visible'
                 )
-            });
+            }))
+    ];
+    return new Map(
+        groups.flatMap(({ group, hasVisiblePhoto }) => {
+            const missing = resolveUnitGroupMissing({ group, hasVisiblePhoto });
             return missing.length > 0 ? [[group.id, missing] as const] : [];
         })
     );
+}
+
+/**
+ * The currency of a complex or hotel. It shows no price when none of its groups counts, and then the
+ * one of its groups is used.
+ *
+ * @param target - The complex or hotel
+ */
+export function currencyOfExisting({
+    price,
+    groups
+}: Pick<ConversionListing, 'price' | 'groups'>): PriceCurrencyEnum {
+    return (price?.currency ?? groups[0]?.currency ?? PriceCurrencyEnum.ARS) as PriceCurrencyEnum;
 }
 
 /**
@@ -172,9 +201,9 @@ function currencyMismatches({ source, plan }: ConversionImpedimentsInput): reado
                 currency: currency as string
             }))
     ];
-    const target = source.listings.find(({ id }) => id === source.targetId);
-    if (target && target.family !== 'SINGLE') {
-        const own = (target.price?.currency ?? PriceCurrencyEnum.ARS) as string;
+    const target = existingTargetOf(source);
+    if (target) {
+        const own: string = currencyOfExisting(target);
         return priced.filter(({ currency }) => currency !== own).map(({ id }) => id);
     }
     return new Set(priced.map(({ currency }) => currency)).size > 1
@@ -187,7 +216,7 @@ function listingsOfIncompleteGroups({
     source,
     plan
 }: ConversionImpedimentsInput): readonly string[] {
-    const incomplete = findIncompletePlanGroups(plan);
+    const incomplete = findIncompletePlanGroups({ source, plan });
     const published = new Set(source.listings.filter(isPublishedByOwner).map(({ id }) => id));
     return plan.units.flatMap(({ groupId, sourceListingId }) =>
         sourceListingId !== null && incomplete.has(groupId) && published.has(sourceListingId)

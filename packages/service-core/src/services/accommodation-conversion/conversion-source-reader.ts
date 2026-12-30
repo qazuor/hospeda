@@ -5,7 +5,6 @@
  * @module services/accommodation-conversion/conversion-source-reader
  */
 import {
-    accommodationCalendarExport,
     accommodationCalendarSync,
     accommodationCommonAreas,
     accommodationConversionModel,
@@ -13,27 +12,28 @@ import {
     accommodationMediaModel,
     accommodationReviews,
     accommodations,
-    accommodationUnitGroups,
+    accommodationUnitGroupModel,
     accommodationUnitModel,
-    accommodationUnits,
     addonInstances,
     addonVersions,
     and,
-    conversations,
     count,
     type DrizzleClient,
     eq,
     inArray,
     isNotNull,
     isNull,
-    ownerPromotions,
+    listingLocationModel,
     rAccommodationAmenity,
     rAccommodationFeature,
     type SelectAccommodationConversion,
-    sql,
-    userBookmarks
+    type SelectAccommodationUnit,
+    type SelectAccommodationUnitGroup,
+    sql
 } from '@repo/db';
-import { EntityTypeEnum, PublicationStatusEnum } from '@repo/schemas';
+import { ModerationStatusEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import { readPhotoUnitGroupId } from '../accommodation-unit/photo-owner';
+import { type ConversionCounts, readConversionCounts } from './conversion-counts-reader';
 
 /** A row the plan distributes: its id and when it last changed. */
 export interface ConversionRow {
@@ -45,18 +45,30 @@ export interface ConversionRow {
 export interface ConversionPhoto extends ConversionRow {
     readonly state: 'visible' | 'archived';
     readonly isFeatured: boolean;
+    /** Only an approved cover counts as one when the listing has to be shown again. */
+    readonly isApproved: boolean;
     readonly sortOrder: number;
+    /** Its group, or `null` in the general gallery. */
+    readonly unitGroupId: string | null;
 }
 
-/** How many live rows of each kind hang from a listing. None is part of the fingerprint. */
-export interface ConversionCounts {
-    readonly reviews: number;
-    readonly conversations: number;
-    readonly favorites: number;
-    readonly calendars: number;
-    readonly calendarExports: number;
-    readonly promotions: number;
-}
+/** A group a target already has. Nothing of it changes; the preview shows it. */
+export type ConversionExistingGroup = ConversionRow &
+    Pick<
+        SelectAccommodationUnitGroup,
+        | 'name'
+        | 'priceMinor'
+        | 'currency'
+        | 'capacity'
+        | 'bedrooms'
+        | 'bathrooms'
+        | 'beds'
+        | 'sortOrder'
+    >;
+
+/** A unit a target already has. */
+export type ConversionExistingUnit = ConversionRow &
+    Pick<SelectAccommodationUnit, 'name' | 'status' | 'outOfService' | 'unitGroupId' | 'sortOrder'>;
 
 /**
  * The columns of `accommodations` the plan uses. A function, because the package is imported by
@@ -79,6 +91,7 @@ const listingColumns = () =>
         richDescription: accommodations.richDescription,
         price: accommodations.price,
         extraInfo: accommodations.extraInfo,
+        policies: accommodations.policies,
         destinationId: accommodations.destinationId,
         location: accommodations.location
     }) as const;
@@ -99,8 +112,9 @@ export interface ConversionListing extends ListingColumns {
     readonly faqs: readonly ConversionRow[];
     readonly amenityIds: readonly string[];
     readonly featureIds: readonly string[];
-    readonly groups: readonly ConversionRow[];
-    readonly units: readonly ConversionRow[];
+    /** Its live groups and units, in their order. Only a complex or hotel has them. */
+    readonly groups: readonly ConversionExistingGroup[];
+    readonly units: readonly ConversionExistingUnit[];
     readonly areas: readonly ConversionRow[];
     readonly counts: ConversionCounts;
     /** Whether an add-on of the listing itself is active or waiting for its authorization. */
@@ -121,6 +135,25 @@ export interface ConversionSource {
      * calendar feeds one unit. A calendar whose address was never read cannot be compared.
      */
     readonly repeatedCalendars: readonly string[];
+    /**
+     * Whether another listing of the owner, not of the conversion, is published at the address of a
+     * target that was taken down for lack of coverage: it cannot be shown again.
+     */
+    readonly isTargetAddressTaken: boolean;
+}
+
+/**
+ * The target, when it already is a complex or hotel. Then nothing it has changes, and only the
+ * origins are distributed.
+ *
+ * @param source - What was read
+ */
+export function existingTargetOf({
+    listings,
+    targetId
+}: Pick<ConversionSource, 'listings' | 'targetId'>): ConversionListing | null {
+    const target = listings.find(({ id }) => id === targetId);
+    return target && target.family !== 'SINGLE' ? target : null;
 }
 
 /**
@@ -204,84 +237,25 @@ async function readRepeatedCalendars(tx: DrizzleClient, ids: string[]): Promise<
     return rows.flatMap(({ listingId, feedDigest }) => (isRepeated(feedDigest) ? listingId : []));
 }
 
-/** Counts, per listing, the live rows that hang from it. */
-async function readCounts(
+/** Whether a listing outside the conversion is published at the address of the target. */
+async function readIsAddressTaken(
     tx: DrizzleClient,
-    ids: string[]
-): Promise<(listingId: string) => ConversionCounts> {
-    const total = { total: count() };
-    const reviews = await tx
-        .select({ id: accommodationReviews.accommodationId, ...total })
-        .from(accommodationReviews)
-        .where(
-            and(
-                inArray(accommodationReviews.accommodationId, ids),
-                isNull(accommodationReviews.deletedAt)
-            )
-        )
-        .groupBy(accommodationReviews.accommodationId);
-    const inquiries = await tx
-        .select({ id: conversations.accommodationId, ...total })
-        .from(conversations)
-        .where(and(inArray(conversations.accommodationId, ids), isNull(conversations.deletedAt)))
-        .groupBy(conversations.accommodationId);
-    const favorites = await tx
-        .select({ id: userBookmarks.entityId, ...total })
-        .from(userBookmarks)
-        .where(
-            and(
-                eq(userBookmarks.entityType, EntityTypeEnum.ACCOMMODATION),
-                inArray(userBookmarks.entityId, ids),
-                isNull(userBookmarks.deletedAt)
-            )
-        )
-        .groupBy(userBookmarks.entityId);
-    const calendars = await tx
-        .select({ id: accommodationCalendarSync.accommodationId, ...total })
-        .from(accommodationCalendarSync)
-        .where(
-            and(
-                inArray(accommodationCalendarSync.accommodationId, ids),
-                eq(accommodationCalendarSync.isActive, true),
-                isNull(accommodationCalendarSync.remoteDeletionPendingAt)
-            )
-        )
-        .groupBy(accommodationCalendarSync.accommodationId);
-    const calendarExports = await tx
-        .select({ id: accommodationCalendarExport.accommodationId, ...total })
-        .from(accommodationCalendarExport)
-        .where(
-            and(
-                inArray(accommodationCalendarExport.accommodationId, ids),
-                isNull(accommodationCalendarExport.revokedAt)
-            )
-        )
-        .groupBy(accommodationCalendarExport.accommodationId);
-    const promotions = await tx
-        .select({ id: ownerPromotions.entityId, ...total })
-        .from(ownerPromotions)
-        .where(
-            and(
-                eq(ownerPromotions.entityType, 'accommodation'),
-                inArray(ownerPromotions.entityId, ids),
-                eq(ownerPromotions.lifecycleState, 'ACTIVE'),
-                isNull(ownerPromotions.deletedAt)
-            )
-        )
-        .groupBy(ownerPromotions.entityId);
-
-    const of = (
-        rows: readonly { readonly id: string | null; readonly total: number }[],
-        listingId: string
-    ) => rows.find(({ id }) => id === listingId)?.total ?? 0;
-    return (listingId) => ({
-        reviews: of(reviews, listingId),
-        conversations: of(inquiries, listingId),
-        favorites: of(favorites, listingId),
-        calendars: of(calendars, listingId),
-        calendarExports: of(calendarExports, listingId),
-        promotions: of(promotions, listingId)
+    targetId: string,
+    ids: readonly string[]
+): Promise<boolean> {
+    const vertical = VerticalEnum.ACCOMMODATION;
+    const target = await listingLocationModel.getState({ vertical, id: targetId, tx });
+    if (target?.publicationStatus !== PublicationStatusEnum.UNPUBLISHED_BY_BILLING) return false;
+    if (!target.locationKey || target.hasException) return false;
+    const occupant = await listingLocationModel.findOwnOccupant({
+        vertical,
+        locationKey: target.locationKey,
+        ownerId: target.ownerId,
+        excludeId: targetId,
+        alsoExcludeIds: ids,
+        tx
     });
+    return occupant !== null;
 }
 
 /**
@@ -345,23 +319,23 @@ export async function readConversionSource({
         .where(inArray(rAccommodationFeature.accommodationId, ids));
 
     // Only a target that already was a complex or hotel has rows in these three.
-    const readRows = (
-        table:
-            | typeof accommodationUnitGroups
-            | typeof accommodationUnits
-            | typeof accommodationCommonAreas
-    ) =>
-        tx
-            .select({
-                id: table.id,
-                accommodationId: table.accommodationId,
-                updatedAt: table.updatedAt
-            })
-            .from(table)
-            .where(and(inArray(table.accommodationId, ids), isNull(table.deletedAt)));
-    const groups = await readRows(accommodationUnitGroups);
-    const units = await readRows(accommodationUnits);
-    const areas = await readRows(accommodationCommonAreas);
+    const { targetAccommodationId: targetId } = conversion;
+    const ofTarget = { accommodationId: targetId, tx };
+    const groups = await accommodationUnitGroupModel.findByAccommodation(ofTarget);
+    const units = await accommodationUnitModel.findByAccommodation(ofTarget);
+    const areas = await tx
+        .select({
+            id: accommodationCommonAreas.id,
+            accommodationId: accommodationCommonAreas.accommodationId,
+            updatedAt: accommodationCommonAreas.updatedAt
+        })
+        .from(accommodationCommonAreas)
+        .where(
+            and(
+                eq(accommodationCommonAreas.accommodationId, targetId),
+                isNull(accommodationCommonAreas.deletedAt)
+            )
+        );
 
     const [authors] = await tx
         .select({
@@ -376,9 +350,10 @@ export async function readConversionSource({
             )
         );
     const firstPublications = await readFirstPublications(tx, ids);
-    const countsOf = await readCounts(tx, ids);
+    const countsOf = await readConversionCounts(tx, ids);
     const paidAddons = await readPaidAddons(tx, ids);
     const repeatedCalendars = await readRepeatedCalendars(tx, ids);
+    const isTargetAddressTaken = await readIsAddressTaken(tx, targetId, ids);
 
     const faqsOf = byListing(faqs);
     const amenitiesOf = byListing(amenities);
@@ -387,24 +362,25 @@ export async function readConversionSource({
     const unitsOf = byListing(units);
     const areasOf = byListing(areas);
     return {
-        targetId: conversion.targetAccommodationId,
+        targetId,
         ownerId: conversion.ownerId,
         repeatedReviews: (authors?.total ?? 0) - (authors?.different ?? 0),
         repeatedCalendars,
+        isTargetAddressTaken,
         listings: listings.map((listing) => ({
             ...listing,
             firstPublishedAt:
                 firstPublications.get(listing.id) ??
                 (isPublishedByOwner(listing) ? listing.createdAt : null),
-            photos: (photos.get(listing.id) ?? []).map(
-                ({ id, updatedAt, state, isFeatured, sortOrder }) => ({
-                    id,
-                    updatedAt,
-                    state,
-                    isFeatured,
-                    sortOrder
-                })
-            ),
+            photos: (photos.get(listing.id) ?? []).map((photo) => ({
+                id: photo.id,
+                updatedAt: photo.updatedAt,
+                state: photo.state,
+                isFeatured: photo.isFeatured,
+                isApproved: photo.moderationState === ModerationStatusEnum.APPROVED,
+                sortOrder: photo.sortOrder,
+                unitGroupId: readPhotoUnitGroupId({ photo })
+            })),
             faqs: faqsOf(listing.id),
             amenityIds: amenitiesOf(listing.id).map(({ amenityId }) => amenityId),
             featureIds: featuresOf(listing.id).map(({ featureId }) => featureId),

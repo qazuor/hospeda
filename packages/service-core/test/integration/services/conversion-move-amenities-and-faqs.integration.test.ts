@@ -18,9 +18,10 @@ import {
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
+import { APPLY_CONVERSION_STEPS } from '../../../src/services/accommodation-conversion';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 import { ownerActor } from './accommodation-conversion.helpers';
-import { arrange, cleanConversions, MERGE_STEPS } from './apply-conversion.helpers';
+import { arrange, cleanConversions } from './apply-conversion.helpers';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
 let amenityIds: string[] = [];
@@ -178,7 +179,7 @@ describe('the amenities of the origins', () => {
         const before = await rowsOf(merge.sourceIds);
         const own = await rowsOf([targetId]);
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const after = (await rowsOf([targetId])).amenities;
         expect(after).toHaveLength(2);
@@ -215,7 +216,7 @@ describe('the questions of the origins', () => {
         const merge = await world();
         const before = await rowsOf(merge.sourceIds);
 
-        const { result, snapshot } = await merge.apply({ steps: MERGE_STEPS });
+        const { result, snapshot } = await merge.apply();
 
         const { faqs } = await rowsOf([merge.targetId]);
         expect(faqs.map(({ question, displayOrder }) => [question, displayOrder])).toEqual([
@@ -251,7 +252,7 @@ describe('an owner who edits a question of an origin while it is merged', () => 
         };
         let edit: Promise<{ error?: { code: string } }> | undefined;
         await merge.apply({
-            steps: MERGE_STEPS.map((step) =>
+            steps: APPLY_CONVERSION_STEPS.map((step) =>
                 step.name === 'amenities-and-faqs'
                     ? {
                           name: step.name,
@@ -300,7 +301,7 @@ describe('all or nothing', () => {
         let changed = false;
         await expect(
             merge.apply({
-                steps: MERGE_STEPS.map((step) =>
+                steps: APPLY_CONVERSION_STEPS.map((step) =>
                     step.name === failing
                         ? {
                               name: step.name,

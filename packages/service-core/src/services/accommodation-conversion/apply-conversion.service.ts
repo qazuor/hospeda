@@ -44,7 +44,6 @@ import { readStoredPlan } from './conversion-planning';
 import { buildConversionSnapshot } from './conversion-snapshot';
 import { isPublishedByOwner } from './conversion-source-reader';
 import { createPlannedUnits, placeTargetData } from './convert-target-listing';
-import { publishConvertedUnit } from './publish-converted-unit';
 import { findStateProblem } from './source-validation';
 import { moveAlerts } from './steps/move-alerts';
 import { moveAmenitiesAndFaqs } from './steps/move-amenities-and-faqs';
@@ -53,6 +52,7 @@ import { moveConversations } from './steps/move-conversations';
 import { moveMedia } from './steps/move-media';
 import { moveRelatedRecords } from './steps/move-related-records';
 import { moveReviews } from './steps/move-reviews';
+import { publishConvertedUnits } from './steps/publish-converted-units';
 import { retireSources } from './steps/retire-sources';
 import {
     CONVERSION_TRANSITIONS,
@@ -187,18 +187,6 @@ async function check(ctx: ApplyConversionContext): Promise<'FRESH' | 'STALE'> {
     return 'FRESH';
 }
 
-/**
- * Refuses a merge until it can be offered: the leaf that does it (U13.12) removes this step. Only a
- * test runs without it.
- */
-async function requireSupportedKind({ conversion }: ApplyConversionContext): Promise<void> {
-    if (conversion.kind === 'CONVERT') return;
-    throw new ServiceError(
-        ServiceErrorCode.NOT_IMPLEMENTED,
-        'Merging listings cannot be applied yet'
-    );
-}
-
 /** A listing the owner has published needs a plan with room for units. A trial has it. */
 async function requireCap(ctx: ApplyConversionContext): Promise<void> {
     const { source, plan } = checkedConversion(ctx);
@@ -261,7 +249,6 @@ async function finish({
  */
 export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
     { name: 'check', run: check },
-    { name: 'merge-support', run: requireSupportedKind },
     { name: 'cap', run: requireCap },
     { name: 'snapshot', run: saveSnapshot },
     { name: 'units', run: createPlannedUnits },
@@ -273,7 +260,7 @@ export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
     { name: 'conversations', run: moveConversations },
     { name: 'related-records', run: moveRelatedRecords },
     { name: 'retire-sources', run: retireSources },
-    { name: 'publish', run: publishConvertedUnit },
+    { name: 'publish', run: publishConvertedUnits },
     {
         name: 'recompute',
         run: ({ tx, conversion }) =>
@@ -314,8 +301,8 @@ async function returnToPrepared({ tx, conversion, actor }: ApplyConversionContex
  * @param steps - The steps; only a test gives others
  * @returns The conversion, applied
  * @throws {ServiceError} `CONVERSION_ALREADY_APPLIED`, `CONVERSION_NOT_ACCEPTED`,
- *   `CONVERSION_STALE`, `CONVERSION_PLAN_REQUIRED`, `CALENDAR_ALREADY_CONNECTED`, the one of the
- *   first impediment, or `NOT_IMPLEMENTED` for a merge
+ *   `CONVERSION_STALE`, `CONVERSION_PLAN_REQUIRED`, `CALENDAR_ALREADY_CONNECTED`, or the one of
+ *   the first impediment
  */
 export async function applyConversion(
     { actor, conversionId }: { readonly actor: Actor; readonly conversionId: string },

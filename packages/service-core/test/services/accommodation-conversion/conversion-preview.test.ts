@@ -12,6 +12,8 @@ import {
 import {
     countingIds,
     day,
+    existingGroup,
+    existingUnit,
     listing,
     photo,
     sourceOf,
@@ -94,7 +96,8 @@ describe('conversion preview', () => {
         expect(preview(sourceOf([listing(1)])).lost).toEqual({
             listings: [],
             items: [],
-            featureIds: []
+            featureIds: [],
+            amenityIds: []
         });
     });
 
@@ -156,18 +159,12 @@ describe('conversion preview', () => {
             3000
         ],
         [
+            // Nothing is published in a draft (HOS-55 U13.12), so the price is the lowest of all.
             'the target is a draft',
             ['DRAFT', 'PUBLISHED', 'PUBLISHED'],
             { maxUnits: 1 },
-            ['DRAFT', 'PUBLISHED', 'STORED'],
-            3000
-        ],
-        [
-            'the target is paused',
-            ['PAUSED', 'PUBLISHED', 'PUBLISHED'],
-            { maxUnits: 1 },
-            ['DRAFT', 'PUBLISHED', 'STORED'],
-            3000
+            ['DRAFT', 'DRAFT', 'DRAFT'],
+            1000
         ],
         [
             'other listings take the whole cap',
@@ -409,8 +406,8 @@ describe('hash of a plan', () => {
         ['questions', { faqs: [] }],
         ['amenities', { amenityIds: [uuid(700)] }],
         ['features', { featureIds: [uuid(750)] }],
-        ['groups', { groups: [{ id: uuid(1), updatedAt: day(1) }] }],
-        ['units', { units: [{ id: uuid(1), updatedAt: day(1) }] }],
+        ['groups', { groups: [existingGroup(1)] }],
+        ['units', { units: [existingUnit(1, 1)] }],
         ['areas', { areas: [{ id: uuid(1), updatedAt: day(1) }] }]
     ])('changes with the %s of a listing', (_name, change) => {
         expect(hashWith(change)).not.toBe(hash);

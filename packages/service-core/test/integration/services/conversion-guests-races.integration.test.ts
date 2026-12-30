@@ -5,6 +5,7 @@
 import { accommodationReviewReplies, type DrizzleClient, eq } from '@repo/db';
 import { MessageSenderTypeEnum, PublicationStatusEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { APPLY_CONVERSION_STEPS } from '../../../src/services/accommodation-conversion';
 import { AccessTokenService } from '../../../src/services/conversation/access-token.service';
 import {
     ConversationService,
@@ -13,7 +14,7 @@ import {
 import { MessageService } from '../../../src/services/conversation/message.service';
 import { NotificationScheduleService } from '../../../src/services/conversation/notification-schedule.service';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { arrange, MERGE_STEPS, setListing } from './apply-conversion.helpers';
+import { arrange, setListing } from './apply-conversion.helpers';
 import {
     at,
     cleanGuests,
@@ -100,7 +101,7 @@ describe('a message to the conversation that is being joined', () => {
                 return super.upsertForMessage(...args);
             }
         }
-        const steps = await publishFor(merge, MERGE_STEPS);
+        const steps = await publishFor(merge, APPLY_CONVERSION_STEPS);
         const sent = new MessageService(
             config,
             undefined,
@@ -130,7 +131,7 @@ describe('a message to the conversation that is being joined', () => {
 
     it('is not lost between two that write to the same conversation at once', async () => {
         const merge = await twoInquiries();
-        await publishFor(merge, MERGE_STEPS);
+        await publishFor(merge, APPLY_CONVERSION_STEPS);
         const write = (body: string) =>
             new MessageService(config).createMessage(writer(merge.ownerId), {
                 conversationId: merge.own,
@@ -238,7 +239,7 @@ describe('the verification link that was already sent', () => {
 
     it('still verifies after the merge, and delivers its message to the listing that stays', async () => {
         const world = await pendingInquiry('NONE');
-        await world.apply({ steps: MERGE_STEPS });
+        await world.apply();
         expect(await textsOf(world.pending)).toEqual([]);
 
         const { data } = await newInquiries().verifyEmailToken(world.actor, world);
@@ -255,7 +256,7 @@ describe('the verification link that was already sent', () => {
 
     it('delivers to the verified conversation of the same email, once, and opens it again', async () => {
         const world = await pendingInquiry('OPEN');
-        await world.apply({ steps: MERGE_STEPS });
+        await world.apply();
 
         const results = await Promise.all([
             newInquiries().verifyEmailToken(world.actor, world),
@@ -281,7 +282,7 @@ describe('the verification link that was already sent', () => {
 
     it('does not get around a block of the owner, and nothing is lost', async () => {
         const world = await pendingInquiry('BLOCKED');
-        await world.apply({ steps: MERGE_STEPS });
+        await world.apply();
 
         const { error } = await newInquiries().verifyEmailToken(world.actor, world);
 
@@ -320,7 +321,7 @@ describe('the verification link that was already sent', () => {
         }
         const verified = newInquiries(new SlowTokens(config)).verifyEmailToken(world.actor, world);
         await gate.arrived;
-        const applied = world.apply({ steps: MERGE_STEPS });
+        const applied = world.apply();
         await untilSomebodyWaits();
         gate.open();
 
@@ -369,7 +370,7 @@ describe('a reply to the review that leaves its place', () => {
             await gate.pass();
         });
         await gate.arrived;
-        const applied = world.apply({ steps: MERGE_STEPS });
+        const applied = world.apply();
         await untilSomebodyWaits();
         gate.open();
         await written;
@@ -390,7 +391,7 @@ describe('a reply to the review that leaves its place', () => {
             await gate.pass();
         });
         await gate.arrived;
-        const applied = world.apply({ steps: MERGE_STEPS });
+        const applied = world.apply();
         await untilSomebodyWaits();
         gate.open();
         await corrected;

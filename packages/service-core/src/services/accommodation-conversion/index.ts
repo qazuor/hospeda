@@ -61,6 +61,7 @@ export {
     type ConversionTableFate
 } from './conversion-table-map';
 export type { ConversionPhotoCaps, ReadConversionPhotoCaps } from './photo-placement';
+export { type SettledConversionUnits, settleConversionUnits } from './settle-units';
 export {
     CONVERSION_TRANSITION_ACTIONS,
     CONVERSION_TRANSITIONS,

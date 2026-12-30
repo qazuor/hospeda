@@ -20,6 +20,7 @@ import {
 } from '@repo/db';
 import { type CalendarRowIds, readCalendarRowIds } from '../accommodation-unit/family-first-group';
 import type { CheckedConversion } from './apply-conversion-types';
+import { existingTargetOf } from './conversion-source-reader';
 import { type MovedAlerts, readMovedAlerts } from './steps/move-alerts';
 import { type MovedConversation, readMovedConversations } from './steps/move-conversations';
 import { type MovedRelatedRecords, readMovedRelatedRecords } from './steps/move-related-records';
@@ -52,7 +53,8 @@ const listingColumns = () => ({
     contactInfo: accommodations.contactInfo,
     socialNetworks: accommodations.socialNetworks,
     videos: accommodations.videos,
-    seo: accommodations.seo
+    seo: accommodations.seo,
+    translationMeta: accommodations.translationMeta
 });
 
 /** Where the calendar of a listing goes. */
@@ -127,7 +129,10 @@ export async function buildConversionSnapshot({
         .orderBy(asc(rAccommodationFeature.featureId));
 
     const calendars: MovedCalendar[] = [];
+    const existingTargetId = existingTargetOf(source)?.id;
     for (const { id: listingId } of rows) {
+        // The calendars of a complex or hotel are of its units already, and do not move.
+        if (listingId === existingTargetId) continue;
         calendars.push({
             listingId,
             unitId:

@@ -4,7 +4,7 @@
  */
 import { sql } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { arrange, MERGE_STEPS } from './apply-conversion.helpers';
+import { arrange } from './apply-conversion.helpers';
 import {
     at,
     cleanGuests,
@@ -91,7 +91,7 @@ describe('AC-18.9: a person who reviewed two of the listings', () => {
         const before = await guestRows([merge.targetId, merge.sourceId]);
         const old = before.reviews.find(({ id }) => id === own);
 
-        const { snapshot, result } = await merge.apply({ steps: MERGE_STEPS });
+        const { snapshot, result } = await merge.apply();
 
         const target = await reviewsOf(merge.targetId);
         const origin = await reviewsOf(merge.sourceId);
@@ -131,7 +131,7 @@ describe('AC-18.9: a person who reviewed two of the listings', () => {
         });
         const old = (await reviewsOf(merge.targetId)).get(HIGH);
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         expect([...(await reviewsOf(merge.targetId)).keys()]).toEqual([LOW]);
         const moved = (await reviewsOf(merge.sourceId)).get(HIGH);
@@ -159,7 +159,7 @@ describe('AC-18.9: a person who reviewed two of the listings', () => {
         const ids = [merge.targetId, merge.sourceId];
         const before = await guestRows(ids);
 
-        const { result } = await merge.apply({ steps: MERGE_STEPS });
+        const { result } = await merge.apply();
 
         expect(await guestRows(ids)).toEqual(before);
         expect(result).toMatchObject({ reviews: 0, repeatedReviews: 1, returnedReviews: 0 });
@@ -179,7 +179,7 @@ describe('AC-18.9: a person who reviewed two of the listings', () => {
             }
         });
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         expect([...(await reviewsOf(merge.targetId)).keys()]).toEqual([HIGH]);
         expect([...(await reviewsOf(merge.sourceId)).keys()]).toEqual([LOW]);
@@ -216,7 +216,7 @@ describe('AC-18.9: a person who reviewed two of the listings', () => {
         });
         const before = await guestRows([merge.targetId, merge.sourceId]);
 
-        const { result } = await merge.apply({ steps: MERGE_STEPS });
+        const { result } = await merge.apply();
 
         const target = await reviewsOf(merge.targetId);
         const origin = await reviewsOf(merge.sourceId);
@@ -275,7 +275,7 @@ describe('the average', () => {
         const { moves, notices } = await previewOf(merge);
         const repeated = notices.find(({ code }) => code === 'REPEATED_REVIEWS');
 
-        const { result } = await merge.apply({ steps: MERGE_STEPS });
+        const { result } = await merge.apply();
 
         // 5 of `three`, 4 of `one` and 3 of `only`; the pending one came and does not count.
         expect(await statsOf(merge.targetId)).toEqual({ reviewsCount: 3, averageRating: 4 });

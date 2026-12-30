@@ -14,7 +14,7 @@ import {
 } from '../../../src/services/accommodation-conversion';
 import { SlugRedirectService } from '../../../src/services/slug-redirect/slug-redirect.service';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { MERGE_STEPS, NOW, setListing } from './apply-conversion.helpers';
+import { NOW, setListing } from './apply-conversion.helpers';
 import {
     cleanRelated,
     mergeOf,
@@ -49,7 +49,7 @@ describe('three cabins with everything a listing can have', () => {
         const before = await readEverything(merge.ids);
         const target = countsOf(await readEverything([merge.targetId]));
 
-        const applied = await merge.apply({ steps: MERGE_STEPS });
+        const applied = await merge.apply();
 
         expect(applied.status).toBe('APPLIED');
         const total = countsOf(before);
@@ -107,7 +107,7 @@ describe('three cabins with everything a listing can have', () => {
         expect(new Set([...placeOf.values()].map(({ groupId }) => groupId)).size).toBe(3);
         const before = await readEverything(merge.ids);
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const after = await readEverything([merge.targetId]);
         /** What each row says of its place, and what the listing it was of should make it say. */
@@ -167,7 +167,7 @@ describe('three cabins with everything a listing can have', () => {
     it('leave in the origins no row of a table that moves, except the repeated ones', async () => {
         const merge = await threeCabins();
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const left = countsOf(await readEverything(merge.sourceIds));
         const kept = CONVERSION_TABLE_MAP.filter(({ fate }) => fate === 'moves').flatMap(
@@ -194,7 +194,7 @@ describe('three cabins with everything a listing can have', () => {
         const merge = await threeCabins();
         const before = await readEverything(merge.sourceIds);
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const after = await readEverything(merge.sourceIds);
         const by = (rows: Record<string, unknown>[] | undefined) =>
@@ -255,7 +255,7 @@ describe('three cabins with everything a listing can have', () => {
         const merge = await threeCabins();
         const before = await readEverything([merge.targetId]);
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const after = await readEverything([merge.targetId]);
         for (const name of [
@@ -281,7 +281,7 @@ describe('three cabins with everything a listing can have', () => {
         const merge = await threeCabins();
         const [first, second] = merge.sourceIds as [string, string];
 
-        const { snapshot: stored } = await merge.apply({ steps: MERGE_STEPS });
+        const { snapshot: stored } = await merge.apply();
 
         const snapshot = stored as unknown as ConversionSnapshot;
         // The feature the plan did not add: in the listing it was of, and named on its own.
@@ -323,7 +323,7 @@ describe('three cabins with everything a listing can have', () => {
     });
 
     it.each(
-        MERGE_STEPS.map(({ name }) => name)
+        APPLY_CONVERSION_STEPS.map(({ name }) => name)
     )('are left exactly as they were by an error after the step %s', async (failing) => {
         const merge = await threeCabins();
         const before = await readEverything(merge.ids);
@@ -331,7 +331,7 @@ describe('three cabins with everything a listing can have', () => {
 
         await expect(
             merge.apply({
-                steps: MERGE_STEPS.map((step) =>
+                steps: APPLY_CONVERSION_STEPS.map((step) =>
                     step.name === failing
                         ? {
                               name: step.name,
@@ -347,16 +347,6 @@ describe('three cabins with everything a listing can have', () => {
 
         expect(await readEverything(merge.ids)).toEqual(before);
         expect(await merge.read()).toEqual(conversion);
-    });
-
-    it('are still refused outside the tests', async () => {
-        const merge = await threeCabins();
-        const before = await readEverything(merge.ids);
-
-        await expect(merge.apply({ steps: APPLY_CONVERSION_STEPS })).rejects.toMatchObject({
-            code: 'NOT_IMPLEMENTED'
-        });
-        expect(await readEverything(merge.ids)).toEqual(before);
     });
 });
 
@@ -381,7 +371,7 @@ describe('the old addresses', () => {
         trackRelated([other]);
         const b = slugOf(merge.sourceId);
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
         await setListing(merge.targetId, { publicationStatus: 'PUBLISHED' });
 
         const redirects = new SlugRedirectService({ logger: createLoggerMock() });
@@ -409,7 +399,7 @@ describe('the old addresses', () => {
     it('free the slug, and the internal one of the origin opens nothing', async () => {
         const merge = await mergeOf(async () => undefined);
 
-        await merge.apply({ steps: MERGE_STEPS });
+        await merge.apply();
 
         const { data } = await new SlugRedirectService({ logger: createLoggerMock() }).resolve({
             actor: visitor,

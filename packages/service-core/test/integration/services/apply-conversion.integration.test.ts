@@ -155,12 +155,6 @@ describe('what stops the application', () => {
         await setListing(world.targetId, { publicationStatus: DRAFT });
         expect(await world.apply()).toMatchObject({ status: 'APPLIED' });
     });
-
-    it('does not apply a merge halfway while its steps do not exist', async () => {
-        await expectRefused(await arrange({ kind: 'MERGE' }), {
-            code: ServiceErrorCode.NOT_IMPLEMENTED
-        });
-    });
 });
 
 describe('a draft', () => {

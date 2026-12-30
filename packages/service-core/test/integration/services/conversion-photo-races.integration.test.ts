@@ -7,9 +7,9 @@ import type { ImageProvider } from '@repo/media/server';
 import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
+import { APPLY_CONVERSION_STEPS } from '../../../src/services/accommodation-conversion';
 import type { Actor } from '../../../src/types';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { MERGE_STEPS } from './apply-conversion.helpers';
 import { publishFor, stepsWith, untilSomebodyWaits } from './conversion-guests.helpers';
 import { newGate } from './conversion-guests-races.helpers';
 import { cleanRelated, mergeOf, rowsOf } from './conversion-related.helpers';
@@ -87,7 +87,7 @@ describe('the last photo of a group that a merge has just published', () => {
 
     it('a removal that goes first leaves the plan stale, and nothing is merged', async () => {
         const merge = await mergeWithPhoto();
-        const steps = await publishFor(merge, MERGE_STEPS);
+        const steps = await publishFor(merge, APPLY_CONVERSION_STEPS);
         const deleting = newGate();
         remove.mockImplementationOnce(async () => {
             await deleting.pass();
@@ -114,7 +114,7 @@ describe('the last photo of a group that a merge has just published', () => {
 
 it('the last photo of a published group cannot be archived either', async () => {
     const merge = await mergeWithPhoto();
-    await merge.apply({ steps: await publishFor(merge, MERGE_STEPS) });
+    await merge.apply({ steps: await publishFor(merge, APPLY_CONVERSION_STEPS) });
     await merge.publish(getServiceTestDb());
     const input = { accommodationId: merge.targetId, mediaId: merge.photoId };
 

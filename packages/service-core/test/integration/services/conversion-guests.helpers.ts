@@ -16,10 +16,13 @@ import {
 } from '@repo/db';
 import { PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
 import { expect } from 'vitest';
-import { AccommodationConversionService } from '../../../src/services/accommodation-conversion';
+import {
+    AccommodationConversionService,
+    APPLY_CONVERSION_STEPS
+} from '../../../src/services/accommodation-conversion';
 import type { Actor } from '../../../src/types';
 import { flagsOn, seedUser } from './accommodation-conversion.helpers';
-import { type arrange, cleanConversions, MERGE_STEPS } from './apply-conversion.helpers';
+import { type arrange, cleanConversions } from './apply-conversion.helpers';
 import { getServiceTestDb } from './helpers';
 
 export const at = (day: number, hour = 12) => new Date(Date.UTC(2026, 9, day, hour));
@@ -242,14 +245,14 @@ export const untilSomebodyWaits = () =>
         )
         .toBe(1);
 
-type Steps = typeof MERGE_STEPS;
+type Steps = typeof APPLY_CONVERSION_STEPS;
 
 /** The steps of a merge, with something done before one of them. */
 export const stepsWith = (
     name: Steps[number]['name'],
     before: (ctx: Parameters<Steps[number]['run']>[0]) => Promise<void>
 ): Steps =>
-    MERGE_STEPS.map((step) =>
+    APPLY_CONVERSION_STEPS.map((step) =>
         step.name === name
             ? {
                   name,
@@ -304,7 +307,7 @@ export async function expectNothingChanged(
     let changed: Awaited<ReturnType<typeof guestRows>> | undefined;
     await expect(
         merge.apply({
-            steps: MERGE_STEPS.map((step) =>
+            steps: APPLY_CONVERSION_STEPS.map((step) =>
                 step.name === failing
                     ? {
                           name: step.name,
