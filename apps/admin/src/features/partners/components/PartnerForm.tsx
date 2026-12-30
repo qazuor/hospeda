@@ -17,6 +17,7 @@ import { Button } from '@/components/ui-wrapped/Button';
 import { usePartnerTypeOptions } from '@/hooks/use-partner-types';
 import { isApiError } from '@/lib/errors';
 import { hasFormChanges } from '@/lib/form-changes';
+import { fieldErrorsText } from '@/lib/forms';
 import { PartnerClaimEmailField } from './PartnerClaimEmailField';
 
 // ---------------------------------------------------------------------------
@@ -128,8 +129,7 @@ interface FieldMetaLike {
  */
 function fieldError(meta: FieldMetaLike, submitAttempted: boolean): string | undefined {
     if (!meta.isTouched && !submitAttempted) return undefined;
-    const text = meta.errors.filter(Boolean).join(', ');
-    return text.length > 0 ? text : undefined;
+    return fieldErrorsText({ errors: meta.errors });
 }
 
 function FieldWrapper({ label, htmlFor, required, error, children }: FieldWrapperProps) {
