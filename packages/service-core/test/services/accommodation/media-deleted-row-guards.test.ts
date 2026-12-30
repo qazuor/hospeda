@@ -79,7 +79,13 @@ function makeDeletedRow(state: 'visible' | 'archived') {
 function makeDbMock(row: unknown) {
     return {
         select: vi.fn(() => ({
-            from: () => ({ where: () => ({ limit: () => Promise.resolve([row]) }) })
+            from: () => ({
+                where: () => ({
+                    limit: () => Promise.resolve([row]),
+                    // The lock of the listing, before the photo is read (HOS-55).
+                    for: () => Promise.resolve([{ family: 'SINGLE' }])
+                })
+            })
         })),
         update: vi.fn(() => ({
             set: () => ({ where: () => ({ returning: () => Promise.resolve([]) }) })

@@ -149,6 +149,8 @@ import {
 } from '../accommodation-unit/photo-owner';
 import {
     deleteUnitGroupPhotoFile,
+    isRemovedRowFirst,
+    lockPhotoRemovedRowFirst,
     lockRemovableUnitGroupPhoto,
     markUnitGroupPhotoFile
 } from '../accommodation-unit/unit-group-photo-removal';
@@ -4009,7 +4011,7 @@ export class AccommodationService extends BaseCrudService<
      * The photo of a unit group (HOS-55) goes the other way round: the locks, the check and the
      * row first, and the file once that is committed. A group with a published unit keeps its last
      * visible photo (409 `PUBLISHED_UNIT_REQUIREMENT`), and a refusal never reaches the storage.
-     * See `accommodation-unit/unit-group-photo-removal.ts`.
+     * So does any photo of a listing in an open conversion, which may give it to a group. See `accommodation-unit/unit-group-photo-removal.ts`.
      *
      * @param actor - The actor performing the action.
      * @param data  - Input containing accommodationId and mediaId.
@@ -4049,13 +4051,13 @@ export class AccommodationService extends BaseCrudService<
                 }
 
                 const provider = this.mediaProvider;
-                const unitGroupId = readPhotoUnitGroupId({ photo: mediaRow });
+                const isRowFirst = await isRemovedRowFirst({ photo: mediaRow, tx: ctx?.tx });
                 // Binary first, row second. Runs outside the transaction on
                 // purpose — an external call cannot be rolled back, so it must
                 // fail before the DB is touched rather than after (see
                 // services/media/delete-media-asset.ts). The photo of a unit
                 // group goes the other way round (unit-group-photo-removal.ts).
-                if (!unitGroupId) {
+                if (!isRowFirst) {
                     await deleteMediaAssetOrThrow({
                         provider,
                         row: mediaRow,
@@ -4065,17 +4067,19 @@ export class AccommodationService extends BaseCrudService<
 
                 // Soft-delete + resequence in a single transaction.
                 const doRemove = async (tx: DrizzleClient): Promise<void> => {
+                    let photo = mediaRow;
                     // The photos of a unit group are added and ordered under this lock (HOS-55).
-                    if (unitGroupId) {
-                        await lockRemovableUnitGroupPhoto({ photo: mediaRow, unitGroupId, tx });
-                        await markUnitGroupPhotoFile({ photo: mediaRow, provider, tx });
+                    if (isRowFirst) {
+                        photo = await lockPhotoRemovedRowFirst({ photo: mediaRow, tx });
+                        await markUnitGroupPhotoFile({ photo, provider, tx });
                     }
+                    const unitGroupId = readPhotoUnitGroupId({ photo });
                     await mediaModel.softDelete({ id: validated.mediaId }, actor.id, tx);
 
                     // Reload the remaining visible rows to resequence them: the ones of the
                     // same gallery, which is the listing's or the unit group's (HOS-55).
                     const { items: remaining } = await mediaModel.findByAccommodation({
-                        accommodationId: validated.accommodationId,
+                        accommodationId: photo.accommodationId,
                         owner: unitGroupId ? { unitGroupId } : 'listing',
                         state: 'visible',
                         pageSize: 200,
@@ -4094,7 +4098,7 @@ export class AccommodationService extends BaseCrudService<
                     await recordListingSubEntityEdit({
                         entityType: 'accommodation',
                         listing: {
-                            id: accommodation.id,
+                            id: photo.accommodationId,
                             ownerId: accommodation.ownerId,
                             name: accommodation.name
                         },
@@ -4117,7 +4121,7 @@ export class AccommodationService extends BaseCrudService<
 
                 // Inside somebody else's transaction nothing is committed yet: the mark stays and
                 // the daily retry deletes the file.
-                if (unitGroupId && !ctx?.tx) {
+                if (isRowFirst && !ctx?.tx) {
                     await deleteUnitGroupPhotoFile({
                         photo: mediaRow,
                         provider,
@@ -4606,6 +4610,8 @@ export class AccommodationService extends BaseCrudService<
                 // photos ("cambia" in the spec), so it records too — and shares
                 // the write's transaction.
                 const run = async (tx: DrizzleClient) => {
+                    // Before anything is read: a merge may be giving the photo to a group (HOS-55).
+                    await lockPhotoListing({ accommodationId: validated.accommodationId, tx });
                     const accommodation = await this._findLiveParent(validated.accommodationId, tx);
                     if (!accommodation) {
                         throw new ServiceError(
@@ -4644,6 +4650,10 @@ export class AccommodationService extends BaseCrudService<
                             ServiceErrorCode.VALIDATION_ERROR,
                             'Cannot archive the featured photo — unfeature it first'
                         );
+                    }
+                    const unitGroupId = readPhotoUnitGroupId({ photo: mediaRow });
+                    if (unitGroupId) {
+                        await lockRemovableUnitGroupPhoto({ photo: mediaRow, unitGroupId, tx });
                     }
 
                     const archived = await mediaModel.update(
