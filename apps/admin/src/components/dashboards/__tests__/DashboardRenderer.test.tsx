@@ -140,7 +140,7 @@ vi.mock('@/config/ia/validate', () => ({
                     {
                         id: 'w-kpi',
                         type: 'kpi',
-                        label: { es: 'KPI', en: 'KPI', pt: 'KPI' },
+                        label: 'KPI',
                         scope: 'all',
                         onMissing: 'disable',
                         config: { source: 'test.source' }
@@ -203,7 +203,7 @@ function makeWidget(overrides: Partial<Widget>): Widget {
     return {
         id: `w-${overrides.type ?? 'kpi'}`,
         type: 'kpi',
-        label: { es: 'Label ES', en: 'Label EN', pt: 'Label PT' },
+        label: 'Label ES',
         scope: 'all',
         onMissing: 'disable',
         ...overrides
@@ -521,7 +521,7 @@ describe('DashboardRenderer', () => {
     it('returns null when roleConfig has enabled=false', () => {
         mockUseCurrentRoleConfig.mockReturnValue({
             enabled: false,
-            label: { es: 'Test', en: 'Test', pt: 'Test' },
+            label: 'Test',
             labelOverrides: {}
         });
 
@@ -537,7 +537,7 @@ describe('DashboardRenderer', () => {
     it('returns null when roleConfig.dashboard does not resolve in validatedConfig', () => {
         mockUseCurrentRoleConfig.mockReturnValue({
             enabled: true,
-            label: { es: 'Test', en: 'Test', pt: 'Test' },
+            label: 'Test',
             dashboard: 'nonExistentDashboard',
             mainMenu: ['inicio'],
             topbar: { showSearch: false, showQuickCreate: null, accountInMenu: false },
@@ -559,7 +559,7 @@ describe('DashboardRenderer', () => {
     it('renders the dashboard from roleConfig when no explicit dashboard is given', () => {
         mockUseCurrentRoleConfig.mockReturnValue({
             enabled: true,
-            label: { es: 'Test', en: 'Test', pt: 'Test' },
+            label: 'Test',
             dashboard: 'testDashboard',
             mainMenu: ['inicio'],
             topbar: { showSearch: false, showQuickCreate: null, accountInMenu: false },

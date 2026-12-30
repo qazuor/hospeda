@@ -24,7 +24,7 @@ export interface AdminViewsSummaryRow {
 /** KPI tile of the admin views card. `value` = total, `extra.unique` = unique. */
 export interface AdminViewsKpi {
     readonly key: string;
-    readonly label: { readonly es: string; readonly en: string; readonly pt: string };
+    readonly label: string;
     readonly value: number;
     readonly accent: string;
     readonly icon: string;
@@ -51,10 +51,10 @@ const KPI_PRESENTATION = {
     PARTNER: { accent: 'accent', icon: 'buildings' }
 } as const satisfies Record<TrackableEntityType, KpiPresentation>;
 
-/** Translated label of one entity type in the three supported locales. */
+/** Spanish label of one entity type. */
 function buildKpiLabel(entityType: TrackableEntityType): AdminViewsKpi['label'] {
     const key = VIEW_ENTITY_LABEL_KEYS[entityType] as keyof typeof trans.es;
-    return { es: trans.es[key], en: trans.en[key], pt: trans.pt[key] };
+    return trans.es[key];
 }
 
 /**
