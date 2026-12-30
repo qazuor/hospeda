@@ -8,7 +8,6 @@ import {
     PermissionEnum
 } from '@repo/schemas';
 import { ContentModerationTermService, ServiceError } from '@repo/service-core';
-import { z } from 'zod';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../../utils/pagination';
@@ -26,15 +25,7 @@ export const adminListTermsRoute = createAdminListRoute({
     tags: ['Content Moderation'],
     requiredPermissions: [PermissionEnum.MODERATION_TERM_VIEW],
     requestQuery: contentModerationTermAdminSearchSchema.omit({ page: true, pageSize: true }).shape,
-    responseSchema: z.object({
-        items: z.array(contentModerationTermSchema),
-        pagination: z.object({
-            page: z.number(),
-            pageSize: z.number(),
-            total: z.number(),
-            totalPages: z.number()
-        })
-    }),
+    responseSchema: contentModerationTermSchema,
     handler: async (ctx, _params, _body, query) => {
         const termService = new ContentModerationTermService({ logger: apiLogger });
         const actor = getActorFromContext(ctx);

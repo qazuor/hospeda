@@ -604,6 +604,42 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
   - The carry and its two refusals (not seen cancelled, covered period): integration
     `checkout-promos-review.test.ts`, block M2.
 
+### S27 — An addon kept by an open plan checkout ends with it (HOS-4523)
+
+- **Preconditions:** On `staging` (MP sandbox), an account with a paid recurring addon and no plan
+  other than a live grant signed with `includesAddons: false`, as in the HOS-4522 step above.
+- **Steps:**
+  1. Subscribe to a plan of a vertical the addon covers and stop at the Mercado Pago page.
+  2. Revoke the grant in the admin.
+  3. Cancel the pending subscription from «Mi suscripción».
+  4. Wait for the next `subscription-window-expiry` run (every 15 minutes).
+- **Expected:** After step 2 the addon is still `ACTIVE`. After step 4 the addon and its
+  subscription are `CANCELLED`, its preapproval is cancelled in Mercado Pago, the account received
+  one addon-cancelled mail and there is no refund.
+- **Evidence:** The `addon_instance`, `subscription` and `refund` rows after steps 2 and 4; the
+  preapproval read at the provider.
+- **Covers:** HOS-4523.
+- **Coverage:**
+  - The preapproval of the addon ending at Mercado Pago: `sólo MP real`.
+
+### S28 — A paid addon activates without its authorization notice (HOS-4526)
+
+- **Preconditions:** On `staging` (MP sandbox), an account with a paid plan and no recurring addon.
+- **Steps:**
+  1. Buy a recurring addon with an approved card and wait for the first charge to be credited.
+  2. Check in `provider_notification` whether the `subscription_preapproval` notice arrived before
+     the next `subscription-window-expiry` run (every 15 minutes).
+  3. Read `details.creditedAddons` of that job's `cron_runs` row.
+- **Expected:** The addon and its subscription are `ACTIVE` once, however they were activated, and
+  `creditedAddons.failed` is 0. If the notice was late or missing, `creditedAddons.activated`
+  counts the addon.
+- **Evidence:** The `addon_instance`, `subscription`, `payment` and `provider_notification` rows;
+  the `cron_runs` row.
+- **Covers:** HOS-4526.
+- **Coverage:**
+  - The recovery with the notice missing: integration `addon-credited-pending-recovery.test.ts`. On
+    staging the notice normally arrives, so the step may only show that nothing breaks.
+
 ## Part 2 — Production (cutover step 5c)
 
 Executed in step 5c of the cutover, after step 5. **Owner only.**

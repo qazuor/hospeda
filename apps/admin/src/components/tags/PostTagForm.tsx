@@ -14,8 +14,6 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
-import { useTranslations } from '@/hooks/use-translations';
 import { PostTagColorBadge } from './PostTagColorBadge';
 
 /** Color options for the color select. */
@@ -101,8 +99,6 @@ export function nameToSlug(name: string): string {
  * @see SPEC-086 Phase 7 / T-029
  */
 export function PostTagForm(props: PostTagFormProps) {
-    const { addToast } = useToast();
-    const { t } = useTranslations();
     const isCreate = props.mode === 'create';
 
     const defaultValues: FormValues = {
@@ -121,10 +117,7 @@ export function PostTagForm(props: PostTagFormProps) {
             try {
                 await props.onSubmit(parsed.data);
             } catch {
-                addToast({
-                    message: t('admin-common.errorBoundary.generic.description'),
-                    variant: 'error'
-                });
+                // The page shows the failure in its banner; the draft stays here.
             }
         }
     });

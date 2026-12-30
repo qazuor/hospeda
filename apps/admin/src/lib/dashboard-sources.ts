@@ -454,7 +454,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 href: '/contenido/blog',
                 accent: 'terracotta',
                 icon: 'article',
-                label: 'Posts'
+                label: 'Publicaciones'
             }
         ] as const;
 
@@ -492,7 +492,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
             },
             {
                 key: 'owners',
-                label: 'Owners',
+                label: 'Anfitriones',
                 value: owners,
                 href: '/access/users',
                 accent: 'purple',

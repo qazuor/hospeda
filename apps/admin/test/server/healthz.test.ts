@@ -41,7 +41,7 @@ vi.mock('@tanstack/react-start/server', () => ({
     defaultStreamHandler: vi.fn()
 }));
 
-import { default as handler, healthcheckResponse } from '../../src/server';
+import { default as handler, healthcheckResponse, missingAssetResponse } from '../../src/server';
 
 describe('healthcheckResponse (SPEC-209 AC-1.1 / T-005)', () => {
     it('returns 200 application/json {"status":"ok"} for GET /healthz', async () => {
@@ -162,5 +162,26 @@ describe('default export request handler (HOS-33 T-003)', () => {
         expect(response).toBeInstanceOf(Response);
         expect(response.status).toBe(200);
         expect(await response.text()).toBe('ssr-fallback');
+    });
+});
+
+describe('missingAssetResponse (HOS-4536)', () => {
+    it('answers a missing build file with a 404 nobody may cache', async () => {
+        const response = await handler.fetch(new Request('http://localhost/assets/old-abc.js?v=1'));
+
+        expect(response.status).toBe(404);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        for (const [name, value] of Object.entries(SECURITY_HEADER_VALUES)) {
+            expect(response.headers.get(name)).toBe(value);
+        }
+    });
+
+    it.each([
+        '/',
+        '/dashboard',
+        '/assets',
+        '/plataforma/assets/x'
+    ])('leaves %s to the panel', (path) => {
+        expect(missingAssetResponse(new Request(`http://localhost${path}`))).toBeNull();
     });
 });

@@ -190,6 +190,13 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/addon/cancel-addons-after-closed-checkout.service.ts",
+            "symbol": "findClosedCheckoutsWithLiveAddons",
+            "row": 6,
+            "why": "HOS-4523: el pase sobre las compras de plan cerradas deja afuera los pares (user, vertical) donde ya hay una principal en alguna de las seis filas vivas; ya no hay nada que cancelar ahí.",
+            "subject": "subscription"
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon/addon-instance-a5.ts",
             "symbol": "applyA5",
             "row": 18,
@@ -274,11 +281,11 @@
             "why": "AC:B9a:7 (HOS-1634): revocar lee las instancias vivas tituladas por sus anclas."
         },
         {
-            "file": "packages/service-core/src/services/billing/grant/permanent-grant-revoke-orphans.ts",
-            "symbol": "findAddonsOrphanedByRevocation",
+            "file": "packages/service-core/src/services/billing/addon/addons-without-plan.ts",
+            "symbol": "findAddonsWithoutPlan",
             "row": 18,
             "subject": "addon_instance",
-            "why": "HOS-4522: los complementos pagados que la revocación deja sin plan son las instancias del desde de A5 (PENDING_AUTHORIZATION y ACTIVE) del beneficiario; A5 decide y escribe."
+            "why": "HOS-4522 y HOS-4523: los complementos que una revocación o una compra de plan cerrada dejan sin plan son las instancias del desde de A5 (PENDING_AUTHORIZATION y ACTIVE) del dueño; A5 decide y escribe."
         },
         {
             "file": "packages/service-core/src/services/billing/grant/permanent-grant-preview.ts",
