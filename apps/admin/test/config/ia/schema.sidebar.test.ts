@@ -21,7 +21,7 @@ import {
 // Shared fixtures
 // ============================================================================
 
-const validLabel = { es: 'Etiqueta', en: 'Label', pt: 'Rótulo' } as const;
+const validLabel = 'Etiqueta';
 
 const validLink = {
     type: 'link' as const,

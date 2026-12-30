@@ -51,7 +51,6 @@
 
 import { ArrowRightIcon, CalendarIcon, CheckIcon, ClockIcon } from '@repo/icons';
 import { useQuery } from '@tanstack/react-query';
-import { resolveLabel } from '@/config/ia/primitives';
 import type { Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { cn } from '@/lib/utils';
@@ -420,7 +419,7 @@ export function StatusWidget({ widget }: StatusWidgetProps) {
     // -- 3. Fetch with TanStack Query ----------------------------------------
     const { data, isLoading, error, refetch } = useQuery(options);
 
-    const displayLabel = resolveLabel({ label: widget.label });
+    const displayLabel = widget.label;
 
     // -- 4. Unavailable (source not registered) ------------------------------
     if (!found) {

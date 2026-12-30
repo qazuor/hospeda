@@ -36,14 +36,14 @@ import { hasSidebarAccessibleItem, isPermissionGateGranted } from '@/lib/nav/per
 // Helpers / fixtures
 // ---------------------------------------------------------------------------
 
-/** Minimal valid I18nLabel. */
-const LABEL = { es: 'Test', en: 'Test', pt: 'Test' } as const;
+/** Minimal valid label. */
+const LABEL = 'Test';
 
 /** Ungated link. */
 const publicLink: SidebarItem = {
     type: 'link',
     id: 'public-link',
-    label: { ...LABEL },
+    label: LABEL,
     route: '/public',
     exact: false,
     onMissing: 'disable'
@@ -53,7 +53,7 @@ const publicLink: SidebarItem = {
 const gatedDisableLink: SidebarItem = {
     type: 'link',
     id: 'gated-disable-link',
-    label: { ...LABEL },
+    label: LABEL,
     route: '/accommodations',
     exact: false,
     permissions: ['ACCOMMODATION_VIEW_ALL'],
@@ -64,7 +64,7 @@ const gatedDisableLink: SidebarItem = {
 const gatedHideLink: SidebarItem = {
     type: 'link',
     id: 'gated-hide-link',
-    label: { ...LABEL },
+    label: LABEL,
     route: '/hidden',
     exact: false,
     permissions: ['ACCOMMODATION_VIEW_ALL'],
@@ -80,14 +80,14 @@ const separator: SidebarItem = {
 const groupWithPublicChild: SidebarItem = {
     type: 'group',
     id: 'group-public',
-    label: { ...LABEL },
+    label: LABEL,
     defaultOpen: false,
     onMissing: 'disable',
     items: [
         {
             type: 'link',
             id: 'group-public-child',
-            label: { ...LABEL },
+            label: LABEL,
             route: '/open',
             exact: false,
             onMissing: 'disable'
@@ -99,14 +99,14 @@ const groupWithPublicChild: SidebarItem = {
 const groupWithAllHiddenChildren: SidebarItem = {
     type: 'group',
     id: 'group-all-hidden',
-    label: { ...LABEL },
+    label: LABEL,
     defaultOpen: false,
     onMissing: 'disable',
     items: [
         {
             type: 'link',
             id: 'group-hidden-child',
-            label: { ...LABEL },
+            label: LABEL,
             route: '/secret',
             exact: false,
             permissions: ['ACCOMMODATION_VIEW_ALL'],
@@ -119,7 +119,7 @@ const groupWithAllHiddenChildren: SidebarItem = {
 const groupGatedHidden: SidebarItem = {
     type: 'group',
     id: 'group-gated-hidden',
-    label: { ...LABEL },
+    label: LABEL,
     defaultOpen: false,
     permissions: ['ACCOMMODATION_VIEW_ALL'],
     onMissing: 'hide',
@@ -127,7 +127,7 @@ const groupGatedHidden: SidebarItem = {
         {
             type: 'link',
             id: 'group-gated-hidden-child',
-            label: { ...LABEL },
+            label: LABEL,
             route: '/open',
             exact: false,
             onMissing: 'disable'
@@ -139,7 +139,7 @@ const groupGatedHidden: SidebarItem = {
 const groupGatedDisable: SidebarItem = {
     type: 'group',
     id: 'group-gated-disable',
-    label: { ...LABEL },
+    label: LABEL,
     defaultOpen: false,
     permissions: ['ACCOMMODATION_VIEW_ALL'],
     onMissing: 'disable',
@@ -147,7 +147,7 @@ const groupGatedDisable: SidebarItem = {
         {
             type: 'link',
             id: 'group-gated-disable-child',
-            label: { ...LABEL },
+            label: LABEL,
             route: '/open',
             exact: false,
             onMissing: 'disable'

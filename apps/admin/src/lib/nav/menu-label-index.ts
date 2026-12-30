@@ -25,7 +25,6 @@
  * @see apps/admin/src/components/layout/Breadcrumbs.tsx — consumer
  */
 
-import { resolveLabel } from '@/config/ia/primitives';
 import type { AdminIAConfig, SidebarItem } from '@/config/ia/schema';
 
 /** Input of {@link menuLabelIndex}. */
@@ -82,7 +81,7 @@ export function menuLabelIndex({ config }: MenuLabelIndexInput): MenuLabelIndex 
     //    so a link of another section never loses its own route to one of them.
     const linkPrefixes: { readonly route: string; readonly label: string }[] = [];
     for (const section of Object.values(config.sections)) {
-        const sectionLabel = resolveLabel({ label: section.label });
+        const sectionLabel = section.label;
         sectionLabels.set(section.id, sectionLabel);
         if (section.sidebar === null) continue;
         const sidebar = config.sidebars[section.sidebar];
@@ -91,11 +90,11 @@ export function menuLabelIndex({ config }: MenuLabelIndexInput): MenuLabelIndex 
             for (const item of items) {
                 if (item.type === 'separator') continue;
                 if (item.type === 'group') {
-                    walk(item.items, resolveLabel({ label: item.label }));
+                    walk(item.items, item.label);
                     continue;
                 }
                 if (!labels.has(item.route)) {
-                    labels.set(item.route, resolveLabel({ label: item.label }));
+                    labels.set(item.route, item.label);
                 }
                 linkOwners.push({ route: item.route, sectionId: section.id });
                 linkPrefixes.push({ route: item.route, label: groupLabel ?? sectionLabel });

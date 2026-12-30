@@ -198,16 +198,6 @@ describe('SessionRecordingCard (HOS-2347)', () => {
         expect(screen.getByTestId('session-recording-toggle')).toBeEnabled();
     });
 
-    it('ships the copy in es, en and pt with the same keys', async () => {
-        const [en, pt] = await Promise.all([
-            import('@repo/i18n/locales/en/admin-pages.json'),
-            import('@repo/i18n/locales/pt/admin-pages.json')
-        ]);
-        const keys = Object.keys(copy).sort();
-        expect(Object.keys(en.systemSettings.critical.sessionRecording).sort()).toEqual(keys);
-        expect(Object.keys(pt.systemSettings.critical.sessionRecording).sort()).toEqual(keys);
-    });
-
     describe('retention and manual purge', () => {
         const patches = () => fetchApi.mock.calls.filter(([call]) => call.method === 'PATCH');
         const purges = () => fetchApi.mock.calls.filter(([call]) => call.path === PURGE_PATH);

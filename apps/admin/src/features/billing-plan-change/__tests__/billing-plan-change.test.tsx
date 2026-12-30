@@ -142,7 +142,7 @@ describe('ACC_10 admin plan change screen', () => {
             'Próximo cobro:'
         );
         expect(screen.getByTestId('billing-plan-change-confirmation').textContent).toContain(
-            new Intl.NumberFormat('es', { style: 'currency', currency: 'ARS' }).format(200)
+            '$\u00a0200,00'
         );
         fireEvent.click(screen.getByRole('button', { name: es.subscriptionPlanChange.confirm }));
         await waitFor(() =>

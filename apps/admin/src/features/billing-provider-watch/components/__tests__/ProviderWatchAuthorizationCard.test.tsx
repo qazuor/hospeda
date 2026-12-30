@@ -115,6 +115,7 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
             )
         );
         const current = screen.getByTestId('provider-watch-authorization-current');
+        expect(current.textContent).toContain('$\u00a01.500,00');
         expect(current).toHaveTextContent('150000 centavos');
         expect(current).toHaveTextContent('HOSPEDA, id 100000001');
         expect(screen.queryByTestId('provider-watch-authorization-consumed')).toBeNull();
@@ -249,6 +250,7 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
         api();
         renderCard();
         const expected = await screen.findByTestId('provider-watch-expected');
+        expect(expected.textContent).toContain('$\u00a01.500,00');
         expect(expected).toHaveTextContent('150000 centavos');
         expect(expected).toHaveTextContent('2 mediciones');
         expect(expected).toHaveTextContent('RP1, RP2');
@@ -271,8 +273,8 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
         permissions.mockReturnValue(MANAGER);
         api({
             preview: {
-                expectedMaxChargeMinor: 42000,
-                measurements: [{ id: 'RP9', maxChargeMinor: 42000 }]
+                expectedMaxChargeMinor: 42001,
+                measurements: [{ id: 'RP9', maxChargeMinor: 42001 }]
             }
         });
         renderCard();
@@ -285,7 +287,7 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
             })
         );
         await waitFor(() => expect(posts()).toHaveLength(1));
-        expect(posts()[0]?.[0]).toMatchObject({ body: { maxChargeMinor: 42000 } });
+        expect(posts()[0]?.[0]).toMatchObject({ body: { maxChargeMinor: 42001 } });
     });
 
     it('lets the owner authorize a battery with no money-moving measurement: says it moves no money and cancels what it creates, sends 0', async () => {

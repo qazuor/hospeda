@@ -28,7 +28,6 @@ import {
 } from '@/components/ui/dialog';
 import type { Tour } from '@/config/ia/tour.schema';
 import { useTranslations } from '@/hooks/use-translations';
-import { resolveStepText } from '@/lib/tour/resolve-step-text';
 
 // ============================================================================
 // Props
@@ -67,13 +66,9 @@ export interface TourWelcomeModalProps {
  * in v1 catalog but is a defensive guard).
  *
  * @param tour - The tour definition.
- * @param locale - The resolved locale for text fallback.
  * @returns `{ title, body }` strings.
  */
-function extractModalText(
-    tour: Tour,
-    locale: string
-): { readonly title: string; readonly body: string } {
+function extractModalText(tour: Tour): { readonly title: string; readonly body: string } {
     const greetingStep = tour.steps.find((s) => s.target === 'center') ?? tour.steps[0];
 
     if (!greetingStep) {
@@ -81,8 +76,8 @@ function extractModalText(
     }
 
     return {
-        title: resolveStepText({ field: greetingStep.title, locale }),
-        body: resolveStepText({ field: greetingStep.body, locale })
+        title: greetingStep.title,
+        body: greetingStep.body
     };
 }
 
@@ -104,8 +99,8 @@ export function TourWelcomeModal({
     onConfirm,
     reducedMotion
 }: TourWelcomeModalProps) {
-    const { t, locale } = useTranslations();
-    const { title, body } = extractModalText(tour, locale);
+    const { t } = useTranslations();
+    const { title, body } = extractModalText(tour);
 
     const skipLabel = t('admin-common.tour.skip');
     const showMeLabel = t('admin-common.tour.showMe');

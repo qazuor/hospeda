@@ -31,13 +31,6 @@ export function partnerBillingSetupErrorKey(error: unknown): TranslationKey {
     return 'admin-entities.partnerBillingSetup.errors.generic';
 }
 
-/** Formats an action 6 option amount for the active locale. AC:V7:17; ACC:6. */
-export function formatPartnerBillingSetupAmount(option: BillingOption, locale: string): string {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: option.currency }).format(
-        option.amountMinor / 100
-    );
-}
-
 /** Returns the localized billing-cycle key for an action 6 option. AC:V7:17; ACC:6. */
 export function partnerBillingSetupCycleKey(cycle: BillingOption['cycle']): TranslationKey {
     return `admin-entities.partnerBillingSetup.cycle.${cycle}`;

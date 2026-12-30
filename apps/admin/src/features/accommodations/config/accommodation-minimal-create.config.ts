@@ -105,7 +105,7 @@ export const createAccommodationMinimalCreateConfig = (
                         label: t('fields.accommodation.destinationId.label'),
                         placeholder: t('fields.accommodation.destinationId.placeholder'),
                         typeConfig: {
-                            searchMode: 'client',
+                            searchMode: 'server',
                             minCharToSearch: 1,
                             showAvatar: false,
                             clearable: true

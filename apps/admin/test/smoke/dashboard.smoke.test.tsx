@@ -29,35 +29,24 @@ vi.mock('@/contexts/dashboard-resolver-context', () => ({
 
 // Mock the widget components so DashboardGrid renders without real API calls.
 vi.mock('@/components/dashboards/widgets', async () => {
-    const { resolveLabel } = await import('@/config/ia/primitives');
     return {
         KpiWidget: ({ widget }: { widget: Widget }) => (
-            <div data-testid={`kpi-widget-${widget.id}`}>
-                {resolveLabel({ label: widget.label })}
-            </div>
+            <div data-testid={`kpi-widget-${widget.id}`}>{widget.label}</div>
         ),
         ListWidget: ({ widget }: { widget: Widget }) => (
-            <div data-testid={`list-widget-${widget.id}`}>
-                {resolveLabel({ label: widget.label })}
-            </div>
+            <div data-testid={`list-widget-${widget.id}`}>{widget.label}</div>
         ),
         ChartWidget: ({ widget }: { widget: Widget }) => (
-            <div data-testid={`chart-widget-${widget.id}`}>
-                {resolveLabel({ label: widget.label })}
-            </div>
+            <div data-testid={`chart-widget-${widget.id}`}>{widget.label}</div>
         ),
         StatusWidget: ({ widget }: { widget: Widget }) => (
-            <div data-testid={`status-widget-${widget.id}`}>
-                {resolveLabel({ label: widget.label })}
-            </div>
+            <div data-testid={`status-widget-${widget.id}`}>{widget.label}</div>
         ),
         DeferredWidget: ({ title }: { title: string; phaseSpec: string }) => (
             <div data-testid="deferred-widget">{title}</div>
         ),
         ViewsWidget: ({ widget }: { widget: Widget }) => (
-            <div data-testid={`views-widget-${widget.id}`}>
-                {resolveLabel({ label: widget.label })}
-            </div>
+            <div data-testid={`views-widget-${widget.id}`}>{widget.label}</div>
         )
     };
 });

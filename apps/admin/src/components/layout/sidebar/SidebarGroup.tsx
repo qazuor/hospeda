@@ -5,7 +5,6 @@
  * (SPEC-154).
  *
  * Breaking changes from the OLD system:
- * - Label is now an I18nLabel resolved via `useLocalizedLabel`.
  * - Icon is now a string icon-name resolved via `resolveNavIcon`.
  * - Uses `defaultOpen` (not `defaultExpanded`).
  * - Active state check uses `item.route` on child link items (not `href`).
@@ -19,7 +18,6 @@
 
 import { DropdownIcon } from '@repo/icons';
 import { useCallback, useId, useState } from 'react';
-import { useLocalizedLabel } from '@/hooks/use-localized-label';
 import type { VisibleGroupItem, VisibleLinkItem } from '@/hooks/use-visible-sidebar-items';
 import { resolveNavIcon } from '@/lib/nav-icon-map';
 import { cn } from '@/lib/utils';
@@ -45,7 +43,7 @@ export interface SidebarGroupProps {
  */
 export function SidebarGroup({ item, activeItemId, onItemClick, className }: SidebarGroupProps) {
     const contentId = useId();
-    const label = useLocalizedLabel(item.label);
+    const label = item.label;
     const IconComponent = item.icon ? resolveNavIcon({ iconName: item.icon }) : undefined;
 
     const groupHasActiveChild = item.items.some(

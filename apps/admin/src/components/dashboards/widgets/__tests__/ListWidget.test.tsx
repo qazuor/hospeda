@@ -553,10 +553,9 @@ describe('ListWidget', () => {
     // ── i18n label resolution (regression) ─────────────────────────────────
     // Dashboard configs supply `actionPerItem.label` as an { es, en, pt } object.
     // Rendering that object directly crashes React ("Objects are not valid as a
-    // React child"). The widget must resolve it to the es locale string.
 
     describe('i18n label resolution (regression)', () => {
-        it('renders the es locale when actionPerItem.label is an I18nLabel object', async () => {
+        it('renders the text from actionPerItem.label', async () => {
             mockResolveForScope.mockReturnValue({
                 found: true,
                 options: stubQueryOptions([
@@ -585,10 +584,10 @@ describe('ListWidget', () => {
             expect(link).toHaveTextContent('Ver');
         });
 
-        it('renders the es locale when an item.label is an I18nLabel object', async () => {
+        it('renders the text from an item.label', async () => {
             mockResolveForScope.mockReturnValue({
                 found: true,
-                options: stubQueryOptions([{ id: '1', label: { es: 'Hola', en: 'Hi', pt: 'Olá' } }])
+                options: stubQueryOptions([{ id: '1', label: 'Hola' }])
             });
 
             render(
