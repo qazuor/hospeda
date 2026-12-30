@@ -1,5 +1,5 @@
 /** What the suites that choose units over HTTP share (HOS-4483). */
-import { accommodationUnits, asc, eq, getDb, sql } from '@repo/db';
+import { accommodationUnits, asc, domainEventModel, eq, getDb, sql } from '@repo/db';
 import { LimitKeyEnum, PermissionEnum, type RoleEnum } from '@repo/schemas';
 import type { initApp } from '../../../src/app';
 import { actorHeaders } from './publication-routes.helpers';
@@ -64,3 +64,13 @@ export async function countWaiting(): Promise<number> {
     );
     return rows[0]?.n ?? 0;
 }
+
+/** The edits registered for a listing, oldest first. */
+export const editsOf = async (entityId: string) =>
+    (await domainEventModel.findByEntity({ entityType: 'accommodation', entityId }))
+        .filter(({ eventType }) => eventType === 'listing.edited')
+        .map(({ actorType, actorId, changes }) => ({
+            actorType,
+            actorId,
+            fields: changes.map(({ field }) => field)
+        }));

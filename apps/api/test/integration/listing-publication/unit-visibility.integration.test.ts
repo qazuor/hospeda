@@ -10,11 +10,10 @@ import {
     accommodationUnitGroups,
     accommodationUnits,
     domainEventModel,
-    emailOutbox,
     eq,
     getDb
 } from '@repo/db';
-import { LimitKeyEnum, PermissionEnum, PublicationStatusEnum, RoleEnum } from '@repo/schemas';
+import { LimitKeyEnum, PublicationStatusEnum } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const doubles = vi.hoisted(() => {
@@ -43,14 +42,12 @@ import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
 import {
-    actorHeaders,
     createListing,
-    createOwner,
     createVerticalDestination,
     ensureAccommodationCatalog
 } from './publication-routes.helpers';
 import { ownerWithPlan, seedUnits } from './unit-publication.helpers';
-import { callAs, publishedOf, UNIT_LIMIT, unitOwner } from './unit-visibility.helpers';
+import { callAs, editsOf, publishedOf, UNIT_LIMIT, unitOwner } from './unit-visibility.helpers';
 
 const app = initApp();
 const { DRAFT, PUBLISHED } = PublicationStatusEnum;
@@ -76,16 +73,6 @@ const setVisibility = (
     listingId: string,
     { publish = [], hide = [] }: { publish?: readonly string[]; hide?: readonly string[] }
 ) => call('POST', `${listingId}/units/visibility`, { publish, hide });
-
-/** The edits registered for a listing, oldest first. */
-const editsOf = async (entityId: string) =>
-    (await domainEventModel.findByEntity({ entityType: 'accommodation', entityId }))
-        .filter(({ eventType }) => eventType === 'listing.edited')
-        .map(({ actorType, actorId, changes }) => ({
-            actorType,
-            actorId,
-            fields: changes.map(({ field }) => field)
-        }));
 
 async function statusOf(listingId: string) {
     const [row] = await getDb()
@@ -447,64 +434,23 @@ describe('POST /units/visibility', () => {
         expect(await editsOf(seeded.listingId)).toEqual([]);
     });
 
-    it('when the event cannot be written, no unit changes and no page is refreshed', async () => {
+    it('when the transaction fails after writing the event, neither stays: no unit changes and no page is refreshed', async () => {
         const seeded = await seedUnits({ ownerId, published: 2 });
-        const insert = vi
-            .spyOn(domainEventModel, 'insert')
-            .mockRejectedValueOnce(new Error('no event'));
+        const insert = domainEventModel.insert.bind(domainEventModel);
+        const spy = vi.spyOn(domainEventModel, 'insert').mockImplementationOnce(async (input) => {
+            await insert(input);
+            throw new Error('after writing the event');
+        });
 
         const { status } = await setVisibility(seeded.listingId, {
             hide: seeded.published.slice(0, 1)
         });
 
-        expect(insert).toHaveBeenCalled();
+        expect(spy).toHaveBeenCalledTimes(1);
+        spy.mockRestore();
         expect(status).toBe(500);
+        expect(await editsOf(seeded.listingId)).toEqual([]);
         expect((await publishedOf(seeded.listingId)).sort()).toEqual([...seeded.published].sort());
         expect(doubles.revalidate).not.toHaveBeenCalled();
-    });
-});
-
-describe('support edits the units of a client on the website (AC-19.2)', () => {
-    it('leaves the event with the reason, and the owner sees it as in any listing', async () => {
-        const seeded = await seedUnits({ ownerId, published: 2 });
-        const support = (await createOwner()).id;
-        const asSupport = (method: string, path: string, body: unknown) =>
-            app.request(`/api/v1/protected/accommodations/${seeded.listingId}/${path}`, {
-                method,
-                headers: {
-                    ...actorHeaders({
-                        id: support,
-                        role: RoleEnum.ADMIN,
-                        permissions: [
-                            PermissionEnum.ACCOMMODATION_UPDATE_ANY,
-                            PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT
-                        ]
-                    }),
-                    'x-action-reason': 'La clienta lo pidió por teléfono'
-                },
-                body: JSON.stringify(body)
-            });
-
-        const hidden = await asSupport('POST', 'units/visibility', {
-            publish: [],
-            hide: seeded.published.slice(0, 1)
-        });
-        const priced = await asSupport('PATCH', `unit-groups/${seeded.groupId}`, {
-            version: 1,
-            price: 77_000
-        });
-
-        expect([hidden.status, priced.status]).toEqual([200, 200]);
-        expect(await editsOf(seeded.listingId)).toEqual([
-            { actorType: 'admin', actorId: support, fields: ['units'] },
-            { actorType: 'admin', actorId: support, fields: ['unitGroups'] }
-        ]);
-        const { data } = await call('GET', `${seeded.listingId}/support-edits`);
-        expect(data?.items).toMatchObject([{ parts: ['units'] }, { parts: ['units'] }]);
-        const emails = await getDb()
-            .select()
-            .from(emailOutbox)
-            .where(eq(emailOutbox.recipientUserId, ownerId));
-        expect(emails).toEqual([]);
     });
 });
