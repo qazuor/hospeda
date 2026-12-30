@@ -167,6 +167,5 @@ it('a purge finishes first, and the issue is refused for the unit that is gone',
             })
     });
 
-    // 23503: the foreign key of the unit. A deadlock would be 40P01.
-    await expect(purged).rejects.toMatchObject({ cause: { code: '23503' } });
+    await expect(purged).rejects.toMatchObject({ code: 'NOT_FOUND' });
 });

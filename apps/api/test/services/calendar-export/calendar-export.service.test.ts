@@ -233,6 +233,20 @@ describe('issueCalendarExport', () => {
         });
     });
 
+    it('issues nothing for a unit that is no longer live once the listing is locked', async () => {
+        state.selects = [[{ id: ACCOMMODATION }], []];
+        state.upsertValues = null;
+
+        await expect(
+            issueCalendarExport({
+                accommodationId: ACCOMMODATION,
+                unitId: OTHER_OWNER,
+                ownerId: OWNER
+            })
+        ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+        expect(state.upsertValues).toBeNull();
+    });
+
     it('mints a different token on every call', async () => {
         const a = await issueCalendarExport({
             accommodationId: ACCOMMODATION,
