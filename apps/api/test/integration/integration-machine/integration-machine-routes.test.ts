@@ -42,6 +42,7 @@ import { validateApiEnv } from '../../../src/utils/env';
 import { integrationVault } from '../../../src/utils/integration-vault';
 import { testDb } from '../../e2e/setup/test-database';
 import {
+    FIXTURE_PRICE,
     insertPlan,
     insertVersion,
     restoreProductionPlanCatalog,
@@ -342,13 +343,13 @@ describe('GET /api/v1/integrations/catalog (AC-18)', () => {
             expect.objectContaining({
                 billingCycle: 'monthly',
                 cycleMonths: 1,
-                amountMinor: 1000,
+                amountMinor: FIXTURE_PRICE,
                 currency: 'ARS'
             }),
             expect.objectContaining({
                 billingCycle: 'annual',
                 cycleMonths: 12,
-                amountMinor: 1000,
+                amountMinor: FIXTURE_PRICE,
                 currency: 'ARS'
             })
         ]);
