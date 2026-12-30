@@ -19,6 +19,7 @@ import { seedAgreement } from '../../../../../packages/service-core/test/integra
 import { initApp } from '../../../src/app';
 import { injectClock, systemClock } from '../../../src/utils/clock';
 import { validateApiEnv } from '../../../src/utils/env';
+import { getCoverageNotices } from '../../../src/utils/listing-access/coverage-notices';
 import * as paymentProvider from '../../../src/utils/payment-provider';
 import { testDb } from '../../e2e/setup/test-database';
 import { actorHeaders, seedManualRoute } from './manual-payment-route-fixtures';
@@ -189,5 +190,106 @@ describe('admin register route over a MANUAL agreement', () => {
         });
 
         expect(response.status).toBe(200);
+    });
+});
+
+const post = (input: {
+    readonly adminId: string;
+    readonly path: string;
+    readonly withoutAgreementPermission?: boolean;
+}) =>
+    app.request(`/api/v1/admin/billing-subscription/${input.path}`, {
+        method: 'POST',
+        headers: actorHeaders(input.adminId, [
+            PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT,
+            ...(input.withoutAgreementPermission ? [] : [PermissionEnum.BILLING_MANAGE_AGREEMENTS])
+        ]),
+        body: JSON.stringify({})
+    });
+
+/** An offered agreement taken to SUSPENDED with its installment declared unpaid. */
+async function suspendedAgreement() {
+    const f = await offeredAgreement();
+    const db = getDb();
+    await register({
+        adminId: f.adminId,
+        subscriptionId: f.payerId,
+        manualPaymentId: f.manualPaymentId
+    });
+    const next = await db.transaction((tx) =>
+        manualPaymentModel.insertAwaitingInstallment({
+            subscriptionId: f.payerId,
+            periodStart: NEXT_DUE,
+            tx
+        })
+    );
+    await db.transaction((tx) =>
+        manualPaymentModel.closeAwaitingForSubscription({
+            subscriptionId: f.payerId,
+            now: NEXT_DUE,
+            tx
+        })
+    );
+    for (const id of [f.payerId, ...f.childIds])
+        await db.update(subscriptions).set({ status: 'SUSPENDED' }).where(eq(subscriptions.id, id));
+    return { ...f, unpaidId: next.id };
+}
+
+describe('admin late and unallocated routes over a MANUAL agreement', () => {
+    it('brings every line back and publishes their coverage without a provider', async () => {
+        now = FIRST_PAID;
+        const f = await suspendedAgreement();
+        now = new Date('2027-04-12T15:00:00.000Z');
+        vi.mocked(paymentProvider.getPaymentProvider).mockImplementation(() => {
+            throw new Error('Payment provider has not been injected');
+        });
+        const verticals: string[] = [];
+        const unsubscribe = getCoverageNotices().onCoverageChanged(async (event) => {
+            if (event.userId === f.userId) verticals.push(event.vertical);
+        });
+
+        const response = await post({
+            adminId: f.adminId,
+            path: `${f.payerId}/manual-payments/${f.unpaidId}/register-late`
+        });
+        if (typeof unsubscribe === 'function') unsubscribe();
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({
+            data: { effect: 'S7', nextChargeAt: '2027-05-01T03:00:00.000Z' }
+        });
+        expect(verticals.sort()).toEqual(['partner', 'venue']);
+        expect((await statusesOf(f)).subscriptions).toEqual(['ACTIVE', 'ACTIVE', 'ACTIVE']);
+    });
+
+    it.each([
+        'unallocated',
+        'register-late'
+    ] as const)('%s answers 409 with the payer for a child and 403 without the agreement permission', async (act) => {
+        now = FIRST_PAID;
+        const f = await offeredAgreement();
+        const path = (id: string) =>
+            act === 'unallocated'
+                ? `${id}/manual-payments/unallocated`
+                : `${id}/manual-payments/${f.manualPaymentId}/register-late`;
+
+        const child = await post({ adminId: f.adminId, path: path(f.childIds[0] ?? '') });
+        const forbidden = await post({
+            adminId: f.adminId,
+            path: path(f.payerId),
+            withoutAgreementPermission: true
+        });
+
+        expect(child.status).toBe(409);
+        expect(await child.json()).toMatchObject({
+            error: {
+                reason: 'AGREEMENT_CHILD_ACT_ON_PAYER',
+                details: { payerSubscriptionId: f.payerId }
+            }
+        });
+        expect(forbidden.status).toBe(403);
+        expect(await forbidden.json()).toMatchObject({
+            error: { reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN' }
+        });
     });
 });

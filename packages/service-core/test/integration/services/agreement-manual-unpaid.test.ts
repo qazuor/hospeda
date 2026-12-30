@@ -10,7 +10,6 @@ import {
     previewManualUnpaidDeclaration
 } from '../../../src/services/billing/subscription/declare-manual-unpaid.service.js';
 import { expireManualGraces } from '../../../src/services/billing/subscription/expire-manual-grace.service.js';
-import { registerLateManualPayment } from '../../../src/services/billing/subscription/register-late-manual-payment.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     agreementState,
@@ -238,30 +237,5 @@ describe('the lock order of the unpaid acts', () => {
             await act;
         }
         await expectSuspendedOnce(s, at);
-    });
-});
-
-// Registering after the suspension is HOS-3411's (A4b.14): until then it must write nothing.
-describe('a late registration on a suspended MANUAL agreement', () => {
-    it('is refused without writing', async () => {
-        const s = await inGrace();
-        const at = new Date(MANUAL_SUSPENDS.getTime() + 43 * 60_000);
-        await expire(s, at);
-        const before = await agreementState(s.f);
-        const installments = await installmentsOfPayer(s.f.payerId);
-
-        await expect(
-            registerLateManualPayment(
-                {
-                    actor: staffActor(),
-                    subscriptionId: s.f.payerId,
-                    manualPaymentId: s.manualPaymentId
-                },
-                { clock: { now: () => new Date(at.getTime() + 3_600_000) } }
-            )
-        ).rejects.toMatchObject({ reason: 'MANUAL_PAYMENT_NOT_MANUAL' });
-
-        expect(await agreementState(s.f)).toEqual(before);
-        expect(await installmentsOfPayer(s.f.payerId)).toEqual(installments);
     });
 });

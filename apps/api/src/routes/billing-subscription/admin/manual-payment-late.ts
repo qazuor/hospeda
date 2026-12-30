@@ -197,7 +197,10 @@ export const adminRegisterLateManualPaymentRoute = createAdminRoute({
                     billingFacts,
                     scheduledChangeApplier: collector.applier,
                     complementPorts: {
-                        provider: getPaymentProvider(),
+                        // Read only by a PRINCIPAL's return: an agreement has no add-ons.
+                        get provider() {
+                            return getPaymentProvider();
+                        },
                         beforeCancelNotice,
                         touristVipInheritance,
                         complements: buildComplementPolicyPorts()

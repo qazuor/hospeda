@@ -1,35 +1,25 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import {
-    and,
-    billingOptions,
-    type DrizzleClient,
-    domainEventModel,
-    eq,
-    getDb,
-    manualPaymentModel,
-    manualPayments,
-    type SelectSubscription,
-    subscriptions
-} from '@repo/db';
+import { and, domainEventModel, eq, getDb, manualPaymentModel, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
+import { ServiceErrorCode, type VerticalValue } from '@repo/schemas';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes';
 import {
-    BILLING_CYCLE_MONTHS,
-    PermissionEnum,
-    type RegisterLateManualPaymentRejection,
-    RoleEnum,
-    ServiceErrorCode
-} from '@repo/schemas';
-import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
-import { z } from 'zod';
-import { type Actor, ServiceError } from '../../../types';
-import { isSystemActor } from '../../../utils/system-actor';
-import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
+    claimLateAgreementPeriod,
+    reactivateLateAgreementChildren
+} from '../agreement/register-late-agreement-installment';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { issueReceipt, readReceiptPayer } from '../payment/issue-receipt';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { unwiredCoverageNotices } from '../payment/payment-ports';
 import { buildManualReceiptSnapshot, takeReceiptSnapshot } from '../payment/receipt-snapshot';
 import { resumeComplementsS33 } from './complement-resume-s33';
+import {
+    checkLateManualPayment,
+    type LateManualPaymentInput,
+    lateConditionsInput,
+    lateManualPaymentInputSchema,
+    reject
+} from './late-manual-payment-check';
 import {
     type LateManualPaymentPresence,
     type LateManualPaymentReturnPorts,
@@ -55,16 +45,6 @@ import {
 import { retainPaymentForSuccession } from './succession-retained-payment';
 
 const logger = createLogger('register-late-manual-payment');
-const inputSchema = z.strictObject({
-    actor: z.object({
-        id: z.uuid(),
-        roles: z.array(z.enum(RoleEnum)),
-        permissions: z.array(z.enum(PermissionEnum))
-    }),
-    subscriptionId: z.uuid(),
-    manualPaymentId: z.uuid(),
-    proofRef: z.string().min(1).optional()
-});
 
 export type { RegisterLateManualPaymentRejection } from '@repo/schemas';
 /**
@@ -84,94 +64,6 @@ export interface RegisterLateManualPaymentPorts {
         ReactivateSuspendedPorts,
         'clock' | 'coverageNotices' | 'billingFacts' | 'scheduledChangeApplier'
     >;
-}
-
-type Input = {
-    readonly actor: Actor;
-    readonly subscriptionId: string;
-    readonly manualPaymentId: string;
-    readonly proofRef?: string;
-};
-
-function reject(code: ServiceErrorCode, reason: RegisterLateManualPaymentRejection): never {
-    throw new ServiceError(code, reason, undefined, reason);
-}
-
-type Checked = {
-    readonly subscription: SelectSubscription;
-    readonly installment: typeof manualPayments.$inferSelect;
-    readonly everyMonths: number;
-    readonly amount: { readonly amountMinor: number; readonly currency: string };
-};
-
-function lateConditionsInput(checked: Checked, tx: DrizzleClient) {
-    return {
-        source: 'manual' as const,
-        subscription: checked.subscription,
-        manualPaymentId: checked.installment.id,
-        paymentAmount: checked.amount,
-        expectedAmount: checked.amount,
-        admittedStatuses: ['SUSPENDED'],
-        tx
-    };
-}
-
-async function check(input: Input, tx: DrizzleClient, lock: boolean): Promise<Checked> {
-    const query = tx
-        .select()
-        .from(subscriptions)
-        .where(eq(subscriptions.id, input.subscriptionId))
-        .limit(1);
-    const [subscription] = lock ? await query.for('update') : await query;
-    if (!subscription) reject(ServiceErrorCode.NOT_FOUND, 'SUBSCRIPTION_NOT_FOUND');
-    assertAgreementStaffAccess({ actor: input.actor, subject: subscription });
-    const [installment] = lock
-        ? [await manualPaymentModel.lockInstallment({ manualPaymentId: input.manualPaymentId, tx })]
-        : await tx
-              .select()
-              .from(manualPayments)
-              .where(eq(manualPayments.id, input.manualPaymentId))
-              .limit(1);
-    if (!installment || installment.subscriptionId !== subscription.id)
-        reject(ServiceErrorCode.NOT_FOUND, 'MANUAL_PAYMENT_NOT_FOUND');
-    const permitted = isAdministrativeActionPermitted({
-        action: 'ACC_3',
-        actorPermissions: input.actor.permissions
-    });
-    const step = resolveAdministrativeActionStep({
-        action: 'ACC_3',
-        actorId: input.actor.id,
-        subjectId: subscription.userId,
-        permitted,
-        isSystemActor: isSystemActor(input.actor)
-    });
-    if (!step.allowed) reject(ServiceErrorCode.FORBIDDEN, 'ADMINISTRATIVE_ACTION_FORBIDDEN');
-    if (subscription.paymentMethod !== 'MANUAL' || subscription.class !== 'PRINCIPAL')
-        reject(ServiceErrorCode.VALIDATION_ERROR, 'MANUAL_PAYMENT_NOT_MANUAL');
-    if (installment.status !== 'DECLARED_UNPAID')
-        reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_NOT_DECLARED_UNPAID');
-    if (subscription.status !== 'SUSPENDED')
-        reject(ServiceErrorCode.VALIDATION_ERROR, 'MANUAL_PAYMENT_NOT_SUSPENDED');
-    const [option] = subscription.billingOptionId
-        ? await tx
-              .select({
-                  cycle: billingOptions.cycle,
-                  amount: billingOptions.amount,
-                  currency: billingOptions.currency
-              })
-              .from(billingOptions)
-              .where(eq(billingOptions.id, subscription.billingOptionId))
-              .limit(1)
-        : [];
-    if (!option || !Object.hasOwn(BILLING_CYCLE_MONTHS, option.cycle))
-        reject(ServiceErrorCode.INTERNAL_ERROR, 'MANUAL_PAYMENT_CONDITION_FAILED');
-    const everyMonths = BILLING_CYCLE_MONTHS[option.cycle as keyof typeof BILLING_CYCLE_MONTHS];
-    return {
-        subscription,
-        installment,
-        everyMonths,
-        amount: { amountMinor: option.amount, currency: option.currency }
-    };
 }
 
 /** The MP4 confirmation (B13a fila 10-bis, HOS-1640). */
@@ -201,15 +93,15 @@ export interface LateManualPaymentRegistrationPreview {
  * bring back through the same selectors the real path uses (HOS-1640).
  */
 export async function previewLateManualPaymentRegistration(
-    input: Input,
+    input: LateManualPaymentInput,
     ports: Pick<RegisterLateManualPaymentPorts, 'clock'> & {
         readonly returnPorts?: LateManualPaymentReturnPorts;
     }
 ): Promise<LateManualPaymentRegistrationPreview> {
-    const parsed = inputSchema.parse(input);
+    const parsed = lateManualPaymentInputSchema.parse(input);
     const now = ports.clock.now();
     return getDb().transaction(async (tx) => {
-        const checked = await check({ ...parsed, actor: input.actor }, tx, false);
+        const checked = await checkLateManualPayment({ ...parsed, actor: input.actor }, tx, false);
         const conditions = await checkLatePaymentConditions(lateConditionsInput(checked, tx));
         if (!('retainedForS19' in conditions) && !conditions.ok)
             reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_CONDITION_FAILED');
@@ -251,7 +143,7 @@ export async function previewLateManualPaymentRegistration(
 
 /** MP4 registers a late installment and reactivates S7 or retains it for S19 atomically. */
 export async function registerLateManualPayment(
-    input: Input,
+    input: LateManualPaymentInput,
     ports: RegisterLateManualPaymentPorts
 ): Promise<{
     readonly effect: 'S7' | 'S19';
@@ -260,10 +152,10 @@ export async function registerLateManualPayment(
     readonly reimputedFrom: Date | null;
     readonly receiptId: string | null;
 }> {
-    const parsed = inputSchema.parse(input);
+    const parsed = lateManualPaymentInputSchema.parse(input);
     const now = ports.clock.now();
     const committed = await getDb().transaction(async (tx) => {
-        const checked = await check({ ...parsed, actor: input.actor }, tx, true);
+        const checked = await checkLateManualPayment({ ...parsed, actor: input.actor }, tx, true);
         const { subscription, installment, everyMonths } = checked;
         const conditions = await checkLatePaymentConditions(lateConditionsInput(checked, tx));
         const retainedForS19 = 'retainedForS19' in conditions;
@@ -271,15 +163,25 @@ export async function registerLateManualPayment(
             reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_CONDITION_FAILED');
         // S19 has no reactivation instant: it pays the original period, as MP1 does.
         // Both destinations claim C5 through the same SAVEPOINT and conflict fallback.
-        const period = await claimManualPaymentPeriod({
-            tx,
-            subscriptionId: subscription.id,
-            manualPaymentId: installment.id,
-            originalPeriodStart: installment.periodStart,
-            everyMonths,
-            now,
-            ...(retainedForS19 ? { periodAt: installment.periodStart } : {})
-        });
+        // An agreement always re-dates to this instant and has no fallback.
+        const isAgreement = subscription.class === 'ACUERDO';
+        const period = isAgreement
+            ? await claimLateAgreementPeriod({
+                  tx,
+                  payer: subscription,
+                  manualPaymentId: installment.id,
+                  originalPeriodStart: installment.periodStart,
+                  now
+              })
+            : await claimManualPaymentPeriod({
+                  tx,
+                  subscriptionId: subscription.id,
+                  manualPaymentId: installment.id,
+                  originalPeriodStart: installment.periodStart,
+                  everyMonths,
+                  now,
+                  ...(retainedForS19 ? { periodAt: installment.periodStart } : {})
+              });
         const registered = await manualPaymentModel.markRegisteredFromDeclaredUnpaid({
             manualPaymentId: installment.id,
             registeredBy: input.actor.id,
@@ -370,15 +272,25 @@ export async function registerLateManualPayment(
             )
             .returning({ id: subscriptions.id });
         if (!updated) reject(ServiceErrorCode.ALREADY_EXISTS, 'LOST_RACE');
-        await applyOverdueScheduledChangeOnReturn(
-            { subscriptionId: subscription.id, now, tx },
-            {
-                scheduledChangeApplier:
-                    ports.scheduledChangeApplier ?? unimplementedScheduledChangeApplier
-            }
-        );
+        // A payer has no plan of its own, so no scheduled change; its children come back.
+        let agreementVerticals: readonly VerticalValue[] | undefined;
+        if (isAgreement)
+            agreementVerticals = await reactivateLateAgreementChildren({
+                tx,
+                payerSubscriptionId: subscription.id,
+                now
+            });
+        else
+            await applyOverdueScheduledChangeOnReturn(
+                { subscriptionId: subscription.id, now, tx },
+                {
+                    scheduledChangeApplier:
+                        ports.scheduledChangeApplier ?? unimplementedScheduledChangeApplier
+                }
+            );
         return {
             subscription,
+            agreementVerticals,
             result: {
                 effect: 'S7' as const,
                 nextChargeAt: period.nextChargeAt,
@@ -398,7 +310,17 @@ export async function registerLateManualPayment(
         },
         'Late manual payment registered'
     );
-    if (committed.result.effect === 'S7') {
+    // A payer has no add-ons nor a vertical: one notice per child, and nothing else (D20).
+    if (committed.agreementVerticals) {
+        if (committed.subscription.userId)
+            await emitAgreementCoverageChanges(
+                {
+                    userId: committed.subscription.userId,
+                    verticals: committed.agreementVerticals
+                },
+                ports.coverageNotices ?? unwiredCoverageNotices
+            );
+    } else if (committed.result.effect === 'S7') {
         await emitAddedAfterCommit({
             subscriptionId: committed.subscription.id,
             userId: committed.subscription.userId,
