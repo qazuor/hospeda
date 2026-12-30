@@ -92,7 +92,11 @@ router.get('/:id', async (c) => {
         // and keep SYSTEM_ACTOR for the read. A foreign/non-existent
         // conversationId collapses to 404 (anti-enumeration) with no side
         // effect run.
-        const existing = await conversationModel.findById(conversationId);
+        // A link sent before a merge of listings (HOS-55) names an inquiry that was joined to
+        // another: the one that has its messages is checked, and the service opens the same one.
+        const existing =
+            (await conversationModel.findById(conversationId)) ??
+            (await conversationModel.findMergedInto(conversationId));
         if (!existing || existing.userId !== actor.id) {
             return createErrorResponse(
                 {

@@ -95,6 +95,7 @@ vi.mock('@repo/db', async (importOriginal) => {
 
     class ConversationModel {
         findById: Mock = mockConversationFindById;
+        findMergedInto: Mock = vi.fn().mockResolvedValue(null);
     }
 
     class AccommodationModel {

@@ -43,6 +43,7 @@ describe('GET /api/v1/protected/conversations/:id', () => {
         findById = vi
             .spyOn(ConversationModel.prototype, 'findById')
             .mockResolvedValue(makeConversation() as never);
+        vi.spyOn(ConversationModel.prototype, 'findMergedInto').mockResolvedValue(null);
         vi.spyOn(AccommodationModel.prototype, 'findById').mockResolvedValue({
             id: ACCOMMODATION_ID,
             name: 'Casa Azul',
