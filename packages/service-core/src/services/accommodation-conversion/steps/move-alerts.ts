@@ -16,6 +16,7 @@ import {
     eq,
     inArray,
     isNull,
+    touristPriceAlertModel,
     touristPriceAlerts
 } from '@repo/db';
 import { toPriceCentavos } from '../../alert/price-centavos';
@@ -89,7 +90,7 @@ export async function readMovedAlerts({
  * @param ctx - The context of the application
  */
 export async function moveAlerts(ctx: ApplyConversionContext): Promise<void> {
-    const { tx, conversion, clock, counts } = ctx;
+    const { tx, conversion, actor, clock, counts } = ctx;
     if (conversion.kind !== 'MERGE') return;
     const { source } = checkedConversion(ctx);
     const { alerts, repeatedAlerts } = await readMovedAlerts({ tx, source });
@@ -98,15 +99,9 @@ export async function moveAlerts(ctx: ApplyConversionContext): Promise<void> {
         .from(accommodations)
         .where(eq(accommodations.id, source.targetId));
     const price = listing?.price?.price;
-    await tx
-        .update(touristPriceAlerts)
-        .set({ deletedAt: clock.now() })
-        .where(
-            inArray(
-                touristPriceAlerts.id,
-                repeatedAlerts.map(({ id }) => id)
-            )
-        );
+    for (const { id } of repeatedAlerts) {
+        await touristPriceAlertModel.softDelete({ id }, actor.id, tx);
+    }
     await tx
         .update(touristPriceAlerts)
         .set({
