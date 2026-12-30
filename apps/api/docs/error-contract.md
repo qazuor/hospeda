@@ -472,6 +472,15 @@ answers it on the calendar routes that do not name a unit.
 A group, a unit or a common area of another listing answers 404, even when both listings have
 the same owner.
 
+The `CONVERSION_*` codes come from the conversion routes: the ones of the team
+(`/api/v1/admin/accommodations/conversions`, which need `ACCOMMODATION_CONVERT` and answer the same
+403 whether the conversion exists or not) and the ones of the owner
+(`/api/v1/protected/accommodations/{id}/conversion-requests` and `/conversion`, where a listing or a
+conversion of somebody else, or of another listing, is a 404). `POST .../{conversionId}/apply` tries
+again by itself after losing a race with another write. If it keeps losing it answers
+503 `SERVICE_UNAVAILABLE` with the reason `CONVERSION_APPLY_BUSY`: nothing changed, and the same
+request can be sent again.
+
 | HTTP | `error.code` | `error.details` (public) |
 |---|---|---|
 | 409 | `STALE_VERSION` | `{ currentVersion }` |
