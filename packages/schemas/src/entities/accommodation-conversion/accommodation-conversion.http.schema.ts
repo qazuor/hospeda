@@ -70,7 +70,8 @@ export const OwnerConversionRequestResultSchema = OwnerConversionSchema.extend({
 
 /**
  * Answer of `GET /:id/conversion`. `preview` and `planHash` go together, once it was sent. Both are
- * `null` before that, and while the listings no longer allow the plan that was sent.
+ * `null` before that, and once the listings are not the ones the plan was sent for: the team has to
+ * send it again.
  */
 export const OwnerConversionDetailSchema = OwnerConversionSchema.extend({
     preview: ConversionPreviewSchema.nullable(),

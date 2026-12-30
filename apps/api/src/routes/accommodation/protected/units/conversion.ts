@@ -69,15 +69,19 @@ const NO_PREVIEW_CODES: readonly string[] = [
     ServiceErrorCode.NOT_FOUND
 ];
 
-/** The preview the owner may see, or nothing. */
+/**
+ * The preview the owner may see, or nothing. One of listings that changed after it was sent is not
+ * shown: its hash is not the one that was sent, so accepting it would be refused.
+ */
 async function readOwnerPreview(
     actor: Actor,
-    { id, status }: SelectAccommodationConversion
+    { id, status, planHash }: SelectAccommodationConversion
 ): Promise<ConversionPreviewResult | { readonly preview: null; readonly planHash: null }> {
     const none = { preview: null, planHash: null };
     if (status !== 'SENT' && status !== 'ACCEPTED') return none;
     try {
-        return await conversionService.preview({ actor, conversionId: id });
+        const current = await conversionService.preview({ actor, conversionId: id });
+        return current.planHash === planHash ? current : none;
     } catch (error) {
         if (error instanceof ServiceError && NO_PREVIEW_CODES.includes(error.code)) return none;
         throw error;
@@ -130,8 +134,8 @@ export const protectedGetConversionRoute = createProtectedRoute({
     summary: 'Get the open conversion of an own listing',
     description:
         'The open conversion the listing takes part in, or null. Once it was sent it carries the ' +
-        'preview and the hash to accept. Both are null before that, and while the listings no ' +
-        'longer allow the plan that was sent.',
+        'preview and the hash to accept. Both are null before that, and once a listing changed in ' +
+        'a way the plan depends on: the team has to prepare it and send it again.',
     tags,
     requestParams: { id: AccommodationIdSchema },
     responseSchema: OwnerConversionDetailSchema.nullable(),

@@ -303,6 +303,28 @@ describe('what stops it', () => {
         expect(await unitsOf(targetId)).toEqual([]);
     });
 
+    it('a change after it was sent leaves nothing to accept until it is sent again (AC-18.3)', async () => {
+        const targetId = await listing();
+        const { id } = await prepared(targetId);
+        await admin('POST', `/${id}/send`);
+        const read = async () => (await owner('GET', `${targetId}/conversion`)).data;
+        expect((await read()).planHash).toEqual(expect.any(String));
+
+        await getDb()
+            .update(accommodations)
+            .set({ price: { price: 9000, currency: 'ARS' } })
+            .where(eq(accommodations.id, targetId));
+        expect(await read()).toMatchObject({ status: 'SENT', preview: null, planHash: null });
+
+        const { plan } = (await admin('GET', `/${id}`)).data as unknown as { plan: object };
+        await admin('PUT', `/${id}/plan`, { plan });
+        await admin('POST', `/${id}/send`);
+        const { planHash } = await read();
+        expect(
+            await owner('POST', `${targetId}/conversion/${id}/accept`, { planHash })
+        ).toMatchObject({ status: 200 });
+    });
+
     it('a plan that covers no units (AC-18.4)', async () => {
         const common = await ownerWithPlan({ [LimitKeyEnum.MAX_ACCOMMODATIONS]: 5 }, 'SINGLE');
         const targetId = await listing(common);

@@ -170,7 +170,7 @@ beforeEach(() => {
     doubles.readOwnListing.mockResolvedValue({ id: LISTING, family: 'SINGLE' });
     doubles.findOwnOpenConversion.mockResolvedValue(row);
     doubles.service.requestConversion.mockResolvedValue({ conversion: row, alreadyExisted: false });
-    doubles.service.preview.mockResolvedValue({ preview, planHash: 'fresh-hash' });
+    doubles.service.preview.mockResolvedValue({ preview, planHash: 'stored-hash' });
     doubles.service.accept.mockResolvedValue({ ...row, status: 'ACCEPTED' });
     doubles.service.decline.mockResolvedValue({ ...row, status: 'DECLINED' });
 });
@@ -313,7 +313,7 @@ describe('GET /:id/conversion', () => {
 
         expect(answer).toEqual({
             status: 200,
-            data: { ...own, status, preview, planHash: 'fresh-hash' }
+            data: { ...own, status, preview, planHash: 'stored-hash' }
         });
     });
 
@@ -327,6 +327,15 @@ describe('GET /:id/conversion', () => {
             planHash: null
         });
         expect(doubles.service.preview).not.toHaveBeenCalled();
+    });
+
+    it('nothing to accept once the listings changed after it was sent', async () => {
+        doubles.service.preview.mockResolvedValue({ preview, planHash: 'another-hash' });
+        expect((await call('GET', `${LISTING}/conversion`)).data).toMatchObject({
+            status: 'SENT',
+            preview: null,
+            planHash: null
+        });
     });
 
     it('null without one', async () => {
