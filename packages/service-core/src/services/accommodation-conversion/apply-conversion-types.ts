@@ -52,6 +52,8 @@ export type ApplyConversionStepName =
     | 'calendars'
     | 'media'
     | 'amenities-and-faqs'
+    | 'reviews'
+    | 'conversations'
     | 'publish'
     | 'recompute'
     | 'finish';

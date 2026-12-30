@@ -3,7 +3,9 @@
  * transaction, or nothing. No external service is called and no cache is purged in it.
  *
  * Lock order of the whole program: publication of the owner, conversion, calendars of the owner,
- * listings by `id`, and then what hangs from them, groups and units by `id`.
+ * listings by `id`, and then what hangs from them, groups and units by `id`. Of what hangs, photos,
+ * amenities, questions, reviews, their replies and conversations, in that order and by `id`. Who
+ * writes to a conversation takes it alone, or after its listing.
  *
  * @module services/accommodation-conversion/apply-conversion
  */
@@ -12,8 +14,11 @@ import {
     accommodationConversions,
     accommodationFaqs,
     accommodationMedia,
+    accommodationReviewReplies,
+    accommodationReviews,
     accommodations,
     asc,
+    conversations,
     type DrizzleClient,
     eq,
     inArray,
@@ -42,7 +47,9 @@ import { publishConvertedUnit } from './publish-converted-unit';
 import { findStateProblem } from './source-validation';
 import { moveAmenitiesAndFaqs } from './steps/move-amenities-and-faqs';
 import { moveCalendars } from './steps/move-calendars';
+import { moveConversations } from './steps/move-conversations';
 import { moveMedia } from './steps/move-media';
+import { moveReviews } from './steps/move-reviews';
 import {
     CONVERSION_TRANSITIONS,
     canApplyConversionTransition,
@@ -111,13 +118,39 @@ async function lockListings({
         .where(inArray(rAccommodationAmenity.accommodationId, ids))
         .orderBy(asc(rAccommodationAmenity.accommodationId), asc(rAccommodationAmenity.amenityId))
         .for('update');
-    // Only a merge moves questions.
+    // Only a merge moves questions, reviews and conversations.
     if (conversion.kind !== 'MERGE') return;
     await tx
         .select({ id: accommodationFaqs.id })
         .from(accommodationFaqs)
         .where(inArray(accommodationFaqs.accommodationId, ids))
         .orderBy(asc(accommodationFaqs.id))
+        .for('update');
+    const reviews = await tx
+        .select({ id: accommodationReviews.id })
+        .from(accommodationReviews)
+        .where(inArray(accommodationReviews.accommodationId, ids))
+        .orderBy(asc(accommodationReviews.id))
+        .for('update');
+    if (reviews.length > 0) {
+        await tx
+            .select({ id: accommodationReviewReplies.id })
+            .from(accommodationReviewReplies)
+            .where(
+                inArray(
+                    accommodationReviewReplies.reviewId,
+                    reviews.map(({ id }) => id)
+                )
+            )
+            .orderBy(asc(accommodationReviewReplies.id))
+            .for('update');
+    }
+    // A message, a link or a notice needs its conversation, and so waits.
+    await tx
+        .select({ id: conversations.id })
+        .from(conversations)
+        .where(inArray(conversations.accommodationId, ids))
+        .orderBy(asc(conversations.id))
         .for('update');
 }
 
@@ -151,7 +184,7 @@ async function check(ctx: ApplyConversionContext): Promise<'FRESH' | 'STALE'> {
 }
 
 /**
- * Refuses a merge while some of its steps do not exist (U13.10 to U13.12): it would leave the
+ * Refuses a merge while some of its steps do not exist (U13.11 and U13.12): it would leave the
  * origins behind. The leaf that completes them removes this step. Only a test runs without it.
  */
 async function requireSupportedKind({ conversion }: ApplyConversionContext): Promise<void> {
@@ -232,6 +265,8 @@ export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
     { name: 'calendars', run: moveCalendars },
     { name: 'media', run: moveMedia },
     { name: 'amenities-and-faqs', run: moveAmenitiesAndFaqs },
+    { name: 'reviews', run: moveReviews },
+    { name: 'conversations', run: moveConversations },
     { name: 'publish', run: publishConvertedUnit },
     {
         name: 'recompute',
