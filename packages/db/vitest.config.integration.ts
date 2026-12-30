@@ -32,7 +32,10 @@ export default defineConfig({
         // HOS-2799 T-9.2: inert while CI runs this suite unsharded (the `packages` leg);
         // ready if it is ever split. No data falls back to the hash split.
         sequence: { sequencer: IntegrationDurationSequencer },
-        include: ['test/integration/**/*.test.ts'],
+        include: [
+            'test/integration/**/*.test.ts',
+            'test/models/direct-email/direct-email-group-columns.test.ts'
+        ],
         // FIRST: clones this worker's database before any test module reads its URL.
         setupFiles: ['@repo/test-db/vitest-worker-setup'],
         globalSetup: [path.resolve(__dirname, 'test/integration/global-setup.ts')],

@@ -109,7 +109,7 @@ locales/
 ```
 
 **The admin panel is Spanish only (HOS-3674).** Write the texts of an `admin-*` namespace
-only in `es`; `check-locales` ignores whatever `en` and `pt` still hold for it, and `t()`
+only in `es`; `check-locales` rejects these namespaces in `en` and `pt`, and `t()`
 falls back to `es`. The rule is the `admin-` prefix, not a list: every other namespace, web
 or email, needs all three languages or CI fails.
 

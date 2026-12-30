@@ -13,7 +13,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PERMANENT_DEPENDENCIES } from '../admin-unused-code/dependencies.js';
+import { evaluateExceptions, readExceptions } from '../admin-unused-code/exceptions.js';
 import {
+    adminSrcDir,
     collectEntryFiles,
     findUnusedFiles,
     scanAdminDependencies
@@ -133,6 +135,57 @@ afterEach(() => {
 });
 
 describe('check-admin-unused-code', () => {
+    it('rejects an expired exception and a same-size replacement', () => {
+        const original = { path: 'apps/admin/src/old.ts', reason: 'External entry' };
+        const replacement = { path: 'apps/admin/src/new.ts', reason: 'External entry' };
+        const base = { permanent: [original], dependencies: [] };
+        expect(
+            evaluateExceptions({ current: base, base, files: [], dependencies: [] }).problems
+        ).toEqual([`Expired file exception: ${original.path}`]);
+        expect(
+            evaluateExceptions({
+                current: { ...base, permanent: [replacement] },
+                base,
+                files: [replacement.path],
+                dependencies: []
+            }).problems
+        ).toEqual([`New file exception: ${replacement.path}`]);
+    });
+
+    it('rejects a new dependency exception', () => {
+        const base = { permanent: [], dependencies: [] };
+        expect(
+            evaluateExceptions({
+                current: { ...base, dependencies: [{ name: 'unused', reason: 'Reason' }] },
+                base,
+                files: [],
+                dependencies: ['unused']
+            }).problems
+        ).toEqual(['New dependency exception: unused']);
+    });
+
+    it('fails closed on an unreadable baseline and accepts the current tree', () => {
+        const repoRoot = join(import.meta.dirname, '../..');
+        expect(() =>
+            readExceptions({ repoRoot, baselineSha: 'missing-admin-unused-baseline' })
+        ).toThrow('Cannot read baseline');
+        const srcDir = adminSrcDir(repoRoot);
+        const result = findUnusedFiles({
+            repoRoot,
+            srcDir,
+            entryFiles: collectEntryFiles({ repoRoot, srcDir })
+        });
+        const { unused, duplicates } = scanAdminDependencies({ repoRoot, result });
+        expect(
+            evaluateExceptions({
+                ...readExceptions({ repoRoot }),
+                files: result.unused,
+                dependencies: unused
+            })
+        ).toEqual({ files: [], dependencies: [], problems: [] });
+        expect(duplicates).toEqual([]);
+    });
+
     it('reports a plain orphan that nothing imports', () => {
         const root = makeFixture();
         writeStandardTree(root);

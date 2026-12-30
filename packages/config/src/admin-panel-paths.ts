@@ -40,6 +40,14 @@ export const ADMIN_PANEL_PATHS = {
             `/partners/${segment({ name: 'id', value: id })}`,
         menuPath: 'Clientes y cobros → Aliados'
     },
+    pendingReviews: {
+        path: () => '/pendientes/resenas',
+        menuPath: 'Pendientes → Reseñas'
+    },
+    pendingVideos: {
+        path: () => '/pendientes/videos',
+        menuPath: 'Pendientes → Videos'
+    },
     proposedRefunds: {
         path: () => '/clientes/devoluciones',
         menuPath: 'Clientes y cobros → Devoluciones'

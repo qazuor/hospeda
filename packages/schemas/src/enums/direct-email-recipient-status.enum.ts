@@ -13,5 +13,8 @@ export enum DirectEmailRecipientStatusEnum {
     SUPPRESSED = 'suppressed',
     DELIVERED = 'delivered',
     OPENED = 'opened',
-    BOUNCED = 'bounced'
+    BOUNCED = 'bounced',
+    PENDING = 'pending',
+    SENDING = 'sending',
+    NOT_SENT = 'not_sent'
 }

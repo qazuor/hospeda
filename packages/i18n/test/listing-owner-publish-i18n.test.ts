@@ -54,8 +54,10 @@ describe('locale namespace registration', () => {
             return registered;
         });
 
+        // The admin panel is Spanish only (HOS-3674).
+        const shared = namespaceSets[0]?.filter((namespace) => !namespace.startsWith('admin-'));
         for (const namespaceSet of namespaceSets.slice(1)) {
-            expect(namespaceSet).toEqual(namespaceSets[0]);
+            expect(namespaceSet).toEqual(shared);
         }
     });
 });

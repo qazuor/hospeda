@@ -2739,6 +2739,41 @@
             "revokeError": "No se pudo revocar el enlace."
         }
     },
+    "reviewQueue": {
+        "title": "Cola de reseñas",
+        "type": "Tipo de reseña",
+        "state": "Estado de revisión",
+        "destinos": "Destinos",
+        "alojamientos": "Alojamientos",
+        "PENDING": "Pendiente",
+        "APPROVED": "Aprobada",
+        "REJECTED": "Rechazada",
+        "todas": "Todas",
+        "count_one": "{{count}} reseña",
+        "count_other": "{{count}} reseñas",
+        "empty": "No hay reseñas para este filtro",
+        "approved": "Reseña aprobada",
+        "rejected": "Reseña rechazada",
+        "rejectTitle": "Rechazar la reseña «{{item}}»",
+        "rating": "Puntaje: {{rating}} de 5",
+        "unknownAuthor": "Autor sin dato",
+        "target": "Ver ficha"
+    },
+    "videoQueue": {
+        "title": "Videos pendientes",
+        "vertical": "Tipo de ficha",
+        "accommodation": "Alojamientos",
+        "venue": "Locales",
+        "experience": "Experiencias",
+        "count_one": "{{count}} video por revisar",
+        "count_other": "{{count}} videos por revisar",
+        "empty": "No hay videos por revisar",
+        "approved": "Video aprobado",
+        "rejected": "Video rechazado",
+        "rejectTitle": "Rechazar el video de {{item}}",
+        "unknownOwner": "Dueño sin dato",
+        "noPreview": "Vista previa no disponible"
+    },
     "moderationDecision": {
         "reasonRequired": "Escribí por qué la rechazás",
         "reasonLabel": "Motivo",

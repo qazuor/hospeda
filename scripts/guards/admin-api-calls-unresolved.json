@@ -14,14 +14,6 @@
         },
         {
             "kind": "query",
-            "file": "apps/admin/src/components/entity-form/fields/ImageSearchModal.tsx",
-            "method": "GET",
-            "route": "/api/v1/admin/media/search",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
             "file": "apps/admin/src/components/entity-list/api/createEntityApi.ts",
             "method": "GET",
             "route": "params",
@@ -33,14 +25,6 @@
             "file": "apps/admin/src/features/accommodations/config/accommodations.config.ts",
             "method": "GET",
             "route": "/api/v1/admin/accommodations",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationImportStatusQuery.ts",
-            "method": "GET",
-            "route": "/api/v1/protected/accommodations/import-from-url/status",
             "query": "${*}",
             "reason": "query key is dynamic"
         },
@@ -97,23 +81,7 @@
             "file": "apps/admin/src/features/accommodations/hooks/useAccommodationQuery.ts",
             "method": "GET",
             "route": "/api/v1/admin/accommodations",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationQuery.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/accommodations",
             "query": "key",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationQuery.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/accommodations/search",
-            "query": "${*}",
             "reason": "query key is dynamic"
         },
         {
@@ -187,14 +155,6 @@
             "route": "params",
             "query": "key",
             "reason": "query builder is not linked to a call"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/alliance-leads/hooks/useAllianceLeads.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/alliance/leads",
-            "query": "${*}",
-            "reason": "query key is dynamic"
         },
         {
             "kind": "query",
@@ -278,14 +238,6 @@
         },
         {
             "kind": "query",
-            "file": "apps/admin/src/features/billing-referrals/hooks/useReferrals.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/billing/referrals",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
             "file": "apps/admin/src/features/billing-subscriptions/hooks/useAdminSubscriptions.ts",
             "method": "GET",
             "route": "/api/v1/admin/billing-subscription",
@@ -345,23 +297,7 @@
             "file": "apps/admin/src/features/conversations/hooks/useConversations.ts",
             "method": "GET",
             "route": "/api/v1/admin/conversations",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/conversations/hooks/useConversations.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/conversations",
             "query": "key",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/cron-jobs/hooks.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/cron/runs",
-            "query": "${*}",
             "reason": "query key is dynamic"
         },
         {
@@ -409,23 +345,7 @@
             "file": "apps/admin/src/features/exchange-rates/hooks.ts",
             "method": "GET",
             "route": "/api/v1/admin/exchange-rates",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/exchange-rates/hooks.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/exchange-rates",
             "query": "key",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/exchange-rates/hooks.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/exchange-rates/history",
-            "query": "${*}",
             "reason": "query key is dynamic"
         },
         {
@@ -441,14 +361,6 @@
             "file": "apps/admin/src/features/experience/config/experience.config.ts",
             "method": "GET",
             "route": "/api/v1/admin/experiences",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/experience/hooks/useExperienceDepartures.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/experiences/${*}/reservations",
             "query": "${*}",
             "reason": "query key is dynamic"
         },
@@ -486,14 +398,6 @@
         },
         {
             "kind": "query",
-            "file": "apps/admin/src/features/integrations/hooks/useIntegrations.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/integrations/deliveries",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
             "file": "apps/admin/src/features/listing-fix-requests/hooks/useListingFixRequests.ts",
             "method": "GET",
             "route": "/api/v1/admin/listing-fix-requests",
@@ -513,14 +417,6 @@
             "file": "apps/admin/src/features/mcp-activity/config/mcp-activity.config.ts",
             "method": "GET",
             "route": "/api/v1/admin/mcp-activity",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/owner-promotions/hooks.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/owner-promotions",
             "query": "${*}",
             "reason": "query key is dynamic"
         },
@@ -593,14 +489,6 @@
             "file": "apps/admin/src/features/sponsorships/hooks/useSponsorshipQueries.ts",
             "method": "GET",
             "route": "/api/v1/admin/sponsorship-levels",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/sponsorships/hooks/useSponsorshipQueries.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/sponsorship-levels",
             "query": "key",
             "reason": "query key is dynamic"
         },
@@ -609,23 +497,7 @@
             "file": "apps/admin/src/features/sponsorships/hooks/useSponsorshipQueries.ts",
             "method": "GET",
             "route": "/api/v1/admin/sponsorship-packages",
-            "query": "${*}",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/sponsorships/hooks/useSponsorshipQueries.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/sponsorship-packages",
             "query": "key",
-            "reason": "query key is dynamic"
-        },
-        {
-            "kind": "query",
-            "file": "apps/admin/src/features/sponsorships/hooks/useSponsorshipQueries.ts",
-            "method": "GET",
-            "route": "/api/v1/admin/sponsorships",
-            "query": "${*}",
             "reason": "query key is dynamic"
         },
         {

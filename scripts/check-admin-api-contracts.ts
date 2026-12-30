@@ -3,6 +3,9 @@
  * Does not execute screens or validate filter values, request bodies, response schemas,
  * or arbitrary query builders imported from another file. Unreadable query text is debt.
  *
+ * A query that is only `?${params}` is not debt when `params` is a builder of the same function
+ * whose keys are all in view: each key is compared on its own.
+ *
  * What it does NOT see: a filter hidden behind a query annotated as dynamic (`${*}`), and
  * whether the page, pageSize, sort and search keys are accepted by that route.
  */
@@ -53,6 +56,27 @@ function scopeOf(node: ts.Node): ts.Node {
     return scope;
 }
 
+const BUILDER_MEMBERS = new Set(['set', 'append', 'delete', 'get', 'has', 'size', 'toString']);
+
+/** Whether every use of a builder is a direct call or its text, so no key can be added elsewhere. */
+function isReadWhole(name: string, scope: ts.Node): boolean {
+    let whole = true;
+    function visit(node: ts.Node) {
+        if (ts.isIdentifier(node) && node.text === name) {
+            const { parent } = node;
+            const isMember =
+                ts.isPropertyAccessExpression(parent) &&
+                (parent.name === node || BUILDER_MEMBERS.has(parent.name.text));
+            const isDeclared = ts.isVariableDeclaration(parent) && parent.name === node;
+            const isKey = ts.isPropertyAssignment(parent) && parent.name === node;
+            whole &&= isMember || isDeclared || isKey || ts.isTemplateSpan(parent);
+        }
+        ts.forEachChild(node, visit);
+    }
+    visit(scope);
+    return whole;
+}
+
 function readText(call: AdminApiCall): QueryUse[] {
     const text = call.requestText?.slice(
         call.requestText.indexOf('?') + 1 || call.requestText.length
@@ -76,7 +100,8 @@ function readText(call: AdminApiCall): QueryUse[] {
 }
 
 function readFileQueries({ file, source }: SourceText, calls: readonly AdminApiCall[]): QueryUse[] {
-    if (!source.includes('URLSearchParams') && !source.includes('filterBarConfig')) return [];
+    if (!source.includes('URLSearchParams') && !source.includes('filterBarConfig'))
+        return calls.flatMap(readText);
     const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
     const uses: QueryUse[] = [];
     const builders: Array<{
@@ -136,12 +161,27 @@ function readFileQueries({ file, source }: SourceText, calls: readonly AdminApiC
     const lines = source.split('\n');
     const targets = calls.filter((call) => call.requestText?.includes(`?${DYNAMIC}`));
     const targetKeys = new Set(targets.map(({ method, route }) => `${method} ${route}`));
+    const read = new Set<AdminApiCall>();
     for (const { name, value: builder, scope } of builders) {
         const end = tree.getLineAndCharacterOfPosition(scope.getEnd()).line + 1;
         const local = targets.filter(({ line }) => line >= position(scope) && line <= end);
+        const near = (line: number) => lines.slice(Math.max(0, line - 2), line + 4);
         const explicit = local.filter(({ line }) =>
-            lines.slice(Math.max(0, line - 2), line + 4).some((text) => text.includes(`\${${name}`))
+            near(line).some((text) => text.includes(`\${${name}`))
         );
+        if (isReadWhole(name, scope))
+            for (const call of explicit) {
+                // Another query interpolated next to this one could be the one of the call.
+                const texts =
+                    near(call.line)
+                        .join('\n')
+                        .match(/\?\$\{[^}]*\}/g) ?? [];
+                const isOnly = texts.every((text) =>
+                    [`?\${${name}}`, `?\${${name}.toString()}`].includes(text)
+                );
+                if (isOnly && texts.length > 0 && call.requestText?.endsWith(`?${DYNAMIC}`))
+                    read.add(call);
+            }
         const linked = explicit.length
             ? explicit
             : local.length
@@ -189,7 +229,7 @@ function readFileQueries({ file, source }: SourceText, calls: readonly AdminApiC
             if (key) add(key, literal(key));
         }
     }
-    return uses;
+    return [...calls.filter((call) => !read.has(call)).flatMap(readText), ...uses];
 }
 
 /** Checks query keys and returns a debt inventory with stable, line-independent identities. */
@@ -212,7 +252,6 @@ export function reviewAdminQueries({
         byFile.set(call.file, group);
     }
     const uses = [
-        ...calls.flatMap(readText),
         ...files.flatMap((file) => readFileQueries(file, byFile.get(file.file) ?? [])),
         ...unresolved
             .filter(({ route }) => route.includes('?'))
