@@ -18,6 +18,22 @@ describe('AgreementCancel', () => {
         'ACTIVE',
         'GRACE_PERIOD',
         'SUSPENDED'
+    ] as const)('H4 hides cancellation for a read-only %s payer', (status) => {
+        render(
+            <AgreementCancel
+                entry={agreementEntry({ status: 'ACTIVE', payer: agreementPayer(status) })}
+                locale="es"
+                readOnly
+            />
+        );
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(mocks.cancellationPreview).not.toHaveBeenCalled();
+        expect(mocks.cancel).not.toHaveBeenCalled();
+    });
+    it.each([
+        'ACTIVE',
+        'GRACE_PERIOD',
+        'SUSPENDED'
     ] as const)('AC-7.1/7.2 previews and cancels only the %s payer', async (status) => {
         const payer = agreementPayer(status);
         mocks.cancellationPreview.mockResolvedValue({
