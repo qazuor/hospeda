@@ -99,6 +99,8 @@
             "REVOKED": "Revocado",
             "PROVIDER_CANCELLED": "Cancelado por Mercado Pago",
             "FIRST_CHARGE_DECLINED": "Primer cobro rechazado",
+            "CUSTOMER_CONTINUED_WITHOUT_AGREEMENT": "El cliente siguió sin acuerdo",
+            "OFFER_EXPIRED": "Venció la oferta",
             "WITHDRAWN": "Oferta retirada"
         },
         "linkState": {

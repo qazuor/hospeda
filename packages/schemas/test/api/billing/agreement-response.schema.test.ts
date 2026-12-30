@@ -21,6 +21,19 @@ describe('agreement response contracts', () => {
             false
         );
     });
+    it.each([
+        ['NUL', 'a\u0000b'],
+        ['lone surrogate', 'a\ud800b']
+    ])('rejects a message containing %s', (_name, message) => {
+        const result = AgreementAdjustmentRequestSchema.safeParse({ ...identity, message });
+        expect(result.success).toBe(false);
+        expect(result.error?.issues).toEqual([
+            expect.objectContaining({
+                path: ['message'],
+                message: 'zodError.common.text.unstorable'
+            })
+        ]);
+    });
     it('closes bodies and validates request identity', () => {
         expect(
             AgreementAdjustmentRequestSchema.safeParse({
