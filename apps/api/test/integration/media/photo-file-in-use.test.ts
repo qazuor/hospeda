@@ -12,6 +12,8 @@ const storage = vi.hoisted(() => ({ provider: null as unknown }));
 vi.mock('../../../src/services/media', () => ({ getMediaProvider: () => storage.provider }));
 
 import { initApp } from '../../../src/app';
+import { guideService } from '../../../src/routes/experience/departure-service';
+import { deletePartnerLogoOrphans } from '../../../src/services/partner-presence/partner-logo-orphan-cleanup';
 import { validateApiEnv } from '../../../src/utils/env';
 import { getPurgeAfterCommit } from '../../../src/utils/listing-publication/purge-ports';
 import { testDb } from '../../e2e/setup/test-database';
@@ -23,6 +25,11 @@ import {
 } from '../listing-publication/publication-routes.helpers';
 
 const app = initApp();
+/** A valid 1x1 PNG, for the routes that check the uploaded bytes. */
+const PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+);
 const provider = new InMemoryImageProvider();
 storage.provider = provider;
 const created = { users: [] as string[], destinations: [] as string[], venues: [] as string[] };
@@ -245,5 +252,104 @@ describe('closing an account', () => {
         expect(response.status).toBe(200);
         expect(stored(shared.publicId)).toBe(true);
         expect(stored(own.publicId)).toBe(false);
+    });
+});
+
+describe.each([
+    ['another row still shows the file', true],
+    ['nothing else shows the file', false]
+])('cleanup after the row is written, when %s', (_name, shared) => {
+    async function photo(folder: string) {
+        const file = await upload(folder);
+        if (shared) await show(await venue(await owner()), file);
+        return file;
+    }
+
+    async function guide(ownerId: string, file: { url: string; publicId: string }) {
+        const { rows } = await getDb().execute<{ id: string }>(sql`
+            INSERT INTO experience_guide (owner_id, name, photo_url, photo_public_id, languages)
+            VALUES (${ownerId}::uuid, 'Shared photo guide', ${file.url}, ${file.publicId},
+                ARRAY['es']) RETURNING id`);
+        return rows[0]?.id as string;
+    }
+
+    it.each(['/photo', ''])('DELETE guide%s', async (suffix) => {
+        const actorId = await owner();
+        const file = await photo('experiences/guide-c');
+        const id = await guide(actorId, file);
+
+        const response = await app.request(`/api/v1/protected/experience-guides/${id}${suffix}`, {
+            method: 'DELETE',
+            headers: actorHeaders({ id: actorId })
+        });
+
+        expect(response.status).toBe(200);
+        expect(stored(file.publicId)).toBe(shared);
+    });
+
+    it('replacing a guide photo', async () => {
+        const actorId = await owner();
+        const file = await photo('experiences/guide-d');
+        const id = await guide(actorId, file);
+        // The plan gate has its own tests; this one is about the replaced file.
+        const gate = vi
+            .spyOn(guideService, 'assertCanEdit')
+            .mockResolvedValue({ data: { allowed: true } });
+        const body = new FormData();
+        body.append('file', new File([PNG], 'guide.png', { type: 'image/png' }));
+        const { 'content-type': _json, ...headers } = actorHeaders({ id: actorId });
+
+        const response = await app.request(`/api/v1/protected/experience-guides/${id}/photo`, {
+            method: 'POST',
+            headers,
+            body
+        });
+        gate.mockRestore();
+
+        expect(response.status).toBe(200);
+        expect(stored(file.publicId)).toBe(shared);
+    });
+
+    it('removing a venue menu file', async () => {
+        const actorId = await owner();
+        const venueId = await venue(actorId);
+        const file = await photo(`venues/${venueId}`);
+        await getDb()
+            .update(venues)
+            .set({
+                menuFileUrl: file.url,
+                menuFilePublicId: file.publicId,
+                menuFileKind: 'image'
+            })
+            .where(eq(venues.id, venueId));
+
+        const response = await app.request(`/api/v1/protected/venues/${venueId}/menu-file`, {
+            method: 'DELETE',
+            headers: adminHeaders(actorId)
+        });
+
+        expect(response.status).toBe(200);
+        expect(stored(file.publicId)).toBe(shared);
+        const [row] = await getDb().select().from(venues).where(eq(venues.id, venueId));
+        expect(row?.menuFilePublicId).toBeNull();
+    });
+
+    it('discarding a partner logo', async () => {
+        const partnerId = crypto.randomUUID();
+        const file = await photo(`partners/${partnerId}/logo`);
+
+        const result = await deletePartnerLogoOrphans({
+            partnerId,
+            urls: [file.url],
+            mediaProvider: provider,
+            cloudName: 'test-cloud'
+        });
+
+        expect(stored(file.publicId)).toBe(shared);
+        expect(result).toEqual({
+            deleted: shared ? [] : [file.publicId],
+            skipped: shared ? 1 : 0,
+            failed: []
+        });
     });
 });
