@@ -183,4 +183,17 @@ describe('accommodation listing URL allowlist', () => {
             expect(source).not.toContain(`searchParams.get('${key}')`);
         }
     });
+
+    it.each([
+        'index.astro',
+        'tipo/[type]/index.astro'
+    ])('shows the filters without a control as removable in %s (HOS-55)', (page) => {
+        const source = readFileSync(
+            resolve(__dirname, `../../../pages/[lang]/alojamientos/${page}`),
+            'utf8'
+        );
+
+        expect(source).toContain('buildAccommodationPassthroughFilters({');
+        expect(source).toContain('passthroughFilters={passthroughFilters}');
+    });
 });

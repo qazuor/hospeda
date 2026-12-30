@@ -47,6 +47,7 @@ import { accommodationsApi, destinationsApi, SSR_PUBLIC_CACHE_TTL_MS } from '@/l
 import { fetchAccommodationFilterCatalog } from '@/lib/filters/accommodation-filter-catalog';
 import { toAccommodationCardProps } from '@/lib/api/transforms';
 import { parseAccommodationListingFilters } from '@/lib/accommodation-listing-filters/parse-listing-filters';
+import { buildAccommodationPassthroughFilters } from '@/lib/accommodation-listing-filters/passthrough-filters';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
@@ -60,7 +61,7 @@ import { isListingIndexable } from '@/lib/seo/listing-indexability';
 import { resolveAccommodationTypeSlug, slugForAccommodationType } from '@/lib/facet-slugs';
 
 const locale = Astro.locals.locale as SupportedLocale;
-const { t } = createTranslations(locale);
+const { t, tPlural } = createTranslations(locale);
 const { type: typeSlug } = Astro.params;
 
 // Resolved against the canonical Spanish slug map (H-110). The legacy
@@ -253,6 +254,14 @@ if (hasPoiRadius) {
 	initialParams.radius = String(radius);
 }
 
+// Params without a control in the panel still narrow the results, so the visitor
+// must see them and be able to remove them (same as `alojamientos/index.astro`).
+const passthroughFilters = buildAccommodationPassthroughFilters({
+	filters: parsedFilters,
+	t,
+	tPlural
+});
+
 /** `paginationParams` (from the parser) is forwarded to Pagination: allowlisted filters + sort only. */
 
 // ---------------------------------------------------------------------------
@@ -355,6 +364,12 @@ if (minBathrooms !== undefined && minBathrooms > 0) {
 		removeUrl: urlWithoutKeys(['minBathrooms'])
 	});
 }
+for (const filter of passthroughFilters) {
+	activeFilterChips.push({
+		label: filter.label,
+		removeUrl: urlWithoutKeys(Object.keys(filter.params))
+	});
+}
 
 // ItemList JSON-LD — the visible page of accommodation cards.
 const itemListEntries = cards.map((card) => ({
@@ -422,6 +437,7 @@ const collectionPageUrl = `${siteOrigin}${canonicalPath}`;
 		locale={locale}
 		filters={filterGroups}
 		initialParams={initialParams}
+		passthroughFilters={passthroughFilters}
 	/>
 	<ActiveFacet slot="results-actions" locale={locale} label={typeName} clearHref={allAccommodationsHref} clearLabel={t('ui.listing.allAccommodations')} />
 	<FilterChips chips={typeChips} ariaLabel={t('accommodations.typeChips.ariaLabel')} showScrollButtons prevLabel={t('common.prev')} nextLabel={t('common.next')} />
