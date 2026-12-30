@@ -24,6 +24,8 @@ const SITE_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 const PART_LABEL_KEY: Readonly<Record<SupportEditPart, string>> = {
     texts: 'listing.owner.supportEdit.parts.texts',
     photos: 'listing.owner.supportEdit.parts.photos',
+    units: 'listing.owner.supportEdit.parts.units',
+    commonAreas: 'listing.owner.supportEdit.parts.commonAreas',
     faq: 'listing.owner.supportEdit.parts.faq',
     hours: 'listing.owner.supportEdit.parts.hours',
     other: 'listing.owner.supportEdit.parts.other'

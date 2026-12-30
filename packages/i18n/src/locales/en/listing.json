@@ -644,6 +644,8 @@
             "parts": {
                 "texts": "the texts",
                 "photos": "the photos",
+                "units": "the units",
+                "commonAreas": "the common areas",
                 "faq": "the frequently asked questions",
                 "hours": "the opening hours",
                 "other": "other details"

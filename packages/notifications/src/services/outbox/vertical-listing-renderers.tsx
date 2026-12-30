@@ -31,6 +31,8 @@ const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const SUPPORT_EDIT_PART_LABELS = {
     texts: 'los textos',
     photos: 'las fotos',
+    units: 'las unidades',
+    commonAreas: 'los espacios comunes',
     faq: 'las preguntas frecuentes',
     hours: 'los horarios',
     other: 'otros datos'

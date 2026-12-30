@@ -386,6 +386,26 @@ describe('TEST:1675:1 AC:1675:1 AC:1675:3 the support content-edit notice (row 2
         expect(reader).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ['units', 'las unidades'],
+        ['commonAreas', 'los espacios comunes']
+    ])('names the part %s of a complex or hotel (HOS-4476)', async (part, text) => {
+        const { renderers } = buildRenderers();
+        const result = await renderers['verticals.listing-content-edited-by-support']!({
+            row: row({
+                template: 'verticals.listing-content-edited-by-support',
+                payload: {
+                    vertical: 'accommodation',
+                    listingId: LISTING_ID,
+                    listingName: 'Cabañas del Río',
+                    editedAt: '2026-10-20T02:00:00.000Z',
+                    parts: ['photos', part]
+                }
+            })
+        });
+        expect(renderToStaticMarkup(result.react)).toContain(`las fotos y ${text}`);
+    });
+
     it('reads a missing carried name by vertical and listing id', async () => {
         const reader = vi.fn<ListingNamesReader>(
             async () => new Map([[LISTING_ID, 'Nombre desde lector']])

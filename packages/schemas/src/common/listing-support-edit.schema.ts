@@ -5,7 +5,15 @@ import { z } from 'zod';
  * action 15 (ACC:15, HOS-1493, H9). The owner is told WHICH parts changed —
  * never the values — in the support-edit email and in the row-26 notice.
  */
-export const SupportEditPartSchema = z.enum(['texts', 'photos', 'faq', 'hours', 'other']);
+export const SupportEditPartSchema = z.enum([
+    'texts',
+    'photos',
+    'units',
+    'commonAreas',
+    'faq',
+    'hours',
+    'other'
+]);
 
 /** One part of a listing edited by support (H9). */
 export type SupportEditPart = z.infer<typeof SupportEditPartSchema>;

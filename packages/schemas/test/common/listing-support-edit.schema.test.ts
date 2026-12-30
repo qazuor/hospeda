@@ -5,12 +5,12 @@ import {
 } from '../../src/common/listing-support-edit.schema';
 
 describe('TEST:V8a:8 support edits response schema (row 26)', () => {
-    it('declares exactly the five parts of H9', () => {
+    it('declares exactly the five parts of H9 and the two of the units (HOS-4476)', () => {
         // Arrange + Act
         const parts = SupportEditPartSchema.options;
 
         // Assert
-        expect(parts).toEqual(['texts', 'photos', 'faq', 'hours', 'other']);
+        expect(parts).toEqual(['texts', 'photos', 'units', 'commonAreas', 'faq', 'hours', 'other']);
     });
 
     it('accepts items with an instant and their parts', () => {
