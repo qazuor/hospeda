@@ -55,7 +55,7 @@ covers:
   - "file:packages/verticals/src/trial/trial-extension.ts"
   - "file:apps/web/src/pages/[lang]/mi-cuenta/suscripcion/index.astro"
 entryFor: []
-reviewedAt: "2026-12-27"
+reviewedAt: "2026-12-30"
 ---
 
 ## Qué podés hacer
