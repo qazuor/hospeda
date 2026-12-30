@@ -2,6 +2,7 @@ import type { AgreedPlanEntry } from '@/lib/billing/agreed-plan-view';
 import { formatSelfCancelDate } from '@/lib/billing/self-cancel';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { SubscriptionCancel } from '../SubscriptionCancel.client';
+import styles from './AgreedPlanCard.module.css';
 
 /** Cancel the agreement's payer only; children never become independent actions. */
 export function AgreementCancel({
@@ -26,12 +27,14 @@ export function AgreementCancel({
         ) : null;
     if (readOnly || !['ACTIVE', 'GRACE_PERIOD', 'SUSPENDED'].includes(payer.status)) return null;
     return (
-        <SubscriptionCancel
-            subscriptionId={payer.subscriptionId}
-            locale={locale}
-            planName={entry.tradeName}
-            verticalLabel={t('billing.agreements.summary.title')}
-            agreement
-        />
+        <div className={styles.cancel}>
+            <SubscriptionCancel
+                subscriptionId={payer.subscriptionId}
+                locale={locale}
+                planName={entry.tradeName}
+                verticalLabel={t('billing.agreements.summary.title')}
+                agreement
+            />
+        </div>
     );
 }

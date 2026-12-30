@@ -5,9 +5,9 @@ import { agreementEntry, agreementPayer } from '../../../lib/billing/agreed-plan
 
 describe('AgreedPlanSummary', () => {
     it.each([
-        ['en', 'Agreed plan', 'Annual', 'Bank transfer'],
-        ['pt', 'Plano acordado', 'Anual', 'Transferência']
-    ] as const)('renders annual manual terms in %s', (locale, title, cycle, method) => {
+        ['en', 'Annual', 'Bank transfer'],
+        ['pt', 'Anual', 'Transferência']
+    ] as const)('renders annual manual terms in %s', (locale, cycle, method) => {
         const entry = agreementEntry({ status: 'ACTIVE', payer: agreementPayer('GRACE_PERIOD') });
         entry.version.paymentMethod = 'MANUAL';
         entry.version.cycle = 'annual';
@@ -17,10 +17,44 @@ describe('AgreedPlanSummary', () => {
                 locale={locale}
             />
         );
-        expect(screen.getByRole('heading', { name: `${title}: Casa del río` })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Casa del río' })).toBeTruthy();
         expect(container.textContent).toContain(cycle);
         expect(container.textContent).toContain(method);
-        expect(container.querySelector('article')?.getAttribute('data-state')).toBe('ACTIVE');
+        expect(
+            container.querySelector('article')?.closest('[data-state]')?.getAttribute('data-state')
+        ).toBe('ACTIVE');
+    });
+    it.each([
+        ['es', 'Alojamiento', 'Experiencias', 'Comer y salir'],
+        ['en', 'Accommodation', 'Experiences', 'Food & nightlife'],
+        ['pt', 'Hospedagem', 'Experiências', 'Comer e sair']
+    ] as const)('V6 uses capitalized account vertical labels in %s for services and blockers', (locale, accommodation, experience, venue) => {
+        const entry = agreementEntry({
+            authorize: {
+                allowed: false,
+                reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+                blockingVerticals: ['accommodation', 'experience', 'venue']
+            }
+        });
+        entry.version.lines = ['accommodation', 'experience', 'venue'].map((vertical) => ({
+            vertical: vertical as 'accommodation' | 'experience' | 'venue',
+            planName: `Private ${vertical}`,
+            complements: []
+        }));
+        render(
+            <AgreedPlanSummary
+                entry={entry}
+                locale={locale}
+            />
+        );
+        for (const [label, vertical] of [
+            [accommodation, 'accommodation'],
+            [experience, 'experience'],
+            [venue, 'venue']
+        ]) {
+            expect(screen.getByText(`${label}: Private ${vertical}`)).toBeTruthy();
+            expect(screen.getByText(label)).toBeTruthy();
+        }
     });
     it('AC-3.1, AC-14.9, AC-14.11: renders names, quantities and ordered free items', () => {
         const { container } = render(

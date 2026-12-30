@@ -38,6 +38,22 @@ beforeEach(() => {
         .mockResolvedValue({ ok: true, data: { checkoutUrl: 'https://pay.test' } });
 });
 describe('AgreementAuthorizeForm', () => {
+    it.each([
+        false,
+        true
+    ])('V5 blocked offers show only disabled authorization (pending=%s)', (pending) => {
+        const entry = pending ? pendingEntry() : agreementEntry();
+        entry.authorize = { allowed: false, reason: 'AGREEMENT_PREVIOUS_NOT_ENDED' };
+        mount(entry);
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(screen.queryByText('p***@mail.test')).toBeNull();
+        expect(screen.queryByRole('button', { name: /Usar otro email/ })).toBeNull();
+        const button = screen.getByRole('button', { name: 'Autorizar' }) as HTMLButtonElement;
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(button.disabled).toBe(true);
+        fireEvent.click(button);
+        expect(mocks.authorize).not.toHaveBeenCalled();
+    });
     it('AC-3.18 prefills the account email, then the remembered email without overwriting edits', () => {
         const props = {
             entry: agreementEntry(),

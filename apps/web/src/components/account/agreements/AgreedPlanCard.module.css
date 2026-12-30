@@ -1,17 +1,87 @@
 .card {
     min-inline-size: 0;
-    padding: var(--space-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    background: var(--core-card);
-    color: var(--core-foreground);
+    container-type: inline-size;
     overflow-wrap: anywhere;
+}
+
+.card + .card {
+    margin-block-start: var(--space-4);
+}
+
+.card .status {
+    max-inline-size: 100%;
+    white-space: normal;
+}
+
+.blocks,
+.payment {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+}
+
+.details {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.details h4 {
+    margin: 0;
+    font: var(--app-card-title);
+}
+
+.list,
+.lines {
+    margin: 0;
+    padding-inline-start: var(--space-5);
 }
 
 .lines {
     display: grid;
     gap: var(--space-3);
-    padding-inline-start: var(--space-5);
+}
+
+.lines li > p {
+    margin-block-start: var(--space-2);
+    color: var(--core-muted-foreground);
+}
+
+.payment,
+.cancel {
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--subcard-border, var(--border));
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-inline-size: 0;
+}
+
+.form > button {
+    max-inline-size: 100%;
+    block-size: auto;
+    min-block-size: var(--control-h-md);
+    white-space: normal;
+}
+
+/* Align the closed cancellation trigger with the content, keeping its touch target. */
+.cancel > button {
+    margin-inline-start: calc(-1 * var(--space-4));
+}
+
+@container (width < 30rem) {
+    .form {
+        align-items: stretch;
+    }
+
+    .cancel > button {
+        inline-size: 100%;
+        margin-inline-start: 0;
+    }
 }
 
 .instructions {

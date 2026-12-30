@@ -7,6 +7,7 @@ import { resolveDeclaredPayerEmail } from '@/lib/billing/signup-checkout';
 import { useRememberedPayerEmail } from '@/lib/billing/use-remembered-payer-email';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { Button } from '../ui';
+import styles from './AgreedPlanCard.module.css';
 
 /** The account-only authorization form; pending checkouts never receive an implicit email. */
 export function AgreementAuthorizeForm({
@@ -58,8 +59,16 @@ export function AgreementAuthorizeForm({
     const blocked = entry.authorize?.allowed === false ? entry.authorize : null;
     const disabled = Boolean(blocked) || flow.disabled || flow.error?.retryable === false;
     if (entry.version.paymentMethod !== 'CARD' || entry.status !== 'OFFERED') return null;
+    if (blocked) {
+        return (
+            <div className={styles.form}>
+                <Button disabled>{t('billing.agreements.checkout.authorize')}</Button>
+            </div>
+        );
+    }
     return (
         <form
+            className={styles.form}
             noValidate
             onSubmit={(event) => {
                 event.preventDefault();
