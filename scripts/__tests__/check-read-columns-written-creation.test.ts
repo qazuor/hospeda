@@ -164,7 +164,7 @@ describe('TEST:1667:2 AC:1667:2 — restored reads', () => {
             // 2026-12-11, HOS-2966: 195 (T9 reads trial.status and trial.ends_at).
             // 2026-12-11, HOS-2966 T4 declared reads: 197 (T4 adds trial.started_at and domain_event.changes).
             // Merged corpus: child transitions S42-S51 plus S41, including its class exclusion.
-            output: 'OK GUARD:G-R6: verified 213 read columns.'
+            output: 'OK GUARD:G-R6: verified 214 read columns.'
         });
     });
 });

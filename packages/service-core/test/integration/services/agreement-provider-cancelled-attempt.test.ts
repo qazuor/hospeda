@@ -1,11 +1,14 @@
-import { creationSweepModel, eq, subscriptions } from '@repo/db';
+import { creationSweepModel, eq, payments, providerLinks, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { activateAgreementPayer } from '../../../src/services/billing/agreement/activate-agreement-payer.js';
+import { authorizeAgreement } from '../../../src/services/billing/agreement/authorize-agreement.service.js';
 import { closeProviderCancelledAttempts } from '../../../src/services/billing/reconciliation/creations/provider-cancelled-attempts-pass.js';
 import { closeProviderCancelledAttempt } from '../../../src/services/billing/subscription/close-provider-cancelled-attempt.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     agreementState,
     linkedAgreement,
+    recordingPorts,
     retireAgreements,
     threeLines
 } from './support/agreement-lifecycle-fixtures.js';
@@ -16,24 +19,39 @@ afterEach(async () => {
     await retireAgreements();
 });
 
-describe('S41 excludes the agreement family until an agreement transition is specified', () => {
-    it('leaves a provider-cancelled payer, children, offer and notices unchanged', async () => {
+describe('S41 closes provider-cancelled agreement attempts', () => {
+    it('closes the family without changing the offer, issuing a common notice or inventing a charge', async () => {
         const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
         await f.provider.cancel({ authorizationId: f.authorizationId });
-        const before = await agreementState(f);
         const read = vi.spyOn(f.provider, 'readAuthorization');
+        const emit = vi.fn();
 
         const result = await closeProviderCancelledAttempt(
             { subscriptionId: f.payerId, userId: f.userId },
-            f
+            { ...f, billingFacts: { emit } }
         );
 
-        expect(result).toEqual({
+        expect(result).toEqual({ outcome: 'CLOSED' });
+        expect(read).toHaveBeenCalledOnce();
+        const state = await agreementState(f);
+        expect(state.payer.status).toBe('CHARGE_DECLINED');
+        expect(state.children).toHaveLength(3);
+        expect(state.children.every((child) => child.status === 'CHARGE_DECLINED')).toBe(true);
+        expect(state.agreement).toBe('OFFERED');
+        expect(state.version).toBe('OFFERED');
+        expect(state.mails).toEqual([]);
+        expect(state.losses).toEqual([]);
+        expect(emit).not.toHaveBeenCalled();
+        expect(
+            await getServiceTestDb()
+                .select()
+                .from(payments)
+                .where(eq(payments.subscriptionId, f.payerId))
+        ).toEqual([]);
+        expect(await closeProviderCancelledAttempt({ subscriptionId: f.payerId }, f)).toEqual({
             outcome: 'NOT_APPLICABLE',
-            reason: 'NOT_A_LINKED_CARD_ATTEMPT'
+            reason: 'ALREADY_DECLINED'
         });
-        expect(read).not.toHaveBeenCalled();
-        expect(await agreementState(f)).toEqual(before);
 
         // Restrict the real query's results to this fixture, never assume a clean worker.
         const list = creationSweepModel.listPendingCreationPage.bind(creationSweepModel);
@@ -47,7 +65,120 @@ describe('S41 excludes the agreement family until an agreement transition is spe
             closed: 0,
             failures: []
         });
-        expect(read).not.toHaveBeenCalled();
+        expect(read).toHaveBeenCalledOnce();
+        expect(await agreementState(f)).toEqual(state);
+    });
+
+    it('leaves pending and authorized provider reads unchanged', async () => {
+        const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
+        const before = await agreementState(f);
+        expect(await closeProviderCancelledAttempt({ subscriptionId: f.payerId }, f)).toEqual({
+            outcome: 'STILL_PENDING'
+        });
+        await f.provider.approve({ authorizationId: f.authorizationId });
+        expect(await closeProviderCancelledAttempt({ subscriptionId: f.payerId }, f)).toEqual({
+            outcome: 'NOT_APPLICABLE',
+            reason: 'AUTHORIZED_AT_PROVIDER'
+        });
+        expect(await agreementState(f)).toEqual(before);
+    });
+
+    it('allows a new payer through normal authorization after S41', async () => {
+        const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
+        await f.provider.cancel({ authorizationId: f.authorizationId });
+        await closeProviderCancelledAttempt({ subscriptionId: f.payerId }, f);
+        const retried = await authorizeAgreement(
+            {
+                agreementId: f.agreementId,
+                versionId: f.versionId,
+                via: { kind: 'SESSION', actorUserId: f.userId },
+                payerEmail: 'payer@example.test'
+            },
+            {
+                ...f,
+                siteUrl: 'https://example.test',
+                beforeCancelNotice: { beforeCancel: async () => 'SENT' }
+            }
+        );
+        expect(retried.payerSubscriptionId).not.toBe(f.payerId);
+        const rows = await getServiceTestDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.userId, f.userId));
+        expect(rows.filter((row) => row.status === 'CHARGE_DECLINED')).toHaveLength(4);
+        expect(rows.filter((row) => row.status === 'PENDING_AUTHORIZATION')).toHaveLength(4);
+    });
+
+    it('rechecks the provider link after the external read', async () => {
+        const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
+        await f.provider.cancel({ authorizationId: f.authorizationId });
+        const before = await agreementState(f);
+        const read = f.provider.readAuthorization.bind(f.provider);
+        vi.spyOn(f.provider, 'readAuthorization').mockImplementation(async (input) => {
+            const result = await read(input);
+            await getServiceTestDb()
+                .update(providerLinks)
+                .set({ providerId: crypto.randomUUID() })
+                .where(eq(providerLinks.subscriptionId, f.payerId));
+            return result;
+        });
+        expect(await closeProviderCancelledAttempt({ subscriptionId: f.payerId }, f)).toEqual({
+            outcome: 'NOT_APPLICABLE',
+            reason: 'LOST_RACE'
+        });
+        expect(await agreementState(f)).toEqual(before);
+    });
+
+    it('loses to activation committed after its provider read without mixing family states', async () => {
+        const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
+        await f.provider.cancel({ authorizationId: f.authorizationId });
+        const read = f.provider.readAuthorization.bind(f.provider);
+        vi.spyOn(f.provider, 'readAuthorization').mockImplementationOnce(async (input) => {
+            const result = await read(input);
+            await activateAgreementPayer(
+                { subscriptionId: f.payerId, now: f.clock.now() },
+                recordingPorts(f).ports
+            );
+            return result;
+        });
+        expect(await closeProviderCancelledAttempt({ subscriptionId: f.payerId }, f)).toEqual({
+            outcome: 'NOT_APPLICABLE',
+            reason: 'LOST_RACE'
+        });
+        const state = await agreementState(f);
+        expect(state.payer.status).toBe('ACTIVE');
+        expect(state.children.every((child) => child.status === 'ACTIVE')).toBe(true);
+        expect(state.agreement).toBe('ACTIVE');
+    });
+
+    it.each([
+        'FAILED',
+        'SUCCEEDED',
+        'PENDING'
+    ])('refuses any %s payment fact recorded during the provider read', async (status) => {
+        const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
+        await f.provider.cancel({ authorizationId: f.authorizationId });
+        const before = await agreementState(f);
+        const read = f.provider.readAuthorization.bind(f.provider);
+        vi.spyOn(f.provider, 'readAuthorization').mockImplementationOnce(async (input) => {
+            const result = await read(input);
+            await getServiceTestDb()
+                .insert(payments)
+                .values({
+                    subscriptionId: f.payerId,
+                    provider: 'MERCADO_PAGO',
+                    providerFactId: crypto.randomUUID(),
+                    status,
+                    amount: 1500,
+                    currency: 'ARS',
+                    factAt: f.clock.now()
+                } as typeof payments.$inferInsert);
+            return result;
+        });
+        expect(await closeProviderCancelledAttempt({ subscriptionId: f.payerId }, f)).toEqual({
+            outcome: 'NOT_APPLICABLE',
+            reason: 'HAS_PAYMENT_FACT'
+        });
         expect(await agreementState(f)).toEqual(before);
     });
 

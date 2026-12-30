@@ -15,11 +15,18 @@
     ],
     "writers": [
         {
+            "file": "packages/service-core/src/services/billing/agreement/close-provider-cancelled-agreement-attempt.ts",
+            "symbol": "closeProviderCancelledAgreementAttempt",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S41 closes the pending agreement family under aggregate locks through S44; the offer remains OFFERED."
+        },
+        {
             "file": "packages/service-core/src/services/billing/subscription/close-provider-cancelled-attempt.service.ts",
             "symbol": "closeProviderCancelledAttempt",
             "sites": 1,
             "decision": "REFUSES",
-            "reason": "S41 only closes a standalone PRINCIPAL CARD attempt. ACUERDO payers remain on S3 (window expiry) or S16 (an actual rejected charge); AGREEMENT children only follow their payer. HOS-2211 AC-5.2/5.3 do not define provider cancellation without a charge.",
+            "reason": "The local write is standalone only: ACUERDO returns through closeProviderCancelledAgreementAttempt before this transaction; AGREEMENT children are refused.",
             "evidence": [
                 { "code": "subscription.class !== 'PRINCIPAL'" },
                 { "code": "subscription.paymentMethod !== 'CARD'" }
@@ -625,11 +632,22 @@
     ],
     "selectors": [
         {
+            "file": "packages/service-core/src/services/billing/subscription/attempt-not-completed-notice.ts",
+            "symbol": "enqueueAttemptNotCompletedNotice",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "The common subscription notice excludes agreement payers and children; A8.23 owns their dedicated notice.",
+            "evidence": [
+                { "code": "subscription.class !== 'PRINCIPAL'" },
+                { "code": "subscription.paymentMethod === 'AGREEMENT'" }
+            ]
+        },
+        {
             "file": "packages/service-core/src/services/billing/reconciliation/creations/provider-cancelled-attempts-pass.ts",
             "symbol": "closeProviderCancelledAttempts",
             "sites": 1,
             "decision": "EXCLUDES_CHILDREN",
-            "reason": "S41 accepts only linked PRINCIPAL CARD attempts. Both the ACUERDO payer and its AGREEMENT children are excluded; their existing S3/S16 family transitions remain authoritative.",
+            "reason": "This sweep remains standalone-only until A8.23 wires agreement notices and sweep selection. Direct S41 already supports the payer; children remain excluded.",
             "evidence": [
                 { "code": "subscription.class !== 'PRINCIPAL'" },
                 { "code": "subscription.paymentMethod !== 'CARD'" }
@@ -640,7 +658,7 @@
             "symbol": "closeProviderCancelledAttempt",
             "sites": 1,
             "decision": "EXCLUDES_CHILDREN",
-            "reason": "An owned agreement id returns NOT_APPLICABLE without reading the provider or writing anything. The class gate also refuses the ACUERDO payer because provider cancellation without a charge is not specified for agreements.",
+            "reason": "A child returns NOT_APPLICABLE before the provider read. An ACUERDO payer delegates to the aggregate-scoped S41 write.",
             "evidence": [
                 { "code": "isAgreementChild(subscription)" },
                 { "code": "subscription.class !== 'PRINCIPAL'" }

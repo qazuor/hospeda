@@ -19,7 +19,7 @@
             "symbol": "childStepFor",
             "row": null,
             "subject": "subscription",
-            "why": "S50 permits every live subscription status as a child origin for payer cancellation. S41 excludes ACUERDO payers and AGREEMENT children: a provider cancellation without a charge never triggers this propagation; S3 expiry and S16 real-charge rejection retain their own family transitions."
+            "why": "S50 permits every live subscription status as a child origin for payer cancellation. S41 now propagates CHARGE_DECLINED for a wholly pending agreement family without a payment fact; S3 and S16 retain their own transitions."
         },
         {
             "file": "packages/service-core/src/services/billing/agreement/live-agreement-child-reads.ts",

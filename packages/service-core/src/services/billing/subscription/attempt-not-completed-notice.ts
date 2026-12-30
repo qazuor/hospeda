@@ -29,6 +29,7 @@ export async function enqueueAttemptNotCompletedNotice(input: {
     readonly subscription: SelectSubscription;
 }): Promise<void> {
     const { tx, subscription } = input;
+    if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod === 'AGREEMENT') return;
     const [userRow] = subscription.userId
         ? await tx
               .select({ email: users.email })

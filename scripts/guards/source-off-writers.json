@@ -159,7 +159,15 @@
         "table": "subscriptions",
         "effect": "neutral",
         "via": null,
-        "reason": "S41 moves PENDING_AUTHORIZATION to CHARGE_DECLINED; neither emits a coverage source (03-contrato-de-cobertura.md:466-467,475). ACUERDO payers and AGREEMENT children are excluded."
+        "reason": "S41 moves PENDING_AUTHORIZATION to CHARGE_DECLINED; neither emits a coverage source. The agreement branch delegates to its aggregate writer."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/agreement/close-provider-cancelled-agreement-attempt.ts",
+        "symbol": "closeProviderCancelledAgreementAttempt",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "S41 only closes a wholly pending family, which never emitted coverage."
     },
     {
         "file": "packages/service-core/src/services/billing/subscription/decline-first-charge.service.ts",
