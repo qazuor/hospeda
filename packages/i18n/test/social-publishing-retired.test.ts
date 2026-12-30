@@ -7,19 +7,17 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { namespaces } from '../src/config';
-import enAdminPages from '../src/locales/en/admin-pages.json';
 import enValidation from '../src/locales/en/validation.json';
 import esAdminPages from '../src/locales/es/admin-pages.json';
 import esValidation from '../src/locales/es/validation.json';
-import ptAdminPages from '../src/locales/pt/admin-pages.json';
 import ptValidation from '../src/locales/pt/validation.json';
 
 const LOCALES_DIR = join(dirname(fileURLToPath(import.meta.url)), '../src/locales');
 
 const LANGUAGES = [
-    { locale: 'es', validation: esValidation, adminPages: esAdminPages },
-    { locale: 'en', validation: enValidation, adminPages: enAdminPages },
-    { locale: 'pt', validation: ptValidation, adminPages: ptAdminPages }
+    { locale: 'es', validation: esValidation },
+    { locale: 'en', validation: enValidation },
+    { locale: 'pt', validation: ptValidation }
 ] as const;
 
 /** Enums that outlive the module because the kept tables still use them. */
@@ -46,7 +44,8 @@ describe('texts of the retired social publishing module (HOS-3636)', () => {
         expect(retiredKeys({ branch: validation.admin.search, prefix: 'social' })).toEqual([]);
     });
 
-    it.each(LANGUAGES)('has no permission category label in $locale', ({ adminPages }) => {
+    it('has no permission category label in the panel', () => {
+        const adminPages = esAdminPages;
         const { categories } = adminPages.access.permissions;
 
         expect(categories.USER).toMatch(/\S/);

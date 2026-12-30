@@ -139,7 +139,9 @@ export * from './billing/insights/collected-month.service.js';
 export * from './billing/insights/expected-month.service.js';
 export * from './billing/insights/insights-month.js';
 export * from './billing/insights/list-charges.service.js';
+export * from './billing/insights/list-subscribers.service.js';
 export * from './billing/insights/list-trials.service.js';
+export * from './billing/insights/list-unpaid.service.js';
 export * from './billing/insights/manual-installment-due-at.js';
 export * from './billing/insights/money-events.js';
 export type { MovementGap } from './billing/insights/movement-coverage.js';
@@ -494,6 +496,7 @@ export * from './mcpActivity/index.js';
 export * from './media';
 export * from './moderation';
 export * from './newsletter';
+export * from './outgoing-mail/index.js';
 export * from './owner-dashboard';
 export * from './owner-promotion';
 // Listed as a FILE, like every other partner module here: this barrel does not

@@ -539,6 +539,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing-insights/expected"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/billing-insights/movement"
         },
         {
@@ -547,11 +551,27 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing-insights/projection"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/subscribers"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/subscribers/summary"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/billing-insights/trials"
         },
         {
             "method": "GET",
             "path": "/api/v1/admin/billing-insights/trials/conversion"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/unpaid"
         },
         {
             "method": "POST",
@@ -1650,6 +1670,10 @@
             "path": "/api/v1/admin/listing-fix-requests"
         },
         {
+            "method": "PATCH",
+            "path": "/api/v1/admin/listing-photos/:vertical/:mediaId/moderation"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/listing-photos/review"
         },
@@ -1864,6 +1888,18 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/newsletter/subscribers/stats"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/outgoing-mail"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/outgoing-mail/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/outgoing-mail/summary"
         },
         {
             "method": "GET",
@@ -2460,6 +2496,10 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/system/health"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/system/sentry-issues"
         },
         {
             "method": "GET",

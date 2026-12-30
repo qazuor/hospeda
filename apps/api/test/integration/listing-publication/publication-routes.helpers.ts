@@ -361,7 +361,8 @@ export async function createDestination(): Promise<string> {
             slug: `matrix-${randomUUID()}`,
             destinationType: 'CITY',
             level: 5,
-            path: '/matrix',
+            // `path` is unique in the table and a file may inherit rows from another one.
+            path: `/matrix-${randomUUID()}`,
             pathIds: randomUUID(),
             summary: 'Matrix fixture',
             description: 'Matrix fixture destination',
@@ -372,26 +373,8 @@ export async function createDestination(): Promise<string> {
     return destination.id;
 }
 
-/** Inserts a destination with a unique path for multi-listing vertical fixtures. */
-export async function createVerticalDestination(): Promise<string> {
-    const path = `/matrix-${randomUUID()}`;
-    const [destination] = await getDb()
-        .insert(destinations)
-        .values({
-            name: `Matrix ${randomUUID()}`,
-            slug: `matrix-${randomUUID()}`,
-            destinationType: 'CITY',
-            level: 5,
-            path,
-            pathIds: randomUUID(),
-            summary: 'Matrix fixture',
-            description: 'Matrix fixture destination',
-            location: { coordinates: { lat: '-32.49', long: '-58.23' } }
-        })
-        .returning({ id: destinations.id });
-    if (!destination) throw new Error('Destination insert failed');
-    return destination.id;
-}
+/** Same fixture under the name the multi-listing vertical tests use. */
+export const createVerticalDestination = createDestination;
 
 /** Inserts an accommodation; `complete` adds everything the publish guard asks for. */
 export async function createListing(args: {

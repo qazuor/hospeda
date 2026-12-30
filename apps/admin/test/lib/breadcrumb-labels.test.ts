@@ -13,7 +13,7 @@
  *
  * @see apps/admin/src/lib/breadcrumb-labels.ts
  * @see apps/admin/src/lib/nav/menu-label-index.ts
- * @see packages/i18n/src/locales/{es,en,pt}/admin-menu.json
+ * @see packages/i18n/src/locales/es/admin-menu.json
  */
 
 import { readFileSync } from 'node:fs';
@@ -23,9 +23,9 @@ import { validatedConfig } from '@/config/ia/validate';
 import { breadcrumbRoutePatternLabels, breadcrumbSegmentLabels } from '@/lib/breadcrumb-labels';
 import { menuLabelIndex } from '@/lib/nav/menu-label-index';
 
-type Locale = 'es' | 'en' | 'pt';
+type Locale = 'es';
 
-const LOCALES: readonly Locale[] = ['es', 'en', 'pt'];
+const LOCALES: readonly Locale[] = ['es'];
 
 const readBilling = (locale: Locale): Record<string, unknown> => {
     const file = resolve(
@@ -49,12 +49,12 @@ describe('subscription breadcrumb label maps', () => {
             expect(readBilling(locale).permanentGrants).toEqual(expect.any(String));
         }
     });
-    it('names /billing/subscriptions from the menu index', () => {
-        expect(MENU_LABELS.get('/billing/subscriptions')).toBe('Suscripciones');
+    it('names /clientes/suscripciones from the menu index', () => {
+        expect(MENU_LABELS.get('/clientes/suscripciones')).toBe('Suscripciones');
     });
 
     it('maps the subscription id route pattern to the short subscription label', () => {
-        expect(breadcrumbRoutePatternLabels['/billing/subscriptions/$subscriptionId']).toBe(
+        expect(breadcrumbRoutePatternLabels['/clientes/suscripciones/$subscriptionId']).toBe(
             'admin-menu.billing.subscription'
         );
     });
@@ -87,16 +87,6 @@ describe('subscription breadcrumb i18n keys', () => {
         expect(es.subscription).toBe('Suscripción');
         expect(es.subscriptionCancellation).toBe('Baja');
         expect(es.subscriptionRevocation).toBe('Revocación');
-    });
-
-    it('does not copy the Spanish copy into en or pt', () => {
-        const es = readBilling('es');
-        for (const locale of ['en', 'pt'] as const) {
-            const billing = readBilling(locale);
-            for (const key of NEW_KEYS) {
-                expect(billing[key], `${locale}.${key}`).not.toBe(es[key]);
-            }
-        }
     });
 });
 

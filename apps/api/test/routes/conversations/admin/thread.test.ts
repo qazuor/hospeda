@@ -115,6 +115,18 @@ describe('GET /api/v1/admin/conversations/:id', () => {
         );
     });
 
+    it('reads without marking the thread read for the owner when staff opens it', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
+            data: { conversation: anonymousConversation(), messages: [], hasMore: false }
+        } as never);
+
+        await get(url, adminViewAnyHeaders);
+
+        // objectContaining is blind to a missing key, so read the flag itself.
+        const input = getThread.mock.calls[0]?.[1] as { markAsRead?: boolean } | undefined;
+        expect(input?.markAsRead).toBe(false);
+    });
+
     it('returns 404 NOT_FOUND when the service cannot find the conversation', async () => {
         vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue(
             serviceError('NOT_FOUND') as never

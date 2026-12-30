@@ -99,16 +99,16 @@ describe('AC:B9b:9 HOS-1591 promo code draft and TEST:B9b:9 (support)', () => {
                         kind: 'DISCOUNT',
                         discountKind: 'FIXED',
                         value: 10000,
-                        pesos: '100',
+                        pesos: '1234.56',
                         durationKind: 'FIRST_CHARGE',
                         durationCharges: null
                     }
                 }),
-                locale: 'es-AR',
+                locale: 'en-US',
                 t,
                 tPlural
             }).effect
-        ).toContain('100');
+        ).toContain('$\u00a01.234,56');
     });
 
     it('describes forever discounts and trial extensions', () => {

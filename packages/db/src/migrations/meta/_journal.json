@@ -2409,6 +2409,13 @@
       "when": 1798515759329,
       "tag": "0344_hos4519_ai_translation_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 345,
+      "version": "7",
+      "when": 1798625208890,
+      "tag": "0345_lush_sunset_bain",
+      "breakpoints": true
     }
   ]
 }

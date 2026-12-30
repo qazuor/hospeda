@@ -8,16 +8,13 @@ import { describe, expect, it } from 'vitest';
 import { parseApiValidationErrors } from '../../../src/lib/errors/parse-api-validation-errors';
 import { parseEventSuccessionError } from '../../../src/lib/errors/parse-event-succession-error';
 
-const LOCALES = ['es', 'en', 'pt'] as const;
 const PREFIX = 'admin-entities.eventSuccession';
 
-/** A `t` over one real locale catalog, interpolating `{name}` params. */
-const realT =
-    (locale: (typeof LOCALES)[number]) =>
-    (key: string, params?: Record<string, unknown>): string => {
-        const text = trans[locale][key] ?? `[MISSING: ${key}]`;
-        return text.replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? ''));
-    };
+/** A `t` over the real Spanish catalog, interpolating `{name}` params. */
+const realT = (key: string, params?: Record<string, unknown>): string => {
+    const text = trans.es[key] ?? `[MISSING: ${key}]`;
+    return text.replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? ''));
+};
 
 const body = (reason: string) => ({
     success: false,
@@ -27,27 +24,23 @@ const body = (reason: string) => ({
 describe('parseEventSuccessionError (HOS-3086)', () => {
     it.each(
         Object.values(EventSuccessionErrorReason)
-    )('maps %s to a localized message in es, en and pt', (reason) => {
+    )('maps %s to a localized message', (reason) => {
         // Act
-        const messages = LOCALES.map(
-            (locale) =>
-                parseEventSuccessionError({ error: body(reason), t: realT(locale) })
-                    .succeededByEventId
-        );
+        const message = parseEventSuccessionError({
+            error: body(reason),
+            t: realT
+        }).succeededByEventId;
 
-        // Assert: present, never the English API text, and different per language.
-        for (const message of messages) {
-            expect(message).toBeDefined();
-            expect(message).not.toMatch(/MISSING|refused/);
-        }
-        expect(new Set(messages).size).toBe(3);
+        // Assert: present, never the English API text.
+        expect(message).toBeDefined();
+        expect(message).not.toMatch(/MISSING|refused/);
     });
 
     it('names the depth cap in the too-deep message', () => {
         // Act
         const result = parseEventSuccessionError({
             error: body(EventSuccessionErrorReason.TOO_DEEP),
-            t: realT('es')
+            t: realT
         });
 
         // Assert
@@ -59,16 +52,16 @@ describe('parseEventSuccessionError (HOS-3086)', () => {
     it('ignores any other refusal', () => {
         // Act + Assert
         expect(
-            parseEventSuccessionError({ error: body('BUSINESS_LINES_INVALID'), t: realT('es') })
+            parseEventSuccessionError({ error: body('BUSINESS_LINES_INVALID'), t: realT })
         ).toEqual({});
-        expect(parseEventSuccessionError({ error: 'boom', t: realT('es') })).toEqual({});
+        expect(parseEventSuccessionError({ error: 'boom', t: realT })).toEqual({});
     });
 
     it('reaches the edit form through parseApiValidationErrors', () => {
         // Act
         const result = parseApiValidationErrors({
             error: body(EventSuccessionErrorReason.CYCLE),
-            t: realT('es')
+            t: realT
         });
 
         // Assert
@@ -80,15 +73,9 @@ describe('parseEventSuccessionError (HOS-3086)', () => {
 });
 
 describe('event succession field copy (HOS-3086)', () => {
-    it('exists in es, en and pt, translated', () => {
-        // Assert
+    it('exists', () => {
         for (const field of ['label', 'description', 'placeholder'] as const) {
-            const [es, en, pt] = LOCALES.map((locale) => trans[locale][`${PREFIX}.${field}`]);
-            expect(es).toBeTruthy();
-            expect(en).toBeTruthy();
-            expect(pt).toBeTruthy();
-            expect(en).not.toBe(es);
-            expect(pt).not.toBe(es);
+            expect(trans.es[`${PREFIX}.${field}`]).toBeTruthy();
         }
         expect(trans.es[`${PREFIX}.label`]).toBe('Continúa a la edición');
     });

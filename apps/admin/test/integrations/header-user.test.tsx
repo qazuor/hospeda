@@ -40,6 +40,8 @@ vi.mock('@/hooks/use-auth-context', () => ({
     useAuthContext: () => mockAuthState
 }));
 
+vi.mock('@/hooks/useCanReportProblem', () => ({ useCanReportProblem: () => true }));
+
 vi.mock('@/lib/auth-client', () => ({
     signOut: () => mockSignOut()
 }));

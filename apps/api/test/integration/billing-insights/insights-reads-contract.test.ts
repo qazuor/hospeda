@@ -1,14 +1,16 @@
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { expect, it, vi } from 'vitest';
+import { seedInsightsPrincipal } from '../../../../../packages/service-core/test/integration/services/support/insights-fixtures';
 import { createErrorHandler } from '../../../src/middlewares/response';
 import { adminBillingInsightsRoutes } from '../../../src/routes/billing-insights/admin';
 import { auditInsightsRead } from '../../../src/routes/billing-insights/admin/insights-read-audit';
+import { adminSubscriptionOverviewRoute } from '../../../src/routes/billing-subscription/admin/subscription-browse';
 import { createGuestActor, getActorFromContext } from '../../../src/utils/actor';
 import { AuditEventType, auditLog } from '../../../src/utils/audit-logger';
 import { createRouter } from '../../../src/utils/create-app';
 import { createAdminRoute } from '../../../src/utils/route-factory';
 import { z } from '../../../src/utils/zod';
-import { setupInsightsRouteDb } from './insights-route-fixture';
+import { setupInsightsRouteDb, withInsightsRows } from './insights-route-fixture';
 
 setupInsightsRouteDb();
 
@@ -25,6 +27,15 @@ it.each([
     { path: '/trials', resourceType: 'billingInsightsTrials', query: 'window=7d' },
     { path: '/trials/conversion', resourceType: 'billingInsightsTrialConversion', query: '' },
     { path: '/collected', resourceType: 'billingInsightsCollected', query: 'month=2025-12' },
+    { path: '/expected', resourceType: 'billingInsightsExpected', query: '' },
+    { path: '/projection', resourceType: 'billingInsightsProjection', query: '' },
+    { path: '/unpaid', resourceType: 'billingInsightsUnpaid', query: 'state=overdue' },
+    {
+        path: '/subscribers',
+        resourceType: 'billingInsightsSubscribers',
+        query: 'includeInternal=false'
+    },
+    { path: '/subscribers/summary', resourceType: 'billingInsightsSubscribersSummary', query: '' },
     {
         path: '/charges',
         resourceType: 'billingInsightsCharges',
@@ -109,4 +120,58 @@ it.each([
             metadata: { subjectId: null }
         }
     ]);
+});
+
+it('validates overview query after authorization and audits the successful read', async () => {
+    await withInsightsRows(async (tx) => {
+        const subscription = await seedInsightsPrincipal(tx);
+        const app = createRouter();
+        app.onError(createErrorHandler());
+        app.use('*', async (ctx, next) => {
+            const mode = ctx.req.header('x-fixture-actor');
+            ctx.set(
+                'actor',
+                mode
+                    ? {
+                          id: subscription.userId,
+                          roles: [RoleEnum.ADMIN],
+                          permissions:
+                              mode === 'allowed'
+                                  ? [
+                                        PermissionEnum.ACCESS_API_ADMIN,
+                                        PermissionEnum.BILLING_SUBSCRIPTION_INSPECT
+                                    ]
+                                  : [PermissionEnum.ACCESS_API_ADMIN]
+                      }
+                    : createGuestActor()
+            );
+            await next();
+        });
+        app.route('/', adminSubscriptionOverviewRoute);
+        const path = `/${subscription.id}/overview`;
+        vi.mocked(auditLog).mockClear();
+        for (const [mode, status] of [
+            ['', 401],
+            ['denied', 403],
+            ['allowed', 400]
+        ] as const) {
+            const response = await app.request(`${path}?typo=x`, {
+                headers: { 'x-fixture-actor': mode }
+            });
+            expect(response.status).toBe(status);
+        }
+        expect(auditLog).not.toHaveBeenCalledWith(
+            expect.objectContaining({ auditEvent: AuditEventType.BILLING_READ })
+        );
+        expect(
+            (await app.request(path, { headers: { 'x-fixture-actor': 'allowed' } })).status
+        ).toBe(200);
+        expect(auditLog).toHaveBeenCalledWith(
+            expect.objectContaining({
+                auditEvent: AuditEventType.BILLING_READ,
+                actorId: subscription.userId,
+                resourceId: subscription.id
+            })
+        );
+    });
 });

@@ -25,6 +25,7 @@ import {
 } from '@/features/content-moderation/moderation-term-options';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
+import { fieldErrorsText } from '@/lib/forms';
 
 export const Route = createFileRoute('/_authed/plataforma/moderacion/terminos/$id_/edit')({
     component: ModerationTermEditPage,
@@ -74,7 +75,7 @@ interface ModerationTermEditFormProps {
  */
 function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
     const navigate = useNavigate();
-    const updateMutation = useUpdateModerationTerm();
+    const updateMutation = useUpdateModerationTerm({ errorNotice: 'silent' });
     const { t } = useTranslations();
     const { addToast } = useToast();
 
@@ -112,7 +113,15 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                 });
                 return;
             }
-            await updateMutation.mutateAsync({ id, data: validation.data });
+            try {
+                await updateMutation.mutateAsync({ id, data: validation.data });
+            } catch {
+                addToast({
+                    message: t('content-moderation.terms.messages.updateError'),
+                    variant: 'error'
+                });
+                return;
+            }
             await navigate({ to: `/plataforma/moderacion/terminos/${id}` });
         }
     });
@@ -136,8 +145,7 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                         onSubmit={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            // The mutation cache already reports API errors.
-                            void form.handleSubmit().catch(() => undefined);
+                            void form.handleSubmit();
                         }}
                         className="space-y-4"
                     >
@@ -159,9 +167,9 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                             'content-moderation.terms.form.termPlaceholder'
                                         )}
                                     />
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>
@@ -200,9 +208,9 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>
@@ -239,9 +247,9 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>
@@ -267,9 +275,9 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                         onChange={(e) => field.handleChange(Number(e.target.value))}
                                         onBlur={field.handleBlur}
                                     />
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>

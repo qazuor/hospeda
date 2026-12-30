@@ -78,7 +78,7 @@ describe('validate.ts error formatting', () => {
             sections: {
                 badSection: {
                     id: 'badSection',
-                    label: { es: 'X', en: 'X', pt: 'X' },
+                    label: 'X',
                     icon: 'Icon',
                     route: '/bad',
                     sidebar: 'nonExistentSidebar' // §13.1 violation
@@ -86,7 +86,7 @@ describe('validate.ts error formatting', () => {
             },
             sidebars: {},
             dashboards: {
-                dash: { widgets: [{ id: 'w', type: 'kpi', label: { es: 'W', en: 'W', pt: 'W' } }] }
+                dash: { widgets: [{ id: 'w', type: 'kpi', label: 'W' }] }
             },
             createActions: {},
             roles: {},
@@ -118,14 +118,14 @@ describe('validate.ts error formatting', () => {
             sections: {
                 s1: {
                     id: 's1',
-                    label: { es: 'X', en: 'X', pt: 'X' },
+                    label: 'X',
                     icon: 'Icon',
                     route: '/s1',
                     sidebar: 'noSidebarA' // violation 1
                 },
                 s2: {
                     id: 's2',
-                    label: { es: 'Y', en: 'Y', pt: 'Y' },
+                    label: 'Y',
                     icon: 'Icon2',
                     route: '/s2',
                     sidebar: 'noSidebarB' // violation 2
@@ -133,7 +133,7 @@ describe('validate.ts error formatting', () => {
             },
             sidebars: {},
             dashboards: {
-                d: { widgets: [{ id: 'w', type: 'kpi', label: { es: 'W', en: 'W', pt: 'W' } }] }
+                d: { widgets: [{ id: 'w', type: 'kpi', label: 'W' }] }
             },
             createActions: {},
             roles: {},

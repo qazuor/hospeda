@@ -177,7 +177,7 @@ describe('parseNoticeTime', () => {
 
 describe('recordTransactionalDelivery', () => {
     it.each([
-        ['delivered', 'delivered', 'nothing to explain here', 'unknown'],
+        ['delivered', 'delivered', 'nothing to explain here', null],
         ['blocked', 'blocked', undefined, null],
         ['soft_bounce', 'soft_bounce', 'Mailbox is full: over quota', 'mailbox_full'],
         ['hard_bounce', 'hard_bounce', '550 user unknown', 'mailbox_not_found'],

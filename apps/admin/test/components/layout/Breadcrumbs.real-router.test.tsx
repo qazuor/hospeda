@@ -19,7 +19,6 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getLabelForPath } from '@/components/layout/Breadcrumbs';
-import { resolveLabel } from '@/config/ia/primitives';
 import type { SidebarItem } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
 
@@ -89,7 +88,7 @@ const SECTION_FIRST_SEGMENT = new Map<string, string>();
 const SECTION_HUB = new Map<string, string>();
 
 for (const section of Object.values(validatedConfig.sections)) {
-    const sectionLabel = resolveLabel({ label: section.label });
+    const sectionLabel = section.label;
     if (/^[a-z]+$/.test(section.id)) SECTION_HUB.set(`/${section.id}`, sectionLabel);
     for (const route of [section.route, section.defaultRoute]) {
         if (route === undefined) continue;
@@ -111,10 +110,10 @@ for (const section of Object.values(validatedConfig.sections)) {
         for (const item of items) {
             if (item.type === 'separator') continue;
             if (item.type === 'group') {
-                walk(item.items, resolveLabel({ label: item.label }));
+                walk(item.items, item.label);
                 continue;
             }
-            const label = resolveLabel({ label: item.label });
+            const label = item.label;
             if (!LINK_LABELS.has(item.route)) LINK_LABELS.set(item.route, label);
             if (!LINK_SECTION_LABELS.has(item.route)) {
                 LINK_SECTION_LABELS.set(item.route, sectionLabel);
@@ -211,8 +210,8 @@ describe('no real route falls back to the raw segment (HOS-4241)', () => {
 
     it('reads the routes from file names, not from a generated tree', () => {
         // Spot-check two known addresses to prove the derivation is honest.
-        expect(addressPatternOf('billing/subscriptions/$subscriptionId.pause.tsx')).toBe(
-            '/billing/subscriptions/:param/pause'
+        expect(addressPatternOf('clientes/suscripciones/$subscriptionId.pause.tsx')).toBe(
+            '/clientes/suscripciones/:param/pause'
         );
         expect(addressPatternOf('dashboard.lazy.tsx')).toBe('/dashboard');
         expect(collectRouteFiles(join(ROUTES_ROOT, 'ai'), 'ai/')).toContain(

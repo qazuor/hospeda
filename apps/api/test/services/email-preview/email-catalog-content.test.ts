@@ -555,7 +555,7 @@ describe('email catalog: the four staff mails (HOS-2565 AC-3.7, AC-3.8)', () => 
         {
             key: 'outbox.billing.manual-installment-unpaid',
             scenarioId: 'first-installment',
-            path: `/billing/subscriptions/${SUBSCRIPTION_ID}`,
+            path: `/clientes/suscripciones/${SUBSCRIPTION_ID}`,
             menu: 'Clientes y cobros → Suscripciones',
             rows: ['Suscripción', 'Vertical', 'Cuota', 'Período desde', 'Abierta el', 'Titular']
         },

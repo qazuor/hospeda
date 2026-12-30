@@ -19,8 +19,7 @@
  * It counts, without comparing them, the calls of a hook factory that no screen takes (`unused`
  * in the output).
  */
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -30,6 +29,7 @@ import {
     readAdminApiCalls,
     type UnresolvedAdminCall
 } from './lib/admin-api-calls.js';
+import { readShippedSources } from './lib/panel-program.js';
 
 export interface ApiCall {
     readonly file: string;
@@ -51,6 +51,8 @@ export interface KnownCall {
 
 /** One call whose method or route cannot be told, written by hand with the reason. */
 export interface UnresolvedEntry {
+    readonly kind?: 'query';
+    readonly query?: string;
     readonly file: string;
     readonly method: string;
     readonly route: string;
@@ -269,7 +271,7 @@ export function compareUnresolved({
     readonly unlisted: readonly UnresolvedAdminCall[];
     readonly stale: readonly UnresolvedEntry[];
 } {
-    const stale = [...entries];
+    const stale = entries.filter((entry) => entry.kind !== 'query');
     const unlisted = unresolved.filter((call) => {
         const index = stale.findIndex(
             (entry) =>
@@ -331,18 +333,8 @@ export function scanRepository(root = ROOT): {
     readonly calls: readonly ApiCall[];
     readonly admin: AdminApiCalls;
 } {
-    const files = execFileSync('git', ['ls-files', '-z', 'apps/web/src', 'apps/admin/src'], {
-        cwd: root,
-        encoding: 'utf8'
-    })
-        .split('\0')
-        .filter(
-            (file) =>
-                /\.(?:ts|tsx|astro)$/.test(file) &&
-                !/(?:\.test\.|\/__tests__\/)/.test(file) &&
-                existsSync(join(root, file))
-        );
-    const sources = files.map((file) => ({ file, source: readFileSync(join(root, file), 'utf8') }));
+    const sources = readShippedSources({ root, trees: ['apps/web/src', 'apps/admin/src'] });
+    const files = sources.map(({ file }) => file);
     const calls = sources.flatMap(extractApiCalls);
     const admin = readAdminApiCalls({
         files: sources.filter(({ file }) => file.startsWith('apps/admin/src/')),

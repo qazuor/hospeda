@@ -2015,30 +2015,30 @@ export const HOSPEDA_ENV_VARS = [
     },
     {
         name: 'HOSPEDA_SUPPORTED_LOCALES',
-        description: 'Supported locales (mapped to VITE_SUPPORTED_LOCALES at build)',
-        descriptionEs: 'Locales soportados (se mapea a VITE_SUPPORTED_LOCALES en build)',
+        description: 'Supported locale codes for the public website',
+        descriptionEs: 'Códigos de idioma soportados por el sitio público',
         type: 'string',
         required: false,
         secret: false,
         defaultValue: 'es,en,pt',
         exampleValue: 'es,en,pt',
-        apps: ['admin'],
+        apps: ['web'],
         category: 'i18n',
         howToObtain:
-            'Comma-separated list of locale codes the admin UI offers (e.g. "es,en,pt"). Must be a subset of what @repo/i18n actually has translations for. Order does not matter for routing but tooling may use the first as a tie-breaker.',
+            'Comma-separated locale codes offered by the public website (e.g. "es,en,pt"). Choose locales with translations in @repo/i18n.',
         howToObtainEs:
-            'Lista separada por comas con los códigos de locale que ofrece la UI del admin (ej: "es,en,pt"). Tiene que ser un subconjunto de lo que @repo/i18n realmente tiene traducido. El orden no afecta el routing pero algunas herramientas usan el primero como desempate.'
+            'Códigos de idioma del sitio público separados por comas (ej: "es,en,pt"). Elegí idiomas con traducciones en @repo/i18n.'
     },
     {
         name: 'HOSPEDA_DEFAULT_LOCALE',
-        description: 'Default locale (mapped to VITE_DEFAULT_LOCALE at build)',
-        descriptionEs: 'Locale por defecto (se mapea a VITE_DEFAULT_LOCALE en build)',
+        description: 'Default locale code for the public website',
+        descriptionEs: 'Código de idioma predeterminado del sitio público',
         type: 'string',
         required: false,
         secret: false,
         defaultValue: 'es',
         exampleValue: 'es',
-        apps: ['admin'],
+        apps: ['web'],
         category: 'i18n',
         howToObtain:
             'Locale used when no preference is set (e.g. "es" for Argentina). Must be one of HOSPEDA_SUPPORTED_LOCALES.',

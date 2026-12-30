@@ -236,8 +236,6 @@
                 "packages/schemas/src/entities/post/post.http.schema.ts": 1,
                 "packages/service-core/test/integration/services/helpers.ts": 1,
                 "packages/service-core/test/services/moderation/review-moderation.flow.test.ts": 1,
-                "packages/i18n/src/locales/en/admin-entities.json": 6,
-                "packages/i18n/src/locales/en/admin-filters.json": 4,
                 "packages/i18n/src/locales/en/blog.json": 4,
                 "packages/i18n/src/locales/en/destination.json": 4,
                 "packages/i18n/src/locales/en/event.json": 10,
@@ -250,8 +248,6 @@
                 "packages/i18n/src/locales/es/event.json": 4,
                 "packages/i18n/src/locales/es/footer.json": 1,
                 "packages/i18n/src/locales/es/type-landings.json": 1,
-                "packages/i18n/src/locales/pt/admin-entities.json": 3,
-                "packages/i18n/src/locales/pt/admin-filters.json": 2,
                 "packages/i18n/src/locales/pt/blog.json": 2,
                 "packages/i18n/src/locales/pt/destination.json": 2,
                 "packages/i18n/src/locales/pt/event.json": 4,
@@ -272,11 +268,6 @@
                 "apps/web/test/components/account/UserReviewsList.test.tsx": 1
             },
             "keys": {
-                "packages/i18n/src/locales/en/admin-entities.json#ratingDimensions.gastronomy": 0,
-                "packages/i18n/src/locales/en/admin-entities.json#types.event.gastronomy": 0,
-                "packages/i18n/src/locales/en/admin-entities.json#types.postCategory.gastronomy": 0,
-                "packages/i18n/src/locales/en/admin-filters.json#eventCategory.gastronomy": 0,
-                "packages/i18n/src/locales/en/admin-filters.json#postCategory.gastronomy": 0,
                 "packages/i18n/src/locales/en/blog.json#categories.gastronomy": 0,
                 "packages/i18n/src/locales/en/blog.json#listPage.categories.gastronomy": 0,
                 "packages/i18n/src/locales/en/destination.json#featured.preview.dimensions.gastronomy": 0,
@@ -308,11 +299,6 @@
                 "packages/i18n/src/locales/es/type-landings.json#event.GASTRONOMY": 0,
                 "packages/i18n/src/locales/es/event.json#listPage.gastronomy": 1,
                 "packages/i18n/src/locales/es/footer.json#categoryGastronomy": 1,
-                "packages/i18n/src/locales/pt/admin-entities.json#ratingDimensions.gastronomy": 1,
-                "packages/i18n/src/locales/pt/admin-entities.json#types.event.gastronomy": 1,
-                "packages/i18n/src/locales/pt/admin-entities.json#types.postCategory.gastronomy": 1,
-                "packages/i18n/src/locales/pt/admin-filters.json#eventCategory.gastronomy": 1,
-                "packages/i18n/src/locales/pt/admin-filters.json#postCategory.gastronomy": 1,
                 "packages/i18n/src/locales/pt/blog.json#categories.gastronomy": 1,
                 "packages/i18n/src/locales/pt/blog.json#listPage.categories.gastronomy": 1,
                 "packages/i18n/src/locales/pt/destination.json#featured.preview.dimensions.gastronomy": 1,
@@ -396,5 +382,5 @@
         }
     },
     "historyWordFiles": 8,
-    "ledgerFingerprint": "94f6dc9407bdc8aebda15fe0f8563ad8efe5e2f02da5725ff9feae752a4f021a"
+    "ledgerFingerprint": "bbe4fb9ef9b22be7c8f712cc902a53f37c684d09410d95c2e38a20df8c1873ad"
 }

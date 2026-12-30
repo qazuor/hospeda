@@ -76,3 +76,34 @@ export function resolvePriceCardAction({
           }
         : { kind: 'none' };
 }
+
+/** An in-page anchor such as `#venue-menu`: the only shape an own carta link takes. */
+const IN_PAGE_ANCHOR_PATTERN = /^#[A-Za-z][\w-]*$/;
+
+/**
+ * The venue card's primary action once its own carta is known (HOS-4527).
+ *
+ * A carta loaded in Hospeda (sections or PDF) makes «Ver carta» the primary
+ * action, pointing at the page's own carta section, whether or not the owner
+ * also published an external menu link. The external link, when there is one,
+ * stays next to it. Without an own carta the resolved action is kept as is.
+ *
+ * @param input.action - What `resolvePriceCardAction` chose for the card.
+ * @param input.ownCartaHref - In-page anchor of the own carta, when the page draws one.
+ * @returns The primary action and, when it applies, the external menu link to show beside it.
+ */
+export function resolveVenueSummaryAction({
+    action,
+    ownCartaHref
+}: {
+    readonly action: PriceCardAction;
+    readonly ownCartaHref?: string;
+}): { readonly primary: PriceCardAction; readonly externalMenuHref?: string } {
+    if (!ownCartaHref || !IN_PAGE_ANCHOR_PATTERN.test(ownCartaHref)) return { primary: action };
+    const primary: PriceCardAction = {
+        kind: 'menu',
+        labelKey: `${COPY}.bar.viewMenu`,
+        href: ownCartaHref
+    };
+    return action.kind === 'menu' ? { primary, externalMenuHref: action.href } : { primary };
+}

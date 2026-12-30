@@ -47,20 +47,20 @@ const families = [
                 'admin-pages.titles.settingsCritical',
                 [P.SYSTEM_MAINTENANCE_MODE]
             ],
-            [['platform', 'feature-flags'], '/flags/', 'feature-flags', 'Feature Flags', flags],
+            [['platform', 'feature-flags'], '/flags/', 'feature-flags', 'Funciones (flags)', flags],
             [['platform', 'feature-flags', example], '/flags/$id', 'feature-flags', example, flags],
             [
                 ['platform', 'feature-flags', example, 'edit'],
                 '/flags/$id_/edit',
                 'feature-flags',
-                example,
+                'admin-pages.featureFlags.form.edit',
                 flags
             ],
             [
                 ['platform', 'feature-flags', 'new'],
                 '/flags/new',
                 'feature-flags',
-                'Create Feature Flag',
+                'admin-pages.featureFlags.create',
                 flags
             ]
         ]

@@ -98,7 +98,7 @@ export const getLabelForPath = (
     }
 
     // Detail-route patterns whose last segment is a dynamic id (e.g.
-    // `/billing/subscriptions/<uuid>` shows «Suscripción», not the uuid).
+    // `/clientes/suscripciones/<uuid>` shows «Suscripción», not the uuid).
     for (const [pattern, key] of Object.entries(breadcrumbRoutePatternLabels)) {
         if (matchesRoutePattern({ path, pattern })) {
             return { type: 'i18n', key };

@@ -9,7 +9,7 @@ export async function openRevocationScreen(args: {
     readonly adminUrl: string;
 }): Promise<void> {
     const response = await args.page.goto(
-        `${args.adminUrl}/billing/subscriptions/${args.subscriptionId}/revocation`,
+        `${args.adminUrl}/clientes/suscripciones/${args.subscriptionId}/revocation`,
         { waitUntil: 'domcontentloaded' }
     );
     if (response && response.status() >= 500) {

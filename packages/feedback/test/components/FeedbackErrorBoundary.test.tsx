@@ -723,6 +723,29 @@ describe('FeedbackErrorBoundary (RTL render)', () => {
         expect(screen.getByTestId('recovered')).toBeInTheDocument();
     });
 
+    it('hides the report button, but not an open report, when canReport is false', async () => {
+        const user = userEvent.setup({ delay: null });
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const tree = (canReport: boolean) => (
+            <FeedbackErrorBoundary
+                appSource="web"
+                apiUrl="http://localhost:3001"
+                canReport={canReport}
+            >
+                <ThrowingComponent message="Boom" />
+            </FeedbackErrorBoundary>
+        );
+        const { rerender } = render(tree(true));
+        await user.click(screen.getByTestId('error-boundary-report-button'));
+
+        rerender(tree(false));
+        spy.mockRestore();
+
+        expect(screen.queryByTestId('error-boundary-report-button')).not.toBeInTheDocument();
+        expect(screen.getByTestId('error-boundary-reload-button')).toBeInTheDocument();
+        expect(screen.getByTestId('feedback-modal-dialog')).toBeInTheDocument();
+    });
+
     it('error fallback has role=alert and aria-live=assertive', () => {
         renderWithErrorBoundary(<ThrowingComponent message="Accessibility test" />);
 

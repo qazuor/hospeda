@@ -17,6 +17,8 @@ const PATHS: Readonly<Record<AdminPanelScreenName, string>> = {
     billingSettings: ADMIN_PANEL_PATHS.billingSettings.path(),
     cloudinaryUsage: ADMIN_PANEL_PATHS.cloudinaryUsage.path(),
     partner: ADMIN_PANEL_PATHS.partner.path({ id: ID }),
+    pendingReviews: ADMIN_PANEL_PATHS.pendingReviews.path(),
+    pendingVideos: ADMIN_PANEL_PATHS.pendingVideos.path(),
     proposedRefunds: ADMIN_PANEL_PATHS.proposedRefunds.path(),
     reconciliation: ADMIN_PANEL_PATHS.reconciliation.path(),
     reconciliationMark: ADMIN_PANEL_PATHS.reconciliationMark.path({ id: ID }),
@@ -47,10 +49,12 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             billingSettings: '/clientes/ajustes-de-cobro',
             cloudinaryUsage: '/plataforma/cloudinary',
             partner: `/partners/${ID}`,
+            pendingReviews: '/pendientes/resenas',
+            pendingVideos: '/pendientes/videos',
             proposedRefunds: '/clientes/devoluciones',
             reconciliation: '/clientes/conciliacion',
             reconciliationMark: `/clientes/conciliacion/${ID}/events`,
-            subscription: `/billing/subscriptions/${ID}`,
+            subscription: `/clientes/suscripciones/${ID}`,
             whatsappSpend: '/ia/gasto-whatsapp'
         });
     });
@@ -66,6 +70,8 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             billingSettings: 'Clientes y cobros → Ajustes de cobro',
             cloudinaryUsage: 'Plataforma → Cloudinary',
             partner: 'Clientes y cobros → Aliados',
+            pendingReviews: 'Pendientes → Reseñas',
+            pendingVideos: 'Pendientes → Videos',
             proposedRefunds: 'Clientes y cobros → Devoluciones',
             reconciliation: 'Clientes y cobros → Conciliación',
             reconciliationMark: 'Clientes y cobros → Conciliación',
@@ -99,13 +105,13 @@ describe('buildAdminPanelUrl', () => {
     it('should build an address with an id', () => {
         expect(
             buildAdminPanelUrl({ adminUrl: ADMIN_URL, target: { screen: 'subscription', id: ID } })
-        ).toBe(`${ADMIN_URL}/billing/subscriptions/${ID}`);
+        ).toBe(`${ADMIN_URL}/clientes/suscripciones/${ID}`);
     });
 
     it('should encode the id', () => {
         const target = { screen: 'subscription', id: 'a/b?c#d e' } as const;
         expect(buildAdminPanelUrl({ adminUrl: ADMIN_URL, target })).toBe(
-            `${ADMIN_URL}/billing/subscriptions/a%2Fb%3Fc%23d%20e`
+            `${ADMIN_URL}/clientes/suscripciones/a%2Fb%3Fc%23d%20e`
         );
     });
 

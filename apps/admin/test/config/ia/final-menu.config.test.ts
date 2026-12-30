@@ -135,7 +135,12 @@ const FINAL_SECTIONS: Readonly<
         entries: [
             ['Personas', 'Usuarios', '/access/users', ['USER_READ_ALL']],
             ['Cobros', 'Resumen del negocio', '/clientes/resumen', ['ANALYTICS_VIEW']],
-            ['Cobros', 'Suscripciones', '/billing/subscriptions', ['BILLING_SUBSCRIPTION_INSPECT']],
+            [
+                'Cobros',
+                'Suscripciones',
+                '/clientes/suscripciones',
+                ['BILLING_SUBSCRIPTION_INSPECT']
+            ],
             ['Cobros', 'Conciliación', '/clientes/conciliacion', ['BILLING_SUBSCRIPTION_INSPECT']],
             ['Cobros', 'Devoluciones', '/clientes/devoluciones', ['BILLING_REFUND']],
             ['Planes', 'Planes', '/clientes/planes', ['MAINTENANCE_MODE_WRITE']],
@@ -364,6 +369,8 @@ describe('the whole menu', () => {
 
     it('keeps every operator queue in Pendientes and metrics in Plataforma', () => {
         expect(linksOf({ sectionId: 'pendientes' }).map(({ link }) => link.route)).toEqual([
+            '/pendientes/resenas',
+            '/pendientes/videos',
             '/pendientes',
             '/pendientes/consultas',
             '/content/fix-requests',

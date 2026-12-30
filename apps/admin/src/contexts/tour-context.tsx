@@ -125,7 +125,7 @@ function usePrefersReducedMotion(): boolean {
 /** Props for the internal driver launcher function. */
 interface LaunchDriverParams {
     readonly tour: Tour;
-    readonly locale: string;
+
     readonly userPermissions: readonly import('@repo/schemas').PermissionEnum[];
     readonly reducedMotion: boolean;
     readonly nextLabel: string;
@@ -140,7 +140,7 @@ interface LaunchDriverParams {
 /** Lazily imports driver.js and starts the spotlight. */
 async function launchDriver({
     tour,
-    locale,
+
     userPermissions,
     reducedMotion,
     nextLabel,
@@ -150,7 +150,7 @@ async function launchDriver({
     onSkip,
     driverRef
 }: LaunchDriverParams): Promise<void> {
-    const steps = buildDriverSteps({ tour, locale, userPermissions });
+    const steps = buildDriverSteps({ tour, userPermissions });
 
     if (steps.length === 0) {
         adminLogger.warn(
@@ -212,7 +212,7 @@ export function TourProvider({ children }: TourProviderProps) {
     const { user } = useAuthContext();
     const userPermissions = useUserPermissions();
     const { markSeen } = useAdminTourState();
-    const { t, locale } = useTranslations();
+    const { t } = useTranslations();
     const reducedMotion = usePrefersReducedMotion();
 
     // -------------------------------------------------------------------------
@@ -253,7 +253,7 @@ export function TourProvider({ children }: TourProviderProps) {
 
             await launchDriver({
                 tour,
-                locale,
+
                 userPermissions,
                 reducedMotion,
                 nextLabel,
@@ -280,16 +280,7 @@ export function TourProvider({ children }: TourProviderProps) {
                 driverRef
             });
         },
-        [
-            locale,
-            userPermissions,
-            reducedMotion,
-            nextLabel,
-            prevLabel,
-            doneLabel,
-            markSeen,
-            user?.roles
-        ]
+        [userPermissions, reducedMotion, nextLabel, prevLabel, doneLabel, markSeen, user?.roles]
     );
 
     // -------------------------------------------------------------------------

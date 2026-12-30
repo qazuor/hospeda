@@ -149,6 +149,8 @@ export interface ListingModerationActionDialogProps {
     readonly onOpenChange: (next: boolean) => void;
     /** Whether the moderation request is in flight. */
     readonly isPending: boolean;
+    /** Translated server refusal, if the dialog is still actionable. */
+    readonly saveError?: string | null;
     /** Receives the validated body of the action. */
     readonly onConfirm: (body: ListingModerationAction) => Promise<void>;
 }
@@ -166,6 +168,7 @@ export function ListingModerationActionDialog({
     open,
     onOpenChange,
     isPending,
+    saveError,
     onConfirm
 }: ListingModerationActionDialogProps) {
     const { t } = useTranslations();
@@ -330,6 +333,14 @@ export function ListingModerationActionDialog({
                         </p>
                     ) : null}
 
+                    {saveError && !isPending && (
+                        <p
+                            role="alert"
+                            className="text-destructive text-sm"
+                        >
+                            {saveError}
+                        </p>
+                    )}
                     <AlertDialogFooter>
                         <AlertDialogCancel data-testid="listing-moderation-cancel">
                             {t('admin-entities.listingModeration.cancel')}

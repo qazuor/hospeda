@@ -40,3 +40,37 @@ export const AdminPendingListingPhotoSchema = z.object({
 export type AdminPendingListingPhotoQuery = z.infer<typeof AdminPendingListingPhotoQuerySchema>;
 /** Inferred item type of the photo approval queue. */
 export type AdminPendingListingPhoto = z.infer<typeof AdminPendingListingPhotoSchema>;
+
+const PhotoDecision = z.enum(['APPROVED', 'REJECTED']);
+
+/** Moderation decision; rejected photos require a reason. */
+export const ListingPhotoModerationBodySchema = z
+    .object({
+        decision: PhotoDecision,
+        rejectionReason: z.string().trim().min(1).max(500).optional()
+    })
+    .strict()
+    .refine(
+        ({ decision, rejectionReason }) => decision !== 'REJECTED' || rejectionReason !== undefined,
+        {
+            path: ['rejectionReason'],
+            message: 'A rejection reason is required'
+        }
+    );
+
+/** Locates a photo in its listing vertical. */
+export const ListingPhotoModerationParamsSchema = z.object({
+    vertical: ListingPhotoVerticalSchema,
+    mediaId: z.uuid()
+});
+
+/** The persisted moderation decision. */
+export const ListingPhotoModerationResultSchema = z.object({
+    id: z.uuid(),
+    listingId: z.uuid(),
+    vertical: ListingPhotoVerticalSchema,
+    moderationState: PhotoDecision,
+    reviewedById: z.uuid(),
+    reviewedAt: z.iso.datetime(),
+    rejectionReason: z.string().nullable()
+});

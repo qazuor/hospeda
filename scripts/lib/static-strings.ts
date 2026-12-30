@@ -47,7 +47,7 @@ const TRANSPARENT_CALLS: ReadonlySet<string> = new Set([
 /** Reads strings and origins over one TypeScript program. */
 export function createStringReader({ checker }: { readonly checker: ts.TypeChecker }) {
     const types = createTypeReader({ checker });
-    const { allowed, factKey, isReassigned, literalTexts, symbolOf } = types;
+    const { allowed, factKey, isFromPackage, isReassigned, literalTexts, symbolOf } = types;
     const readCondition = createConditionReader({ checker, types, follow, read, freeParameters });
     const typeOf = ({ node, type }: Origin): ts.Type =>
         type ?? checker.getTypeAtLocation(node as ts.Node);
@@ -472,7 +472,7 @@ export function createStringReader({ checker }: { readonly checker: ts.TypeCheck
         return follow(expression, bindings, depth).flatMap((origin) => readOrigin(origin, depth));
     }
 
-    return { follow, propertyOf, read, readOrigin, symbolOf };
+    return { follow, isFromPackage, propertyOf, read, readOrigin, symbolOf };
 }
 
 /** See {@link createStringReader}. */

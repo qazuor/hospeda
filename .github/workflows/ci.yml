@@ -486,6 +486,20 @@ jobs:
       # Compare client paths with the committed live API route manifest.
       - name: Check no client calls a route the API does not register (HOS-1638, AC:B13a:24)
         run: pnpm check:api-calls-registered
+      - name: Check admin API query contracts (HOS-3980)
+        run: pnpm check:admin-api-contracts
+      # HOS-4314 (F5.9, AC-F5-2.6). The panel calls that take the answer without checking it are
+      # counted per file in scripts/guards/admin-fetch-schema.json, a list that only shrinks: it
+      # is compared with the CI_BASELINE_SHA this job resolves. About 5 s.
+      - name: Check every new admin API call checks the answer (HOS-4314)
+        run: pnpm check:admin-fetch-schema
+
+      # HOS-3704 (F3.80c). No file of the panel without a route that reaches it, and no unused
+      # dependency. Permanent exceptions live in scripts/guards/admin-unused-code.json, compared
+      # with the CI_BASELINE_SHA this job resolves.
+      - name: Check the admin panel has no unused files or dependencies (HOS-3704)
+        run: pnpm check:admin-unused-code
+
       # GUARD:G13 (HOS-1447, AC:V4:12). Production builds must not link bootstrap billing answers.
       - name: Check bootstrap billing answers never reach production (GUARD:G13)
         env:

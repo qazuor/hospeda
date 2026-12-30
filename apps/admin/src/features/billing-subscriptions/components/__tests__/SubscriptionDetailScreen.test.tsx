@@ -151,12 +151,12 @@ describe('HOS-2081 CA-2 desde el detalle llega a cada acción para la que tiene 
         ];
         renderScreen();
         expect(actionHrefs()).toEqual([
-            `/billing/subscriptions/${ID}/cancellation`,
-            `/billing/subscriptions/${ID}/revocation`,
-            `/billing/subscriptions/${ID}/pause`,
-            `/billing/subscriptions/${ID}/plan-change`,
-            `/billing/subscriptions/${ID}/courtesy`,
-            `/billing/subscriptions/${ID}/refunds`
+            `/clientes/suscripciones/${ID}/cancellation`,
+            `/clientes/suscripciones/${ID}/revocation`,
+            `/clientes/suscripciones/${ID}/pause`,
+            `/clientes/suscripciones/${ID}/plan-change`,
+            `/clientes/suscripciones/${ID}/courtesy`,
+            `/clientes/suscripciones/${ID}/refunds`
         ]);
     });
 
@@ -166,7 +166,7 @@ describe('HOS-2081 CA-2 desde el detalle llega a cada acción para la que tiene 
             PermissionEnum.BILLING_SETTLE_EXTERNAL
         ];
         renderScreen();
-        expect(actionHrefs()).toEqual([`/billing/subscriptions/${ID}/refunds`]);
+        expect(actionHrefs()).toEqual([`/clientes/suscripciones/${ID}/refunds`]);
     });
 
     it('shows only the pause link with the pause permission', () => {
@@ -175,7 +175,7 @@ describe('HOS-2081 CA-2 desde el detalle llega a cada acción para la que tiene 
             PermissionEnum.BILLING_PAUSE_SUBSCRIPTION
         ];
         renderScreen();
-        expect(actionHrefs()).toEqual([`/billing/subscriptions/${ID}/pause`]);
+        expect(actionHrefs()).toEqual([`/clientes/suscripciones/${ID}/pause`]);
     });
 
     it('shows cancellation and revocation together with the cancel permission', () => {
@@ -185,8 +185,8 @@ describe('HOS-2081 CA-2 desde el detalle llega a cada acción para la que tiene 
         ];
         renderScreen();
         expect(actionHrefs()).toEqual([
-            `/billing/subscriptions/${ID}/cancellation`,
-            `/billing/subscriptions/${ID}/revocation`
+            `/clientes/suscripciones/${ID}/cancellation`,
+            `/clientes/suscripciones/${ID}/revocation`
         ]);
     });
 
@@ -196,7 +196,7 @@ describe('HOS-2081 CA-2 desde el detalle llega a cada acción para la que tiene 
             PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_PLAN
         ];
         renderScreen();
-        expect(actionHrefs()).toEqual([`/billing/subscriptions/${ID}/plan-change`]);
+        expect(actionHrefs()).toEqual([`/clientes/suscripciones/${ID}/plan-change`]);
         expect(screen.queryByTestId('subscription-action-cancellation')).toBeNull();
         expect(screen.queryByTestId('subscription-action-revocation')).toBeNull();
         expect(screen.queryByTestId('subscription-action-pause')).toBeNull();
@@ -209,7 +209,7 @@ describe('HOS-2081 CA-2 desde el detalle llega a cada acción para la que tiene 
             PermissionEnum.BILLING_GRANT_COMPLIMENTARY
         ];
         renderScreen();
-        expect(actionHrefs()).toEqual([`/billing/subscriptions/${ID}/courtesy`]);
+        expect(actionHrefs()).toEqual([`/clientes/suscripciones/${ID}/courtesy`]);
         expect(screen.queryByTestId('subscription-action-cancellation')).toBeNull();
         expect(screen.queryByTestId('subscription-action-revocation')).toBeNull();
         expect(screen.queryByTestId('subscription-action-pause')).toBeNull();

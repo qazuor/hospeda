@@ -10,10 +10,8 @@ import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
-import {
-    formatPartnerBillingSetupAmount,
-    partnerBillingSetupCycleKey
-} from '../hooks/usePartnerBillingSetup';
+import { formatMinorUnits } from '@/lib/format-helpers';
+import { partnerBillingSetupCycleKey } from '../hooks/usePartnerBillingSetup';
 import { usePartnerManualPayments } from '../hooks/usePartnerManualPayments';
 import { PartnerBillingSetupDialog } from './PartnerBillingSetupDialog';
 
@@ -35,7 +33,7 @@ export function PartnerBillingSetupConfirmation({
     option,
     method
 }: PartnerBillingSetupConfirmationProps) {
-    const { t, locale } = useTranslations();
+    const { t } = useTranslations();
     return (
         <div
             className="space-y-2 rounded-md border p-3"
@@ -60,8 +58,7 @@ export function PartnerBillingSetupConfirmation({
                 {t(partnerBillingSetupCycleKey(option.cycle))}
             </p>
             <p>
-                {t('admin-entities.partnerBillingSetup.amount')}:{' '}
-                {formatPartnerBillingSetupAmount(option, locale)}
+                {t('admin-entities.partnerBillingSetup.amount')}: {formatMinorUnits(option)}
             </p>
             <p>
                 {t('admin-entities.partnerBillingSetup.method')}:{' '}
@@ -91,7 +88,7 @@ export function PartnerBillingSetupOptionList({
     selectedId,
     onSelect
 }: PartnerBillingSetupOptionListProps) {
-    const { t, locale } = useTranslations();
+    const { t } = useTranslations();
     return (
         <fieldset className="space-y-2">
             <legend className="font-medium">
@@ -111,7 +108,7 @@ export function PartnerBillingSetupOptionList({
                     />
                     <span>
                         {item.planName} · {t(partnerBillingSetupCycleKey(item.cycle))} ·{' '}
-                        {formatPartnerBillingSetupAmount(item, locale)}
+                        {formatMinorUnits(item)}
                     </span>
                 </label>
             ))}
@@ -170,12 +167,7 @@ function PartnerBillingSetupContent({ partnerId, ownerUserId }: PartnerBillingSe
                             · {subscription.price?.cycle ?? subscription.cycle} ·{' '}
                             {subscription.status}
                         </p>
-                        {subscription.price ? (
-                            <p>
-                                {(subscription.price.amountMinor / 100).toLocaleString()}{' '}
-                                {subscription.price.currency}
-                            </p>
-                        ) : null}
+                        {subscription.price ? <p>{formatMinorUnits(subscription.price)}</p> : null}
                         {billing.installments.length ? (
                             billing.installments.map((installment) => (
                                 <div
@@ -190,11 +182,8 @@ function PartnerBillingSetupContent({ partnerId, ownerUserId }: PartnerBillingSe
                                         }).format(new Date(installment.periodStart))}{' '}
                                         ·{' '}
                                         {subscription.price
-                                            ? (
-                                                  subscription.price.amountMinor / 100
-                                              ).toLocaleString()
-                                            : ''}{' '}
-                                        {subscription.price?.currency}
+                                            ? formatMinorUnits(subscription.price)
+                                            : ''}
                                     </p>
                                     <textarea
                                         aria-label={t(

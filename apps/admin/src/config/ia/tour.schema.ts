@@ -212,8 +212,8 @@ export type TourStepAlign = z.infer<typeof TourStepAlignSchema>;
  * const step: TourStep = {
  *   id: 'main-nav',
  *   target: 'data-tour:main-menu',
- *   title: { es: 'Tu menú principal', en: 'Your main menu', pt: 'Seu menu principal' },
- *   body: { es: 'Desde aquí...', en: 'From here...', pt: 'Daqui...' },
+ *   title: 'Tu menú principal',
+ *   body: 'Desde aquí...',
  *   side: 'right',
  * };
  * ```
@@ -232,14 +232,12 @@ export const TourStepSchema = z.object({
     target: TourStepTargetSchema,
 
     /**
-     * Step heading text — shown as the popover title. All three locales are
-     * required (same contract as `I18nLabelSchema`).
+     * Step heading text — shown as the popover title.
      */
     title: I18nLabelSchema,
 
     /**
-     * Step body text — shown as the popover description. All three locales
-     * are required.
+     * Step body text — shown as the popover description.
      */
     body: I18nLabelSchema,
 

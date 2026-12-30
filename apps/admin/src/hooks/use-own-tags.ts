@@ -75,13 +75,6 @@ async function fetchOwnTagsList(filters: OwnTagListFilters) {
     return result.data;
 }
 
-async function fetchOwnTag(id: string) {
-    const result = await fetchApi<OwnTagItemResponse>({
-        path: `/api/v1/admin/tags/own/${id}`
-    });
-    return result.data.data;
-}
-
 async function fetchOwnTagImpact(id: string) {
     const result = await fetchApi<OwnTagImpactResponse>({
         path: `/api/v1/admin/tags/own/${id}/impact`
@@ -140,20 +133,6 @@ export function useOwnTags(filters: OwnTagListFilters = {}) {
 }
 
 /**
- * Fetches a single own USER tag by ID.
- *
- * @param id - Tag UUID
- */
-export function useOwnTag(id: string) {
-    return useQuery({
-        queryKey: ownTagQueryKeys.detail(id),
-        queryFn: () => fetchOwnTag(id),
-        enabled: !!id,
-        staleTime: 30_000
-    });
-}
-
-/**
  * Fetches the impact count for an own USER tag (number of entities using it).
  * Used before confirming deletion. Lazy by default — only runs when `enabled` is true.
  *
@@ -194,6 +173,7 @@ export function useCreateOwnTag() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: Omit<TagCreateInput, 'type' | 'ownerId'>) => createOwnTagRequest(data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ownTagQueryKeys.lists() });
@@ -212,6 +192,7 @@ export function useUpdateOwnTag(id: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: TagUpdateInput) => updateOwnTagRequest(id, data),
         onSuccess: (updated) => {
             queryClient.setQueryData(ownTagQueryKeys.detail(id), updated);

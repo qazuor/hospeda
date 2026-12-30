@@ -172,3 +172,34 @@ export const OutgoingMailFilterSchema = z.object({
 
 /** Filters and page of the outgoing-mail list. */
 export type OutgoingMailFilter = z.infer<typeof OutgoingMailFilterSchema>;
+
+/** A chronological mail event with a safe detail code, never provider text. */
+export const OutgoingMailTimelineItemSchema = z.object({
+    at: z.date(),
+    kind: z.enum(['created', 'attempt', 'sent', 'suppressed', 'escalated', 'notice']),
+    detail: z.string().nullable()
+});
+
+/** One event in the outgoing mail timeline. */
+export type OutgoingMailTimelineItem = z.infer<typeof OutgoingMailTimelineItemSchema>;
+const summaryCount = z.number().int().nonnegative();
+
+/** Outgoing mail counts and availability of delivery notices. */
+export const OutgoingMailSummarySchema = z.object({
+    windows: z.array(
+        z.object({
+            period: z.enum(['24h', '7d']),
+            sent: summaryCount,
+            delivered: summaryCount.nullable(),
+            bounced: summaryCount,
+            blocked: summaryCount,
+            failed: summaryCount,
+            suppressed: summaryCount,
+            withoutNotice: summaryCount
+        })
+    ),
+    provider: z.object({
+        lastNoticeAt: z.iso.datetime().nullable(),
+        state: z.enum(['ok', 'no_notices', 'unknown'])
+    })
+});

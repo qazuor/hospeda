@@ -16,7 +16,7 @@ const SEGMENTS = `
     terminos umbrales uso vistas
     accesos-permanentes actividad-mcp ajustes-de-cobro auditoria codigos-promocionales complementos conciliacion
     cotizaciones devoluciones integraciones migracion-de-planes planes plazos promociones referidos tareas
-    categorias oficios patrocinadores patrocinios usos
+    categorias oficios patrocinadores patrocinios suscripciones usos
     ajustes avisos bajas consumo conversaciones correos credenciales gasto-whatsapp ia plantillas vista-previa
     activate activity addon-catalog addons admin ai alliance alliance-leads amenidades amenities
     analytics ancestors anchors announcements api approve approve-and-provision-partner
@@ -63,7 +63,7 @@ const SEGMENTS = `
     terms test-send thresholds tickets toggle top translate trend trial-summary trials
     trusted-editor type umami unallocated unban unpause unread-count upload usage usages user
     user-moderation users usuarios v1 venues verify version-publication versions vertical-deadlines
-    videos views void whatsapp-assistant whatsapp-link-reviews whatsapp-spend
+    resenas videos views void whatsapp-assistant whatsapp-link-reviews whatsapp-spend
 `;
 
 /** Route words that are safe to send. See the file header. */

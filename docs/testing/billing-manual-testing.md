@@ -422,7 +422,7 @@ pnpm db:studio     # Visual verification (optional)
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
-| 1 | Navigate to `/billing/subscriptions` | Subscription list loads |
+| 1 | Navigate to `/clientes/suscripciones` | Subscription list loads |
 | 2 | Check filters | Status filter (Active, Trialing, Cancelled, etc.) |
 | 3 | Check search | Search by user name or email works |
 | 4 | Click on subscription | Detail view expands |

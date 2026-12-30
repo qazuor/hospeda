@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import { translateRefusalReason } from '@/lib/errors';
 import { fieldErrorText } from '@/lib/forms';
 import { useReplyMutation } from '../hooks/useReplyMutation';
 import type { ConversationStatus } from '../types';
@@ -45,7 +46,11 @@ export function ReplyForm({ conversationId, status }: ReplyFormProps) {
     const form = useForm({
         defaultValues: { body: '' },
         onSubmit: async ({ value }) => {
-            await mutation.mutateAsync({ conversationId, body: value.body });
+            try {
+                await mutation.mutateAsync({ conversationId, body: value.body });
+            } catch {
+                return; // The form renders the mutation error below.
+            }
             form.reset();
         }
     });
@@ -126,8 +131,11 @@ export function ReplyForm({ conversationId, status }: ReplyFormProps) {
             {/* Inline mutation error (422 and other API errors) */}
             {mutation.isError && (
                 <p className="text-destructive text-xs">
-                    {(mutation.error as Error)?.message ??
-                        t('conversations.errors.messageSendFailed')}
+                    {translateRefusalReason({
+                        error: mutation.error,
+                        t,
+                        fallback: t('conversations.errors.messageSendFailed')
+                    })}
                 </p>
             )}
         </form>

@@ -9,6 +9,9 @@ import { useTranslations } from '@/hooks/use-translations';
 
 /** Tailwind classes per status. */
 const STATUS_STYLES: Readonly<Record<DirectEmailRecipientStatusEnum, string>> = {
+    [DirectEmailRecipientStatusEnum.PENDING]: 'border-border text-muted-foreground',
+    [DirectEmailRecipientStatusEnum.SENDING]: 'border-info/30 bg-info/15 text-info',
+    [DirectEmailRecipientStatusEnum.NOT_SENT]: 'border-warning/30 bg-warning/15 text-warning',
     [DirectEmailRecipientStatusEnum.SENT]: 'border-info/30 bg-info/15 text-info',
     [DirectEmailRecipientStatusEnum.FAILED]:
         'border-destructive/30 bg-destructive/15 text-destructive',

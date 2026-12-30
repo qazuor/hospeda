@@ -3,17 +3,17 @@
  * TanStack Router route table (HOS-1754).
  *
  * `Breadcrumbs` builds one entry per pathname prefix, but some prefixes are
- * only structural (e.g. `/billing/subscriptions`) and have no page of their
+ * only structural (e.g. `/clientes/suscripciones`) and have no page of their
  * own. The router exposes `routesByPath`, a map keyed by every route's
- * `fullPath` (e.g. `/billing/subscriptions/$subscriptionId/cancellation`).
+ * `fullPath` (e.g. `/clientes/suscripciones/$subscriptionId/cancellation`).
  * These helpers match a concrete pathname against those patterns so the
  * breadcrumb can render a non-linking segment instead of a 404 link.
  */
 
 type MatchesRoutePatternInput = {
-    /** Concrete pathname to test, e.g. `/billing/subscriptions/<uuid>`. */
+    /** Concrete pathname to test, e.g. `/clientes/suscripciones/<uuid>`. */
     readonly path: string;
-    /** Route `fullPath` pattern, e.g. `/billing/subscriptions/$subscriptionId`. */
+    /** Route `fullPath` pattern, e.g. `/clientes/suscripciones/$subscriptionId`. */
     readonly pattern: string;
 };
 
@@ -94,8 +94,8 @@ const buildPatternSource = (pattern: string): string => {
  *
  * @example
  * matchesRoutePattern({
- *   path: '/billing/subscriptions/abc/cancellation',
- *   pattern: '/billing/subscriptions/$subscriptionId/cancellation'
+ *   path: '/clientes/suscripciones/abc/cancellation',
+ *   pattern: '/clientes/suscripciones/$subscriptionId/cancellation'
  * }); // true
  */
 export const matchesRoutePattern = ({ path, pattern }: MatchesRoutePatternInput): boolean => {

@@ -15,6 +15,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
+import { fieldErrorsText } from '@/lib/forms';
 
 export const Route = createFileRoute('/_authed/plataforma/moderacion/umbrales/')({
     component: ModerationThresholdsPage,
@@ -91,7 +92,7 @@ function ModerationThresholdsForm({
     setResolvedLoading,
     t
 }: ModerationThresholdsFormProps) {
-    const updateMutation = useUpdateModerationThreshold();
+    const updateMutation = useUpdateModerationThreshold({ errorNotice: 'silent' });
     const canUpdate = useHasPermission(PermissionEnum.MODERATION_THRESHOLD_UPDATE);
 
     const form = useForm({
@@ -102,7 +103,11 @@ function ModerationThresholdsForm({
         onSubmit: async ({ value }) => {
             const validation = updateContentModerationThresholdSchema.safeParse(value);
             if (!validation.success) return;
-            await updateMutation.mutateAsync({ id: defaultRow.id, data: validation.data });
+            try {
+                await updateMutation.mutateAsync({ id: defaultRow.id, data: validation.data });
+            } catch {
+                return; // The form renders the mutation error below.
+            }
             void fetchResolvedThresholds();
         }
     });
@@ -182,9 +187,9 @@ function ModerationThresholdsForm({
                                     <p className="text-muted-foreground text-xs">
                                         {t('content-moderation.thresholds.form.pendingHelp')}
                                     </p>
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>
@@ -214,9 +219,9 @@ function ModerationThresholdsForm({
                                     <p className="text-muted-foreground text-xs">
                                         {t('content-moderation.thresholds.form.rejectHelp')}
                                     </p>
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>
@@ -241,6 +246,14 @@ function ModerationThresholdsForm({
                             }
                         </form.Subscribe>
 
+                        {updateMutation.isError && (
+                            <p
+                                role="alert"
+                                className="text-destructive text-sm"
+                            >
+                                {t('content-moderation.thresholds.messages.updateError')}
+                            </p>
+                        )}
                         {canUpdate && (
                             <Button
                                 type="submit"

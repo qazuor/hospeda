@@ -17,7 +17,8 @@ vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
 vi.mock('@/hooks/use-user-permissions', () => ({
     useUserPermissions: () => [
         PermissionEnum.PARTNER_TYPE_CREATE,
-        PermissionEnum.HOST_TRADE_CATEGORY_CREATE
+        PermissionEnum.HOST_TRADE_CATEGORY_CREATE,
+        PermissionEnum.USER_READ_ALL
     ]
 }));
 
@@ -26,14 +27,19 @@ const submitRate = vi.fn().mockResolvedValue(undefined);
 
 function renderEditor(editor: React.ReactNode) {
     vi.mocked(fetchApi).mockClear();
-    vi.mocked(fetchApi).mockImplementation(async ({ path, method }) => {
-        const items = path.includes('/users?')
-            ? [{ id: ID, displayName: 'Ana' }]
+    vi.mocked(fetchApi).mockImplementation(async ({ path, method, schema }) => {
+        const items = path.includes('/users/options?')
+            ? [{ id: ID, label: 'Ana', slug: 'ana' }]
             : path.includes('/sponsorship-levels?')
               ? [{ id: ID, name: 'Nivel uno', targetType: 'post' }]
               : path.includes('/host-trade-category-groups?')
                 ? [{ id: ID, slug: 'group', nameI18n: { es: 'Grupo' }, lifecycleState: 'ACTIVE' }]
                 : [];
+        if (schema) {
+            return {
+                data: { items, pagination: { total: items.length, pageSize: 100 } }
+            } as Awaited<ReturnType<typeof fetchApi>>;
+        }
         return {
             data: {
                 data:
@@ -124,7 +130,8 @@ async function expectClosed(endpoint?: string) {
 
 it('closes after saving a sponsorship without asking to discard', async () => {
     renderEditor(<Editor />);
-    await selectOption(/Patrocinador/, 'Ana');
+    fireEvent.click(screen.getByRole('combobox', { name: /Patrocinador/ }));
+    fireEvent.click(await screen.findByText('Ana'));
     await selectOption(/Nivel/, 'Nivel uno');
     change('#cs-target-id', ID);
     change('#cs-starts', '2025-01-01');

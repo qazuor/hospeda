@@ -7,6 +7,7 @@ import {
     VerticalEnum
 } from '@repo/schemas';
 import type { z } from 'zod';
+import { formatMinorUnits } from '@/lib/format-helpers';
 
 export type PromoCodeDraft = {
     readonly code: string;
@@ -151,9 +152,12 @@ export function describePromoCodeDraft({
         case 'DISCOUNT': {
             const value =
                 effect.discountKind === 'FIXED'
-                    ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'ARS' }).format(
-                          toMinorUnits({ pesos: effect.pesos ?? String(effect.value) }) / 100
-                      )
+                    ? formatMinorUnits({
+                          amountMinor: toMinorUnits({
+                              pesos: effect.pesos ?? String(effect.value)
+                          }),
+                          currency: 'ARS'
+                      })
                     : `${effect.value}%`;
             switch (effect.durationKind) {
                 case 'FIRST_CHARGE':

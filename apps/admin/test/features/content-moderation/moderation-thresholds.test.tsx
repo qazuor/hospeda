@@ -8,10 +8,16 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { Route } from '@/routes/_authed/plataforma/moderacion/umbrales';
+import { setFieldErrors } from '../../helpers/captured-form';
 import { createTestQueryClient } from '../../helpers/create-test-query-client';
+import { expectNoUnhandledRejection } from '../../helpers/unhandled-rejection';
 import { mountListRoute } from '../mount-list-route';
 
 vi.unmock('@tanstack/react-router');
+vi.mock('@tanstack/react-form', async (importActual) => {
+    const { captureForms } = await import('../../helpers/captured-form');
+    return captureForms({ library: await importActual() });
+});
 
 const { adminFetch } = vi.hoisted(() => ({ adminFetch: vi.fn() }));
 vi.mock('@/lib/api/admin-fetch', () => ({ adminFetch }));
@@ -89,6 +95,30 @@ it('shows the threshold in force for each context', async () => {
     expect(screen.getAllByText('0.800').length).toBeGreaterThan(0);
 });
 
+it('reports a failed PATCH once and keeps the edited threshold available for retry', async () => {
+    const respond = adminFetch.getMockImplementation();
+    adminFetch.mockImplementation(async (input) => {
+        if (input.init?.method === 'PATCH') throw new Error('Raw API error');
+        return respond?.(input);
+    });
+    await screen.findAllByText('0.400');
+    const input = screen.getByRole('spinbutton', { name: /pend|revis/i });
+    const button = screen.getByRole('button', { name: /guardar|actions.save/i });
+    const message = /No se pudo actualizar el umbral|thresholds.messages.updateError/;
+    fireEvent.change(input, { target: { value: '0.5' } });
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    await expectNoUnhandledRejection(async () => {
+        fireEvent.click(button);
+        expect(await screen.findAllByText(message)).toHaveLength(1);
+    });
+    expect(writes()).toEqual([
+        { method: 'PATCH', path: `${LIST}/${row.id}`, body: { pending: 0.5, reject: 0.8 } }
+    ]);
+    expect(input).toHaveValue(0.5);
+    expect(button).toBeEnabled();
+    expect(screen.queryByText('Raw API error')).not.toBeInTheDocument();
+});
+
 it('saves an edited threshold on the route the API has', async () => {
     await screen.findAllByText('0.400');
     const pending = screen.getByRole('spinbutton', { name: /pend|revis/i });
@@ -101,4 +131,15 @@ it('saves an edited threshold on the route the API has', async () => {
             { method: 'PATCH', path: `${LIST}/${row.id}`, body: { pending: 0.5, reject: 0.8 } }
         ])
     );
+});
+
+it.each([
+    'pending',
+    'reject'
+])('reads every error of the %s threshold (HOS-4281)', async (field) => {
+    await screen.findAllByText('0.400');
+    setFieldErrors({ field, onChange: { message: 'Fuera de rango' }, onBlur: 'Falta el valor' });
+    const input = document.getElementById(field);
+    expect(input?.parentElement).toHaveTextContent('Fuera de rango, Falta el valor');
+    expect(document.body).not.toHaveTextContent('[object Object]');
 });

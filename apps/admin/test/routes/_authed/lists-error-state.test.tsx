@@ -121,6 +121,35 @@ beforeEach(() => {
 });
 
 describe('QR codes list', () => {
+    it('does not advertise sorting in its column headers', async () => {
+        fetchApi.mockImplementation(async ({ path }: { readonly path: string }) =>
+            path.startsWith('/api/v1/admin/qr-codes?')
+                ? {
+                      data: {
+                          data: {
+                              items: [
+                                  {
+                                      id: 'code-1',
+                                      label: 'Folleto',
+                                      slug: 'folleto',
+                                      targetUrl: 'https://example.test',
+                                      isActive: true,
+                                      tags: [],
+                                      scanUtm: {}
+                                  }
+                              ],
+                              pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 }
+                          }
+                      }
+                  }
+                : { data: { data: [] } }
+        );
+        renderScreen(<QrCodesPage />);
+        expect(await screen.findByText('Folleto')).toBeVisible();
+        for (const header of screen.getAllByRole('columnheader')) {
+            expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+        }
+    });
     it('shows the error with a retry instead of reading as empty', async () => {
         // Arrange
         fetchApi.mockRejectedValue(failure());

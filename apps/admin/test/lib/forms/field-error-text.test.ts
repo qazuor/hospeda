@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { fieldErrorText } from '@/lib/forms';
+import { fieldErrorsText, fieldErrorText } from '@/lib/forms';
 
 describe('fieldErrorText', () => {
     it('returns a text as it is', () => {
@@ -50,5 +50,22 @@ describe('fieldErrorText', () => {
         ['a boolean and a number', [true, 3]]
     ])('returns undefined for %s', (_name, errors) => {
         expect(fieldErrorText({ errors })).toBeUndefined();
+    });
+});
+
+describe('fieldErrorsText', () => {
+    it('joins every message, texts and Zod issues alike', () => {
+        const issues = z.object({ a: z.string('No a'), b: z.string('No b') }).safeParse({})
+            .error?.issues;
+        expect(fieldErrorsText({ errors: ['Required', issues] })).toBe('Required, No a, No b');
+    });
+
+    it.each([
+        undefined,
+        [],
+        [undefined, ''],
+        [[], { code: 'x' }]
+    ])('returns undefined when there is nothing to read (%j)', (errors) => {
+        expect(fieldErrorsText({ errors })).toBeUndefined();
     });
 });

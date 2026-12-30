@@ -5,6 +5,24 @@ export const pendientesSidebar: SidebarInput = {
     items: [
         {
             type: 'link',
+            id: 'pending-reviews',
+            label: 'Reseñas',
+            icon: 'ListIcon',
+            route: '/pendientes/resenas',
+            permissions: ['DESTINATION_REVIEW_VIEW', 'ACCOMMODATION_REVIEW_VIEW'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'pending-videos',
+            label: 'Videos',
+            icon: 'ListIcon',
+            route: '/pendientes/videos',
+            permissions: ['LISTING_MODERATE'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
             id: 'pending-work',
             label: 'Bandeja',
             icon: 'LogsIcon',

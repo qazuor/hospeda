@@ -8,7 +8,7 @@
  *   - `usePendingReviewsQuery`    — GET   `${endpoint}/reviews?status=PENDING&…`
  *
  * The factory delegates standard CRUD (list, detail, create, update, patch,
- * delete, softDelete, restore) to `createEntityHooks` and adds only the
+ * delete, restore) to `createEntityHooks` and adds only the
  * listing-specific hooks on top.
  *
  * Response unwrapping follows the verified venue/accommodation API shape:

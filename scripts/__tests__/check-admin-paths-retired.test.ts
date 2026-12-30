@@ -32,7 +32,8 @@ describe('retired billing, platform and allies addresses', () => {
         '/content/host-trade-categories',
         '/platform/host-trades',
         '/billing/sponsorships',
-        '/sponsors'
+        '/sponsors',
+        '/billing/subscriptions'
     ])('rejects stale links under %s', (prefix) => {
         for (const address of [prefix, `${prefix}/example`, `${prefix}?page=2`]) {
             expect(violationsOf(address)).toEqual([expect.objectContaining({ rule: 2, address })]);
@@ -49,7 +50,8 @@ describe('retired billing, platform and allies addresses', () => {
     });
 
     it.each([
-        '/billing/subscriptions',
+        '/clientes/suscripciones',
+        '/clientes/suscripciones/example/pause',
         '/sponsor',
         '/sponsor/analytics',
         '/platform/partner-applications',
