@@ -9,6 +9,7 @@ import {
 } from '@repo/db';
 import { PermissionEnum, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { listSubscribers } from '../../../src/services/billing/insights/list-subscribers.service.js';
 import { getAdminSubscriptionDetail } from '../../../src/services/billing/subscription/admin-subscription-detail.service.js';
 import { grantTemporaryCourtesy } from '../../../src/services/billing/subscription/grant-temporary-courtesy.service.js';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
@@ -24,6 +25,8 @@ import {
     retireCourtesyFixtures,
     seedCourtesyPrincipal
 } from './support/courtesy-fixtures.js';
+import { seedInsightsPrincipal, seedInsightsPromo } from './support/insights-fixtures.js';
+import { seedMoneyPayment } from './support/insights-money-fixtures.js';
 import { pausePlanPolicy, seedClosedPause } from './support/pause-fixtures.js';
 import { setNextChargeAt } from './support/payment-fixtures.js';
 
@@ -82,7 +85,17 @@ async function expectedBase(input: {
         cycle: option.cycle,
         paymentMethod: subscription.paymentMethod,
         nextChargeAt:
-            input.nextChargeAt === undefined ? subscription.nextChargeAt : input.nextChargeAt,
+            subscription.status === 'ACTIVE' || subscription.status === 'GRACE_PERIOD'
+                ? input.nextChargeAt === undefined
+                    ? subscription.nextChargeAt
+                    : input.nextChargeAt
+                : null,
+        nextAmountMinor:
+            subscription.status === 'ACTIVE' || subscription.status === 'GRACE_PERIOD'
+                ? option.amount
+                : null,
+        promos: [],
+        lastCharge: null,
         createdAt: subscription.createdAt,
         serviceEndsAt:
             input.serviceEndsAt === undefined ? subscription.serviceEndsAt : input.serviceEndsAt,
@@ -108,6 +121,80 @@ afterEach(async () => {
     await retireAdminSubscriptionReadFixtures();
 });
 afterAll(closeServiceTestPool);
+
+it('agrees with the subscriber row and exposes temporary and permanent promotions', async () => {
+    const subscription = await seedInsightsPrincipal(db(), { amountMinor: 12_000 });
+    await seedMoneyPayment(db(), {
+        subscriptionId: subscription.id,
+        receiptAt: courtesyNow,
+        amount: 900
+    });
+    await seedInsightsPromo(db(), {
+        subscription,
+        discountKind: 'PERCENTAGE',
+        value: 10,
+        remainingCharges: 2
+    });
+    await seedInsightsPromo(db(), {
+        subscription,
+        discountKind: 'FIXED',
+        value: 500,
+        remainingCharges: null
+    });
+    const readList = () =>
+        listSubscribers(
+            {
+                actor,
+                q: subscription.id,
+                page: 1,
+                pageSize: 1,
+                includeInternal: true,
+                sort: 'nextChargeAt',
+                order: 'asc'
+            },
+            { clock, executor: db() }
+        );
+    const actual = await detail(subscription.id);
+    const [listed] = (await readList()).items;
+    expect(listed?.subscriptionId).toBe(subscription.id);
+    expect(actual.nextAmountMinor).toBe(listed?.nextAmountMinor);
+    expect(actual.nextAmountMinor).not.toBeNull();
+    expect(actual.lastCharge).toEqual(listed?.lastCharge);
+    expect(actual.lastCharge).toMatchObject({
+        at: courtesyNow,
+        amountMinor: 900,
+        source: 'PROVIDER'
+    });
+    expect(actual.price?.amountMinor).toBe(12_000);
+    expect(actual.promos).toEqual(
+        expect.arrayContaining([
+            {
+                code: expect.stringMatching(/^INS-/),
+                effect: 'PERCENTAGE',
+                amountMinor: 10,
+                chargesLeft: 2
+            },
+            {
+                code: expect.stringMatching(/^INS-/),
+                effect: 'FIXED',
+                amountMinor: 500,
+                chargesLeft: null
+            }
+        ])
+    );
+    await db()
+        .update(subscriptions)
+        .set({ status: 'SUSPENDED', nextChargeAt: courtesyNow })
+        .where(eq(subscriptions.id, subscription.id));
+    expect(await detail(subscription.id)).toMatchObject({
+        nextChargeAt: null,
+        nextAmountMinor: null
+    });
+    expect((await readList()).items[0]).toMatchObject({
+        nextChargeAt: null,
+        nextAmountMinor: null
+    });
+});
 
 describe('HOS-2081 el detalle de suscripción con su estado, plan, próximo cobro, pausa y cortesía vigentes', () => {
     describe('HOS-2081 reads the detail, rejects unknown ids, and authorizes before reading', () => {
