@@ -93,6 +93,8 @@ export interface CommonAreaView {
 interface ViewContext extends Translations {
     readonly locale: SupportedLocale;
     readonly noun: UnitNounWord;
+    /** The units are rooms: "studio" or "1 bedroom" would only repeat it. */
+    readonly isRoom: boolean;
     readonly hasDorms: boolean;
 }
 
@@ -205,7 +207,7 @@ function describeSale({
 }): Pick<UnitGroupCardView, 'kindLabel' | 'guestsLabel' | 'bedsLabel'> & {
     readonly bedroomsLabel: string | null;
 } {
-    const { t, tPlural, noun, hasDorms } = context;
+    const { t, tPlural, noun, isRoom, hasDorms } = context;
     const { capacity, bedrooms } = group;
     if (group.saleMode === 'BED') {
         return {
@@ -228,7 +230,7 @@ function describeSale({
         guestsLabel: capacity ? tPlural(`${ROOT}.card.guests`, capacity) : null,
         bedsLabel: describeBeds({ beds: group.beds, context }),
         bedroomsLabel:
-            bedrooms === null
+            bedrooms === null || (isRoom && bedrooms < 2)
                 ? null
                 : bedrooms === 0
                   ? t(`${ROOT}.card.studio`)
@@ -386,7 +388,13 @@ export function buildUnitGroupSection({
     const noun = unitNounWord({ noun: unitNoun, locale });
     const hasDorms = units.unitGroups.some(({ saleMode }) => saleMode === 'BED');
     const hasWholeUnits = units.unitGroups.some(({ saleMode }) => saleMode === 'UNIT');
-    const context: ViewContext = { ...createTranslations(locale), locale, noun, hasDorms };
+    const context: ViewContext = {
+        ...createTranslations(locale),
+        locale,
+        noun,
+        isRoom: unitNoun === 'ROOM',
+        hasDorms
+    };
     const titleKey = hasDorms
         ? hasWholeUnits
             ? 'titleBedsAndUnits'

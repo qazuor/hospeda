@@ -166,6 +166,16 @@ describe('the card of a group', () => {
         expect(card({ bedrooms: null }).countLabel).toBe('Hay 6 iguales');
     });
 
+    it('counts the bedrooms of a room only when it has several', () => {
+        const label = (bedrooms: number) =>
+            section(complexUnits({ unitNoun: 'ROOM', unitGroups: [unitGroup({ bedrooms })] }))
+                .groups[0]?.countLabel;
+
+        expect(label(0)).toBe('Hay 6 iguales');
+        expect(label(1)).toBe('Hay 6 iguales');
+        expect(label(2)).toBe('Hay 6 iguales, 2 dormitorios');
+    });
+
     it('agrees every number in singular', () => {
         expect(
             card({ capacity: 1, bathrooms: 2, beds: [{ kind: 'SINGLE', count: 1 }] })
