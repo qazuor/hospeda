@@ -159,9 +159,9 @@ export function GalleryManager({
 
     // ── Derived state ─────────────────────────────────────────────────────────
     const featuredRow: AccommodationMedia | undefined = allMedia.find((m) => m.isFeatured);
-    const proposedCover = allMedia.find(
-        (m) => m.isCoverProposal && m.moderationState === 'PENDING'
-    );
+    const proposedCover =
+        allMedia.find((m) => m.isCoverProposal && m.moderationState === 'PENDING') ??
+        allMedia.find((m) => m.isCoverProposal && m.moderationState === 'REJECTED');
     const galleryRows: AccommodationMedia[] = allMedia.filter(
         (m) => !m.isFeatured && !m.isCoverProposal
     );

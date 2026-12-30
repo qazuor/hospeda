@@ -181,9 +181,9 @@ export function ListingGalleryManager({
 
     // ── Derived state ─────────────────────────────────────────────────────────
     const featuredRow: ListingMedia | undefined = allMedia.find((m) => m.isFeatured);
-    const proposedCover = allMedia.find(
-        (m) => m.isCoverProposal && m.moderationState === 'PENDING'
-    );
+    const proposedCover =
+        allMedia.find((m) => m.isCoverProposal && m.moderationState === 'PENDING') ??
+        allMedia.find((m) => m.isCoverProposal && m.moderationState === 'REJECTED');
     const galleryRows: ListingMedia[] = allMedia.filter((m) => !m.isFeatured && !m.isCoverProposal);
 
     const anyMutationPending =

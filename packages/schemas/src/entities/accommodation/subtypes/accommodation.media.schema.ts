@@ -104,6 +104,7 @@ export const AccommodationMediaSchema = z.object({
      * Reuses `ModerationStatusEnumSchema` from `@repo/schemas`.
      */
     moderationState: ModerationStatusEnumSchema,
+    rejectionReason: z.string().nullable().optional(),
 
     // ── Media-row state ───────────────────────────────────────────────────────
     /**

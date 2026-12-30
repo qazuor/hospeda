@@ -73,6 +73,7 @@ import { photoRemovalConfirmRequest } from '@/lib/forms/confirm-photo-removal';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { CoverProposal } from './CoverProposal';
 import { PhotoAltBadge } from './PhotoAltBadge';
 import { PhotoMetadataEditor } from './PhotoMetadataEditor.client';
 import styles from './PhotoSection.module.css';
@@ -162,6 +163,7 @@ export function PhotoSection({
 
     const {
         featuredItem,
+        coverProposal,
         galleryItems,
         isUploading,
         isCompressing,
@@ -369,6 +371,12 @@ export function PhotoSection({
                         className={styles.fileInput}
                         disabled={!isCoverUploadOpen}
                         onChange={handleFeaturedSelect}
+                    />
+                    <CoverProposal
+                        row={coverProposal}
+                        locale={locale}
+                        disabled={anyOpInFlight || !opsReady}
+                        onRemove={handleGalleryRemove}
                     />
                 </div>
             }

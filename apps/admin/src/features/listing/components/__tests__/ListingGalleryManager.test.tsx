@@ -178,13 +178,14 @@ beforeEach(() => {
 it.each([
     'venue',
     'experience'
-] as const)('shows the published and pending covers for %s', (vertical) => {
+] as const)('shows the published and rejected covers for %s', (vertical) => {
     mockListData.data = [
         makeFeaturedRow(),
         {
             ...makeGalleryRow('proposal'),
             isCoverProposal: true,
-            moderationState: 'PENDING'
+            moderationState: 'REJECTED',
+            rejectionReason: 'La foto está borrosa'
         }
     ];
     render(
@@ -196,10 +197,15 @@ it.each([
     expect(screen.getByText('admin-pages.gallery.portada.published')).toBeDefined();
     expect(
         screen
-            .getByRole('img', { name: 'admin-pages.gallery.portada.proposal' })
+            .getByRole('img', { name: 'admin-pages.gallery.portada.rejectedProposal' })
             .getAttribute('src')
     ).toBe('https://example.com/proposal.jpg');
     expect(screen.getByTestId('gallery-photo-count').textContent).toBe('(0)');
+    expect(screen.getByText('La foto está borrosa')).toBeDefined();
+    fireEvent.click(
+        screen.getByRole('button', { name: 'admin-pages.gallery.portada.removeProposal' })
+    );
+    expect(mockRemoveMutateAsync).toHaveBeenCalledWith({ mediaId: 'proposal' });
 });
 
 afterEach(() => {

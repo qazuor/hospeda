@@ -15,7 +15,7 @@ import {
     VenueModel,
     venueMedia
 } from '@repo/db';
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { ModerationStatusEnum, PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
 import {
@@ -42,7 +42,7 @@ import {
     withServiceTestTransaction
 } from './helpers';
 
-type Photo = { readonly url: string };
+type Photo = { readonly url: string; readonly moderationState?: ModerationStatusEnum };
 type Result = { readonly error?: unknown; readonly data?: { media?: unknown } };
 
 /** The media operations of one kind of listing, already bound to one listing. */
@@ -139,6 +139,22 @@ afterAll(async () => {
 });
 
 describe.each(Object.keys(KINDS))('uploader of a %s photo (HOS-4144)', (kind) => {
+    it('reorders visible photos with or without a cover proposal id', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const ops = await (KINDS[kind] as (typeof KINDS)[string])(tx, { tx });
+            const actor = staff(await seedUser(tx));
+            const first = createdId(await ops.add(actor, { url: 'https://example.com/1.jpg' }));
+            const second = createdId(await ops.add(actor, { url: 'https://example.com/2.jpg' }));
+            const upload = await ops.addCover(actor, {
+                url: 'https://example.com/p.jpg',
+                moderationState: ModerationStatusEnum.PENDING
+            });
+            const proposal = createdId(upload);
+            expect(upload.data?.media).toMatchObject({ isCoverProposal: true, isFeatured: false });
+            expect((await ops.reorder(actor, [second, first])).error).toBeUndefined();
+            expect((await ops.reorder(actor, [proposal, first, second])).error).toBeUndefined();
+        });
+    });
     it('is the actor, for a gallery photo and for a cover, whatever the payload says', async () => {
         await withServiceTestTransaction(async (tx) => {
             // Arrange

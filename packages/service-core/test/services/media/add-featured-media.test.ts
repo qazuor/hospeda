@@ -222,11 +222,15 @@ describe('addFeaturedMediaRow (HOS-803)', () => {
         expect(table.visibleGalleryCount).toBe(CAP);
     });
 
-    it('replaces only the prior proposal and allows deleting the latest without touching the cover', async () => {
+    it.each([
+        ModerationStatusEnum.PENDING,
+        ModerationStatusEnum.REJECTED
+    ])('replaces a %s proposal without touching the cover', async (state) => {
         const table = new FakeMediaTable(CAP, true);
         const { media: first } = await addFeaturedMediaRow({
             port: table.port(ModerationStatusEnum.PENDING)
         });
+        first.moderationState = state;
         const { media: second } = await addFeaturedMediaRow({
             port: table.port(ModerationStatusEnum.PENDING)
         });

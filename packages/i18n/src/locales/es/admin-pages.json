@@ -1940,6 +1940,7 @@
             "altFallback": "Foto de portada",
             "published": "Portada publicada",
             "proposal": "Portada pendiente de aprobación",
+            "rejectedProposal": "Portada rechazada",
             "removeProposal": "Quitar propuesta de portada",
             "actions": {
                 "upload": "Subir portada",

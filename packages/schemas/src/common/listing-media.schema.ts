@@ -113,6 +113,7 @@ export const BaseListingMediaSchema = z.object({
      * Content moderation state: `PENDING` | `APPROVED` | `REJECTED`.
      */
     moderationState: ModerationStatusEnumSchema,
+    rejectionReason: z.string().nullable().optional(),
 
     // ── Media-row state ───────────────────────────────────────────────────────
     /**

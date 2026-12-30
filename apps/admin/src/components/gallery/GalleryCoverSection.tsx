@@ -13,7 +13,12 @@ type Cover = {
 type Props = {
     readonly labels: ReturnType<typeof useTranslations>['t'];
     readonly cover: Cover | undefined;
-    readonly proposal?: Cover | undefined;
+    readonly proposal?:
+        | (Cover & {
+              readonly moderationState: string;
+              readonly rejectionReason?: string | null | undefined;
+          })
+        | undefined;
     readonly isPending: boolean;
     readonly isUploadPending: boolean;
     readonly isRemovingPortada: boolean;
@@ -40,6 +45,11 @@ export function GalleryCoverSection({
     onRemoveProposal,
     onEditText
 }: Props) {
+    const proposalLabel = t(
+        proposal?.moderationState === 'REJECTED'
+            ? 'admin-pages.gallery.portada.rejectedProposal'
+            : 'admin-pages.gallery.portada.proposal'
+    );
     const uploadButton = (
         <Button
             type="button"
@@ -130,18 +140,17 @@ export function GalleryCoverSection({
             )}
             {proposal && (
                 <div className="mt-4 space-y-2">
-                    <h3 className="font-medium text-sm">
-                        {t('admin-pages.gallery.portada.proposal')}
-                    </h3>
+                    <h3 className="font-medium text-sm">{proposalLabel}</h3>
                     <img
                         src={proposal.url}
-                        alt={
-                            proposal.alt ??
-                            proposal.caption ??
-                            t('admin-pages.gallery.portada.proposal')
-                        }
+                        alt={proposal.alt ?? proposal.caption ?? proposalLabel}
                         className="h-48 w-full max-w-sm rounded-lg border object-cover"
                     />
+                    {proposal.moderationState === 'REJECTED' && proposal.rejectionReason && (
+                        <p className="break-words text-muted-foreground text-sm">
+                            {proposal.rejectionReason}
+                        </p>
+                    )}
                     {onRemoveProposal && (
                         <Button
                             type="button"

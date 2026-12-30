@@ -134,6 +134,47 @@ describe.each(['venue', 'experience'] as const)('PhotoSection for %s (HOS-2495)'
             />
         );
 
+    it.each([
+        ['PENDING', 'Portada pendiente de aprobación', null],
+        ['REJECTED', 'Portada rechazada', 'La foto está borrosa']
+    ])('shows the %s proposal outside the sortable gallery and removes it separately', async (moderationState, label, rejectionReason) => {
+        mockGetAllowance.mockImplementation(() => allowanceOk({ vertical, cap: 2, used: 1 }));
+        listingApi.listMedia.mockReturnValue(
+            listOk([
+                COVER,
+                ROWS[1]!,
+                row('proposal', 10, { isCoverProposal: true, moderationState, rejectionReason })
+            ])
+        );
+        listingApi.removeMedia.mockResolvedValue({ ok: true, data: {} });
+        renderSection();
+
+        const proposal = await screen.findByRole('region', { name: label });
+        expect(screen.getByRole('img', { name: 'Foto cover' })).toBeInTheDocument();
+        expect(within(proposal).getByRole('img', { name: 'Foto proposal' })).toBeInTheDocument();
+        expect(document.querySelector('[data-sortable-id="proposal"]')).toBeNull();
+        expect(within(proposal).getAllByRole('button')).toHaveLength(1);
+        expect(screen.getByRole('button', { name: 'Agregar fotos a la galería' })).toBeEnabled();
+        if (rejectionReason)
+            expect(within(proposal).getByText(rejectionReason)).toBeInTheDocument();
+
+        fireEvent.click(
+            within(proposal).getByRole('button', { name: 'Quitar propuesta de portada' })
+        );
+        fireEvent.click(
+            within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Eliminar' })
+        );
+        await waitFor(() =>
+            expect(screen.queryByRole('region', { name: label })).not.toBeInTheDocument()
+        );
+        expect(listingApi.removeMedia).toHaveBeenCalledWith({
+            vertical,
+            id: LISTING_ID,
+            mediaId: 'proposal'
+        });
+        expect(screen.getByRole('img', { name: 'Foto cover' })).toBeInTheDocument();
+    });
+
     it('hydrates from the vertical media API and reads the vertical allowance (AC-20)', async () => {
         renderSection();
 

@@ -151,13 +151,17 @@ function renderGalleryManager() {
     return render(<GalleryManager accommodationId="acc-1" />);
 }
 
-it('shows the proposal apart from the published cover and removes only the proposal', async () => {
+it.each([
+    'PENDING',
+    'REJECTED'
+] as const)('shows the %s proposal apart from the published cover and removes only the proposal', (moderationState) => {
     mockListData.data = [
         makeFeaturedRow(),
         {
             ...makeGalleryRow('proposal'),
             isCoverProposal: true,
-            moderationState: 'PENDING'
+            moderationState,
+            rejectionReason: moderationState === 'REJECTED' ? 'La foto está borrosa' : null
         }
     ];
     renderGalleryManager();
@@ -168,6 +172,10 @@ it('shows the proposal apart from the published cover and removes only the propo
     ]);
     expect(screen.getByText('admin-pages.gallery.portada.published')).toBeDefined();
     expect(screen.getByTestId('gallery-photo-count').textContent).toBe('(0)');
+    if (moderationState === 'REJECTED') {
+        expect(screen.getByText('admin-pages.gallery.portada.rejectedProposal')).toBeDefined();
+        expect(screen.getByText('La foto está borrosa')).toBeDefined();
+    }
     fireEvent.click(
         screen.getByRole('button', { name: 'admin-pages.gallery.portada.removeProposal' })
     );

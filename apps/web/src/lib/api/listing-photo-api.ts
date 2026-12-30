@@ -37,6 +37,8 @@ export interface ListingPhotoRow {
     readonly sortOrder: number;
     readonly state: 'visible' | 'archived';
     readonly moderationState: string;
+    readonly isCoverProposal?: boolean;
+    readonly rejectionReason?: string | null;
 }
 
 /** Body of a new photo row; `sortOrder` and `isFeatured` are server-controlled. */
@@ -112,7 +114,9 @@ export function toListingPhotoRow(row: AccommodationMediaRow | ListingMediaRow):
         isFeatured: row.isFeatured,
         sortOrder: row.sortOrder,
         state: row.state,
-        moderationState: row.moderationState
+        moderationState: row.moderationState,
+        ...(row.isCoverProposal && { isCoverProposal: true }),
+        ...(row.rejectionReason != null && { rejectionReason: row.rejectionReason })
     };
 }
 

@@ -127,7 +127,6 @@ export function buildOwnedMediaFeaturedPort<TRow extends { readonly id: string }
                 {
                     ...owner,
                     isCoverProposal: true,
-                    moderationState: ModerationStatusEnum.PENDING,
                     deletedAt: null
                 },
                 deletedById,

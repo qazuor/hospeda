@@ -19,7 +19,7 @@
 
 import { useCallback } from 'react';
 import { runRetryableEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
-import type { ListingPhotoApi } from '@/lib/api/listing-photo-api';
+import type { ListingPhotoApi, ListingPhotoRow } from '@/lib/api/listing-photo-api';
 import type { AccommodationMediaItem } from '@/lib/api/types';
 import { translateApiError } from '@/lib/api-errors';
 import { useSingleFlight } from '@/lib/forms/use-single-flight';
@@ -44,6 +44,7 @@ export interface UsePhotoGalleryMutationsParams {
     readonly setGalleryItems: React.Dispatch<
         React.SetStateAction<readonly AccommodationMediaItem[]>
     >;
+    readonly setCoverProposal?: React.Dispatch<React.SetStateAction<ListingPhotoRow | null>>;
     readonly setError: (message: string | null) => void;
     readonly setOpLoading: (loading: boolean) => void;
     readonly reportUploadError: (message: string) => void;
@@ -59,7 +60,7 @@ export interface UsePhotoGalleryMutationsParams {
 
 export interface UsePhotoGalleryMutationsResult {
     readonly handleFeaturedRemove: () => void;
-    readonly handleGalleryRemove: (item: AccommodationMediaItem) => void;
+    readonly handleGalleryRemove: (item: Pick<AccommodationMediaItem, 'id'>) => void;
     readonly handlePromoteToFeatured: (item: AccommodationMediaItem) => void;
     readonly handleMoveUp: (item: AccommodationMediaItem) => void;
     readonly handleMoveDown: (item: AccommodationMediaItem) => void;
@@ -84,6 +85,7 @@ export function usePhotoGalleryMutations({
     isHydrated,
     setFeaturedItem,
     setGalleryItems,
+    setCoverProposal,
     setError,
     setOpLoading,
     reportUploadError,
@@ -147,7 +149,7 @@ export function usePhotoGalleryMutations({
      * On failure: keeps the item in state (consistent with server).
      */
     const handleGalleryRemove = useCallback(
-        async (item: AccommodationMediaItem) => {
+        async (item: Pick<AccommodationMediaItem, 'id'>) => {
             if (!item.id) return;
             // HOS-2429: the delete is immediate and irreversible, so ask first.
             if (!(await runSingleFlight(confirmRemoval))) return;
@@ -161,6 +163,7 @@ export function usePhotoGalleryMutations({
                     });
                     if (result.ok) {
                         setGalleryItems((prev) => prev.filter((g) => g.id !== item.id));
+                        setCoverProposal?.((prev) => (prev?.id === item.id ? null : prev));
                         void onUsageChanged();
                     } else {
                         setError(
@@ -186,6 +189,7 @@ export function usePhotoGalleryMutations({
             setError,
             setOpLoading,
             setGalleryItems,
+            setCoverProposal,
             runSingleFlight,
             confirmRemoval,
             onUsageChanged
@@ -235,8 +239,9 @@ export function usePhotoGalleryMutations({
             const refreshed = await api.listMedia({ id: listingId }).catch(() => null);
 
             if (refreshed?.ok) {
-                const { featured, gallery } = splitMediaRows(refreshed.data.media);
+                const { featured, gallery, proposal } = splitMediaRows(refreshed.data.media);
                 setFeaturedItem(featured);
+                setCoverProposal?.(proposal);
                 setGalleryItems(gallery);
             } else {
                 setGalleryItems((prev) => {
@@ -256,6 +261,7 @@ export function usePhotoGalleryMutations({
             api,
             listingId,
             featuredItem,
+            setCoverProposal,
             t,
             reportUploadError,
             setError,

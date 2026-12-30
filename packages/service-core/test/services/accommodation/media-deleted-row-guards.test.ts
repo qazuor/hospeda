@@ -124,6 +124,20 @@ describe('AccommodationService media methods vs soft-deleted rows (HOS-1175)', (
         expect(db.transaction).not.toHaveBeenCalled();
     });
 
+    it('archiveMedia rejects a visible cover proposal without writing', async () => {
+        const db = makeDbMock({
+            ...makeDeletedRow('visible'),
+            deletedAt: null,
+            isCoverProposal: true
+        });
+        setDb(db as never);
+
+        const result = await buildService().archiveMedia(ownerActor as never, input);
+
+        expect(result.error?.code).toBe('VALIDATION_ERROR');
+        expect(db.update).not.toHaveBeenCalled();
+    });
+
     it('restoreMedia returns NOT_FOUND and writes nothing', async () => {
         const db = makeDbMock(makeDeletedRow('archived'));
         setDb(db as never);

@@ -4991,9 +4991,11 @@ export interface AccommodationMediaRow {
     /** Photo credit (H-125). `null` when the row has none. */
     readonly attribution?: MediaAttribution | null;
     readonly isFeatured: boolean;
+    readonly isCoverProposal?: boolean;
     readonly sortOrder: number;
     readonly state: 'visible' | 'archived';
     readonly moderationState: string;
+    readonly rejectionReason?: string | null;
 }
 
 /**
@@ -5707,9 +5709,11 @@ export interface ListingMediaRow {
      */
     readonly attribution?: MediaAttribution | null;
     readonly isFeatured: boolean;
+    readonly isCoverProposal?: boolean;
     readonly sortOrder: number;
     readonly state: 'visible' | 'archived';
     readonly moderationState: string;
+    readonly rejectionReason?: string | null;
 }
 
 /**

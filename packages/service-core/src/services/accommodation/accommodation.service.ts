@@ -3997,7 +3997,7 @@ export class AccommodationService extends BaseCrudService<
      * Steps:
      * 1. Gate on `_canUpdate` (ANY or OWN + ownership — same as `addMedia`).
      * 2. Load all current VISIBLE rows for the accommodation.
-     * 3. Validate that `orderedIds` is exactly the set of current visible row ids
+     * 3. Validate that `orderedIds` includes every visible non-proposal row
      *    — no missing entries, no extras, no foreign ids. Rejects with
      *    `VALIDATION_ERROR` on any mismatch.
      * 4. Batch-update each row's `sortOrder` to its index in `orderedIds`.
@@ -4039,7 +4039,7 @@ export class AccommodationService extends BaseCrudService<
 
                 const existingIds = new Set(visibleRows.map((r) => r.id));
 
-                // Validate set equality: orderedIds must match existingIds exactly.
+                // Every visible non-proposal row is required; proposal IDs are optional.
                 const inputIds = new Set(validated.orderedIds);
 
                 // Duplicates first: comparing SETS cannot see them. [A, A, B] against
@@ -4061,7 +4061,9 @@ export class AccommodationService extends BaseCrudService<
                     );
                 }
 
-                const missingIds = [...existingIds].filter((id) => !inputIds.has(id));
+                const missingIds = visibleRows
+                    .filter((row) => !row.isCoverProposal && !inputIds.has(row.id))
+                    .map((row) => row.id);
                 const extraIds = [...inputIds].filter((id) => !existingIds.has(id));
 
                 if (missingIds.length > 0 || extraIds.length > 0) {
@@ -4481,6 +4483,13 @@ export class AccommodationService extends BaseCrudService<
                         throw new ServiceError(
                             ServiceErrorCode.VALIDATION_ERROR,
                             'Cannot archive the featured photo — unfeature it first'
+                        );
+                    }
+
+                    if (mediaRow.isCoverProposal) {
+                        throw new ServiceError(
+                            ServiceErrorCode.VALIDATION_ERROR,
+                            'Cannot archive a cover proposal'
                         );
                     }
 
