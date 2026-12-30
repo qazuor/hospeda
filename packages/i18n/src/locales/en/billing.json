@@ -1344,7 +1344,14 @@
         }
     },
     "agreements": {
+        "cancel": {
+            "open": "Cancel agreement",
+            "heading": "Cancel agreement {{plan}}",
+            "allPlans": "All plans included in this agreement will be cancelled.",
+            "endsNow": "Service ends now, when you confirm cancellation."
+        },
         "summary": {
+            "retryRead": "Check again for an agreed plan",
             "title": "Agreed plan",
             "CARD": "Card",
             "MANUAL": "Bank transfer",
@@ -1370,10 +1377,13 @@
             "blocked": "This agreement cannot be authorized right now. Contact Hospeda."
         },
         "checkout": {
+            "authorize": "Authorize",
             "continue": "Continue to Mercado Pago",
             "useAnotherEmail": "Use another Mercado Pago email"
         },
         "manual": {
+            "startsOnPayment": "Your plan starts when our team records the payment.",
+            "resumesOnPayment": "Service resumes when our team records the payment.",
             "howToPayTitle": "How to pay",
             "howToPayDefault": "Our team will send you the payment details.",
             "lastDay": "Last day to pay: {{date}}",

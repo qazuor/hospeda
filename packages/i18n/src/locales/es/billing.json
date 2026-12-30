@@ -1344,7 +1344,14 @@
         }
     },
     "agreements": {
+        "cancel": {
+            "open": "Cancelar acuerdo",
+            "heading": "Cancelar el acuerdo {{plan}}",
+            "allPlans": "Se cancelan todos los planes incluidos en este acuerdo.",
+            "endsNow": "El servicio termina ahora, al confirmar la cancelación."
+        },
         "summary": {
+            "retryRead": "Volver a consultar si tenés un plan acordado",
             "title": "Plan acordado",
             "CARD": "Tarjeta",
             "MANUAL": "Transferencia",
@@ -1370,10 +1377,13 @@
             "blocked": "Por ahora no se puede autorizar este acuerdo. Contactá a Hospeda."
         },
         "checkout": {
+            "authorize": "Autorizar",
             "continue": "Continuar en Mercado Pago",
             "useAnotherEmail": "Usar otro email de Mercado Pago"
         },
         "manual": {
+            "startsOnPayment": "Tu plan empieza cuando nuestro equipo registra el pago.",
+            "resumesOnPayment": "El servicio vuelve cuando nuestro equipo registra el pago.",
             "howToPayTitle": "Cómo pagar",
             "howToPayDefault": "Nuestro equipo te envía los datos para realizar el pago.",
             "lastDay": "Último día para pagar: {{date}}",
