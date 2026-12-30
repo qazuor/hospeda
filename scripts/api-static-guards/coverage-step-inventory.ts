@@ -18,6 +18,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'accommodation/admin/batch.ts': {
         exempt: 'Lectura por lote (POST que lee por ids, exige *_VIEW_ALL): no escribe.'
     },
+    'accommodation/admin/conversions.ts': {
+        exempt: 'HOS-4054: conversión preparada y aplicada por el equipo con ACCOMMODATION_CONVERT (capacidad del actor), sin pasos 5 a 7 sobre el sujeto; al aplicar, el servicio exige que el plan del dueño cubra unidades (CONVERSION_PLAN_REQUIRED).'
+    },
     'accommodation/admin/create.ts': { operation: 'CREATE' },
     'accommodation/admin/moderate.ts': {
         exempt: 'ACC:12 (moderar): capacidad del actor, sin pasos 5 a 7 sobre el sujeto (V5.md §3.2 regla 3); la construyó V6.5 con `LISTING_MODERATE`.'
@@ -75,6 +78,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'accommodation/protected/units/calendarExport.ts': { operation: 'EDIT' },
     'accommodation/protected/units/calendarSync.ts': { operation: 'EDIT' },
     'accommodation/protected/units/commonAreas.ts': { operation: 'EDIT' },
+    'accommodation/protected/units/conversion.ts': {
+        exempt: 'HOS-4054: pedido, aceptación y rechazo de una conversión por el dueño: no cambian la ficha, se autorizan por propiedad (READ_OWN); el plan se exige al aplicarla.'
+    },
     'accommodation/protected/units/deleteUnits.ts': { operation: 'EDIT' },
     'accommodation/protected/units/family.ts': { operation: 'EDIT' },
     'accommodation/protected/units/occupancyBatch.ts': { operation: 'EDIT' },
