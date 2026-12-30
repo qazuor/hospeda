@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { usePlatformSetting } from '@/hooks/use-platform-setting';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { formatMinorUnits } from '@/lib/format-helpers';
 import {
     useAuthorizeProviderWatch,
     useProviderWatchAccount,
@@ -40,9 +41,7 @@ function currentMarketMonth(): string {
 
 /** ARS text for an amount in centavos, for display only. */
 function formatArs(minor: number): string {
-    return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(
-        minor / 100
-    );
+    return formatMinorUnits({ amountMinor: minor, currency: 'ARS' });
 }
 
 type FormValues = { month: string; maxChargeMinor: string };
