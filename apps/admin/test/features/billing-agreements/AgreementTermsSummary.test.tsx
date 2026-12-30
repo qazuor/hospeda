@@ -8,6 +8,7 @@ import { AgreementBlockingList } from '@/features/billing-agreements/components/
 import { AgreementStatusBadges } from '@/features/billing-agreements/components/AgreementStatusBadges';
 import { AgreementTermsSummary } from '@/features/billing-agreements/components/AgreementTermsSummary';
 import { AgreementVersionsTable } from '@/features/billing-agreements/components/AgreementVersionsTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 vi.unmock('@/hooks/use-translations');
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -193,7 +194,7 @@ describe('AgreementBlockingList', () => {
         const [subscription, grant] = screen.getAllByRole('listitem');
         expect(within(subscription as HTMLElement).getByRole('link')).toHaveAttribute(
             'href',
-            `/billing/subscriptions/${ID}`
+            ADMIN_ROUTES.subscriptions.detail.replace('$subscriptionId', ID)
         );
         expect(subscription).toHaveTextContent('Activa');
         expect(subscription).toHaveTextContent('Tarjeta');
