@@ -236,7 +236,9 @@ const ENQUEUE_SITES: Readonly<
     ],
     'packages/service-core/src/services/listing/listing-business-lines-change.ts': [
         'verticals.listing-business-lines-changed'
-    ]
+    ],
+    // HOS-3777: copies the template of a row another site of this list enqueued.
+    'packages/service-core/src/services/outgoing-mail/outgoing-mail-resend.ts': []
 };
 
 const enqueuePattern =
