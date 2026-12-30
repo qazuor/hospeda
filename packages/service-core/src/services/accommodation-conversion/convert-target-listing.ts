@@ -101,13 +101,23 @@ export async function createPlannedUnits(ctx: ApplyConversionContext): Promise<v
     if (existingTargetOf(source)) return addUnitsToExisting({ ctx, target });
     const { id: accommodationId } = target;
     const audit = { createdById: actor.id, updatedById: actor.id };
+    const texts = await readChosenTexts(ctx);
     await tx
         .update(accommodations)
         .set({
             family: plan.family,
             type: plan.type,
             unitNoun: plan.unitNoun,
-            ...(await readChosenTexts(ctx)),
+            // A column that is not chosen is undefined here, and keeps what it has.
+            name: texts.name,
+            nameI18n: texts.nameI18n,
+            summary: texts.summary,
+            summaryI18n: texts.summaryI18n,
+            description: texts.description,
+            descriptionI18n: texts.descriptionI18n,
+            richDescription: texts.richDescription,
+            richDescriptionI18n: texts.richDescriptionI18n,
+            translationMeta: texts.translationMeta,
             updatedAt: ctx.clock.now(),
             updatedById: actor.id
         })
