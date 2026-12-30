@@ -8,10 +8,15 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { Route } from '@/routes/_authed/plataforma/moderacion/umbrales';
+import { setFieldErrors } from '../../helpers/captured-form';
 import { createTestQueryClient } from '../../helpers/create-test-query-client';
 import { mountListRoute } from '../mount-list-route';
 
 vi.unmock('@tanstack/react-router');
+vi.mock('@tanstack/react-form', async (importActual) => {
+    const { captureForms } = await import('../../helpers/captured-form');
+    return captureForms({ library: await importActual() });
+});
 
 const { adminFetch } = vi.hoisted(() => ({ adminFetch: vi.fn() }));
 vi.mock('@/lib/api/admin-fetch', () => ({ adminFetch }));
@@ -101,4 +106,15 @@ it('saves an edited threshold on the route the API has', async () => {
             { method: 'PATCH', path: `${LIST}/${row.id}`, body: { pending: 0.5, reject: 0.8 } }
         ])
     );
+});
+
+it.each([
+    'pending',
+    'reject'
+])('reads every error of the %s threshold (HOS-4281)', async (field) => {
+    await screen.findAllByText('0.400');
+    setFieldErrors({ field, onChange: { message: 'Fuera de rango' }, onBlur: 'Falta el valor' });
+    const input = document.getElementById(field);
+    expect(input?.parentElement).toHaveTextContent('Fuera de rango, Falta el valor');
+    expect(document.body).not.toHaveTextContent('[object Object]');
 });
