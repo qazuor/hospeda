@@ -86,6 +86,7 @@ import type {
 } from '../../types';
 import { ServiceError } from '../../types';
 import { checkCanFindOptions, serviceLogger } from '../../utils';
+import { deleteUnusedMediaFolder } from '../media/delete-media-asset';
 import { applyPublicReadFloor } from '../moderation/public-read-floor';
 import { generateDestinationSlug } from './destination.helpers';
 import {
@@ -1327,7 +1328,12 @@ export class DestinationService extends BaseCrudService<
             const env = resolveEnvironment();
             const prefix = `hospeda/${env}/destinations/${ctx.hookState.deletedEntityId}/`;
             try {
-                await this.mediaProvider.deleteByPrefix({ prefix });
+                await deleteUnusedMediaFolder({
+                    provider: this.mediaProvider,
+                    prefix,
+                    logger: DestinationService.revalidationLogger,
+                    tx: ctx.tx
+                });
             } catch (mediaError) {
                 DestinationService.revalidationLogger.warn(
                     { error: mediaError, prefix },

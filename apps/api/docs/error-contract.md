@@ -98,6 +98,7 @@ keep the order and document it, rather than move the gate after auth.
 | Venue notifications (HOS-2266): a venue that is missing or not published, an event that is not an active upcoming event of that venue, and `GET /protected/venues/:id/followers/summary` on a venue that is not the caller's (never 403) | **404** | `NOT_FOUND` |
 | Venue notifications (HOS-2266): `GET /protected/venues/:id/followers/summary` by the owner whose plan lacks `venue_event_notifications` (fails closed). The body is only `{ followers, eventSubscribers }` | **403** | `ENTITLEMENT_REQUIRED` |
 | Deleting a provider trade category that live providers still use, or a catalog group that still has categories (HOS-919; deactivate instead) | **409** | `CATEGORY_IN_USE` |
+| Deleting an uploaded file by its public id (`DELETE /protected/media/delete-entity`, `DELETE /admin/media`) while a photo still shows it; the file stays, and the ownership 404 is decided first | **409** | `CONFLICT` with `error.reason = MEDIA_IN_USE` |
 | Deactivating or soft-deleting a partner type that non-deleted partners still use (HOS-2336; reassign them first) | **409** | `PARTNER_TYPE_IN_USE` (`details.count` is public) |
 | Plan change while the next charge date is still being confirmed | **409** | `CONFLICT`, `error.details.reason: CYCLE_END_PENDING` |
 | Admin trial reopen (`POST /admin/trials/reopen`, T9, HOS-2966) on a trial that is not `TRIAL_EXPIRED` | **409** | `CONFLICT`, `error.details.reason: TRIAL_NOT_EXPIRED`; `error.details.status` is the trial's current status |

@@ -12,6 +12,8 @@
  *        Actors holding ACCOMMODATION_UPDATE_ANY bypass the ownership check
  *        (same pattern as admin delete + upload-entity).
  *
+ * A file some row still shows is kept: 409 `CONFLICT`, reason `MEDIA_IN_USE`.
+ *
  * Response shape mirrors the admin DELETE: `{ deleted, publicId, wasPresent? }`.
  */
 import { resolveEnvironment } from '@repo/media/server';
@@ -19,6 +21,7 @@ import { DeleteMediaQuerySchema, DeleteMediaResponseSchema, PermissionEnum } fro
 import {
     AccommodationService,
     DestinationService,
+    deleteUnusedMediaFile,
     EventService,
     ExperienceService,
     PostService,
@@ -34,6 +37,7 @@ import { createErrorResponse } from '../../../utils/response-helpers';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import type { MediaEntityType } from '../admin/permissions';
 import { mediaEntityNotFoundResponse } from '../entity-not-found';
+import { mediaInUseResponse } from '../media-in-use';
 
 type ProtectedMediaEntityType = Extract<
     MediaEntityType,
@@ -192,6 +196,7 @@ export const protectedDeleteEntityRoute = createProtectedRoute({
     description:
         'Deletes a Cloudinary asset for a content entity owned by the authenticated user. ' +
         'The publicId must start with "hospeda/" and encode a supported entity type. ' +
+        'A file that is still in use is kept and answers 409. ' +
         'Returns { deleted, publicId, wasPresent }.',
     tags: ['Media'],
     responseSchema: DeleteMediaResponseSchema,
@@ -373,7 +378,8 @@ export const protectedDeleteEntityRoute = createProtectedRoute({
         // ── 2. Delete from Cloudinary ─────────────────────────────────────────
         let wasPresent: boolean;
         try {
-            const deleteResult = await provider.delete({ publicId });
+            const deleteResult = await deleteUnusedMediaFile({ provider, publicId });
+            if (!deleteResult.deleted) return mediaInUseResponse({ ctx });
             wasPresent = deleteResult.wasPresent;
         } catch (deleteError) {
             apiLogger.error(

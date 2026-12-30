@@ -8,7 +8,12 @@ export { addFeaturedMediaRow } from './add-featured-media';
 export type { ComposeContentMediaInput } from './content-media-compose';
 export { composeContentMedia } from './content-media-compose';
 export type { DeletableMediaRow, DeleteMediaAssetOutcome } from './delete-media-asset';
-export { deleteMediaAssetOrThrow, resolveDeletablePublicId } from './delete-media-asset';
+export {
+    deleteMediaAssetOrThrow,
+    deleteUnusedMediaFile,
+    deleteUnusedMediaFolder,
+    resolveDeletablePublicId
+} from './delete-media-asset';
 export type {
     ImageImportServiceConfig,
     ImportStockImageInput,

@@ -15,12 +15,14 @@
  *   - `data.wasPresent` (GAP-078-154) reports whether the asset existed at
  *     delete time: `true` for a real removal, `false` when Cloudinary
  *     returned `'not found'` (idempotent no-op).
+ *   - A file some row still shows is kept: 409 `CONFLICT`, reason `MEDIA_IN_USE`.
  */
 import { resolveEnvironment } from '@repo/media/server';
 import { DeleteMediaQuerySchema, DeleteMediaResponseSchema, PermissionEnum } from '@repo/schemas';
 import {
     AccommodationService,
     DestinationService,
+    deleteUnusedMediaFile,
     EventOrganizerService,
     EventService,
     ExperienceService,
@@ -37,6 +39,7 @@ import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
+import { mediaInUseResponse } from '../media-in-use';
 import { type MediaEntityType, validateEntityMediaPermission } from './permissions';
 
 /**
@@ -186,6 +189,7 @@ export const adminDeleteMediaRoute = createAdminRoute({
     summary: 'Delete media asset',
     description:
         'Permanently deletes a Cloudinary asset by its publicId. ' +
+        'A file that is still in use is kept and answers 409. ' +
         'The publicId must start with "hospeda/" to protect assets outside the project namespace.',
     tags: ['Media'],
     requiredPermissions: [PermissionEnum.MEDIA_DELETE],
@@ -329,7 +333,8 @@ export const adminDeleteMediaRoute = createAdminRoute({
         // upstream error maps to 502.
         let wasPresent: boolean;
         try {
-            const deleteResult = await provider.delete({ publicId });
+            const deleteResult = await deleteUnusedMediaFile({ provider, publicId });
+            if (!deleteResult.deleted) return mediaInUseResponse({ ctx });
             wasPresent = deleteResult.wasPresent;
         } catch (deleteError) {
             apiLogger.error(

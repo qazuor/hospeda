@@ -24,6 +24,17 @@ vi.mock('@repo/db', () => ({
     }
 }));
 vi.mock('@repo/service-core', () => ({
+    // The usage rule has its own real-DB tests; here nothing else shows the file.
+    deleteUnusedMediaFile: async ({
+        provider,
+        publicId
+    }: {
+        readonly provider: { delete(input: { readonly publicId: string }): Promise<unknown> };
+        readonly publicId: string;
+    }) => {
+        await provider.delete({ publicId });
+        return { deleted: true, wasPresent: true };
+    },
     getCalendarConnectionRevocationPort: () =>
         revocationPortAvailable.value ? { revoke } : undefined
 }));

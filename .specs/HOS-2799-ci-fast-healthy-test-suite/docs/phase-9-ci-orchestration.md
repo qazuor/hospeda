@@ -250,14 +250,14 @@ None, except that T-9.5 removes a knob that was inert locally anyway.
 
 **Definition of done for every task:** its ACs are met and its measurements are posted.
 
-## Measurements (fill during implementation)
+## Measurements
 
 | Metric | Before (after F8) | After |
 |---|---|---|
-| Docs-only PR wall | | |
-| Web-only PR wall | | |
-| Shard spread per suite | | |
-| Runner-minutes per push run | | |
+| Docs-only PR wall | 26 min (one probe, 2026-12-12) | 7.9 min; 4.5 min of runner time (n = 12) |
+| Web-only PR wall | 55 min (one probe, 2026-12-12) | 31.4 min; 8.0 min of runner time (n = 13) |
+| Shard spread per suite (unit) | about 39% raw | 38% raw, 3% normalized for runner speed (5 runs, 2026-12-19) |
+| Runner-minutes per push run | 144.6 (F0) | 192.8 on a full miss; 52.5 over all green pushes |
 
 ## Deletion ledger
 

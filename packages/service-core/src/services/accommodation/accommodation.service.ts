@@ -158,7 +158,7 @@ import {
     assertSupportEditContentOnly
 } from '../listing/listing-support-edit';
 import { addFeaturedMediaRow } from '../media/add-featured-media';
-import { deleteMediaAssetOrThrow } from '../media/delete-media-asset';
+import { deleteMediaAssetOrThrow, deleteUnusedMediaFolder } from '../media/delete-media-asset';
 import { buildOwnedMediaFeaturedPort } from '../media/owned-media-featured-port';
 import { validateCoverCandidate } from '../media/validate-cover-candidate';
 import { NEARBY_POI_DEFAULT_LIMIT } from '../point-of-interest/point-of-interest.nearby-relevance';
@@ -2156,7 +2156,12 @@ export class AccommodationService extends BaseCrudService<
             const env = resolveEnvironment();
             const prefix = `hospeda/${env}/accommodations/${ctx.hookState.deletedEntityId}/`;
             try {
-                await this.mediaProvider.deleteByPrefix({ prefix });
+                await deleteUnusedMediaFolder({
+                    provider: this.mediaProvider,
+                    prefix,
+                    logger: this.logger,
+                    tx: ctx.tx
+                });
             } catch (mediaError) {
                 this.logger.warn(
                     { error: mediaError, prefix },
@@ -3939,7 +3944,8 @@ export class AccommodationService extends BaseCrudService<
                 await deleteMediaAssetOrThrow({
                     provider: this.mediaProvider,
                     row: mediaRow,
-                    logger: this.logger
+                    logger: this.logger,
+                    tx: ctx?.tx
                 });
 
                 // Soft-delete + resequence in a single transaction.

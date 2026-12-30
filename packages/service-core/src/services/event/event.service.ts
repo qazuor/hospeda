@@ -61,6 +61,7 @@ import type {
 } from '../../types';
 import { type Actor, ServiceError } from '../../types';
 import { checkCanFindOptions, entityNotFoundError } from '../../utils';
+import { deleteUnusedMediaFolder } from '../media/delete-media-asset';
 import { applyPublicReadFloor } from '../moderation/public-read-floor';
 import {
     buildEventDateConditions,
@@ -615,7 +616,12 @@ export class EventService extends BaseCrudService<
             const env = resolveEnvironment();
             const prefix = `hospeda/${env}/events/${ctx.hookState.deletedEntityId}/`;
             try {
-                await this.mediaProvider.deleteByPrefix({ prefix });
+                await deleteUnusedMediaFolder({
+                    provider: this.mediaProvider,
+                    prefix,
+                    logger: EventService.revalidationLogger,
+                    tx: ctx.tx
+                });
             } catch (mediaError) {
                 EventService.revalidationLogger.warn(
                     { error: mediaError, prefix },

@@ -41,6 +41,7 @@ export default defineConfig({
             NODE_ENV: 'test'
         },
         setupFiles: [
+            './test/helpers/block-mercadopago.setup.ts',
             './test/e2e/setup/env-setup.ts', // Load env vars FIRST
             './test/e2e/setup/test-database.ts'
         ],

@@ -55,6 +55,7 @@ import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../
 import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
+import { deleteUnusedMediaFolder } from '../media/delete-media-asset';
 import { applyPublicReadFloor } from '../moderation/public-read-floor';
 import { generatePostSlug, mapPostFilterKeysToColumns } from './post.helpers';
 import { attachComposedPostMedia, attachComposedPostMediaList } from './post.media-read';
@@ -816,7 +817,12 @@ export class PostService extends BaseCrudService<
             const env = resolveEnvironment();
             const prefix = `hospeda/${env}/posts/${ctx.hookState.deletedEntityId}/`;
             try {
-                await this.mediaProvider.deleteByPrefix({ prefix });
+                await deleteUnusedMediaFolder({
+                    provider: this.mediaProvider,
+                    prefix,
+                    logger: PostService.revalidationLogger,
+                    tx: ctx.tx
+                });
             } catch (mediaError) {
                 PostService.revalidationLogger.warn(
                     { error: mediaError, prefix },

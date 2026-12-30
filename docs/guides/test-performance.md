@@ -403,7 +403,7 @@ scripts/ci/start-flake-hunt.sh origin/staging package=hospeda-api task=test:inte
   with_postgres=true shard=3/6 repeat=30
 
 # Once on main, the same as a dispatch
-gh workflow run flake-hunt.yml -f package=hospeda-web -f shard=2/5 -f repeat=30
+gh workflow run flake-hunt.yml -f package=hospeda-web -f shard=2/8 -f repeat=30
 ```
 
 ### Starting a hunt on any ref (push trigger)

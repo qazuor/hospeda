@@ -540,20 +540,62 @@ None. Developer experience changes:
 
 | Metric | Baseline | F1 after | F5 after | Close | Target |
 |---|---|---|---|---|---|
-| Push run wall (G-1) | 27-30 min | | | | ≤ 12 min |
-| Full-miss PR wall (G-2) | 24-30 min | | | | ≤ 15 min |
-| Web-only PR wall (G-3) | ≈ G-1 | | | | ≤ 10 min |
-| Docs-only PR wall (G-4) | ≈ G-1 | | | | ≤ 6 min |
-| Slowest api integration leg (G-5) | 1550 s | | | | ≤ 480 s |
-| Timeout cuts / 150 runs (G-6) | 25 | | | | 0 |
-| Reruns / 150 runs (G-7) | 15 | | | | ≤ 3 |
-| Runner-min per push run (G-8) | ~143 | | | | ≤ 85 |
-| Local `pnpm test` peak workers (G-9) | unbounded | | | | ≤ 12 |
-| Local `pnpm test:integration` peak workers (G-10) | 5-7, shared DB | | | | ≤ 4 |
-| Guards job wall (G-12) | 485 s | | | | ≤ 300 s each |
-| api integration files | 528 | | | | |
-| Test files total | ~7,574 | | | | |
-| Coverage per package (G-11) | from T-0.8 | | | | ≥ floor and ≥ baseline - 0.5 |
+| Push run wall (G-1) | 27-30 min | | | 9.1 min (n = 8) | ≤ 12 min |
+| Full-miss PR wall (G-2) | 24-30 min | | | **44.6 min**; runner time 21.7 min | ≤ 15 min |
+| Web-only PR wall (G-3) | ≈ G-1 | | | runner time 8.0 min (n = 13); wall 31.4 min | ≤ 10 min |
+| Docs-only PR wall (G-4) | ≈ G-1 | | | runner time 4.5 min (n = 12); wall 7.9 min | ≤ 6 min |
+| Slowest api integration leg (G-5) | 1550 s | | | **about 590 s**; test step about 504 s | ≤ 480 s |
+| Timeout cuts / 150 runs (G-6) | 25 | | | 0 in 275 push runs | 0 |
+| Reruns / 150 runs (G-7) | 15 | | | 1.1 (2 of 276, 0.7%) | ≤ 3 |
+| Runner-min per push run (G-8) | ~143 | | | **192.8** on a full miss; 52.5 over all green pushes | ≤ 85 |
+| Local `pnpm test` peak workers (G-9) | unbounded | | | 12 by config (4 x 3); not sampled at close | ≤ 12 |
+| Local `pnpm test:integration` peak workers (G-10) | 5-7, shared DB | | | 4 by config (2 x 2), own databases; not sampled at close | ≤ 4 |
+| Guards job wall (G-12) | 485 s | | | about 288 s (slower of the two) | ≤ 300 s each |
+| api integration files | 528 | | | 494 | |
+| Test files total | ~7,574 | | | 8,472 | |
+| Coverage per package (G-11) | from T-0.8 | | | 16 of 18 packages met; **`notifications` -1.72 pt, `media` -1.14 pt** | ≥ floor and ≥ baseline - 0.5 |
+
+### 9.3 Close-out record (T-9.7, 2026-12-30)
+
+**How it was measured**
+
+- Source: `ci.yml` runs on GitHub, first attempt of each run. Push window: 2026-12-16T16:38Z to
+  2026-12-30T16:38Z, 276 runs (one still running when the data was read). PR runs: green ones
+  created from 2026-12-22 to 2026-12-30.
+- G-2, G-5, G-8 and G-12 are medians of the last 10 green runs where unit and integration tests
+  really ran, with no turbo cache hit. G-1 is the case its definition asks for (unit from the
+  cache, integration running), and only 8 runs in the window match it.
+- "Runner time" is the critical path without queue: Changes, then Build plus the slowest test
+  job, or the slowest guard or lint job if longer, then CI Pass. G-3 and G-4 are judged on it
+  (owner decision, 2026-12-24). The queue is tracked in HOS-3223.
+- Coverage comes from run 52103091004 (`staging` at `b74c1b4b95`, 2026-12-27), about 600 commits
+  before this record.
+
+**The two reruns (AC-F2-7, met)**
+
+- Run 52002479814: attempt 1 was cancelled before any test failed.
+- Run 51993089051: `ListingViewsWidget.test.tsx`, case "mounts one chart per present vertical".
+  It is not the case T-2.3 fixed (the traffic cards). It was fixed the same day in `848aa61447`.
+
+**Global acceptance criteria**
+
+| AC | Status | Evidence |
+|---|---|---|
+| AC-G1 | **Not met** | G-2, G-5, G-8 and G-11 miss their targets. G-9 and G-10 rest on configuration, not on a new sample. The rest are met |
+| AC-G2 | Met | Every row in the deletion ledgers of F3, F4, F6, F7 and F8 is filled in |
+| AC-G3 | **Not met** | `notifications` and `media`, on the last available run; not measured on the final HEAD |
+| AC-G4 | Met | `check-ci-guard-wiring` green on `e3fab1e208` |
+| AC-G5 | Not repeated | `pnpm test:changed --dry` exits 0 today. The subsets were last measured on 2026-12-07 and 2026-12-13 |
+| AC-G6 | Met | `docs/guides/test-performance.md` corrected in the PR that adds this record |
+| AC-G7 | Met | HOS-1717, HOS-2792, HOS-2411, HOS-2155, HOS-1891 and HOS-1775 are Done. HOS-716 and HOS-99 stay in Backlog: broader than this epic (NG-7, NG-1). HOS-80 is In Review: this epic only retired its mitigation |
+| AC-G8 | Met | `check-no-disabled-tests`: 8,472 files, empty allowlist |
+
+**Follow-ups for what is not met**
+
+- G-2 and the slowest unit shard (15.9 min of tests on pushes, against 15): HOS-3163, and
+  HOS-3223 for the queue.
+- G-5 and G-8: HOS-4537. The owner accepted API legs of 480 to 530 s on 2026-12-23 (HOS-2885).
+- G-11: HOS-4538.
 
 ## 10. Risks (global; phase docs list their own)
 
