@@ -44,12 +44,22 @@ import { calculatePagination } from '../../utils/pagination.js';
 
 type Version = typeof agreementVersions.$inferSelect;
 
-/** Active terms win over an offered replacement, then the latest closed version. */
+/**
+ * Active terms win over an offered replacement, then the latest closed version. Among closed ones,
+ * terms that were in force (`activatedAt`) win over a change that failed or was withdrawn.
+ */
 function currentVersion(versions: readonly Version[]): Version {
     const version =
         versions.find((row) => row.status === 'ACTIVE') ??
         versions.find((row) => row.status === 'OFFERED') ??
-        versions.find((row) => row.closedAt !== null);
+        versions
+            .filter((row) => row.closedAt !== null)
+            .sort(
+                (a, b) =>
+                    Number(b.activatedAt !== null) - Number(a.activatedAt !== null) ||
+                    Number(b.closedAt) - Number(a.closedAt) ||
+                    b.versionNumber - a.versionNumber
+            )[0];
     if (!version) throw new Error('Agreement has no current version');
     return version;
 }

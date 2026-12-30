@@ -13,6 +13,7 @@ import {
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { openReconciliationMark } from '../../../../packages/service-core/src/services/billing/reconciliation/open-reconciliation-mark.service';
 import { seedAgreement } from '../../../../packages/service-core/test/integration/services/agreement-fixtures';
 import { initApp } from '../../src/app';
 import { validateApiEnv } from '../../src/utils/env';
@@ -183,5 +184,102 @@ describe('admin agreement reads', () => {
             payerStatus: 'ACTIVE',
             currentVersion: { versionId: replacement }
         });
+    });
+
+    it('shows the last terms in force of an ended agreement, not a failed decrease', async () => {
+        const db = getDb();
+        const f = await db.transaction((tx) => seedAgreement({ tx, amountMinor: 9000 }));
+        const failed = crypto.randomUUID();
+        await db.insert(agreementVersions).values({
+            id: failed,
+            agreementId: f.agreementId,
+            versionNumber: 2,
+            changeKind: 'DECREASE',
+            paymentMethod: 'CARD',
+            cycle: 'monthly',
+            amountMinor: 6000,
+            graceDays: 7,
+            status: 'FAILED',
+            closedAt: clock.now(),
+            createdBy: f.userId
+        });
+        const lines = await db
+            .select()
+            .from(agreementVersionLines)
+            .where(eq(agreementVersionLines.agreementVersionId, f.versionId));
+        await db.insert(agreementVersionLines).values(
+            lines.map(({ vertical, planVersionId }) => ({
+                agreementVersionId: failed,
+                vertical,
+                planVersionId
+            }))
+        );
+        await db
+            .update(agreementVersions)
+            .set({ status: 'ENDED', closedAt: clock.now() })
+            .where(eq(agreementVersions.id, f.versionId));
+        await db
+            .update(agreements)
+            .set({ status: 'ENDED', endReason: 'CUSTOMER_CANCELLED', endedAt: clock.now() })
+            .where(eq(agreements.id, f.agreementId));
+        await db.insert(agreementLinks).values({
+            tokenHash: crypto.randomUUID().replaceAll('-', '').repeat(2),
+            customerUserId: f.userId,
+            agreementVersionId: f.versionId,
+            expiresAt: new Date('2028-01-01T00:00:00.000Z'),
+            locale: 'es',
+            createdBy: f.userId
+        });
+        const list = await read(`?q=${f.userId}%40example.test`);
+        expect(list.body.data.items[0].currentVersion).toMatchObject({
+            versionId: f.versionId,
+            status: 'ENDED',
+            amountMinor: 9000
+        });
+        expect((await read(`/${f.agreementId}`)).body.data.link.state).toBe('OPEN');
+    });
+
+    it('reports the open marks of the payer and of each child', async () => {
+        const db = getDb();
+        const f = await db.transaction((tx) =>
+            seedAgreement({ tx, lines: [{ vertical: 'accommodation' }, { vertical: 'venue' }] })
+        );
+        const children = await db
+            .select({ id: subscriptions.id })
+            .from(subscriptions)
+            .where(eq(subscriptions.payerSubscriptionId, f.payerId))
+            .orderBy(subscriptions.id);
+        const [marked, clean] = children;
+        if (!marked || !clean) throw new Error('Missing fixture children');
+        const open = (
+            subscriptionId: string,
+            reason: 'VERSION_DE_ACUERDO_SIN_APLICAR' | 'HIJA_DE_ACUERDO_DESALINEADA'
+        ) =>
+            db.transaction((tx) =>
+                openReconciliationMark({
+                    tx,
+                    subject: { kind: 'SUBSCRIPTION', subscriptionId },
+                    reason,
+                    actor: { type: 'job' },
+                    correlationId: crypto.randomUUID()
+                })
+            );
+        await open(f.payerId, 'VERSION_DE_ACUERDO_SIN_APLICAR');
+        await open(marked.id, 'HIJA_DE_ACUERDO_DESALINEADA');
+        const { data } = (await read(`/${f.agreementId}`)).body;
+        expect(data.openMarks).toHaveLength(2);
+        const childMark = data.openMarks.find(
+            (mark: { subscriptionId: string }) => mark.subscriptionId === marked.id
+        );
+        expect(childMark.reason).toBe('HIJA_DE_ACUERDO_DESALINEADA');
+        expect(data.openMarks).toContainEqual({
+            markId: expect.any(String),
+            reason: 'VERSION_DE_ACUERDO_SIN_APLICAR',
+            subscriptionId: f.payerId
+        });
+        const childOf = (id: string) =>
+            data.children.find((row: { subscriptionId: string }) => row.subscriptionId === id);
+        expect(childOf(marked.id).openMarkId).toBe(childMark.markId);
+        expect(childOf(clean.id).openMarkId).toBeNull();
     });
 });
