@@ -265,6 +265,7 @@ export class OutgoingMailModel {
             const { rows } = await (tx ?? getDb()).execute<Record<string, unknown>>(
                 sql`${mailWithFilters({ page: 1, pageSize: 1 }, id)} SELECT * FROM filtered LIMIT 1`
             );
+            // DRIZZLE-LIMITATION: execute() cannot infer the row shape of a raw query.
             return rows[0] ? toOutgoingMail(rows[0] as unknown as OutgoingMailQueryRow) : null;
         } catch (error) {
             const safe = toSafeDbError(error);
