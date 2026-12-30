@@ -7,9 +7,10 @@
  * the real query.
  */
 import { conversations, type DrizzleClient } from '@repo/db';
+import { PermissionEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ConversationService } from '../../../src/services/conversation/conversation.service';
-import { createSuperAdminActor } from '../../factories/actorFactory';
+import { createActor, createSuperAdminActor } from '../../factories/actorFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
@@ -221,6 +222,54 @@ describe('ConversationService.getUnreadCount (real DB)', () => {
                 });
 
                 expect(await guestCount(tx, userId)).toBe(0);
+            });
+        });
+    });
+
+    describe('all conversations (HOS-4518)', () => {
+        it('counts unread conversations across every listing, with no ownership scope', async () => {
+            await withServiceTestTransaction(async (tx) => {
+                const first = await seedAccommodation(tx);
+                const second = await seedAccommodation(tx);
+                await seedConversation({
+                    tx,
+                    accommodationId: first.accommodationId,
+                    overrides: { lastGuestMessageAt: T1 }
+                });
+                await seedConversation({
+                    tx,
+                    accommodationId: second.accommodationId,
+                    overrides: { lastGuestMessageAt: T1 }
+                });
+                await seedConversation({
+                    tx,
+                    accommodationId: second.accommodationId,
+                    overrides: { lastGuestMessageAt: T1, lastReadAtByOwner: T2 }
+                });
+
+                const result = await service.getUnreadCount(
+                    actor,
+                    { actorId: actor.id, actorSide: 'OWNER', allConversations: true },
+                    { tx }
+                );
+
+                expect(result.data?.count).toBe(2);
+            });
+        });
+
+        it('refuses the platform-wide count to an actor without CONVERSATION_VIEW_ALL', async () => {
+            await withServiceTestTransaction(async (tx) => {
+                const ownOnly = createActor({
+                    permissions: [PermissionEnum.CONVERSATION_VIEW_OWN]
+                });
+
+                await expect(
+                    service.getUnreadCount(
+                        ownOnly,
+                        { actorId: ownOnly.id, actorSide: 'OWNER', allConversations: true },
+                        { tx }
+                    )
+                ).rejects.toMatchObject({ code: 'FORBIDDEN' });
             });
         });
     });
