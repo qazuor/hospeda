@@ -580,6 +580,19 @@ export const createCRUDRoute = (options: CreateOpenApiRouteInterface) => {
 };
 
 /**
+ * Fails at boot when a list route declares the whole page as its schema. Each
+ * row is validated against `responseSchema`, so that mistake stays hidden while
+ * the list is empty and answers 500 with the first row (HOS-4536).
+ *
+ * @param schema - The `responseSchema` of a list route.
+ */
+const assertListRowSchema = (schema: z.ZodTypeAny): void => {
+    if (schema instanceof z.ZodObject && 'items' in schema.shape && 'pagination' in schema.shape) {
+        throw new Error('A list route responseSchema describes one row, not the page');
+    }
+};
+
+/**
  * Helper function to create standardized list API responses with pagination
  * Reduces boilerplate for list endpoints that need pagination
  * Version 2.2 - Automatic pagination validation and unknown parameter rejection
@@ -594,6 +607,8 @@ export const createListRoute = (
         invalidItems?: 'throw' | 'drop';
     }
 ) => {
+    assertListRowSchema(options.responseSchema);
+
     const app = createRouter();
 
     // Apply route-specific middlewares

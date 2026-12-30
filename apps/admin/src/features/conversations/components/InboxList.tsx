@@ -62,7 +62,7 @@ export function InboxList({
 }: InboxListProps) {
     const { t } = useTranslations();
     const navigate = useNavigate();
-    const columns = createConversationColumns();
+    const columns = createConversationColumns({ t });
 
     const [sorting, setSorting] = useState<SortingState>([{ id: 'lastActivityAt', desc: true }]);
 

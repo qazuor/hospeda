@@ -104,6 +104,33 @@ export function healthcheckResponse(request: Request): Response | null {
     return response;
 }
 
+/** Hashed build files; Nitro serves the ones that exist before this entry runs. */
+const ASSETS_PREFIX = '/assets/';
+
+/**
+ * Answers a build file this container does not have, or `null` for any other path.
+ *
+ * During a rollout the old and the new container share the traffic, so a file
+ * of the new build can be asked to the old one. Without a cache header
+ * Cloudflare tells the browser to keep that 404 for four hours, and the panel
+ * stays without styles or scripts until a hard reload (HOS-4536).
+ *
+ * @param request - The Web API Request to inspect.
+ * @returns An uncacheable 404 for a missing build file, or `null` otherwise.
+ */
+export function missingAssetResponse(request: Request): Response | null {
+    if (!new URL(request.url).pathname.startsWith(ASSETS_PREFIX)) {
+        return null;
+    }
+
+    const response = new Response('Not found', {
+        status: 404,
+        headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }
+    });
+    applySecurityHeaders({ headers: response.headers });
+    return response;
+}
+
 /**
  * `defaultStreamHandler` already matches the `({ request, router,
  * responseHeaders }) => Response | Promise<Response>` shape
@@ -143,6 +170,9 @@ export default createServerEntry({
     async fetch(request: Request): Promise<Response> {
         const hc = healthcheckResponse(request);
         if (hc) return hc;
+
+        const missingAsset = missingAssetResponse(request);
+        if (missingAsset) return missingAsset;
 
         return startHandler(request);
     }
