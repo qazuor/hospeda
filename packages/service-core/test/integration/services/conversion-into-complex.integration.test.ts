@@ -18,7 +18,7 @@ import { type ConversionPlan, OccupancySourceEnum, ServiceErrorCode } from '@rep
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { suspendLegacyUnitUniques } from '../../../../db/test/integration/helpers/drop-legacy-unit-uniques';
 import { APPLY_CONVERSION_STEPS } from '../../../src/services/accommodation-conversion';
-import { arrange, setListing } from './apply-conversion.helpers';
+import { arrange, expectRefused, setListing } from './apply-conversion.helpers';
 import { cleanRelated, readEverything, trackRelated } from './conversion-related.helpers';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
@@ -253,6 +253,18 @@ describe('a common listing added to a complex of six units', () => {
         expect((await readEverything(merge.ids))['accommodation_unit.accommodation_id']).toEqual(
             before['accommodation_unit.accommodation_id']
         );
+    });
+});
+
+describe('one listing that is converted alone', () => {
+    it('is refused when it became a complex in the meantime', async () => {
+        const world = await arrange();
+        trackRelated([world.targetId]);
+        await makeComplex(world.targetId);
+        await expectRefused(world, {
+            code: ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+            details: { reason: 'NOT_SINGLE' }
+        });
     });
 });
 

@@ -29,9 +29,11 @@ import { buildConversionProposal } from './conversion-proposal';
 import {
     type ConversionSource,
     countUnitsInUse,
+    existingTargetOf,
     readConversionSource
 } from './conversion-source-reader';
 import type { ReadConversionPhotoCaps } from './photo-placement';
+import { invalidSources } from './source-validation';
 import { canApplyConversionTransition, conversionTransitionRefusal } from './transitions';
 
 /** Reads the cap of units of a family in the plan the owner has today. */
@@ -67,6 +69,18 @@ export function withConversionSnapshot<T>(
         }
         return work(tx);
     }, existingTx);
+}
+
+/** Reads the listings. Only a merge may have a target that already has units: it adds to them. */
+async function readPlannable(
+    conversion: SelectAccommodationConversion,
+    tx: DrizzleClient
+): Promise<ConversionSource> {
+    const source = await readConversionSource({ conversion, tx });
+    if (conversion.kind === 'CONVERT' && existingTargetOf(source)) {
+        throw invalidSources('NOT_SINGLE');
+    }
+    return source;
 }
 
 /** Validates a plan sent by a client, alone and against the listings. */
@@ -124,7 +138,7 @@ export async function preparePlan({
     readonly conversion: SelectAccommodationConversion;
     readonly tx: DrizzleClient;
 }): Promise<{ readonly plan: ConversionPlan; readonly planHash: string }> {
-    const source = await readConversionSource({ conversion, tx });
+    const source = await readPlannable(conversion, tx);
     const plan = acceptPlan(input, source);
     return { plan, planHash: computeConversionPlanHash({ plan, source }) };
 }
@@ -143,7 +157,7 @@ export async function readStoredPlan({
     readonly conversion: SelectAccommodationConversion;
     readonly tx: DrizzleClient;
 }): Promise<{ readonly source: ConversionSource; readonly plan: ConversionPlan }> {
-    const source = await readConversionSource({ conversion, tx });
+    const source = await readPlannable(conversion, tx);
     return { source, plan: storedPlan(conversion, source) };
 }
 
@@ -227,7 +241,7 @@ export function proposeConversionPlan(
     return withConversionSnapshot(
         async (tx) => {
             const conversion = await findForPreparation(actor, conversionId, tx);
-            const source = await readConversionSource({ conversion, tx });
+            const source = await readPlannable(conversion, tx);
             return buildConversionProposal({ source, family: conversion.targetFamily });
         },
         { readOnly: true, existingTx }
@@ -268,7 +282,7 @@ export async function previewConversionPlan(
     const { ownerId, source, plan, unitsInUse } = await withConversionSnapshot(
         async (tx) => {
             const conversion = await findForPreview(actor, conversionId, draft !== undefined, tx);
-            const source = await readConversionSource({ conversion, tx });
+            const source = await readPlannable(conversion, tx);
             const plan =
                 draft === undefined
                     ? storedPlan(conversion, source)
