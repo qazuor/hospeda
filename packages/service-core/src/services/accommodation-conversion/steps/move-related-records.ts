@@ -18,12 +18,12 @@ import {
     inArray,
     isNull,
     posts,
-    qrCodes,
-    userBookmarks
+    qrCodes
 } from '@repo/db';
 import { EntityTypeEnum, SlugRedirectEntityTypeEnum } from '@repo/schemas';
 import { type ApplyConversionContext, checkedConversion } from '../apply-conversion-types';
 import type { ConversionSource } from '../conversion-source-reader';
+import { moveFavorites, readMovedFavorites } from './move-favorites';
 
 interface ReadInput {
     readonly tx: DrizzleClient;
@@ -53,7 +53,10 @@ interface MovedReputation extends OriginRow {
 /** What {@link moveRelatedRecords} moves, and what goes with the origins because it is repeated. */
 export interface MovedRelatedRecords {
     readonly favorites: readonly OriginRow[];
-    /** One more of a person who already has the listing that stays. Erased with their origin. */
+    /**
+     * One more of a person who already has the listing that stays. Erased with their origin. Only
+     * the ids: what the person wrote is private, and passes to the one they keep.
+     */
     readonly repeatedFavorites: readonly OriginRow[];
     readonly qrCodes: readonly MovedQrCode[];
     readonly posts: readonly OriginRow[];
@@ -95,40 +98,6 @@ export function repointListingUrl({
     segments[at] = encodeURIComponent(newSlug);
     url.pathname = segments.join('/');
     return url.toString();
-}
-
-/** One favourite per person: the one of the listing that stays, or else the oldest. */
-async function planFavorites({ tx, source }: ReadInput) {
-    const { targetId, listings } = source;
-    const rows = await tx
-        .select({
-            id: userBookmarks.id,
-            listingId: userBookmarks.entityId,
-            userId: userBookmarks.userId
-        })
-        .from(userBookmarks)
-        .where(
-            and(
-                eq(userBookmarks.entityType, EntityTypeEnum.ACCOMMODATION),
-                inArray(
-                    userBookmarks.entityId,
-                    listings.map(({ id }) => id)
-                ),
-                isNull(userBookmarks.deletedAt)
-            )
-        )
-        .orderBy(asc(userBookmarks.createdAt), asc(userBookmarks.id));
-    const people = new Set(
-        rows.filter(({ listingId }) => listingId === targetId).map(({ userId }) => userId)
-    );
-    const favorites: OriginRow[] = [];
-    const repeatedFavorites: OriginRow[] = [];
-    for (const { id, listingId, userId } of rows) {
-        if (listingId === targetId) continue;
-        (people.has(userId) ? repeatedFavorites : favorites).push({ id, listingId });
-        people.add(userId);
-    }
-    return { favorites, repeatedFavorites };
 }
 
 /** Every live code of the origins. The database admits one per listing and purpose. */
@@ -233,7 +202,7 @@ export async function readMovedRelatedRecords(input: ReadInput): Promise<MovedRe
         .where(inArray(posts.relatedAccommodationId, [...originIdsOf(input.source)]))
         .orderBy(asc(posts.id));
     return {
-        ...(await planFavorites(input)),
+        ...(await readMovedFavorites(input)),
         ...(await planReputations(input)),
         qrCodes: await planQrCodes(input),
         posts: notes.map(({ id, listingId }) => ({ id, listingId: listingId ?? '' }))
@@ -282,11 +251,8 @@ export async function moveRelatedRecords(ctx: ApplyConversionContext): Promise<v
     if (conversion.kind !== 'MERGE') return;
     const { source } = checkedConversion(ctx);
     const { targetId } = source;
+    const { favorites, repeatedFavorites } = await moveFavorites({ tx, source });
     const moved = await readMovedRelatedRecords({ tx, source });
-    await tx
-        .update(userBookmarks)
-        .set({ entityId: targetId })
-        .where(inArray(userBookmarks.id, idsOf(moved.favorites)));
     for (const { id, newTargetUrl, keepsListing } of moved.qrCodes) {
         await tx
             .update(qrCodes)
@@ -302,8 +268,8 @@ export async function moveRelatedRecords(ctx: ApplyConversionContext): Promise<v
         .set({ relatedAccommodationId: targetId })
         .where(inArray(posts.id, idsOf(moved.posts)));
     await placeReputations(tx, targetId, moved.reputations);
-    counts.favorites = moved.favorites.length;
-    counts.repeatedFavorites = moved.repeatedFavorites.length;
+    counts.favorites = favorites.length;
+    counts.repeatedFavorites = repeatedFavorites.length;
     counts.qrCodes = moved.qrCodes.length;
     counts.posts = moved.posts.length;
     counts.externalReputations = moved.reputations.length;

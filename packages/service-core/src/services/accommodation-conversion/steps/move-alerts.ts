@@ -44,15 +44,18 @@ export interface MovedAlerts {
  *
  * @param input.tx - The transaction, with the listings locked
  * @param input.source - The listings
+ * @param input.isLocking - Takes the alerts, so one its owner is cancelling is read as it ends
  */
 export async function readMovedAlerts({
     tx,
-    source: { targetId, listings }
+    source: { targetId, listings },
+    isLocking = false
 }: {
     readonly tx: DrizzleClient;
     readonly source: ConversionSource;
+    readonly isLocking?: boolean;
 }): Promise<MovedAlerts> {
-    const rows = await tx
+    const live = tx
         .select({
             id: touristPriceAlerts.id,
             listingId: touristPriceAlerts.accommodationId,
@@ -70,6 +73,7 @@ export async function readMovedAlerts({
             )
         )
         .orderBy(asc(touristPriceAlerts.createdAt), asc(touristPriceAlerts.id));
+    const rows = await (isLocking ? live.for('update') : live);
     const people = new Set(
         rows.filter(({ listingId }) => listingId === targetId).map(({ userId }) => userId)
     );
@@ -93,7 +97,11 @@ export async function moveAlerts(ctx: ApplyConversionContext): Promise<void> {
     const { tx, conversion, actor, clock, counts } = ctx;
     if (conversion.kind !== 'MERGE') return;
     const { source } = checkedConversion(ctx);
-    const { alerts, repeatedAlerts } = await readMovedAlerts({ tx, source });
+    const { alerts, repeatedAlerts } = await readMovedAlerts({
+        tx,
+        source,
+        isLocking: true
+    });
     const [listing] = await tx
         .select({ price: accommodations.price })
         .from(accommodations)

@@ -10,7 +10,9 @@ import {
     eq,
     qrCodes,
     sql,
-    touristPriceAlerts
+    touristPriceAlerts,
+    userBookmarkCollections,
+    userBookmarks
 } from '@repo/db';
 import { SlugRedirectEntityTypeEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -125,6 +127,39 @@ describe('the favourites and the alerts of one person', () => {
         expect(favorites.map(({ id }) => id)).toEqual([kept.favorite]);
         const alerts = await rowsOf('tourist_price_alerts', merge.targetId);
         expect(alerts.map(({ id }) => id)).toEqual([kept.alert]);
+    });
+
+    it('keeps what the person wrote in the repeated favourites, out of the snapshot', async () => {
+        const db = getServiceTestDb();
+        const person = await seedGuest();
+        const [collection] = await db
+            .insert(userBookmarkCollections)
+            .values({ userId: person, name: 'Verano' })
+            .returning({ id: userBookmarkCollections.id });
+        const write = async (listingId: string | undefined, day: number, values: object) => {
+            const id = await seedFavorite(person, listingId as string, day);
+            await db.update(userBookmarks).set(values).where(eq(userBookmarks.id, id));
+            return id;
+        };
+        let kept = '';
+        const merge = await mergeOf(async ([target, first, second]) => {
+            // The one that stays is the newest: it goes first anyway.
+            kept = await write(target, 9, { description: 'Nota propia' });
+            await write(second, 3, { name: 'Tercera', description: 'Nota tercera' });
+            await write(first, 2, { description: 'Nota segunda', collectionId: collection?.id });
+        }, 2);
+
+        const { snapshot } = await merge.apply({ steps: MERGE_STEPS });
+
+        expect(await rowsOf('user_bookmarks', merge.targetId)).toMatchObject([
+            {
+                id: kept,
+                name: 'Tercera',
+                description: 'Nota propia\n\nNota segunda\n\nNota tercera',
+                collection_id: collection?.id
+            }
+        ]);
+        expect(JSON.stringify(snapshot)).not.toMatch(/Nota (propia|segunda|tercera)|Tercera/);
     });
 
     it('takes the new base although the "From" price did not change', async () => {
