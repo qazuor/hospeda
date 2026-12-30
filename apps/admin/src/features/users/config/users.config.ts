@@ -55,7 +55,7 @@ export const usersConfig: EntityConfig<User> = {
 
     // Routes
     basePath: ADMIN_ROUTES.users.list,
-    detailPath: '/access/users/[id]',
+    detailPath: '/clientes/usuarios/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<User>, but UserListItemWithComputedFieldsSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.

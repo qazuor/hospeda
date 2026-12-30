@@ -20,12 +20,6 @@
         },
         {
             "file": "apps/admin/docs/route-audit.md",
-            "address": "/access/users/$id/activity",
-            "motive": "Historic audit report (HOS-14) describing the panel as it was; it lists the retired user-activity tab as rows. Rewritten by the F6.14 reachability pass.",
-            "expiresAt": "2027-06-30"
-        },
-        {
-            "file": "apps/admin/docs/route-audit.md",
             "address": "/posts",
             "motive": "Historical inventory; these paths identify the screens as observed at the time of the audit.",
             "expiresAt": "2027-06-30"

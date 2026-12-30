@@ -18,7 +18,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'todos-usuarios',
                     label: 'Usuarios',
                     icon: 'UsersManagementIcon',
-                    route: '/access/users',
+                    route: '/clientes/usuarios',
                     permissions: ['USER_READ_ALL'],
                     onMissing: 'hide',
                     aliases: ['Todos los usuarios']

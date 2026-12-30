@@ -217,7 +217,7 @@ export const RETIRED_PREFIXES: readonly string[] = [
     '/destinations/$id/events',
     '/destinations/$id/attractions',
     '/account/data',
-    '/access/users/$id/activity'
+    '/access/users'
 ];
 
 /** One violation, with the file and the address that names the defect (AC-F6-2.4). */

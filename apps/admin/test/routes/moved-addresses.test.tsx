@@ -4,6 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validatedConfig } from '@/config/ia/validate';
 import type { AuthState } from '@/lib/auth-session';
+import { invalidateAuthSession } from '@/lib/auth-session-cache';
 import { resolveActiveNavItem } from '@/lib/nav/resolve-active-nav-item';
 import { routeTree } from '@/routeTree.gen';
 import { alliesCases } from './moved-allies.fixtures';
@@ -11,6 +12,7 @@ import { billingAndOperationsCases } from './moved-billing-ops.fixtures';
 import { communicationAndAiCases } from './moved-communication-ai.fixtures';
 import { platformAndAccountCases } from './moved-platform-account.fixtures';
 import { subscriptionCases } from './moved-subscriptions.fixtures';
+import { userCases } from './moved-users.fixtures';
 
 vi.unmock('@tanstack/react-router');
 vi.unmock('@repo/icons');
@@ -83,6 +85,7 @@ function routerAt({ path }: { readonly path: string }) {
 }
 
 beforeEach(() => {
+    invalidateAuthSession();
     permissions = Object.values(PermissionEnum);
     passwordChangeRequired = false;
     user = { id: 'operator', roles: [RoleEnum.ADMIN], permissions };
@@ -103,7 +106,8 @@ const screenCases = [
     ...platformAndAccountCases.map((entry) => ({ ...entry, filter: undefined })),
     ...billingAndOperationsCases,
     ...alliesCases,
-    ...subscriptionCases
+    ...subscriptionCases,
+    ...userCases
 ];
 
 describe('screen route migration', () => {
