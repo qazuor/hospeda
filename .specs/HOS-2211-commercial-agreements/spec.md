@@ -2500,7 +2500,9 @@ under customer -> agreement -> version -> payer/children locks, after the same d
 preflight and under-lock recheck as ordinary issuance. The customer never sees instructions
 before that installment exists. Registration still rechecks blockers, with own-child exclusions.
 An issued attempt that later lapses is EXPIRED, not WAITING_FOR_TITLES; never recreate it
-automatically. Staff replaces it with existing tools. D34 remains a hard block for an old agreement.
+automatically. Staff replaces it with existing tools. A later blocker on such an offer may pause
+the response clock, but release neither reissues the installment nor sends
+`billing.agreement-ready`. D34 remains a hard block for an old agreement.
 
 #### Offer validity and readiness — DECISION A8-EXPIRY (resolved)
 
@@ -2523,7 +2525,9 @@ The admin setting label must state that it governs both link and offer validity 
 The hourly agreement job reevaluates readiness and expires due offers with the existing safe
 withdrawal protocol. Request paths compare the deadline using the injected clock even if the
 job is late. Reevaluate activation blockers under the customer lock BEFORE checking expiry,
-including titles acquired after offering. Do not count the same attempt's children as blockers.
+including titles acquired after offering. A deadline that passed while the offer was unblocked
+is final: a blocker acquired after it does not pause or restart the clock; the job closes the
+offer. Do not count the same attempt's children as blockers.
 A live `PENDING_AUTHORIZATION` payer with a checkout or installment within its own window
 defers offer expiry, even when the response deadline is past. Run/evaluate S3 after that
 window ends, then check offer expiry; do not cancel a last-day checkout or a seven-day
@@ -2586,6 +2590,11 @@ migration at the then-current sequence, never edits to already-landed migrations
   actual closure without activation sets explicit mode; activation sets AUTO only for covered
   verticals and explicit mode for every other waiting draft. Persist that disposition before
   attempting publication. Absence of an offer never grants automatic trial consent.
+  While the agreement is `OFFERED`, a `WAITING_AGREEMENT` draft is never published in a way
+  that starts a trial, even if the response deadline has passed and the hourly job has not
+  closed it yet; only existing coverage may publish it. A passed deadline with no live pending
+  payer counts as closure without activation for this recheck and sets
+  `EXPLICIT_PUBLICATION_REQUIRED`.
   This is a request-time recheck, not a claimed atomic write from every closure handler.
 - No rollout data migration or historical welcome/claim backfill: A8 ships with the epic in
   the same first release. Structural migrations and normal create/replacement writes suffice.
