@@ -10,6 +10,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ReplyForm } from '@/features/conversations/components/ReplyForm';
+import { expectNoUnhandledRejection } from '../../helpers/unhandled-rejection';
 
 // Mock useReplyMutation
 vi.mock('@/features/conversations/hooks/useReplyMutation', () => ({
@@ -114,7 +115,28 @@ describe('ReplyForm', () => {
                 status="OPEN"
             />
         );
-        expect(screen.getByText('MESSAGE_TOO_LONG')).toBeInTheDocument();
+        expect(screen.getAllByText('conversations.errors.messageSendFailed')).toHaveLength(1);
+        expect(screen.queryByText('MESSAGE_TOO_LONG')).not.toBeInTheDocument();
+    });
+
+    it('retains the reply and permits retry when the request rejects', async () => {
+        const mutateAsync = vi.fn().mockRejectedValue(new Error('Server detail'));
+        mockUseReplyMutation.mockReturnValue(makeMutation({ mutateAsync }));
+        render(
+            <ReplyForm
+                conversationId="conv-001"
+                status="OPEN"
+            />
+        );
+        const input = screen.getByRole('textbox');
+        const submit = screen.getByRole('button', { name: /conversations.thread.send/i });
+        fireEvent.change(input, { target: { value: 'Respuesta pendiente' } });
+        await expectNoUnhandledRejection(async () => {
+            fireEvent.click(submit);
+            await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
+        });
+        expect(input).toHaveValue('Respuesta pendiente');
+        expect(submit).toBeEnabled();
     });
 
     it('disables the submit button when textarea is empty', () => {

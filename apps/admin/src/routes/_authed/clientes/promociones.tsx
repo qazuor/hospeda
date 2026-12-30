@@ -401,8 +401,6 @@ function BillingOwnerPromotionsPage() {
                     pageSize={pageSize}
                     onPageChange={setPage}
                     onPageSizeChange={setPageSize}
-                    sort={[]}
-                    onSortChange={() => {}}
                     columnVisibility={{}}
                     onColumnVisibilityChange={() => {}}
                 />

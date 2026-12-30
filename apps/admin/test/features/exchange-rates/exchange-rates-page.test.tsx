@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
@@ -62,6 +62,9 @@ it('offers a retry when the current rates fail and shows the manual rate after r
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('1 resultado')).toBeVisible();
+    for (const header of screen.getAllByRole('columnheader')) {
+        expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+    }
     expect(attempts).toBe(2);
 });
 

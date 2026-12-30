@@ -72,11 +72,12 @@ function AuthorizationForm(props: {
 }) {
     const { stored, expectedMinor, disabled, translate, confirmedAccountId, onValid, onInvalid } =
         props;
-    const form = useForm<FormValues>({
-        defaultValues: {
-            month: stored?.month ?? currentMarketMonth(),
-            maxChargeMinor: String(expectedMinor)
-        },
+    const defaultValues: FormValues = {
+        month: stored?.month ?? currentMarketMonth(),
+        maxChargeMinor: String(expectedMinor)
+    };
+    const form = useForm({
+        defaultValues,
         onSubmit: ({ value }) => {
             const parsed = ProviderWatchAuthorizeInputSchema.safeParse({
                 month: value.month.trim(),

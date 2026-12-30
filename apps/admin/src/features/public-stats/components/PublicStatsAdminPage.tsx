@@ -12,7 +12,6 @@ import { useForm, useStore } from '@tanstack/react-form';
 import { useState } from 'react';
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -97,7 +96,11 @@ function PublicStatsAdminBody() {
             onRange={setRange}
             latest={latest.data}
             dialogOpen={dialogOpen}
-            setDialogOpen={setDialogOpen}
+            setDialogOpen={(open) => {
+                // A reopened confirmation must not show the failure of the previous attempt.
+                if (open) mutation.reset();
+                setDialogOpen(open);
+            }}
             saved={saved}
             invalid={invalid}
             isSaving={mutation.isPending}
@@ -107,6 +110,7 @@ function PublicStatsAdminBody() {
                 try {
                     await mutation.mutateAsync(config);
                     setSaved(true);
+                    setDialogOpen(false);
                 } catch {
                     setSaved(false);
                 }
@@ -341,15 +345,6 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                     {copy.invalid}
                 </p>
             )}
-            {props.saveFailed && (
-                <p
-                    className="text-destructive text-sm"
-                    role="alert"
-                    data-testid="public-stats-save-error"
-                >
-                    {copy.saveError}
-                </p>
-            )}
             {props.saved && !props.saveFailed && (
                 <p
                     className="text-sm"
@@ -385,22 +380,37 @@ function PublicStatsForm(props: PublicStatsFormProps) {
             </div>
             <AlertDialog
                 open={props.dialogOpen}
-                onOpenChange={props.setDialogOpen}
+                onOpenChange={(open) => {
+                    if (!props.isSaving) props.setDialogOpen(open);
+                }}
             >
                 <AlertDialogContent data-testid="public-stats-confirm">
                     <AlertDialogHeader>
                         <AlertDialogTitle>{copy.confirmTitle}</AlertDialogTitle>
                         <AlertDialogDescription>{copy.confirmBody}</AlertDialogDescription>
                     </AlertDialogHeader>
+                    {props.saveFailed && (
+                        <p
+                            className="text-destructive text-sm"
+                            role="alert"
+                            data-testid="public-stats-save-error"
+                        >
+                            {copy.saveError}
+                        </p>
+                    )}
                     <AlertDialogFooter>
-                        <AlertDialogCancel>{copy.cancel}</AlertDialogCancel>
-                        <AlertDialogAction
+                        <AlertDialogCancel disabled={props.isSaving}>
+                            {copy.cancel}
+                        </AlertDialogCancel>
+                        <Button
+                            type="button"
+                            disabled={props.isSaving}
                             onClick={() => {
                                 void form.handleSubmit();
                             }}
                         >
                             {copy.confirm}
-                        </AlertDialogAction>
+                        </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

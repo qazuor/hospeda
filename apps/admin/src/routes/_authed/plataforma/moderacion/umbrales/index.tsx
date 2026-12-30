@@ -92,7 +92,7 @@ function ModerationThresholdsForm({
     setResolvedLoading,
     t
 }: ModerationThresholdsFormProps) {
-    const updateMutation = useUpdateModerationThreshold();
+    const updateMutation = useUpdateModerationThreshold({ errorNotice: 'silent' });
     const canUpdate = useHasPermission(PermissionEnum.MODERATION_THRESHOLD_UPDATE);
 
     const form = useForm({
@@ -103,7 +103,11 @@ function ModerationThresholdsForm({
         onSubmit: async ({ value }) => {
             const validation = updateContentModerationThresholdSchema.safeParse(value);
             if (!validation.success) return;
-            await updateMutation.mutateAsync({ id: defaultRow.id, data: validation.data });
+            try {
+                await updateMutation.mutateAsync({ id: defaultRow.id, data: validation.data });
+            } catch {
+                return; // The form renders the mutation error below.
+            }
             void fetchResolvedThresholds();
         }
     });
@@ -242,6 +246,14 @@ function ModerationThresholdsForm({
                             }
                         </form.Subscribe>
 
+                        {updateMutation.isError && (
+                            <p
+                                role="alert"
+                                className="text-destructive text-sm"
+                            >
+                                {t('content-moderation.thresholds.messages.updateError')}
+                            </p>
+                        )}
                         {canUpdate && (
                             <Button
                                 type="submit"
