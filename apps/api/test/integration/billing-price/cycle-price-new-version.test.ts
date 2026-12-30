@@ -132,7 +132,8 @@ describe('TEST:B2:6 action 19, V2 publication and real subscription anchors', ()
                         graceDays: 10,
                         sellable: true,
                         trialDays: 0,
-                        allowsPause: false
+                        allowsPause: false,
+                        prices: [{ cycle: 'monthly', amount: secondPrice }]
                     }
                 })
             )
@@ -142,8 +143,8 @@ describe('TEST:B2:6 action 19, V2 publication and real subscription anchors', ()
         expect(v2).toMatch(/^[0-9a-f-]{36}$/i);
         const v2Preview = await post(previewPath, previewBody(v2, newVersionPrice));
         expect(v2Preview.response.status).toBe(200);
-        expect(v2Preview.payload.data.previousAmount).toBeNull();
-        const third = await setPrice(v2, newVersionPrice, null);
+        expect(v2Preview.payload.data.previousAmount).toBe(secondPrice);
+        const third = await setPrice(v2, newVersionPrice, secondPrice);
         expect(third.billingOption.planVersionId).toBe(v2);
         expect((await priceState(v2)).options[0]?.amount).toBe(newVersionPrice);
 

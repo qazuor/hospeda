@@ -15,14 +15,11 @@ import {
 import type { Actor } from '../../../types/index.js';
 import { CYCLE_MINIMUM_DAYS } from '../../plan-catalog/plan-publication.service.js';
 import {
-    PROVIDER_AMOUNT_CEILING_MINOR,
-    PROVIDER_AMOUNT_FLOOR_MINOR
-} from '../promo/provider-amount-floor.js';
-import {
     assertCyclePriceActionPermitted,
     cyclePriceRejection,
     mapCyclePriceWriteError
 } from './cycle-price-authorization.js';
+import { assertProviderPriceBounds } from './cycle-price-bounds.js';
 import { countPlanVersionCustomers } from './cycle-price-customers.js';
 
 /** Validate the provider floor and version grace before reading the option. */
@@ -31,18 +28,7 @@ function assertPriceRules(args: {
     readonly cycle: keyof typeof CYCLE_MINIMUM_DAYS;
     readonly graceDays: number;
 }): void {
-    if (args.amount < PROVIDER_AMOUNT_FLOOR_MINOR) {
-        throw cyclePriceRejection({
-            reason: 'CYCLE_PRICE_BELOW_PROVIDER_MINIMUM',
-            message: `El monto mínimo que acepta Mercado Pago es ARS ${PROVIDER_AMOUNT_FLOOR_MINOR / 100}.`
-        });
-    }
-    if (args.amount > PROVIDER_AMOUNT_CEILING_MINOR) {
-        throw cyclePriceRejection({
-            reason: 'CYCLE_PRICE_ABOVE_PROVIDER_MAXIMUM',
-            message: `El monto máximo que acepta Mercado Pago es ARS ${PROVIDER_AMOUNT_CEILING_MINOR / 100}.`
-        });
-    }
+    assertProviderPriceBounds({ amount: args.amount });
     const cycleDays = CYCLE_MINIMUM_DAYS[args.cycle];
     if (cycleDays <= args.graceDays) {
         throw cyclePriceRejection({

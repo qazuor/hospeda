@@ -18,6 +18,7 @@ import {
 } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { getRequestCorrelationId } from '../../../lib/request-context.js';
 import { getActorFromContext } from '../../../utils/actor.js';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger.js';
 import { createRouter } from '../../../utils/create-app.js';
@@ -150,7 +151,8 @@ export const adminPublishPlanVersionRoute = createAdminRoute({
         const row = await publishPlanVersion({
             actor,
             planId: String(params.planId),
-            content: parsed
+            content: parsed,
+            correlationId: getRequestCorrelationId()
         });
         await invalidateAllEffectiveSets();
         auditLog({
