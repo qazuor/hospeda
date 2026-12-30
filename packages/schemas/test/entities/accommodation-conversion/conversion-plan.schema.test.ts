@@ -82,7 +82,45 @@ describe('ConversionPlanSchema', () => {
         expect(result.error?.issues).toBeUndefined();
     });
 
+    it('accepts origins that join groups the target already has, with no new group', () => {
+        const result = ConversionPlanSchema.safeParse({
+            ...plan,
+            groups: [],
+            existingGroupIds: [uuid(70)],
+            units: [unit(unitB, uuid(70), 'Two', origin)],
+            amenities: [],
+            photos: [{ destination: 'GENERAL', photoId: other }],
+            coverPhotoId: null
+        });
+        expect(result.error?.issues).toBeUndefined();
+    });
+
     it.each<[string, Record<string, unknown>, string]>([
+        [
+            'an existing group named twice',
+            { existingGroupIds: [uuid(70), uuid(70)] },
+            'existingGroupIds.1'
+        ],
+        ['a new group that exists already', { existingGroupIds: [groupA] }, 'existingGroupIds.0'],
+        [
+            'a photo in an existing group',
+            {
+                existingGroupIds: [uuid(70)],
+                photos: [
+                    plan.photos[0],
+                    { destination: 'GROUP', photoId: other, groupId: uuid(70) }
+                ]
+            },
+            'photos.1.groupId'
+        ],
+        [
+            'an amenity in an existing group',
+            {
+                existingGroupIds: [uuid(70)],
+                amenities: [{ scope: 'UNIT', amenityId: amenity, groupIds: [uuid(70)] }]
+            },
+            'amenities.0.groupIds.0'
+        ],
         ['a class of another category', { type: 'HOSTEL' }, 'type'],
         ['a repeated group', { groups: [first, { ...first }, second] }, 'groups.1.id'],
         [

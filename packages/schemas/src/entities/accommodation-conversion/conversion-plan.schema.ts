@@ -162,7 +162,13 @@ export const ConversionPlanSchema = z
         type: AccommodationTypeEnumSchema,
         unitNoun: z.enum(UNIT_NOUNS),
         texts: ConversionPlanTextsSchema,
-        groups: z.array(ConversionPlanGroupSchema).min(1),
+        /** The new groups. None when every origin joins a group the target already has. */
+        groups: z.array(ConversionPlanGroupSchema),
+        /**
+         * Groups the target already has that receive an origin. Only of a target that already is a
+         * complex or hotel; whether they are its own needs the database.
+         */
+        existingGroupIds: z.array(IdSchema).optional(),
         units: z.array(ConversionPlanUnitSchema).min(1),
         amenities: z.array(ConversionPlanAmenitySchema),
         /**
@@ -185,11 +191,13 @@ export const ConversionPlanSchema = z
             refuse(['type'], 'The class does not belong to the category.');
         }
 
+        const existingGroupIds = plan.existingGroupIds ?? [];
         rejectRepeated(
             ctx,
             plan.groups.map(({ id }) => id),
             (index) => ['groups', index, 'id']
         );
+        rejectRepeated(ctx, existingGroupIds, (index) => ['existingGroupIds', index]);
         rejectRepeated(
             ctx,
             plan.units.map(({ id }) => id),
@@ -225,7 +233,14 @@ export const ConversionPlanSchema = z
             );
         }
 
+        // Only a new group takes photos and amenities: nothing of an existing one changes.
         const groupIds = new Set(plan.groups.map(({ id }) => id));
+        const unitGroupIds = new Set([...groupIds, ...existingGroupIds]);
+        existingGroupIds.forEach((groupId, index) => {
+            if (groupIds.has(groupId)) {
+                refuse(['existingGroupIds', index], 'A new group cannot exist already.');
+            }
+        });
         plan.groups.forEach((group, index) => {
             const units = plan.units.filter(({ groupId }) => groupId === group.id);
             if (!units.some(({ sourceListingId }) => sourceListingId === group.sourceListingId)) {
@@ -245,7 +260,7 @@ export const ConversionPlanSchema = z
             }
         });
         plan.units.forEach(({ groupId }, index) => {
-            if (!groupIds.has(groupId)) refuse(['units', index, 'groupId'], 'Unknown group.');
+            if (!unitGroupIds.has(groupId)) refuse(['units', index, 'groupId'], 'Unknown group.');
         });
         plan.amenities.forEach((amenity, index) => {
             if (amenity.scope !== 'UNIT') return;
