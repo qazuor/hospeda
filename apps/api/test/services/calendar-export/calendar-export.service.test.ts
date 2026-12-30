@@ -282,6 +282,17 @@ describe('issueCalendarExport', () => {
 });
 
 describe('revokeCalendarExport', () => {
+    beforeEach(() => {
+        state.selects = [[{ deletedAt: null }], [{ deletedAt: null }]];
+    });
+
+    it('answers that a deleted listing does not exist (HOS-4052)', async () => {
+        state.selects = [[{ deletedAt: new Date() }]];
+        await expect(
+            revokeCalendarExport({ accommodationId: ACCOMMODATION, unitId: null })
+        ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+
     it('reports whether a live feed was revoked, and stays idempotent', async () => {
         expect(
             await revokeCalendarExport({ accommodationId: ACCOMMODATION, unitId: null })

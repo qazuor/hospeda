@@ -26,7 +26,10 @@ import {
 } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
-import { issueCalendarExport } from '../../../src/services/calendar-export/calendar-export.service';
+import {
+    issueCalendarExport,
+    revokeCalendarExport
+} from '../../../src/services/calendar-export/calendar-export.service';
 import {
     generateCalendarExportToken,
     hashCalendarExportToken
@@ -279,6 +282,34 @@ describe('the calendars the owner connected', () => {
 });
 
 describe('the owner on another connection', () => {
+    it('that revokes the link of a listing being retired is refused, and the link still answers', async () => {
+        const world = await threeListings();
+        let asked: Promise<unknown> | undefined;
+        await world.apply(
+            MERGE_STEPS.map((step) =>
+                step.name === 'finish'
+                    ? {
+                          name: step.name,
+                          run: async (ctx) => {
+                              asked = revokeCalendarExport({
+                                  accommodationId: world.first,
+                                  unitId: null
+                              });
+                              asked.catch(() => undefined);
+                              await waiting(1);
+                              await step.run(ctx);
+                          }
+                      }
+                    : step
+            )
+        );
+
+        await expect(asked).rejects.toMatchObject({ code: ServiceErrorCode.NOT_FOUND });
+        const { exports } = await calendarOf(world.targetId);
+        expect(exports.map(({ revokedAt }) => revokedAt)).toEqual([null, null, null]);
+        expect(await feedOf(world.tokens[world.first] ?? '')).toContain('BEGIN:VCALENDAR');
+    });
+
     it.each([
         [
             'a new link',

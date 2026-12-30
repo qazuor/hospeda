@@ -87,6 +87,7 @@ const GUEST_ID = '00000000-0000-4000-8000-000000000000';
 // ---------------------------------------------------------------------------
 
 const {
+    TX,
     mockAssertOccupancyManageAccess,
     mockAssertOccupancyReadAccess,
     mockFindByAccommodationAndProvider,
@@ -98,6 +99,7 @@ const {
     mockSyncAccommodationIcalCalendar,
     mockSyncAccommodationCalendar
 } = vi.hoisted(() => ({
+    TX: { transaction: true },
     mockAssertOccupancyManageAccess: vi.fn(),
     mockAssertOccupancyReadAccess: vi.fn(),
     mockFindByAccommodationAndProvider: vi.fn(),
@@ -123,6 +125,9 @@ vi.mock('@repo/db', async (importActual) => {
     const actual = await importActual<typeof import('@repo/db')>();
     return {
         ...actual,
+        withTransaction: async (run: (tx: unknown) => Promise<unknown>) => run(TX),
+        lockCalendarScope: async () => true,
+        shareListingForCalendarWrite: async () => true,
         accommodationCalendarSyncModel: {
             findByAccommodationAndProvider: mockFindByAccommodationAndProvider,
             deactivate: mockDeactivate,
@@ -694,12 +699,15 @@ describe('DELETE /:id/calendar-sync/:provider (protected, widened)', () => {
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.data).toEqual({ disconnected: true });
-        expect(mockFindByAccommodationAndProvider).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
-            unitId: null,
-            provider: expectedProvider
-        });
-        expect(mockDeactivate).toHaveBeenCalledWith({ connectionId: 'conn-1' });
+        expect(mockFindByAccommodationAndProvider).toHaveBeenCalledWith(
+            {
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                provider: expectedProvider
+            },
+            TX
+        );
+        expect(mockDeactivate).toHaveBeenCalledWith({ connectionId: 'conn-1' }, TX);
     });
 
     it('rejects an unknown provider token at the schema layer (400)', async () => {
