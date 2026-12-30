@@ -34,6 +34,29 @@ describe('admin API query contracts', () => {
         );
     });
 
+    it.each([
+        ['reads the keys of a builder of the same function', '', `\${params}`, []],
+        ['accepts its toString()', '', `\${params.toString()}`, []],
+        ['still reports its unknown keys', "params.set('typo', 'x');", `\${params}`, ['typo']],
+        [
+            'reports a builder that another function can fill',
+            'fill(params);',
+            `\${params}`,
+            [`\${*}`]
+        ],
+        ['reports a builder with another name', 'fill({ params });', `\${params}`, [`\${*}`]],
+        ['reports what is added after the builder', '', `\${params}&\${more}`, [`\${*}`]],
+        ['reports a query that is not the builder', '', `\${other}`, [`\${*}`]]
+    ])('%s', (_name, body, query, expected) => {
+        const { debt } = scan(`function load() {
+            const params = new URLSearchParams();
+            params.set('state', 'on');
+            ${body}
+            return fetchApi({ path: \`${route}?${query}\` });
+        }`);
+        expect([...new Set(debt.map((entry) => entry.query))]).toEqual(expected);
+    });
+
     it('reports interpolated query names and rejects stale annotations', () => {
         const source = `fetchApi({ path: \`${route}?\${runtimeKey}=x\` });`;
         const fresh = scan(source);
