@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
     schedules: [] as unknown[],
     events: [] as unknown[],
     failSchedule: false,
-    systemActor: false
+    systemActor: false,
+    usedElsewhere: [] as string[]
 }));
 
 vi.mock('@repo/db', async (importOriginal) => {
@@ -17,6 +18,11 @@ vi.mock('@repo/db', async (importOriginal) => {
     const schema = await vi.importActual<typeof import('@repo/db/schemas')>('@repo/db/schemas');
     return {
         ...original,
+        mediaUsageModel: {
+            // Without the exclusion the partner's own row counts as a use.
+            isFileInUse: async (input: { publicId: string; excludeRowId?: string }) =>
+                input.excludeRowId !== mocks.row?.id || mocks.usedElsewhere.includes(input.publicId)
+        },
         partners: schema.partners,
         getDb: () => ({
             select: () => ({ from: () => ({ where: () => ({ limit: async () => [mocks.row] }) }) }),
@@ -101,6 +107,7 @@ describe('emptyPartnerPresence', () => {
         mocks.events = [];
         mocks.failSchedule = false;
         mocks.systemActor = false;
+        mocks.usedElsewhere = [];
         deps.mediaProvider.delete.mockClear();
     });
 
@@ -189,5 +196,18 @@ describe('emptyPartnerPresence', () => {
             deps
         );
         expect(mocks.calls).toEqual(['empty']);
+    });
+
+    it('keeps a logo file another row still shows and does not count it as deleted', async () => {
+        const asset =
+            'https://res.cloudinary.com/hospeda-test/image/upload/v1/hospeda/test/venues/v/gallery/a.png';
+        mocks.row = partnerRow({ logoUrl: asset });
+        mocks.lockRow = partnerRow({ logoUrl: asset });
+        mocks.usedElsewhere = ['hospeda/test/venues/v/gallery/a'];
+        await expect(
+            emptyPartnerPresence({ actor, partnerId: String(mocks.row.id), reason: 'reason' }, deps)
+        ).resolves.toMatchObject({ remoteAssetsDeleted: 0 });
+        expect(mocks.calls).toEqual(['empty']);
+        expect(JSON.stringify(mocks.events)).not.toContain('remote_assets');
     });
 });

@@ -13,7 +13,7 @@
  * - Verifies short-circuit when either the provider is null or the DB
  *   reported zero deleted rows.
  */
-import { EventModel } from '@repo/db';
+import { EventModel, mediaUsageModel } from '@repo/db';
 import { resolveEnvironment } from '@repo/media/server';
 import { InMemoryImageProvider } from '@repo/media/test-utils';
 import { PermissionEnum, ServiceErrorCode, VisibilityEnum } from '@repo/schemas';
@@ -40,6 +40,7 @@ describe('EventService.hardDelete — media cleanup (T-065)', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.spyOn(mediaUsageModel, 'isFolderInUse').mockResolvedValue(false);
         modelMock = createTypedModelMock(EventModel, ['findById', 'hardDelete']);
         loggerMock = createLoggerMock();
         provider = new InMemoryImageProvider();
@@ -64,6 +65,19 @@ describe('EventService.hardDelete — media cleanup (T-065)', () => {
         expect(result.data?.count).toBe(1);
         expect(deleteSpy).toHaveBeenCalledTimes(1);
         expect(deleteSpy).toHaveBeenCalledWith({ prefix: expectedPrefix(eventId) });
+    });
+
+    it('keeps the folder while a file in it is shown elsewhere', async () => {
+        vi.spyOn(mediaUsageModel, 'isFolderInUse').mockResolvedValue(true);
+        const deleteSpy = vi.spyOn(provider, 'deleteByPrefix');
+
+        const result = await service.hardDelete(actor, eventId);
+
+        expect(result.data?.count).toBe(1);
+        expect(mediaUsageModel.isFolderInUse).toHaveBeenCalledWith(
+            expect.objectContaining({ prefix: expectedPrefix(eventId) })
+        );
+        expect(deleteSpy).not.toHaveBeenCalled();
     });
 
     it('captures deletedEntityId on hookState during _beforeHardDelete and consumes it in _afterHardDelete', async () => {

@@ -279,7 +279,11 @@ export async function removeExperienceMedia(
         // Binary first, row second. Runs outside the transaction on purpose —
         // an external call cannot be rolled back, so it must fail before the DB
         // is touched rather than after (see delete-media-asset.ts).
-        await deleteMediaAssetOrThrow({ provider: mediaProvider ?? null, row: mediaRow });
+        await deleteMediaAssetOrThrow({
+            provider: mediaProvider ?? null,
+            row: mediaRow,
+            tx: ctx?.tx
+        });
 
         // Soft-delete + resequence in a single transaction.
         const doRemove = async (tx: DrizzleClient): Promise<void> => {

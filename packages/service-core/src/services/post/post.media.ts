@@ -255,7 +255,11 @@ export async function removePostMedia(
         }
 
         // Binary first, row second — see JSDoc above.
-        await deleteMediaAssetOrThrow({ provider: mediaProvider ?? null, row: mediaRow });
+        await deleteMediaAssetOrThrow({
+            provider: mediaProvider ?? null,
+            row: mediaRow,
+            tx: ctx?.tx
+        });
 
         const doRemove = async (tx: DrizzleClient): Promise<void> => {
             await mediaModel.softDelete({ id: validated.mediaId }, actor.id, tx);

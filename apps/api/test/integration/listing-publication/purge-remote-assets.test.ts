@@ -21,7 +21,7 @@ vi.mock('../../../src/services/media', () => ({
         delete: async ({ publicId }: { readonly publicId: string }) => {
             storage.deleteCalls.push(publicId);
             if (storage.down) throw new Error('storage down');
-            storage.stored.delete(publicId);
+            return { wasPresent: storage.stored.delete(publicId) };
         }
     })
 }));
