@@ -1,12 +1,20 @@
 import { ReviewRepliesSection } from '@/components/review-replies/ReviewRepliesSection';
-import type { ListingReplyVertical } from '@/hooks/use-listing-review-reply-moderation';
+import {
+    useAccommodationReviewRepliesQueue,
+    useModerateAccommodationReviewReply
+} from '@/hooks/use-accommodation-review-reply-moderation';
+import {
+    type ListingReplyVertical,
+    useListingReviewRepliesQueue,
+    useModerateListingReviewReply
+} from '@/hooks/use-listing-review-reply-moderation';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatShortDate } from '@/lib/format-helpers';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
-import {
-    usePendingAccommodationReplies,
-    usePendingListingReplies
-} from '../hooks/useReviewRepliesQueue';
+
+function pendingFilters({ page }: { readonly page: number }) {
+    return { page, pageSize: 20, moderationState: 'PENDING' } as const;
+}
 
 interface PageControls {
     readonly page: number;
@@ -48,7 +56,8 @@ function ReplyQueueContext({
 /** Global pending replies for accommodations. Mount only for permitted operators. */
 export function AccommodationRepliesQueue({ canOpenTarget, ...controls }: GlobalReplyQueueProps) {
     const { tPlural } = useTranslations();
-    const { query, moderate } = usePendingAccommodationReplies(controls);
+    const query = useAccommodationReviewRepliesQueue(pendingFilters(controls));
+    const moderate = useModerateAccommodationReviewReply();
     return (
         <ReviewRepliesSection
             {...controls}
@@ -83,7 +92,8 @@ export function ListingRepliesQueue({
     ...controls
 }: GlobalReplyQueueProps & { readonly vertical: ListingReplyVertical }) {
     const { tPlural } = useTranslations();
-    const { query, moderate } = usePendingListingReplies({ ...controls, vertical });
+    const query = useListingReviewRepliesQueue(vertical, pendingFilters(controls));
+    const moderate = useModerateListingReviewReply(vertical);
     const targetPath =
         vertical === 'venue' ? ADMIN_ROUTES.venues.detail : ADMIN_ROUTES.experiences.detail;
     return (
