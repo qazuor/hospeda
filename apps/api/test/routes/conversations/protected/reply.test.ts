@@ -5,8 +5,9 @@
  * (404, never 403) and the 201 / 422 response contract.
  */
 
+import { ConversationModel } from '@repo/db';
 import { ConversationService, MessageService } from '@repo/service-core';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 import {
@@ -33,6 +34,8 @@ describe('POST /api/v1/protected/conversations/:id/messages', () => {
     const post = (headers: Record<string, string>, body: unknown) =>
         app.request(url, { method: 'POST', headers, body: JSON.stringify(body) });
 
+    let findById: ReturnType<typeof vi.spyOn>;
+
     const ownedThread = () =>
         vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
             data: { conversation: makeConversation(), messages: [], hasMore: false }
@@ -40,6 +43,12 @@ describe('POST /api/v1/protected/conversations/:id/messages', () => {
 
     beforeAll(async () => {
         app = initApp();
+    });
+
+    beforeEach(() => {
+        findById = vi
+            .spyOn(ConversationModel.prototype, 'findById')
+            .mockResolvedValue(makeConversation() as never);
     });
 
     afterEach(() => {
@@ -54,7 +63,7 @@ describe('POST /api/v1/protected/conversations/:id/messages', () => {
     });
 
     it('creates a GUEST message and returns 201 for the conversation owner', async () => {
-        ownedThread();
+        const getThread = ownedThread();
         const createMessage = vi
             .spyOn(MessageService.prototype, 'createMessage')
             .mockResolvedValue({
@@ -71,6 +80,7 @@ describe('POST /api/v1/protected/conversations/:id/messages', () => {
             body: 'Hello again!',
             userId: ACTOR_ID
         });
+        expect(getThread).toHaveBeenCalledOnce();
     });
 
     it('returns 422 VALIDATION_ERROR when the service rejects the message', async () => {
@@ -106,9 +116,8 @@ describe('POST /api/v1/protected/conversations/:id/messages', () => {
     });
 
     it('returns 404 CONVERSATION_NOT_FOUND reason for a non-existent conversation', async () => {
-        vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue(
-            serviceError('NOT_FOUND') as never
-        );
+        findById.mockResolvedValue(null as never);
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread');
         const createMessage = vi.spyOn(MessageService.prototype, 'createMessage');
 
         const res = await post(mockHeaders, { body: 'Hello again, does this route exist?' });
@@ -117,23 +126,20 @@ describe('POST /api/v1/protected/conversations/:id/messages', () => {
         const body = await res.json();
         expect(body.error.code).toBe('NOT_FOUND');
         expect(body.error.reason).toBe('CONVERSATION_NOT_FOUND');
+        expect(getThread).not.toHaveBeenCalled();
         expect(createMessage).not.toHaveBeenCalled();
     });
 
-    it('returns 404 (not 403) for a conversation owned by somebody else', async () => {
-        vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
-            data: {
-                conversation: makeConversation({ userId: OTHER_USER_ID }),
-                messages: [],
-                hasMore: false
-            }
-        } as never);
+    it('returns 404 (not 403) for a conversation owned by somebody else, without marking it read', async () => {
+        findById.mockResolvedValue(makeConversation({ userId: OTHER_USER_ID }) as never);
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread');
         const createMessage = vi.spyOn(MessageService.prototype, 'createMessage');
 
         const res = await post(mockHeaders, { body: 'Hello again!' });
 
         expect(res.status).toBe(404);
         expect((await res.json()).error.reason).toBe('CONVERSATION_NOT_FOUND');
+        expect(getThread).not.toHaveBeenCalled();
         expect(createMessage).not.toHaveBeenCalled();
     });
 });

@@ -75,10 +75,11 @@ router.patch('/:id/archive', declareActAs('ALLOW'), async (c) => {
             }
         );
 
-        // Ownership check: peek at the thread to confirm the actor owns it.
+        // Ownership check: peek at the thread to confirm the actor owns it. A pure read: at this
+        // point the conversation may be somebody else's, and its unread mark must stay.
         const ownCheck = await conversationSvc.getThread(
             SYSTEM_ACTOR,
-            { conversationId, actorSide: 'GUEST', limit: 1 },
+            { conversationId, actorSide: 'GUEST', limit: 1, markAsRead: false },
             []
         );
 

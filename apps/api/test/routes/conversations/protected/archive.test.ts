@@ -100,8 +100,8 @@ describe('PATCH /api/v1/protected/conversations/:id/archive', () => {
         expect(archive).not.toHaveBeenCalled();
     });
 
-    it('returns 404 (not 403) for a conversation owned by somebody else', async () => {
-        vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
+    it('returns 404 (not 403) for a conversation owned by somebody else, without marking it read', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
             data: {
                 conversation: makeConversation({ userId: OTHER_USER_ID }),
                 messages: [],
@@ -114,6 +114,11 @@ describe('PATCH /api/v1/protected/conversations/:id/archive', () => {
 
         expect(res.status).toBe(404);
         expect((await res.json()).error.reason).toBe('CONVERSATION_NOT_FOUND');
+        expect(getThread).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ conversationId: CONVERSATION_ID, markAsRead: false }),
+            []
+        );
         expect(archive).not.toHaveBeenCalled();
     });
 
