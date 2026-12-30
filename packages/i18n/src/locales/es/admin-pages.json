@@ -64,6 +64,8 @@
             "action": "Acción"
         },
         "queues": {
+            "photos": "Fotos para moderar",
+            "videos": "Videos para moderar",
             "destinationModeration": "Destinos para moderar",
             "postModeration": "Notas para moderar",
             "eventModeration": "Eventos para moderar",
@@ -2771,6 +2773,11 @@
         }
     },
     "reviewQueue": {
+        "view": "Vista",
+        "reviews": "Reseñas",
+        "replies": "Respuestas",
+        "replyCount_one": "{{count}} respuesta pendiente",
+        "replyCount_other": "{{count}} respuestas pendientes",
         "viewAll": "Ver todas las reseñas",
         "title": "Cola de reseñas",
         "type": "Tipo de reseña",
@@ -2812,6 +2819,7 @@
     },
     "videoQueue": {
         "title": "Videos pendientes",
+        "all": "Todos",
         "vertical": "Tipo de ficha",
         "accommodation": "Alojamientos",
         "venue": "Locales",

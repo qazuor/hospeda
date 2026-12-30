@@ -8,6 +8,7 @@ import { useModerationDecision } from './useModerationDecision';
 
 /** URL filters for the implemented review types. */
 export const reviewQueueSearch = z.object({
+    vista: z.enum(['resenas', 'respuestas']).optional().catch(undefined),
     tipo: z.enum(['destinos', 'alojamientos', 'locales', 'experiencias']).catch('destinos'),
     estado: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'todas']).catch('PENDING'),
     destinationId: z.uuid().optional().catch(undefined),
