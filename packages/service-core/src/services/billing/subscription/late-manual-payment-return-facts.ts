@@ -1,6 +1,7 @@
 import {
     accommodations,
     and,
+    asc,
     type DrizzleClient,
     eq,
     experiences,
@@ -9,9 +10,11 @@ import {
     listingPublicationModel,
     listingRetentionModel,
     partners,
+    plans,
     planVersionEntitlements,
     planVersionLimits,
     planVersions,
+    subscriptions,
     touristVipModel,
     venues
 } from '@repo/db';
@@ -30,6 +33,7 @@ import {
     type PartnerReturnOutcome,
     planListingReturn,
     planPartnerReturn,
+    planReturningAgreementChildren,
     planS7SideEffects,
     returnPresenceKind,
     type S7SideEffects
@@ -391,4 +395,56 @@ export async function readLateManualPaymentReturn(input: {
             ports: input.ports
         })
     };
+}
+
+/** One line of an agreement as the MP4 confirmation states it. */
+export interface LateAgreementReturnLine {
+    readonly vertical: string;
+    readonly planName: string;
+    readonly returns: LateManualPaymentPresence;
+}
+
+/**
+ * Reads what a late payment brings back on each line of an agreement: the same presence read of a
+ * subscription of its own, once per returning child. Read-only.
+ *
+ * @param input.tx - A read transaction
+ * @param input.payerSubscriptionId - The suspended `ACUERDO` payer
+ * @param input.ports - Optional integrations
+ * @returns One entry per line, in child order
+ */
+export async function readLateAgreementReturnLines(input: {
+    readonly tx: DrizzleClient;
+    readonly payerSubscriptionId: string;
+    readonly ports: LateManualPaymentReturnPorts;
+}): Promise<readonly LateAgreementReturnLine[]> {
+    const rows = await input.tx
+        .select({
+            id: subscriptions.id,
+            userId: subscriptions.userId,
+            vertical: subscriptions.vertical,
+            planVersionId: subscriptions.planVersionId,
+            status: subscriptions.status,
+            planName: plans.name
+        })
+        .from(subscriptions)
+        .innerJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
+        .innerJoin(plans, eq(plans.id, planVersions.planId))
+        .where(eq(subscriptions.payerSubscriptionId, input.payerSubscriptionId))
+        .orderBy(asc(subscriptions.id));
+    const lines: LateAgreementReturnLine[] = [];
+    // One line at a time: they share the caller's transaction, which runs one query at a time.
+    for (const child of planReturningAgreementChildren({ children: rows })) {
+        if (!child.vertical) throw new Error('Agreement child has no vertical');
+        lines.push({
+            vertical: child.vertical,
+            planName: child.planName,
+            returns: await readLateManualPaymentPresence({
+                tx: input.tx,
+                subject: child,
+                ports: input.ports
+            })
+        });
+    }
+    return lines;
 }

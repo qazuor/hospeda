@@ -7,13 +7,16 @@
  */
 
 import type { TranslationKey } from '@repo/i18n';
-import type { LateManualPaymentPreviewResponse } from '@repo/schemas';
+import type {
+    LateManualPaymentPreviewResponse,
+    LateManualPaymentSubscriptionPreview
+} from '@repo/schemas';
 import { formatDateWithTime } from '@/lib/format-helpers';
 
 type Translate = (key: TranslationKey, params?: Record<string, unknown>) => string;
 type Preview = LateManualPaymentPreviewResponse;
-type Presence = NonNullable<Preview['presence']>;
-type Effects = NonNullable<Preview['s7Effects']>;
+type Presence = NonNullable<LateManualPaymentSubscriptionPreview['presence']>;
+type Effects = NonNullable<LateManualPaymentSubscriptionPreview['s7Effects']>;
 
 /** Renders the confirmation of one late manual payment. */
 export function LateManualPaymentPreview({
@@ -75,14 +78,27 @@ export function LateManualPaymentPreview({
                         <p>
                             {t('admin-billing.subscriptionAdmin.lateManualPayment.serviceReturns')}
                         </p>
-                        {preview.presence ? (
+                        {'lines' in preview ? (
+                            preview.lines.map((line) => (
+                                <div
+                                    key={line.vertical}
+                                    data-testid="late-manual-payment-line"
+                                >
+                                    <p className="font-medium">{line.planName}</p>
+                                    <PresenceBlock
+                                        presence={line.returns}
+                                        t={t}
+                                    />
+                                </div>
+                            ))
+                        ) : preview.presence ? (
                             <PresenceBlock
                                 presence={preview.presence}
                                 t={t}
                             />
                         ) : null}
                     </section>
-                    {preview.s7Effects ? (
+                    {!('lines' in preview) && preview.s7Effects ? (
                         <EffectsBlock
                             effects={preview.s7Effects}
                             date={date}

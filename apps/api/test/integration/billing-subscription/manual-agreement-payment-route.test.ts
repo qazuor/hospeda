@@ -248,6 +248,27 @@ describe('admin late and unallocated routes over a MANUAL agreement', () => {
             if (event.userId === f.userId) verticals.push(event.vertical);
         });
 
+        const preview = await app.request(
+            `/api/v1/admin/billing-subscription/${f.payerId}/manual-payments/${f.unpaidId}/register-late`,
+            {
+                headers: actorHeaders(f.adminId, [
+                    PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT,
+                    PermissionEnum.BILLING_MANAGE_AGREEMENTS
+                ])
+            }
+        );
+        expect(preview.status).toBe(200);
+        expect(await preview.json()).toMatchObject({
+            data: {
+                reimputedPeriodStart: now.toISOString(),
+                nextChargeAt: '2027-05-01T03:00:00.000Z',
+                lines: expect.arrayContaining([
+                    expect.objectContaining({ vertical: 'partner' }),
+                    expect.objectContaining({ vertical: 'venue' })
+                ])
+            }
+        });
+
         const response = await post({
             adminId: f.adminId,
             path: `${f.payerId}/manual-payments/${f.unpaidId}/register-late`

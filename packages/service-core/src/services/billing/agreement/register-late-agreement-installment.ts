@@ -1,4 +1,11 @@
-import { coveredPeriods, type DrizzleClient, type SelectSubscription } from '@repo/db';
+import {
+    and,
+    coveredPeriods,
+    type DrizzleClient,
+    eq,
+    isNull,
+    type SelectSubscription
+} from '@repo/db';
 import { ServiceErrorCode, type VerticalValue } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
@@ -47,6 +54,48 @@ export async function planLateAgreementRegistration(input: {
 }
 
 /**
+ * The period a late payment of an agreement would cover, for its preview: the same choice and the
+ * same conflict as the registration, without claiming anything.
+ *
+ * @param input.tx - A read transaction
+ * @param input.payer - The suspended `ACUERDO` payer
+ * @param input.originalPeriodStart - The start of the declared-unpaid installment
+ * @param input.now - The preview instant
+ * @returns The period the registration would cover
+ * @throws ServiceError 409 `MANUAL_PAYMENT_COVERAGE_CONFLICT`
+ */
+export async function previewLateAgreementPeriod(input: {
+    readonly tx: DrizzleClient;
+    readonly payer: Pick<SelectSubscription, 'id' | 'agreementVersionId'>;
+    readonly originalPeriodStart: Date;
+    readonly now: Date;
+}): Promise<ManualPaymentPeriod> {
+    const period = await planLateAgreementRegistration(input);
+    const [covered] = await input.tx
+        .select({ id: coveredPeriods.id })
+        .from(coveredPeriods)
+        .where(
+            and(
+                eq(coveredPeriods.subscriptionId, input.payer.id),
+                eq(coveredPeriods.periodStart, period.periodStart),
+                isNull(coveredPeriods.releasedAt)
+            )
+        )
+        .limit(1);
+    if (covered) coverageConflict();
+    return period;
+}
+
+function coverageConflict(): never {
+    throw new ServiceError(
+        ServiceErrorCode.ALREADY_EXISTS,
+        'MANUAL_PAYMENT_COVERAGE_CONFLICT',
+        undefined,
+        'MANUAL_PAYMENT_COVERAGE_CONFLICT'
+    );
+}
+
+/**
  * Claims the re-dated period. A period already covered with the same start is refused: an
  * agreement has no fallback period.
  *
@@ -78,12 +127,7 @@ export async function claimLateAgreementPeriod(input: {
     } catch (error) {
         const cause = extractPostgresErrorCause(error);
         if (cause?.code !== '23505' || cause.constraint !== COVERAGE_INDEX) throw error;
-        throw new ServiceError(
-            ServiceErrorCode.ALREADY_EXISTS,
-            'MANUAL_PAYMENT_COVERAGE_CONFLICT',
-            undefined,
-            'MANUAL_PAYMENT_COVERAGE_CONFLICT'
-        );
+        coverageConflict();
     }
     return period;
 }

@@ -155,9 +155,6 @@ export async function checkLateManualPayment(
         (subscription.class !== 'PRINCIPAL' && !isAgreement)
     )
         reject(ServiceErrorCode.VALIDATION_ERROR, 'MANUAL_PAYMENT_NOT_MANUAL');
-    // The preview of an agreement is A4b.15 (HOS-3412): until then it is refused.
-    if (isAgreement && !lock)
-        reject(ServiceErrorCode.VALIDATION_ERROR, 'MANUAL_PAYMENT_NOT_MANUAL');
     if (installment.status !== 'DECLARED_UNPAID')
         reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_NOT_DECLARED_UNPAID');
     if (subscription.status !== 'SUSPENDED')

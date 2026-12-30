@@ -5,6 +5,7 @@ import { ServiceErrorCode, type VerticalValue } from '@repo/schemas';
 import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes';
 import {
     claimLateAgreementPeriod,
+    previewLateAgreementPeriod,
     reactivateLateAgreementChildren
 } from '../agreement/register-late-agreement-installment';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
@@ -21,8 +22,10 @@ import {
     reject
 } from './late-manual-payment-check';
 import {
+    type LateAgreementReturnLine,
     type LateManualPaymentPresence,
     type LateManualPaymentReturnPorts,
+    readLateAgreementReturnLines,
     readLateManualPaymentReturn
 } from './late-manual-payment-return-facts';
 import type { S7SideEffects } from './late-manual-payment-return-plan';
@@ -87,6 +90,26 @@ export interface LateManualPaymentRegistrationPreview {
     readonly s7Effects: S7SideEffects | null;
 }
 
+/** The MP4 confirmation of an agreement payer: one entry per line (AC-12.27). */
+export interface LateAgreementPaymentRegistrationPreview {
+    readonly subscriptionId: string;
+    readonly manualPaymentId: string;
+    /** The installment's own period start. */
+    readonly periodStart: Date;
+    /** Always this instant: a late payment of an agreement is re-dated (AC-12.51). */
+    readonly reimputedPeriodStart: Date;
+    readonly nextChargeAt: Date;
+    readonly effect: 'S7';
+    readonly periodCase: 'REIMPUTED';
+    readonly nextChargeOverdue: false;
+    readonly lines: readonly LateAgreementReturnLine[];
+}
+
+/** The MP4 preview of either kind of subscription; `lines` tells them apart. */
+export type LateManualPaymentPreview =
+    | LateManualPaymentRegistrationPreview
+    | LateAgreementPaymentRegistrationPreview;
+
 /**
  * Read-only MP4 preview with the registration's business rejections and injected clock.
  * It runs MP4's own checks and period choice, then reads what the S7 return would
@@ -97,7 +120,7 @@ export async function previewLateManualPaymentRegistration(
     ports: Pick<RegisterLateManualPaymentPorts, 'clock'> & {
         readonly returnPorts?: LateManualPaymentReturnPorts;
     }
-): Promise<LateManualPaymentRegistrationPreview> {
+): Promise<LateManualPaymentPreview> {
     const parsed = lateManualPaymentInputSchema.parse(input);
     const now = ports.clock.now();
     return getDb().transaction(async (tx) => {
@@ -105,6 +128,30 @@ export async function previewLateManualPaymentRegistration(
         const conditions = await checkLatePaymentConditions(lateConditionsInput(checked, tx));
         if (!('retainedForS19' in conditions) && !conditions.ok)
             reject(ServiceErrorCode.ALREADY_EXISTS, 'MANUAL_PAYMENT_CONDITION_FAILED');
+        const returnPorts = ports.returnPorts ?? {};
+        if (checked.subscription.class === 'ACUERDO') {
+            const agreementPeriod = await previewLateAgreementPeriod({
+                tx,
+                payer: checked.subscription,
+                originalPeriodStart: checked.installment.periodStart,
+                now
+            });
+            return {
+                subscriptionId: checked.subscription.id,
+                manualPaymentId: checked.installment.id,
+                periodStart: checked.installment.periodStart,
+                reimputedPeriodStart: agreementPeriod.periodStart,
+                nextChargeAt: agreementPeriod.nextChargeAt,
+                effect: 'S7' as const,
+                periodCase: 'REIMPUTED' as const,
+                nextChargeOverdue: false as const,
+                lines: await readLateAgreementReturnLines({
+                    tx,
+                    payerSubscriptionId: checked.subscription.id,
+                    ports: returnPorts
+                })
+            };
+        }
         const effect = 'retainedForS19' in conditions ? 'S19' : 'S7';
         const period = await previewManualPaymentPeriod({
             tx,
@@ -120,7 +167,6 @@ export async function previewLateManualPaymentRegistration(
             vertical: checked.subscription.vertical,
             planVersionId: checked.subscription.planVersionId
         };
-        const returnPorts = ports.returnPorts ?? {};
         const returned =
             effect === 'S7'
                 ? await readLateManualPaymentReturn({ tx, subject, now, ports: returnPorts })

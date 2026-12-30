@@ -3,7 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const queue: unknown[][] = [];
 const conditions = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
-const facts = vi.hoisted(() => ({ readLateManualPaymentReturn: vi.fn() }));
+const facts = vi.hoisted(() => ({
+    readLateManualPaymentReturn: vi.fn(),
+    readLateAgreementReturnLines: vi.fn()
+}));
+const agreement = vi.hoisted(() => ({
+    previewLateAgreementPeriod: vi.fn(),
+    claimLateAgreementPeriod: vi.fn(),
+    reactivateLateAgreementChildren: vi.fn()
+}));
 
 function chain(): Record<string, unknown> {
     const node: Record<string, unknown> = {};
@@ -29,7 +37,23 @@ vi.mock(
     '../../../../src/services/billing/subscription/late-manual-payment-return-facts',
     () => facts
 );
+vi.mock(
+    '../../../../src/services/billing/agreement/register-late-agreement-installment',
+    () => agreement
+);
+vi.mock('../../../../src/services/billing/agreement/read-agreement-period-terms', () => ({
+    readAgreementPeriodTerms: async () => ({
+        paymentMethod: 'MANUAL',
+        cycleMonths: 1,
+        amountMinor: 9000,
+        currency: 'ARS'
+    })
+}));
 
+import {
+    planReturningAgreementChildren,
+    returnPresenceKind
+} from '../../../../src/services/billing/subscription/late-manual-payment-return-plan';
 import {
     candidateManualPaymentPeriod,
     previewManualPaymentPeriod,
@@ -243,5 +267,108 @@ describe('HOS-1640 MP4 preview composition', () => {
 
         // Assert
         await expect(attempt).rejects.toMatchObject({ reason: 'MANUAL_PAYMENT_CONDITION_FAILED' });
+    });
+});
+
+describe('HOS-3412 MP4 preview of an agreement payer', () => {
+    const lines = ['accommodation', 'partner', 'venue'].map((vertical) => ({
+        vertical,
+        planName: `${vertical} plan`,
+        returns: { kind: 'NONE', vertical }
+    }));
+    const now = new Date('2027-04-12T15:00:00.000Z');
+    const nextChargeAt = new Date('2027-05-01T03:00:00.000Z');
+
+    it('answers one entry per line, the re-dated period and the next installment', async () => {
+        // Arrange
+        queue.push(
+            [
+                {
+                    id: SUBSCRIPTION,
+                    userId: OWNER,
+                    vertical: null,
+                    planVersionId: null,
+                    paymentMethod: 'MANUAL',
+                    class: 'ACUERDO',
+                    agreementVersionId: crypto.randomUUID(),
+                    payerSubscriptionId: null,
+                    status: 'SUSPENDED',
+                    billingOptionId: null
+                }
+            ],
+            [
+                {
+                    id: INSTALLMENT,
+                    subscriptionId: SUBSCRIPTION,
+                    status: 'DECLARED_UNPAID',
+                    periodStart: PERIOD_START
+                }
+            ]
+        );
+        conditions.value = { ok: true };
+        agreement.previewLateAgreementPeriod.mockResolvedValue({
+            periodStart: now,
+            reimputedFrom: PERIOD_START,
+            nextChargeAt
+        });
+        facts.readLateAgreementReturnLines.mockResolvedValue(lines);
+        const actor = {
+            ...request.actor,
+            permissions: [...request.actor.permissions, PermissionEnum.BILLING_MANAGE_AGREEMENTS]
+        };
+
+        // Act
+        const preview = await previewLateManualPaymentRegistration(
+            { ...request, actor },
+            { clock: { now: () => now } }
+        );
+
+        // Assert
+        expect(preview).toEqual({
+            subscriptionId: SUBSCRIPTION,
+            manualPaymentId: INSTALLMENT,
+            periodStart: PERIOD_START,
+            reimputedPeriodStart: now,
+            nextChargeAt,
+            effect: 'S7',
+            periodCase: 'REIMPUTED',
+            nextChargeOverdue: false,
+            lines
+        });
+        expect(facts.readLateManualPaymentReturn).not.toHaveBeenCalled();
+    });
+
+    it('brings back only the suspended children, and reads tourist as no presence', () => {
+        const children = [{ status: 'SUSPENDED' }, { status: 'CANCELLED' }];
+
+        expect(planReturningAgreementChildren({ children })).toEqual([{ status: 'SUSPENDED' }]);
+        expect(returnPresenceKind({ vertical: 'tourist' })).toBe('NONE');
+    });
+
+    it("keeps today's shape for a subscription of its own", async () => {
+        // Arrange
+        seedRows();
+        queue.push([]);
+        conditions.value = { ok: true };
+
+        // Act
+        const preview = await previewLateManualPaymentRegistration(request, {
+            clock: { now: () => now }
+        });
+
+        // Assert
+        expect(Object.keys(preview).sort()).toEqual([
+            'effect',
+            'manualPaymentId',
+            'nextChargeAt',
+            'nextChargeOverdue',
+            'periodCase',
+            'periodStart',
+            'presence',
+            'reimputedPeriodStart',
+            's7Effects',
+            'subscriptionId',
+            'vertical'
+        ]);
     });
 });

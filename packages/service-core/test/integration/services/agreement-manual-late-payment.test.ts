@@ -16,7 +16,10 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { lockAgreementScope } from '../../../src/services/billing/agreement/agreement-scope-lock.js';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
 import { expireManualGraces } from '../../../src/services/billing/subscription/expire-manual-grace.service.js';
-import { registerLateManualPayment } from '../../../src/services/billing/subscription/register-late-manual-payment.service.js';
+import {
+    previewLateManualPaymentRegistration,
+    registerLateManualPayment
+} from '../../../src/services/billing/subscription/register-late-manual-payment.service.js';
 import { registerUnallocatedManualPayment } from '../../../src/services/billing/subscription/register-unallocated-manual-payment.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { noAddonPorts, ownerActor } from './support/agreement-cancel-fixtures.js';
@@ -169,6 +172,30 @@ describe('a late payment of a suspended MANUAL agreement', () => {
             .from(domainEvent)
             .where(eq(domainEvent.entityId, s.manualPaymentId));
         expect(redated.map((event) => event.eventType)).toContain('manual_payment.reimputed');
+    });
+
+    it('previews what returns on each line, the period and the next installment', async () => {
+        const s = await suspended();
+        const before = await written(s);
+
+        const preview = await previewLateManualPaymentRegistration(
+            { actor: s.actor, subscriptionId: s.f.payerId, manualPaymentId: s.manualPaymentId },
+            { clock: { now: () => APRIL_12 } }
+        );
+
+        expect(preview).toMatchObject({
+            effect: 'S7',
+            periodStart: DUE,
+            reimputedPeriodStart: APRIL_12,
+            nextChargeAt: new Date('2027-05-01T03:00:00.000Z')
+        });
+        if (!('lines' in preview)) throw new Error('No lines');
+        expect(preview.lines.map((line) => line.vertical).sort()).toEqual([...MANUAL_VERTICALS]);
+        for (const line of preview.lines) {
+            expect(line.planName).not.toBe('');
+            expect(line.returns.kind).toBe(line.vertical === 'partner' ? 'PARTNER' : 'LISTINGS');
+        }
+        expect(await written(s)).toEqual(before);
     });
 
     it('sends one coverage event per child vertical and runs no plan or add-on work', async () => {

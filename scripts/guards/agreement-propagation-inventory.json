@@ -2481,7 +2481,7 @@
             "symbol": "checkLateManualPayment",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "The MANUAL payer is admitted and registerLateManualPayment propagates REACTIVATED; a child is sent to it, and the preview waits for A4b.15.",
+            "reason": "The MANUAL payer is admitted and registerLateManualPayment propagates REACTIVATED; a child is sent to it.",
             "evidence": [
                 {
                     "code": "subscription.class !== 'PRINCIPAL' && !isAgreement"
