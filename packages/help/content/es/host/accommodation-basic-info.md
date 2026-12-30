@@ -43,7 +43,7 @@ covers:
   - "file:apps/web/src/lib/listing-slug-refresh.ts"
 entryFor:
   - "section:accommodation.datos"
-reviewedAt: "2026-12-09"
+reviewedAt: "2026-12-30"
 ---
 
 ## Qué podés hacer
