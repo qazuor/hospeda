@@ -338,7 +338,7 @@ export async function expireAuthorizationWindows(
                     tx
                 });
                 if (wrote.wrote) {
-                    // S42. The verticals it returns are not published: a pending child never
+                    // S43. The verticals it returns are not published: a pending child never
                     // covered anything, so an abandoned attempt changes no coverage.
                     if (subscription.class === 'ACUERDO')
                         await propagatePayerTransition({

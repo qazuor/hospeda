@@ -25,7 +25,7 @@ const cases: Case[] = [
     { status: 'CANCEL_SCHEDULED', decision: decision('S12'), factAt: t0, expected: 'NONE' },
     { status: 'CANCEL_SCHEDULED', decision: decision('S36'), factAt: t2, expected: 'NONE' },
     { status: 'CANCEL_SCHEDULED', decision: decision('S13'), factAt: t2, expected: 'NONE' },
-    ...(['S11', 'S23', 'S24', 'S51'] as const).flatMap((transition) => [
+    ...(['S11', 'S23', 'S24', 'S52'] as const).flatMap((transition) => [
         { status: 'CANCELLED', decision: decision(transition), factAt: t0, expected: 'MARK' },
         { status: 'CANCELLED', decision: decision(transition), factAt: t2, expected: 'MARK' }
     ]),
@@ -61,7 +61,7 @@ describe('classifyCancellationCrossing', () => {
 
 describe('HOS-3571 a charge on a closed agreement payer', () => {
     const closed = ['ABANDONED', 'CHARGE_DECLINED', 'CANCELLED'] as const;
-    const decisions = [null, ...['S11', 'S12', 'S16', 'S36', 'S13', 'S51'].map((t) => decision(t))];
+    const decisions = [null, ...['S11', 'S12', 'S16', 'S36', 'S13', 'S52'].map((t) => decision(t))];
 
     it.each(
         closed.flatMap((status) =>
@@ -100,7 +100,7 @@ describe('HOS-3571 a charge on a closed agreement payer', () => {
             'S23',
             'S24',
             'S36',
-            'S51'
+            'S52'
         ])('cancelled with decision %s: only the charge that gave no service goes back', (transition) => {
             expect(classify('CANCELLED', served, transition)).toBe('NONE');
             expect(
@@ -180,7 +180,7 @@ describe('crossingMarkDetail', () => {
             'subscription.grace_started_at'
         ]);
         expect(s24[5]?.new).toBe(t0.toISOString());
-        for (const transition of ['S11', 'S23', 'S51', 'S13', 'S20'] as const)
+        for (const transition of ['S11', 'S23', 'S52', 'S13', 'S20'] as const)
             expect(
                 crossingMarkDetail({ ...base, transition }).map(({ field }) => field)
             ).not.toContain('subscription.grace_started_at');
@@ -215,7 +215,7 @@ describe('crossingMarkReason', () => {
         ['S11', 'COBRO_POSTERIOR_A_LA_BAJA'],
         ['S23', 'COBRO_POSTERIOR_A_LA_BAJA'],
         ['S24', 'COBRO_POSTERIOR_A_LA_BAJA'],
-        ['S51', 'COBRO_POSTERIOR_A_LA_BAJA'],
+        ['S52', 'COBRO_POSTERIOR_A_LA_BAJA'],
         ['S13', 'COBRO_POSTERIOR_AL_GRANT'],
         ['S20', 'COBRO_POSTERIOR_AL_GRANT']
     ] as const)('%s selects %s', (transition, reason) => {

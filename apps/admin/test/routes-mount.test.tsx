@@ -53,6 +53,7 @@ vi.mock('@tanstack/react-router', () => ({
         (_path: string) =>
         (routeOptions: { component: React.ComponentType; [key: string]: unknown }) => ({
             options: routeOptions,
+            useNavigate: vi.fn(() => vi.fn()),
             useSearch: vi.fn(() => ({ page: 1, pageSize: 20 })),
             useParams: vi.fn(() => ({ id: 'mount-test-001' })),
             useLoaderData: vi.fn(() => null)
@@ -65,6 +66,7 @@ const routeLoaders = import.meta.glob<RouteModule>('../src/routes/_authed/**/*.t
 
 /** [route module under routes/_authed, page-specific heading text or null]. */
 const MODULES: ReadonlyArray<readonly [string, string | null]> = [
+    ['pendientes/fotos/index', 'admin-pages.photoQueue.title'],
     ['plataforma/permisos', 'admin-pages.titles.accessPermissions'],
     ['plataforma/roles', 'admin-pages.titles.accessRoles'],
     ['access/users/$id', null],

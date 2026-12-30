@@ -63,21 +63,19 @@ describe('the catch-all amenity heading (HOS-823)', () => {
         expect(label.trim().length).toBeGreaterThan(0);
     });
 
-    it.each(
-        LOCALES
-    )('the admin badge and filter read the same heading as the web in %s (HOS-2059)', (locale) => {
+    it('the admin badge and filter read the same heading as the web (HOS-2059)', () => {
         // Arrange: the admin panel resolves the same enum value through two
         // other keys, in namespaces the web translator does not load, so they
-        // are read from the locale files. Before HOS-2059 they said
+        // are read from the locale files. The panel is Spanish only. Before HOS-2059 they said
         // "Electrodomésticos".
-        const { t } = createTranslations(locale);
+        const { t } = createTranslations('es');
         const web = t(KEY);
         const readLocale = <T>(namespace: string): T =>
             JSON.parse(
                 readFileSync(
                     resolve(
                         __dirname,
-                        `../../../../packages/i18n/src/locales/${locale}/${namespace}.json`
+                        `../../../../packages/i18n/src/locales/es/${namespace}.json`
                     ),
                     'utf8'
                 )

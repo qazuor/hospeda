@@ -26,7 +26,7 @@ export interface MirrorProviderCancellationOnActivePorts {
 /**
  * Mirrors a cancellation that the provider (or the person at the provider) made on an `ACTIVE`
  * row: `CANCELLED`, with the service ended at the instant of the read. On an agreement payer the
- * children and the agreement end in the same transaction (S49, AG4: `PROVIDER_CANCELLED`). No
+ * children and the agreement end in the same transaction (S50, AG4: `PROVIDER_CANCELLED`). No
  * `SUBSCRIPTION_CANCELLED` fact exists on this path, for any class.
  *
  * @param input.subscriptionId - The row the provider reports `cancelled`

@@ -51,8 +51,7 @@
 import { AlertTriangleIcon, ChevronDownIcon, ChevronRightIcon } from '@repo/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment, type ReactNode, useState } from 'react';
-import { resolveLabel } from '@/config/ia/primitives';
-import type { I18nLabel, Widget } from '@/config/ia/schema';
+import type { Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { useWidgetActionHandlers } from '@/contexts/widget-action-handlers-context';
 import { cn } from '@/lib/utils';
@@ -88,9 +87,9 @@ export interface ListItem {
      */
     readonly group?: string;
     /**
-     * Primary display text. Required. Read with `resolveLabel`.
+     * Primary display text. Required.
      */
-    readonly label: I18nLabel;
+    readonly label: string;
     /** Secondary text rendered below the label (subtitle, date, status…). */
     readonly meta?: string;
     /**
@@ -153,9 +152,9 @@ const STATUS_BADGE_CLASSES: Readonly<Record<ListItemBadgeVariant, string>> = {
  */
 export interface ListWidgetActionConfig {
     /**
-     * Text label for the action button/link. Read with `resolveLabel`.
+     * Text label for the action button/link.
      */
-    readonly label: I18nLabel;
+    readonly label: string;
     /**
      * URL template with `{id}` as the interpolation token.
      * Example: `"/admin/conversations/{id}"`.
@@ -174,14 +173,14 @@ export interface ListWidgetActionConfig {
  * @example
  * ```ts
  * footerLink: {
- *   label: { es: 'Ver todas', en: 'See all', pt: 'Ver todas' },
+ *   label: 'Ver todas',
  *   action: 'whats-new-panel'
  * }
  * ```
  */
 export interface ListWidgetFooterLinkConfig {
-    /** Display label, read with `resolveLabel`. */
-    readonly label: I18nLabel;
+    /** Display label. */
+    readonly label: string;
     /**
      * Declarative action key resolved at render time via `onFooterLinkClick`.
      * The `ListWidget` component itself does not interpret this value — it
@@ -470,8 +469,8 @@ function ItemRow({
     const itemKey = item.id ?? String(index);
     const href = actionCfg ? resolveItemHref(item, index, actionCfg) : undefined;
     // API rows can arrive without a label.
-    const labelText = item.label ? resolveLabel({ label: item.label }) : '';
-    const actionLabelText = actionCfg?.label ? resolveLabel({ label: actionCfg.label }) : '';
+    const labelText = item.label ? item.label : '';
+    const actionLabelText = actionCfg?.label ? actionCfg.label : '';
 
     return (
         <li
@@ -607,9 +606,7 @@ function ItemRow({
                     `config.additionalActionsPerItem` after the primary CTA. */}
                 {(additionalActionsPerItem ?? []).map((extraAction) => {
                     const extraHref = resolveItemHref(item, index, extraAction);
-                    const extraLabelText = extraAction.label
-                        ? resolveLabel({ label: extraAction.label })
-                        : '';
+                    const extraLabelText = extraAction.label ? extraAction.label : '';
                     const extraKey = `${itemKey}-extra-${extraLabelText}`;
                     if (extraHref) {
                         return (
@@ -855,7 +852,7 @@ export function ListWidget({ widget }: ListWidgetProps) {
     // MUST be called unconditionally — Rules of Hooks.
     const actionHandlers = useWidgetActionHandlers();
 
-    const displayLabel = resolveLabel({ label: widget.label });
+    const displayLabel = widget.label;
 
     // -- 4. Unavailable (source not registered) ------------------------------
     if (!found) {
@@ -980,7 +977,7 @@ export function ListWidget({ widget }: ListWidgetProps) {
         }
     }
 
-    const footerLinkLabel = footerLink?.label ? resolveLabel({ label: footerLink.label }) : '';
+    const footerLinkLabel = footerLink?.label ? footerLink.label : '';
 
     return (
         <WidgetCard

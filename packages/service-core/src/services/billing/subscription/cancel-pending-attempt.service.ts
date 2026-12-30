@@ -43,7 +43,7 @@ export type CancelPendingAttemptRetainedPaymentPorts = Partial<
  * are re-evaluated as in S3.
  * Since HOS-2728 it also abandons an attempt whose newest creation the provider refused (no
  * provider link): nothing exists at the provider, so it neither reads nor cancels anything there.
- * Since HOS-3556 it also abandons a pending agreement payer together with its children (S42); the
+ * Since HOS-3556 it also abandons a pending agreement payer together with its children (S43); the
  * agreement stays `OFFERED` and no `CHECKOUT_ABANDONED` fact is emitted for it.
  */
 export async function cancelPendingAttempt(

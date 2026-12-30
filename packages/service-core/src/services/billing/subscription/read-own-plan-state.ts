@@ -45,6 +45,7 @@ import { computeCourtesyBalanceMonths } from './courtesy-balance';
 import { readOwnDeclinedSignupNotices } from './declined-signup-notices';
 import { PAID_AFTER_CANCELLATION_TEMPLATE } from './paid-after-cancellation-notice';
 import { buildPendingAuthorization } from './pending-authorization-block';
+import { readDeclinedPlanChanges } from './read-declined-plan-changes';
 import { readOpenSuccessors } from './read-open-successors';
 import { readScheduledChanges } from './read-scheduled-changes';
 
@@ -180,6 +181,10 @@ export async function readOwnSubscriptions(input: {
     // HOS-2381: the queued change is read back, so its notice survives a page reload.
     const scheduledChangesById = await readScheduledChanges({ subscriptionIds: ids, now });
     const openSuccessorsByPredecessor = await readOpenSuccessors({ predecessorIds: ids });
+    const declinedChangesByPredecessor = await readDeclinedPlanChanges({
+        predecessorIds: ids,
+        now
+    });
     // HOS-2714: what a checkout waiting for authorization offers on Mi suscripción, resolved
     // here with the injected clock (`now`) so the page never re-derives it.
     const pendingAuthorizationById = new Map(
@@ -342,7 +347,8 @@ export async function readOwnSubscriptions(input: {
                 liveCourtesyMonths: liveCourtesyBySubscription.get(row.id) ?? 0,
                 scheduledChange: scheduledChangesById.get(row.id) ?? null,
                 pendingAuthorization: pendingAuthorizationById.get(row.id) ?? null,
-                succession: openSuccessorsByPredecessor.get(row.id) ?? null
+                succession: openSuccessorsByPredecessor.get(row.id) ?? null,
+                declinedPlanChange: declinedChangesByPredecessor.get(row.id) ?? null
             };
         })
     );

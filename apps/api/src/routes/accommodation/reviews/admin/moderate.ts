@@ -18,9 +18,14 @@ import {
 import { AccommodationReviewService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { notifyListingReviewPublished } from '../../../../lib/listing-review-notifications';
+import { setAuditChangedFields } from '../../../../middlewares/admin-mutation-audit';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
+import {
+    REVIEW_MODERATION_FIELDS,
+    REVIEW_REDECISION_FIELDS
+} from '../../../moderation/review-audit-fields';
 
 const accommodationReviewService = new AccommodationReviewService({ logger: apiLogger });
 
@@ -52,6 +57,7 @@ export const adminModerateAccommodationReviewRoute = createAdminRoute({
         id: AccommodationReviewIdSchema
     },
     requestBody: ReviewModerateInputSchema,
+    audit: { effectiveFields: REVIEW_MODERATION_FIELDS },
     responseSchema: AccommodationReviewAdminSchema,
     handler: async (
         ctx: Context,
@@ -85,6 +91,10 @@ export const adminModerateAccommodationReviewRoute = createAdminRoute({
             reviewId: result.data.review.id
         });
 
+        setAuditChangedFields(
+            ctx,
+            result.data.transitioned ? REVIEW_MODERATION_FIELDS : REVIEW_REDECISION_FIELDS
+        );
         return result.data.review;
     }
 });

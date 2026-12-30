@@ -40,6 +40,7 @@ import {
     renderDirectCancellation,
     renderSignupIncomplete
 } from './billing-agreement-signup-renderers.js';
+import { attemptNotCompleted } from './billing-attempt-not-completed-renderer.js';
 import { createBillingCancellationNoticeRenderers } from './billing-cancellation-notice-renderers.js';
 import { createBillingChargebackRenderers } from './billing-chargeback-renderers.js';
 import { signupDeclined } from './billing-signup-declined-renderer.js';
@@ -451,6 +452,8 @@ export function createBillingSignupRenderers(input: {
             renderBeforeCancel(objectPayload(row), 'attemptCancelled'),
         'billing.signup-incomplete': ({ row }) =>
             renderSignupIncomplete(objectPayload(row), subscriptionUrl),
+        'billing.attempt-not-completed': ({ row }) =>
+            attemptNotCompleted({ data: objectPayload(row), subscriptionUrl }),
         'billing.arrears-suspension': ({ row }) => arrearsSuspension(row, subscriptionUrl),
         'billing.tourist-vip-inherited-cancel': ({ row }) => touristVipInheritedCancel(row),
         'billing.addon-cancelled': ({ row }) => addonCancelled(row),

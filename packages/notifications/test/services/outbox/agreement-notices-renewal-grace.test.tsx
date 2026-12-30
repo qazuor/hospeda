@@ -124,7 +124,9 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
             paymentMethod: 'MANUAL',
             lastPayableDay: '2027-01-10'
         });
-        expect(manual).toContain('Si no, lo que incluye tu acuerdo deja de estar activo.');
+        expect(manual).toContain(
+            'Después de ese día, lo que incluye tu acuerdo deja de estar activo.'
+        );
         expect(manual).toContain('Podés pagarlo por transferencia.');
         expect(manual).not.toContain('antes de esa fecha');
         expect(manual).not.toContain('publicaciones');

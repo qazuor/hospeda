@@ -1,4 +1,4 @@
-// HOS-3573 (A2.34): cancelling an agreement in grace or suspended ends it at once (S23/S24, S49).
+// HOS-3573 (A2.34): cancelling an agreement in grace or suspended ends it at once (S23/S24, S50).
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { CancellationReasonEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';

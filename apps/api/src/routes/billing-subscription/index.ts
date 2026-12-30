@@ -28,6 +28,7 @@ import {
 } from './cancellation';
 import { protectedPausePreviewRoute, protectedPauseRoute, protectedResumeRoute } from './pause';
 import { protectedPendingAttemptCancellationRoute } from './pending-attempt-cancellation';
+import { protectedPendingAttemptCheckRoute } from './pending-attempt-check';
 import { protectedPlanChangeRoute } from './plan-change';
 import { protectedPlanChangePreviewRoute } from './plan-change-preview';
 import { protectedPricingSituationRoute } from './pricing-situation';
@@ -219,6 +220,7 @@ const router = createRouter();
 router.route('/', protectedStartSubscriptionRoute);
 router.route('/', protectedSignupNoticeRoute);
 router.route('/', protectedPendingAttemptCancellationRoute);
+router.route('/', protectedPendingAttemptCheckRoute);
 export const protectedBillingSubscriptionRoutes = router;
 
 const readRouter = createRouter();

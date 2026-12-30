@@ -53,14 +53,14 @@ const families = [
                 ['platform', 'feature-flags', example, 'edit'],
                 '/flags/$id_/edit',
                 'feature-flags',
-                example,
+                'admin-pages.featureFlags.form.edit',
                 flags
             ],
             [
                 ['platform', 'feature-flags', 'new'],
                 '/flags/new',
                 'feature-flags',
-                'Create Feature Flag',
+                'admin-pages.featureFlags.create',
                 flags
             ]
         ]

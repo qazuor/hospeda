@@ -211,8 +211,6 @@ function ExchangeRatesPage() {
                             pageSize={pagination.pageSize}
                             onPageChange={(page) => setPagination((prev) => ({ ...prev, page }))}
                             onPageSizeChange={(pageSize) => setPagination({ page: 1, pageSize })}
-                            sort={[]}
-                            onSortChange={() => {}}
                             columnVisibility={{}}
                             onColumnVisibilityChange={() => {}}
                         />

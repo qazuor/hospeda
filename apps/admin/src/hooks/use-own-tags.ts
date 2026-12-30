@@ -173,6 +173,7 @@ export function useCreateOwnTag() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: Omit<TagCreateInput, 'type' | 'ownerId'>) => createOwnTagRequest(data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ownTagQueryKeys.lists() });
@@ -191,6 +192,7 @@ export function useUpdateOwnTag(id: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: TagUpdateInput) => updateOwnTagRequest(id, data),
         onSuccess: (updated) => {
             queryClient.setQueryData(ownTagQueryKeys.detail(id), updated);

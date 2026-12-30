@@ -5,9 +5,7 @@ import {
     AdminAgreementVersionSchema,
     AgreementProblemCodeSchema
 } from '../../schemas/src/api/billing/agreement-admin.schema';
-import en from '../src/locales/en/admin-billing.json';
 import es from '../src/locales/es/admin-billing.json';
-import pt from '../src/locales/pt/admin-billing.json';
 
 // HOS-2211 API Design / i18n keys: action refusals beyond preview problem codes.
 const actionReasons = [
@@ -89,9 +87,7 @@ const enumKeys = Object.entries(enumGroups).flatMap(([group, values]) =>
 const requiredKeys = [...enumKeys, ...fieldKeys];
 
 describe.each([
-    { locale: 'es', messages: es.agreements, withdraw: 'Retirar oferta' },
-    { locale: 'en', messages: en.agreements, withdraw: 'Withdraw offer' },
-    { locale: 'pt', messages: pt.agreements, withdraw: 'Retirar oferta' }
+    { locale: 'es', messages: es.agreements, withdraw: 'Retirar oferta' }
 ])('agreement admin translations ($locale)', ({ messages, withdraw }) => {
     it.each(requiredKeys)('provides non-empty copy for %s', (key) => {
         const value = getValue({ source: messages, key });
@@ -109,12 +105,6 @@ describe.each([
     it('includes the required permission and effective date placeholders', () => {
         expect(messages.missingPermission).toContain('{{permission}}');
         expect(messages.decrease.manualDueRule).toContain('{{date}}');
-    });
-
-    it.each(requiredKeys)('preserves the placeholders of %s', (key) => {
-        const value = String(getValue({ source: messages, key }));
-        const reference = String(getValue({ source: es.agreements, key }));
-        expect(value.match(/\{\{\w+\}\}/g) ?? []).toEqual(reference.match(/\{\{\w+\}\}/g) ?? []);
     });
 
     it('directs staff to withdraw an offer rather than end it', () => {

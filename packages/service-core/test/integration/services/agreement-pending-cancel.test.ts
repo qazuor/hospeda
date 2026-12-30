@@ -1,4 +1,4 @@
-// HOS-3556 (A2.22): the customer cancels the pending attempt of an agreement (S40, S42).
+// HOS-3556 (A2.22): the customer cancels the pending attempt of an agreement (S40, S43).
 import {
     and,
     coveredPeriods,

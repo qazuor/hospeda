@@ -78,7 +78,7 @@ async function run(input: {
     readonly clock: Clock;
     readonly mutations: {
         findLatest(args: { readonly subscriptionId: string }): Promise<{
-            readonly transition: 'S30' | 'S37' | 'S10' | 'S52';
+            readonly transition: 'S30' | 'S37' | 'S10' | 'S53';
             readonly decidedAt: Date;
             readonly agreementVersionId: string | null;
         } | null>;

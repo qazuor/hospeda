@@ -1,6 +1,6 @@
 {
-  "id": "228728ab-5a0f-4b92-976a-647caee05e24",
-  "prevId": "adfe32bf-ed1a-4205-9f78-654739e7405f",
+  "id": "9ddb3534-8479-498a-89ac-1baab9a40a2b",
+  "prevId": "ee175a5f-662a-41ec-8612-d7761b29d1c7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10295,6 +10295,54 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "stop_reason": {
+          "name": "stop_reason",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "group_status": {
+          "name": "group_status",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "locked_until": {
+          "name": "locked_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "audience_total": {
+          "name": "audience_total",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "segment_key": {
+          "name": "segment_key",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "locked_by": {
+          "name": "locked_by",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "from_name": {
+          "name": "from_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -10357,6 +10405,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "direct_email_message_active_group_uidx": {
+          "name": "direct_email_message_active_group_uidx",
+          "columns": [
+            {
+              "expression": "(1)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"direct_email_message\".\"group_status\" IN ('queued', 'sending')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -10403,7 +10467,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "direct_email_message_group_fields_ck": {
+          "name": "direct_email_message_group_fields_ck",
+          "value": "(\"direct_email_message\".\"segment_key\" IS NULL) = (\"direct_email_message\".\"group_status\" IS NULL) AND \"direct_email_message\".\"group_status\" IN ('queued', 'sending', 'done', 'stopped')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.direct_email_recipient": {
@@ -10477,6 +10546,18 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failure_kind": {
+          "name": "failure_kind",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -10524,6 +10605,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "direct_email_recipient_message_email_uidx": {
+          "name": "direct_email_recipient_message_email_uidx",
+          "columns": [
+            {
+              "expression": "message_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -10544,7 +10646,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "direct_email_recipient_failure_kind_ck": {
+          "name": "direct_email_recipient_failure_kind_ck",
+          "value": "\"direct_email_recipient\".\"failure_kind\" IN ('rejected', 'uncertain')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.direct_email_suppression": {
@@ -10907,7 +11014,7 @@
       "checkConstraints": {
         "domain_event_event_type_check": {
           "name": "domain_event_event_type_check",
-          "value": "\"domain_event\".\"event_type\" IN ('agreement_version.failed', 'agreement_payment.gave_service', 'email.undeliverable', 'listing.created', 'listing.edited', 'listing.status_changed', 'listing.fix_request_opened', 'listing.fix_request_closed', 'trial.extended', 'trial.reopened', 'reconciliation.mark_opened', 'account.closed_on_request', 'partner_application.email_replaced', 'partner_application.wait_cancelled', 'partner_application.approved', 'partner_application.rejected', 'partner.claimed', 'partner.presence_moderation_changed', 'partner.billing_configured', 'partner.presence_emptied', 'subscription.provider_cancellation_decided', 'subscription.provider_cancelled_after_rejection', 'subscription.amount_mutation_decided', 'subscription.scheduled_change_applied', 'manual_payment.reimputed', 'reconciliation.mark_escalated', 'reconciliation.undercharge_detected', 'reconciliation.pause_gift_detected', 'billing_option.price_set', 'addon_instance.status_changed', 'addon_product.version_published')"
+          "value": "\"domain_event\".\"event_type\" IN ('agreement_version.failed', 'email.undeliverable', 'listing.created', 'listing.edited', 'listing.status_changed', 'listing.fix_request_opened', 'listing.fix_request_closed', 'trial.extended', 'trial.reopened', 'reconciliation.mark_opened', 'account.closed_on_request', 'partner_application.email_replaced', 'partner_application.wait_cancelled', 'partner_application.approved', 'partner_application.rejected', 'partner.claimed', 'partner.presence_moderation_changed', 'partner.billing_configured', 'partner.presence_emptied', 'subscription.provider_cancellation_decided', 'subscription.provider_cancelled_after_rejection', 'subscription.amount_mutation_decided', 'subscription.scheduled_change_applied', 'manual_payment.reimputed', 'reconciliation.mark_escalated', 'reconciliation.undercharge_detected', 'reconciliation.pause_gift_detected', 'billing_option.price_set', 'addon_instance.status_changed', 'addon_product.version_published')"
         },
         "domain_event_actor_type_check": {
           "name": "domain_event_actor_type_check",
@@ -49327,6 +49434,119 @@
         }
       },
       "isRLSEnabled": false
+    },
+    "public.direct_email_group_attempt": {
+      "name": "direct_email_group_attempt",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_id": {
+          "name": "recipient_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attempted_at": {
+          "name": "attempted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "direct_email_group_attempt_at_idx": {
+          "name": "direct_email_group_attempt_at_idx",
+          "columns": [
+            {
+              "expression": "attempted_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "direct_email_group_attempt_message_at_idx": {
+          "name": "direct_email_group_attempt_message_at_idx",
+          "columns": [
+            {
+              "expression": "message_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "attempted_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "direct_email_group_attempt_message_id_direct_email_message_id_fk": {
+          "name": "direct_email_group_attempt_message_id_direct_email_message_id_fk",
+          "tableFrom": "direct_email_group_attempt",
+          "tableTo": "direct_email_message",
+          "columnsFrom": [
+            "message_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "direct_email_group_attempt_recipient_id_direct_email_recipient_id_fk": {
+          "name": "direct_email_group_attempt_recipient_id_direct_email_recipient_id_fk",
+          "tableFrom": "direct_email_group_attempt",
+          "tableTo": "direct_email_recipient",
+          "columnsFrom": [
+            "recipient_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "direct_email_group_attempt_outcome_ck": {
+          "name": "direct_email_group_attempt_outcome_ck",
+          "value": "\"direct_email_group_attempt\".\"outcome\" IN ('accepted', 'rejected', 'uncertain', 'rate_limited', 'skipped')"
+        }
+      },
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -49461,7 +49681,10 @@
         "suppressed",
         "delivered",
         "opened",
-        "bounced"
+        "bounced",
+        "pending",
+        "sending",
+        "not_sent"
       ]
     },
     "public.direct_email_suppression_reason_enum": {

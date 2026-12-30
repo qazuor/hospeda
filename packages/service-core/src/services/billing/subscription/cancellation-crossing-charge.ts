@@ -87,7 +87,7 @@ const MARK_PAYMENT_ALREADY_HUNG = 'MARK_PAYMENT_ALREADY_HUNG';
  * payment, is hung on a human reconciliation mark. A charge credited after S13/S20
  * cancelled the row is hung on COBRO_POSTERIOR_AL_GRANT; the grant never waits for it,
  * and no refund is requested. B5.9 and Coord-8 also call this exported rule for action 14.
- * On an agreement payer the extension moves the children to the same date (S50, HOS-3577). A charge
+ * On an agreement payer the extension moves the children to the same date (S51, HOS-3577). A charge
  * on a CLOSED agreement payer is hung on COBRO_POSTERIOR_A_LA_BAJA, with or without a decision
  * (HOS-3571): the credit stays on the payer, its children gain nothing. A repeated notice of a
  * payment that gave service, or whose refund is already asked for, hangs nothing (AC-5.8).
@@ -205,7 +205,7 @@ export async function settleChargeAcrossCancellation(
                     tx,
                     subscriptionClass: subscription.class,
                     paymentId: payment.id,
-                    source: 'S50',
+                    source: 'S51',
                     actorType: ports.actorType,
                     now
                 });

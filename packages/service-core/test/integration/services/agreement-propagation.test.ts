@@ -32,7 +32,7 @@ const cases: readonly [AgreementFixtureState, PayerTransition['kind'], string][]
     ['CANCEL_SCHEDULED', 'SERVICE_END_MOVED', 'CANCEL_SCHEDULED']
 ];
 
-describe('agreement propagation S41-S50', () => {
+describe('agreement propagation S42-S51', () => {
     it.each(cases)('%s -> %s mirrors three children atomically', async (state, kind, status) => {
         await withServiceTestTransaction(async (tx) => {
             const f = await seedAgreement({ tx, state, lines });

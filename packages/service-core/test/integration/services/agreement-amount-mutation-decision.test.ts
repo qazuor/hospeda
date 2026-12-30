@@ -14,7 +14,7 @@ const DECIDED_AT = new Date('2026-12-01T12:00:00.000Z');
 /** Commits one decision, as the reader uses its own connection. */
 async function record(input: {
     readonly subscriptionId: string;
-    readonly transition: 'S30' | 'S37' | 'S10' | 'S52';
+    readonly transition: 'S30' | 'S37' | 'S10' | 'S53';
     readonly decidedAt?: Date;
     readonly changes?: Parameters<typeof recordAmountMutationDecided>[0]['changes'];
 }): Promise<void> {
@@ -33,12 +33,12 @@ const findLatest = (subscriptionId: string) =>
     createRecordedAmountMutationDecisions().findLatest({ subscriptionId });
 
 describe('recorded amount decisions of agreements (AC-8.12)', () => {
-    it('reads an S52 back with the version it applies', async () => {
+    it('reads an S53 back with the version it applies', async () => {
         const subscriptionId = randomUUID();
         const agreementVersionId = randomUUID();
         await record({
             subscriptionId,
-            transition: 'S52',
+            transition: 'S53',
             changes: [
                 { field: 'agreement_version.amount_minor', old: 200, new: 100 },
                 { field: 'agreement_version_id', new: agreementVersionId }
@@ -46,7 +46,7 @@ describe('recorded amount decisions of agreements (AC-8.12)', () => {
         });
 
         expect(await findLatest(subscriptionId)).toEqual({
-            transition: 'S52',
+            transition: 'S53',
             decidedAt: DECIDED_AT,
             agreementVersionId
         });
@@ -95,9 +95,9 @@ describe('recorded amount decisions of agreements (AC-8.12)', () => {
         ['another field', [{ field: 'subscription.status', new: randomUUID() }]],
         ['only the old version', [{ field: 'agreement_version_id', old: randomUUID() }]],
         ['a value that is not a uuid', [{ field: 'agreement_version_id', new: 'v2' }]]
-    ])('fails closed on an S52 with %s', async (_name, changes) => {
+    ])('fails closed on an S53 with %s', async (_name, changes) => {
         const subscriptionId = randomUUID();
-        await record({ subscriptionId, transition: 'S52', changes });
+        await record({ subscriptionId, transition: 'S53', changes });
 
         await expect(findLatest(subscriptionId)).rejects.toMatchObject({
             reason: 'INVALID_RECORDED_AMOUNT_MUTATION_VERSION'
@@ -148,7 +148,7 @@ describe('recorded amount decisions of agreements (AC-8.12)', () => {
         const agreementVersionId = randomUUID();
         await record({
             subscriptionId,
-            transition: 'S52',
+            transition: 'S53',
             changes: [{ field: 'agreement_version_id', new: agreementVersionId }]
         });
         await domainEventModel.insert({
@@ -165,7 +165,7 @@ describe('recorded amount decisions of agreements (AC-8.12)', () => {
         });
 
         expect(await findLatest(subscriptionId)).toMatchObject({
-            transition: 'S52',
+            transition: 'S53',
             agreementVersionId
         });
     });

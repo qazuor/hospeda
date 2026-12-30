@@ -33,8 +33,3 @@ export {
     useVenueQuery,
     venueHooks
 } from './hooks/useVenueQuery';
-// Canonical hooks re-export (T-059 manifest)
-export {
-    useCreateVenueMutation as useVenueCreate,
-    useUpdateVenueMutation as useVenueUpdate
-} from './hooks/useVenues';

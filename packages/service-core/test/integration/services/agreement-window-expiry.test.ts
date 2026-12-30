@@ -1,4 +1,4 @@
-// HOS-3563 (A2.21): the authorization window of an agreement expires (S3, S42, AC-5.2, AC-6.6).
+// HOS-3563 (A2.21): the authorization window of an agreement expires (S3, S43, AC-5.2, AC-6.6).
 import {
     billingDeadlineVersions,
     eq,

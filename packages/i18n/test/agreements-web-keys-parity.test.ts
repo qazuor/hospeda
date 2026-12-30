@@ -19,8 +19,16 @@ const groups = {
     ],
     blocked: [...AgreementAuthorizeBlockReasonSchema.options, 'AGREEMENT_NOT_AVAILABLE'],
     link: ['loading', 'valid', 'manualPaymentDue', 'noLongerValid', 'blocked'],
-    checkout: ['continue', 'useAnotherEmail'],
-    manual: ['howToPayTitle', 'howToPayDefault', 'lastDay', 'firstPayment', 'nextPayment'],
+    checkout: ['authorize', 'continue', 'useAnotherEmail'],
+    manual: [
+        'startsOnPayment',
+        'resumesOnPayment',
+        'howToPayTitle',
+        'howToPayDefault',
+        'lastDay',
+        'firstPayment',
+        'nextPayment'
+    ],
     terms: ['complements', 'items'],
     result: ['confirming'],
     pricingSituation: ['included', 'pending', 'pendingManual'],

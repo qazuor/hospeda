@@ -5,7 +5,7 @@
         "table": "subscriptions",
         "effect": "turns-off",
         "via": "recordCoverageLossIfUncovered",
-        "reason": "S46/S49/S43 record losses for each child vertical in the payer transaction; callers emit returned changedVerticals after commit."
+        "reason": "S47/S50/S44 record losses for each child vertical in the payer transaction; callers emit returned changedVerticals after commit."
     },
     {
         "file": "packages/service-core/src/services/billing/agreement/agreement-consistency-check.ts",
@@ -144,6 +144,14 @@
         "via": "caller",
         "notifiedBy": "packages/service-core/src/services/billing/subscription/cancel-inherited-tourist-vip.service.ts",
         "reason": "Cancellation and service end remove the VIP coverage source; the caller cancelInheritedTouristVips emits the coverage notice after its commit (TEST:B4:2, census)."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/subscription/close-provider-cancelled-attempt.service.ts",
+        "symbol": "closeProviderCancelledAttempt",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "S41 moves PENDING_AUTHORIZATION to CHARGE_DECLINED; neither emits a coverage source (03-contrato-de-cobertura.md:466-467,475). ACUERDO payers and AGREEMENT children are excluded."
     },
     {
         "file": "packages/service-core/src/services/billing/subscription/decline-first-charge.service.ts",
@@ -643,7 +651,7 @@
         "table": "subscriptions",
         "effect": "turns-on",
         "via": "notice",
-        "reason": "C2 extends service_ends_at with max on a CANCEL_SCHEDULED row. A PRINCIPAL, and each child an ACUERDO payer moves with it (S50), emits its subscription source through subscription-sources.ts; the CHANGED coverage notices are sent after commit. A COMPLEMENTO emits no subscription source and its addon instance does not change."
+        "reason": "C2 extends service_ends_at with max on a CANCEL_SCHEDULED row. A PRINCIPAL, and each child an ACUERDO payer moves with it (S51), emits its subscription source through subscription-sources.ts; the CHANGED coverage notices are sent after commit. A COMPLEMENTO emits no subscription source and its addon instance does not change."
     },
     {
         "file": "packages/db/src/models/subscription/subscription.model.ts",

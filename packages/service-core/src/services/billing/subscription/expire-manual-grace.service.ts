@@ -31,7 +31,7 @@ export interface ExpireManualGracesPorts {
 
 /**
  * Declares due manual installments unpaid and suspends each row atomically. An agreement payer
- * (HOS-3402) suspends its children in that same transaction (S46).
+ * (HOS-3402) suspends its children in that same transaction (S47).
  */
 export async function expireManualGraces(
     input: { readonly pageSize: number },

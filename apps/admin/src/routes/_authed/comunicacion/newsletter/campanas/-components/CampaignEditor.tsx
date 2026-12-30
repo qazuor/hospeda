@@ -94,9 +94,9 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
     const isEdit = mode === 'edit';
 
     // ── Hooks ────────────────────────────────────────────────────────────────
-    const createMutation = useCreateCampaign();
-    const updateMutation = useUpdateCampaign(campaign?.id ?? '');
-    // The autosave indicator shows its failure; a failed manual save raises the global notice.
+    const createMutation = useCreateCampaign({ errorNotice: 'silent' });
+    const updateMutation = useUpdateCampaign(campaign?.id ?? '', { errorNotice: 'silent' });
+    // Autosave and manual saves each render their own failure notice.
     const autosaveMutation = useUpdateCampaign(campaign?.id ?? '', { errorNotice: 'silent' });
     const testSendMutation = useTestSendCampaign(campaign?.id ?? '');
     const cancelMutation = useCancelCampaign(campaign?.id ?? '');
@@ -122,7 +122,18 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
     const [savedOnce, setSavedOnce] = useState(!isCreate);
 
     // ── TanStack Form ────────────────────────────────────────────────────────
-    const form = useCampaignEditorForm({ campaign, onSubmit: handleSaveDraft });
+    const [saveFailed, setSaveFailed] = useState(false);
+    const form = useCampaignEditorForm({
+        campaign,
+        onSubmit: async (value) => {
+            setSaveFailed(false);
+            try {
+                await handleSaveDraft(value);
+            } catch {
+                setSaveFailed(true);
+            }
+        }
+    });
     const editorRef = useRef<RichTextEditorHandle>(null);
 
     // ── Preview debounce ─────────────────────────────────────────────────────
@@ -399,9 +410,7 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                             variant="outline"
                             onClick={() => {
                                 editorRef.current?.flush();
-                                void form.handleSubmit().catch(() => {
-                                    // The mutation cache already reports API errors.
-                                });
+                                void form.handleSubmit();
                             }}
                             disabled={isSending}
                             data-testid="save-draft-btn"
@@ -413,6 +422,14 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                             )}
                             {t('admin-newsletter.campaigns.saveDraft')}
                         </Button>
+                    )}
+                    {saveFailed && (
+                        <p
+                            role="alert"
+                            className="text-destructive text-sm"
+                        >
+                            {t('admin-common.errorBoundary.generic.description')}
+                        </p>
                     )}
 
                     {/* Test send — visible when we have a saved campaign */}

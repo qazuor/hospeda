@@ -1,5 +1,5 @@
 // HOS-3565 (A2.29): a suspended CARD agreement returns with all its children when its
-// payment credits (S7, S47): toward ACTIVE and toward CANCEL_SCHEDULED.
+// payment credits (S7, S48): toward ACTIVE and toward CANCEL_SCHEDULED.
 import { eq, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';

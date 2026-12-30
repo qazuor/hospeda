@@ -31,7 +31,7 @@ const SRC_DIR = resolve(__dirname, '../../src');
 /** Time budget for the full-tree scan; the vitest default (5s) is too tight on CI. */
 const SCAN_TIMEOUT_MS = 60_000;
 /** The size of the list when it was created. Lower it as the list shrinks; never raise it. */
-const PENDING_CEILING = 91;
+const PENDING_CEILING = 90;
 /** The files whose mutations this leaf declared: none may be waiting. */
 const DECLARED_FILES = [
     'lib/factories/createEntityHooks.ts',
@@ -313,6 +313,19 @@ describe('scan of invented screens', () => {
         expect(scanCase({ more, screen: screen('save={save}'), meta: SILENT }).muted).toHaveLength(
             1
         );
+    });
+
+    it.each([
+        ['shows the failed notice', "{{ failed: 'x' }[notice]}", 0],
+        ['has no text for a failure', "{{ saved: 'x' }[notice]}", 1],
+        ['receives the notice and ignores it', 'null', 1]
+    ])('should judge a spread result by the component that %s', (_name, body, mutedCount) => {
+        const more = {
+            'components/Queue.tsx': `export function Queue({ notice }) { return <p>${body}</p>; }`
+        };
+        const screen = `import { Queue } from '../components/Queue';
+            function Page() { const { decisions } = useSaveThing(); return <Queue {...decisions} />; }`;
+        expect(scanCase({ more, screen, meta: SILENT }).muted).toHaveLength(mutedCount);
     });
 
     it('should follow a hook given to a cell as a member of what a factory returned', () => {

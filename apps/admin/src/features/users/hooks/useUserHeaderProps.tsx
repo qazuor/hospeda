@@ -14,6 +14,8 @@ import { Badge } from '@/components/ui/badge';
 import { useUserRoles } from '@/features/users/hooks/useUserRoles';
 import { buildRoleLabelKey } from '@/features/users/utils/role-label';
 import { useTranslations } from '@/hooks/use-translations';
+import { formatShortDate } from '@/lib/format-helpers';
+import { isUserBanned } from '../utils/ban-expiry';
 
 export interface UseUserHeaderPropsArgs {
     /** The user entity returned by `useUserPage`; `undefined` while loading. */
@@ -118,7 +120,16 @@ export const useUserHeaderProps = ({ entity, userId }: UseUserHeaderPropsArgs): 
         // renders its badge row on a plain truthiness check, and an empty
         // fragment is truthy.
         const lifecycleState = entity.lifecycleState as string | undefined;
-        const lifecycleBadge = lifecycleState ? (
+        const expiry = entity.banExpires;
+        const lifecycleBadge = isUserBanned({ entity }) ? (
+            <Badge variant="destructive">
+                {typeof expiry === 'string' || expiry instanceof Date
+                    ? t('admin-pages.access.users.ban.blockedUntil', {
+                          date: formatShortDate({ date: expiry })
+                      })
+                    : t('admin-pages.access.users.ban.blocked')}
+            </Badge>
+        ) : lifecycleState ? (
             <Badge variant={badgeVariantForLifecycle(lifecycleState)}>
                 {lifecycleLabel(lifecycleState)}
             </Badge>
@@ -155,7 +166,6 @@ function badgeVariantForLifecycle(
         case 'INACTIVE':
         case 'ARCHIVED':
             return 'outline';
-        case 'BANNED':
         case 'SUSPENDED':
             return 'destructive';
         default:
@@ -168,7 +178,6 @@ function lifecycleLabel(state: string): string {
         ACTIVE: 'Activo',
         INACTIVE: 'Inactivo',
         ARCHIVED: 'Archivado',
-        BANNED: 'Bloqueado',
         SUSPENDED: 'Suspendido'
     };
     return labels[state] ?? state;

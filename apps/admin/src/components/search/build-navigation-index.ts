@@ -19,7 +19,6 @@
  */
 
 import type { PermissionEnum } from '@repo/schemas';
-import { resolveLabel } from '@/config/ia/primitives';
 import type { AdminIAConfig } from '@/config/ia/schema';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 
@@ -98,7 +97,7 @@ export function buildNavigationIndex({
     };
 
     for (const section of Object.values(config.sections)) {
-        const sectionLabel = resolveLabel({ label: section.label });
+        const sectionLabel = section.label;
         if (section.sidebar === null) continue;
         const sidebar = config.sidebars[section.sidebar];
         if (!sidebar) continue;
@@ -123,7 +122,7 @@ export function buildNavigationIndex({
                 if (!isPermissionGateGranted({ gate: item.permissions, userPermissions })) continue;
                 permitted.push({
                     id: item.id,
-                    label: resolveLabel({ label: item.label }),
+                    label: item.label,
                     route: item.route,
                     icon: item.icon,
                     aliases: item.aliases
@@ -153,7 +152,7 @@ export function buildNavigationIndex({
     const actions: NavigationIndexEntry[] = [];
     for (const action of Object.values(config.createActions)) {
         if (!isPermissionGateGranted({ gate: action.permissions, userPermissions })) continue;
-        const label = resolveLabel({ label: action.label });
+        const label = action.label;
         actions.push({
             id: action.id,
             kind: 'action',

@@ -168,7 +168,7 @@ function makeWidget(overrides: Partial<Widget>): Widget {
     return {
         id: `w-${overrides.type ?? 'kpi'}`,
         type: 'kpi',
-        label: { es: 'Label ES', en: 'Label EN', pt: 'Label PT' },
+        label: 'Label ES',
         scope: 'all',
         onMissing: 'disable',
         ...overrides
@@ -374,7 +374,7 @@ describe('T-041 deferred slot rendering — phaseSpec propagation', () => {
             makeWidget({
                 id: 'w-audit',
                 type: 'callout',
-                label: { es: 'Audit Logs', en: 'Audit Logs', pt: 'Audit Logs' },
+                label: 'Audit Logs',
                 config: { phaseSpec: 'SPEC-162' }
             })
         ]);

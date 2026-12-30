@@ -35,10 +35,6 @@ const DASHBOARD_ROUTE = '/dashboard';
 // Tour fixtures
 // ---------------------------------------------------------------------------
 
-function makeLabel(text: string) {
-    return { es: text, en: text, pt: text };
-}
-
 const HOST_WELCOME: Tour = {
     id: 'host.welcome',
     roles: ['HOST'],
@@ -46,7 +42,7 @@ const HOST_WELCOME: Tour = {
     version: 1,
     trigger: 'auto-first-visit',
     showWelcomeModal: true,
-    steps: [{ id: 's1', target: 'center', title: makeLabel('T'), body: makeLabel('B') }]
+    steps: [{ id: 's1', target: 'center', title: 'T', body: 'B' }]
 };
 
 const HOST_ACCOMMODATIONS: Tour = {
@@ -57,7 +53,7 @@ const HOST_ACCOMMODATIONS: Tour = {
     version: 1,
     trigger: 'auto-first-visit',
     showWelcomeModal: false,
-    steps: [{ id: 's1', target: 'center', title: makeLabel('T'), body: makeLabel('B') }]
+    steps: [{ id: 's1', target: 'center', title: 'T', body: 'B' }]
 };
 
 const ADMIN_WELCOME: Tour = {
@@ -67,7 +63,7 @@ const ADMIN_WELCOME: Tour = {
     version: 1,
     trigger: 'auto-first-visit',
     showWelcomeModal: true,
-    steps: [{ id: 's1', target: 'center', title: makeLabel('T'), body: makeLabel('B') }]
+    steps: [{ id: 's1', target: 'center', title: 'T', body: 'B' }]
 };
 
 /** Contextual tour reused by both ADMIN and SUPER_ADMIN (D14 pattern). */
@@ -79,7 +75,7 @@ const ADMIN_CATALOGO: Tour = {
     version: 1,
     trigger: 'auto-first-visit',
     showWelcomeModal: false,
-    steps: [{ id: 's1', target: 'center', title: makeLabel('T'), body: makeLabel('B') }]
+    steps: [{ id: 's1', target: 'center', title: 'T', body: 'B' }]
 };
 
 const SUPER_WELCOME: Tour = {
@@ -89,7 +85,7 @@ const SUPER_WELCOME: Tour = {
     version: 2,
     trigger: 'auto-first-visit',
     showWelcomeModal: true,
-    steps: [{ id: 's1', target: 'center', title: makeLabel('T'), body: makeLabel('B') }]
+    steps: [{ id: 's1', target: 'center', title: 'T', body: 'B' }]
 };
 
 /** Welcome tour with manual trigger — should NOT auto-fire. */
@@ -100,7 +96,7 @@ const MANUAL_WELCOME: Tour = {
     version: 1,
     trigger: 'manual',
     showWelcomeModal: true,
-    steps: [{ id: 's1', target: 'center', title: makeLabel('T'), body: makeLabel('B') }]
+    steps: [{ id: 's1', target: 'center', title: 'T', body: 'B' }]
 };
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-// HOS-3564 (A2.28): a chargeback suspends the whole agreement at once (S6, S46 CHARGEBACK).
+// HOS-3564 (A2.28): a chargeback suspends the whole agreement at once (S6, S47 CHARGEBACK).
 import { and, asc, eq, payments, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import type { AddonOrphanhoodPorts } from '../../../src/services/billing/addon/addon-orphanhood-ports.js';

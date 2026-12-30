@@ -198,6 +198,22 @@
             }
         }
     },
+    "insights": {
+        "moneyTitle": "Qué paga",
+        "unknown": "Sin datos",
+        "listPrice": "Precio de lista",
+        "nextCharge": "Próximo cobro",
+        "lastCharge": "Último cobro",
+        "paymentsAndRefunds": "Ver cobros y devoluciones",
+        "noCharge": "No se cobra",
+        "promos": "Promos vigentes",
+        "noPromos": "No hay promos vigentes",
+        "percentOff": "{{amount}}% menos",
+        "fixedOff": "{{amount}} menos",
+        "noPromoLimit": "Sin límite de cobros",
+        "chargesLeft_one": "Le queda {{count}} cobro",
+        "chargesLeft_other": "Le quedan {{count}} cobros"
+    },
     "planCatalogEditor": {
         "intro": "Cada cambio publica una versión nueva e inmutable del plan. Sólo SUPER_ADMIN.",
         "vertical": "Vertical",

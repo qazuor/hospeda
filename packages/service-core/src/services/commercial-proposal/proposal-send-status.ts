@@ -2,8 +2,8 @@
  * @module services/commercial-proposal/proposal-send-status
  *
  * How the stored row of a proposal email reads (HOS-3250, spec section 13.2).
- * The recipient row has no `pending` or `skipped` status: both are stored as
- * `failed` with a marker in `error_message`.
+ * Proposal sends store reservations and skips as `failed` with an `error_message` marker.
+ * The group-mail-only pending states do not establish a proposal delivery outcome.
  */
 
 import { type CommercialProposalSendStatus, DirectEmailRecipientStatusEnum } from '@repo/schemas';
@@ -32,6 +32,12 @@ export function resolveProposalSendStatus({
     status,
     errorMessage
 }: ResolveProposalSendStatusInput): CommercialProposalSendStatus {
+    if (
+        status === DirectEmailRecipientStatusEnum.PENDING ||
+        status === DirectEmailRecipientStatusEnum.SENDING ||
+        status === DirectEmailRecipientStatusEnum.NOT_SENT
+    )
+        return 'unknown';
     if (status === DirectEmailRecipientStatusEnum.FAILED) {
         if (errorMessage === DIRECT_EMAIL_PENDING_MARKER) return 'unknown';
         if (errorMessage === PROPOSAL_SEND_SKIPPED_MARKER) return 'skipped';

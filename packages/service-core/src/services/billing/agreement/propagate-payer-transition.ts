@@ -39,7 +39,7 @@ export interface PayerPropagationResult {
     readonly forcedChildIds: readonly string[];
 }
 
-/** Mirror S41-S50 with ordered locks and guarded writes; unexpected child states MARK. */
+/** Mirror S42-S51 with ordered locks and guarded writes; unexpected child states MARK. */
 export async function propagatePayerTransition(
     input: PropagatePayerTransitionInput
 ): Promise<PayerPropagationResult> {
@@ -84,7 +84,7 @@ export async function propagatePayerTransition(
             isTerminalAgreementStatus(child.status as SubscriptionStatus)
         )
             continue;
-        // S49 accepts every live origin, so its origin set alone cannot identify staff repairs.
+        // S50 accepts every live origin, so its origin set alone cannot identify staff repairs.
         const forceDrift =
             input.onMismatch === 'FORCE' && child.status !== input.payerPreviousStatus;
         const updated =

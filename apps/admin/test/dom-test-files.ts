@@ -57,7 +57,6 @@ export const DOM_TEST_FILES: readonly string[] = [
     'test/components/entity-list/createEntityApi.test.ts',
     'test/hooks/use-current-role-config.test.ts',
     'test/hooks/use-current-section.test.ts',
-    'test/hooks/use-localized-label.test.ts',
     'test/hooks/use-platform-setting.test.ts',
     'test/hooks/use-tours.test.ts',
     'test/hooks/use-visible-sidebar-items.test.ts',

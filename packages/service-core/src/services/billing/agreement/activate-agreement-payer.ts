@@ -242,7 +242,7 @@ async function activateInTransaction(input: {
 }
 
 /**
- * Activates a pending agreement in ONE transaction: payer, children (S41), version (AV3),
+ * Activates a pending agreement in ONE transaction: payer, children (S42), version (AV3),
  * agreement (AG2) and the queued confirmation commit or roll back together (AC-5.1). A payer that
  * is no longer pending under the locks is a resolved no-op, whoever got there first (AC-5.7).
  * A pending CARD payer of a closed offer is abandoned and marked instead (AC-5.5).

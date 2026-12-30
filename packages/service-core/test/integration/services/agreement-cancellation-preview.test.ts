@@ -106,7 +106,7 @@ describe('cancellation preview of an agreement payer (HOS-3568, AC-7.1, AC-7.9)'
             const scheduled = await seedAgreement({ tx, state: 'CANCEL_SCHEDULED' });
             const read = (f: typeof grace) =>
                 preview(tx, { userId: f.userId, subscriptionId: f.payerId });
-            // A credited period never postpones a direct cancellation (S49 is immediate).
+            // A credited period never postpones a direct cancellation (S50 is immediate).
             await seedComplementCharge(tx, {
                 subscriptionId: suspended.payerId,
                 coveredPeriodStart: now

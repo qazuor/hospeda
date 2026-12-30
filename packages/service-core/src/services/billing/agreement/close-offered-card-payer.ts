@@ -213,7 +213,7 @@ async function cancelClosedAttempt(
 /**
  * Second half of {@link prepareOfferedCardPayerClosure}, in the withdraw or replace transaction
  * and BEFORE it closes the version: re-checks under the locks everything the plan relied on, then
- * abandons the payer and its children (S42, drifted children forced, AC-6.13). When the provider
+ * abandons the payer and its children (S43, drifted children forced, AC-6.13). When the provider
  * holds a preapproval it also records the decision to cancel it, so a lost answer or a failed
  * call never leaves it alive without a trace. It never calls the provider.
  *

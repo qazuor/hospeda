@@ -27,7 +27,6 @@ import type { Section } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
 import { useCurrentRoleConfig } from '@/hooks/use-current-role-config';
 import { useCurrentSection } from '@/hooks/use-current-section';
-import { useLocalizedLabel } from '@/hooks/use-localized-label';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { hasSidebarAccessibleItem, resolveSectionLanding } from '@/lib/nav/permission-visibility';
 import { resolveNavIcon } from '@/lib/nav-icon-map';
@@ -82,7 +81,7 @@ interface MainMenuItemProps {
  * HeaderNavItem active styling.
  */
 function MainMenuItem({ section, isActive, mobile, onSelect }: MainMenuItemProps) {
-    const label = useLocalizedLabel(section.label);
+    const label = section.label;
     const IconComponent = section.icon ? resolveNavIcon({ iconName: section.icon }) : undefined;
     const userPermissions = useUserPermissions();
     const href = resolveSectionLanding({

@@ -1,4 +1,4 @@
-// HOS-3562 (A2.27): an unpaid CARD agreement is suspended with all its verticals (S6, S46).
+// HOS-3562 (A2.27): an unpaid CARD agreement is suspended with all its verticals (S6, S47).
 import {
     billingOptions,
     domainEventModel,

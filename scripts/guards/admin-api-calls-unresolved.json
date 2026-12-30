@@ -11,6 +11,894 @@
             "method": "GET",
             "route": "url",
             "reason": "The session read of resolveAuthSession: the path starts with ADMIN_AUTH_BASE_PATH, a constant of @repo/config that this check does not load. It is /api/admin-auth/get-session, which the API serves through GET /api/admin-auth/*."
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/components/entity-list/api/createEntityApi.ts",
+            "method": "GET",
+            "route": "params",
+            "query": "key",
+            "reason": "query builder is not linked to a call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/accommodations/config/accommodations.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/accommodations",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationImportStatusQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/protected/accommodations/import-from-url/status",
+            "query": "datasetId",
+            "reason": "route has no documented query contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationImportStatusQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/protected/accommodations/import-from-url/status",
+            "query": "runId",
+            "reason": "route has no documented query contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationImportStatusQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/protected/accommodations/import-from-url/status",
+            "query": "source",
+            "reason": "route has no documented query contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationImportStatusQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/protected/accommodations/import-from-url/status",
+            "query": "startedAt",
+            "reason": "route has no documented query contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationImportStatusQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/protected/accommodations/import-from-url/status",
+            "query": "url",
+            "reason": "route has no documented query contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationOccupancyQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/accommodations/${*}/occupancy",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/accommodations",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/accommodations/search",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/accommodations/hooks/useAccommodationQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/accommodations/search",
+            "query": "q",
+            "reason": "filter is not in the route contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/ai-conversations/hooks.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/ai/conversations",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/ai-conversations/types.ts",
+            "method": "GET",
+            "route": "params",
+            "query": "key",
+            "reason": "query builder is not linked to a call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/ai-usage/hooks.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/ai/usage/by-feature-model",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/ai-usage/hooks.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/ai/usage/by-model",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/ai-usage/hooks.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/ai/usage/by-provider",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/ai-usage/hooks.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/ai/usage/daily",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/ai-usage/types.ts",
+            "method": "GET",
+            "route": "params",
+            "query": "key",
+            "reason": "query builder is not linked to a call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/amenities/config/amenities.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/amenities",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/app-logs/config/app-logs.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/logs",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/attractions/config/attractions.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/attractions",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/audit-logs/config/audit-logs.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/audit-logs",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/audit-logs/config/audit-logs.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/security-logs",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/audit-logs/config/audit-logs.config.ts",
+            "method": "GET",
+            "route": "input.apiEndpoint",
+            "query": "actorId",
+            "reason": "filter config is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/audit-logs/config/audit-logs.config.ts",
+            "method": "GET",
+            "route": "input.apiEndpoint",
+            "query": "eventType",
+            "reason": "filter config is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/audit-logs/config/audit-logs.config.ts",
+            "method": "GET",
+            "route": "input.apiEndpoint",
+            "query": "fromDate",
+            "reason": "filter config is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/audit-logs/config/audit-logs.config.ts",
+            "method": "GET",
+            "route": "input.apiEndpoint",
+            "query": "severity",
+            "reason": "filter config is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/audit-logs/config/audit-logs.config.ts",
+            "method": "GET",
+            "route": "input.apiEndpoint",
+            "query": "toDate",
+            "reason": "filter config is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/billing-subscriptions/hooks/useAdminSubscriptions.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/billing-subscription",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/content-moderation/config/moderation-terms.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/content-moderation/terms",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/content-moderation/hooks/useModerationTermQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/content-moderation/terms",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/content-moderation/hooks/useModerationThresholdQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/content-moderation/thresholds",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/conversations/hooks/useConversation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/conversations/${*}",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/conversations/hooks/useConversation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/conversations/${*}",
+            "query": "cursor",
+            "reason": "route has no documented query contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/conversations/hooks/useConversation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/conversations/${*}",
+            "query": "limit",
+            "reason": "route has no documented query contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/conversations/hooks/useConversations.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/conversations",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/cron-jobs/hooks.ts",
+            "method": "POST",
+            "route": "/api/v1/admin/cron/${*}",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/destinations/config/destinations.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/destinations",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/event-locations/config/event-locations.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/event-locations",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/event-organizers/config/event-organizers.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/event-organizers",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/events/config/events.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/events",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/exchange-rates/hooks.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/exchange-rates",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/exchange-rates/hooks.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/exchange-rates/history",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/experience/config/experience.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/experiences",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/experience/hooks/useExperienceQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/experiences/reviews",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/feature-flags/hooks/useFeatureFlags.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/feature-flags",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/features/config/features.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/features",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/host-trades/config/host-trades.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/host-trades",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/listing-fix-requests/hooks/useListingFixRequests.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/listing-fix-requests",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/listing/hooks/createListingEntityHooks.ts",
+            "method": "GET",
+            "route": "searchParams",
+            "query": "key",
+            "reason": "query builder is not linked to a call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/mcp-activity/config/mcp-activity.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/mcp-activity",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/owner-promotions/hooks.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/owner-promotions",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/partner-applications/hooks/usePartnerApplicationPanel.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/partner-applications",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/partners/config/partners.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/partners",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/partners/hooks/usePartnerMentions.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/partners/${*}/mentions",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/points-of-interest/config/points-of-interest.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/points-of-interest",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/posts/config/posts.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/posts",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/qr-codes/hooks/useQrCodes.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/qr-codes",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/sponsors/config/sponsors.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/post-sponsors",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/sponsorships/hooks/useSponsorshipQueries.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/sponsorship-levels",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/sponsorships/hooks/useSponsorshipQueries.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/sponsorship-packages",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/sponsorships/hooks/useSponsorshipQueries.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/sponsorships",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/tags/internal/config/internal-tags.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/tags/internal",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/tags/post-tags/config/post-tags.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/posts/tags",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/tags/user-moderation/config/user-moderation-tags.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/tags/user",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/users/components/UserPublicationsCard.tsx",
+            "method": "GET",
+            "route": "/api/v1/admin/events",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/users/components/UserPublicationsCard.tsx",
+            "method": "GET",
+            "route": "/api/v1/admin/posts",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/users/components/UserPublicationsCard.tsx",
+            "method": "GET",
+            "route": "searchParams",
+            "query": "key",
+            "reason": "query builder is not linked to a call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/users/config/users.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/users",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/venue/config/venue.config.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/venues",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/features/venue/hooks/useVenueQuery.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/venues/reviews",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/direct-email/use-direct-email-suppressions.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/direct-email-suppressions",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/direct-email/use-direct-email-templates.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/direct-email-templates",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/direct-email/use-direct-emails.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/direct-emails",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/direct-email/use-direct-emails.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/direct-emails",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/newsletter/use-newsletter-campaigns.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/newsletter/campaigns",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/newsletter/use-newsletter-subscribers.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/newsletter/subscribers",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-accommodation-review-reply-moderation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/accommodations/reviews/replies",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-accommodation-review-reply-moderation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/accommodations/reviews/replies",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-comment-moderation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/comments",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-email-previews.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/email-previews/render",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-host-trade-categories.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/host-trade-categories",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-host-trade-categories.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/host-trade-category-groups",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-host-trade-categories.ts",
+            "method": "GET",
+            "route": "params",
+            "query": "key",
+            "reason": "query builder is not linked to a call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-host-trade-moderation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/host-trades/replies",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-host-trade-moderation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/host-trades/reviews",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-host-trade-moderation.ts",
+            "method": "GET",
+            "route": "params",
+            "query": "key",
+            "reason": "query builder is not linked to a call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-host-trade-usages.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/host-trades",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-host-trade-usages.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/host-trades/usages",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-host-trade-usages.ts",
+            "method": "GET",
+            "route": "params",
+            "query": "key",
+            "reason": "query builder is not linked to a call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-internal-tags.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/tags/internal",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-listing-review-reply-moderation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/experiences/reviews/replies",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-listing-review-reply-moderation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/venues/reviews/replies",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-listing-review-reply-moderation.ts",
+            "method": "GET",
+            "route": "params",
+            "query": "key",
+            "reason": "query builder is not linked to a call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-media-upload.ts",
+            "method": "DELETE",
+            "route": "/api/v1/admin/media",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-own-tags.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/tags/own",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-own-tags.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/tags/own",
+            "query": "color",
+            "reason": "filter is not in the route contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-partner-types.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/partner-types",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-partner-types.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/partner-types",
+            "query": "key",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-post-tags.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/posts/tags",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-system-tags.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/tags/system",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-user-tag-moderation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/tags/user",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-user-tag-moderation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/tags/user",
+            "query": "lifecycleState",
+            "reason": "filter is not in the route contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-user-tag-moderation.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/tags/user",
+            "query": "ownerId",
+            "reason": "filter is not in the route contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/hooks/use-whats-new.ts",
+            "method": "GET",
+            "route": "/api/v1/protected/whats-new",
+            "query": "locale",
+            "reason": "route has no documented query contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/lib/dashboard-sources/whats-new.ts",
+            "method": "GET",
+            "route": "/api/v1/protected/whats-new",
+            "query": "locale",
+            "reason": "route has no documented query contract"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/lib/factories/createEntityHooks.ts",
+            "method": "GET",
+            "route": "searchParams",
+            "query": "key",
+            "reason": "query builder is not linked to a call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/lib/forbidden-mailto.ts",
+            "method": "GET",
+            "route": "params",
+            "query": "body",
+            "reason": "builds a mailto link, not an API call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/lib/forbidden-mailto.ts",
+            "method": "GET",
+            "route": "params",
+            "query": "subject",
+            "reason": "builds a mailto link, not an API call"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/lib/revalidation-http-adapter/index.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/revalidation/logs",
+            "query": "${*}",
+            "reason": "query key is dynamic"
+        },
+        {
+            "kind": "query",
+            "file": "apps/admin/src/lib/revalidation-http-adapter/index.ts",
+            "method": "GET",
+            "route": "/api/v1/admin/revalidation/logs",
+            "query": "key",
+            "reason": "query key is dynamic"
         }
     ]
 }

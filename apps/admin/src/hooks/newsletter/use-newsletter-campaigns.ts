@@ -274,9 +274,10 @@ export function useCampaignAudienceCount({
 // Mutation hooks
 // ---------------------------------------------------------------------------
 
-export function useCreateCampaign() {
+export function useCreateCampaign({ errorNotice }: { readonly errorNotice?: 'silent' } = {}) {
     const queryClient = useQueryClient();
     return useMutation({
+        meta: { errorNotice },
         mutationFn: (input: CreateNewsletterCampaign) => createCampaignRequest(input),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: newsletterCampaignQueryKeys.lists() });

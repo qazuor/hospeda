@@ -42,6 +42,9 @@ const RETURNED_READS = [
     ['TRANS:B:S21', 'subscription.class'],
     ['TRANS:B:S29', 'subscription.payment_method'],
     ['TRANS:B:S39', 'subscription.authorization_window_ends_at'],
+    // HOS-4525: S41 closes only standalone principal card attempts.
+    ['TRANS:B:S41', 'subscription.class'],
+    ['TRANS:B:S41', 'subscription.payment_method'],
     ['TRANS:B:MP1', 'subscription.payment_method'],
     ['TRANS:B:MP2', 'subscription.payment_method'],
     ['TRANS:B:MP3', 'subscription.payment_method'],
@@ -59,6 +62,7 @@ const EXPECTED: Record<(typeof CREATION_WRITES)[number], readonly string[]> = {
         'TRANS:B:S13 reads unwritten column subscription.class',
         'TRANS:B:S20 reads unwritten column subscription.class',
         'TRANS:B:S21 reads unwritten column subscription.class',
+        'TRANS:B:S41 reads unwritten column subscription.class',
         'TRANS:B:A8 reads unwritten column subscription.class',
         'TRANS:B:A9 reads unwritten column subscription.class'
     ],
@@ -71,6 +75,7 @@ const EXPECTED: Record<(typeof CREATION_WRITES)[number], readonly string[]> = {
         'TRANS:B:S7 reads unwritten column subscription.payment_method',
         'TRANS:B:S16 reads unwritten column subscription.payment_method',
         'TRANS:B:S29 reads unwritten column subscription.payment_method',
+        'TRANS:B:S41 reads unwritten column subscription.payment_method',
         'TRANS:B:MP1 reads unwritten column subscription.payment_method',
         'TRANS:B:MP2 reads unwritten column subscription.payment_method',
         'TRANS:B:MP3 reads unwritten column subscription.payment_method',
@@ -137,7 +142,7 @@ describe('TEST:1667:1 AC:1667:1 — S1 creation writes', () => {
 });
 
 describe('TEST:1667:2 AC:1667:2 — restored reads', () => {
-    it('restores the twenty-one retired reads, then the three HOS-2668 adds, in corpus order', () => {
+    it('restores the twenty-one retired reads, then the HOS-4525 and HOS-2668 adds, in corpus order', () => {
         const corpus = read({ root: ROOT });
         expect(
             corpus.transitions.flatMap((row) =>
@@ -158,8 +163,8 @@ describe('TEST:1667:2 AC:1667:2 — restored reads', () => {
             // 2026-11-27, HOS-2668 final round: 193 (A8 declares all eight reads; A9 adds six).
             // 2026-12-11, HOS-2966: 195 (T9 reads trial.status and trial.ends_at).
             // 2026-12-11, HOS-2966 T4 declared reads: 197 (T4 adds trial.started_at and domain_event.changes).
-            // 2026-12-27, HOS-3600: 208 (S41-S50, the agreement transitions, read subscription.status; S50 also service_ends_at).
-            output: 'OK GUARD:G-R6: verified 208 read columns.'
+            // Merged corpus: child transitions S42-S51 plus S41, including its class exclusion.
+            output: 'OK GUARD:G-R6: verified 213 read columns.'
         });
     });
 });

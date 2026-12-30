@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-pages.json';
 import es from '@repo/i18n/locales/es/admin-pages.json';
-import pt from '@repo/i18n/locales/pt/admin-pages.json';
 import {
     DEFAULT_PUBLIC_STATS_RANGE,
     PermissionEnum,
@@ -12,7 +10,6 @@ import { useForm, useStore } from '@tanstack/react-form';
 import { useState } from 'react';
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -27,7 +24,6 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platform-setting';
-import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import {
     configToFormValues,
@@ -38,8 +34,6 @@ import {
 } from '../public-stats-config-form';
 import { usePublicStatsLatest, usePublicStatsPreview } from '../use-public-stats';
 import { PublicStatsPreview } from './PublicStatsPreview';
-
-const COPY_BY_LOCALE = { es, en, pt } as const;
 
 /**
  * Admin control of the public stats page (HOS-3217 §6.8): which metrics are
@@ -54,9 +48,7 @@ export function PublicStatsAdminPage() {
 }
 
 function PublicStatsAdminBody() {
-    const { locale } = useTranslations();
-    const selectedLocale = locale === 'en' || locale === 'pt' ? locale : 'es';
-    const copy = COPY_BY_LOCALE[selectedLocale].publicStats;
+    const copy = es.publicStats;
     const setting = usePlatformSetting({ key: 'analytics.publicStats' });
     const mutation = useUpdatePlatformSetting({ key: 'analytics.publicStats' });
     const [range, setRange] = useState<PublicStatsRange>(DEFAULT_PUBLIC_STATS_RANGE);
@@ -92,12 +84,16 @@ function PublicStatsAdminBody() {
             key={setting.data?.row?.updatedAt ?? 'none'}
             initial={initial}
             copy={copy}
-            locale={selectedLocale}
+            locale="es"
             range={range}
             onRange={setRange}
             latest={latest.data}
             dialogOpen={dialogOpen}
-            setDialogOpen={setDialogOpen}
+            setDialogOpen={(open) => {
+                // A reopened confirmation must not show the failure of the previous attempt.
+                if (open) mutation.reset();
+                setDialogOpen(open);
+            }}
             saved={saved}
             invalid={invalid}
             isSaving={mutation.isPending}
@@ -107,6 +103,7 @@ function PublicStatsAdminBody() {
                 try {
                     await mutation.mutateAsync(config);
                     setSaved(true);
+                    setDialogOpen(false);
                 } catch {
                     setSaved(false);
                 }
@@ -341,15 +338,6 @@ function PublicStatsForm(props: PublicStatsFormProps) {
                     {copy.invalid}
                 </p>
             )}
-            {props.saveFailed && (
-                <p
-                    className="text-destructive text-sm"
-                    role="alert"
-                    data-testid="public-stats-save-error"
-                >
-                    {copy.saveError}
-                </p>
-            )}
             {props.saved && !props.saveFailed && (
                 <p
                     className="text-sm"
@@ -385,22 +373,37 @@ function PublicStatsForm(props: PublicStatsFormProps) {
             </div>
             <AlertDialog
                 open={props.dialogOpen}
-                onOpenChange={props.setDialogOpen}
+                onOpenChange={(open) => {
+                    if (!props.isSaving) props.setDialogOpen(open);
+                }}
             >
                 <AlertDialogContent data-testid="public-stats-confirm">
                     <AlertDialogHeader>
                         <AlertDialogTitle>{copy.confirmTitle}</AlertDialogTitle>
                         <AlertDialogDescription>{copy.confirmBody}</AlertDialogDescription>
                     </AlertDialogHeader>
+                    {props.saveFailed && (
+                        <p
+                            className="text-destructive text-sm"
+                            role="alert"
+                            data-testid="public-stats-save-error"
+                        >
+                            {copy.saveError}
+                        </p>
+                    )}
                     <AlertDialogFooter>
-                        <AlertDialogCancel>{copy.cancel}</AlertDialogCancel>
-                        <AlertDialogAction
+                        <AlertDialogCancel disabled={props.isSaving}>
+                            {copy.cancel}
+                        </AlertDialogCancel>
+                        <Button
+                            type="button"
+                            disabled={props.isSaving}
                             onClick={() => {
                                 void form.handleSubmit();
                             }}
                         >
                             {copy.confirm}
-                        </AlertDialogAction>
+                        </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

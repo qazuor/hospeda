@@ -1,6 +1,4 @@
-import en from '@repo/i18n/locales/en/admin-billing.json';
 import es from '@repo/i18n/locales/es/admin-billing.json';
-import pt from '@repo/i18n/locales/pt/admin-billing.json';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
@@ -20,9 +18,7 @@ vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ t }) }));
 
 describe('AC:B13a:6 — grant refusal copy (support)', () => {
     it.each([
-        ['es', es],
-        ['en', en],
-        ['pt', pt]
+        ['es', es]
     ] as const)('M6 provides specific private-plan copy in %s', (_locale, messages) => {
         const reason = 'PRIVATE_PLAN_VERSION_NOT_ALLOWED';
         expect(GRANT_REFUSAL_KEYS[reason]).toBe(`admin-billing.permanentGrants.refusals.${reason}`);

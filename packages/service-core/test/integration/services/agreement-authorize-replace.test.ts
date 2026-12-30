@@ -76,7 +76,7 @@ async function fixture(cycle: 'monthly' | 'annual' = 'monthly') {
 }
 
 describe('agreement attempt replacement', () => {
-    it('AC-3.17 commits S39 and S42 before cancelling and creates a new payer reference', async () => {
+    it('AC-3.17 commits S39 and S43 before cancelling and creates a new payer reference', async () => {
         const f = await fixture();
         const realCancel = f.provider.cancel.bind(f.provider);
         const cancel = vi.spyOn(f.provider, 'cancel').mockImplementation(async (input) => {

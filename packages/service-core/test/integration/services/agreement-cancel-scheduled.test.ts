@@ -1,4 +1,4 @@
-// HOS-3566 (A2.31): an ACTIVE agreement is cancelled at the end of its paid period (S11, S48).
+// HOS-3566 (A2.31): an ACTIVE agreement is cancelled at the end of its paid period (S11, S49).
 import { emailOutboxModel, inArray, payments, subscriptions } from '@repo/db';
 import { CancellationReasonEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';

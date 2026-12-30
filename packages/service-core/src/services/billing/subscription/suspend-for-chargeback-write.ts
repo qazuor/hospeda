@@ -26,7 +26,7 @@ export type ChargebackSuspensionWrite =
 
 /**
  * Locks the origin, closes a courtesy pause, writes S6, then cuts S31 in the same transaction.
- * An agreement payer suspends its children there too (S46), with one coverage loss per child.
+ * An agreement payer suspends its children there too (S47), with one coverage loss per child.
  */
 export async function writeChargebackSuspension(input: {
     readonly subscriptionId: string;

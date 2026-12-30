@@ -120,7 +120,7 @@ interface Reading {
     readonly authorizationId: string | null;
     readonly cancellationReason: z.infer<typeof CancellationReasonSchema> | null;
     readonly actorKind: 'USER' | 'ADMIN';
-    /** Only for an agreement payer (S49). */
+    /** Only for an agreement payer (S50). */
     readonly agreement: AgreementPayerCancellation | null;
 }
 const DECIDE_BY_ORIGIN: Readonly<
@@ -192,7 +192,7 @@ async function writeDirectCancellation(input: {
  * are retained. Within one transaction it locks and authorizes, writes the terminal state,
  * decides the provider cancellation, closes S18, runs A5 and records coverage loss; after commit
  * it emits REMOVED, cancels the provider authorization, then processes addon notices/cancellations.
- * On an agreement payer the children and the agreement end with it (S49, AG4); it has neither
+ * On an agreement payer the children and the agreement end with it (S50, AG4); it has neither
  * add-ons nor a succession, so those steps find nothing.
  *
  * @param input - Actor and subscription id

@@ -28,41 +28,21 @@ export const tours = {
             {
                 id: 'intro',
                 target: 'center',
-                title: {
-                    es: 'Catálogo de la plataforma',
-                    en: 'Platform catalog',
-                    pt: 'Catálogo da plataforma'
-                },
-                body: {
-                    es: 'Esta sección centraliza la gestión del catálogo: alojamientos, destinos, atracciones y amenities. Todos los hosts publican aquí sus propiedades para que aparezcan en el sitio público.',
-                    en: 'This section centralizes catalog management: accommodations, destinations, attractions and amenities. All hosts publish their properties here to appear on the public site.',
-                    pt: 'Esta seção centraliza a gestão do catálogo: hospedagens, destinos, atrações e amenities. Todos os anfitriões publicam suas propriedades aqui para aparecerem no site público.'
-                }
+                title: 'Catálogo de la plataforma',
+                body: 'Esta sección centraliza la gestión del catálogo: alojamientos, destinos, atracciones y amenities. Todos los hosts publican aquí sus propiedades para que aparezcan en el sitio público.'
             },
             {
                 id: 'sidebar',
                 target: 'data-tour:sidebar',
-                title: {
-                    es: 'Subsecciones del catálogo',
-                    en: 'Catalog subsections',
-                    pt: 'Subseções do catálogo'
-                },
+                title: 'Subsecciones del catálogo',
                 body: 'El menú de la izquierda te da acceso a alojamientos, comer y salir, experiencias, destinos, atracciones, puntos de interés, amenidades y características. Cada uno tiene su propio listado con filtros.',
                 side: 'right'
             },
             {
                 id: 'tip',
                 target: 'center',
-                title: {
-                    es: 'Moderación de alojamientos',
-                    en: 'Accommodation moderation',
-                    pt: 'Moderação de hospedagens'
-                },
-                body: {
-                    es: 'Los alojamientos enviados por los hosts pasan por un flujo de revisión. Podés aprobar, rechazar o solicitar cambios directamente desde el listado o el detalle de cada uno.',
-                    en: 'Accommodations submitted by hosts go through a review flow. You can approve, reject or request changes directly from the list or the detail of each one.',
-                    pt: 'As hospedagens enviadas pelos anfitriões passam por um fluxo de revisão. Você pode aprovar, rejeitar ou solicitar alterações diretamente da lista ou do detalhe de cada uma.'
-                }
+                title: 'Moderación de alojamientos',
+                body: 'Los alojamientos enviados por los hosts pasan por un flujo de revisión. Podés aprobar, rechazar o solicitar cambios directamente desde el listado o el detalle de cada uno.'
             }
         ]
     },
@@ -157,27 +137,15 @@ export const tours = {
             {
                 id: 'sidebar',
                 target: 'data-tour:sidebar',
-                title: {
-                    es: 'Subsecciones de Plataforma',
-                    en: 'Platform subsections',
-                    pt: 'Subseções de Plataforma'
-                },
+                title: 'Subsecciones de Plataforma',
                 body: 'El menú de la izquierda agrupa esas pantallas. Sólo ves las que tu permiso habilita.',
                 side: 'right'
             },
             {
                 id: 'tip',
                 target: 'center',
-                title: {
-                    es: 'Cambios con impacto en producción',
-                    en: 'Changes with production impact',
-                    pt: 'Alterações com impacto em produção'
-                },
-                body: {
-                    es: 'Los cambios de configuración de caché afectan directamente al sitio público. Confirmá siempre antes de guardar y revisá los logs si algo no se comporta como esperás.',
-                    en: 'Cache configuration changes directly affect the public site. Always confirm before saving and check the logs if something does not behave as expected.',
-                    pt: 'As alterações de configuração de cache afetam diretamente o site público. Confirme sempre antes de salvar e verifique os logs se algo não se comportar como esperado.'
-                }
+                title: 'Cambios con impacto en producción',
+                body: 'Los cambios de configuración de caché afectan directamente al sitio público. Confirmá siempre antes de guardar y revisá los logs si algo no se comporta como esperás.'
             }
         ]
     },
@@ -204,45 +172,21 @@ export const tours = {
             {
                 id: 'intro',
                 target: 'center',
-                title: {
-                    es: 'Configuración avanzada de plataforma',
-                    en: 'Advanced platform configuration',
-                    pt: 'Configuração avançada da plataforma'
-                },
-                body: {
-                    es: 'Como super administrador tenés acceso a todas las secciones de configuración, incluidas las herramientas críticas de sistema y los registros de auditoría que no están disponibles para los administradores estándar.',
-                    en: 'As a super administrator you have access to all configuration sections, including critical system tools and audit logs not available to standard administrators.',
-                    pt: 'Como super administrador você tem acesso a todas as seções de configuração, incluindo ferramentas críticas de sistema e registros de auditoria não disponíveis para os administradores padrão.'
-                }
+                title: 'Configuración avanzada de plataforma',
+                body: 'Como super administrador tenés acceso a todas las secciones de configuración, incluidas las herramientas críticas de sistema y los registros de auditoría que no están disponibles para los administradores estándar.'
             },
             {
                 id: 'sidebar',
                 target: 'data-tour:sidebar',
-                title: {
-                    es: 'Acceso completo — incluye subsecciones super',
-                    en: 'Full access — includes super-only subsections',
-                    pt: 'Acesso completo — inclui subseções super'
-                },
-                body: {
-                    es: 'Además de SEO, caché y logs, en el sidebar vas a ver las subsecciones exclusivas de super admin: Configuración crítica (ajustes de infraestructura) y Auditoría (log global de acciones del sistema).',
-                    en: 'In addition to SEO, cache and logs, the sidebar shows super-admin-only subsections: Critical configuration (infrastructure settings) and Audit (global system action log).',
-                    pt: 'Além de SEO, cache e logs, a barra lateral mostra subseções exclusivas do super admin: Configuração crítica (ajustes de infraestrutura) e Auditoria (log global de ações do sistema).'
-                },
+                title: 'Acceso completo — incluye subsecciones super',
+                body: 'Además de SEO, caché y logs, en el sidebar vas a ver las subsecciones exclusivas de super admin: Configuración crítica (ajustes de infraestructura) y Auditoría (log global de acciones del sistema).',
                 side: 'right'
             },
             {
                 id: 'tip',
                 target: 'center',
-                title: {
-                    es: 'Actuá con cuidado en configuración crítica',
-                    en: 'Act carefully in critical configuration',
-                    pt: 'Aja com cuidado na configuração crítica'
-                },
-                body: {
-                    es: 'Los cambios en la sección de Configuración crítica afectan la infraestructura de la plataforma en producción. Revisá el registro de Auditoría para rastrear cualquier cambio realizado por el equipo.',
-                    en: 'Changes in the Critical configuration section affect the production platform infrastructure. Review the Audit log to track any changes made by the team.',
-                    pt: 'As alterações na seção de Configuração crítica afetam a infraestrutura da plataforma em produção. Revise o registro de Auditoria para rastrear quaisquer alterações feitas pela equipe.'
-                }
+                title: 'Actuá con cuidado en configuración crítica',
+                body: 'Los cambios en la sección de Configuración crítica afectan la infraestructura de la plataforma en producción. Revisá el registro de Auditoría para rastrear cualquier cambio realizado por el equipo.'
             }
         ]
     }

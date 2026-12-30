@@ -5,7 +5,7 @@
  * @description CI-friendly i18n parity checker.
  *
  * The admin panel is Spanish only (HOS-3674): an `admin-*` namespace has to exist in `es`,
- * and whatever `en`/`pt` still hold for it is ignored. The rule is the prefix, not a list,
+ * and must be absent from `en` and `pt`. The rule is the prefix, not a list,
  * so no web or email namespace can be added to the exception.
  *
  * For every other namespace it validates that:
@@ -83,6 +83,7 @@ const STRICT_EXTRA = process.env.I18N_CHECK_STRICT_EXTRA === '1';
 
 /** What {@link checkLocales} found. */
 export interface CheckResult {
+    readonly forbiddenNamespaces: ReadonlyArray<{ locale: Locale; namespace: string }>;
     readonly missingNamespaces: ReadonlyArray<{ locale: Locale; namespace: string }>;
     readonly missingKeys: ReadonlyArray<{ locale: Locale; namespace: string; key: string }>;
     readonly extraKeys: ReadonlyArray<{ locale: Locale; namespace: string; key: string }>;
@@ -199,6 +200,7 @@ export function checkLocales({ locales }: { readonly locales: LocaleTree }): Che
         for (const ns of map.keys()) allNamespaces.add(ns);
     }
 
+    const forbiddenNamespaces: Array<{ locale: Locale; namespace: string }> = [];
     const missingNamespaces: Array<{ locale: Locale; namespace: string }> = [];
     const missingKeys: Array<{ locale: Locale; namespace: string; key: string }> = [];
     const extraKeys: Array<{ locale: Locale; namespace: string; key: string }> = [];
@@ -222,6 +224,12 @@ export function checkLocales({ locales }: { readonly locales: LocaleTree }): Che
 
     // 2) Per-namespace parity vs the reference locale.
     for (const namespace of allNamespaces) {
+        if (isEsOnlyNamespace(namespace)) {
+            for (const locale of ['en', 'pt'] as const) {
+                if (locales.get(locale)?.has(namespace))
+                    forbiddenNamespaces.push({ locale, namespace });
+            }
+        }
         const refContent = reference.get(namespace);
         const refKeys = refContent ? new Set(extractKeys(refContent)) : new Set<string>();
 
@@ -261,7 +269,14 @@ export function checkLocales({ locales }: { readonly locales: LocaleTree }): Che
         }
     }
 
-    return { missingNamespaces, missingKeys, extraKeys, missingRequiredNamespaces, markedValues };
+    return {
+        forbiddenNamespaces,
+        missingNamespaces,
+        missingKeys,
+        extraKeys,
+        missingRequiredNamespaces,
+        markedValues
+    };
 }
 
 // ---------------------------------------------------------------------------
@@ -275,10 +290,21 @@ export function checkLocales({ locales }: { readonly locales: LocaleTree }): Che
  * @returns Whether the check failed
  */
 export function report(result: CheckResult): boolean {
-    const { missingNamespaces, missingKeys, extraKeys, missingRequiredNamespaces, markedValues } =
-        result;
+    const {
+        forbiddenNamespaces,
+        missingNamespaces,
+        missingKeys,
+        extraKeys,
+        missingRequiredNamespaces,
+        markedValues
+    } = result;
 
     let hasError = false;
+
+    for (const { locale, namespace } of forbiddenNamespaces) {
+        hasError = true;
+        console.error(`Admin namespaces are Spanish only: remove ${locale}/${namespace}.json`);
+    }
 
     if (markedValues.length > 0) {
         hasError = true;

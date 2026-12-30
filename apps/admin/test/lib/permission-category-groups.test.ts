@@ -163,18 +163,13 @@ describe('the permissions route uses the shared grouping (HOS-1124)', () => {
     });
 });
 
-describe('every category and group can be labelled in every locale (HOS-1124)', () => {
-    const LOCALES = ['es', 'en', 'pt'] as const;
-
-    /** Resolves a dotted `admin-pages.*` key against a locale bundle. */
-    const resolve = (locale: string, translationKey: string): unknown => {
+describe('every category and group can be labelled (HOS-1124)', () => {
+    /** Resolves a dotted `admin-pages.*` key against the Spanish bundle, the only one. */
+    const resolve = (translationKey: string): unknown => {
         const [namespace, ...path] = translationKey.split('.');
         const bundle: unknown = JSON.parse(
             readFileSync(
-                join(
-                    __dirname,
-                    `../../../../packages/i18n/src/locales/${locale}/${namespace}.json`
-                ),
+                join(__dirname, `../../../../packages/i18n/src/locales/es/${namespace}.json`),
                 'utf8'
             )
         );
@@ -188,27 +183,22 @@ describe('every category and group can be labelled in every locale (HOS-1124)', 
         );
     };
 
-    for (const locale of LOCALES) {
-        it(`${locale} has a label for every permission category`, () => {
-            const missing = ALL_CATEGORIES.filter(
-                (category) => typeof resolve(locale, categoryTranslationKey(category)) !== 'string'
-            );
+    it('has a label for every permission category', () => {
+        const missing = ALL_CATEGORIES.filter(
+            (category) => typeof resolve(categoryTranslationKey(category)) !== 'string'
+        );
 
-            expect(
-                missing,
-                `locale '${locale}' has no admin-pages.access.permissions.categories entry for: ${missing.join(', ')}. The page would render the raw i18n key — visible, but not readable.`
-            ).toEqual([]);
-        });
+        expect(
+            missing,
+            `no admin-pages.access.permissions.categories entry for: ${missing.join(', ')}. The page would render the raw i18n key — visible, but not readable.`
+        ).toEqual([]);
+    });
 
-        it(`${locale} has a heading for every domain group`, () => {
-            const missing = PERMISSION_CATEGORY_GROUPS.filter(
-                (group) => typeof resolve(locale, GROUP_TRANSLATION_KEYS[group]) !== 'string'
-            );
+    it('has a heading for every domain group', () => {
+        const missing = PERMISSION_CATEGORY_GROUPS.filter(
+            (group) => typeof resolve(GROUP_TRANSLATION_KEYS[group]) !== 'string'
+        );
 
-            expect(
-                missing,
-                `locale '${locale}' has no group heading for: ${missing.join(', ')}`
-            ).toEqual([]);
-        });
-    }
+        expect(missing, `no group heading for: ${missing.join(', ')}`).toEqual([]);
+    });
 });

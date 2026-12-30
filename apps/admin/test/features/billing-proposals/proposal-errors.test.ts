@@ -5,11 +5,9 @@ import {
     getProposalErrorKey
 } from '@/features/billing-proposals/lib/proposal-errors';
 import { ApiError } from '@/lib/errors';
-import en from '../../../../../packages/i18n/src/locales/en/admin-commercial-proposals.json';
 import es from '../../../../../packages/i18n/src/locales/es/admin-commercial-proposals.json';
-import pt from '../../../../../packages/i18n/src/locales/pt/admin-commercial-proposals.json';
 
-const locales = { es, en, pt } as const;
+const locales = { es } as const;
 
 const valueAtPath = ({ source, path }: { readonly source: unknown; readonly path: string }) => {
     let value = source;

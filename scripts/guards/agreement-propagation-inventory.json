@@ -15,18 +15,30 @@
     ],
     "writers": [
         {
+            "file": "packages/service-core/src/services/billing/subscription/close-provider-cancelled-attempt.service.ts",
+            "symbol": "closeProviderCancelledAttempt",
+            "sites": 1,
+            "decision": "REFUSES",
+            "reason": "S41 only closes a standalone PRINCIPAL CARD attempt. ACUERDO payers remain on S3 (window expiry) or S16 (an actual rejected charge); AGREEMENT children only follow their payer. HOS-2211 AC-5.2/5.3 do not define provider cancellation without a charge.",
+            "evidence": [
+                { "code": "subscription.class !== 'PRINCIPAL'" },
+                { "code": "subscription.paymentMethod !== 'CARD'" }
+            ],
+            "refusesItself": true
+        },
+        {
             "file": "packages/db/src/models/subscription/subscription.model.ts",
             "symbol": "abandonPendingAgreementPayer",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S42: the act that calls it propagates."
+            "reason": "S43: the act that calls it propagates."
         },
         {
             "file": "packages/db/src/models/subscription/subscription.model.ts",
             "symbol": "abandonPendingAuthorization.write",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S3/S42: the expiry of windows abandons the payer through it and propagates."
+            "reason": "S3/S43: the expiry of windows abandons the payer through it and propagates."
         },
         {
             "file": "packages/db/src/models/subscription/subscription.model.ts",
@@ -61,7 +73,7 @@
             "symbol": "activatePendingAuthorization",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S2/S41: the payer is activated by activateAgreementPayer, which propagates.",
+            "reason": "S2/S42: the payer is activated by activateAgreementPayer, which propagates.",
             "callersWithoutPayer": [
                 {
                     "file": "packages/service-core/src/services/billing/subscription/activate-pending-with-signup-notice.ts",
@@ -246,21 +258,21 @@
             "symbol": "writeArrearsSuspensionInTx",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S6/S46: arrears suspension."
+            "reason": "S6/S47: arrears suspension."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/cancel-active-subscription.service.ts",
             "symbol": "writeS11Cancellation",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S11/S48: scheduled cancellation; the calling act propagates."
+            "reason": "S11/S49: scheduled cancellation; the calling act propagates."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/cancel-direct-subscription.service.ts",
             "symbol": "writeDirectCancellation",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S23/S24/S49: direct cancellation; the calling act propagates."
+            "reason": "S23/S24/S50: direct cancellation; the calling act propagates."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/cancel-paused-subscription-support.ts",
@@ -328,7 +340,7 @@
             "symbol": "writeCrossingExtension",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S50: a crossing charge moves the end of service; the calling act propagates."
+            "reason": "S51: a crossing charge moves the end of service; the calling act propagates."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/complement-pause-s32.ts",
@@ -392,21 +404,21 @@
             "symbol": "declineFirstCharge",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S16/S43: first charge declined."
+            "reason": "S16/S44: first charge declined."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/enter-grace.service.ts",
             "symbol": "enterGraceOnRejectedCharge",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S4/S44: grace entry."
+            "reason": "S4/S45: grace entry."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/exit-grace.service.ts",
             "symbol": "reactivateFromGrace.write",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S5/S45: grace exit."
+            "reason": "S5/S46: grace exit."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/grant-temporary-courtesy.service.ts",
@@ -457,14 +469,14 @@
             "symbol": "reactivateSuspendedOnCreditedPayment",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S7/S47: reactivation."
+            "reason": "S7/S48: reactivation."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/register-late-manual-payment.service.ts",
             "symbol": "registerLateManualPayment",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S47: a late MANUAL payment reactivates the payer and, through reactivateLateAgreementChildren, its children (HOS-3407)."
+            "reason": "S48: a late MANUAL payment reactivates the payer and, through reactivateLateAgreementChildren, its children (HOS-3407)."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/reissue-deferred-courtesy.service.ts",
@@ -608,10 +620,43 @@
             "symbol": "writeChargebackSuspension",
             "sites": 1,
             "decision": "PROPAGATES",
-            "reason": "S8/S46: chargeback suspension."
+            "reason": "S8/S47: chargeback suspension."
         }
     ],
     "selectors": [
+        {
+            "file": "packages/service-core/src/services/billing/reconciliation/creations/provider-cancelled-attempts-pass.ts",
+            "symbol": "closeProviderCancelledAttempts",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "S41 accepts only linked PRINCIPAL CARD attempts. Both the ACUERDO payer and its AGREEMENT children are excluded; their existing S3/S16 family transitions remain authoritative.",
+            "evidence": [
+                { "code": "subscription.class !== 'PRINCIPAL'" },
+                { "code": "subscription.paymentMethod !== 'CARD'" }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/close-provider-cancelled-attempt.service.ts",
+            "symbol": "closeProviderCancelledAttempt",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "An owned agreement id returns NOT_APPLICABLE without reading the provider or writing anything. The class gate also refuses the ACUERDO payer because provider cancellation without a charge is not specified for agreements.",
+            "evidence": [
+                { "code": "isAgreementChild(subscription)" },
+                { "code": "subscription.class !== 'PRINCIPAL'" }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/read-declined-plan-changes.ts",
+            "symbol": "readDeclinedPlanChanges",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A declined public plan change is not an agreement attempt. The public plan and payment-method filters exclude private child plans, and ACUERDO is not PRINCIPAL.",
+            "evidence": [
+                { "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')" },
+                { "code": "eq(plans.visibility, 'PUBLIC')" }
+            ]
+        },
         {
             "file": "packages/service-core/src/services/billing/reconciliation/creations/read-recovered-creation.ts",
             "symbol": "readRecoveredCreation",
@@ -885,7 +930,7 @@
             "symbol": "abandonPendingAgreementPayer",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "Writes the ACUERDO row alone; its act propagates S42.",
+            "reason": "Writes the ACUERDO row alone; its act propagates S43.",
             "evidence": [
                 {
                     "code": "eq(subscriptions.class, 'ACUERDO')"

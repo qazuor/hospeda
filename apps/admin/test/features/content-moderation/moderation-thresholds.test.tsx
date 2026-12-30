@@ -10,6 +10,7 @@ import { ToastProvider } from '@/components/ui/ToastProvider';
 import { Route } from '@/routes/_authed/plataforma/moderacion/umbrales';
 import { setFieldErrors } from '../../helpers/captured-form';
 import { createTestQueryClient } from '../../helpers/create-test-query-client';
+import { expectNoUnhandledRejection } from '../../helpers/unhandled-rejection';
 import { mountListRoute } from '../mount-list-route';
 
 vi.unmock('@tanstack/react-router');
@@ -92,6 +93,30 @@ const writes = () =>
 it('shows the threshold in force for each context', async () => {
     expect((await screen.findAllByText('0.400')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('0.800').length).toBeGreaterThan(0);
+});
+
+it('reports a failed PATCH once and keeps the edited threshold available for retry', async () => {
+    const respond = adminFetch.getMockImplementation();
+    adminFetch.mockImplementation(async (input) => {
+        if (input.init?.method === 'PATCH') throw new Error('Raw API error');
+        return respond?.(input);
+    });
+    await screen.findAllByText('0.400');
+    const input = screen.getByRole('spinbutton', { name: /pend|revis/i });
+    const button = screen.getByRole('button', { name: /guardar|actions.save/i });
+    const message = /No se pudo actualizar el umbral|thresholds.messages.updateError/;
+    fireEvent.change(input, { target: { value: '0.5' } });
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    await expectNoUnhandledRejection(async () => {
+        fireEvent.click(button);
+        expect(await screen.findAllByText(message)).toHaveLength(1);
+    });
+    expect(writes()).toEqual([
+        { method: 'PATCH', path: `${LIST}/${row.id}`, body: { pending: 0.5, reject: 0.8 } }
+    ]);
+    expect(input).toHaveValue(0.5);
+    expect(button).toBeEnabled();
+    expect(screen.queryByText('Raw API error')).not.toBeInTheDocument();
 });
 
 it('saves an edited threshold on the route the API has', async () => {

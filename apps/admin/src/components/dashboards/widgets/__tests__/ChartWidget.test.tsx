@@ -127,7 +127,7 @@ function makeWidget(overrides: Partial<Widget> = {}): Widget {
     return {
         id: 'test-chart',
         type: 'chart',
-        label: { es: 'Nuevos usuarios', en: 'New users', pt: 'Novos usuários' },
+        label: 'Nuevos usuarios',
         scope: 'all',
         onMissing: 'disable',
         config: { source: 'admin.users.newUsersTrend', chartType: 'bar' },

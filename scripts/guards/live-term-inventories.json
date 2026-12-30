@@ -19,7 +19,7 @@
             "symbol": "childStepFor",
             "row": null,
             "subject": "subscription",
-            "why": "S49 permits every live subscription status as a child origin for payer cancellation."
+            "why": "S50 permits every live subscription status as a child origin for payer cancellation. S41 excludes ACUERDO payers and AGREEMENT children: a provider cancellation without a charge never triggers this propagation; S3 expiry and S16 real-charge rejection retain their own family transitions."
         },
         {
             "file": "packages/service-core/src/services/billing/agreement/live-agreement-child-reads.ts",
@@ -567,6 +567,12 @@
             "symbol": "endAgreementInPropagation",
             "row": null,
             "why": "AG4 reads the payer's open MOT:27 and lifts it through S15 in the same transaction that fails the APPLYING version."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/insights/list-unpaid.service.ts",
+            "symbol": "readUnpaidPage",
+            "row": null,
+            "why": "AC-F7a-8.1 (HOS-3737): the unpaid list names CHARGEBACK as the cause when the subscription has an already lifted CONTRACARGO mark with outcome UPHELD; read only, it never treats the mark as open."
         },
         {
             "file": "packages/service-core/src/services/billing/reconciliation/open-reconciliation-mark.service.ts",

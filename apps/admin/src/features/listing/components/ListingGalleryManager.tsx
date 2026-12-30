@@ -53,6 +53,7 @@ import {
     useListingMediaSetFeatured
 } from '@/features/listing/hooks/useListingMedia';
 import { useRefusedAddHandling } from '@/features/listing/hooks/useRefusedAddHandling';
+import { PhotoQueueLink } from '@/features/moderation-queue/components/PhotoQueueLink';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { useTranslations } from '@/hooks/use-translations';
@@ -374,6 +375,7 @@ export function ListingGalleryManager({
 
     return (
         <div className="space-y-8">
+            <PhotoQueueLink />
             {/* Loading skeleton */}
             {isLoading && (
                 <div className="space-y-4">

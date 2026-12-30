@@ -38,6 +38,7 @@ export interface SubscriberCharge {
     readonly amountMinor: number | null;
     readonly everyMonths: 1 | 3 | 6 | 12 | null;
     readonly cycle: BillingCycle | null;
+    readonly currency: 'ARS' | null;
     readonly nextChargeAt: Date | null;
 }
 
@@ -138,6 +139,7 @@ function chargeOf(
         amountMinor: known?.amountMinor ?? null,
         everyMonths: known?.everyMonths ?? null,
         cycle: known?.cycle ?? null,
+        currency: known?.currency ?? null,
         status: row.status,
         nextChargeAt: effectiveNextCharge(row)
     };

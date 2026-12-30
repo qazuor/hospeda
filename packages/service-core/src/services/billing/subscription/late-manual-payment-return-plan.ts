@@ -60,7 +60,7 @@ export type ReturnPresenceKind = 'LISTINGS' | 'PARTNER' | 'NONE';
 
 /**
  * The children of an agreement that a late payment brings back: the suspended ones, which are the
- * ones S47 moves. A drifted child is marked and left where it is, so nothing of it returns.
+ * ones S48 moves. A drifted child is marked and left where it is, so nothing of it returns.
  *
  * @param input.children - The payer's children
  * @returns The returning children, in the order given

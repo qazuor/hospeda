@@ -49,7 +49,6 @@
  * @see SPEC-155 T-034
  */
 
-import { resolveLabel } from '@/config/ia/primitives';
 import type { Dashboard, Widget, WidgetType } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
 import { DashboardResolverProvider } from '@/contexts/dashboard-resolver-context';
@@ -120,7 +119,7 @@ function WidgetDispatcher({ widget }: { readonly widget: Widget }) {
         return (
             <DeferredWidget
                 phaseSpec={phaseSpec}
-                title={resolveLabel({ label: widget.label })}
+                title={widget.label}
             />
         );
     }
@@ -142,7 +141,7 @@ function WidgetDispatcher({ widget }: { readonly widget: Widget }) {
             return (
                 <DeferredWidget
                     phaseSpec={DEFERRED_FALLBACK_SPEC}
-                    title={resolveLabel({ label: widget.label })}
+                    title={widget.label}
                 />
             );
     }

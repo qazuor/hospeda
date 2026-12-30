@@ -86,6 +86,13 @@ it('shows that an owner-wide promotion covers all accommodations', async () => {
     expect(row.queryByText('Ficha eliminada')).not.toBeInTheDocument();
 });
 
+it('does not advertise sorting in the promotions table', async () => {
+    await mount({});
+    for (const header of screen.getAllByRole('columnheader')) {
+        expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+    }
+});
+
 it('shows a deleted listing without linking to it', async () => {
     const row = await mount({ entityName: null });
     expect(row.getByText('Ficha eliminada')).toBeVisible();

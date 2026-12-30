@@ -1,5 +1,5 @@
 // HOS-3402 (A4b.13): an unpaid MANUAL agreement is suspended with all its verticals, by the clock
-// once its term passed or by staff before that (MP2, MP3, S46).
+// once its term passed or by staff before that (MP2, MP3, S47).
 import type { CoverageChangedEvent } from '@repo/billing-verticals-contract';
 import { manualPaymentModel, sql } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';

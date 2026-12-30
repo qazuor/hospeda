@@ -8,6 +8,7 @@ import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkLocales, isEsOnlyNamespace, type LocaleTree, report } from '../scripts/check-locales';
+import { adminTrans } from '../src/config.admin';
 
 type Files = Record<string, Record<string, unknown>>;
 
@@ -42,6 +43,12 @@ const tree = ({ es = {}, en = {}, pt = {} }: { es?: Files; en?: Files; pt?: File
     );
 
 describe('check-locales with a Spanish-only panel', () => {
+    it('does not load any English or Portuguese admin translations', () => {
+        expect(Object.keys(adminTrans.es).length).toBeGreaterThan(0);
+        expect(adminTrans.en).toEqual({});
+        expect(adminTrans.pt).toEqual({});
+    });
+
     beforeEach(() => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -51,8 +58,7 @@ describe('check-locales with a Spanish-only panel', () => {
     it('passes with a panel namespace, or a panel key, that is only in es', () => {
         const result = checkLocales({
             locales: tree({
-                es: { 'admin-pages': { a: 'A', b: 'B' }, 'admin-new': { a: 'A' } },
-                en: { 'admin-pages': { a: 'A' } }
+                es: { 'admin-pages': { a: 'A', b: 'B' }, 'admin-new': { a: 'A' } }
             })
         });
 
@@ -61,17 +67,15 @@ describe('check-locales with a Spanish-only panel', () => {
         expect(report(result)).toBe(false);
     });
 
-    it('ignores what en and pt still hold for the panel', () => {
+    it.each(['en', 'pt'] as const)('rejects an admin namespace in %s', (locale) => {
         const result = checkLocales({
             locales: tree({
                 es: { 'admin-pages': { a: 'A' } },
-                en: { 'admin-pages': { a: '[EN] A', old: 'Old' } }
+                [locale]: { 'admin-pages': { a: 'A' } }
             })
         });
 
-        expect(result.extraKeys).toEqual([]);
-        expect(result.markedValues).toEqual([]);
-        expect(report(result)).toBe(false);
+        expect(report(result)).toBe(true);
     });
 
     it('fails when a panel namespace is missing in es', () => {

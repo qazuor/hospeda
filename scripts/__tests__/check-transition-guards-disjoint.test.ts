@@ -138,16 +138,16 @@ describe('TEST:V4:16 - G-R4 over the declared tables, broken on purpose', () => 
 
 /** HOS-3600: the child transitions, transcribed from the HOS-2211 spec, not from the corpus. */
 const CHILD_TRANSITIONS: readonly (readonly [string, readonly string[], readonly string[]])[] = [
-    ['TRANS:B:S41', ['PENDING_AUTHORIZATION'], ['ACTIVE']],
-    ['TRANS:B:S42', ['PENDING_AUTHORIZATION'], ['ABANDONED']],
-    ['TRANS:B:S43', ['PENDING_AUTHORIZATION', 'ACTIVE'], ['CHARGE_DECLINED']],
-    ['TRANS:B:S44', ['ACTIVE'], ['GRACE_PERIOD']],
-    ['TRANS:B:S45', ['GRACE_PERIOD'], ['ACTIVE']],
-    ['TRANS:B:S46', ['ACTIVE', 'GRACE_PERIOD'], ['SUSPENDED']],
-    ['TRANS:B:S47', ['SUSPENDED'], ['ACTIVE', 'CANCEL_SCHEDULED']],
-    ['TRANS:B:S48', ['ACTIVE'], ['CANCEL_SCHEDULED']],
-    ['TRANS:B:S49', ['*LIVE_PRINCIPAL'], ['CANCELLED']],
-    ['TRANS:B:S50', ['CANCEL_SCHEDULED'], ['CANCEL_SCHEDULED']]
+    ['TRANS:B:S42', ['PENDING_AUTHORIZATION'], ['ACTIVE']],
+    ['TRANS:B:S43', ['PENDING_AUTHORIZATION'], ['ABANDONED']],
+    ['TRANS:B:S44', ['PENDING_AUTHORIZATION', 'ACTIVE'], ['CHARGE_DECLINED']],
+    ['TRANS:B:S45', ['ACTIVE'], ['GRACE_PERIOD']],
+    ['TRANS:B:S46', ['GRACE_PERIOD'], ['ACTIVE']],
+    ['TRANS:B:S47', ['ACTIVE', 'GRACE_PERIOD'], ['SUSPENDED']],
+    ['TRANS:B:S48', ['SUSPENDED'], ['ACTIVE', 'CANCEL_SCHEDULED']],
+    ['TRANS:B:S49', ['ACTIVE'], ['CANCEL_SCHEDULED']],
+    ['TRANS:B:S50', ['*LIVE_PRINCIPAL'], ['CANCELLED']],
+    ['TRANS:B:S51', ['CANCEL_SCHEDULED'], ['CANCEL_SCHEDULED']]
 ];
 
 describe('HOS-3600 the agreement transitions in the official catalog', () => {
@@ -155,14 +155,14 @@ describe('HOS-3600 the agreement transitions in the official catalog', () => {
     const catalog = parseCatalog({ root: ROOT });
     const source = readFileSync(path.join(ROOT, CATALOG_PATH), 'utf8');
 
-    it('declares S41 to S50 in order, with the origins and destinations of the spec', () => {
+    it('declares S42 to S51 in order, with the origins and destinations of the spec', () => {
         const rows = corpus.transitions
             .filter((row) => row.events.some((event) => event.startsWith('agreement_payer_')))
             .map((row) => [row.id, row.from, row.to]);
 
         expect(rows).toEqual(CHILD_TRANSITIONS);
         expect(
-            catalog.map((row) => row.id).filter((id) => /^TRANS:B:S(?:4[1-9]|5\d)$/.test(id))
+            catalog.map((row) => row.id).filter((id) => /^TRANS:B:S(?:4[2-9]|5[01])$/.test(id))
         ).toEqual(CHILD_TRANSITIONS.map(([id]) => id));
     });
 
@@ -175,8 +175,8 @@ describe('HOS-3600 the agreement transitions in the official catalog', () => {
         }
     });
 
-    it('leaves S51 and S52 out until their code exists (phase 4)', () => {
-        for (const id of ['TRANS:B:S51', 'TRANS:B:S52']) {
+    it('leaves S52 and S53 out until their code exists (phase 4)', () => {
+        for (const id of ['TRANS:B:S52', 'TRANS:B:S53']) {
             expect(corpus.transitions.map((row) => row.id)).not.toContain(id);
             expect(catalog.map((row) => row.id)).not.toContain(id);
         }

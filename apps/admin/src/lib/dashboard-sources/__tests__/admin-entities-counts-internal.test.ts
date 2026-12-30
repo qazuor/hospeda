@@ -59,4 +59,20 @@ describe('admin.entities.counts resolver (HOS-3026)', () => {
         }
         expect(paths).toContain('/api/v1/admin/users/stats');
     });
+
+    it('gives every tile a plain text label, which the panel renders as is', async () => {
+        // An `{ es, en, pt }` label here crashed the whole dashboard (React error 31).
+        const { options } = resolveDataSource('admin.entities.counts', ctx);
+
+        const { kpis } = (await options.queryFn()) as { kpis: { label: unknown }[] };
+
+        expect(kpis.map(({ label }) => label)).toEqual([
+            'Alojamientos',
+            'Destinos',
+            'Eventos',
+            'Posts',
+            'Turistas',
+            'Owners'
+        ]);
+    });
 });

@@ -32,7 +32,6 @@ import { validatedConfig } from '@/config/ia/validate';
 import { useSidebarContext } from '@/contexts/sidebar-context';
 import { useCurrentRoleConfig } from '@/hooks/use-current-role-config';
 import { useCurrentSection } from '@/hooks/use-current-section';
-import { useLocalizedLabel } from '@/hooks/use-localized-label';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import {
@@ -99,7 +98,7 @@ interface BottomNavItemProps {
  * label is visually hidden but remains available to assistive technology.
  */
 function BottomNavItem({ section, isActive, compact }: BottomNavItemProps) {
-    const label = useLocalizedLabel(section.label);
+    const label = section.label;
     const { t } = useTranslations();
     const shortClients = t('admin-nav.mobile.clients' as TranslationKey);
     const IconComponent = section.icon ? resolveNavIcon({ iconName: section.icon }) : undefined;
@@ -148,7 +147,7 @@ interface BottomNavFabProps {
  * Renders the Floating Action Button for the single FAB create action.
  */
 function BottomNavFab({ action }: BottomNavFabProps) {
-    const label = useLocalizedLabel(action.label);
+    const label = action.label;
     const navigate = useNavigate();
     const IconComponent = action.icon ? resolveNavIcon({ iconName: action.icon }) : undefined;
 

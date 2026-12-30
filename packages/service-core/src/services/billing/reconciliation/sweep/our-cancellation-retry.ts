@@ -75,8 +75,8 @@ export const BEFORE_CANCEL_KIND_BY_TRANSITION: Readonly<
     A8: 'RECIPIENTLESS',
     S39: 'ATTEMPT_REPLACED',
     S40: 'ATTEMPT_CANCELLED',
-    // S51: staff ends an agreement and its service ends today, like S23 and S24 (HOS-3386).
-    S51: 'DIRECT_CANCELLATION'
+    // S52: staff ends an agreement and its service ends today, like S23 and S24 (HOS-3386).
+    S52: 'DIRECT_CANCELLATION'
 };
 
 /** The retry map's value for a transition read from the database; an unknown one is undeclared. */

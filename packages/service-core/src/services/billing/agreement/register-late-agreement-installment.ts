@@ -127,7 +127,7 @@ export async function claimLateAgreementPeriod(input: {
 }
 
 /**
- * Brings the children back with their payer (S47). Call it after the payer was written `ACTIVE`,
+ * Brings the children back with their payer (S48). Call it after the payer was written `ACTIVE`,
  * in the same transaction.
  *
  * @param input.tx - MP4's transaction

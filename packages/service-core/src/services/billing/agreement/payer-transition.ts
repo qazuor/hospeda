@@ -8,7 +8,7 @@ import type { AgreementScopeLock } from './agreement-scope-lock.ts';
 /** Closed subscription status vocabulary used by the pure agreement mappings. */
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 
-/** A payer transition that children must mirror (S41-S50). */
+/** A payer transition that children must mirror (S42-S51). */
 export type PayerTransition =
     | { readonly kind: 'ACTIVATED' }
     | { readonly kind: 'ABANDONED' }

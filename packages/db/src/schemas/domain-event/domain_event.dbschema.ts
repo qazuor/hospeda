@@ -90,7 +90,7 @@ import {
  *   it (B11 §3; HOS-1676 H-2).
  * - `agreement_payment.gave_service`: a card payment of an agreement payer paid for
  *   service that is given (`entity_type = 'payment'`, `entity_id` = its id, `reason` =
- *   `ACTIVE` when it was credited on an agreement in force, or `S5`, `S7` or `S50`, the
+ *   `ACTIVE` when it was credited on an agreement in force, or `S5`, `S7` or `S51`, the
  *   transition it caused). Written once per payment in the transaction of that act. A charge
  *   without it goes back when its agreement has ended (HOS-2211, AC-5.8).
  * - `manual_payment.reimputed`: MP4 moved a late installment to the period

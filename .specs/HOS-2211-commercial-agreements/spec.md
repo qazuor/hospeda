@@ -102,7 +102,7 @@ smoke:
 | D10 | CARD only: MP cap RP3 (ARS 2.000.000 per charge): wizard and server block a per-charge amount above a configurable cap. A MANUAL amount has no cap (D36). |
 | V1-a | An agreement can only cover verticals with NO blocking subscription and no live permanent grant. Wizard and server refuse otherwise with a typed error listing the blocking rows. Re-checked at authorization. |
 | V1-b | Price increase, cycle change, composition change or payment method change (D35): staff ends the current agreement and creates a new one (sequencing in D14). |
-| D14 | End and recreate (approved 2026-11-15): staff picks the end mode, SCHEDULED (S11 at the end of the paid period, with a coverage gap until the new authorization) or IMMEDIATE (S51 now, no automatic refund, staff compensates by hand). A new CARD agreement may be OFFERED while the old payer is `CANCEL_SCHEDULED`, but it can be authorized only once the old agreement is `ENDED`. A new MANUAL agreement cannot be offered until then (D34). |
+| D14 | End and recreate (approved 2026-11-15): staff picks the end mode, SCHEDULED (S11 at the end of the paid period, with a coverage gap until the new authorization) or IMMEDIATE (S52 now, no automatic refund, staff compensates by hand). A new CARD agreement may be OFFERED while the old payer is `CANCEL_SCHEDULED`, but it can be authorized only once the old agreement is `ENDED`. A new MANUAL agreement cannot be offered until then (D34). |
 | D15 | Customer-requested pause on an agreement is refused (`AGREEMENT_PAUSE_NOT_AVAILABLE`), approved 2026-11-15. |
 | D16 | CARD only (D36): the paid-signups freeze (HOS-1749) also blocks agreement authorization (`NEW_PAID_SIGNUPS_FROZEN`), approved 2026-11-15. The offer and its link stay valid; the customer retries once the freeze lifts. |
 | D17 | (P4, approved 2026-11-15) CARD only (a MANUAL version has no grace days, D29): grace days must be shorter than the cycle length in days; wizard and server refuse otherwise. |
@@ -114,8 +114,8 @@ smoke:
 | D21 | (P8, approved 2026-11-15) The public signed-link page shows the customer's TRADE NAME (nombre comercial, never the first name), each line (vertical + private plan name, and its complements by name, D39), the free items (D40), the amount and the cycle. CARD adds the link expiry date, an empty required field for the MercadoPago email (D31) and the button to MercadoPago; MANUAL adds the last day to pay and how to pay (D30) and has no button and no email field. It never shows a stored email, tax id, staff notes or entitlement detail. A used, expired or regenerated link shows only a generic "this link is no longer valid, ask Hospeda for a new one", with no agreement data. |
 | D22 | (P9, approved 2026-11-15) CARD only (a MANUAL link is never consumed, D43): dedicated email `billing.agreement-link-used` to the account email when a signed link was consumed and the agreement is authorized (activated): date, agreement name, "if you don't recognize this, contact us". It cannot say who paid: MP returns `payer_email` empty on preapproval reads and `declared_payer_email` is never identity. Link consumption is known from `agreement_link`. Locales es/en/pt. |
 | D23 | (P10, revised 2026-11-15) Analytics events of an agreement are always the agreement's own: only the payer emits billing facts, with subscription class `ACUERDO` and `vertical` OMITTED (not null). Children emit NO billing facts at all (no activation, cancel scheduled, cancelled, grace, suspension, recovery, charge credited/rejected). Every payer fact carries two informational properties: `agreement_verticals` (the agreement's line verticals, sorted ascending and comma-joined, e.g. `accommodation,partner,venue`) and `line_count` (integer). Consequence accepted by the owner: agreement verticals do not appear in per-vertical analytics counts; filter by class ACUERDO and `agreement_verticals` contains X. Per-vertical revenue split stays out of scope (V2); a revenue dashboard is a separate follow-up. Detail in "Analytics (D23)". |
-| D24 | (approved 2026-11-16) Staff revocation S36 on an agreement payer is allowed and automatically refunds the payer's last credited charge in full (the whole multi-vertical charge), exactly as S36 does for a normal subscription (`revocation-reading.ts:24-43`: the preview shows the payment and `requestsRefund: true`); the preview shows the refund amount before staff confirms. For a MANUAL agreement the refund stays unsettled (`REQUESTED`) until staff returns the money by hand and settles it (D37). S51 IMMEDIATE stays the no-refund termination (D14). Children are forced terminal as in AC-6.13. Detail in AC-6.16. |
-| D25 | (approved 2026-11-16) Every staff act on an agreement payer or its children requires `BILLING_MANAGE_AGREEMENTS` (D46) IN ADDITION to the act's usual permission: S36 revoke with refund (D24), staff S11 and direct cancel through ACC_8, S51 end, realign, abandon/apply, withdraw/replace, link issue/revoke, registering or declaring unpaid a manual payment, and any other admin endpoint touching an agreement. Any actor without it gets 403, and the admin hides those actions from users without it. Detail in AC-10.3. |
+| D24 | (approved 2026-11-16) Staff revocation S36 on an agreement payer is allowed and automatically refunds the payer's last credited charge in full (the whole multi-vertical charge), exactly as S36 does for a normal subscription (`revocation-reading.ts:24-43`: the preview shows the payment and `requestsRefund: true`); the preview shows the refund amount before staff confirms. For a MANUAL agreement the refund stays unsettled (`REQUESTED`) until staff returns the money by hand and settles it (D37). S52 IMMEDIATE stays the no-refund termination (D14). Children are forced terminal as in AC-6.13. Detail in AC-6.16. |
+| D25 | (approved 2026-11-16) Every staff act on an agreement payer or its children requires `BILLING_MANAGE_AGREEMENTS` (D46) IN ADDITION to the act's usual permission: S36 revoke with refund (D24), staff S11 and direct cancel through ACC_8, S52 end, realign, abandon/apply, withdraw/replace, link issue/revoke, registering or declaring unpaid a manual payment, and any other admin endpoint touching an agreement. Any actor without it gets 403, and the admin hides those actions from users without it. Detail in AC-10.3. |
 | D26 | (approved 2026-11-16) Once the customer has a live agreement tourist child (pending authorization included), a standalone purchase (S1 checkout, manual start, or a plan change through `startSuccession`) of a plan whose version `inherits_tourist_vip` is refused with 422 and the same reason and spirit as D18 at signing (`AGREEMENT_TOURIST_VIP_REDUNDANT`): the customer would pay twice for Tourist VIP, and `cancelInheritedTouristVips` never cancels an agreement child. Detail in AC-7.10. |
 | D27 | (approved 2026-12-25) Agreements are paid by CARD (MercadoPago) or MANUAL (transfer or cash), from V1. The method is a term of the agreement version, chosen in the wizard's charging step, and applies to all lines, Partner included. `plan_version.payment_methods` of the private plans is never read inside an agreement. The setting `billing.partnerCardCharging` does not exist (replaces P and D6). |
 | D28 | (approved 2026-12-25) MANUAL: the payment IS the acceptance. Staff offers, the first installment opens, the customer sees the terms and how to pay (link or My account), and the agreement activates when staff registers that payment. No accept button, no activation without a registered payment. |
@@ -426,7 +426,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   account or link) with another email B (compared trimmed and case-insensitive), **Then**, after
   the same refusals as any authorize, the act reads P1's preapproval outside any transaction;
   **given** its reference is P1's id and its status is `pending` or `cancelled`, **Then** in ONE
-  transaction P1 and its children become `ABANDONED` (S39 payer variant, S42) with the
+  transaction P1 and its children become `ABANDONED` (S39 payer variant, S43) with the
   cancellation decision recorded, and a new payer P2 with declared email B, its children and its
   creation key are inserted; after commit P1's preapproval is cancelled (`ATTEMPT_REPLACED`; a
   failed cancel is retried by the sweep) and P2's is created with reference = P2's id. The
@@ -681,7 +681,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   the three provider activation sites (notice, by-id read, or `activatePendingRow` from S3 or
   from the credited-pending sweep), **Then** one funnel dispatches the `ACUERDO` row to
   `activateAgreementPayer` and in ONE transaction the payer becomes `ACTIVE`, every child becomes
-  `ACTIVE` (S41), the version and the agreement become `ACTIVE`, every non-revoked link of the
+  `ACTIVE` (S42), the version and the agreement become `ACTIVE`, every non-revoked link of the
   version is revoked (open ones `VERSION_CLOSED`, consumed ones `ACTIVATED`, AC-4.15), and the
   `billing.agreement-confirmed` notice is enqueued, plus `billing.agreement-link-used` when the activated payer is
   the one a consumed link records (AC-4.8, D22). (The link that created the payer was already
@@ -690,14 +690,14 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   fourth site, the registration of its first installment (`register-manual-payment.service.ts`),
   which is the only thing that activates it (D28, AC-12.17, AC-12.20).
 - **AC-5.2** **Given** a pending payer, **When** its authorization window expires, **Then** the
-  payer and all children become `ABANDONED` (S42), the agreement stays `OFFERED`, a link CONSUMED
+  payer and all children become `ABANDONED` (S43), the agreement stays `OFFERED`, a link CONSUMED
   by that attempt answers 410 `USED` (AC-4.14 row 6), and an open, never-consumed link of the version
   stays usable (row 9, `AUTHORIZABLE`).
   For a MANUAL payer the window is the first installment's and the link then answers 410
   `EXPIRED` (AC-12.10, AC-4.14).
 - **AC-5.3** **Given** a CARD payer `PENDING_AUTHORIZATION`, or `ACTIVE` with no credited payment,
   **When** its first charge is declined, **Then** S16 moves the payer to
-  `CHARGE_DECLINED` and the children follow (S43); a coverage loss per child vertical is recorded
+  `CHARGE_DECLINED` and the children follow (S44); a coverage loss per child vertical is recorded
   only when the payer was `ACTIVE` (from `PENDING_AUTHORIZATION` there was never coverage,
   matching `decline-first-charge.service.ts:242-243`); an agreement that had activated becomes
   `ENDED` (`FIRST_CHARGE_DECLINED`), one still `OFFERED` stays `OFFERED`.
@@ -710,7 +710,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   defect or a race that slipped past AC-8.4/AC-8.5), **When** any of the three provider
   activation sites sees the provider authorize it, **Then** `activateAgreementPayer` does not
   activate: it cancels the preapproval at the provider, moves the payer to `ABANDONED` with the
-  children (S42), opens the reconciliation mark `ACTIVACION_SOBRE_VERSION_CERRADA` (MOT:26,
+  children (S43), opens the reconciliation mark `ACTIVACION_SOBRE_VERSION_CERRADA` (MOT:26,
   subject = the payer) with a Sentry alert, and returns a terminal outcome so no activation site
   retries it. Every payment already credited to the payer is hung on that mark (one S14 call per
   payment, `payment: { source: 'PAYMENT', id }`); the catalog entry carries `refundConfirmation:
@@ -763,14 +763,14 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   charge, if it is never credited, already gets MOT:2 from
   the sweep (`unregistered-charge-reason.ts:33-35`). Rule: "Class gates that must admit the payer".
   **Given** a `CANCELLED` payer, **When** the provider repeats the notice of a charge that paid for
-  service that was given (credited in force, or the one that caused S5, S7 or S50), **Then** no mark
+  service that was given (credited in force, or the one that caused S5, S7 or S51), **Then** no mark
   opens. **Given** one that gave none (credited in grace or suspended without S5 or S7, credited
-  after a scheduled end was decided without S50, or credited after the end), **Then** it is marked,
+  after a scheduled end was decided without S51, or credited after the end), **Then** it is marked,
   and once, however many notices arrive. **Given** a charge that refunds not `FAILED` already return
   in full (S36), **Then** it is not marked again. What says a charge gave service is the event
   `agreement_payment.gave_service`, never a comparison of dates; without it, the charge is marked.
 - **AC-5.9** (seventh review M1, charge after an IMMEDIATE end) **Given** a payer `CANCELLED` by
-  S51 whose post-commit provider cancel failed, and a new agreement of the customer authorized
+  S52 whose post-commit provider cancel failed, and a new agreement of the customer authorized
   meanwhile, **When** the old preapproval charges and the charge is credited, **Then** the payment
   is credited to the OLD payer (its covered period is written on that payer, as for any credited
   charge), `classifyCancellationCrossing` answers `MARK` (credited after the end, it gave no service) and the payment hangs
@@ -789,23 +789,23 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
 #### US-6: Lifecycle of the children follows the payer
 
 - **AC-6.1** **Given** an `ACTIVE` agreement, **When** the payer enters grace (S4), **Then** every
-  child enters `GRACE_PERIOD` with the payer's grace clock (S44), with
+  child enters `GRACE_PERIOD` with the payer's grace clock (S45), with
   `grace_ends_at = grace_started_at + agreement_version.grace_days` for CARD, and the
   end of the installment's ten payable days for MANUAL (00:00 Argentina time of the 11th when it
   opened on the 1st, D29); **when** the payer exits
-  grace (S5), **then** children return to `ACTIVE` (S45).
+  grace (S5), **then** children return to `ACTIVE` (S46).
   A MANUAL payer makes this round trip in every cycle: it enters `GRACE_PERIOD` when the
   installment opens on the 1st and returns when staff registers it, with no loss of coverage
   (US-12).
 - **AC-6.2** **Given** a live agreement, **When** the payer is suspended (S6 arrears, an unpaid
   MANUAL installment on the 11th or declared unpaid by staff, provider pause arrears, chargeback),
-  **Then** children become `SUSPENDED` (S46) with a coverage loss per child vertical;
+  **Then** children become `SUSPENDED` (S47) with a coverage loss per child vertical;
   **when** S7 reactivates it to `ACTIVE` or to `CANCEL_SCHEDULED`, **then** children move to
-  the SAME target state with the same `service_ends_at` (S47).
+  the SAME target state with the same `service_ends_at` (S48).
 - **AC-6.3** **Given** a live agreement, **When** the payer's service ends (S12 or S12 chargeback),
   the provider cancels, the payer is cancelled directly from `GRACE_PERIOD`/`SUSPENDED`, staff ends
-  the agreement IMMEDIATE (S51) or the payer is revoked (S36, with the full refund of AC-6.16, D24,
-  D37), **Then** payer and children become `CANCELLED` (S49), coverage loss per vertical, agreement
+  the agreement IMMEDIATE (S52) or the payer is revoked (S36, with the full refund of AC-6.16, D24,
+  D37), **Then** payer and children become `CANCELLED` (S50), coverage loss per vertical, agreement
   `ENDED`.
 - **AC-6.4** **Given** a child whose status disagrees with the status the payer maps to,
   **When** the hourly `billing-agreement-consistency-check` job runs, **Then** it opens a
@@ -819,9 +819,9 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   (`access-ending-notice.ts:181`), the declined-signup notices (`declined-signup-notices.ts:255`)
   and `findExpiredAuthorizationWindows` select rows, **Then** they never select a child: S12 runs
   once on the payer and propagates, exactly one grace reminder and one access-ending reminder are
-  sent per agreement (naming the agreement, not a vertical), S42 runs once.
+  sent per agreement (naming the agreement, not a vertical), S43 runs once.
 - **AC-6.7** **Given** a `CANCEL_SCHEDULED` payer, **When** a crossing charge extends its
-  `service_ends_at`, **Then** every child's `service_ends_at` moves to the same instant (S50)
+  `service_ends_at`, **Then** every child's `service_ends_at` moves to the same instant (S51)
   and each child's coverage `until` follows.
 - **AC-6.8** **Given** a child already in the propagation's target state, **Then** it is a
   no-op. **Given** a child in any other unexpected state, **When** any payer writer
@@ -829,7 +829,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   mismatched child is left untouched, and the mark `HIJA_DE_ACUERDO_DESALINEADA` (MOT:25,
   subject = the mismatched child) plus a Sentry alert are raised. No act is ever refused for
   drift: the customer's S11 and direct cancel, a staff S11 or direct cancel through ACC_8, and
-  every notice, sweep and cron MARK; the TERMINAL staff acts (S51, S36, withdraw, replace)
+  every notice, sweep and cron MARK; the TERMINAL staff acts (S52, S36, withdraw, replace)
   FORCE the children instead (AC-6.13); a non-terminal drift is repaired by the realign act
   (AC-6.12). The reason `AGREEMENT_CHILD_STATE_MISMATCH` is retired (no endpoint answers it).
 - **AC-6.9** **Given** an `ACTIVE` agreement with a `DECREASE` version `APPLYING`, **When** the
@@ -870,15 +870,15 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   writes the child `CANCELLED` with coverage loss (AC-6.14). **Given** an actor without
   `BILLING_MANAGE_AGREEMENTS`, **Then** 403.
 - **AC-6.13** (M3, terminal acts force) **Given** a payer with one child in an unexpected
-  live state, **When** staff runs S51 (end IMMEDIATE) or S36 (revoke) on the agreement or its
+  live state, **When** staff runs S52 (end IMMEDIATE) or S36 (revoke) on the agreement or its
   payer, **Then** the act is NOT refused: in its single transaction the payer becomes
-  `CANCELLED`, every consistent child follows S49, the drifted live child is FORCED to
+  `CANCELLED`, every consistent child follows S50, the drifted live child is FORCED to
   `CANCELLED` (coverage loss recorded for its vertical), and for that child a MOT:25 is opened
   (or the open one accumulated) and lifted through S15 in the same transaction with `liftedBy`
   = the actor, so no open mark survives and the record shows what was forced. **Given** staff
   withdraws or replaces an offer whose pending payer has a child in a live state other than
   `PENDING_AUTHORIZATION`, **Then** the same rule applies with that child forced to
-  `CANCELLED` and the consistent children to `ABANDONED` (S42). A child already in a terminal
+  `CANCELLED` and the consistent children to `ABANDONED` (S43). A child already in a terminal
   state (`CANCELLED`, `ABANDONED`, `CHARGE_DECLINED`) is left as is.
 - **AC-6.14** (M5, live child under a terminal payer) **Given** a payer in a terminal status
   (`CANCELLED`, `ABANDONED` or `CHARGE_DECLINED`, typically after AG4 ended the agreement) and a
@@ -909,13 +909,13 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   require it, D25, AC-10.3), **Then** the preview (`SubscriptionRevocationPreview`) shows that
   payment with its full `amount` (the whole multi-vertical charge) as the refund and
   `requestsRefund: true`; **and When** staff confirms, **Then** in S36's single transaction the
-  payer becomes `CANCELLED`, the children follow S49 (drifted live children forced, AC-6.13),
+  payer becomes `CANCELLED`, the children follow S50 (drifted live children forced, AC-6.13),
   AG4 ends the agreement with `end_reason = 'REVOKED'`, one RF1 refund of that full amount is
   recorded against the PAYER's payment (`requestRevocationRefund`, the payments hang from the
   payer), and after commit the preapproval is cancelled; the payer emits one
   `SUBSCRIPTION_CANCELLED` with `path: 'REVOKED'` and no child emits a fact (AC-11.1, AC-11.2).
   Every existing S36 refusal applies unchanged (for example `REVOCATION_WINDOW_CLOSED`, or a
-  `SUSPENDED` payer with `REVOCATION_STATE_NOT_ALLOWED`; staff uses S51 there, which refunds
+  `SUSPENDED` payer with `REVOCATION_STATE_NOT_ALLOWED`; staff uses S52 there, which refunds
   nothing, D14). **Given** a child id, **Then** `AGREEMENT_CHILD_ACT_ON_PAYER` (refusal table,
   "Writers that must refuse"). **Given** a MANUAL payer, **Then** the same preview and window apply,
   counted from the registration of the last installment, there is no preapproval to cancel, and
@@ -942,11 +942,11 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
 - **AC-7.1** **Given** a payer `ACTIVE`, **When** the customer presses "Cancel agreement"
   (mandatory, consumer law), **Then** the payer becomes `CANCEL_SCHEDULED` with `service_ends_at`
   = the end of the paid period computed from the version terms, every child `CANCEL_SCHEDULED`
-  with the same instant (S48); at that date all become `CANCELLED` and the agreement `ENDED`.
+  with the same instant (S49); at that date all become `CANCELLED` and the agreement `ENDED`.
   **Given** a payer in `GRACE_PERIOD` or `SUSPENDED`, **When** the customer cancels, **Then** the
   existing route sends it to direct cancel
   (`apps/api/src/routes/billing-subscription/cancellation.ts:143-146`): payer and children become
-  `CANCELLED` now (S49) and the agreement `ENDED`. The cancellation preview shows the matching
+  `CANCELLED` now (S50) and the agreement `ENDED`. The cancellation preview shows the matching
   outcome (scheduled date, or "ends now"). A MANUAL payer is in `GRACE_PERIOD` from the 1st until
   its installment is registered, so cancelling on those days ends the service the same day and
   the preview must say so (AC-12.33 is the scheduled case). This keeps today's behaviour of a manual
@@ -1005,13 +1005,13 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   subscription detail (ACC_8, `BILLING_CANCEL_SUBSCRIPTION` plus `BILLING_MANAGE_AGREEMENTS` per
   D25, AC-10.3; the existing S11 with `authority.as = 'ADMIN'`), **Then** the same preconditions
   as the customer's S11 apply (only from `ACTIVE`; no drift pre-check, rule 1 MARKs), payer and
-  children become `CANCEL_SCHEDULED` with the same `service_ends_at` (S48), the decision is
+  children become `CANCEL_SCHEDULED` with the same `service_ends_at` (S49), the decision is
   recorded with actor type `admin`, and at S12 the agreement ends with `end_reason =
   'STAFF_CANCELLED'`. **Given** that payer has no credited covered period yet (activated before
   its first credit), **Then** `service_ends_at = now` (`computeS11ServiceEnd` basis `NOW`,
   `s11-service-end.ts:46-58`) and the next `end-scheduled-services` run ends it (S12). **Given**
   a payer in `GRACE_PERIOD` or `SUSPENDED`, **When** staff cancels it through ACC_8, **Then**
-  direct cancel runs (S49 now) and the agreement ends `STAFF_CANCELLED` (actor `admin`,
+  direct cancel runs (S50 now) and the agreement ends `STAFF_CANCELLED` (actor `admin`,
   `cancel-direct-subscription.service.ts:264`). Staff's own path for ending an agreement is still
   `endAgreement` (AC-8.8); ACC_8 on the payer is equivalent, not a second semantics.
 - **AC-7.10** (D26) **Given** a customer with a live `AGREEMENT` child in vertical `tourist` (any
@@ -1051,7 +1051,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   amount-mutation retry (`amount-comparison.ts:54-78`) never reverts the decrease and re-sends
   the NEW amount only over the `ACTIVE` version's amount (the single amount-retry rule, "After
   `FAILED`" under "Version changes and ending", AC-8.19); the decision is recorded with
-  transition `S52`.
+  transition `S53`.
   The free items are copied to the new version. A MANUAL decrease has no `APPLYING` step: it is
   one local transaction, answered 201 (AC-12.29); AC-8.9, AC-8.12 to AC-8.14 and AC-8.17 to
   AC-8.19 are CARD only.
@@ -1080,7 +1080,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   `mintKeyAfterRejectedCreation` does at `subscription.model.ts:240`; a payer can hold several
   keys, because each retry after a rejected creation mints a new one) and goes on with branches 1 to 4:
   0. **given** a MANUAL payer (it has no key and no provider), **Then** in ONE transaction, under the
-     locks, the payer and children become `ABANDONED` (S42), the open installment closes and the
+     locks, the payer and children become `ABANDONED` (S43), the open installment closes and the
      version closes (AV6, plus AG3 on withdraw), with no provider call and no cancellation decision
      (AC-12.32);
   1. **given** that latest key is not completed (`completed_at IS NULL`: the creation is still in
@@ -1090,7 +1090,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   2. **given** the payer has no `provider_link` AND that latest key's result is a DEFINITIVE
      refusal (`isDefinitiveCreationRefusal`, `resolve-live-commitment.ts:210`: a rejection with a
      measured reason and no earlier ambiguous one), **Then** in ONE transaction the payer and
-     children become `ABANDONED` (S42) and the version closes (AV6, plus AG3 on withdraw), with
+     children become `ABANDONED` (S43) and the version closes (AV6, plus AG3 on withdraw), with
      NO provider call and no cancellation decision: the provider holds nothing for this payer.
      The test is the one S40 uses (HOS-2728). Any other rejected or throttled result (a bare
      rejection, a 409, a 429) may have left something at MercadoPago and falls to branch 4;
@@ -1100,7 +1100,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
      (for example `active`: the customer just authorized), **Then** 409 `reason:
      'AGREEMENT_PAYER_AUTHORIZING'` and nothing is written, so the activation proceeds; **given**
      `pending` or `cancelled`, **Then** in ONE transaction the payer and children become
-     `ABANDONED` (S40 payer variant, S42), `recordProviderCancellationDecided` is recorded, and
+     `ABANDONED` (S40 payer variant, S43), `recordProviderCancellationDecided` is recorded, and
      the version closes (AV6, plus AG3 on withdraw); after commit the preapproval is cancelled
      (`ATTEMPT_CANCELLED`);
   4. **given** any other state without a `provider_link` (an ambiguous rejection, a throttle, or a
@@ -1135,7 +1135,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   row of the end-mode matrix in "Version changes and ending" (the single definition, including
   the `OFFERED` row with or without a payer: 409 `AGREEMENT_END_MODE_NOT_AVAILABLE`,
   `details.allowedModes: []`, the admin copy pointing to "Withdraw offer"); for example SCHEDULED
-  from `ACTIVE` runs S11 (S48) and IMMEDIATE runs S51 (provider cancel for a CARD payer, the open
+  from `ACTIVE` runs S11 (S49) and IMMEDIATE runs S52 (provider cancel for a CARD payer, the open
   installment closed for a MANUAL one (AC-12.34), payer and children `CANCELLED`, agreement
   `ENDED`, no refund).
 - **AC-8.9** **Given** a `DECREASE` version in `APPLYING` for longer than
@@ -1186,16 +1186,16 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   **After** `FAILED`, the expected amount (both `AUTHORIZATION` and `PERIOD` for charges created
   after `closed_at`) is the `ACTIVE` version's amount again; a charge created inside the closed
   `APPLYING` interval stays `NOT_COMPARABLE` `VERSION_APPLYING`; and the amount-mutation retry
-  (`amount-comparison.ts:54-78`) never sends `changeAmount` on the strength of an `S52` decision
+  (`amount-comparison.ts:54-78`) never sends `changeAmount` on the strength of an `S53` decision
   whose version is `FAILED` (it reports the divergence instead). **Given** that abandon, **When**
   the reconciliation sweep next compares the payer's amount, **Then** it does not fail
-  (`findLatest` returns the `S52` decision with its `agreementVersionId`, never an unknown
+  (`findLatest` returns the `S53` decision with its `agreementVersionId`, never an unknown
   reason) and the fake records zero `changeAmount` calls.
 - **AC-8.13** (M2, provider refusal at publish) **Given** an `ACTIVE` agreement and a valid
   decrease, **When** the provider rejects `changeAmount` with a definitive refusal (a
   `PaymentProviderError` with `code === 'REJECTED'` and no `transient`, which the adapter gives
   only to a 400, 409 or 422, `mercadopago-http.ts:137-143`), **Then** the version
-  row (inserted `APPLYING` with the `S52` decision) moves to `FAILED` (AV7) in a second
+  row (inserted `APPLYING` with the `S53` decision) moves to `FAILED` (AV7) in a second
   transaction, the payer's `agreement_version_id` and the `ACTIVE` version are unchanged, no
   email is enqueued, and the answer is 422 `VALIDATION_ERROR`,
   `reason: 'AGREEMENT_PROVIDER_REJECTED_AMOUNT'`, `details.versionId`; the retry rule of
@@ -1271,7 +1271,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   transaction leaves the version `FAILED`, no AV4, no email). Rule: "Post-provider re-validation"
   under "Version changes and ending"; the provider-call and zero-row rules in "Lock order".
 - **AC-8.19** (seventh review M3, automatic retry while `APPLYING`) **Given** an `ACTIVE` agreement
-  with an `S52` decision inside the 3-day window whose version is `APPLYING`, **When** the
+  with an `S53` decision inside the 3-day window whose version is `APPLYING`, **When** the
   reconciliation amount comparison reads the preapproval and it shows the `ACTIVE` version's
   (old) amount, **Then** it re-sends `changeAmount` with the `APPLYING` amount; **when** it shows
   any third amount, **Then** it sends nothing and returns the `DIVERGENCIA_DE_MONTO` finding
@@ -1371,14 +1371,14 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   `cancel-active-subscription.service.ts:306`) or through the mirror of our own cancellation
   (`mirror-our-cancellation-on-active.ts:212`, CARD; the paused-cancel emitter is unreachable),
   or it becomes `CANCELLED` through one of our own cancellation paths (S12 service end, direct
-  cancel, S36, S51), **Then** exactly one billing fact per act is emitted through
+  cancel, S36, S52), **Then** exactly one billing fact per act is emitted through
   `billing-fact-sink.ts` with `subscriptionClass: 'ACUERDO'`, `subscriptionId` = payer id,
   amounts in integer centavos, and NO `vertical` key in the fact or in the analytics `properties`
   (the key is absent, not `null` nor `undefined`); the payload parses against
   `BillingAnalyticsEventSchemas`. Every such fact carries `agreement_verticals` (the verticals of
   the lines of the payer's `agreement_version_id`, sorted ascending and comma-joined, e.g.
   `accommodation,partner,venue`) and `line_count` (the number of those lines, an integer). The
-  `CANCELLED` fact from an IMMEDIATE end (S51) carries `path: 'AGREEMENT_ENDED'`. The test drives
+  `CANCELLED` fact from an IMMEDIATE end (S52) carries `path: 'AGREEMENT_ENDED'`. The test drives
   the fact through `createAnalyticsFactSink`
   (`apps/api/src/utils/analytics/analytics-facts.ts:267`) with a capture spy and asserts the spy
   was called (the sink admits `ACUERDO`), `!('vertical' in properties)`, and the two agreement
@@ -1391,7 +1391,7 @@ X" and edit its keys, **so that** the agreement grants exactly what was negotiat
   today.
 - **AC-11.2** **Given** an agreement child (`PRINCIPAL`, `payment_method = 'AGREEMENT'`),
   **When** anything happens to it or to its payer (activation, `CANCEL_SCHEDULED`,
-  cancellation on any path including S51/S49, grace, suspension, recovery, a charge credited
+  cancellation on any path including S52/S50, grace, suspension, recovery, a charge credited
   or rejected on the payer), **Then** ZERO billing facts are emitted with the child's
   `subscriptionId` (the capture spy over the whole act records no call for it).
 - **AC-11.3** **Given** any billing event, **When** its payload is validated, **Then**
@@ -2173,7 +2173,7 @@ sequenceDiagram
   API->>MP: POST /preapproval (amount, everyMonths, no start_date)
   C->>MP: checkout
   MP-->>API: authorized (webhook / read / S3 / credited-pending)
-  API->>API: funnel -> activateAgreementPayer: payer + children ACTIVE (S41)
+  API->>API: funnel -> activateAgreementPayer: payer + children ACTIVE (S42)
   MP-->>API: first payment credited (on the payer)
   API->>API: CoverageChangedEvent per child vertical
 ```
@@ -2190,39 +2190,39 @@ sequenceDiagram
   C->>API: reads terms and how to pay (My account or signed link, read-only)
   C-->>S: transfer or cash, outside the system
   S->>API: register the payment (ACC_3)
-  API->>API: tx: installment, period, receipt, funnel -> activateAgreementPayer (S41)
+  API->>API: tx: installment, period, receipt, funnel -> activateAgreementPayer (S42)
   API->>API: CoverageChangedEvent per child vertical
 ```
 
 ### Data Model Changes
 
-Structural changes go in Drizzle migrations **0347** (private plans) and **0348** (agreements), both
-from `pnpm db:generate`. The new permission value goes in its own migration **0349** (pattern
+Structural changes go in Drizzle migrations **0348** (private plans) and **0349** (agreements), both
+from `pnpm db:generate`. The new permission value goes in its own migration **0350** (pattern
 `0223_hos1612_migrate_plan_permission.sql`: `ALTER TYPE ... ADD VALUE` cannot share a
-transaction with its use). The event of a charge that gave service goes in **0351** (0350 belongs to
+transaction with its use). The event of a charge that gave service goes in **0352** (0351 belongs to
 HOS-3250). Triggers go in extras **072-075**. The role grant goes in seed
 data-migration **0266** (pattern `0176-hos1612-migrate-plan-permission.ts`). These are the
 landed numbers.
 
 | Table | Change | Carril |
 |---|---|---|
-| `plan` | `visibility`, `origin_plan_id` + CHECKs + `uq_plan_id_visibility` | 0347 |
-| `plan_version` | `visibility` + composite FK + unique + rank index change | 0347 |
-| `private_plan_complement` | new | 0347 |
+| `plan` | `visibility`, `origin_plan_id` + CHECKs + `uq_plan_id_visibility` | 0348 |
+| `plan_version` | `visibility` + composite FK + unique + rank index change | 0348 |
+| `private_plan_complement` | new | 0348 |
 | `plan`, `plan_version` | visibility and origin immutable, origin always PUBLIC; `billing_option` insert refused on PRIVATE | extras 072 |
-| `agreement`, `agreement_version`, `agreement_version_line`, `agreement_version_item` | new | 0348 |
+| `agreement`, `agreement_version`, `agreement_version_line`, `agreement_version_item` | new | 0349 |
 | `private_plan_complement` | terms immutable | extras 073 |
 | `agreement_version`, `agreement_version_line`, `agreement_version_item` | terms immutable | extras 074 |
-| `agreement_link` | new | 0348 |
-| `subscription` | class `ACUERDO`, method `AGREEMENT`, `payer_subscription_id`, `agreement_version_id`, CHECKs, indexes | 0348 |
+| `agreement_link` | new | 0349 |
+| `subscription` | class `ACUERDO`, method `AGREEMENT`, `payer_subscription_id`, `agreement_version_id`, CHECKs, indexes | 0349 |
 | `subscription`, `provider_link` | agreement shape triggers | extras 075 |
-| `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0348 |
-| `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0348 |
-| `domain_event` | `DOMAIN_EVENT_TYPES` gains `agreement_payment.gave_service` (AC-5.8), CHECK regenerated | 0351 |
-| `permission_enum` | `billing.manageAgreements` | 0349 |
+| `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0349 |
+| `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0349 |
+| `domain_event` | `DOMAIN_EVENT_TYPES` gains `agreement_payment.gave_service` (AC-5.8), CHECK regenerated | 0352 |
+| `permission_enum` | `billing.manageAgreements` | 0350 |
 | `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0266 |
-| `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0348 |
-| `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0348 |
+| `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0349 |
+| `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0349 |
 | `subscription`, `plan_version` | integration capture lists: `agreement_version_id` watched, `visibility` in the keys | extras 061 (edited) |
 | `plan_version_entitlement`, `plan_version_limit` | a PRIVATE version admits a signalled raise in place (D45) | extras 041 (edited) |
 | `platform_settings` | keys `billing.agreementDefaults`, `billing.manualPaymentInstructions` (rows written by the app) | none |
@@ -2444,7 +2444,7 @@ state machine and children never run it) and no pause (D15), so:
 - `ck_agreement_version_closed_at`: `(status IN ('SUPERSEDED','WITHDRAWN','FAILED','ENDED')) =
   (closed_at IS NOT NULL)`; `ck_agreement_version_activated_at`: `(status IN
   ('ACTIVE','SUPERSEDED','ENDED')) = (activated_at IS NOT NULL)` (`SUPERSEDED` and `ENDED` are
-  reached only from `ACTIVE`; `WITHDRAWN` and `FAILED` never were active). Both in 0348; they
+  reached only from `ACTIVE`; `WITHDRAWN` and `FAILED` never were active). Both in 0349; they
   pin the AV timestamp rule.
 - `uq_agreement_version_one_offered ... WHERE status = 'OFFERED'`,
   `uq_agreement_version_one_applying ... WHERE status = 'APPLYING'`,
@@ -2577,7 +2577,7 @@ state machine and children never run it) and no pause (D15), so:
   write; it copies `replacePendingAttempt`, `replace-pending-attempt.service.ts:15`, S1's S39).
   Fresh provider read first: a status other than `pending` or `cancelled` refuses, because the
   payment is already in progress. Then ONE transaction: abandon the old payer and its children (S39
-  payer variant, S42) with `recordProviderCancellationDecided` (`S39`), then insert a new payer
+  payer variant, S43) with `recordProviderCancellationDecided` (`S39`), then insert a new payer
   and children and a new `PREAPPROVAL_CREATE` key (on the LINK path the link records the new
   payer, rule above). The partial uniques allow it because they cover only LIVE rows and the old
   rows are written `ABANDONED` first in the same transaction
@@ -2706,7 +2706,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   `admin-billing.reconciliationMarks.reasons.*` keys in `packages/i18n` es/en/pt) and the
   summary copy (`packages/notifications/src/templates/billing/reconciliation-summary-enrichment.ts:107`).
 - `packages/db/test/integration/reconciliation-mark-from-empty.test.ts:115` (CHECK literals
-  equal the list; passes once 0348 regenerates the CHECK) and
+  equal the list; passes once 0349 regenerates the CHECK) and
   `packages/service-core/test/services/billing/reconciliation/actionable-marks.test.ts:9`
   (`it.each` over the reasons, picks up the new ones).
 - The "MOT:1–MOT:24" docblocks (`reconciliation-mark.dbschema.ts:23`,
@@ -2716,7 +2716,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   requires catalog literals at every S14 call: the new call sites pass the literals.
 - `04-catalogos.md` gains MOT:25-29.
 
-**Migrations needed**: 0347, 0348, 0349, 0351, extras 072-075, seed 0266. The from-empty suites in
+**Migrations needed**: 0348, 0349, 0350, 0352, extras 072-075, seed 0266. The from-empty suites in
 `packages/db/test/integration/` (for example `migrate-from-scratch-single-transaction.test.ts`)
 build with all of them; `check-catalog-sql` (G18) stays green.
 
@@ -2745,7 +2745,7 @@ then (D34), so `uq_agreement_one_active_per_customer` cannot raise at activation
 | S12 chargeback (CARD only) | `CHARGEBACK` |
 | Customer direct cancel from `GRACE_PERIOD`/`SUSPENDED` (`authority.as = 'OWNER'`) | `CUSTOMER_CANCELLED` |
 | Staff direct cancel through ACC_8 (`authority.as = 'ADMIN'`, `cancel-direct-subscription.service.ts:264`, AC-7.9) | `STAFF_CANCELLED` |
-| S51 | `STAFF_CANCELLED` |
+| S52 | `STAFF_CANCELLED` |
 | S36 | `REVOKED` |
 | None in V1: a provider `cancelled` read on a `SUSPENDED` payer writes nothing (S6 already cancelled that preapproval, `provider-notice-mirror.ts`), so the agreement stays `ACTIVE` until the customer or staff ends it, with their own reason. The value stays in the closed list | `ARREARS` |
 | Provider cancel mirror on an `ACTIVE` or `GRACE_PERIOD` payer (CARD only) | `PROVIDER_CANCELLED` |
@@ -2775,7 +2775,7 @@ it calls `recordProviderCancellationDecided` (`S11`) whatever the method. There 
 a recorded decision with nothing at the provider: S40 on a refused creation
 (`cancel-pending-attempt.service.ts:71-73,105-113`). No sweep acts on it: the reconciliation
 inventory inner-joins `provider_link` (`reconciliation-inventory.model.ts:167-172`), which a MANUAL
-payer never has. The other two staff acts need no such record for a MANUAL payer: S51 and withdraw
+payer never has. The other two staff acts need no such record for a MANUAL payer: S52 and withdraw
 write `end_reason` themselves and leave nothing at a provider, so they record no decision.
 
 #### Agreement version
@@ -2818,16 +2818,16 @@ rows).
 
 | Id | Child from | Child to | Payer transition |
 |---|---|---|---|
-| S41 | PENDING_AUTHORIZATION | ACTIVE | activation (S2, S3 active read, credited-pending; MANUAL: S29, the registered first installment) |
-| S42 | PENDING_AUTHORIZATION | ABANDONED | window expiry (S3, both methods), pending cancel (S40 payer variant, incl. withdraw/replace), replaced attempt (S39 payer variant, D32), activation over a closed version (AC-5.5) |
-| S43 | PENDING_AUTHORIZATION, ACTIVE | CHARGE_DECLINED | S16 first charge declined, CARD only (origins stay these two: S16 itself leaves only those payer states; a child in another live state is MARKED, and later written to `CHARGE_DECLINED` by the job or the realign act, AC-6.14, a `REALIGNS_CHILDREN` write, not an S43 propagation) |
-| S44 | ACTIVE | GRACE_PERIOD | S4 (same grace clock); for MANUAL, every recurring installment opened by the cron |
-| S45 | GRACE_PERIOD | ACTIVE | S5; for MANUAL, the registered installment |
-| S46 | ACTIVE, GRACE_PERIOD | SUSPENDED | S6 arrears (MANUAL: staff declares the installment unpaid, or the grace clock ends), provider pause arrears, chargeback suspension |
-| S47 | SUSPENDED | ACTIVE or CANCEL_SCHEDULED | S7 (`REACTIVATED { target }`; `service_ends_at` copied when the target is `CANCEL_SCHEDULED`); for MANUAL, the late registration, always to `ACTIVE` |
-| S48 | ACTIVE | CANCEL_SCHEDULED | S11 (only from `ACTIVE`, `cancel-active-subscription.service.ts:223`), mirror of our cancellation on an active read (same `service_ends_at`) |
-| S49 | any live | CANCELLED | S12, S12 chargeback, direct cancel (from `GRACE_PERIOD`/`SUSPENDED`), S36 revoke, S51 immediate end, provider cancel mirrors |
-| S50 | CANCEL_SCHEDULED | CANCEL_SCHEDULED (`service_ends_at` moved) | crossing-charge extension (`SERVICE_END_MOVED`) |
+| S42 | PENDING_AUTHORIZATION | ACTIVE | activation (S2, S3 active read, credited-pending; MANUAL: S29, the registered first installment) |
+| S43 | PENDING_AUTHORIZATION | ABANDONED | window expiry (S3, both methods), pending cancel (S40 payer variant, incl. withdraw/replace), replaced attempt (S39 payer variant, D32), activation over a closed version (AC-5.5) |
+| S44 | PENDING_AUTHORIZATION, ACTIVE | CHARGE_DECLINED | S16 first charge declined, CARD only (origins stay these two: S16 itself leaves only those payer states; a child in another live state is MARKED, and later written to `CHARGE_DECLINED` by the job or the realign act, AC-6.14, a `REALIGNS_CHILDREN` write, not an S44 propagation) |
+| S45 | ACTIVE | GRACE_PERIOD | S4 (same grace clock); for MANUAL, every recurring installment opened by the cron |
+| S46 | GRACE_PERIOD | ACTIVE | S5; for MANUAL, the registered installment |
+| S47 | ACTIVE, GRACE_PERIOD | SUSPENDED | S6 arrears (MANUAL: staff declares the installment unpaid, or the grace clock ends), provider pause arrears, chargeback suspension |
+| S48 | SUSPENDED | ACTIVE or CANCEL_SCHEDULED | S7 (`REACTIVATED { target }`; `service_ends_at` copied when the target is `CANCEL_SCHEDULED`); for MANUAL, the late registration, always to `ACTIVE` |
+| S49 | ACTIVE | CANCEL_SCHEDULED | S11 (only from `ACTIVE`, `cancel-active-subscription.service.ts:223`), mirror of our cancellation on an active read (same `service_ends_at`) |
+| S50 | any live | CANCELLED | S12, S12 chargeback, direct cancel (from `GRACE_PERIOD`/`SUSPENDED`), S36 revoke, S52 immediate end, provider cancel mirrors |
+| S51 | CANCEL_SCHEDULED | CANCEL_SCHEDULED (`service_ends_at` moved) | crossing-charge extension (`SERVICE_END_MOVED`) |
 
 A MANUAL agreement adds no transition of its own on `subscription`. A healthy one makes the round
 trip `ACTIVE -> GRACE_PERIOD -> ACTIVE` every cycle, payer and children together, with coverage
@@ -2838,17 +2838,17 @@ New payer transitions (agreement-only, added to `04-catalogos.md` and
 
 | Id | Payer from | Payer to | Trigger |
 |---|---|---|---|
-| S51 | ACTIVE, GRACE_PERIOD, SUSPENDED, CANCEL_SCHEDULED | CANCELLED | staff ends an agreement IMMEDIATE (ACC_28): never refused for child drift (drifted live children are forced to `CANCELLED`, AC-6.13), then, for CARD, the write with a recorded cancellation decision and the provider cancel after commit (S40/S36 pattern; `S51` joins `SALVEDAD_4_TRANSITIONS` in `provider-cancellation-decision.ts:23` so `our-cancellation-retry` retries it, and `BEFORE_CANCEL_KIND_BY_TRANSITION` (`our-cancellation-retry.ts:44-78`, typed `Record<ProviderCancellationTransition, ...>`, so it does not compile without it) gains `S51: 'DIRECT_CANCELLATION'`, the kind the first attempt uses); for MANUAL, no decision and no provider call, and the same transaction closes the open installment as `DECLARED_UNPAID`; a charge credited after it hangs on MOT:2 (AC-5.9, crossing bullet of "Class gates"); no refund, no refund source read. Children follow S49. |
-| S52 | ACTIVE (amount field only) | ACTIVE | agreement price decrease, CARD only (a MANUAL one is AV9 and mutates nothing at the provider): the amount-mutation decision id for `recordAmountMutationDecided`. Both closed lists gain `'S52'`: the runtime `TRANSITIONS` tuple behind `z.enum(TRANSITIONS)` (`amount-mutation-decision.ts:17,20`) and the input type (`:42`); changing only the type would make the Zod parse reject `S52` at runtime. The decision's `changes` carry `{ field: 'agreement_version_id', new: <APPLYING version id> }`, so the amount retry can tell that its version later became `FAILED` (AC-8.12); the reader that returns it is specified in "Version changes and ending" (M4). Full path: `packages/service-core/src/services/billing/reconciliation/sweep/comparisons/amount-mutation-decision.ts` (its port, `amount-mutation-decisions.port.ts`, and `amount-comparison.ts` sit in the same folder). |
+| S52 | ACTIVE, GRACE_PERIOD, SUSPENDED, CANCEL_SCHEDULED | CANCELLED | staff ends an agreement IMMEDIATE (ACC_28): never refused for child drift (drifted live children are forced to `CANCELLED`, AC-6.13), then, for CARD, the write with a recorded cancellation decision and the provider cancel after commit (S40/S36 pattern; `S52` joins `SALVEDAD_4_TRANSITIONS` in `provider-cancellation-decision.ts:23` so `our-cancellation-retry` retries it, and `BEFORE_CANCEL_KIND_BY_TRANSITION` (`our-cancellation-retry.ts:44-78`, typed `Record<ProviderCancellationTransition, ...>`, so it does not compile without it) gains `S52: 'DIRECT_CANCELLATION'`, the kind the first attempt uses); for MANUAL, no decision and no provider call, and the same transaction closes the open installment as `DECLARED_UNPAID`; a charge credited after it hangs on MOT:2 (AC-5.9, crossing bullet of "Class gates"); no refund, no refund source read. Children follow S50. |
+| S53 | ACTIVE (amount field only) | ACTIVE | agreement price decrease, CARD only (a MANUAL one is AV9 and mutates nothing at the provider): the amount-mutation decision id for `recordAmountMutationDecided`. Both closed lists gain `'S53'`: the runtime `TRANSITIONS` tuple behind `z.enum(TRANSITIONS)` (`amount-mutation-decision.ts:17,20`) and the input type (`:42`); changing only the type would make the Zod parse reject `S53` at runtime. The decision's `changes` carry `{ field: 'agreement_version_id', new: <APPLYING version id> }`, so the amount retry can tell that its version later became `FAILED` (AC-8.12); the reader that returns it is specified in "Version changes and ending" (M4). Full path: `packages/service-core/src/services/billing/reconciliation/sweep/comparisons/amount-mutation-decision.ts` (its port, `amount-mutation-decisions.port.ts`, and `amount-comparison.ts` sit in the same folder). |
 
-Why S51 and not S36 or direct cancel: direct cancel only leaves `SUSPENDED`/`GRACE_PERIOD`
+Why S52 and not S36 or direct cancel: direct cancel only leaves `SUSPENDED`/`GRACE_PERIOD`
 (`cancel-direct-subscription.service.ts:232`); S36 is the only `ACTIVE -> CANCELLED` today, but
 it is action 8 "revocation", principal-only (`revocation-reading.ts:102`), does not leave
 `SUSPENDED` (`REVOCATION_ORIGINS`, `:19`) and carries a refund preview and refund source
 (`:8`, `:24-30`). The owner decided staff compensates by hand, so reusing S36 would either
 refund automatically or need a "no refund" flag inside a revocation; a dedicated, small
 agreement transition is clearer and keeps S36 unchanged. S36 itself stays available on the
-payer as the REFUNDING revocation (D24, AC-6.16); S51 is the no-refund end.
+payer as the REFUNDING revocation (D24, AC-6.16); S52 is the no-refund end.
 
 The payer is never `PAUSED` in V1 (no courtesy, no customer pause, provider pause arrears
 goes to `SUSPENDED`), so there are no pause rows. Rows go to `spec-consolidada/04-catalogos.md`
@@ -2920,12 +2920,12 @@ Rules:
    subject = that child) and a Sentry alert in the same transaction (AC-6.8). A guarded UPDATE
    that affects zero rows (impossible under the `FOR UPDATE` lock, but handled) is the same
    case: the child joins `mismatchedChildIds` and is MARKED; it never throws. The propagation never aborts: an abort after
-   an irreversible provider effect (S51 or the withdraw/replace cancel) would leave the
+   an irreversible provider effect (S52 or the withdraw/replace cancel) would leave the
    preapproval cancelled and the payer live with no `end_reason`; on provider-driven writers it
    would make the notice or sweep retry forever; and on the customer's S11 or direct cancel it
    would block a legally mandatory act on internal drift. No act is refused for drift either
    (M3: a refusal had no repair path and blocked the only exits from a stuck agreement).
-   Instead, the TERMINAL staff acts (S51, S36 on a payer, withdraw, replace) call the
+   Instead, the TERMINAL staff acts (S52, S36 on a payer, withdraw, replace) call the
    propagation with `onMismatch: 'FORCE'`: a drifted child in a live state is written to
    `CANCELLED` in the same transaction (coverage loss for its vertical), and MOT:25 is opened
    (or accumulated) and lifted through S15 (`liftReconciliationMark`,
@@ -2933,7 +2933,7 @@ Rules:
     `liftedBy` = the staff actor (AC-6.13); a drifted child already terminal is left as is.
    **Terminal FORCE drift detection (coordinator decision, implementation review round 2):**
    before testing the transition's origin set, compare each live child's status with
-   `payerPreviousStatus`. A differing status takes the FORCE repair path even when S49's
+   `payerPreviousStatus`. A differing status takes the FORCE repair path even when S50's
    "any live" origin set would otherwise accept it. This applies to both `CANCELLED` and
    `ABANDONED`; aligned children follow the normal transition without a new mark. Already-terminal
    children remain untouched, including repeated calls after a completed terminal transition.
@@ -2942,7 +2942,7 @@ Rules:
 
    | Writer | Drift handling |
    |---|---|
-   | S51, S36 on the payer, withdraw, replace (staff, terminal) | FORCE (live drifted child -> `CANCELLED`, mark opened and lifted) |
+   | S52, S36 on the payer, withdraw, replace (staff, terminal) | FORCE (live drifted child -> `CANCELLED`, mark opened and lifted) |
    | Customer S11 and direct cancel; staff S11 and direct cancel through ACC_8 (AC-7.9) | MARK |
    | Notices, sweeps, crons (S2, S3, S4-S7, S12, S16, mirrors, crossing charge); staff's manual acts (register, late, declare unpaid) and the two manual crons | MARK |
    | Realign act (AC-6.12) | writes every drifted child to `mapPayerStatus(payer)`, lifts its MOT:25 |
@@ -2967,8 +2967,8 @@ Rules:
    (`emitRemoved`, `emitAddedAfterCommit`, `emitArrearsSuspensionCoverageChanged` and the inline one
    in `decline-first-charge.service.ts:254-274`), which log an ERROR on a NULL vertical, are not
    called for `ACUERDO`; the caller emits the propagation's changed verticals instead.
-4. The mapping is an exhaustive `switch` (`never` default), unit tested against S41-S50
-   (S51 maps to `CANCELLED`, S49).
+4. The mapping is an exhaustive `switch` (`never` default), unit tested against S42-S51
+   (S52 maps to `CANCELLED`, S50).
 5. **Selectors never pick a child.** Every class-filtered selector is listed in the
    `selectors` inventory of `check-agreement-propagation-coverage` with a decision (closed
    list after the sites). Required decisions:
@@ -3017,7 +3017,7 @@ Rules:
      "Authorization flow" step 2b (AC-6.10, AC-6.15).
    - `subscription.model.ts:496` (`abandonReplacedPendingAuthorization`, S39/S40): today
      `class = 'PRINCIPAL'`; the payer variant `abandonPendingAgreementPayer` writes the
-     `ACUERDO` row and propagates S42; a child is never abandoned alone.
+     `ACUERDO` row and propagates S43; a child is never abandoned alone.
    - `subscription.model.ts:556` (`findLiveCommitment`): returns the AGREEMENT child as the
      live commitment; S1 refuses it with `VERTICAL_IN_AGREEMENT` before anything else (see
      refusals).
@@ -3106,7 +3106,7 @@ Rules:
    next hourly run, which re-evaluates every open condition; a still-open mark accumulates
    (S14 `ACCUMULATED`) instead of duplicating.
 8. **AG4 has one owner (fifth review minor 5).** AG4 runs only inside `propagatePayerTransition`,
-   which every payer writer calls exactly once; no writer (S12, S16, direct cancel, S36, S51, the
+   which every payer writer calls exactly once; no writer (S12, S16, direct cancel, S36, S52, the
    mirrors) runs AG4 itself. It runs when the transition is `CANCELLED` (`end_reason` = its
    `cause`) or `CHARGE_DECLINED` (`FIRST_CHARGE_DECLINED`) AND, under the agreement lock the
    writer already took ("Lock order"), `agreement.status = 'ACTIVE'` and the payer's
@@ -3126,22 +3126,22 @@ Rules:
 `SUBSCRIPTION_STATUSES` (`subscription.dbschema.ts:22-32`; `never` default) returning the
 child's expected status and the child columns that must equal the payer's. It is the single
 definition used by the consistency job (AC-6.4), the realign act (AC-6.12) and the unit tests
-of the S41-S50 mapping.
+of the S42-S51 mapping.
 
 | Payer status | Child status | `service_ends_at` | `grace_started_at` / `grace_ends_at` |
 |---|---|---|---|
 | `PENDING_AUTHORIZATION` | `PENDING_AUTHORIZATION` | not compared | not compared |
 | `ACTIVE` | `ACTIVE` | not compared | not compared |
-| `GRACE_PERIOD` | `GRACE_PERIOD` | not compared | equal to the payer's (S44) |
+| `GRACE_PERIOD` | `GRACE_PERIOD` | not compared | equal to the payer's (S45) |
 | `SUSPENDED` | `SUSPENDED` | not compared | not compared |
-| `CANCEL_SCHEDULED` | `CANCEL_SCHEDULED` | equal to the payer's (S47, S48 and S50 all copy it; after a crossing-charge extension the payer's moved value is the expected one) | not compared |
+| `CANCEL_SCHEDULED` | `CANCEL_SCHEDULED` | equal to the payer's (S48, S49 and S51 all copy it; after a crossing-charge extension the payer's moved value is the expected one) | not compared |
 | `CANCELLED` | `CANCELLED` | not compared (terminal) | not compared |
 | `ABANDONED` | `ABANDONED` | not compared | not compared |
 | `CHARGE_DECLINED` | `CHARGE_DECLINED` | not compared | not compared |
 | `PAUSED` | unreachable in V1 (no agreement pause, D15, D19): the job opens MOT:25 on every child and the realign act refuses with 409 `AGREEMENT_PAYER_STATE_UNSUPPORTED` | | |
 
 A child "disagrees" when its status differs, or when a compared column differs (so a missed
-S50 is caught). "Not compared" columns are left to the transition that writes them (S5 clears
+S51 is caught). "Not compared" columns are left to the transition that writes them (S5 clears
 the grace pair, `exit-grace.service.ts:91-92`); the realign act copies the payer's value for
 every compared column and, on a status change, writes the same columns the propagated
 transition would (for example `ACTIVE` from `GRACE_PERIOD` clears the grace pair).
@@ -3152,7 +3152,7 @@ leaves already-terminal children as they are), and only a LIVE child disagrees. 
 `terminalTargetFor(payer, child)`: the payer's status, except a child that is not
 `PENDING_AUTHORIZATION` under an `ABANDONED` payer goes to `CANCELLED` (`ABANDONED` only ever
 follows `PENDING_AUTHORIZATION`, the AC-6.13 rule). This write is a `REALIGNS_CHILDREN` write
-(job or realign act), not a propagated transition, so S43 and S49 keep their origin lists.
+(job or realign act), not a propagated transition, so S44 and S50 keep their origin lists.
 
 **Realign act** (`realignAgreementChildren({ agreementId, actor })` in
 `agreement-consistency-check.ts`; `POST /api/v1/admin/billing/agreements/:id/realign-children`,
@@ -3258,7 +3258,7 @@ after-commit work instead of running it, so the caller runs it once its transact
 installment; "Lock order"), checked that the payer is `PENDING_AUTHORIZATION` with its first
 installment, and marked the installment. A version or agreement that is not `OFFERED` answers 409
 and rolls the whole registration back; the closed-version branch below is for a provider that
-already authorized, which cannot happen here. The rest is the same: S41, AV3, AG2, link
+already authorized, which cannot happen here. The rest is the same: S42, AV3, AG2, link
 revocation, `billing.agreement-confirmed`; no `signup-confirmed` mail and no
 `billing.agreement-link-used`.
 
@@ -3278,7 +3278,7 @@ runs only when that UPDATE wrote the row; zero rows (impossible under the lock, 
 same no-op. **Closed-version guard
 (AC-5.5):** if the version is not `OFFERED` or the agreement is not `OFFERED`, do not
 activate. Same structure as S40: in the funnel's transaction move the payer and children to
-`ABANDONED` (S40 payer variant, S42), record `recordProviderCancellationDecided`, and open
+`ABANDONED` (S40 payer variant, S43), record `recordProviderCancellationDecided`, and open
 `ACTIVACION_SOBRE_VERSION_CERRADA` (MOT:26, subject = the payer, each credited payment hung)
 with a Sentry alert; after commit cancel the
 preapproval (`ATTEMPT_CANCELLED`). Return `{ activated: false, terminal: true }`. The row is no
@@ -3290,7 +3290,7 @@ row is H-7's case (a) (`live-preapproval-on-closed-row.ts:158-175`: a recorded d
 (`process-provider-notice.service.ts:378`) would retry three times and answer `ERROR`, and the
 provider would resend forever; a `terminal` result sets `resolved = true` and `break`s, so
 the notice is acked. Otherwise: `activatePendingAuthorization` on the payer; propagate `ACTIVATED`
-(S41); version AV3; agreement AG2; revoke every non-revoked link of the version (open ->
+(S42); version AV3; agreement AG2; revoke every non-revoked link of the version (open ->
 `VERSION_CLOSED`, consumed -> `ACTIVATED`, AC-4.15); enqueue
 `agreement-confirmed`, and `agreement-link-used` only when the version has a consumed
 `agreement_link` whose `consumed_subscription_id` is the activated payer (AC-4.8, D22;
@@ -3314,7 +3314,7 @@ a recent plan change, read through `succeeds_id` (`redundant-addons.ports.ts`), 
 - Decline: `record-charge-fact.service.ts:328-348` calls `enterGraceOnRejectedCharge`, then
   `declineFirstCharge` on `NO_CREDITED_PAYMENT`. `decline-first-charge.service.ts:100` gates on
   `class !== 'PRINCIPAL'`: admit `ACUERDO` (PENDING or ACTIVE, no credited payment) and
-  propagate `CHARGE_DECLINED` (S43). Coverage loss per child vertical only when the source
+  propagate `CHARGE_DECLINED` (S44). Coverage loss per child vertical only when the source
   was `ACTIVE` (same rule as `:242`). `enter-grace.service.ts:88` admits `ACUERDO` (its
   credited-payment guard at `:95-99` is unchanged, so a payer without a credit is not graced).
 - Credit: `credit-payment.service.ts:138-144` (`firstPayment`, PRINCIPAL/COMPLEMENTO only),
@@ -3327,7 +3327,7 @@ a recent plan change, read through `succeeds_id` (`redundant-addons.ports.ts`), 
   nightly sweep.
 - MANUAL: the first installment is credited in the same commit that activates, so the one event
   per child vertical of `afterAgreementActivated` already finds a `charged` source. Nothing is
-  declined: an unpaid first installment expires with the window (S3, S42).
+  declined: an unpaid first installment expires with the window (S3, S43).
 - Receipts: `readPlanAt` (`payment/receipt-snapshot.ts:100`) returns `null` for a
   non-PRINCIPAL, so both snapshots (card and manual) gain an `ACUERDO` branch: trade name, lines,
   cycle, and the version amount through `agreementAmountAt`.
@@ -3368,7 +3368,7 @@ a recent plan change, read through `succeeds_id` (`redundant-addons.ports.ts`), 
   `service-end-s12-chargeback.ts` (`CHARGEBACK`). `end-scheduled-services` dispatches by class.
 - S7, CARD (`reactivate-suspended.service.ts:199`): the destination switch (`:210-218`) can pick
   `CANCEL_SCHEDULED` on a `cancelled` read and computes `service_ends_at` (`:296-327`). Admit
-  `ACUERDO` and propagate `REACTIVATED { target, serviceEndsAt }` (S47).
+  `ACUERDO` and propagate `REACTIVATED { target, serviceEndsAt }` (S48).
   The MANUAL return is `register-late-manual-payment.service.ts:357-369` (writers table).
 - **Add-on S11 rule (blocker).** `cancelComplementsByS11Rule` throws unless the row is a
   `CANCEL_SCHEDULED` PRINCIPAL with user and vertical (`complement-s11-rule.ts:119-128`). It is
@@ -3386,7 +3386,7 @@ a recent plan change, read through `succeeds_id` (`redundant-addons.ports.ts`), 
   `ACUERDO` so the payer's preview lists no add-on of an unrelated subscription.
 - Customer cancel from `GRACE_PERIOD`/`SUSPENDED` goes to direct cancel
   (`apps/api/src/routes/billing-subscription/cancellation.ts:144-147`), which admits `ACUERDO`
-  and propagates `CANCELLED` (S49). There is no S11 from `GRACE_PERIOD`. A MANUAL payer is in grace
+  and propagates `CANCELLED` (S50). There is no S11 from `GRACE_PERIOD`. A MANUAL payer is in grace
   while an installment is unpaid, so cancelling on those days ends the service at once and closes
   the installment (`cancel-direct-subscription.service.ts:172`); the preview says so.
 
@@ -3411,7 +3411,7 @@ a recent plan change, read through `succeeds_id` (`redundant-addons.ports.ts`), 
 | Scheduled cancel | `cancel-active-subscription.service.ts:158,208`; CARD: `notice/mirror-our-cancellation-on-active.ts:183` | CANCEL_SCHEDULED |
 | Crossing charge (CARD) | `cancellation-crossing-charge.ts:127-170,297-315` | SERVICE_END_MOVED |
 | Direct cancel | `cancel-direct-subscription.service.ts:161,221,280` (from `SUSPENDED`/`GRACE_PERIOD` only, `:232`) | CANCELLED |
-| Immediate end | new `agreement-end.service.ts` (S51, `onMismatch: 'FORCE'`) | CANCELLED(STAFF_CANCELLED) |
+| Immediate end | new `agreement-end.service.ts` (S52, `onMismatch: 'FORCE'`) | CANCELLED(STAFF_CANCELLED) |
 | Realign | new `realignAgreementChildren` (AC-6.12) and the job's check (d) (AC-6.14); write children only, never the payer | children to `mapPayerStatus(payer)` / `terminalTargetFor` |
 | Service end | `end-scheduled-services.service.ts:101`; `service-end-s12.ts`; `service-end-s12-chargeback.ts` | CANCELLED |
 | Provider cancel mirrors (CARD) | `notice/process-provider-notice.service.ts:438,462`; `notice/mirror-cancelled-on-grace.ts:87,126` | CANCELLED |
@@ -3472,7 +3472,7 @@ account is already closed and the offer, which checks its availability after the
 `AGREEMENT_CUSTOMER_UNAVAILABLE` (AC-18.6). An account created by the offer itself is a row of its
 own transaction and needs no lock. Users of the rest: activation (both methods), AG4 (inside the
 propagation its payer writer calls, rule 8), DECREASE publish, `apply`, `abandon`, withdraw,
-replace, `endAgreement` (S51), realign (after the `users` row), the consistency job's (c) and (d),
+replace, `endAgreement` (S52), realign (after the `users` row), the consistency job's (c) and (d),
 link `issue`/`revoke` (agreement -> version -> links, "Agreement link") and authorize (steps 1 to 5, "Authorization flow").
 
 The installment level (`manual_payment`) exists for MANUAL payers only and keeps today's order
@@ -3500,7 +3500,7 @@ the agreement and all its versions, and only then lets the shared code lock the 
 `FOR UPDATE` on a row the transaction already holds is a no-op). Every version writer holds the
 agreement lock, so the versions cannot move under it. A deadlock that slips through (Postgres
 `40P01`) aborts one transaction, which its caller already retries (notice resend, next cron
-tick, a staff retry); an integration test runs activation, S51 and AG4-through-S12 concurrently
+tick, a staff retry); an integration test runs activation, S52 and AG4-through-S12 concurrently
 on one agreement and asserts no `40P01`.
 
 **Provider calls and locks (sixth review M1; the single rule).** No row lock is ever held across a
@@ -3514,7 +3514,7 @@ latest `PREAPPROVAL_CREATE` key and its `completed_at`, the version status, the 
 (4) on a mismatch it writes nothing and answers its own refusal: withdraw/replace 409
 `AGREEMENT_PAYER_AUTHORIZING` (except a payer S3 abandoned meanwhile, AC-8.6); publish, `apply`, `abandon` 409 `AGREEMENT_VERSION_NOT_APPLYING`
 (plus the AC-8.18 MOT:5 case); the job skips that payer until the next run; authorize per its
-step 3 re-checks, and 409 `PREVIOUS_ATTEMPT_IN_PROGRESS` when the attempt read by step 2c changed. Writes that must be atomic (S42 with `recordProviderCancellationDecided` and
+step 3 re-checks, and 409 `PREVIOUS_ATTEMPT_IN_PROGRESS` when the attempt read by step 2c changed. Writes that must be atomic (S43 with `recordProviderCancellationDecided` and
 AV6, plus AG3 on withdraw; AV5 with AV4 and the payer's `agreement_version_id`; AV7 with the
 MOT:27 lift) all happen in that one guarded transaction. This mirrors S40: unlocked reads and
 the provider read (`cancel-pending-attempt.service.ts:57-72`), then a locked re-check of status
@@ -3529,7 +3529,7 @@ never AV5 without AV4 or AV9), and the flow answers as on a re-validation mismat
 their own rule: child UPDATEs inside the propagation MARK and never abort (propagation rule 1),
 and the funnel's payer UPDATE treats 0 rows as the resolved no-op (AC-5.7). Invariant: an
 `ACTIVE` agreement has exactly one `ACTIVE` version: at most one by
-`uq_agreement_version_one_active` (0348), at least one because AG2 commits with AV3, AV5 never
+`uq_agreement_version_one_active` (0349), at least one because AG2 commits with AV3, AV5 never
 commits without AV4 or AV9, and AG4 leaves `ACTIVE` together with AV8.
 
 #### Writers that must refuse an AGREEMENT child or the payer
@@ -3567,7 +3567,7 @@ Sites:
 - Pending cancel (`cancel-pending-attempt.service.ts:62-64`, today `commitmentTaken()` for any
   non-PRINCIPAL): a child id answers per the table; a CARD payer id runs the payer
   variant in S40's order: fresh read (`active` -> refused, the activation proceeds), then one
-  transaction with `abandonPendingAgreementPayer` (S42) and `recordProviderCancellationDecided`
+  transaction with `abandonPendingAgreementPayer` (S43) and `recordProviderCancellationDecided`
   (`S40`), then the provider cancel, retried by the sweep if it fails.
   The customer may cancel their own pending CARD payer from My account.
 - `pause-policy.ts:74-77`: refuses children and `ACUERDO` before its `NOT_PRINCIPAL` answer at
@@ -3696,14 +3696,14 @@ Sites:
   decision) would call `changeAmount` back to the OLD amount and revert the decrease.
   `recordAmountMutationDecided` accepts only `'S30' | 'S37' | 'S10'`, twice: the runtime
   tuple `TRANSITIONS` parsed by `z.enum(TRANSITIONS)` (`amount-mutation-decision.ts:17,20`) and
-  the input type (`:42`); both gain `'S52'`.
+  the input type (`:42`); both gain `'S53'`.
 - Add-on S11 rule call sites (`cancel-active-subscription.service.ts:253`,
   `reactivate-suspended.service.ts:338-346`): skip for `ACUERDO` (see "Cancellation and service
   end").
 - Crossing settlement after a credit (AC-5.8, AC-5.9): `classifyCancellationCrossing`
   (`cancellation-crossing-rule.ts:32-65`) returns `NONE` today for an `ABANDONED` or
   `CHARGE_DECLINED` row (default, `:62-63`) and for a `CANCELLED` one whose decision is `S36` or
-  `S51` (`:45-56`), so a credited charge on such a payer would hang on no mark (the sweep only
+  `S52` (`:45-56`), so a credited charge on such a payer would hang on no mark (the sweep only
   compares the amount of a credited payment, `period-charges-comparison.ts:180-194`). For
   `class = 'ACUERDO'` it returns `MARK` for every terminal status (`ABANDONED`, `CHARGE_DECLINED`,
   `CANCELLED`), whatever the cancellation decision and also with none, with two exceptions. (1) On a
@@ -3712,10 +3712,10 @@ Sites:
   because its later charges must be marked. The proof is durable: an `agreement_payment.gave_service`
   event (`entity_type = 'payment'`), written once per payment in the transaction of the act that
   gives the service: the credit of a payer in force (`reason = 'ACTIVE'`), S5, S7, or the crossing
-  settlement of a scheduled end (`'S50'`, also when the date does not move, if the payment was
+  settlement of a scheduled end (`'S51'`, also when the date does not move, if the payment was
   credited after the end was decided). A credit in grace, suspended, with a scheduled end or on a
   closed payer writes nothing by itself. "Credited before the agreement ended" is NOT that proof: a
-  charge credited while suspended that never reactivated, or one whose S50 was lost, gave nothing.
+  charge credited while suspended that never reactivated, or one whose S51 was lost, gave nothing.
   (2) A payment whose refunds not `FAILED` already add up to its amount returns `NONE` (S36 asks for
   its own). Without the event or that refund it returns `MARK`: a person discards an extra mark, and
   nobody returns a missing one. A payment already hung on `COBRO_DUPLICADO` does not get a second
@@ -3723,11 +3723,11 @@ Sites:
   (`cancellation-crossing-charge.ts:222-224`, which returns `OUT_OF_SCOPE` without a decision and
   maps its transition) uses `COBRO_POSTERIOR_A_LA_BAJA` for those rows; its detail record carries
   the decision's transition when there is one and omits it otherwise. Other classes are unchanged.
-  **S51.** Only for that detail record, `S51` joins `CROSSING_MARK_TRANSITIONS_ON_CANCELLED` (`:4`), the
-  `CrossingMarkTransition` type (`:9`), the `crossingMarkReason` record (`:15-24`, `S51:
+  **S52.** Only for that detail record, `S52` joins `CROSSING_MARK_TRANSITIONS_ON_CANCELLED` (`:4`), the
+  `CrossingMarkTransition` type (`:9`), the `crossingMarkReason` record (`:15-24`, `S52:
   'COBRO_POSTERIOR_A_LA_BAJA'`, like S23/S24) and the `includeGrace` record of
-  `crossingMarkDetail` (`:92-98`, `S51: false`). No frozen length covers the constant; the
-  `it.each` lists of `cancellation-crossing-rule.test.ts` (`:28`, `:106-112`) gain `S51`. The
+  `crossingMarkDetail` (`:92-98`, `S52: false`). No frozen length covers the constant; the
+  `it.each` lists of `cancellation-crossing-rule.test.ts` (`:28`, `:106-112`) gain `S52`. The
   credit itself is unchanged: `credit-payment.service.ts:199-208` writes the covered period on the
   payer (the money record) and never on a child; the children stay `CANCELLED`, which emits no
   coverage source (`untilOf`, `subscription-sources.ts:60-82`), and the `ACUERDO` first-credit
@@ -3739,7 +3739,7 @@ Sites:
   the `reason` from vertical and plan slug and passes `ports.returnUrl` (the session result
   screen). For `ACUERDO` the terms resolver supplies the `reason`, the return URL, and a skip:
   if the version is no longer `OFFERED`, the sweep does not recreate and abandons the payer
-  instead (S42, same as AC-5.5). The return URL for an `ACUERDO` row is ALWAYS
+  instead (S43, same as AC-5.5). The return URL for an `ACUERDO` row is ALWAYS
   `buildAgreementReturnUrl` (`${siteUrl}/{lang}/acuerdo/resultado/`, flow step 7), whether the
   payer came from My account or from a link: that page is a static, session-blind "we are
   confirming your payment" that serves both, so the sweep never needs to know the origin. On
@@ -3823,7 +3823,7 @@ is why `vertical` is OMITTED and never sent as `null`.
     (`record-charge-fact.service.ts:374-384`), `GRACE_STARTED`, `SUSPENDED_FOR_ARREARS`,
     `RECOVERED`, `CANCEL_SCHEDULED` (S11 payer path and our mirrored cancellation) and
     `SUBSCRIPTION_CANCELLED` (S12 payer branch with `path: 'SERVICE_END'`, direct cancel with
-    `DIRECT_FROM_GRACE`/`DIRECT_FROM_SUSPENDED`, S36 with `REVOKED`, and S51 with the NEW
+    `DIRECT_FROM_GRACE`/`DIRECT_FROM_SUSPENDED`, S36 with `REVOKED`, and S52 with the NEW
     `AGREEMENT_ENDED`). `CHECKOUT_STARTED`/`CHECKOUT_ABANDONED` are not emitted for
     agreements in V1.
   - **Every payer emitter skips a NULL vertical today**, so without a change the payer would
@@ -3840,7 +3840,7 @@ is why `vertical` is OMITTED and never sent as `null`.
       `reactivate-suspended.service.ts:413-427` (S7, from suspension);
     - `CANCEL_SCHEDULED`: `cancel-active-subscription.service.ts:304-321` and
       `notice/mirror-our-cancellation-on-active.ts:210-225`;
-    - `SUBSCRIPTION_CANCELLED`: the emitters listed below, plus S51;
+    - `SUBSCRIPTION_CANCELLED`: the emitters listed below, plus S52;
     - `SUBSCRIPTION_ACTIVATED`: `afterAgreementActivated` (new); `CHARGE_CREDITED` /
       `CHARGE_REJECTED`: the credit and charge-fact sites above.
     - MANUAL: `GRACE_STARTED` at `open-manual-installment.service.ts:158-176` and `RECOVERED` at
@@ -3888,7 +3888,7 @@ is why `vertical` is OMITTED and never sent as `null`.
     `emitBillingFact(`/`buildSuspendedFact(` call site under `services/billing` and fails
     unless the site calls `isAgreementChild` or is in its allowlist with a reason. The allowlist has
     five entries: the three above, plus the two new payer-only emitters `afterAgreementActivated`
-    and the S51 fact in `agreement-end.service.ts`. Blind spot (header): a fact emitted through a
+    and the S52 fact in `agreement-end.service.ts`. Blind spot (header): a fact emitted through a
     helper that is not one of those two names.
   - S16 after activation is NOT a cancellation: it moves the payer to `CHARGE_DECLINED`, which
     `CHARGE_REJECTED` with `nextState: 'CHARGE_DECLINED'` already reports. Cancellations that the
@@ -3900,8 +3900,8 @@ is why `vertical` is OMITTED and never sent as `null`.
   - **`path` gains `AGREEMENT_ENDED`.** The enum is closed in two places that must change
     together: `BillingFact`'s `SUBSCRIPTION_CANCELLED.path` (`facts/billing-fact-sink.ts:102-108`)
     and `billing_subscription_cancelled.path` (`packages/analytics/src/catalog-billing.ts:125-132`).
-    It is used by S51 for the payer only (from `ACTIVE`, `GRACE_PERIOD`, `SUSPENDED` or
-    `CANCEL_SCHEDULED`); the children cancelled by S49 in the same act emit nothing. No frozen
+    It is used by S52 for the payer only (from `ACTIVE`, `GRACE_PERIOD`, `SUSPENDED` or
+    `CANCEL_SCHEDULED`); the children cancelled by S50 in the same act emit nothing. No frozen
     count covers this enum: the catalog tests accept single values
     (`packages/analytics/test/billing-catalog.test.ts:144-158`, the HOS-1994 and B8b cases),
     so V1 adds one more `accepts the agreement-ended cancellation path` case there.
@@ -4270,7 +4270,7 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
    **REPLACE** writes only when step 2c read this same payer: its status, `provider_link` and
    newest key are unchanged under the lock (else 409 `PREVIOUS_ATTEMPT_IN_PROGRESS`, and the
    client's retry starts over). In this transaction it abandons the payer and its children (S39
-   payer variant, S42) with `recordProviderCancellationDecided` (`S39`), then step 5 inserts the
+   payer variant, S43) with `recordProviderCancellationDecided` (`S39`), then step 5 inserts the
    new payer, children and key; the partial uniques allow it because the old rows are written
    first. After commit, `cancelOurAuthorization` (kind `ATTEMPT_REPLACED`) cancels the old
    preapproval when the read showed it `pending`; a failed cancel is retried by the sweep. A new
@@ -4382,12 +4382,12 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
   same instant as the old one's `closed_at`, the payer's `agreement_version_id` moves, and
   `billing.agreement-price-decreased` is enqueued. Answer 201 `{ applied: true, status: 'ACTIVE' }`.
   The next installment asks for the new amount; an issued receipt keeps the old one. There is no
-  provider, so `APPLYING`, S52, MOT:27, `apply`, `abandon`, the stale check and the whole bullet
+  provider, so `APPLYING`, S53, MOT:27, `apply`, `abandon`, the stale check and the whole bullet
   below do not exist for it (`apply` and `abandon` answer `AGREEMENT_VERSION_NOT_APPLYING`).
 - CARD agreement `ACTIVE`, same cycle and lines, lower amount -> `DECREASE` (locks: agreement ->
   versions -> payer, "Lock order"): payer `ACTIVE` (RP6
   refuses changes on a paused authorization) and no `APPLYING` version; insert `APPLYING`;
-  `recordAmountMutationDecided({ transition: 'S52', changes: [{ field:
+  `recordAmountMutationDecided({ transition: 'S53', changes: [{ field:
   'agreement_version_id', new: <APPLYING id> }] })` in the same transaction;
   `provider.changeAmount`; fresh read. While `APPLYING`, the expected amount is the new amount,
   so the reconciliation retry never reverts it (it re-sends only over the old amount, rule (2)
@@ -4435,7 +4435,7 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
   `VERSION_APPLYING`, the provider may have charged either amount). The amount retry
   (`amount-comparison.ts:54-78`: inside the window after the latest decision it sends
   `changeAmount` with the expected amount, whatever amount the provider shows) gains two rules
-  for `ACUERDO` when the latest decision is `S52` (the single amount-retry rule): (1) the version
+  for `ACUERDO` when the latest decision is `S53` (the single amount-retry rule): (1) the version
   named in its `changes` (`agreement_version_id`) is `FAILED` -> it does not send and returns the
   `AMOUNT_DIVERGENCE` finding instead, so it neither re-sends the abandoned decrease nor pushes the
   old amount over a provider that reports something else; (2) that version is `APPLYING` (seventh
@@ -4447,23 +4447,23 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
   decision are read at the start of the comparison (`:43-54`), so an `abandon` can commit between
   them and the `changeAmount` at `:62`. For `ACUERDO`, immediately before that call the retry
   re-reads, in a short transaction that takes the agreement and its versions `FOR SHARE` (a prefix
-  of "Lock order") and commits before the call, the version status and `findLatest`; if the `S52`
+  of "Lock order") and commits before the call, the version status and `findLatest`; if the `S53`
   version is no longer `APPLYING`, or the latest decision changed, it sends nothing and returns no
   finding this run (the next run recomputes). A send that still slips in after that commit leaves
   the provider on the new amount under a `FAILED` version, which the next comparison reports as
-  MOT:5 (no retry for a `FAILED` `S52`). The read is defence against a lost or reordered request (M1 is not about
+  MOT:5 (no retry for a `FAILED` `S53`). The read is defence against a lost or reordered request (M1 is not about
   amounts; EX-39 showed an amount PUT applied).
   **How the retry learns the version (M4).** Today the reader cannot tell: `findLatest`
   (`createRecordedAmountMutationDecisions`, `amount-mutation-decision.ts:73-100`) selects only
   `reason` and `occurredAt`, the port (`amount-mutation-decisions.port.ts:5-10`) types the
   transition `'S30' | 'S37' | 'S10'`, and an unknown `reason` throws `INTERNAL_ERROR`
   (`:89-96`, fail closed), which would break the whole amount comparison for the payer. V1:
-  (1) the port's transition becomes `'S30' | 'S37' | 'S10' | 'S52'` and its result gains
+  (1) the port's transition becomes `'S30' | 'S37' | 'S10' | 'S53'` and its result gains
   `agreementVersionId: string | null`; (2) `findLatest` also selects `domain_event.changes` and
-  returns the `new` value of the `agreement_version_id` change for an `S52` row (`null` for the
+  returns the `new` value of the `agreement_version_id` change for an `S53` row (`null` for the
   others); (3) the reader keeps reading ONLY `event_type = 'subscription.amount_mutation_decided'`
   on `entity_type = 'subscription'` (`:80-84`), whose writers are `recordAmountMutationDecided`
-  for S30, S37, S10 and the new S52. **AV7 is never written there**: every AV7 (publish refusal,
+  for S30, S37, S10 and the new S53. **AV7 is never written there**: every AV7 (publish refusal,
   `apply` refusal, abandon, AG4) records a `domain_event` of the NEW type
   `agreement_version.failed` (entity `agreement_version`, entity id = the version,
   `reason: 'AV7'`, the status change, the actor: staff for the staff acts, the payer writer's
@@ -4502,26 +4502,26 @@ CARD and MANUAL, is:
 
 | Payer state | SCHEDULED | IMMEDIATE |
 |---|---|---|
-| `ACTIVE` | S11 (S48), ends at the paid period end | S51 |
-| `GRACE_PERIOD` | refused (no paid period to keep; nothing guarantees the next charge) | S51 |
-| `SUSPENDED` | refused (same reason) | S51 |
-| `CANCEL_SCHEDULED` | idempotent: returns the current `service_ends_at` | S51 (ends now) |
+| `ACTIVE` | S11 (S49), ends at the paid period end | S52 |
+| `GRACE_PERIOD` | refused (no paid period to keep; nothing guarantees the next charge) | S52 |
+| `SUSPENDED` | refused (same reason) | S52 |
+| `CANCEL_SCHEDULED` | idempotent: returns the current `service_ends_at` | S52 (ends now) |
 | Agreement `OFFERED`: payer `PENDING_AUTHORIZATION`, or no live payer (never pressed, abandoned or declined) | refused, `allowedModes: []`: use withdraw | refused, `allowedModes: []`: use withdraw |
 | agreement `ENDED` or `WITHDRAWN` | `AGREEMENT_NOT_LIVE` | `AGREEMENT_NOT_LIVE` |
 
 Refusals answer 409 `AGREEMENT_END_MODE_NOT_AVAILABLE` with `details.allowedModes` (the admin
 copy for `[]` points to "Withdraw offer"). An `OFFERED` agreement is never ended through this
 act, payer or not: withdraw is the act that closes an offer (AG3, `end_reason = 'WITHDRAWN'`,
-AC-8.5), and silently treating "end" as withdraw would record AG3 under an end request. S51 is
+AC-8.5), and silently treating "end" as withdraw would record AG3 under an end request. S52 is
 never refused for child drift (M3): under the agreement, version and payer locks ("Lock
 order"), in one transaction it writes the
 payer `CANCELLED`, propagates `CANCELLED { cause: 'STAFF_CANCELLED' }` with
-`onMismatch: 'FORCE'` (S49 for consistent children, drifted live children forced to
+`onMismatch: 'FORCE'` (S50 for consistent children, drifted live children forced to
 `CANCELLED` with their MOT:25 opened and lifted, AC-6.13; coverage loss per child vertical;
 the same call runs AG4, rule 8). For a MANUAL payer it also closes the open installment as
 `DECLARED_UNPAID`, and that is all: no decision and no provider call (AC-12.34); a transfer that
 arrives later is registered as unallocated and opens `COBRO_POSTERIOR_A_LA_BAJA`. For a CARD payer it records
-`recordProviderCancellationDecided({ transition: 'S51' })`, and after commit it cancels the
+`recordProviderCancellationDecided({ transition: 'S52' })`, and after commit it cancels the
 preapproval (`cancelOurAuthorization`, kind `DIRECT_CANCELLATION`, whose template already says
 "the service ends today"). A cancel that fails is retried by `our-cancellation-retry`, and a
 preapproval that stays live on the closed row is H-7's case (a). Writing first means the
@@ -4646,7 +4646,7 @@ The `dueAt` of the first installment is `authorization_window_ends_at`. S3 alrea
 provider for MANUAL (`SUB/expire-authorization-windows.service.ts:274`), and
 `abandonPendingAuthorization` closes the `AWAITING` installment
 (`packages/db/src/models/subscription/subscription.model.ts:436-446`). Changes:
-`findExpiredAuthorizationWindows` admits `ACUERDO`, the S42 propagation runs, and
+`findExpiredAuthorizationWindows` admits `ACUERDO`, the S43 propagation runs, and
 `enqueueSignupIncompleteNotice` (`SUB/signup-incomplete-notice.ts:63-69`) uses the trade name
 instead of a vertical. The agreement stays `OFFERED`; staff replaces the offer to try again.
 
@@ -4708,7 +4708,7 @@ payer, calls `lockAgreementScopeForPayer` before `check()` locks the subscriptio
 | `nextChargeAt` (`:165`) | `agreementPeriodEnd`, from the registration instant for a first installment, from `period_start` otherwise |
 | covered period insert, receipt | start = the period's final start |
 | `activatePendingAuthorization` and `enqueueSignupConfirmedNotice` (`:269-280`) | `activateAgreementPayer` |
-| `reactivateFromGrace` (`:289-295`) | also propagate `GRACE_EXITED` (S45) |
+| `reactivateFromGrace` (`:289-295`) | also propagate `GRACE_EXITED` (S46) |
 | `afterActivation` and the `RECOVERED` fact (`:302-335`) | dispatch by class: `afterAgreementActivated`; `RECOVERED` with class `ACUERDO` |
 
 **Re-dating the first installment.** In the same transaction, `manual_payment.period_start` becomes
@@ -4766,7 +4766,7 @@ and the staff one in `billing-manual-payment-renderers.tsx` change with it, in e
 
 **Unpaid (MP2, MP3).** The class gates of `SUB/declare-manual-unpaid.service.ts:105` and
 `SUB/expire-manual-grace.service.ts:55` admit the payer, call `lockAgreementScopeForPayer` first ("Lock order") and propagate
-`SUSPENDED` (S46). Three branches are needed:
+`SUSPENDED` (S47). Three branches are needed:
 
 - `SUB/arrears-suspension-write.ts:84-91` records the loss for `vertical ?? ''`: skip it for the
   payer, because the propagation records one per child.
@@ -4786,7 +4786,7 @@ and the staff one in `billing-manual-payment-renderers.tsx` change with it, in e
   period with the same start answers `MANUAL_PAYMENT_COVERAGE_CONFLICT`.
 - The amount and the receipt price stay those of the original installment (`:311-321`). They cannot
   differ: a decrease needs an `ACTIVE` payer.
-- After the status write (`:357-369`), propagate `REACTIVATED { target: 'ACTIVE' }` (S47). Skip the
+- After the status write (`:357-369`), propagate `REACTIVATED { target: 'ACTIVE' }` (S48). Skip the
   overdue scheduled change (`:371`) and the complement ports (`:406-437`); emit one coverage event per
   child (`:400`).
 - The preview (`:201-248`, `packages/schemas/src/api/billing/manual-payment.schema.ts:87-107`) answers
@@ -4803,7 +4803,7 @@ One transaction under the agreement, version and payer locks: re-check that the 
 `next_charge_at > now` (AC-12.30); AV5 on the old
 version; AV9, insert the `DECREASE` version already `ACTIVE` with the same lines and items; move the
 payer's `agreement_version_id`; enqueue `billing.agreement-price-decreased`. AV5 and AV9 use one `now`. The
-answer is 201 with `applied: true`. S52, MOT:27, the stale-`APPLYING` check, `apply` and `abandon`
+answer is 201 with `applied: true`. S53, MOT:27, the stale-`APPLYING` check, `apply` and `abandon`
 are CARD only; the last two answer `AGREEMENT_VERSION_NOT_APPLYING` with no special case. The
 AC-8.16 checks run without the provider floor and cap. A different `paymentMethod` in the request
 answers `AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT`.
@@ -4811,7 +4811,7 @@ answers `AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT`.
 #### Ending
 
 - **Withdraw and replace.** AC-8.6 branches on the `PREAPPROVAL_CREATE` key. A MANUAL payer has none
-  and takes branch 0: under the locks, payer and children `ABANDONED` (S42), the
+  and takes branch 0: under the locks, payer and children `ABANDONED` (S43), the
   installment closed with `closeAwaitingForSubscription`, AV6, and AG3 on a withdraw. No provider and
   no cancellation decision. The installment is closed explicitly because
   `abandonReplacedPendingAuthorization` does not do it (`subscription.model.ts:486-504`). On a
@@ -4831,7 +4831,7 @@ answers `AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT`.
   installment (`:172`). From the 1st until the payment is
   registered the payer is in `GRACE_PERIOD`, so "Cancel agreement" on those days ends the service the
   same day. The preview says so.
-- **IMMEDIATE (S51).** Closes the open installment and calls no provider. A transfer that arrives later
+- **IMMEDIATE (S52).** Closes the open installment and calls no provider. A transfer that arrives later
   goes through MP6 to `COBRO_POSTERIOR_A_LA_BAJA`.
 - **Revocation (S36, D37).** The 10 days count from `registered_at`
   (`SUB/revocation-payment.ts:158-197`). The amount helper answers 0 without an option (`:301-309`),
@@ -5240,7 +5240,7 @@ raise. PUBLIC versions keep the rule they have, and adding an absent key needs n
 
 `propagateAdditionsToPrivatePlans` sets the signal to `private-plans:<launchKey>` and resets it to empty
 before returning. The function reads `plan_version.visibility`, so the edited file ships with migration
-0347 or later.
+0348 or later.
 
 #### Each path, and how a launch opts out
 
@@ -6215,7 +6215,7 @@ All new codes go to `apps/api/docs/error-contract.md`; a 4xx is never `INTERNAL_
 ### Permissions and administrative action
 
 - `PermissionEnum.BILLING_MANAGE_AGREEMENTS = 'billing.manageAgreements'` (camelCase family;
-  naming guard green); migration 0349 adds the enum value. `rolePermissions.seed.ts` and seed 0266
+  naming guard green); migration 0350 adds the enum value. `rolePermissions.seed.ts` and seed 0266
   grant it to SUPER_ADMIN only, as `0253-hos-3216-tracking-mode-permission.ts` does for another
   permission.
 - **Permission, never role (D46).** It is in NO SUPER_ADMIN-exclusive list, and neither is `ACC_28`
@@ -6386,15 +6386,15 @@ do not change; one new assertion that `BILLING_MANAGE_AGREEMENTS` is not in
 `apps/web/test/lib/seo/static-sitemap-pages.guard.test.ts` (the two link pages classified),
 `SALVEDAD_4_TRANSITIONS` count in
 `packages/service-core/test/integration/services/reconciliation-exit-game.test.ts:195`
-(`toHaveLength(15)` -> 16, `S51` added to the sorted list and to the comment), the
-`BEFORE_CANCEL_KIND_BY_TRANSITION` map (`S51: 'DIRECT_CANCELLATION'`, enforced by
+(`toHaveLength(15)` -> 16, `S52` added to the sorted list and to the comment), the
+`BEFORE_CANCEL_KIND_BY_TRANSITION` map (`S52: 'DIRECT_CANCELLATION'`, enforced by
 `packages/service-core/test/services/billing/reconciliation/before-cancel-notice-kinds.guard.test.ts`), `catalog-parity.test.ts` (vertical becomes
 optional: `.unwrap()`), `packages/analytics/test/billing-catalog.test.ts` (`ACUERDO` cases),
 `packages/analytics/test/umami-limits.test.ts` (numeric properties bounded),
 `apps/api/route-manifest.json` (`check:api-calls-registered`; the admin routes include the plan
 options, the customer lookup and the claim link, all bound to `ACC_28`),
-`check-clock-transitions-never-grant` (S41-S50 classified like their payer counterparts; S51 and
-S52 are staff acts, never clock), `source-off-writers.json` (propagation),
+`check-clock-transitions-never-grant` (S42-S51 classified like their payer counterparts; S52 and
+S53 are staff acts, never clock), `source-off-writers.json` (propagation),
 `live-term-inventories.json`, `transition-tables.json` + `04-catalogos.md`, `check-catalog-sql`
 (G18), `check-catalog-key-usage` (G3), billing-fact-sink / analytics emitters
 (`check:analytics-catalog-emitters` and `docs/analytics/event-catalog.md`), the schema tests of
@@ -6470,7 +6470,7 @@ sites that cannot see a child:
 - `credit-payment.service.ts` and `record-charge-fact.service.ts` (payments hang from the payer);
 - `addon/addon-fact-emit.ts` (add-on rows only);
 - the two new payer-only emitters under `services/billing/agreement/` (`afterAgreementActivated` in
-  `activate-agreement-payer.ts`, reason "reads the ACUERDO payer row only"; the S51
+  `activate-agreement-payer.ts`, reason "reads the ACUERDO payer row only"; the S52
   `SUBSCRIPTION_CANCELLED` fact in `agreement-end.service.ts`, same reason).
 
 `notice/mirror-our-cancellation-on-active.ts:212` (`CANCEL_SCHEDULED`) and
@@ -6483,7 +6483,7 @@ and the propagation emit no fact and are not in it.
 - **DEC-ARCH-013**: `ACC_28` is a second door for PRIVATE plans and agreements only.
 - **DEC-ARCH-001**: children anchor immutable private versions, except the additions of US-17, which
   only add or raise; agreement versions are immutable.
-- **04-catalogos.md**: `ACC_28` in the action catalog; S41-S50 (children), S51-S52 (payer), AG1-AG4,
+- **04-catalogos.md**: `ACC_28` in the action catalog; S42-S51 (children), S52-S53 (payer), AG1-AG4,
   AV1-AV9, the manual triggers of the activation, grace, suspension and reactivation of an `ACUERDO`
   payer, and the mark
   reasons MOT:25 `HIJA_DE_ACUERDO_DESALINEADA`, MOT:26 `ACTIVACION_SOBRE_VERSION_CERRADA`,
@@ -6541,7 +6541,7 @@ Other issues:
 | Double press refused by the version's own pending children (B1) | M | H | `findAgreementBlockers({ at: 'AUTHORIZE' })` skips them (AC-3.10), double-click test with an outside blocker |
 | A regenerated link keeps paying through an old consumed token (M1) | L | M | `issue` revokes every non-revoked link of the version; revocation checked first |
 | Double charge: a declined payer's deferred cancel leaves its preapproval live while a new payer is authorized | L | H | authorize step 2b and the widened `findDeclinedWithProviderLinks` (AC-5.6, AC-6.15) |
-| Double charge: an S51 provider cancel fails and the old preapproval charges after a new agreement is authorized | L | H | `our-cancellation-retry` and H-7 retry the cancel; the crossing classifier, which marks every terminal `ACUERDO` payer, hangs the charge on MOT:2 for a staff refund (AC-5.9) |
+| Double charge: an S52 provider cancel fails and the old preapproval charges after a new agreement is authorized | L | H | `our-cancellation-retry` and H-7 retry the cancel; the crossing classifier, which marks every terminal `ACUERDO` payer, hangs the charge on MOT:2 for a staff refund (AC-5.9) |
 | Deadlock between payer-first writers and agreement-first acts | M | M | one global lock order, `lockAgreementScopeForPayer` ("Lock order"), concurrency test |
 | Double Tourist VIP: S1 of a VIP-inheriting plan and authorize of an agreement with a tourist line run at once (D26 and the D18 check share no lock) | L | M | the consistency job's check (e) opens MOT:29 for staff (AC-6.18) |
 
@@ -6611,10 +6611,10 @@ there. It is an operational gate the owner checks, not a CI check.
 
 ### Phase 1: Schema and private plans
 
-1. [ ] Migrations 0347 and 0348 (incl. `agreement_version.payment_method`, `agreement_version_item`,
+1. [ ] Migrations 0348 and 0349 (incl. `agreement_version.payment_method`, `agreement_version_item`,
    `private_plan_complement`, `plan.origin_plan_id`, `referral.first_charge_manual_payment_id` and
    `agreement_version.failed` in `DOMAIN_EVENT_TYPES`, and `agreement.version_changed` in the
-   integration event types, whose two CHECKs move with it), 0349,
+   integration event types, whose two CHECKs move with it), 0350,
    extras 072-075, seed 0266 + `rolePermissions.seed.ts`.
 2. [ ] `@repo/schemas`: enums, admin subscription schema (incl. `agreementId`, AC-10.1),
    the two settings keys with their per-key read and write gate, and the permission, with the
@@ -6629,7 +6629,7 @@ there. It is an operational gate the owner checks, not a CI check.
    `GET /private-plans`, `POST /private-plans`, `POST /private-plans/:planId/versions` with the
    `plan` row lock, AC-2.1 to AC-2.12, with the plan of origin and the complements folded into its
    keys and limits, US-14), gated by
-   `BILLING_MANAGE_AGREEMENTS` (0349 lands in this phase) and bound to `ACC_28`; a private plan
+   `BILLING_MANAGE_AGREEMENTS` (0350 lands in this phase) and bound to `ACC_28`; a private plan
    alone sells nothing, so this does not break the "no agreement before Phase 6" rule.
 
 ### Phase 2: Payer and children core
@@ -6654,7 +6654,7 @@ there. It is an operational gate the owner checks, not a CI check.
    gate `assertAgreementStaffAccess` in every admin write service or handler keyed by a payer, child,
    payer payment or agreement mark, with its rule `agreement-staff-gate-declared` (AC-10.3); the widened
    `findDeclinedWithProviderLinks` (`verticals`, payers in, children out; AC-6.10, AC-6.15);
-   selector decisions; S41-S50 in the catalogs; propagation-coverage, payment-method and
+   selector decisions; S42-S51 in the catalogs; propagation-coverage, payment-method and
    children-never-call-provider guards; `mapPayerStatus` (full table) and the propagation's
    `MARK`/`FORCE` modes; the `billing-agreement-consistency-check` cron job with checks (a)
    child drift, (b) vertical add-ons (AC-6.17), (d) live children of a terminal payer
@@ -6675,7 +6675,7 @@ there. It is an operational gate the owner checks, not a CI check.
    suspension, S7 both targets, S11 (customer and staff via ACC_8), S12, S12 chargeback,
    direct cancel, provider cancel mirror, S36 including a forced drifted child, crossing
    charge) on the fake with lies ON, including the notice content built for the payer; stubs
-   do not count. S51 is NOT in this criterion: `endAgreement` ships in Phase 4.
+   do not count. S52 is NOT in this criterion: `endAgreement` ships in Phase 4.
 
 ### Phase 3: Authorization and agreement link
 
@@ -6710,20 +6710,20 @@ there. It is an operational gate the owner checks, not a CI check.
     AC-8.15; DECREASE via `APPLYING` with the 201/202/422 outcomes, AC-8.13, AC-8.14; refusal
     of other changes), `withdrawAgreement` (the AC-8.6 sequence plus AG3), `apply`, `abandon`
     (AC-8.12) and the amount-retry rule for a `FAILED`
-    `S52` version (`findLatest` returning `agreementVersionId`, port widened to `S52`, every AV7
-    recorded as `agreement_version.failed`), `S52` in both `TRANSITIONS` and the input type;
+    `S53` version (`findLatest` returning `agreementVersionId`, port widened to `S53`, every AV7
+    recorded as `agreement_version.failed`), `S53` in both `TRANSITIONS` and the input type;
     the DECREASE validations (AC-8.16), `apply` refusals (AC-8.17) and the MOT:27 lift rule;
     the consistency job's check
     (c) stale `APPLYING` (AC-8.9), with the job turned `exclusive: true` and the pending
-    placeholder removed in the same PR (AC-6.11); `endAgreement` with S51 (`FORCE`, AC-6.13); the realign act
+    placeholder removed in the same PR (AC-6.11); `endAgreement` with S52 (`FORCE`, AC-6.13); the realign act
     (AC-6.12); AG4's AV7 step and its MOT:27 lift (rule 8); the provider-call and zero-row rules
     of "Lock order" for the decrease, `apply` (with the confirmed re-send), `abandon` (third
     amount -> MOT:5), withdraw/replace and check (c) (AC-8.6, AC-8.18); the amount retry's
     pre-send re-read and its `APPLYING` rule (AC-8.19); the withdraw/replace exception for a payer
-    S3 abandoned (AC-8.6); `S51` in the crossing classifier (AC-5.9); the `billing.agreement-price-decreased` template
+    S3 abandoned (AC-8.6); `S52` in the crossing classifier (AC-5.9); the `billing.agreement-price-decreased` template
     (the other two agreement templates ship where they are enqueued: `billing.agreement-confirmed` in
     Phase 2, `billing.agreement-link-used` in Phase 3).
-    **Exit criterion:** integration tests run the real services for S51 from each of the four
+    **Exit criterion:** integration tests run the real services for S52 from each of the four
     payer states (with a forced drifted child), a decrease confirmed, uncertain, refused and
     abandoned (both read outcomes), the stale check, and the realign act, on the fake with
     lies ON.
@@ -6739,7 +6739,7 @@ there. It is an operational gate the owner checks, not a CI check.
     declare unpaid, late, unallocated), their propagation, the staff gate, the agreement variants of
     the installment emails, the MANUAL notices (AC-16.2, AC-16.4, AC-16.7), the receipt, the late
     preview per line, the pending item (D42); MANUAL decrease (AV9, refused while an installment is
-    due, AC-12.30), withdraw, replace, S51, S11 decision and revocation with its `REQUESTED`
+    due, AC-12.30), withdraw, replace, S52, S11 decision and revocation with its `REQUESTED`
     refund. **Exit criterion:** integration tests run one full MANUAL life on the real services
     with the test clock: offer, first payment on the 14th and on the 15th, opening on the 1st,
     payment on the 10th, suspension on the 11th, late payment, decrease, scheduled end, and the
@@ -6818,7 +6818,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
   monthly and annual),
   wizard validators with `PROVIDER_AMOUNT_FLOOR_MINOR`.
 - **Integration (DB)**: every CHECK, FK, partial unique and trigger (extras 072-075); INV:8
-  23505 mapping; each payer writer through its real service asserting S41-S50; the four
+  23505 mapping; each payer writer through its real service asserting S42-S51; the four
   activation sites through the funnel (lie M15 on for the card ones); S11/S12 payer branches; crons and selectors never pick
   a child; first credit emits one event per child vertical and converts a trial; private plan
   absent from sellable listings and present by id; 403 on settings reads and writes without the
@@ -6873,21 +6873,21 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-6.4 | consistency job opens MOT:25 on a drifted child (integration) |
 | AC-6.5 | extras 075 + static guard (integration, guard) |
 | AC-6.6 | selectors never pick children (integration) |
-| AC-6.7 | crossing-charge extension S50 (integration) |
+| AC-6.7 | crossing-charge extension S51 (integration) |
 | AC-6.8 | no-op; MARK + alert on a notice, on a customer S11 and on a staff S11 through ACC_8 with a drifted child; no endpoint answers `AGREEMENT_CHILD_STATE_MISMATCH` (unit, integration) |
 | AC-6.9 | AG4 with an `APPLYING` decrease -> `FAILED`, active -> `ENDED`, links revoked; a separate `OFFERED` agreement of the customer untouched (integration) |
 | AC-6.10 | S1 after a declined agreement proceeds (integration) |
-| AC-7.1 | from ACTIVE: S11 facts from the version, add-on S11 rule skipped, S12 payer branch; from GRACE_PERIOD and SUSPENDED: direct cancel S49; preview outcome; the card renders "Cancel agreement" for a payer `ACTIVE`, `GRACE_PERIOD` and `SUSPENDED` (integration, E2E, web) |
+| AC-7.1 | from ACTIVE: S11 facts from the version, add-on S11 rule skipped, S12 payer branch; from GRACE_PERIOD and SUSPENDED: direct cancel S50; preview outcome; the card renders "Cancel agreement" for a payer `ACTIVE`, `GRACE_PERIOD` and `SUSPENDED` (integration, E2E, web) |
 | AC-7.2 to AC-7.4, AC-7.6 | one table-driven test over every row of the refusal table (act x child/payer/vertical -> reason, nothing written); courtesy hidden in the admin detail for payer and child (API, integration, admin) |
 | AC-7.7 | USER-scope purchase skips the agreement vertical and resolves in W; no non-agreement title and one vertical skipped -> `AGREEMENT_ADDONS_NOT_AVAILABLE`; no title and nothing skipped -> `NO_VALID_TITLE` (integration) |
 | AC-7.8 | pre-existing USER add-on stays `ACTIVE` and charging, absent from the agreement verticals' effective set, no consistency mark, absent from the per-line suspension notice (integration) |
 | AC-7.11 | offers and targets leave the agreement verticals out; a USER add-on offered only with another compatible title (integration, web) |
 | AC-7.5 | pricing situation + CTA: a `PENDING_AUTHORIZATION` child -> `agreementState: 'PENDING_AUTHORIZATION'` and the "pending" copy for CARD or "pendingManual" for MANUAL, never "included"; `ACTIVE`, `GRACE_PERIOD`, `SUSPENDED`, `CANCEL_SCHEDULED` -> `INCLUDED`; no checkout button in either (API, web) |
-| AC-8.1, AC-8.2 | decrease via `APPLYING` with fake `changeAmount` + M5 email; reconciliation sweep run while `APPLYING` re-sends the NEW amount over the old one (AC-8.19 covers the third amount); decision recorded as `S52`; PERIOD comparison picks the version effective at `chargeCreatedAt` and is `NOT_COMPARABLE` during `APPLYING`; refusals (integration); unit: after a confirmed decrease, a charge created after AV4 matches exactly one version (the `DECREASE`), with the old version's `closed_at` equal to the new one's `activated_at`; `ck_agreement_version_closed_at` / `_activated_at` reject a closed status without `closed_at` and an `ACTIVE` row without `activated_at` (unit, integration) |
+| AC-8.1, AC-8.2 | decrease via `APPLYING` with fake `changeAmount` + M5 email; reconciliation sweep run while `APPLYING` re-sends the NEW amount over the old one (AC-8.19 covers the third amount); decision recorded as `S53`; PERIOD comparison picks the version effective at `chargeCreatedAt` and is `NOT_COMPARABLE` during `APPLYING`; refusals (integration); unit: after a confirmed decrease, a charge created after AV4 matches exactly one version (the `DECREASE`), with the old version's `closed_at` equal to the new one's `activated_at`; `ck_agreement_version_closed_at` / `_activated_at` reject a closed status without `closed_at` and an `ACTIVE` row without `activated_at` (unit, integration) |
 | AC-8.3 to AC-8.5 | version rules (higher amount, other method, cycle, lines or free items -> 409 `AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT`) and withdraw (API) |
 | AC-8.6 | a MANUAL payer (branch 0) -> payer, children, installment and version closed with zero provider calls and no decision; withdraw and replace with a pending CARD payer on the fake: latest key open -> 409 `PREVIOUS_ATTEMPT_IN_PROGRESS`, nothing sent; no link and latest key completed with a definitive refusal (`isDefinitiveCreationRefusal`) -> abandoned with zero provider calls; a bare rejection, a 409 and a `THROTTLED_BY_PROVIDER` (429) -> 409 `PREVIOUS_ATTEMPT_IN_PROGRESS`; a payer with an older definitively refused key and a newer OPEN key (retry after a rejection) -> 409 `PREVIOUS_ATTEMPT_IN_PROGRESS` (the latest key decides); no link and any other completed result -> 409 `PREVIOUS_ATTEMPT_IN_PROGRESS`; link present and `pending`/`cancelled` read -> one tx then cancel, failed cancel retried by the sweep; `active` (or any other) read -> 409 `AGREEMENT_PAYER_AUTHORIZING` and activation; re-validation: the payer activates (or its latest key changes) between the `pending` read and the writing transaction -> 409 `AGREEMENT_PAYER_AUTHORIZING`, nothing written, no cancel; S3 abandons the payer in that gap -> the withdraw proceeds (version `WITHDRAWN`, agreement `WITHDRAWN`), no cancel sent by the act; no transaction holds a lock during the fake read (integration) |
 | AC-8.7 | end then re-offer with OVERLAPPING and with disjoint verticals: offer accepted, authorize blocked until old ENDED, then succeeds (integration, E2E) |
-| AC-8.8 | full mode x payer-state matrix, incl. an `OFFERED` agreement with no payer and with a pending payer -> 409 `allowedModes: []` for both modes; S51 creates no refund, writes before the provider cancel, failed cancel retried by the sweep; S51 with a drifted child proceeds and forces it (integration) |
+| AC-8.8 | full mode x payer-state matrix, incl. an `OFFERED` agreement with no payer and with a pending payer -> 409 `allowedModes: []` for both modes; S52 creates no refund, writes before the provider cancel, failed cancel retried by the sweep; S52 with a drifted child proceeds and forces it (integration) |
 | AC-8.9 | stale `APPLYING` promoted on a matching read with MOT:27 lifted by `SYSTEM_USER_ID`; marked on a mismatching or failed read; young `APPLYING` ignored; threshold read from the setting (integration, fake) |
 | AC-9.1 | S13 refusal (integration) |
 | AC-9.3 | an actor with only `BILLING_SETTINGS_WRITE` -> 403 on read and write of both keys; one with only `BILLING_MANAGE_AGREEMENTS` -> 200, empty text included (API) |
@@ -6897,7 +6897,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-10.4 | a child's detail renders none of the six actions; a payer's hides pause, plan change and courtesy; the Partner card shows the agreement instead of the setup action (admin) |
 | AC-10.5 | the permission is in no exclusive list; granted to ADMIN by role and to one user by override -> accepted, and that actor lists, offers, publishes a private plan and edits both settings; seeded database: only SUPER_ADMIN has it (unit, API, integration) |
 | AC-10.6 | a non-SUPER_ADMIN with panel access and only this permission runs the whole CARD wizard with no 403; MANUAL detail without Register, naming the missing permission (API, admin) |
-| AC-11.1, AC-11.2 | payer facts with class `ACUERDO`, no `vertical` key, and `agreement_verticals` (sorted, comma-joined, also when the emitter reads the lines unsorted) plus `line_count` for activation, credit, rejection, grace, suspension, recovery, cancel scheduled (S11 by the customer and by staff via ACC_8; S7 to `CANCEL_SCHEDULED` emits `RECOVERED` only; the S48 mirror of our own cancellation emits one payer `CANCEL_SCHEDULED` fact), cancelled (S51 -> `path: 'AGREEMENT_ENDED'`); each fact goes through `createAnalyticsFactSink` with a capture spy: the spy is called, `!('vertical' in properties)` and both agreement properties match; across every one of those acts the spy records ZERO calls with a child's `subscriptionId` (integration, unit on `apps/api/src/utils/analytics/analytics-facts.ts`); per listed emitter a unit test that an `AGREEMENT` child row produces no fact; rule `agreement-child-emits-no-fact` of `check:package-scanners` (guard, with a mutation that removes one `isAgreementChild` call, and an allowlist test that pins its five entries) |
+| AC-11.1, AC-11.2 | payer facts with class `ACUERDO`, no `vertical` key, and `agreement_verticals` (sorted, comma-joined, also when the emitter reads the lines unsorted) plus `line_count` for activation, credit, rejection, grace, suspension, recovery, cancel scheduled (S11 by the customer and by staff via ACC_8; S7 to `CANCEL_SCHEDULED` emits `RECOVERED` only; the S49 mirror of our own cancellation emits one payer `CANCEL_SCHEDULED` fact), cancelled (S52 -> `path: 'AGREEMENT_ENDED'`); each fact goes through `createAnalyticsFactSink` with a capture spy: the spy is called, `!('vertical' in properties)` and both agreement properties match; across every one of those acts the spy records ZERO calls with a child's `subscriptionId` (integration, unit on `apps/api/src/utils/analytics/analytics-facts.ts`); per listed emitter a unit test that an `AGREEMENT` child row produces no fact; rule `agreement-child-emits-no-fact` of `check:package-scanners` (guard, with a mutation that removes one `isAgreementChild` call, and an allowlist test that pins its five entries) |
 | AC-11.3, AC-11.4 | catalog `.superRefine` accepts/rejects per class (`vertical` vs `agreement_verticals`/`line_count`, `plan_version_id`/`billing_option_id` on activation); `line_count` 51 and a 501-character `agreement_verticals` rejected; `AGREEMENT_ENDED` accepted (new case next to `billing-catalog.test.ts:144-158`; no frozen enum count changes); parity with `VerticalEnum` via `.shape.vertical.unwrap()`; forbidden-key and `pf_entity_id` checks; no `z.intersection`/`.and()`/`z.record`/`z.tuple`/`z.lazy` in the catalog (`umami-limits.test.ts`) (unit in `packages/analytics`, `catalog-parity.test.ts`) |
 | AC-2.7 to AC-2.9 | fixed defaults written (`rank`, `trial_days`, `allows_pause`, `grace_days`, `payment_methods`); a body with `paymentMethods` -> 400; extra field -> 400; second version flips `current`; duplicate slug -> 409 `PRIVATE_PLAN_SLUG_TAKEN`; PUBLIC `planId` -> 404; base version with a role or another vertical -> 422 (API, integration) |
 | AC-3.10 | double press with an OUTSIDE blocker absent: second press returns the same payer (`reused`), no 409; same after a rejected creation (re-mint) and after `CREATION_NOT_APPLIED` (replacement); with a live tourist PRINCIPAL seeded after the first press next to a VIP-inheriting line -> 409 listing only the tourist row (integration, API) |
@@ -6914,7 +6914,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-4.18 | link page field starts empty and is required in `AUTHORIZABLE`: blank or malformed -> field message; a body with a malformed email -> 400 and one with none -> 422 `PAYER_EMAIL_REQUIRED`, no write, and a page opened in `CHECKOUT_PENDING` whose window then passes reveals the empty field; in `CHECKOUT_PENDING` no field, "Continue to MercadoPago" with no email -> stored checkout, "Use another MercadoPago email" -> empty field and replacement; the typed email is stored as `declared_payer_email` and sent to the fake as `payer_email`; no public response carries it; the MANUAL page has no field; the creations sweep searches and recreates with the stored value (API, integration, web) |
 | AC-3.14 | own-subscriptions excludes the payer and the children, returns the non-agreement PRINCIPAL, parses against the unchanged schema; `MySubscriptions.astro` renders no agreement row (API, web) |
 | AC-6.12 | realign writes the drifted child to `mapPayerStatus`, lifts its MOT:25, emits a coverage event and no fact; no-op when aligned; 409 `AGREEMENT_NO_PAYER` only for an agreement that never had a payer; an `ENDED` agreement with a `CANCELLED` payer and a `GRACE_PERIOD` child -> child `CANCELLED`; 403 without the permission; `mapPayerStatus` unit-tested over all nine payer statuses (unit, integration, API) |
-| AC-6.13 | S51 and S36 with a drifted live child: payer and child `CANCELLED`, MOT:25 opened and lifted by the actor in the same tx; withdraw/replace with a drifted child: forced `CANCELLED`, consistent children `ABANDONED`; a terminal drifted child left as is (integration) |
+| AC-6.13 | S52 and S36 with a drifted live child: payer and child `CANCELLED`, MOT:25 opened and lifted by the actor in the same tx; withdraw/replace with a drifted child: forced `CANCELLED`, consistent children `ABANDONED`; a terminal drifted child left as is (integration) |
 | AC-7.9 | staff S11 via ACC_8 -> `CANCEL_SCHEDULED` propagated, `end_reason = STAFF_CANCELLED` at S12; no credited period -> `service_ends_at = now`; staff direct cancel from grace -> `STAFF_CANCELLED` (integration) |
 | AC-8.12 | abandon: new-amount read -> promoted and 409 `AGREEMENT_VERSION_ALREADY_APPLIED`; old-amount read -> `FAILED`, decision with the actor, MOT:27 lifted; third amount -> 200 `FAILED`, MOT:27 lifted, MOT:5 open on the payer, later sweep sends no `changeAmount`; read failure -> 503; after `FAILED` the AUTHORIZATION expected amount is the `ACTIVE` one, a charge inside the closed interval is `NOT_COMPARABLE`, and the amount retry inside its window does NOT call `changeAmount` (fake call count 0) but reports the divergence; a full reconciliation sweep after the abandon completes without `INVALID_RECORDED_AMOUNT_MUTATION_TRANSITION` (the AV7 event is `agreement_version.failed`, invisible to `findLatest`) and makes zero `changeAmount` calls (integration, fake) |
 | AC-8.13 | fake refuses `changeAmount` -> 422 `AGREEMENT_PROVIDER_REJECTED_AMOUNT`, version `FAILED`, payer version and email unchanged; later sweep sends nothing (integration, API) |
@@ -6927,10 +6927,10 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-8.11 | PERIOD comparison for an INITIAL version uses the payer's `created_at` as `effective_from` (CARD); `agreementAmountAt` with a `period_start` earlier than a MANUAL payer's `created_at` answers the `INITIAL` amount, never `NO_VERSION` (unit, integration) |
 | AC-11.5, AC-11.6 | activation through each of the four sites yields exactly one `SUBSCRIPTION_ACTIVATED` (payer, `ACUERDO`) and none for children; a 3-line agreement entering grace yields exactly one `GRACE_STARTED` in total (`line_count: 3`) (integration) |
 | Notices (verticals) | grace started/reminder, arrears and chargeback suspension, renewal, cancellation confirmed, first charge declined, paid after cancellation (S7 to `CANCEL_SCHEDULED`), signup incomplete and the before-cancel kinds list the verticals for a payer and never send a NULL vertical (email template render, integration) |
-| Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0348 CHECK accepts 25-29 (unit, integration) |
+| Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0349 CHECK accepts 25-29 (unit, integration) |
 | AC-5.6 | declined payer with a `DEFERRED` cancel (fake keeps the preapproval live): re-authorize -> 409 `PREVIOUS_ATTEMPT_CLOSING`, one before-cancel notice and one fake cancel, nothing written; next press after the fake reports `cancelled` -> P2 created; never two live preapprovals; the same through a regenerated link, while P1's consumed link answers 410 `USED`; a standalone PRINCIPAL declined (cancel deferred) between step 2b and step 3 -> 409 `PREVIOUS_ATTEMPT_CLOSING`, nothing written (integration, fake) |
 | AC-5.7 | two activations of one pending payer run concurrently (notice and credited-pending sweep): exactly one activation, the other returns `{ activated: false, terminal: true }`; zero fake cancels, zero MOT:26, version and agreement `ACTIVE`, one `SUBSCRIPTION_ACTIVATED`; activation of an `ABANDONED` payer on a still-`OFFERED` version -> no-op, no AV3/AG2, links untouched, no email (integration, fake) |
-| AC-5.8 | withdraw with a failed fake cancel, then the fake charges and the charge is credited: the payment hangs on MOT:2 on the payer, the mark cannot be lifted while it is unresolved, staff refund from the mark resolves it; the same after an AC-5.5 abandon (a second, later charge), on a payer `CHARGE_DECLINED` by S16 with a `DEFERRED` and with a `FAILED` cancel, and on one `CANCELLED` by S36 with a failed cancel; a `PRINCIPAL` row in each of those cases keeps today's `NONE`; a repeated notice of a charge that gave service (`ACTIVE`, S5, S7, S50) marks nothing after any end; one credited suspended (paused authorization, S23) or in grace (S24) that returned nothing, one whose S50 was lost before S12, one charged after S11 and one credited after the end are marked on their next notice, once; one S36 is returning is not, and is when that refund `FAILED` or is partial (unit on `cancellation-crossing-rule.ts`, integration, fake) |
+| AC-5.8 | withdraw with a failed fake cancel, then the fake charges and the charge is credited: the payment hangs on MOT:2 on the payer, the mark cannot be lifted while it is unresolved, staff refund from the mark resolves it; the same after an AC-5.5 abandon (a second, later charge), on a payer `CHARGE_DECLINED` by S16 with a `DEFERRED` and with a `FAILED` cancel, and on one `CANCELLED` by S36 with a failed cancel; a `PRINCIPAL` row in each of those cases keeps today's `NONE`; a repeated notice of a charge that gave service (`ACTIVE`, S5, S7, S51) marks nothing after any end; one credited suspended (paused authorization, S23) or in grace (S24) that returned nothing, one whose S51 was lost before S12, one charged after S11 and one credited after the end are marked on their next notice, once; one S36 is returning is not, and is when that refund `FAILED` or is partial (unit on `cancellation-crossing-rule.ts`, integration, fake) |
 | AC-6.14 | job: live `GRACE_PERIOD` child under a `CANCELLED` payer of an `ENDED` agreement -> child `CANCELLED`, coverage loss, MOT:25 opened and lifted by `SYSTEM_USER_ID`, one coverage event; `ACTIVE` child under an `ABANDONED` payer -> `CANCELLED`; `PENDING_AUTHORIZATION` child under an `ABANDONED` payer -> `ABANDONED`; a terminal child under a terminal payer not selected (integration) |
 | AC-6.15 | S1 and the manual signup in a vertical outside the agreement, with a declined payer whose preapproval is live -> 409 `PREVIOUS_ATTEMPT_CLOSING` and the payer's preapproval cancelled; children never selected; unit test of the widened `findDeclinedWithProviderLinks` query (integration, unit) |
 | AC-6.16 | S36 preview on an `ACTIVE` payer shows the full last charge as the refund; confirm -> payer and children `CANCELLED`, agreement `ENDED` `REVOKED`, one RF1 of the full amount on the payer's payment, preapproval cancelled after commit, one payer `SUBSCRIPTION_CANCELLED` `path: 'REVOKED'` and no child fact; a drifted child forced (AC-6.13); `SUSPENDED` payer and a closed window keep S36's refusals; child id -> `AGREEMENT_CHILD_ACT_ON_PAYER` (integration, API, fake) |
@@ -6938,17 +6938,17 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-6.18 | seeded live agreement tourist child + live non-agreement VIP-inheriting `PRINCIPAL` -> MOT:29 on the `PRINCIPAL`, nothing written; second run accumulates; without the `PRINCIPAL` -> no mark (integration) |
 | AC-8.16 | decrease above `maxChargeMinor`, below the floor, and with grace = cycle -> 422; another payment method -> 409 `AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT`; with a retired line plan version -> still accepted (API, integration) |
 | AC-8.17 | `apply` with payer `GRACE_PERIOD` -> 409 `AGREEMENT_PAYER_NOT_ACTIVE`, no provider call; old-amount read and fake refusal of the re-send -> 422, version `FAILED`, `agreement_version.failed` event, MOT:27 lifted by the actor; new-amount read -> 200 `ACTIVE` with MOT:27 lifted; third-amount read -> 409 `AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED` with `details.providerAmountMinor`, nothing written, zero `changeAmount` calls; `apply` with a matching `confirmResendOverAmountMinor` -> one `changeAmount` with the `APPLYING` amount, then promote / 422 / 200 `APPLYING` per the fake; a stale confirmation -> 409, zero calls (integration, API) |
-| AC-8.18 | publish vs abandon: the fake holds `changeAmount` until abandon commits `FAILED`, then applies the new amount -> 409 `AGREEMENT_VERSION_NOT_APPLYING`, version stays `FAILED`, MOT:5 open on the payer, no email, no MOT:27; publish vs AG4 (S51 during the call) -> 409, no write, no mark; the same race on the refusal and unknown-outcome paths writes nothing; `apply` and `abandon` on a version `FAILED` meanwhile -> 409; job vs abandon: the fake read for check (c) returns the new amount, an abandon commits `FAILED` before the job's transaction -> the job writes nothing (no AV5/AV4, no email), the version stays `FAILED`; a forced 0-row AV4 after AV5 rolls both back (old version still `ACTIVE`); amount retry vs abandon: abandon commits between the comparison's start and its pre-send re-read -> zero `changeAmount` calls (integration, fake, unit) |
-| Lock order (minor 3) | activation, S51 and AG4 through S12 run concurrently on one agreement: no `40P01`, final state consistent; authorize steps 1-5 roll back together on a step 5 failure (integration) |
+| AC-8.18 | publish vs abandon: the fake holds `changeAmount` until abandon commits `FAILED`, then applies the new amount -> 409 `AGREEMENT_VERSION_NOT_APPLYING`, version stays `FAILED`, MOT:5 open on the payer, no email, no MOT:27; publish vs AG4 (S52 during the call) -> 409, no write, no mark; the same race on the refusal and unknown-outcome paths writes nothing; `apply` and `abandon` on a version `FAILED` meanwhile -> 409; job vs abandon: the fake read for check (c) returns the new amount, an abandon commits `FAILED` before the job's transaction -> the job writes nothing (no AV5/AV4, no email), the version stays `FAILED`; a forced 0-row AV4 after AV5 rolls both back (old version still `ACTIVE`); amount retry vs abandon: abandon commits between the comparison's start and its pre-send re-read -> zero `changeAmount` calls (integration, fake, unit) |
+| Lock order (minor 3) | activation, S52 and AG4 through S12 run concurrently on one agreement: no `40P01`, final state consistent; authorize steps 1-5 roll back together on a step 5 failure (integration) |
 | MOT:27 lift (minor 2) | every exit from `APPLYING` (publish, `apply`, `abandon`, stale check, AG4) leaves no open MOT:27 on the payer, with `liftedBy` = the actor or `SYSTEM_USER_ID` (integration) |
 | AC-2.10 | two concurrent version publishes on one private plan: both 201, one `current` version; a forced 23505 (unit, stubbed insert) -> 409 `PRIVATE_PLAN_CONCURRENT_PUBLISH` (integration, unit) |
 | AC-2.11, AC-2.12 | origin copied from a PUBLIC base and inherited from a PRIVATE one; S13, plan migration and ACC_19 with a PRIVATE version id -> 422 `PRIVATE_PLAN_VERSION_NOT_ALLOWED` through each route, nothing written (integration, API) |
 | AC-3.15 | old declined attempt whose fake preapproval is `cancelled`: `/agreements/mine` -> `authorize.allowed = true`, resolve -> `AUTHORIZABLE`, zero fake calls; the real authorize then proceeds (API, integration, fake) |
 | AC-3.16 | `/agreements/mine` with a `DECREASE` `APPLYING`: `version` = the `ACTIVE` one, `pendingVersion` with the `APPLYING` amount; `null` otherwise; closed schema rejects an extra key in `pendingVersion` (API, web) |
 | Step 5 23505 (minor 4) | a forced 23505 on `uq_subscription_live_payer_per_version` at step 5 (unit, stubbed insert) -> 409 `PREVIOUS_ATTEMPT_IN_PROGRESS`, the transaction rolled back, nothing written (unit) |
-| AC-5.9 | S51 with a failed fake cancel, new agreement authorized, then the old preapproval charges and is credited: MOT:2 on the old payer with the payment hung, covered period on the old payer only, old children `CANCELLED` with no coverage event, new agreement untouched; unit: `classifyCancellationCrossing` -> `MARK` for an `ACUERDO` row `CANCELLED` + `S51`, `crossingMarkReason('S51')` = `COBRO_POSTERIOR_A_LA_BAJA` (unit on `cancellation-crossing-rule.ts`, integration, fake) |
+| AC-5.9 | S52 with a failed fake cancel, new agreement authorized, then the old preapproval charges and is credited: MOT:2 on the old payer with the payment hung, covered period on the old payer only, old children `CANCELLED` with no coverage event, new agreement untouched; unit: `classifyCancellationCrossing` -> `MARK` for an `ACUERDO` row `CANCELLED` + `S52`, `crossingMarkReason('S52')` = `COBRO_POSTERIOR_A_LA_BAJA` (unit on `cancellation-crossing-rule.ts`, integration, fake) |
 | AC-7.10 | S1 and manual start of a VIP-inheriting plan with a live `AGREEMENT` tourist child (pending and active) -> 422 `AGREEMENT_TOURIST_VIP_REDUNDANT`, nothing written, zero fake calls; a non-VIP plan proceeds; plan change of a standalone accommodation `PRINCIPAL` to a VIP-inheriting version with a live agreement tourist child -> 422 `AGREEMENT_TOURIST_VIP_REDUNDANT`, no successor row, zero fake calls; S37 to a VIP-inheriting target -> that cohort row `EXCLUDED` with `AGREEMENT_TOURIST_VIP_REDUNDANT` in preview and launch; a tourist purchase next to an active VIP-inheriting child -> 409 `TOURIST_VIP_INHERITED` (integration, API, web) |
-| AC-8.19 | `S52` `APPLYING` inside the window: fake shows the old amount -> one `changeAmount` with the `APPLYING` amount; fake shows a third amount -> zero `changeAmount` calls, MOT:5 opened on the payer, accumulated on the next run (integration, fake) |
+| AC-8.19 | `S53` `APPLYING` inside the window: fake shows the old amount -> one `changeAmount` with the `APPLYING` amount; fake shows a third amount -> zero `changeAmount` calls, MOT:5 opened on the payer, accumulated on the next run (integration, fake) |
 | AC-9.4 | S13 and authorize on the same customer and vertical run concurrently: exactly one commits, the other answers its D8 409; seeded live grant + live child -> the sweep's grant fan-out check opens MOT:10 on the child, nothing else written (integration) |
 | AC-12.1, AC-12.2 | extras 074 and 075 refuse a change of `payment_method`, and a CARD payer or a `provider_link` on a MANUAL version (integration) |
 | AC-12.3 | a line whose plan version lists only the other method is accepted (API) |
@@ -7041,7 +7041,7 @@ HOS-2226. Removed, and why:
 
 Kept and fixed from the third review: the activation funnel over three sites, S7's
 `CANCEL_SCHEDULED` target, the S11 facts branch, the S12 payer branch, the no-op/abort rule
-over a renumbered S41-S50 table.
+over a renumbered S42-S51 table.
 
 ### Pass 1 (trimmed text): completeness and junior readability
 
@@ -7066,7 +7066,7 @@ over a renumbered S41-S50 table.
   (NULL vertical throw) verified.
 - S7 destination `CANCEL_SCHEDULED` on a `cancelled` read (`reactivate-suspended.service.ts:210-218`)
   and its `service_ends_at` block (`:296-327`) verified.
-- `decline-first-charge.service.ts:100` admits ACTIVE rows, so S43 must start from
+- `decline-first-charge.service.ts:100` admits ACTIVE rows, so S44 must start from
   `PENDING_AUTHORIZATION` and `ACTIVE`; `CHARGE_DECLINED` on an activated payer ends the
   agreement (new end reason).
 - The payer is never `PAUSED` in V1: no courtesy (refused), no customer pause (refused),
@@ -7096,7 +7096,7 @@ A fresh review of the V1 text found 4 blockers, 6 majors and 7 minors, all verif
 
 - **Blockers.**
   1. Withdraw/replace with a pending payer and an open checkout: the act now cancels the
-     preapproval first (S40 payer variant, S42) or answers 503; the closed-version guard in
+     preapproval first (S40 payer variant, S43) or answers 503; the closed-version guard in
      `activateAgreementPayer` makes a paid closed version terminal instead of looping across
      `expire-authorization-windows.service.ts:115-123,273-280` and
      `process-provider-notice.service.ts:345-351` (AC-5.5, AC-8.6).
@@ -7104,14 +7104,14 @@ A fresh review of the V1 text found 4 blockers, 6 majors and 7 minors, all verif
      refuses while any other agreement is not `ENDED` (AC-3.9).
   3. The amount retry (`amount-comparison.ts:57-77`) would revert an `APPLYING` decrease:
      expected amount follows the `APPLYING` version, and `recordAmountMutationDecided`
-     (`amount-mutation-decision.ts:42`) gains `'S52'`.
+     (`amount-mutation-decision.ts:42`) gains `'S53'`.
   4. `cancelComplementsByS11Rule` throws for `ACUERDO` (`complement-s11-rule.ts:119-128`) and
      would roll back the customer cancel: skipped for `ACUERDO` at
      `cancel-active-subscription.service.ts:253` and `reactivate-suspended.service.ts:338-346`.
      `mirror-our-cancellation-on-active.ts:160` already gates on `PRINCIPAL`; the preview only
      calls `selectComplementTargets` with a vertical (`cancellation-preview.ts:178`).
 - **Majors.**
-  5. End mode x payer state matrix and the new S51 (immediate end, no refund) instead of S36
+  5. End mode x payer state matrix and the new S52 (immediate end, no refund) instead of S36
      (refund semantics, principal-only, no `SUSPENDED` origin).
   6. `findDeclinedWithProviderLinks` excludes AGREEMENT so S1 is not blocked forever
      (AC-6.10).
@@ -7123,11 +7123,11 @@ A fresh review of the V1 text found 4 blockers, 6 majors and 7 minors, all verif
   10. `CREATION_NOT_APPLIED`: re-mint on the same payer after cancelling the divergent
       preapproval.
 - **Minors.**
-  11. S48 leaves `ACTIVE` only; customer cancel from grace or suspension is direct (S49).
+  11. S49 leaves `ACTIVE` only; customer cancel from grace or suspension is direct (S50).
   12. Account closure edge case corrected (action 24 is refused while `canCharge`).
   13. `VERTICAL_IN_AGREEMENT` runs before `closeDeclinedAttempts` and before
       `COMMITMENT_TAKEN`.
-  14. S43 coverage loss only from `ACTIVE`.
+  14. S44 coverage loss only from `ACTIVE`.
   15. `authorizePendingSubscription` gains a `returnUrlBuilder`.
   16. Citations fixed: `subscription.model.ts:350-360` (S3) versus `:415-430` (S39/S40);
       `hasOtherLivePrincipal` already returns false on NULL vertical (`:148`);
@@ -7154,7 +7154,7 @@ The owner approved P2 and P3 as D15 and D16 in the same round.
      a gate with per-line content; Phase 2 exit criterion extended.
   4. The S40 payer variant now follows S40's real order (read, `active` -> 409, write plus
      decision, then cancel, retries by the sweep and H-7); the "cancel first or 503" wording is
-     gone, and the AC-5.5 guard has the same structure. S51 follows it too and joins
+     gone, and the AC-5.5 guard has the same structure. S52 follows it too and joins
      `SALVEDAD_4_TRANSITIONS`.
   5. Expected amount split by purpose: AUTHORIZATION uses APPLYING-else-ACTIVE; PERIOD uses
      the version effective at `chargeCreatedAt`, `NOT_COMPARABLE` during `APPLYING`.
@@ -7196,7 +7196,7 @@ resolved P6 to P10 in the same round as D19 to D23 (P10 with the non-default opt
    suspension notice add-on list (`arrears-suspension-notice.ts:156-169`).
 6. `findCancellationDecision` (`reconciliation-inventory.model.ts:264-286`) returns
    `actorType`; a staff S11 through ACC_8 derives `STAFF_CANCELLED`.
-7. `S51: 'DIRECT_CANCELLATION'` in `BEFORE_CANCEL_KIND_BY_TRANSITION`
+7. `S52: 'DIRECT_CANCELLATION'` in `BEFORE_CANCEL_KIND_BY_TRANSITION`
    (`our-cancellation-retry.ts:44-76`); `reconciliation-exit-game.test.ts:195` 15 -> 16.
 8. AC-8.6: any read other than `pending`/`cancelled` -> 409 `AGREEMENT_PAYER_AUTHORIZING`.
 9. `VERSION_APPLYING` and `NO_VERSION` added to the `NOT_COMPARABLE` reasons
@@ -7233,7 +7233,7 @@ at the worktree checkout before applying.
   asserting `!('vertical' in properties)`.
 - **M2. Cancellation `path` ("Analytics (D23)", AC-11.1, AC-11.3, test row).** The enum is
   closed (`billing-fact-sink.ts:101-107`, `catalog-billing.ts:125-132`); `AGREEMENT_ENDED` is
-  added to both for S51 and its children. "S16 after activation" was removed (it is a
+  added to both for S52 and its children. "S16 after activation" was removed (it is a
   `CHARGE_DECLINED` transition, reported by `CHARGE_REJECTED`), and "provider mirrors" was
   removed (no emitter exists on that path; V1 emits nothing new there). No frozen count over
   the enum exists (`billing-catalog.test.ts:144-158` tests single values).
@@ -7361,14 +7361,14 @@ versions) are superseded by this one.
   first: new amount -> promote and 409 `AGREEMENT_VERSION_ALREADY_APPLIED`; old amount -> AV7
   `FAILED` with a recorded decision; third amount -> 409; read failure -> 503, AC-8.12);
   expected amount after `FAILED` defined for both purposes and the amount retry no longer sends
-  for a `FAILED` `S52` version (`amount-comparison.ts:53-76`); provider refusal at publish ->
+  for a `FAILED` `S53` version (`amount-comparison.ts:53-76`); provider refusal at publish ->
   422 `AGREEMENT_PROVIDER_REJECTED_AMOUNT` (AC-8.13); minor 6: an uncertain decrease is exactly
   202 `{ applied: false, status: 'APPLYING' }`, never 503 (AC-8.14, API table, version changes).
 - **M3. Drift had no repair.** New realign act `POST .../realign-children` (AC-6.12) and a full
-  `mapPayerStatus` table; S51, S36, withdraw and replace FORCE drifted live children to
+  `mapPayerStatus` table; S52, S36, withdraw and replace FORCE drifted live children to
   `CANCELLED` and open-and-lift MOT:25 through S15 (`liftReconciliationMark`, which takes a
   `tx`, `lift-reconciliation-mark.service.ts:27`) instead of refusing (AC-6.13, AC-6.8, rule 1,
-  S51 row, writer table, API table). `AGREEMENT_CHILD_STATE_MISMATCH` retired.
+  S52 row, writer table, API table). `AGREEMENT_CHILD_STATE_MISMATCH` retired.
 - **M4. Replace skipped the offer validations.** One shared `validateAgreementTerms` for
   `POST /`, `/preview` and the replace, with every code listed and the replaced version's own
   pending children excluded (AC-8.15, AC-8.4, version changes, API row).
@@ -7380,16 +7380,16 @@ versions) are superseded by this one.
   vertical block, `USER`/`GLOBAL` never (AC-1.7, Glossary, test row).
 - **M6. The public page leaked the masked email.** `declaredPayerEmailMasked` removed from the
   public authorize response (only protected keeps it); AC-4.5, UX, API, reuse note.
-- **Minors.** (1) Phases: S51 moved from the Phase 2 exit criterion to a new Phase 4 one; the
+- **Minors.** (1) Phases: S52 moved from the Phase 2 exit criterion to a new Phase 4 one; the
   job's stale-`APPLYING` check (c) moved to Phase 4 (schedule fixed from Phase 2). (2) AG4,
   AV6, AC-6.9, edge case and test row: only `APPLYING -> FAILED`. (3) Guard allowlist: six
-  entries, incl. `afterAgreementActivated` and the S51 fact. (4) Staff revoke covers consumed
+  entries, incl. `afterAgreementActivated` and the S52 fact. (4) Staff revoke covers consumed
   links (AC-4.16). (5) `returnUrl` removed from `authorizeAgreement`. (7) Rate-limit order IP ->
   body validation -> token (`rate-limit.ts:1043`, `initiate.ts:289-290`). (8) Own-subscriptions
   list excludes payer and children, schema unchanged (AC-3.14; audit row B -> U, counts 23 B /
   127 U). (9) Trade name moved to "Choices made"; D20 GLOBAL approved and in the row; no pending
-  owner item. (10) `TRANSITIONS` at `amount-mutation-decision.ts:17` gains `S52` too. (11)
-  AC-11.1 names the `CANCEL_SCHEDULED` emitters (S11 only; S7 emits `RECOVERED`; the S48
+  owner item. (10) `TRANSITIONS` at `amount-mutation-decision.ts:17` gains `S53` too. (11)
+  AC-11.1 names the `CANCEL_SCHEDULED` emitters (S11 only; S7 emits `RECOVERED`; the S49
   mirror emits nothing; verified by grep over `emitBillingFact(` call sites). (12) Admin
   response schemas, preview `problems`, i18n key table, email recipient/locale/dedupe,
   `fromChargeAt`, staff S11/direct cancel via ACC_8 (AC-7.9, end-reason rows), S11 with no
@@ -7465,10 +7465,10 @@ actions") are superseded by this one.
   `consumed_subscription_id` = the payer it ends at (insert, reuse, re-mint, replacement); a
   SESSION authorize never touches the link (`signed_action_link` notes, AC-4.5, AC-4.8, step 4,
   activation, notifications, test row).
-- **M4. "Do not retry a FAILED S52" was unimplementable.** `findLatest`
-  (`amount-mutation-decision.ts:73-100`, full path given in the S52 row) now returns
+- **M4. "Do not retry a FAILED S53" was unimplementable.** `findLatest`
+  (`amount-mutation-decision.ts:73-100`, full path given in the S53 row) now returns
   `agreementVersionId` from `changes`, the port (`amount-mutation-decisions.port.ts:5-10`) admits
-  `S52`, and every AV7 is a NEW `domain_event` type `agreement_version.failed`
+  `S53`, and every AV7 is a NEW `domain_event` type `agreement_version.failed`
   (`DOMAIN_EVENT_TYPES`, `domain_event.dbschema.ts:68-105`; CHECK `:197-200` regenerated in
   0225), never `subscription.amount_mutation_decided`, so the reader (which reads only that type,
   `:80-84`) never fails closed on an unknown reason (`:89-96`). `amount-comparison.ts` citations
@@ -7476,9 +7476,9 @@ actions") are superseded by this one.
 - **M5. Live child under an ENDED agreement had no exit.** The realign resolves the payer over
   every version (live first, else most recent by `created_at DESC, id DESC`); the job's new
   check (d) forces a live child of a terminal payer to `terminalTargetFor` with MOT:25 opened and
-  lifted by `SYSTEM_USER_ID` (`packages/db/src/constants/index.ts:27`). S43 keeps its two
+  lifted by `SYSTEM_USER_ID` (`packages/db/src/constants/index.ts:27`). S44 keeps its two
   origins: the forced write is a `REALIGNS_CHILDREN` write, not a propagation (AC-6.14,
-  `mapPayerStatus` "Terminal payer", job, S43 row).
+  `mapPayerStatus` "Terminal payer", job, S44 row).
 - **Minors.** (1) AC-3.10 fixture uses a live tourist PRINCIPAL next to a VIP-inheriting line
   (`uq_subscription_commitment_origin`, `subscription.dbschema.ts:183-187`, made the old one
   impossible). (2) "Lifting MOT:27": one rule for `apply`, `abandon`, stale check (`SYSTEM_USER_ID`,
@@ -7558,7 +7558,7 @@ S36 as a refund-free path for the payer) are superseded by this one.
   "Writers that must refuse", referenced by AC-7.2 to AC-7.4, the audit rows, the API text, i18n
   and one table-driven test.
 - **D24.** S36 on the payer refunds the full last charge; AC-6.3 points to the new AC-6.16; the
-  "Why S51" paragraph and Phase 2 mention it.
+  "Why S52" paragraph and Phase 2 mention it.
 - **Minors.** (1) Cron exclusivity per phase with a pending placeholder (job section, AC-6.11,
   phases, guards, second review's choice 14). (2) Expired window in step 4 -> `COMMITMENT_TAKEN`.
   (3) `apply` third amount -> 409 `AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED` (AC-8.17, API, version
@@ -7598,7 +7598,7 @@ S36 as a refund-free path for the payer) are superseded by this one.
 9. **The `handleRouteError` details gate was added** although no review item named it: without
    it every `details.*` this spec promises is stripped in production.
 10. **D24 inherits every S36 rule unchanged** (origins, 10-day window, refusals); a `SUSPENDED`
-    payer is not revocable and staff uses S51.
+    payer is not revocable and staff uses S52.
 
 #### Not verified (fourth review)
 
@@ -7638,7 +7638,7 @@ optional `payerEmail` on the protected authorize body) are superseded by this on
   Backstop placed right after `resolve-live-commitment.ts:163`, before `:164-165` (refusal table,
   audit row). (4) AG4 core in Phase 2, its link step in Phase 3, its AV7/MOT:27 step in Phase 4.
   (5) AG4 runs only inside the propagation, guarded by `agreement.status = 'ACTIVE'` (rule 8, AG4
-  row, S12 bullet, S51, lock order, `actorId`). (6) Payer email: LINK only, optional, validated,
+  row, S12 bullet, S52, lock order, `actorId`). (6) Payer email: LINK only, optional, validated,
   never echoed; SESSION stores NULL (new rule under "Authorization flow", AC-4.18, API, UX,
   i18n). (7) Admin detail and list show the realign-rule payer and only its children (AC-10.2,
   schema comments, test row).
@@ -7741,7 +7741,7 @@ MOT:26 abandon) are superseded by this one.
    re-read runs after the blocker read, so every interleaving is either a blocker or a declined row
    (a lock would add another agreement's rows to this lock order for nothing).
 7. **AC-5.8 widens the crossing classifier for `ACUERDO` only**, whatever the decision
-   (S40, S39 or S51); `PRINCIPAL` behaviour is out of scope and unchanged.
+   (S40, S39 or S52); `PRINCIPAL` behaviour is out of scope and unchanged.
 8. **The amount retry skips the run** (no finding) when its pre-send re-read sees the version or
    the decision changed; the next run recomputes from fresh state.
 
@@ -7761,13 +7761,13 @@ Every file:line added below was re-read in this worktree. One "Binding owner dec
 added (D26, approved 2026-11-16); no other row changed. Earlier entries that say otherwise (for
 example the dry run as "steps 1, 2 and 3", step 5's "re-read, step 4", the amount retry
 re-sending the `APPLYING` amount over any provider amount, "Two exclusions" in the glossary, and
-sixth review choice 7's reading that S51 was covered) are superseded by this one.
+sixth review choice 7's reading that S52 was covered) are superseded by this one.
 
-- **M1. S51 missing from the crossing classifier.** `S51` joins
+- **M1. S52 missing from the crossing classifier.** `S52` joins
   `CROSSING_MARK_TRANSITIONS_ON_CANCELLED`, the `CrossingMarkTransition` type and both records of
   `cancellation-crossing-rule.ts` (`:4`, `:9`, `:15-24`, `:92-98`); no frozen length exists, the
   test `it.each` lists gain it. The late credit stays on the old payer, children stay `CANCELLED`
-  with no coverage and no event (crossing bullet of "Class gates", first-credit bullet, S51 row,
+  with no coverage and no event (crossing bullet of "Class gates", first-credit bullet, S52 row,
   new AC-5.9, risk row, Phase 4, test row).
 - **M2. Dry run.** One definition, "Authorize dry run" under "Authorization flow": steps 1, 2 and
   step 3's checks without the declined re-read and without 2b; `PREVIOUS_ATTEMPT_CLOSING` only from
@@ -7876,7 +7876,7 @@ Four fixes from a scoped review of the seventh pass:
 | 2026-12-26 | consistency pass | One rule each for the omitted MercadoPago email, the ten payable days of an installment (late opening included), the lock order of manual acts, the MANUAL branch of withdraw and replace, and the refusal of changed free items. |
 | 2026-12-26 | two review reports (money; API and UI) | Every closed `ACUERDO` payer marks a later credited charge. A MANUAL decrease is refused while an installment is due. The public link gives one generic refusal and no reason. A missing payer email is 422 `PAYER_EMAIL_REQUIRED`. A lapsed MANUAL offer shows no amount due nor how to pay. Added customer eligibility, "Replace offer" with its preview, S1 reason wiring, the staff gate rule, 404 rows, admin payer price, the single-row emitters, the paid-after-cancellation notice and the missing frozen tests. Admin schemas use `AdminSubscriptionStatusSchema`. |
 | 2026-12-26 | owner decisions D44-D48 (epic HOS-3258) | New US-16 (automatic notices), US-17 (public launches reach private plans, replaces D38) and US-18 (customer without an account), AC-1.12, AC-1.13 and AC-10.6. AC-2.11 and AC-10.5 changed: access goes by `BILLING_MANAGE_AGREEMENTS`, in no SUPER_ADMIN-exclusive list. New Phase 6b, plan options, customer lookup and claim link endpoints. Phases merge into the umbrella `epic/HOS-3258-acuerdos-comerciales`. ACs without a Given or a When were completed, with no change of meaning. |
-| 2026-12-27 | owner decision D49 and third integration batch | D49: a private plan's own limit of 0 is kept when a public launch raises that limit (AC-17.5, rule table). `end_reason`: no V1 transition writes `ARREARS`. The AC-11.1 test row says that the S48 mirror emits its fact, as the criterion does. The permission numbers are the landed ones. |
+| 2026-12-27 | owner decision D49 and third integration batch | D49: a private plan's own limit of 0 is kept when a public launch raises that limit (AC-17.5, rule table). `end_reason`: no V1 transition writes `ARREARS`. The AC-11.1 test row says that the S49 mirror emits its fact, as the criterion does. The permission numbers are the landed ones. |
 | 2026-12-27 | third merge of staging | Staging took schema 0340 and seed 0260, so ours moved up by one: schema 0343 to 0345 and seed 0263. The extras are cited as landed: 071 private plan complements, 072 agreement version, 073 subscription and `provider_link`. |
 | 2026-12-27 | fifth integration batch | D49 and AC-17.5: an own 0 rises when the old public value was also 0. The MercadoPago `reason` is `Hospeda · <trade_name>`. A cancelled MANUAL agreement blocks the account closure until its service ends (I-4). |
 | 2026-12-29 | merge of staging (HOS-4498, HOS-4231) | AC-10.5: only a superadministrator grants `BILLING_MANAGE_AGREEMENTS`, and the account of its holder is protected. Schema 0347, 0348, 0349 and 0351, extras 072-075 and seed 0265 replace the numbers of the rows above. The admin screens live under `/clientes`; API routes are unchanged. |

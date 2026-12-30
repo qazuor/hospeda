@@ -1,5 +1,5 @@
 // HOS-3407 (A4b.14): a late payment of a suspended MANUAL agreement brings back every line and
-// re-dates the period to the instant it is registered (MP4, S47, AC-12.27, AC-12.48, AC-12.51).
+// re-dates the period to the instant it is registered (MP4, S48, AC-12.27, AC-12.48, AC-12.51).
 import type { CoverageChangedEvent } from '@repo/billing-verticals-contract';
 import {
     accommodations,
