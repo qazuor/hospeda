@@ -1,3 +1,4 @@
+import { mergedAccommodationSlug } from '@repo/schemas';
 import type { IntegrationTranslator } from '../integration-translator.types';
 import { type FactRow, factString } from './fact-values';
 import type { IntegrationListingVerticalName, IntegrationReadPort } from './integration-read-port';
@@ -10,6 +11,18 @@ export const LISTING_TABLE_VERTICALS = {
     experiences: 'experience'
 } as const satisfies Readonly<Record<string, Exclude<IntegrationListingVerticalName, 'partner'>>>;
 
+/**
+ * The contract status of a listing. An accommodation that a merge joined to another one is deleted
+ * and keeps its publication status, and the capture does not carry `deleted_at`: it is told by the
+ * address the merge leaves it with, and it is `ARCHIVED`, like a deleted partner (HOS-55).
+ */
+function listingStatus(row: FactRow): string | null {
+    const id = factString({ row, column: 'id' });
+    const isMerged =
+        id !== null && factString({ row, column: 'slug' }) === mergedAccommodationSlug(id);
+    return isMerged ? 'ARCHIVED' : factString({ row, column: 'publication_status' });
+}
+
 /** One side of an accommodation / venue / experience fact, or null without an owner. */
 function listingSide(input: {
     readonly row: FactRow;
@@ -19,7 +32,7 @@ function listingSide(input: {
     const ownerUserId = factString({ row, column: 'owner_id' });
     const name = factString({ row, column: 'name' });
     const slug = factString({ row, column: 'slug' });
-    const status = factString({ row, column: 'publication_status' });
+    const status = listingStatus(row);
     if (ownerUserId === null || name === null || slug === null || status === null) return null;
     return {
         core: {
