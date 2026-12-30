@@ -2201,7 +2201,7 @@ from `pnpm db:generate`. The new permission value goes in its own migration **03
 `0223_hos1612_migrate_plan_permission.sql`: `ALTER TYPE ... ADD VALUE` cannot share a
 transaction with its use). The event of a charge that gave service goes in **0351** (0350 belongs to
 HOS-3250). Triggers go in extras **072-075**. The role grant goes in seed
-data-migration **0265** (pattern `0176-hos1612-migrate-plan-permission.ts`). These are the
+data-migration **0266** (pattern `0176-hos1612-migrate-plan-permission.ts`). These are the
 landed numbers.
 
 | Table | Change | Carril |
@@ -2220,7 +2220,7 @@ landed numbers.
 | `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0348 |
 | `domain_event` | `DOMAIN_EVENT_TYPES` gains `agreement_payment.gave_service` (AC-5.8), CHECK regenerated | 0351 |
 | `permission_enum` | `billing.manageAgreements` | 0349 |
-| `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0265 |
+| `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0266 |
 | `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0348 |
 | `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0348 |
 | `subscription`, `plan_version` | integration capture lists: `agreement_version_id` watched, `visibility` in the keys | extras 061 (edited) |
@@ -2716,7 +2716,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   requires catalog literals at every S14 call: the new call sites pass the literals.
 - `04-catalogos.md` gains MOT:25-29.
 
-**Migrations needed**: 0347, 0348, 0349, 0351, extras 072-075, seed 0265. The from-empty suites in
+**Migrations needed**: 0347, 0348, 0349, 0351, extras 072-075, seed 0266. The from-empty suites in
 `packages/db/test/integration/` (for example `migrate-from-scratch-single-transaction.test.ts`)
 build with all of them; `check-catalog-sql` (G18) stays green.
 
@@ -6215,7 +6215,7 @@ All new codes go to `apps/api/docs/error-contract.md`; a 4xx is never `INTERNAL_
 ### Permissions and administrative action
 
 - `PermissionEnum.BILLING_MANAGE_AGREEMENTS = 'billing.manageAgreements'` (camelCase family;
-  naming guard green); migration 0349 adds the enum value. `rolePermissions.seed.ts` and seed 0265
+  naming guard green); migration 0349 adds the enum value. `rolePermissions.seed.ts` and seed 0266
   grant it to SUPER_ADMIN only, as `0253-hos-3216-tracking-mode-permission.ts` does for another
   permission.
 - **Permission, never role (D46).** It is in NO SUPER_ADMIN-exclusive list, and neither is `ACC_28`
@@ -6615,7 +6615,7 @@ there. It is an operational gate the owner checks, not a CI check.
    `private_plan_complement`, `plan.origin_plan_id`, `referral.first_charge_manual_payment_id` and
    `agreement_version.failed` in `DOMAIN_EVENT_TYPES`, and `agreement.version_changed` in the
    integration event types, whose two CHECKs move with it), 0349,
-   extras 072-075, seed 0265 + `rolePermissions.seed.ts`.
+   extras 072-075, seed 0266 + `rolePermissions.seed.ts`.
 2. [ ] `@repo/schemas`: enums, admin subscription schema (incl. `agreementId`, AC-10.1),
    the two settings keys with their per-key read and write gate, and the permission, with the
    assertion that keeps it out of the SUPER_ADMIN-exclusive lists (D46, AC-10.5).
@@ -7880,3 +7880,4 @@ Four fixes from a scoped review of the seventh pass:
 | 2026-12-27 | third merge of staging | Staging took schema 0340 and seed 0260, so ours moved up by one: schema 0343 to 0345 and seed 0263. The extras are cited as landed: 071 private plan complements, 072 agreement version, 073 subscription and `provider_link`. |
 | 2026-12-27 | fifth integration batch | D49 and AC-17.5: an own 0 rises when the old public value was also 0. The MercadoPago `reason` is `Hospeda · <trade_name>`. A cancelled MANUAL agreement blocks the account closure until its service ends (I-4). |
 | 2026-12-29 | merge of staging (HOS-4498, HOS-4231) | AC-10.5: only a superadministrator grants `BILLING_MANAGE_AGREEMENTS`, and the account of its holder is protected. Schema 0347, 0348, 0349 and 0351, extras 072-075 and seed 0265 replace the numbers of the rows above. The admin screens live under `/clientes`; API routes are unchanged. |
+| 2026-12-29 | merge of staging (HOS-3690, HOS-4522) | Staging took seed 0263, so ours moved up by one: seed 0266 replaces 0265 of the row above. Revoking a permanent grant keeps a paid add-on that a live agreement child covers (`permanent-grant-revoke-agreement.test.ts`). |

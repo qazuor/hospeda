@@ -1,7 +1,7 @@
 import { withTransaction } from '@repo/db';
 import { grantExperienceDepartures } from '../data-migrations/0233-hos-1040-experience-departures-grant.js';
 import { ensureWhatsAppSpendAlertSetting } from '../data-migrations/0256-hos-3020-whatsapp-spend-alert-setting.js';
-import { ensureProposalDefaultsSetting } from '../data-migrations/0264-hos-3250-proposal-defaults-setting.js';
+import { ensureProposalDefaultsSetting } from '../data-migrations/0265-hos-3250-proposal-defaults-setting.js';
 import { describeError } from '../utils/errorSerialization.js';
 import { STATUS_ICONS } from '../utils/icons.js';
 import { logger } from '../utils/logger.js';

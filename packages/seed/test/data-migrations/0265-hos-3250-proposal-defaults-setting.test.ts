@@ -1,6 +1,6 @@
 import { CommercialProposalDefaultsSchema } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
-import { ensureProposalDefaultsSetting } from '../../src/data-migrations/0264-hos-3250-proposal-defaults-setting.js';
+import { ensureProposalDefaultsSetting } from '../../src/data-migrations/0265-hos-3250-proposal-defaults-setting.js';
 
 /** The owner's Spanish text, literal. */
 const OWNER_SPANISH =
@@ -18,7 +18,7 @@ function fakeDb(rows: unknown[]) {
     };
 }
 
-describe('0264 commercial proposal defaults setting', () => {
+describe('0265 commercial proposal defaults setting', () => {
     it('inserts 15 days and the owner text, valid for the schema', async () => {
         const { db, values } = fakeDb([{ key: 'commercial.proposalDefaults' }]);
 

@@ -15,7 +15,7 @@ import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from 
 
 /** Required additive migration metadata. */
 export const meta = {
-    name: '0263-hos-3250-commercial-proposal-permission',
+    name: '0264-hos-3250-commercial-proposal-permission',
     group: 'required',
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];
