@@ -14,6 +14,41 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('useAgreementAuthorize', () => {
+    it('releases the redirect lock after a persisted pageshow so authorization can resume', async () => {
+        const authorize = vi.fn().mockResolvedValue(success);
+        const redirect = vi.fn();
+        const { result } = renderHook(() => useAgreementAuthorize({ authorize, redirect }));
+        await act(() => result.current.submit());
+        expect(result.current.status).toBe('redirecting');
+        expect(result.current.disabled).toBe(true);
+
+        act(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false })));
+        await act(() => result.current.submit());
+        expect(result.current.status).toBe('redirecting');
+        expect(authorize).toHaveBeenCalledTimes(1);
+
+        act(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+        expect(result.current.status).toBe('idle');
+        expect(result.current.disabled).toBe(false);
+        await act(() => result.current.submit());
+        expect(authorize).toHaveBeenCalledTimes(2);
+        expect(redirect).toHaveBeenCalledTimes(2);
+    });
+
+    it('removes its pageshow listener on unmount', () => {
+        const add = vi.spyOn(window, 'addEventListener');
+        const remove = vi.spyOn(window, 'removeEventListener');
+        const { unmount } = renderHook(() =>
+            useAgreementAuthorize({ authorize: async () => success })
+        );
+        const listener = add.mock.calls.find(([name]) => name === 'pageshow')?.[1];
+        expect(listener).toBeTypeOf('function');
+        unmount();
+        expect(remove).toHaveBeenCalledWith('pageshow', listener);
+        add.mockRestore();
+        remove.mockRestore();
+    });
+
     it('captures the original call for its retry and ignores clicks during the wait', async () => {
         const original = vi.fn().mockResolvedValue(failure(409, 'PREVIOUS_ATTEMPT_IN_PROGRESS'));
         const replacement = vi.fn().mockResolvedValue(success);
@@ -82,6 +117,9 @@ describe('useAgreementAuthorize', () => {
             .mockResolvedValue(failure(429, 'RATE_LIMIT_EXCEEDED', { retryAfter: '3' }));
         const { result } = renderHook(() => useAgreementAuthorize({ authorize }));
         await act(() => result.current.submit());
+        expect(result.current.status).toBe('processing');
+        expect(result.current.disabled).toBe(true);
+        act(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
         expect(result.current.status).toBe('processing');
         expect(result.current.disabled).toBe(true);
         await act(() => result.current.submit());

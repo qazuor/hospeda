@@ -46,6 +46,15 @@ export function useAgreementAuthorize({
         if (state.status === 'email_required' || state.status === 'email_rejected')
             emailInputRef.current?.focus();
     }, [state]);
+    useEffect(() => {
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (!event.persisted || state.status !== 'redirecting') return;
+            busy.current = false;
+            setState((previous) => ({ ...previous, status: 'idle', disabled: false }));
+        };
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, [state.status]);
 
     const submit = async () => {
         if (busy.current) return;
