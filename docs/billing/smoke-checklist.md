@@ -621,6 +621,23 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 - **Coverage:**
   - The preapproval of the addon ending at Mercado Pago: `sólo MP real`.
 
+### S28 — A paid addon activates without its authorization notice (HOS-4526)
+
+- **Preconditions:** On `staging` (MP sandbox), an account with a paid plan and no recurring addon.
+- **Steps:**
+  1. Buy a recurring addon with an approved card and wait for the first charge to be credited.
+  2. Check in `provider_notification` whether the `subscription_preapproval` notice arrived before
+     the next `subscription-window-expiry` run (every 15 minutes).
+  3. Read `details.creditedAddons` of that job's `cron_runs` row.
+- **Expected:** The addon and its subscription are `ACTIVE` once, however they were activated, and
+  `creditedAddons.failed` is 0. If the notice was late or missing, `creditedAddons.activated`
+  counts the addon.
+- **Evidence:** The `addon_instance`, `subscription`, `payment` and `provider_notification` rows;
+  the `cron_runs` row.
+- **Coverage:**
+  - The recovery with the notice missing: integration `addon-credited-pending-recovery.test.ts`. On
+    staging the notice normally arrives, so the step may only show that nothing breaks.
+
 ## Part 2 — Production (cutover step 5c)
 
 Executed in step 5c of the cutover, after step 5. **Owner only.**
