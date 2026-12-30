@@ -38,6 +38,15 @@ export interface ModuleEdges {
 
 const CSS_IMPORT = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)/g;
 
+/** Package-capable CSS directives, without treating comments as evidence. */
+export function cssSpecifiers(source: string): readonly string[] {
+    return [
+        ...source
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .matchAll(/@(?:import|plugin)\s+(?:url\(\s*)?["']?([^"')\s;]+)/g)
+    ].map((match) => match[1] ?? '');
+}
+
 /** `x.css` and `./x.css` name the same file in CSS and in `new URL(...)`. */
 function asRelative(specifier: string): string {
     return /^(?:\.{1,2}\/|@\/|\/|[a-z]+:)/i.test(specifier) ? specifier : `./${specifier}`;
@@ -82,6 +91,10 @@ function importOf(node: ts.ImportDeclaration): ModuleImport | null {
 
 /** `import('./x')`, also as a type: `import('./x').Name`. */
 function inlineImportOf(node: ts.Node): ModuleImport | null {
+    if (ts.isCallExpression(node) && node.expression.getText() === 'require') {
+        const specifier = staticText(node.arguments[0]);
+        return specifier === null ? null : { specifier, names: 'all' };
+    }
     if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
         const specifier = staticText(node.arguments[0]);
         return specifier === null ? null : { specifier, names: 'all' };

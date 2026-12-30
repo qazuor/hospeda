@@ -12,7 +12,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { collectEntryFiles, findUnusedFiles } from '../check-admin-unused-code.js';
+import { PERMANENT_DEPENDENCIES } from '../admin-unused-code/dependencies.js';
+import {
+    collectEntryFiles,
+    findUnusedFiles,
+    scanAdminDependencies
+} from '../check-admin-unused-code.js';
 
 let fixtureRoot: string | null = null;
 
@@ -51,11 +56,74 @@ function writeStandardTree(root: string): void {
     write(root, 'apps/admin/src/styles/theme.css', '.theme { color: red; }\n');
 }
 
-function scan(root: string): { readonly scanned: number; readonly unused: readonly string[] } {
+function scan(root: string): ReturnType<typeof findUnusedFiles> {
     const srcDir = join(root, 'apps/admin/src');
     const entryFiles = collectEntryFiles({ repoRoot: root, srcDir });
     return findUnusedFiles({ repoRoot: root, srcDir, entryFiles, minScanned: 1 });
 }
+
+describe('admin dependency declarations', () => {
+    it('names unused and duplicate dependencies without counting dead code or comments', () => {
+        const root = makeFixture();
+        writeStandardTree(root);
+        write(root, 'apps/admin/src/components/orphan.ts', "import 'dead-only';");
+        write(root, 'apps/admin/src/styles/theme.css', '/* @import "comment-only"; */');
+        write(
+            root,
+            'apps/admin/package.json',
+            JSON.stringify({
+                dependencies: { 'dead-only': '*', 'comment-only': '*', duplicate: '*' },
+                devDependencies: { duplicate: '*' },
+                scripts: { example: 'echo duplicate' }
+            })
+        );
+        expect(scanAdminDependencies({ repoRoot: root, result: scan(root) })).toEqual({
+            unused: ['comment-only', 'dead-only', 'duplicate'],
+            duplicates: ['duplicate (dependencies, devDependencies)']
+        });
+    });
+
+    it('counts imports, CSS directives, config, script files, CLI commands, types and justified peers', () => {
+        const root = makeFixture();
+        writeStandardTree(root);
+        write(
+            root,
+            'apps/admin/src/components/used-thing.ts',
+            "import '@scope/widget/subpath'; export const Used = 1;"
+        );
+        write(
+            root,
+            'apps/admin/src/styles/theme.css',
+            '@import "css-theme"; @plugin "css-plugin";'
+        );
+        write(root, 'apps/admin/vite.config.ts', "import 'vite-helper';");
+        write(root, 'apps/admin/scripts/run.mjs', "import 'script-helper';");
+        write(
+            root,
+            'apps/admin/package.json',
+            JSON.stringify({
+                dependencies: {
+                    '@scope/widget': '*',
+                    'css-theme': '*',
+                    'css-plugin': '*',
+                    'solid-js': '*'
+                },
+                devDependencies: {
+                    '@types/scope__widget': '*',
+                    'vite-helper': '*',
+                    'script-helper': '*',
+                    'test-cli': '*'
+                },
+                scripts: { check: 'pnpm exec test-cli --flag' }
+            })
+        );
+        expect(PERMANENT_DEPENDENCIES['solid-js']).toMatch(/Nitro/);
+        expect(scanAdminDependencies({ repoRoot: root, result: scan(root) })).toEqual({
+            unused: [],
+            duplicates: []
+        });
+    });
+});
 
 afterEach(() => {
     if (fixtureRoot) {
@@ -269,6 +337,6 @@ describe('check-admin-unused-code', () => {
         const root = makeFixture();
         write(root, 'apps/admin/src/routes/index.tsx', 'export const Route = {};\n');
         write(root, 'apps/admin/src/lib/__tests__/mock.ts', 'export const mock = 1;\n');
-        expect(scan(root)).toEqual({ scanned: 1, unused: [] });
+        expect(scan(root)).toMatchObject({ scanned: 1, unused: [] });
     });
 });
