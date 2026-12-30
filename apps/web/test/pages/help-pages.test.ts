@@ -304,9 +304,7 @@ describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
                 existsSync(resolve(PAGES, page, 'index.astro')),
             `${anchor}: no page at ${page}`
         ).toBe(true);
-        expect(readFileSync(resolve(PAGES, '../../../../..', file), 'utf8')).toContain(
-            `helpId="${anchor}"`
-        );
+        expect(read(file.replace(/^apps\/web\/src\//, ''))).toContain(`helpId="${anchor}"`);
         expect(findHelpEntry({ anchor, locale: 'es' })?.id).toBe(id);
     });
 
