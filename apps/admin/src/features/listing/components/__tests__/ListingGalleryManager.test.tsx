@@ -175,6 +175,39 @@ beforeEach(() => {
     mockAuthUser.current = null;
 });
 
+it.each([
+    'venue',
+    'experience'
+] as const)('shows the published and rejected covers for %s', (vertical) => {
+    mockListData.data = [
+        makeFeaturedRow(),
+        {
+            ...makeGalleryRow('proposal'),
+            isCoverProposal: true,
+            moderationState: 'REJECTED',
+            rejectionReason: 'La foto está borrosa'
+        }
+    ];
+    render(
+        <ListingGalleryManager
+            vertical={vertical}
+            entityId="ent-1"
+        />
+    );
+    expect(screen.getByText('admin-pages.gallery.portada.published')).toBeDefined();
+    expect(
+        screen
+            .getByRole('img', { name: 'admin-pages.gallery.portada.rejectedProposal' })
+            .getAttribute('src')
+    ).toBe('https://example.com/proposal.jpg');
+    expect(screen.getByTestId('gallery-photo-count').textContent).toBe('(0)');
+    expect(screen.getByText('La foto está borrosa')).toBeDefined();
+    fireEvent.click(
+        screen.getByRole('button', { name: 'admin-pages.gallery.portada.removeProposal' })
+    );
+    expect(mockRemoveMutateAsync).toHaveBeenCalledWith({ mediaId: 'proposal' });
+});
+
 afterEach(() => {
     vi.clearAllMocks();
 });
@@ -391,6 +424,32 @@ describe('ListingGalleryManager — alt derived from entity name', () => {
         const call = mockAddMutateAsync.mock.calls[0]?.[0] as Record<string, unknown>;
         expect(Object.hasOwn(call, 'alt')).toBe(false);
     });
+});
+
+it.each([
+    'venue',
+    'experience'
+] as const)('disables stars for unapproved %s gallery photos and shows why', (vertical) => {
+    mockListData.data = [
+        { ...makeGalleryRow('pending'), moderationState: 'PENDING' },
+        { ...makeGalleryRow('rejected', 2), moderationState: 'REJECTED' }
+    ];
+    render(
+        <ListingGalleryManager
+            vertical={vertical}
+            entityId="listing-1"
+        />
+    );
+    const stars = screen.getAllByRole('button', {
+        name: 'admin-pages.gallery.grid.actions.makeCover'
+    });
+    expect(stars).toHaveLength(2);
+    for (const star of stars) {
+        expect(star).toHaveProperty('disabled', true);
+        fireEvent.click(star);
+    }
+    expect(screen.getAllByText('admin-pages.gallery.grid.coverRequiresApproval')).toHaveLength(2);
+    expect(mockSetFeaturedMutateAsync).not.toHaveBeenCalled();
 });
 
 describe('ListingGalleryManager — set portada (upload → add → setFeatured)', () => {

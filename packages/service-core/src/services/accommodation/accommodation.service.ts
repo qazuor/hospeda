@@ -160,6 +160,7 @@ import {
 import { addFeaturedMediaRow } from '../media/add-featured-media';
 import { deleteMediaAssetOrThrow, deleteUnusedMediaFolder } from '../media/delete-media-asset';
 import { buildOwnedMediaFeaturedPort } from '../media/owned-media-featured-port';
+import { validateCoverCandidate } from '../media/validate-cover-candidate';
 import { NEARBY_POI_DEFAULT_LIMIT } from '../point-of-interest/point-of-interest.nearby-relevance';
 import { PointOfInterestService } from '../point-of-interest/point-of-interest.service';
 import { grantRole } from '../user-role/user-role.service.js';
@@ -4003,7 +4004,7 @@ export class AccommodationService extends BaseCrudService<
      * Steps:
      * 1. Gate on `_canUpdate` (ANY or OWN + ownership — same as `addMedia`).
      * 2. Load all current VISIBLE rows for the accommodation.
-     * 3. Validate that `orderedIds` is exactly the set of current visible row ids
+     * 3. Validate that `orderedIds` includes every visible non-proposal row
      *    — no missing entries, no extras, no foreign ids. Rejects with
      *    `VALIDATION_ERROR` on any mismatch.
      * 4. Batch-update each row's `sortOrder` to its index in `orderedIds`.
@@ -4045,7 +4046,7 @@ export class AccommodationService extends BaseCrudService<
 
                 const existingIds = new Set(visibleRows.map((r) => r.id));
 
-                // Validate set equality: orderedIds must match existingIds exactly.
+                // Every visible non-proposal row is required; proposal IDs are optional.
                 const inputIds = new Set(validated.orderedIds);
 
                 // Duplicates first: comparing SETS cannot see them. [A, A, B] against
@@ -4067,7 +4068,9 @@ export class AccommodationService extends BaseCrudService<
                     );
                 }
 
-                const missingIds = [...existingIds].filter((id) => !inputIds.has(id));
+                const missingIds = visibleRows
+                    .filter((row) => !row.isCoverProposal && !inputIds.has(row.id))
+                    .map((row) => row.id);
                 const extraIds = [...inputIds].filter((id) => !existingIds.has(id));
 
                 if (missingIds.length > 0 || extraIds.length > 0) {
@@ -4212,38 +4215,19 @@ export class AccommodationService extends BaseCrudService<
                 await this._canUpdate(actor, accommodation);
 
                 const mediaModel = new AccommodationMediaModel();
-                const mediaRow = await mediaModel.findById(validated.mediaId, ctx?.tx);
-                // `deletedAt` is checked here for the same reason `updateMedia` has
-                // always checked it: `findById` does NOT filter soft-deletes, so
-                // without this a deleted row is a promotable target. That is half of
-                // HOS-803 C-1 — `softDelete` leaves `is_featured` set and the partial
-                // unique index ignores deleted rows, so re-featuring one demotes the
-                // LIVE cover into the gallery to make room for a row that no longer
-                // exists: gallery +1 per cycle, uncapped.
-                if (
-                    !mediaRow ||
-                    mediaRow.accommodationId !== validated.accommodationId ||
-                    mediaRow.deletedAt
-                ) {
-                    throw new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        'Media not found for this accommodation'
-                    );
-                }
-
-                // Guard: archived photos cannot be featured (DB CHECK constraint would fire).
-                // Reject early with a clear, actionable message.
-                if (mediaRow.state === 'archived') {
-                    throw new ServiceError(
-                        ServiceErrorCode.VALIDATION_ERROR,
-                        'Cannot feature an archived photo — restore it to visible first'
-                    );
-                }
-
                 // Transaction: clear-then-set to avoid briefly having two featured rows
                 // which would violate the partial unique index on
                 // (accommodation_id) WHERE is_featured = true AND deleted_at IS NULL.
                 const doSetFeatured = async (tx: DrizzleClient): Promise<void> => {
+                    await validateCoverCandidate({
+                        tx,
+                        listingId: validated.accommodationId,
+                        findOwnedPhoto: async (client) => {
+                            const row = await mediaModel.findById(validated.mediaId, client);
+                            return row?.accommodationId === validated.accommodationId ? row : null;
+                        },
+                        notFoundMessage: 'Media not found for this accommodation'
+                    });
                     // 1. Clear any existing featured row for this accommodation.
                     const existing = await mediaModel.findFeatured({
                         accommodationId: validated.accommodationId,
@@ -4481,6 +4465,13 @@ export class AccommodationService extends BaseCrudService<
                         throw new ServiceError(
                             ServiceErrorCode.VALIDATION_ERROR,
                             'Cannot archive the featured photo — unfeature it first'
+                        );
+                    }
+
+                    if (mediaRow.isCoverProposal) {
+                        throw new ServiceError(
+                            ServiceErrorCode.VALIDATION_ERROR,
+                            'Cannot archive a cover proposal'
                         );
                     }
 

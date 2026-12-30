@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { reportEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
+import type { ListingPhotoRow } from '@/lib/api/listing-photo-api';
 import type { AccommodationMediaItem, ApiError } from '@/lib/api/types';
 import { withLimitAddonOffer } from '@/lib/billing/limit-addon-offer';
 import { createTranslations } from '@/lib/i18n';
@@ -61,6 +62,7 @@ export function usePhotoSection({
     const [featuredItem, setFeaturedItem] = useState<AccommodationMediaItem | null>(() =>
         initialFeaturedImage ? legacyToDisplay(initialFeaturedImage, true) : null
     );
+    const [coverProposal, setCoverProposal] = useState<ListingPhotoRow | null>(null);
     const [galleryItems, setGalleryItems] = useState<readonly AccommodationMediaItem[]>(() =>
         initialGallery.map((img) => legacyToDisplay(img, false))
     );
@@ -104,8 +106,9 @@ export function usePhotoSection({
                     setIsHydrated(true);
                     return;
                 }
-                const { featured, gallery } = splitMediaRows(result.data.media);
+                const { featured, gallery, proposal } = splitMediaRows(result.data.media);
                 setFeaturedItem(featured);
+                setCoverProposal(proposal);
                 setGalleryItems(gallery);
                 setMediaLoadSucceeded(true);
                 setIsHydrated(true);
@@ -213,9 +216,8 @@ export function usePhotoSection({
                 const { media: newRow } = addResult.data;
                 saved = true;
 
-                // The replaced cover is deleted server-side, so it is NOT
-                // appended to the gallery here.
-                setFeaturedItem(mediaRowToItem(newRow));
+                setCoverProposal(newRow.isCoverProposal ? newRow : null);
+                if (!newRow.isCoverProposal) setFeaturedItem(mediaRowToItem(newRow));
             } catch (err) {
                 reportUploadError(
                     describeUploadEntityError({
@@ -455,6 +457,7 @@ export function usePhotoSection({
         galleryItems,
         isHydrated,
         setFeaturedItem,
+        setCoverProposal,
         setGalleryItems,
         setError,
         setOpLoading,
@@ -468,6 +471,7 @@ export function usePhotoSection({
 
     return {
         featuredItem,
+        coverProposal,
         galleryItems,
         isUploading,
         isCompressing,

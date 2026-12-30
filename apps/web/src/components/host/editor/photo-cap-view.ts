@@ -81,7 +81,7 @@ export function isGalleryUploadOpen(view: GalleryCapView): boolean {
  * @param item - A gallery item.
  * @returns Whether the public gallery would list it.
  */
-function isPubliclyListed(item: AccommodationMediaItem): boolean {
+export function isPubliclyListed(item: AccommodationMediaItem): boolean {
     return item.moderationState === undefined || item.moderationState === 'APPROVED';
 }
 

@@ -65,6 +65,13 @@ function load(events: Array<Record<string, unknown>>) {
     );
 }
 
+/** Adds an entry once the agenda loaded: until then the button is there, disabled. */
+async function addEvent(): Promise<void> {
+    const button = screen.getByRole('button', { name: 'Agregar evento' });
+    await waitFor(() => expect(button).toHaveProperty('disabled', false));
+    fireEvent.click(button);
+}
+
 /**
  * Saves through the editor save bar (HOS-2487). The bar only shows on a dirty
  * draft; an untouched agenda is dirtied with a trailing space on the first live
@@ -185,7 +192,7 @@ describe('VenueEventsManager: save errors and date hint (HOS-2254)', () => {
             ok: false as const,
             error: { status: 400, message: 'zodError.venue.events.newPast' }
         } as never);
-        fireEvent.click(await screen.findByText('Agregar evento'));
+        await addEvent();
         fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Brindis' } });
         fireEvent.click(screen.getByLabelText('Un solo día'));
         fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2020-01-01' } });
@@ -216,7 +223,7 @@ describe('VenueEventsManager: save errors and date hint (HOS-2254)', () => {
 
     it('sets min on the date of a new entry and not on a stored one', async () => {
         load([row(1, {})]);
-        fireEvent.click(await screen.findByText('Agregar evento'));
+        await addEvent();
         fireEvent.click(screen.getAllByLabelText('Un solo día')[1] as HTMLElement);
 
         const dates = screen.getAllByLabelText('Fecha') as HTMLInputElement[];

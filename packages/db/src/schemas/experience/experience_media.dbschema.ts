@@ -9,6 +9,7 @@ import {
     pgTable,
     text,
     timestamp,
+    uniqueIndex,
     uuid
 } from 'drizzle-orm/pg-core';
 import { ModerationStatusPgEnum } from '../enums.dbschema.ts';
@@ -118,6 +119,8 @@ export const experienceMedia = pgTable(
          * an extras CHECK constraint, not here).
          */
         isFeatured: boolean('is_featured').notNull().default(false),
+        /** A replacement awaiting a review, separate from the published cover. */
+        isCoverProposal: boolean('is_cover_proposal').notNull().default(false),
         /**
          * 0-based display order within the active gallery.
          * Higher values appear later. The service layer keeps these dense and
@@ -150,6 +153,9 @@ export const experienceMedia = pgTable(
         remoteDeletionPendingAt: timestamp('remote_deletion_pending_at', { withTimezone: true })
     },
     (table) => ({
+        coverProposal: uniqueIndex('experience_media_cover_proposal_idx')
+            .on(table.experienceId)
+            .where(sql`is_cover_proposal AND moderation_state = 'PENDING' AND deleted_at IS NULL`),
         /** Index for fetching all media belonging to one listing (the dominant query). */
         experienceMedia_experienceId_idx: index('experienceMedia_experienceId_idx').on(
             table.experienceId
