@@ -53,7 +53,7 @@ describe('PATCH /api/v1/protected/conversations/:id/archive', () => {
     });
 
     it('archives the GUEST side and returns 200 for the conversation owner', async () => {
-        ownedThread();
+        const getThread = ownedThread();
         const archive = vi
             .spyOn(ConversationService.prototype, 'archive')
             .mockResolvedValue({ data: makeConversation({ archivedByGuest: true }) } as never);
@@ -67,6 +67,11 @@ describe('PATCH /api/v1/protected/conversations/:id/archive', () => {
             side: 'GUEST',
             archived: true
         });
+        expect(getThread).toHaveBeenCalledExactlyOnceWith(
+            expect.anything(),
+            expect.objectContaining({ markAsRead: false }),
+            []
+        );
     });
 
     it('accepts archived=false (un-archive) and returns 200', async () => {

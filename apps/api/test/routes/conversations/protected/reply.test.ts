@@ -80,7 +80,12 @@ describe('POST /api/v1/protected/conversations/:id/messages', () => {
             body: 'Hello again!',
             userId: ACTOR_ID
         });
-        expect(getThread).toHaveBeenCalledOnce();
+        // Without `markAsRead: false`: replying counts as having read it.
+        expect(getThread).toHaveBeenCalledExactlyOnceWith(
+            expect.anything(),
+            { conversationId: CONVERSATION_ID, actorSide: 'GUEST', limit: 1 },
+            []
+        );
     });
 
     it('returns 422 VALIDATION_ERROR when the service rejects the message', async () => {
@@ -128,6 +133,18 @@ describe('POST /api/v1/protected/conversations/:id/messages', () => {
         expect(body.error.reason).toBe('CONVERSATION_NOT_FOUND');
         expect(getThread).not.toHaveBeenCalled();
         expect(createMessage).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 without reading the database when the id is not a UUID', async () => {
+        const res = await app.request('/api/v1/protected/conversations/not-a-uuid/messages', {
+            method: 'POST',
+            headers: mockHeaders,
+            body: JSON.stringify({ body: 'Hello again!' })
+        });
+
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.reason).toBe('CONVERSATION_NOT_FOUND');
+        expect(findById).not.toHaveBeenCalled();
     });
 
     it('returns 404 (not 403) for a conversation owned by somebody else, without marking it read', async () => {

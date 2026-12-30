@@ -15,6 +15,7 @@ import {
     ServiceErrorCode
 } from '@repo/schemas';
 import { ConversationService, createSystemActor, MessageService } from '@repo/service-core';
+import { z } from 'zod';
 import { declareActAs } from '../../../middlewares/act-as-class';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
@@ -73,7 +74,10 @@ router.post('/:id/messages', declareActAs('DENY'), async (c) => {
         // SECURITY (write-IDOR): ownership is checked BEFORE getThread, which stamps the read
         // receipt and cancels the pending notification of the guest. Same gate as the thread
         // route: a foreign and a missing conversation both answer 404, with no side effect.
-        const existing = await conversationModel.findById(conversationId);
+        // An id that is not a UUID never reaches the database, which would refuse it with an error.
+        const existing = z.string().uuid().safeParse(conversationId).success
+            ? await conversationModel.findById(conversationId)
+            : null;
         if (!existing || existing.userId !== actor.id) {
             return createErrorResponse(
                 {
