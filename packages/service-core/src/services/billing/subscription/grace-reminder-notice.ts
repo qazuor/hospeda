@@ -5,6 +5,7 @@ import { getLocalDateString } from '@repo/utils';
 import { and, desc, eq, lte } from 'drizzle-orm';
 import { ServiceError } from '../../../types/index.js';
 import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject.js';
+import { lastPayableDayBefore } from '../agreement/manual-agreement-calendar.js';
 import { readGraceNoticeScheduledChange } from './grace-notice-scheduled-change.js';
 import { SUCCESSION_CHECKOUT_OPEN_STATUS } from './succession-in-progress.js';
 
@@ -47,17 +48,14 @@ function subtractDays(day: string, days: number): string {
 }
 
 /**
- * Whether this kind of row gets the grace reminder. A MANUAL agreement payer does not yet: its
- * reminder names the last payable day, which arrives with the manual installments (HOS-2211,
- * phase 4b). An agreement child (`AGREEMENT`) never does.
+ * Whether this row gets a grace reminder. Agreement children never get their own notice.
  */
 function hasGraceNotice(row: {
     readonly class: string;
     readonly paymentMethod: string | null;
 }): boolean {
-    if (row.class === 'ACUERDO') return row.paymentMethod === 'CARD';
     return (
-        row.class === 'PRINCIPAL' &&
+        (row.class === 'PRINCIPAL' || row.class === 'ACUERDO') &&
         (row.paymentMethod === 'CARD' || row.paymentMethod === 'MANUAL')
     );
 }
@@ -166,6 +164,9 @@ export async function applyGraceReminder(input: {
                     daysBefore: milestone.daysBefore,
                     deadlinesVersion: version.version,
                     paymentMethod: row.paymentMethod,
+                    ...(row.paymentMethod === 'MANUAL'
+                        ? { lastPayableDay: lastPayableDayBefore({ dueAt: row.endsAt }) }
+                        : {}),
                     locale: notice.locale,
                     ...notice.subject
                 },

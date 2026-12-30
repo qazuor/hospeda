@@ -381,7 +381,8 @@
             "body_one": "Tenés 1 día para pagar tu acuerdo de {{tradeName}}: hasta el {{date}}. Si no, lo que incluye tu acuerdo deja de estar activo.",
             "body_other": "Tenés {{days}} días para pagar tu acuerdo de {{tradeName}}: hasta el {{date}}. Si no, lo que incluye tu acuerdo deja de estar activo.",
             "card": "Si cambiás la tarjeta en Mercado Pago, el cobro se reintenta en el momento.",
-            "manual": "Podés pagarlo por transferencia."
+            "manual": "Podés pagarlo por transferencia.",
+            "manualBody": "Te queda hasta el {{date}} para pagar la cuota de tu acuerdo de {{tradeName}}. Después de ese día, lo que incluye tu acuerdo deja de estar activo."
         }
     },
     "accessEnding": {

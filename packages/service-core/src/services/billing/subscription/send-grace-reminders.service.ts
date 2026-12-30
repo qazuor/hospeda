@@ -57,11 +57,10 @@ export async function sendGraceReminders(
                         dbPkg.eq(dbPkg.subscriptions.class, 'PRINCIPAL'),
                         dbPkg.ne(dbPkg.subscriptions.paymentMethod, 'AGREEMENT')
                     ),
-                    // A MANUAL payer is left out: its reminder names the last payable day, which
-                    // arrives with the manual installments (HOS-2211, phase 4b).
+                    // Both payer methods get one notice; manual payloads name the last payable day.
                     dbPkg.and(
                         dbPkg.eq(dbPkg.subscriptions.class, 'ACUERDO'),
-                        dbPkg.eq(dbPkg.subscriptions.paymentMethod, 'CARD')
+                        dbPkg.inArray(dbPkg.subscriptions.paymentMethod, ['CARD', 'MANUAL'])
                     )
                 )
             )

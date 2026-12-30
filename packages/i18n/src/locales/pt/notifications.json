@@ -381,7 +381,8 @@
             "body_one": "Você tem 1 dia para pagar seu acordo de {{tradeName}}: até {{date}}. Se não, o que o seu acordo inclui deixa de estar ativo.",
             "body_other": "Você tem {{days}} dias para pagar seu acordo de {{tradeName}}: até {{date}}. Se não, o que o seu acordo inclui deixa de estar ativo.",
             "card": "Se você trocar o cartão no Mercado Pago, a cobrança será tentada novamente na hora.",
-            "manual": "Você pode pagar por transferência."
+            "manual": "Você pode pagar por transferência.",
+            "manualBody": "Você tem até {{date}} para pagar a parcela do seu acordo de {{tradeName}}. Após essa data, os benefícios incluídos no seu acordo deixarão de estar ativos."
         }
     },
     "accessEnding": {
