@@ -4,7 +4,7 @@
 
 import type { TranslationKey } from '@repo/i18n';
 import type { AccommodationReviewReplyAdminItem } from '@repo/schemas';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ModerationReasonInput } from '@/components/moderation/ModerationReasonInput';
 import { Button } from '@/components/ui/button';
 import type {
@@ -61,16 +61,17 @@ function useReplyCopy(copy: ReplyCopy) {
     return (key: ReplyCopyKey, options?: Record<string, string>) => t(`${copy}.${key}`, options);
 }
 
-interface ReviewRepliesSectionProps {
+interface ReviewRepliesSectionProps<TRow extends ReplyRow> {
     readonly copy: ReplyCopy;
     readonly page: number;
     readonly onPageChange: (page: number) => void;
     readonly filter?: QueueFilter;
     readonly onFilterChange?: (filter: QueueFilter) => void;
     readonly heading?: string;
+    readonly renderRowContext?: (reply: TRow) => ReactNode;
     readonly query: {
         readonly data?: {
-            readonly items: readonly ReplyRow[];
+            readonly items: readonly TRow[];
             readonly pagination: ReplyModerationPaginationMeta;
         };
         readonly isLoading: boolean;
@@ -86,16 +87,17 @@ interface ReviewRepliesSectionProps {
 }
 
 /** Renders a page of replies and the moderation actions supplied by its caller. */
-export function ReviewRepliesSection({
+export function ReviewRepliesSection<TRow extends ReplyRow>({
     copy,
     page,
     onPageChange,
     filter,
     onFilterChange,
     heading,
+    renderRowContext,
     query,
     moderate
-}: ReviewRepliesSectionProps) {
+}: ReviewRepliesSectionProps<TRow>) {
     const { t: translate } = useTranslations();
     const t = useReplyCopy(copy);
     const [decidingId, setDecidingId] = useState<string | null>(null);
@@ -188,6 +190,7 @@ export function ReviewRepliesSection({
                         <ReplyModerationRow
                             key={reply.id}
                             copy={copy}
+                            context={renderRowContext?.(reply)}
                             onDecide={(input) => decide(reply.id, input)}
                             reply={reply}
                             submitting={decidingId === reply.id}
@@ -246,6 +249,7 @@ function ModerationStateBadge({
 
 interface ReplyModerationRowProps {
     readonly copy: ReplyCopy;
+    readonly context?: ReactNode;
     readonly reply: ReplyRow;
     readonly submitting: boolean;
     readonly onDecide: (input: { decision: ModerationDecision; reason?: string }) => void;
@@ -257,7 +261,13 @@ interface ReplyModerationRowProps {
  * @param props - The reply, whether a decision is in flight, and the callback.
  * @returns The row element.
  */
-function ReplyModerationRow({ copy, reply, submitting, onDecide }: ReplyModerationRowProps) {
+function ReplyModerationRow({
+    copy,
+    context,
+    reply,
+    submitting,
+    onDecide
+}: ReplyModerationRowProps) {
     const t = useReplyCopy(copy);
     const reasonField = useModerationReason();
 
@@ -281,6 +291,7 @@ function ReplyModerationRow({ copy, reply, submitting, onDecide }: ReplyModerati
                 <span className="text-muted-foreground text-xs">
                     {reply.reviewAverageRating.toFixed(1)} ★
                 </span>
+                {context}
             </div>
 
             <p className="text-muted-foreground text-sm">{reviewText ?? t('noReviewText')}</p>

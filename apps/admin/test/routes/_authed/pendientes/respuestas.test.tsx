@@ -1,6 +1,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatShortDate } from '@/lib/format-helpers';
 import { Route } from '@/routes/_authed/pendientes/resenas';
 import { renderWithProviders } from '../../../helpers/render-with-providers';
 
@@ -37,11 +38,21 @@ const cases = [
 ] as const;
 const first = {
     id: '1',
+    accommodationId: 'acc-1',
+    listingId: 'listing-1',
+    createdAt: '2026-03-15T12:00:00Z',
     content: 'Respuesta nueva',
     moderationState: 'PENDING',
     reviewAverageRating: 4
 };
-const second = { ...first, id: '2', content: 'Respuesta anterior' };
+const second = {
+    ...first,
+    id: '2',
+    accommodationId: 'acc-2',
+    listingId: 'listing-2',
+    createdAt: '2026-03-14T12:00:00Z',
+    content: 'Respuesta anterior'
+};
 const list = (items: readonly (typeof first)[]) => ({
     data: {
         data: { items, pagination: { page: 1, pageSize: 20, total: items.length, totalPages: 1 } }
@@ -88,6 +99,56 @@ describe('pending owner replies', () => {
         expect(mocks.request).toHaveBeenCalledExactlyOnceWith({
             path: `/api/v1/admin/${segment}/reviews/replies?page=1&pageSize=20&moderationState=PENDING`
         });
+    });
+
+    it.each([
+        [
+            'alojamientos',
+            PermissionEnum.ACCOMMODATION_REVIEW_MODERATE,
+            PermissionEnum.ACCOMMODATION_VIEW_ALL,
+            '/accommodations/acc-'
+        ],
+        [
+            'locales',
+            PermissionEnum.VENUE_MODERATE_REVIEW,
+            PermissionEnum.VENUE_VIEW_ALL,
+            '/catalogo/comer-y-salir/listing-'
+        ],
+        [
+            'experiencias',
+            PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
+            PermissionEnum.EXPERIENCE_VIEW_ALL,
+            '/catalogo/experiencias/listing-'
+        ]
+    ] as const)('links each %s reply to its own detail page', async (tipo, moderate, view, hrefPrefix) => {
+        mocks.search = validateSearch({ vista: 'respuestas', tipo });
+        mocks.permissions.push(moderate, view);
+        mount();
+
+        const rows = await screen.findAllByRole('listitem');
+        expect(rows).toHaveLength(2);
+        for (const [index, row] of rows.entries()) {
+            expect(
+                within(row).getByRole('link', { name: 'admin-pages.reviewQueue.target' })
+            ).toHaveAttribute('href', `${hrefPrefix}${index + 1}`);
+        }
+    });
+
+    it.each(
+        cases
+    )('displays each %s reply date without linking when target view is denied', async (tipo, _segment, moderate) => {
+        mocks.search = validateSearch({ vista: 'respuestas', tipo });
+        mocks.permissions.push(moderate);
+        mount();
+
+        await screen.findByText(first.content);
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        for (const reply of [first, second]) {
+            expect(screen.getByText(formatShortDate({ date: reply.createdAt }))).toHaveAttribute(
+                'datetime',
+                reply.createdAt
+            );
+        }
     });
 
     it('does not fetch replies with only the accommodation review read permission', () => {

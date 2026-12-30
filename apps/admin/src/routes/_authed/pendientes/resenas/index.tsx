@@ -139,12 +139,14 @@ function ReviewQueuePage() {
                 tipo !== 'destinos' &&
                 (tipo === 'alojamientos' ? (
                     <AccommodationRepliesQueue
+                        canOpenTarget={reviewPermissions.includes(reviewTypes[tipo].targetView)}
                         page={page}
                         onPageChange={onPageChange}
                     />
                 ) : (
                     <ListingRepliesQueue
                         key={tipo}
+                        canOpenTarget={reviewPermissions.includes(reviewTypes[tipo].targetView)}
                         vertical={tipo === 'locales' ? 'venue' : 'experience'}
                         page={page}
                         onPageChange={onPageChange}
