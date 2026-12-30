@@ -1,5 +1,5 @@
 {
-  "contentHash": "18955e99470da05f01c88cfc711d32b60bedc6867ddb6d17b0d4e9540a29cea7",
+  "contentHash": "5773c9663936bb0122d80c30f02fce43a3cced26c14028508efa1e2562bd4b26",
   "locales": {
     "es": [
       {
@@ -147,6 +147,64 @@
         },
         "summary": "Cómo comprar un complemento desde la pestaña Complementos y cómo dar de baja uno recurrente.",
         "title": "Comprar o dar de baja un complemento",
+        "translation": null,
+        "verticals": [
+          "accommodation",
+          "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "experience",
+          "host",
+          "venue"
+        ],
+        "covers": [
+          "file:apps/web/src/components/account/agreements/AgreedPlanCard.client.tsx",
+          "section:suscripcion.plan-acordado"
+        ],
+        "destinations": [
+          {
+            "kind": "subscription",
+            "label": "Suscripción"
+          }
+        ],
+        "entryFor": [
+          "section:suscripcion.plan-acordado"
+        ],
+        "folder": "common",
+        "id": "agreed-plan",
+        "keywords": [
+          "plan acordado",
+          "acuerdo",
+          "transferencia",
+          "autorizar"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "change-plan",
+          "addons"
+        ],
+        "reviewedAt": "2026-12-30",
+        "sections": {
+          "canDo": "Consultar los planes, complementos, importe y forma de pago de tu acuerdo en {{link:subscription|Suscripción}}.",
+          "expect": "Si hay una cuota pendiente, la tarjeta indica hasta qué día podés pagar. Si el servicio está suspendido, vuelve cuando registramos el pago. Una cancelación programada muestra hasta cuándo sigue el servicio.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Buscá la tarjeta «Plan acordado» en la pestaña «Plan».",
+              "Si pagás con tarjeta, revisá el correo de tu cuenta de Mercado Pago y tocá «Autorizar». Si ya empezaste, usá «Continuar en Mercado Pago». «Usar otro email de Mercado Pago» abre un campo vacío para cambiarlo.",
+              "Si pagás por transferencia, seguí las instrucciones de «Cómo pagar» y la fecha que muestra la cuota. Tu plan empieza cuando nuestro equipo registra el primer pago.",
+              "Para dar de baja el acuerdo completo, tocá «Cancelar acuerdo» y leé la fecha de finalización antes de confirmar. Se cancelan todos los planes incluidos."
+            ]
+          },
+          "notExpect": "No podés cancelar un plan incluido por separado ni cambiar las condiciones desde esta tarjeta. Para modificar el acuerdo, contactá a Hospeda. Las suscripciones comunes tienen su propio flujo para {{article:change-plan|cambiar de plan}}.",
+          "troubleshooting": "Si Mercado Pago rechaza el correo, corregilo y volvé a intentar. Si terminó el plazo de una transferencia o el botón «Autorizar» está deshabilitado, leé el motivo y contactá a Hospeda."
+        },
+        "summary": "Cómo autorizar, pagar y cancelar un plan acordado con Hospeda desde tu cuenta.",
+        "title": "Tu plan acordado",
         "translation": null,
         "verticals": [
           "accommodation",
@@ -603,7 +661,7 @@
               "Para dejar de pagar, usá «Dar de baja». Con la suscripción activa, seguís con el servicio hasta la fecha que te muestra. Con un pago pendiente, suspendida o en pausa, puede terminar ese mismo día: leé el aviso antes de confirmar."
             ]
           },
-          "notExpect": "- Cambiar acá un plan acordado con Hospeda: escribinos para modificarlo.\n- Cambiar de plan con un pago pendiente, con la suscripción pausada o con otro cambio ya programado.\n- Deshacer una baja. Cuando termine el servicio podés suscribirte de nuevo.",
+          "notExpect": "- Cambiar acá un {{article:agreed-plan|plan acordado con Hospeda}}: escribinos para modificarlo.\n- Cambiar de plan con un pago pendiente, con la suscripción pausada o con otro cambio ya programado.\n- Deshacer una baja. Cuando termine el servicio podés suscribirte de nuevo.",
           "troubleshooting": "### No aparece el botón para cambiar {#no-aparece}\n\nEl sitio te explica el motivo. Si lo que querés es sumar algo puntual, quizás te sirva {{article:addons|un complemento}}.\n\n### No pudieron cobrar mi cuota {#cobro-fallido}\n\nSi pagás con tarjeta, tocá «Actualizar medio de pago»: se abre Mercado Pago, donde elegís otro medio en la suscripción de Hospeda. Al cambiarlo, el cobro se vuelve a intentar en el momento, aunque puede no entrar. Hacelo antes de la fecha del aviso.\n\n### Mi suscripción está suspendida {#suspendida}\n\nSi pagás con tarjeta, tocá «Volver a suscribirme». Damos de baja la suspendida (termina hoy, sin vuelta atrás, y se cancelan sus complementos automáticos) y te llevamos a los planes, al precio de hoy. Si te avisamos que Mercado Pago no confirmó el corte del cobro, revisá ahí que figure cancelada antes de elegir.\n\nSi pagás las cuotas a mano, pagá la pendiente.\n\n### Me rechazaron el primer pago {#pago-rechazado}\n\nPor unos días, «Suscripción» muestra el aviso con la causa y el botón para volver a intentarlo. Si Mercado Pago no aceptó el email con el que pagabas, el aviso te pide que escribas el de tu cuenta de Mercado Pago y probés de nuevo con «Probar de nuevo». Mercado Pago no acepta emails con «+» (un alias de tu casilla): usá el email de tu cuenta sin el alias. Si el aviso dice que el email es de una cuenta de otro país, usá el email de una cuenta de Mercado Pago Argentina. En otros casos ves un mensaje general, la opción de reintentar, «Cancelar este intento» (solo cuando se puede cancelar sin riesgo) y un enlace para escribirnos por WhatsApp. Cuando ese aviso deja de aparecer, si en esa categoría no tenés otra suscripción activa, aparece «Empezar de nuevo» para elegir el plan otra vez.\n\n### Volví de Mercado Pago y no veo mi plan {#volvi-de-mercado-pago}\n\n«Suscripción» oculta las acciones de la tarjeta mientras se verifica el pago. Cuando se confirma, la página se actualiza sola una vez. Si pasan unos 2 minutos sin confirmación, ves un aviso y las acciones vuelven a estar disponibles. Si ya pagaste, no canceles el intento: la confirmación puede tardar unos minutos más.\n\n### Mi plan no incluye el calendario {#sin-calendario}\n\nMirá {{article:calendar|el calendario de ocupación}} para saber qué depende del plan."
         },
         "summary": "Cómo pasar a otro plan o frecuencia de cobro, cuándo rige el cambio, por qué a veces no se puede y dónde ver o descargar tus recibos.",

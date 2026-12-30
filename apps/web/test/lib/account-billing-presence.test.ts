@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { listMine, listRecurringAddons } = vi.hoisted(() => ({
+const { listMine, listRecurringAddons, mine } = vi.hoisted(() => ({
+    mine: vi.fn(),
     listMine: vi.fn(),
     listRecurringAddons: vi.fn()
 }));
 vi.mock('@/lib/api/endpoints-protected', () => ({ billingSubscriptionApi: { listMine } }));
+vi.mock('@/lib/api/endpoints-protected-agreements', () => ({ agreementsApi: { mine } }));
 vi.mock('@/lib/api/endpoints-protected-addons', () => ({
     billingAddonApi: { listRecurringAddons }
 }));
@@ -40,6 +42,7 @@ describe('hasBillingPresence', () => {
         vi.resetAllMocks();
         vi.useFakeTimers();
         listMine.mockResolvedValue(response([]));
+        mine.mockResolvedValue({ ok: true, data: { agreements: [] } });
         listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [] } });
     });
     afterEach(() => vi.useRealTimers());
@@ -56,6 +59,59 @@ describe('hasBillingPresence', () => {
         expect(listRecurringAddons).toHaveBeenCalledTimes(2);
         expect(listMine).toHaveBeenCalledWith({ cookieHeader: input.cookieHeader });
         expect(listRecurringAddons).toHaveBeenCalledWith({ cookieHeader: input.cookieHeader });
+    });
+
+    it.each([
+        'ACTIVE',
+        'OFFERED'
+    ])('AC-3.20 counts an agreement-only account in %s', async (status) => {
+        const { hasBillingPresence } = await import('@/lib/account-billing-presence');
+        mine.mockResolvedValue({ ok: true, data: { agreements: [{ status }] } });
+        expect(await hasBillingPresence(input)).toBe(true);
+        expect(await hasBillingPresence(input)).toBe(true);
+        expect(mine).toHaveBeenCalledTimes(1);
+        expect(mine).toHaveBeenCalledWith({ cookieHeader: input.cookieHeader });
+    });
+
+    it('AC-3.20 a fresh SSR read replaces stale agreement presence after actions', async () => {
+        const { hasBillingPresence } = await import('@/lib/account-billing-presence');
+        expect(await hasBillingPresence(input)).toBe(false);
+        expect(await hasBillingPresence({ ...input, agreementPresence: true })).toBe(true);
+        expect(await hasBillingPresence(input)).toBe(true);
+        expect(await hasBillingPresence({ ...input, agreementPresence: false })).toBe(false);
+        expect(await hasBillingPresence(input)).toBe(false);
+        expect(listMine).toHaveBeenCalledTimes(1);
+        expect(mine).toHaveBeenCalledTimes(1);
+    });
+
+    it('AC-3.20 a failed agreement read preserves independent billing presence', async () => {
+        const { hasBillingPresence } = await import('@/lib/account-billing-presence');
+        mine.mockRejectedValue(new Error('offline'));
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [activeAddon] } });
+        expect(await hasBillingPresence(input)).toBe(true);
+    });
+
+    it('does not repeat a failed SSR agreement request', async () => {
+        const { hasBillingPresence } = await import('@/lib/account-billing-presence');
+        expect(await hasBillingPresence({ ...input, agreementPresence: null })).toBe(false);
+        expect(mine).not.toHaveBeenCalled();
+    });
+
+    it('keeps a fresh SSR snapshot when an older presence read is still in flight', async () => {
+        const { hasBillingPresence } = await import('@/lib/account-billing-presence');
+        let complete: (value: { ok: true; data: { agreements: never[] } }) => void = () => {};
+        mine.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    complete = resolve;
+                })
+        );
+        const oldRead = hasBillingPresence(input);
+        const freshRead = hasBillingPresence({ ...input, agreementPresence: true });
+        complete({ ok: true, data: { agreements: [] } });
+        expect(await oldRead).toBe(false);
+        expect(await freshRead).toBe(true);
+        expect(await hasBillingPresence(input)).toBe(true);
     });
 
     it('isolates users and coalesces concurrent reads of both lists', async () => {

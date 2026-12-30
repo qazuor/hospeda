@@ -85,7 +85,7 @@ Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{
 
 ## Qué NO esperar
 
-- Cambiar acá un plan acordado con Hospeda: escribinos para modificarlo.
+- Cambiar acá un {{article:agreed-plan|plan acordado con Hospeda}}: escribinos para modificarlo.
 - Cambiar de plan con un pago pendiente, con la suscripción pausada o con otro cambio ya programado.
 - Deshacer una baja. Cuando termine el servicio podés suscribirte de nuevo.
 

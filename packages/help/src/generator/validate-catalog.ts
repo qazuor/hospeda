@@ -10,6 +10,7 @@
  */
 
 import { describePortalDestination } from '@repo/portal-routes';
+import { helpAccountSection } from '../account-sections';
 import type { HelpArticleFrontmatter } from '../article.schema';
 import {
     HELP_COMMON_FOLDER,
@@ -197,9 +198,12 @@ function linkCoverageIssues({ entry }: { readonly entry: ParsedHelpEntry }): Hel
                 : kind === 'section'
                   ? destinations.some(
                         (destination) =>
-                            destination.kind === 'ownEditorSection' &&
-                            `${destination.vertical}.${helpEditorSectionSlug({ destination })}` ===
-                                target
+                            (destination.kind === 'ownEditorSection' &&
+                                `${destination.vertical}.${helpEditorSectionSlug({ destination })}` ===
+                                    target) ||
+                            (helpAccountSection({ target })?.page !== undefined &&
+                                helpDestinationTemplate({ destination }) ===
+                                    helpAccountSection({ target })?.page)
                     )
                   : true;
         if (!linked) {

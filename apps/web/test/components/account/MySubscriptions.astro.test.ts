@@ -8,6 +8,21 @@ const source = readFileSync(
 );
 const locales = ['es', 'en', 'pt'] as const;
 describe('MySubscriptions SSR block', () => {
+    it('AC-3.20/3.14 suppresses the generic empty state for agreement cards and offers', () => {
+        expect(source).toContain(
+            'result && !hasAgreement && !hasOwnSubscriptionContent({ result })'
+        );
+        const page = readFileSync(
+            resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/suscripcion/index.astro'),
+            'utf8'
+        );
+        expect(page).toContain('hasAgreement={hasAgreement}');
+        expect(page).toContain('Promise.allSettled([');
+        expect(page).toContain('agreementsApi.mine({ cookieHeader })');
+        expect(page.indexOf('<AgreedPlanCard')).toBeLessThan(page.indexOf('<MySubscriptions'));
+        expect(source).not.toContain('entry.payer');
+        expect(source).toContain('result?.subscriptions.map((row)');
+    });
     it('shows the active successor notice instead of predecessor details and actions', () => {
         expect(source).toMatch(
             /\{activeSuccessor && successorSummary[\s\S]*?\? <p[^>]*data-testid="my-subscription-replaced"[\s\S]*?: <>[\s\S]*?<SubscriptionCancel/u
@@ -190,7 +205,9 @@ describe('MySubscriptions SSR block', () => {
         expect(source).toContain("PAUSED: 'account.subscription.mine.status.PAUSED'");
     });
     it('shows empty only when there is no card to draw, worded for who reads it', () => {
-        expect(source).toContain('result && !hasOwnSubscriptionContent({ result })');
+        expect(source).toContain(
+            'result && !hasAgreement && !hasOwnSubscriptionContent({ result })'
+        );
         expect(source).toContain('account.subscription.mine.freeTourist.title');
     });
     it('P-124: tells an ended subscription with a way to subscribe again', () => {

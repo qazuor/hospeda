@@ -12,9 +12,14 @@ const PROTECTED = '/api/v1/protected';
 /** Customer agreement reads and authorization through the signed-in session. */
 export const agreementsApi = {
     /** Read the signed-in customer's agreed-plan cards. */
-    async mine(): Promise<ApiResult<AgreementsMineResponse>> {
+    async mine({
+        cookieHeader
+    }: {
+        readonly cookieHeader?: string;
+    } = {}): Promise<ApiResult<AgreementsMineResponse>> {
         const result = await apiClient.getProtected<unknown>({
-            path: `${PROTECTED}/billing/agreements/mine`
+            path: `${PROTECTED}/billing/agreements/mine`,
+            cookieHeader
         });
         if (!result.ok) return result;
         const parsed = AgreementsMineResponseSchema.safeParse(result.data);

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { type AgreedPlanEntry, resolveAgreedPlanView } from '@/lib/billing/agreed-plan-view';
 import { formatDate, formatPrice } from '@/lib/format-utils';
 import { createT, type SupportedLocale } from '@/lib/i18n';
@@ -6,10 +7,12 @@ import styles from './AgreedPlanCard.module.css';
 /** Read-only agreement contents, shared by all account card states. */
 export function AgreedPlanSummary({
     entry,
-    locale
+    locale,
+    children
 }: {
     readonly entry: AgreedPlanEntry;
     readonly locale: SupportedLocale;
+    readonly children?: ReactNode;
 }) {
     const t = createT(locale);
     const state = resolveAgreedPlanView(entry);
@@ -105,6 +108,7 @@ export function AgreedPlanSummary({
                     )}
                 </div>
             )}
+            {children}
         </article>
     );
 }

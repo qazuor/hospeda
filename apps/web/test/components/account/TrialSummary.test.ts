@@ -44,6 +44,18 @@ function readCopy(locale: Locale): TrialSummaryCopy {
 }
 
 describe('TrialSummary.astro — row 4, the accumulated trial days', () => {
+    it('AC-3.20 includes active agreement verticals in the existing live-title input', () => {
+        const page = readFileSync(
+            resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/suscripcion/index.astro'),
+            'utf8'
+        );
+        expect(page).toContain(
+            "agreements?.filter((entry) => entry.status === 'ACTIVE').flatMap((entry) => entry.version.lines.map((line) => line.vertical))"
+        );
+        expect(SOURCE).toContain(
+            'hasLiveSubscription: liveSubscriptionVerticals.includes(vertical)'
+        );
+    });
     it('TEST:V8a:7 — states the total and its origins with the row 4 wording', () => {
         const copy = readCopy('es');
         expect(copy.total_other).toBe('{{count}} días de prueba en total');

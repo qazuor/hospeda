@@ -126,7 +126,7 @@ describe('«Complementos» (HOS-2485, AC-8)', () => {
     it('gates the tab navigation with the shared fail-closed billing presence check', () => {
         const page = read('pages/[lang]/mi-cuenta/suscripcion/index.astro');
         expect(page).toContain(
-            'const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader });'
+            'const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader,'
         );
         const tabs = read('components/account/SubscriptionTabs.astro');
         expect(tabs).toContain('readonly showAddons?: boolean');
