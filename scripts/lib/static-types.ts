@@ -17,15 +17,29 @@ export function createTypeReader({ checker }: { readonly checker: ts.TypeChecker
     const reassigned = new Map<ts.VariableDeclaration, boolean>();
     let unique = 0;
 
+    /** The symbol of a name in its own file, before following an import. */
+    function localSymbolOf(node: ts.Node): ts.Symbol | undefined {
+        return node.parent && ts.isShorthandPropertyAssignment(node.parent)
+            ? checker.getShorthandAssignmentValueSymbol(node.parent)
+            : checker.getSymbolAtLocation(node);
+    }
+
     /** The symbol a name stands for, through imports and `{ shorthand }`. */
     function symbolOf(node: ts.Node): ts.Symbol | undefined {
-        const symbol =
-            node.parent && ts.isShorthandPropertyAssignment(node.parent)
-                ? checker.getShorthandAssignmentValueSymbol(node.parent)
-                : checker.getSymbolAtLocation(node);
+        const symbol = localSymbolOf(node);
         return symbol && symbol.flags & ts.SymbolFlags.Alias
             ? checker.getAliasedSymbol(symbol)
             : symbol;
+    }
+
+    /** Whether a name is imported from outside the program: a package, never a panel file. */
+    function isFromPackage(node: ts.Node): boolean {
+        const symbol = localSymbolOf(node);
+        return (
+            symbol !== undefined &&
+            (symbol.flags & ts.SymbolFlags.Alias) !== 0 &&
+            !checker.getAliasedSymbol(symbol).declarations?.length
+        );
     }
 
     /** Whether a variable, or a property of the object it holds, is written after it is made. */
@@ -106,7 +120,7 @@ export function createTypeReader({ checker }: { readonly checker: ts.TypeChecker
         return texts.some((text) => text !== null) ? texts : null;
     }
 
-    return { allowed, factKey, isReassigned, literalTexts, symbolOf };
+    return { allowed, factKey, isFromPackage, isReassigned, literalTexts, symbolOf };
 }
 
 /** See {@link createTypeReader}. */

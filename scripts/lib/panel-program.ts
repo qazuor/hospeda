@@ -1,7 +1,9 @@
 /**
  * The TypeScript program of the admin panel and who calls whom inside it (HOS-3966).
  */
-import { posix } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import ts from 'typescript';
 import { type CallArguments, propertyName, returnedValues, unwrap, wrapped } from './static-ts.js';
 
@@ -14,6 +16,35 @@ const FUNCTION_WRAPPERS = /^(?:React\.)?(?:useCallback|memo|forwardRef)$/;
 export interface SourceText {
     readonly file: string;
     readonly source: string;
+}
+
+/**
+ * Reads the sources an app ships, without its tests. Files not added to git yet count too, so a
+ * local run sees what CI will see.
+ *
+ * @param input - `root`: absolute root of the repository; `trees`: folders to read, relative.
+ * @throws {Error} When git cannot list the files.
+ */
+export function readShippedSources({
+    root,
+    trees
+}: {
+    readonly root: string;
+    readonly trees: readonly string[];
+}): readonly SourceText[] {
+    const listed = execFileSync(
+        'git',
+        ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...trees],
+        { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    ).split('\0');
+    return [...new Set(listed)]
+        .filter(
+            (file) =>
+                /\.(?:ts|tsx|astro)$/.test(file) &&
+                !/(?:\.test\.|\/__tests__\/)/.test(file) &&
+                existsSync(join(root, file))
+        )
+        .map((file) => ({ file, source: readFileSync(join(root, file), 'utf8') }));
 }
 
 /** A place that calls a function, also as a JSX element. */

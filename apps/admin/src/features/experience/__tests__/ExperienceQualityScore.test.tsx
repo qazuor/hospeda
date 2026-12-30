@@ -1,18 +1,19 @@
-import { useForm } from '@tanstack/react-form';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { computeScore } from '@/components/quality-score';
+import { renderQualityScore } from '../../../../test/helpers/render-quality-score';
 import { ExperienceQualityScore } from '../components/ExperienceQualityScore';
 import { experienceSignals } from '../config/score-signals';
 
-vi.mock('@/components/entity-form/context/EntityFormContext', () => ({
-    useEntityFormContext: () => ({
-        form: useForm({ defaultValues: { durationMinutes: 90, meetingPoint: 'Pier gate' } })
-    })
-}));
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key })
 }));
+
+const renderScore = () =>
+    renderQualityScore({
+        score: <ExperienceQualityScore />,
+        initialValues: { durationMinutes: 90, meetingPoint: 'Pier gate' }
+    });
 
 const complete = {
     description: 'A guided kayak tour. '.repeat(10),
@@ -26,7 +27,7 @@ const complete = {
 
 describe('ExperienceQualityScore', () => {
     it('shows the score and identifies a missing practical detail in the popover', async () => {
-        render(<ExperienceQualityScore />);
+        renderScore();
 
         const trigger = screen.getByTestId('quality-score-trigger');
         expect(trigger).toHaveTextContent('35');
@@ -36,6 +37,18 @@ describe('ExperienceQualityScore', () => {
             await screen.findByText('admin-pages.experienceQualityScore.duration')
         ).toBeVisible();
         expect(screen.getByText('admin-pages.experienceQualityScore.price')).toBeVisible();
+    });
+
+    it('changes the score while the summary is typed and erased (HOS-4277)', () => {
+        renderScore();
+        const trigger = screen.getByTestId('quality-score-trigger');
+        const summary = screen.getByLabelText('summary');
+
+        fireEvent.change(summary, { target: { value: 'Kayak tour' } });
+        expect(trigger).toHaveTextContent('45');
+
+        fireEvent.change(summary, { target: { value: '' } });
+        expect(trigger).toHaveTextContent('35');
     });
 
     it('gives full credit to explicit free or on-request pricing', () => {
