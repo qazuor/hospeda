@@ -140,6 +140,7 @@ export * from './billing/insights/expected-month.service.js';
 export * from './billing/insights/insights-month.js';
 export * from './billing/insights/list-charges.service.js';
 export * from './billing/insights/list-trials.service.js';
+export * from './billing/insights/list-unpaid.service.js';
 export * from './billing/insights/manual-installment-due-at.js';
 export * from './billing/insights/money-events.js';
 export type { MovementGap } from './billing/insights/movement-coverage.js';
