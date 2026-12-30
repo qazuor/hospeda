@@ -236,6 +236,50 @@ export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [
         ]
     }),
     defineOutboxEntry({
+        template: 'billing.attempt-not-completed',
+        name: 'Pago sin completar',
+        domain: 'billing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'default',
+                label: 'Cambio de plan',
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        vertical: 'accommodation',
+                        planName: 'Premium',
+                        attempt: 'PLAN_CHANGE'
+                    }
+                }
+            },
+            {
+                id: 'suspended',
+                label: 'Cambio de plan, suscripción suspendida',
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        vertical: 'venue',
+                        planName: 'Pro',
+                        attempt: 'PLAN_CHANGE_SUSPENDED'
+                    }
+                }
+            },
+            {
+                id: 'signup',
+                label: 'Alta',
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        vertical: 'experience',
+                        planName: null,
+                        attempt: 'SIGNUP'
+                    }
+                }
+            }
+        ]
+    }),
+    defineOutboxEntry({
         template: 'billing.signup-incomplete',
         name: 'Alta sin completar',
         domain: 'billing',

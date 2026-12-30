@@ -39,6 +39,7 @@ import type {
     ListingTrafficStatsWindow,
     OccupancySourceEnum,
     PendingAttemptCancellationResponseSchema,
+    PendingAttemptCheckResponseSchema,
     PendingItemsResponse,
     PriceAlertResponse,
     PricingSituationResponse,
@@ -6443,6 +6444,19 @@ export const billingSubscriptionApi = {
     }): Promise<ApiResult<z.infer<typeof PendingAttemptCancellationResponseSchema>>> {
         return apiClient.postProtected({
             path: `${PROTECTED}/billing/subscriptions/${subscriptionId}/pending-attempt-cancellation`
+        });
+    },
+    /** Ask whether the provider still accepts a pending attempt's checkout (HOS-4525). */
+    checkPendingAttempt({
+        subscriptionId,
+        timeoutMs
+    }: {
+        readonly subscriptionId: string;
+        readonly timeoutMs?: number;
+    }): Promise<ApiResult<z.infer<typeof PendingAttemptCheckResponseSchema>>> {
+        return apiClient.postProtected({
+            path: `${PROTECTED}/billing/subscriptions/${subscriptionId}/pending-attempt-check`,
+            timeoutMs
         });
     }
 };

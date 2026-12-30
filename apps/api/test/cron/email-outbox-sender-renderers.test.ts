@@ -111,6 +111,13 @@ describe('TEST:B3:34 the production outbox sender renders signup notices', () =>
                 firstPayment: { amountMinor: 1800000, currency: 'ARS' },
                 nextChargeDate: '2026-11-08'
             };
+        if (template === 'billing.attempt-not-completed')
+            return {
+                subscriptionId,
+                vertical: 'accommodation',
+                planName: 'Premium',
+                attempt: 'PLAN_CHANGE'
+            };
         if (template === 'billing.signup-incomplete')
             return {
                 subscriptionId,
@@ -139,6 +146,10 @@ describe('TEST:B3:34 the production outbox sender renders signup notices', () =>
             ['Ya cobramos el primer pago', '8 de noviembre de 2026', 'Plan premium']
         ],
         ['billing.before-cancel', ['Mercado Pago', 'cancelación', 'No se hará ningún cobro']],
+        [
+            'billing.attempt-not-completed',
+            ['tu cambio al plan Premium', 'No se te cobró nada', 'Tu plan actual sigue igual']
+        ],
         [
             'billing.signup-incomplete',
             ['Comer y salir', '2 meses de cortesía', 'volver a suscribirte']

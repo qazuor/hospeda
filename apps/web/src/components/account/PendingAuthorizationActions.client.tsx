@@ -3,10 +3,11 @@
  * @description The way out of a subscription stuck in `PENDING_AUTHORIZATION` (HOS-2714):
  * finish the payment in Mercado Pago with the link already stored for THIS attempt, or
  * cancel the attempt after a confirmation. When the attempt is over, it says so and offers
- * to start again. It never creates a subscription: resuming is a plain link to the stored
- * attempt, cancelling is the existing S40 route.
+ * to start again. It never creates a subscription: resuming goes to the stored attempt after
+ * asking whether Mercado Pago still accepts it (HOS-4525), cancelling is the existing S40 route.
  */
 import { useState } from 'react';
+import { useResumeCheckout } from '@/hooks/use-resume-checkout';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import type { PendingAuthorizationRejection } from '@/lib/billing/pending-authorization';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
@@ -70,6 +71,7 @@ export function PendingAuthorizationActions({
     const [confirming, setConfirming] = useState(false);
     const [done, setDone] = useState(false);
     const [processing, setProcessing] = useState(false);
+    const checkout = useResumeCheckout({ subscriptionId });
 
     /**
      * Abandons the attempt. A 409 means the provider already moved (a payment is being
@@ -136,7 +138,22 @@ export function PendingAuthorizationActions({
             </div>
         );
 
-    if (processing)
+    if (checkout.state === 'closed' || checkout.state === 'changed')
+        return (
+            <p
+                className={styles.root}
+                role="status"
+                data-testid={`my-subscription-pending-${checkout.state}`}
+            >
+                {t(
+                    checkout.state === 'closed'
+                        ? 'account.subscription.mine.pendingAuthorization.closed'
+                        : 'account.subscription.mine.pendingAuthorization.changed'
+                )}
+            </p>
+        );
+
+    if (processing || checkout.state === 'processing')
         return (
             <div
                 className={styles.root}
@@ -204,8 +221,14 @@ export function PendingAuthorizationActions({
                         size="md"
                         href={resumeHref}
                         data-testid="my-subscription-pending-resume"
+                        aria-busy={checkout.state === 'checking'}
+                        onClick={(event) => void checkout.resume(event)}
                     >
-                        {t('account.subscription.mine.pendingAuthorization.resume')}
+                        {t(
+                            checkout.state === 'checking'
+                                ? 'account.subscription.mine.pendingAuthorization.checking'
+                                : 'account.subscription.mine.pendingAuthorization.resume'
+                        )}
                     </LinkButton>
                 )}
                 {view === 'preparing' && reload}
@@ -214,6 +237,7 @@ export function PendingAuthorizationActions({
                         variant="secondary"
                         size="md"
                         data-testid="my-subscription-pending-cancel"
+                        disabled={checkout.state === 'checking'}
                         onClick={() => setConfirming(true)}
                     >
                         {t('account.subscription.mine.pendingAuthorization.cancel')}
