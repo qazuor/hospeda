@@ -120,6 +120,18 @@ export const QUEUE_CATALOG = {
         urgency: 'rest',
         to: '/platform/location-exception-requests',
         search: { vertical: 'venues' }
+    },
+    photos: {
+        labelKey: 'admin-pages.pendingWork.queues.photos',
+        urgency: 'rest',
+        to: '/pendientes/fotos',
+        search: {}
+    },
+    videos: {
+        labelKey: 'admin-pages.pendingWork.queues.videos',
+        urgency: 'rest',
+        to: '/pendientes/videos',
+        search: { vertical: 'all' }
     }
 } as const satisfies Record<
     PendingQueueKey,

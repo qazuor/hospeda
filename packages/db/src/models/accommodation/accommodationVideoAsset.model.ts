@@ -23,6 +23,43 @@ export type VideoModerationOutcome<Row> =
       }
     | { readonly kind: 'missing' };
 
+function pendingVideos({ db }: { readonly db: DrizzleClient }) {
+    return db
+        .select({
+            asset: accommodationVideoAssets,
+            listing: {
+                id: accommodations.id,
+                name: accommodations.name,
+                slug: accommodations.slug
+            },
+            owner: { id: users.id, displayName: users.displayName }
+        })
+        .from(accommodationVideoAssets)
+        .innerJoin(accommodations, eq(accommodations.id, accommodationVideoAssets.accommodationId))
+        .innerJoin(users, eq(users.id, accommodations.ownerId))
+        .where(
+            and(
+                eq(accommodationVideoAssets.moderationState, 'PENDING'),
+                eq(accommodationVideoAssets.processingState, 'READY'),
+                isNull(accommodationVideoAssets.deletedAt)
+            )
+        );
+}
+
+async function readPendingReviewStats({ tx }: { readonly tx?: DrizzleClient }) {
+    const db = tx ?? getDb();
+    const pending = pendingVideos({ db }).as('pending_videos');
+    const [row] = await db
+        .select({
+            count: count(),
+            oldestAt: sql<Date | null>`min(${pending.asset.createdAt})`.mapWith(
+                accommodationVideoAssets.createdAt
+            )
+        })
+        .from(pending);
+    return { count: row?.count ?? 0, oldestAt: row?.oldestAt ?? null };
+}
+
 /**
  * Persistence of hosted accommodation videos (HOS-2033).
  *
@@ -32,6 +69,8 @@ export type VideoModerationOutcome<Row> =
  * returns `null`.
  */
 export const accommodationVideoAssetModel = {
+    /** Counts the records shown in the pending accommodation video review queue. */
+    readPendingReviewStats,
     /**
      * Atomically reserves the single live slot of an accommodation, BEFORE any provider
      * call. The provider public id is chosen by the caller so a crash is cleanable.
@@ -186,35 +225,14 @@ export const accommodationVideoAssetModel = {
         readonly tx?: DrizzleClient;
     }) {
         const db = input.tx ?? getDb();
-        const pending = and(
-            eq(accommodationVideoAssets.moderationState, 'PENDING'),
-            eq(accommodationVideoAssets.processingState, 'READY'),
-            isNull(accommodationVideoAssets.deletedAt)
-        );
-        const [rows, totals] = await Promise.all([
-            db
-                .select({
-                    asset: accommodationVideoAssets,
-                    listing: {
-                        id: accommodations.id,
-                        name: accommodations.name,
-                        slug: accommodations.slug
-                    },
-                    owner: { id: users.id, displayName: users.displayName }
-                })
-                .from(accommodationVideoAssets)
-                .innerJoin(
-                    accommodations,
-                    eq(accommodations.id, accommodationVideoAssets.accommodationId)
-                )
-                .innerJoin(users, eq(users.id, accommodations.ownerId))
-                .where(pending)
+        const [rows, stats] = await Promise.all([
+            pendingVideos({ db })
                 .orderBy(asc(accommodationVideoAssets.createdAt), asc(accommodationVideoAssets.id))
                 .limit(input.limit)
                 .offset(input.offset),
-            db.select({ total: count() }).from(accommodationVideoAssets).where(pending)
+            readPendingReviewStats({ tx: db })
         ]);
-        return { rows, total: totals[0]?.total ?? 0 };
+        return { rows, total: stats.count };
     },
 
     /**

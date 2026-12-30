@@ -92,7 +92,7 @@ it.each([
     expect(screen.getByText('Lucía')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Aprobar/ })).toBeEnabled();
     expect(screen.getByRole('button', { name: /^Rechazar/ })).toBeEnabled();
-    fireEvent.change(screen.getAllByRole('combobox')[0] as HTMLElement, {
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tipo de reseña' }), {
         target: { value: other }
     });
     expect(mocks.navigate).toHaveBeenLastCalledWith({
