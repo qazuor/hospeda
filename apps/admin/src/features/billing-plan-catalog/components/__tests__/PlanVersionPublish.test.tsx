@@ -84,6 +84,11 @@ describe('TEST:1704:16 PlanVersionPublish', () => {
         renderNode(<PlanCatalogScreen />);
         await screen.findByTestId(`plan-row-${plan.planId}`);
         fireEvent.click(screen.getByRole('button', { name: es.planCatalogEditor.actions.publish }));
+        const texts = es.planCatalogEditor;
+        fireEvent.change(
+            screen.getByLabelText(texts.form.cyclePrice.replace('{cycle}', texts.cycles.monthly)),
+            { target: { value: '4000000' } }
+        );
         fireEvent.click(screen.getByRole('button', { name: es.planCatalogEditor.form.review }));
         await screen.findByTestId(`plan-version-review-${plan.planId}`);
         // HOS-4516: the review shows each price before and after, also one that goes away.
@@ -107,7 +112,7 @@ describe('TEST:1704:16 PlanVersionPublish', () => {
                 entitlements: [{ key: 'publish_accommodations' }],
                 limits: [],
                 cycles: ['monthly'],
-                prices: [{ cycle: 'monthly', amount: 3_500_000 }]
+                prices: [{ cycle: 'monthly', amount: 4_000_000 }]
             }
         });
         expect(fetchApi.mock.calls[2][0]).toEqual({
@@ -123,7 +128,7 @@ describe('TEST:1704:16 PlanVersionPublish', () => {
                 entitlements: [{ key: 'publish_accommodations' }],
                 limits: [],
                 cycles: ['monthly'],
-                prices: [{ cycle: 'monthly', amount: 3_500_000 }],
+                prices: [{ cycle: 'monthly', amount: 4_000_000 }],
                 confirmed: true
             }
         });

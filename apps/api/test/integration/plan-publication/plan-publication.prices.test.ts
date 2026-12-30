@@ -172,6 +172,33 @@ describe('HOS-4516 action 18 publishes the version with its prices', () => {
         });
     });
 
+    it('inherits a price that is being set on the current version at the same time', async () => {
+        const { planId, versionId } = await pricedPlan();
+        let publishing: ReturnType<typeof publish> | undefined;
+
+        await getDb().transaction(async (tx) => {
+            // What action 19 does: lock the version, then write the price.
+            await tx
+                .select({ id: planVersions.id })
+                .from(planVersions)
+                .where(eq(planVersions.id, versionId))
+                .for('update');
+            publishing = publish(planId, {});
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            await tx
+                .update(billingOptions)
+                .set({ amount: NEW_PRICE })
+                .where(eq(billingOptions.planVersionId, versionId));
+        });
+        const result = await publishing;
+
+        expect(result?.status, JSON.stringify(result?.payload)).toBe(201);
+        expect(await pricesOf(result?.payload.data.id)).toEqual({
+            monthly: NEW_PRICE,
+            annual: NEW_PRICE
+        });
+    });
+
     it('needs the price permission only when a price changes', async () => {
         const { planId } = await pricedPlan();
         const publisher = headers({

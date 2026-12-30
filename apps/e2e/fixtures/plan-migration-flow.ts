@@ -85,8 +85,11 @@ export async function withVersionlessPlanDiscarded<T>(args: {
     }
 }
 
-/** A version on sale is published with a price (HOS-4516); each test then sets its own. */
-export const PUBLICATION_PRICE = 150_000;
+/**
+ * A version on sale is published with a price (HOS-4516); each test then sets its own, which must
+ * differ from this one because action 19 rejects an unchanged amount.
+ */
+export const PUBLICATION_PRICE = 149_900;
 
 /** Publish a new immutable version through administrative action 18. */
 export async function publishMigrationVersion(args: {

@@ -137,6 +137,13 @@ export async function publishPlanVersion(input: {
 }): Promise<PlanVersionRow> {
     requirePlanPublisher(input.actor);
     return getDb().transaction(async (tx) => {
+        // The lock action 19 takes, before reading: a price being set on the current version is
+        // either already the inherited one or waits for this publication (HOS-4516).
+        await tx
+            .select({ id: planVersions.id })
+            .from(planVersions)
+            .where(and(eq(planVersions.planId, input.planId), eq(planVersions.current, true)))
+            .for('update');
         const context = await buildPublicationContext({
             client: tx,
             planId: input.planId,
