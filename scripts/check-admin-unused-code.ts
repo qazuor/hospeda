@@ -67,6 +67,7 @@ import {
     collectDependencySpecifiers,
     findUnusedDependencies
 } from './admin-unused-code/dependencies.js';
+import { evaluateExceptions, readExceptions } from './admin-unused-code/exceptions.js';
 import { LivenessScanner } from './admin-unused-code/liveness.js';
 import { parseModuleEdges, resolveSpecifier } from './admin-unused-code/module-edges.js';
 
@@ -276,11 +277,17 @@ function main(): void {
     }
     const result = findUnusedFiles({ repoRoot, srcDir, entryFiles });
     const dependencies = scanAdminDependencies({ repoRoot, result });
-    const unusedFiles = process.argv.includes('--dependencies-only') ? [] : result.unused;
-    if (dependencies.unused.length === 0 && dependencies.duplicates.length === 0) {
+    const verdict = evaluateExceptions({
+        ...readExceptions({ repoRoot, baselineSha: process.env.CI_BASELINE_SHA }),
+        files: result.unused,
+        dependencies: dependencies.unused
+    });
+    const unusedFiles = process.argv.includes('--dependencies-only') ? [] : verdict.files;
+    for (const problem of verdict.problems) console.error(`  ${problem}`);
+    if (verdict.dependencies.length === 0 && dependencies.duplicates.length === 0) {
         console.log('check-admin-unused-code: OK — no unused or duplicate dependencies');
     }
-    for (const name of dependencies.unused) console.error(`  unused dependency: ${name}`);
+    for (const name of verdict.dependencies) console.error(`  unused dependency: ${name}`);
     for (const name of dependencies.duplicates) console.error(`  duplicate dependency: ${name}`);
     if (unusedFiles.length === 0 && !process.argv.includes('--dependencies-only')) {
         console.log(`check-admin-unused-code: OK — ${result.scanned} files scanned, none unused`);
@@ -291,7 +298,12 @@ function main(): void {
         );
         for (const file of unusedFiles) console.error(`  ${file}`);
     }
-    if (unusedFiles.length || dependencies.unused.length || dependencies.duplicates.length)
+    if (
+        unusedFiles.length ||
+        verdict.dependencies.length ||
+        dependencies.duplicates.length ||
+        verdict.problems.length
+    )
         process.exitCode = 1;
 }
 

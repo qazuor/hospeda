@@ -34,9 +34,3 @@ export {
     useModerateExperienceReviewMutation,
     useUpdateExperienceMutation
 } from './hooks/useExperienceQuery';
-
-// Canonical hooks re-export (mirrors venue pattern)
-export {
-    useCreateExperienceMutation as useExperienceCreate,
-    useUpdateExperienceMutation as useExperienceUpdate
-} from './hooks/useExperiences';

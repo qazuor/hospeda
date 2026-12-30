@@ -491,6 +491,13 @@ jobs:
       # is compared with the CI_BASELINE_SHA this job resolves. About 5 s.
       - name: Check every new admin API call checks the answer (HOS-4314)
         run: pnpm check:admin-fetch-schema
+
+      # HOS-3704 (F3.80c). No file of the panel without a route that reaches it, and no unused
+      # dependency. Permanent exceptions live in scripts/guards/admin-unused-code.json, compared
+      # with the CI_BASELINE_SHA this job resolves.
+      - name: Check the admin panel has no unused files or dependencies (HOS-3704)
+        run: pnpm check:admin-unused-code
+
       # GUARD:G13 (HOS-1447, AC:V4:12). Production builds must not link bootstrap billing answers.
       - name: Check bootstrap billing answers never reach production (GUARD:G13)
         env:
