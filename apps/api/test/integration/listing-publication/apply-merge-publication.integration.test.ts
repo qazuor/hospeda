@@ -253,7 +253,12 @@ describe('a complex the plan had hidden', () => {
         getDb().update(accommodations).set(values).where(eq(accommodations.id, id));
 
     it.each<
-        [string, (ids: { complex: string; other: string }) => Promise<unknown>, Status, string]
+        [
+            string,
+            (ids: { complex: string; origin: string; other: string }) => Promise<unknown>,
+            Status,
+            string
+        ]
     >([
         ['has everything', async () => undefined, PUBLISHED, 'PUBLISHED'],
         [
@@ -270,13 +275,26 @@ describe('a complex the plan had hidden', () => {
             },
             UNPUBLISHED_BY_BILLING,
             'STORED'
+        ],
+        [
+            'shares its address with the listing that joins it',
+            async ({ complex, origin }) => {
+                await update(complex, { locationKey: 'same' });
+                await update(origin, { locationKey: 'same' });
+            },
+            PUBLISHED,
+            'PUBLISHED'
         ]
     ])('and that %s: it ends as the preview said', async (_case, prepare, status, unit) => {
         const ownerId = await ownerWithUnits(3);
-        const { listingId, accept } = await joinComplex(ownerId, {
+        const { listingId, sourceId, accept } = await joinComplex(ownerId, {
             complex: UNPUBLISHED_BY_BILLING
         });
-        await prepare({ complex: listingId, other: await commonListing(ownerId, PUBLISHED) });
+        await prepare({
+            complex: listingId,
+            origin: sourceId,
+            other: await commonListing(ownerId, PUBLISHED)
+        });
         const written = await applyAsPreviewed(await accept(), listingId, 3);
         expect(Object.values(written)).toEqual([unit]);
         expect((await listingRow(listingId)).publicationStatus).toBe(status);
