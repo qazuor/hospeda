@@ -85,6 +85,9 @@ export async function withVersionlessPlanDiscarded<T>(args: {
     }
 }
 
+/** A version on sale is published with a price (HOS-4516); each test then sets its own. */
+export const PUBLICATION_PRICE = 150_000;
+
 /** Publish a new immutable version through administrative action 18. */
 export async function publishMigrationVersion(args: {
     readonly page: Page;
@@ -109,6 +112,9 @@ export async function publishMigrationVersion(args: {
                 entitlements: [],
                 limits: [{ key: args.limitKey, value: args.limitValue }],
                 cycles: ['monthly'],
+                ...(args.sellable
+                    ? { prices: [{ cycle: 'monthly', amount: PUBLICATION_PRICE }] }
+                    : {}),
                 confirmed: true
             })
         }
@@ -117,20 +123,24 @@ export async function publishMigrationVersion(args: {
     return PlanId.parse(await response.json()).data.id;
 }
 
-/** Set the monthly list price through administrative action 19. */
+/** Replace the price the version was published with, through administrative action 19. */
 export async function priceMigrationVersion(args: {
     readonly page: Page;
     readonly admin: CreatedUser;
     readonly versionId: string;
     readonly amount: number;
 }): Promise<string> {
+    const [current] = await execSQL<{ amount: number }>(
+        "SELECT amount FROM billing_option WHERE plan_version_id = $1 AND cycle = 'monthly'",
+        [args.versionId]
+    );
     const response = await args.page.request.post(`${API_URL}/api/v1/admin/billing-prices`, {
         headers: { cookie: args.admin.sessionCookie },
         data: SetCyclePriceRequestSchema.parse({
             planVersionId: args.versionId,
             cycle: 'monthly',
             amount: args.amount,
-            expectedPreviousAmount: null,
+            expectedPreviousAmount: current?.amount ?? null,
             confirmed: true
         })
     });

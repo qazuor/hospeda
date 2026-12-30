@@ -1,5 +1,5 @@
 import type { planVersions } from '@repo/db';
-import type { BillingCycle, PlanRole, PlanVersionContentInput } from '@repo/schemas';
+import type { PlanRole, PlanVersionContentInput, PlanVersionPriceInput } from '@repo/schemas';
 
 /**
  * The types the action 18 service shares across its modules (HOS-1436, piece
@@ -46,8 +46,8 @@ export interface PublicationContext {
     readonly catalog: readonly CatalogPlan[];
     readonly content: PlanVersionContentInput;
     readonly keyClasses: ReadonlyMap<string, string>;
-    /** The current version's cycles, read when the request declares none. */
-    readonly previousCycles?: readonly BillingCycle[];
+    /** The current version's price of each cycle, kept for the cycles the request does not price. */
+    readonly previousPrices?: readonly PlanVersionPriceInput[];
 }
 
 /**

@@ -1,12 +1,11 @@
 import type { TranslationKey } from '@repo/i18n';
 import type {
     AdminCatalogPlan,
-    BillingCycle,
     PlanPublicationConfirmation,
     PlanVersionContentInput,
     PublishedPlanVersion
 } from '@repo/schemas';
-import { BILLING_CYCLES, PlanVersionContentSchema } from '@repo/schemas';
+import { PlanVersionContentSchema } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -14,6 +13,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
 import { usePreviewPlanVersion } from '../hooks/usePlanCatalog';
 import { type PlanVersionDraft, toContent, toDraft } from '../lib/plan-version-draft';
+import { PlanVersionCyclePrices } from './PlanVersionCyclePrices';
 import { PlanVersionKeyRows } from './PlanVersionKeyRows';
 import { PlanVersionReview } from './PlanVersionReview';
 
@@ -55,11 +55,22 @@ export function PlanVersionForm({
         defaultValues: initial,
         onSubmit: async ({ value }) => {
             setError(null);
-            const content = toContent({ draft: value });
+            // A plan that is never sold carries no prices, and the API rejects them.
+            const draft = plan.role === null ? value : { ...value, prices: {} };
+            const content = toContent({ draft });
             const parsed = PlanVersionContentSchema.safeParse(content);
             const emptyRequiredNumber = [value.rank, value.trialDays, value.graceDays].some(
                 (item) => !item.trim()
             );
+            const missingPrice =
+                value.sellable &&
+                plan.role === null &&
+                (value.cycles.length === 0 ||
+                    value.cycles.some((cycle) => !value.prices[cycle]?.trim()));
+            if (missingPrice) {
+                setError(tr(`${root}errors.missingPrice`));
+                return;
+            }
             if (!parsed.success || emptyRequiredNumber) {
                 setError(
                     tr(`${root}errors.invalid`, {
@@ -150,33 +161,22 @@ export function PlanVersionForm({
                             label={tr(`${root}columns.inheritsTouristVip`)}
                         />
                     </div>
-                    <fieldset className="flex flex-wrap gap-4 rounded-md border p-4">
-                        <legend className="px-1">{tr(`${root}form.cyclesLegend`)}</legend>
-                        {BILLING_CYCLES.map((cycle) => (
-                            <form.Field
-                                key={cycle}
-                                name="cycles"
-                            >
-                                {(field) => (
-                                    <label className="flex items-center gap-2">
-                                        <input
-                                            type="checkbox"
-                                            checked={field.state.value.includes(cycle)}
-                                            onChange={(event) => {
-                                                const next = event.target.checked
-                                                    ? [...field.state.value, cycle]
-                                                    : field.state.value.filter(
-                                                          (item) => item !== cycle
-                                                      );
-                                                field.handleChange(next as BillingCycle[]);
-                                            }}
-                                        />
-                                        {tr(`${root}cycles.${cycle}`)}
-                                    </label>
-                                )}
-                            </form.Field>
-                        ))}
-                    </fieldset>
+                    <form.Subscribe
+                        selector={(state) => ({
+                            cycles: state.values.cycles,
+                            prices: state.values.prices
+                        })}
+                    >
+                        {({ cycles, prices }) => (
+                            <PlanVersionCyclePrices
+                                cycles={cycles}
+                                prices={prices}
+                                onCyclesChange={(next) => form.setFieldValue('cycles', next)}
+                                onPricesChange={(next) => form.setFieldValue('prices', next)}
+                                priced={plan.role === null}
+                            />
+                        )}
+                    </form.Subscribe>
                     <form.Subscribe selector={(state) => state.values}>
                         {(draft) => (
                             <PlanVersionKeyRows

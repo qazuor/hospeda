@@ -33,6 +33,7 @@ const plan: AdminCatalogPlan = {
         allowsPause: true,
         inheritsTouristVip: false,
         cycles: ['monthly'],
+        prices: [{ cycle: 'monthly', amount: 3_500_000 }],
         entitlements: [{ key: 'publish_accommodations' }],
         limits: []
     }
@@ -45,6 +46,10 @@ const preview = {
     currentVersionId: plan.currentVersion?.versionId ?? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     anchoredCustomers: 1,
     changes: [],
+    prices: [
+        { cycle: 'monthly', previousAmount: 3_500_000, newAmount: 4_000_000 },
+        { cycle: 'annual', previousAmount: 35_000_000, newAmount: null }
+    ],
     message: 'Sin cambios.'
 };
 const published = {
@@ -81,6 +86,10 @@ describe('TEST:1704:16 PlanVersionPublish', () => {
         fireEvent.click(screen.getByRole('button', { name: es.planCatalogEditor.actions.publish }));
         fireEvent.click(screen.getByRole('button', { name: es.planCatalogEditor.form.review }));
         await screen.findByTestId(`plan-version-review-${plan.planId}`);
+        // HOS-4516: the review shows each price before and after, also one that goes away.
+        const prices = screen.getByTestId('plan-version-review-prices');
+        expect(prices).toHaveTextContent(/Mensual.*35\.000,00.*40\.000,00/);
+        expect(prices).toHaveTextContent(/Anual.*350\.000,00.*Sin precio/);
         fireEvent.click(screen.getByRole('button', { name: es.planCatalogEditor.review.confirm }));
         expect(await screen.findByRole('status')).toHaveTextContent(
             es.planCatalogEditor.published.replace('{id}', published.id)
@@ -97,7 +106,8 @@ describe('TEST:1704:16 PlanVersionPublish', () => {
                 inheritsTouristVip: false,
                 entitlements: [{ key: 'publish_accommodations' }],
                 limits: [],
-                cycles: ['monthly']
+                cycles: ['monthly'],
+                prices: [{ cycle: 'monthly', amount: 3_500_000 }]
             }
         });
         expect(fetchApi.mock.calls[2][0]).toEqual({
@@ -113,6 +123,7 @@ describe('TEST:1704:16 PlanVersionPublish', () => {
                 entitlements: [{ key: 'publish_accommodations' }],
                 limits: [],
                 cycles: ['monthly'],
+                prices: [{ cycle: 'monthly', amount: 3_500_000 }],
                 confirmed: true
             }
         });

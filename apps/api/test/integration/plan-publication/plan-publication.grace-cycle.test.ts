@@ -116,6 +116,8 @@ describe('TEST:B7:13 — publishing a plan version rejects a grace not shorter t
             body: publishBody({
                 overrides: {
                     graceDays: 60,
+                    // The annual price of the current version is the only one (HOS-4516).
+                    prices: undefined,
                     entitlements: [{ key: 'view_basic_stats' }],
                     limits: [{ key: 'max_photos_per_accommodation', value: 20 }]
                 }
