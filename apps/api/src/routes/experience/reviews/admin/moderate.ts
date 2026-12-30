@@ -18,9 +18,11 @@ import { ExperienceReviewService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { notifyListingReviewPublished } from '../../../../lib/listing-review-notifications';
+import { setAuditChangedFields } from '../../../../middlewares/admin-mutation-audit';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
+import { REVIEW_MODERATION_FIELDS } from '../../../moderation/review-audit-fields';
 
 const experienceReviewService = new ExperienceReviewService({ logger: apiLogger });
 
@@ -54,6 +56,7 @@ export const adminModerateExperienceReviewRoute = createAdminRoute({
         id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' })
     },
     requestBody: ReviewModerateInputSchema,
+    audit: { effectiveFields: REVIEW_MODERATION_FIELDS },
     responseSchema: ExperienceReviewSchema,
     handler: async (
         ctx: Context,
@@ -84,6 +87,7 @@ export const adminModerateExperienceReviewRoute = createAdminRoute({
             reviewId: result.data.review.id
         });
 
+        if (result.data.transitioned) setAuditChangedFields(ctx, REVIEW_MODERATION_FIELDS);
         return result.data.review;
     }
 });

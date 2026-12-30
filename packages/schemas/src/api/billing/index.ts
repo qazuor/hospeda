@@ -28,6 +28,7 @@ export * from './insights-month.schema.js';
 export * from './insights-movement.schema.js';
 export * from './insights-mrr.schema.js';
 export * from './insights-trials.schema.js';
+export * from './insights-unpaid.schema.js';
 export * from './link-preapproval.schema.js';
 export * from './listing-purge-preview.schema.js';
 export * from './manual-payment.schema.js';

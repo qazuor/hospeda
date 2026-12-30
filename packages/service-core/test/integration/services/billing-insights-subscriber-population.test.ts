@@ -196,6 +196,7 @@ describe('AC-F7a-2.1: one row per customer and vertical, with the first situatio
                             amountMinor: null,
                             everyMonths: null,
                             cycle: null,
+                            currency: null,
                             nextChargeAt: TOMORROW
                         }
                     ]

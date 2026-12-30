@@ -6,6 +6,7 @@ import { insightsMovementRoute } from './movement';
 import { insightsMrrRoute } from './mrr';
 import { insightsProjectionRoute } from './projection';
 import { insightsTrialConversionRoute, insightsTrialsRoute } from './trials';
+import { insightsUnpaidRoute } from './unpaid';
 
 /** Mount point for the administrative billing insights read endpoints. */
 export const adminBillingInsightsRoutes = createRouter();
@@ -17,3 +18,4 @@ adminBillingInsightsRoutes.route('/', insightsCollectedRoute);
 adminBillingInsightsRoutes.route('/', insightsChargesRoute);
 adminBillingInsightsRoutes.route('/', insightsExpectedRoute);
 adminBillingInsightsRoutes.route('/', insightsProjectionRoute);
+adminBillingInsightsRoutes.route('/', insightsUnpaidRoute);
