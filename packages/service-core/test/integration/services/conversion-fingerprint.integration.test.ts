@@ -6,6 +6,7 @@
  * a moved `updated_at` could not be told apart.
  */
 import {
+    accommodationConversions,
     accommodationMedia,
     accommodationOccupancy,
     accommodationReviews,
@@ -26,7 +27,7 @@ import {
     RoleEnum,
     ServiceErrorCode
 } from '@repo/schemas';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
     AccommodationConversionService,
     computeConversionPlanHash,
@@ -120,6 +121,14 @@ beforeEach(async () => {
         'PREPARED'
     );
     conversionId = conversion.id;
+});
+
+/** The rows are committed: left behind, the listings and reviews reach the searches of other suites. */
+afterEach(async () => {
+    const db = getServiceTestDb();
+    await db.delete(accommodationConversions).where(eq(accommodationConversions.ownerId, ownerId));
+    await db.delete(conversations).where(eq(conversations.accommodationId, sourceId));
+    await db.delete(accommodations).where(eq(accommodations.ownerId, ownerId));
 });
 
 describe('fingerprint of a conversion (AC-18.3, AC-18.21)', () => {
