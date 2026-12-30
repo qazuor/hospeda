@@ -2170,7 +2170,13 @@ export class ConversationService extends BaseService {
                         .update(conversations)
                         .set({
                             ...(sibling
-                                ? { status: 'CLOSED' as const, closedAt: now, deletedAt: now }
+                                ? {
+                                      status: 'CLOSED' as const,
+                                      closedAt: now,
+                                      deletedAt: now,
+                                      // The visitor who opens the link has no account.
+                                      deletedById: null
+                                  }
                                 : { status: 'PENDING_OWNER' as const }),
                             anonymousEmailVerified: true,
                             pendingMessage: null,
