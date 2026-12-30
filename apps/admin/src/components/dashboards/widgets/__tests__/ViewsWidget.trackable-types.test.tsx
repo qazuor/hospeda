@@ -38,7 +38,7 @@ vi.mock('@/lib/api/client', () => ({
 const adminWidget: Widget = {
     id: 'admin-card-views',
     type: 'views',
-    label: { es: 'Vistas de plataforma', en: 'Platform views', pt: 'Visualizações' },
+    label: 'Vistas de plataforma',
     scope: 'all',
     onMissing: 'hide',
     config: { source: 'admin.views.summary', accent: 'sky' }

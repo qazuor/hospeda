@@ -239,9 +239,9 @@ describe('widget integrity', () => {
         for (const [key, dashboard] of Object.entries(dashboards)) {
             for (const widget of dashboard.widgets ?? []) {
                 expect(
-                    resolveLabel({ label: widget.label }),
-                    `dashboards['${key}'].${widget.id} has no label`
-                ).toBeTruthy();
+                    widget.label,
+                    `dashboards['${key}'].${widget.id} must have a Spanish string label`
+                ).toMatch(/\S/);
             }
         }
     });

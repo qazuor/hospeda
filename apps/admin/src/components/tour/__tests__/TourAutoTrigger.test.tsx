@@ -90,8 +90,8 @@ const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
             {
                 id: 'greeting',
                 target: 'center',
-                title: { es: 'Bienvenido', en: 'Welcome', pt: 'Bem-vindo' },
-                body: { es: 'Descripción', en: 'Description', pt: 'Descrição' }
+                title: 'Bienvenido',
+                body: 'Descripción'
             }
         ]
     };
@@ -108,8 +108,8 @@ const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
             {
                 id: 'list',
                 target: 'data-tour:sidebar',
-                title: { es: 'Tu listado', en: 'Your list', pt: 'Sua lista' },
-                body: { es: 'Descripción', en: 'Description', pt: 'Descrição' }
+                title: 'Tu listado',
+                body: 'Descripción'
             }
         ]
     };
