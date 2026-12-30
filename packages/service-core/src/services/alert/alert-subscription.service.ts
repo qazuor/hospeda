@@ -12,6 +12,7 @@ import { BaseCrudService } from '../../base/base.crud.service';
 import type { Actor, ListOptions, ServiceConfig, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
 import { withServiceTransaction } from '../../utils/transaction';
+import { validateActor } from '../../utils/validation';
 import { PRICE_ALERT_ENTITY_NAME } from '../entity-names';
 import {
     checkCanAccessAlert,
@@ -152,6 +153,8 @@ export class AlertSubscriptionService extends BaseCrudService<
     ): Promise<ServiceOutput<PriceAlert>> {
         if (ctx?.tx || !data.accommodationId) return super.create(actor, data, ctx);
         try {
+            // Nobody without an identity opens a transaction.
+            validateActor(actor);
             return await withServiceTransaction((txCtx) => super.create(actor, data, txCtx), ctx);
         } catch (error) {
             // Inside a transaction the lifecycle throws what it otherwise returns.
