@@ -14,12 +14,30 @@
  * which is exactly why this file now asserts it directly.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // We import after mutating process.env so each test gets a fresh evaluation.
 // Re-import via dynamic import to bypass module cache between env mutations.
 
 const HELPER_PATH = '../../src/utils/env-config-helpers';
+
+describe('getCorsConfig — mandatory retry timing exposure (AC-4.13)', () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    it.each([
+        undefined,
+        '',
+        'Content-Length',
+        'retry-after',
+        'RETRY-AFTER,retry-after'
+    ])('exposes Retry-After exactly once with override %s', async (override) => {
+        vi.stubEnv('API_CORS_EXPOSE_HEADERS', override);
+        const { getCorsConfig } = await import(HELPER_PATH);
+        const headers = getCorsConfig().exposeHeaders.map((header: string) => header.toLowerCase());
+        expect(headers.filter((header: string) => header === 'retry-after')).toHaveLength(1);
+        expect(headers).toContain('x-correlation-id');
+    });
+});
 
 describe.each([
     { header: 'X-Client-Locale', reason: 'browser locale signal (HOS-605)' },
@@ -106,7 +124,11 @@ describe('getCorsConfig — exposeHeaders always includes X-Correlation-ID (HOS-
 
         const { getCorsConfig } = await import(HELPER_PATH);
 
-        expect(getCorsConfig().exposeHeaders).toEqual(['Content-Length', 'X-Correlation-ID']);
+        expect(getCorsConfig().exposeHeaders).toEqual([
+            'Content-Length',
+            'X-Correlation-ID',
+            'Retry-After'
+        ]);
     });
 
     it('does not duplicate it when the override already has it in another case', async () => {
@@ -114,7 +136,11 @@ describe('getCorsConfig — exposeHeaders always includes X-Correlation-ID (HOS-
 
         const { getCorsConfig } = await import(HELPER_PATH);
 
-        expect(getCorsConfig().exposeHeaders).toEqual(['Content-Length', 'x-correlation-id']);
+        expect(getCorsConfig().exposeHeaders).toEqual([
+            'Content-Length',
+            'x-correlation-id',
+            'Retry-After'
+        ]);
     });
 });
 
