@@ -736,12 +736,13 @@ const headerProps = {
                     </div>
                 )}
                 {/* HOS-2186: the inquiry form is always offered. In «menu» and «none»
-                    modes the card's primary is not «Consultar», so it goes beside it. */}
-                {contactMode.kind !== 'panel' && (
+                    modes, and whenever the own carta leads the card (HOS-4527), the
+                    card's primary is not «Consultar», so it goes beside it. */}
+                {(contactMode.kind !== 'panel' || hasOwnCarta) && (
                     <ListingSummaryActions client:idle listingId={venue.id} vertical="venue" locale={locale}
                         hasWhatsapp={false} panelId={contactPanelId}
                         primaryLabelKey="accommodations.detail.listingContact.bar.contact"
-                        tone={showReservations || contactMode.kind === 'menu' || barPhoneHref || venue.contactInfo?.workEmail ? 'secondary' : 'primary'}
+                        tone={showReservations || contactMode.kind === 'menu' || hasOwnCarta || barPhoneHref || venue.contactInfo?.workEmail ? 'secondary' : 'primary'}
                         fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`} />
                 )}
             </VenueSummary>
