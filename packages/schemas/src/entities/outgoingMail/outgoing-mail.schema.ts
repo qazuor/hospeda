@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** Idempotency key scoped to a single original outgoing message. */
+export const OutgoingMailResendInputSchema = z.strictObject({ requestId: z.uuid() });
+
 /**
  * Closed vocabularies `@repo/db` owns (`mail_delivery_event.dbschema.ts`); these
  * copies are kept aligned by `packages/db/test/mail-delivery-vocabulary-parity.test.ts`.
@@ -152,6 +155,12 @@ export const OutgoingMailSchema = z.object({
     resendBlockedReason: z.string().nullable(),
     /** The row this one resends, for a resend still waiting in the queue. */
     resentFromId: z.uuid().nullable()
+});
+
+/** Identity of the newly queued message, or the existing row on retry, as the list names it. */
+export const OutgoingMailResendResultSchema = z.object({
+    id: OutgoingMailSchema.shape.id,
+    alreadyQueued: z.boolean()
 });
 
 /** One outgoing-mail row. */

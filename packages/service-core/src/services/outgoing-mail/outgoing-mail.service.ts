@@ -4,6 +4,8 @@ import { type OutgoingMailFilter, ServiceErrorCode } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../types/index.js';
 import { checkCanViewDirectEmail } from '../direct-email/direct-email.permissions.js';
 
+export { resendOutgoingMail } from './outgoing-mail-resend.js';
+
 /** Reports recent delivery counts without presenting missing evidence as zero deliveries. */
 export async function summarizeOutgoingMail({
     actor,
