@@ -45,6 +45,9 @@ vi.mock('@/features/users/components/UserSiblingPageShell', () => ({
 vi.mock('@/features/users/components/roles/UserRolesCard', () => ({
     UserRolesCard: () => <div data-testid="roles" />
 }));
+vi.mock('@/features/users/components/roles/UserRoleHistory', () => ({
+    UserRoleHistory: () => <div data-testid="role-history" />
+}));
 vi.mock('@/features/users/components/permissions/PermissionOverridesCard', () => ({
     PermissionOverridesCard: () => <div data-testid="overrides" />
 }));
@@ -107,6 +110,10 @@ describe('the permissions page of a user (HOS-4498)', () => {
 
         expect(screen.getByTestId('roles')).toBeInTheDocument();
         expect(screen.queryAllByTestId('overrides')).toHaveLength(overrides);
+        // The role history asks for the permission its route requires.
+        expect(screen.queryAllByTestId('role-history')).toHaveLength(
+            held.includes(PermissionEnum.USER_READ_ALL) ? 1 : 0
+        );
     });
 });
 
