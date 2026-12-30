@@ -90,6 +90,15 @@ export class MessageModel extends BaseModelImpl<SelectMessage> {
         }
     }
 
+    /** The ids of every message of a conversation, deleted ones included. */
+    async findIds(conversationId: string, tx?: DrizzleClient): Promise<string[]> {
+        const rows = await this.getClient(tx)
+            .select({ id: messages.id })
+            .from(messages)
+            .where(eq(messages.conversationId, conversationId));
+        return rows.map(({ id }) => id);
+    }
+
     /**
      * Count unread messages for a given conversation and sender type since a
      * specific timestamp. Used to populate read-receipt badges.

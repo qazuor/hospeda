@@ -86,10 +86,14 @@ export async function lockCurrentConversation({
 }
 
 /**
- * Keeps a listing from being merged or deleted until the transaction ends. It does not stop other
- * inquiries.
+ * Keeps a listing from being merged until the transaction ends, and waits for a merge that has it.
  *
- * @returns Whether the listing is still there
+ * `FOR KEY SHARE` only conflicts with `FOR UPDATE`, which a merge takes, and with deleting the row
+ * or changing its key. It does NOT stop an ordinary soft delete, nor any other update of the
+ * listing: one of those can still commit before the caller does, and leave a new inquiry in a
+ * deleted listing. It does not stop other inquiries either.
+ *
+ * @returns Whether the listing was deleted when the lock was given
  */
 export async function lockListingOfConversation({
     db,
