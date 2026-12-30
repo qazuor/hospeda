@@ -27,6 +27,7 @@ import { AccommodationService } from '../../../src/services/accommodation/accomm
 import { removeEventMedia } from '../../../src/services/event/event.media';
 import { removeExperienceMedia } from '../../../src/services/experience/experience.media';
 import { removePostMedia } from '../../../src/services/post/post.media';
+import { UserService } from '../../../src/services/user/user.service';
 import { removeVenueMedia } from '../../../src/services/venue/venue.media';
 import type { Actor, ServiceContext } from '../../../src/types';
 import { createLoggerMock } from '../../utils/modelMockFactory';
@@ -244,6 +245,40 @@ describe('hard delete of an accommodation', () => {
 
             expect(result.error).toBeUndefined();
             expect(provider.get(photo.publicId) !== undefined).toBe(shared);
+        });
+    });
+});
+
+describe('hard delete of a user', () => {
+    it.each([
+        ['keeps an avatar file a listing also shows', true],
+        ['deletes an avatar file nothing else shows', false]
+    ])('%s', async (_name, shared) => {
+        await withServiceTestTransaction(async (tx) => {
+            const avatar = await upload();
+            const [user] = await tx
+                .insert(users)
+                .values({
+                    email: `shared-media-${crypto.randomUUID()}@example.com`,
+                    displayName: 'Avatar owner',
+                    emailVerified: true,
+                    lifecycleState: 'ACTIVE',
+                    image: avatar.url,
+                    imagePublicId: avatar.publicId
+                } as typeof users.$inferInsert)
+                .returning({ id: users.id });
+            if (shared) {
+                const { venueId } = await seedVenue(tx);
+                await tx
+                    .insert(venueMedia)
+                    .values({ venueId, url: avatar.url, publicId: avatar.publicId, sortOrder: 0 });
+            }
+            const service = new UserService({ logger: createLoggerMock() }, undefined, provider);
+
+            const result = await service.hardDelete(actor, user?.id as string, { tx });
+
+            expect(result.data?.count).toBe(1);
+            expect(provider.get(avatar.publicId) !== undefined).toBe(shared);
         });
     });
 });

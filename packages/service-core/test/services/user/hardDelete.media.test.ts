@@ -16,7 +16,7 @@
  * - Verifies short-circuit when either the provider is null or the DB
  *   reported zero deleted rows.
  */
-import { UserModel } from '@repo/db';
+import { mediaUsageModel, UserModel } from '@repo/db';
 import { resolveEnvironment } from '@repo/media/server';
 import { InMemoryImageProvider } from '@repo/media/test-utils';
 import { ServiceErrorCode } from '@repo/schemas';
@@ -39,6 +39,7 @@ describe('UserService.hardDelete — avatar cleanup (T-065)', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.spyOn(mediaUsageModel, 'isFileInUse').mockResolvedValue(false);
         userModelMock = createTypedModelMock(UserModel, ['findById', 'hardDelete']);
         loggerMock = createLoggerMock();
         provider = new InMemoryImageProvider();
