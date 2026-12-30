@@ -291,6 +291,12 @@ describe('the card of a dorm', () => {
         });
     });
 
+    it('promises no bathroom inside when the dorm has none', () => {
+        const unitGroups = [{ ...DORM, bathroomKind: 'PRIVATE' as const, bathrooms: 0 }];
+
+        expect(section(hostelUnits({ unitGroups })).groups[0]?.bathroomLabel).toBeNull();
+    });
+
     it('tells the private rooms of the same hostel apart', () => {
         const [, room] = section(hostelUnits()).groups;
 

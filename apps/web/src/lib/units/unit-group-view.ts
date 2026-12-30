@@ -190,8 +190,8 @@ function describeBathroom({
     readonly context: ViewContext;
 }): string | null {
     if (bathroomKind === 'SHARED') return t(`${ROOT}.card.sharedBathroom`);
-    if (saleMode === 'BED') return t(`${ROOT}.card.dormBathroom`);
     if (bathrooms === 0) return null;
+    if (saleMode === 'BED') return t(`${ROOT}.card.dormBathroom`);
     return bathrooms
         ? tPlural(`${ROOT}.card.bathrooms`, bathrooms)
         : t(`${ROOT}.card.privateBathroom`);
