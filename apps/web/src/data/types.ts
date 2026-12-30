@@ -10,7 +10,11 @@
  * All fields are `readonly` to prevent accidental mutation of shared data.
  */
 
-import type { ExperiencePromoBadge, VenuePromoBadge } from '@repo/schemas';
+import type {
+    AccommodationPublicUnitFields,
+    ExperiencePromoBadge,
+    VenuePromoBadge
+} from '@repo/schemas';
 import type { ListingPolicyValues } from '../lib/listing/listing-policies';
 import type { MediaAttribution } from '../lib/media';
 import type { I18nTextLike } from '../lib/resolve-i18n-text';
@@ -818,6 +822,11 @@ export interface AccommodationDetailData {
     readonly amenities: readonly DetailAmenity[];
     readonly features: readonly DetailFeature[];
     readonly faqs: readonly DetailFaq[];
+    /**
+     * HOS-55: the units and common areas of a complex or hotel, as the API answers them. Absent
+     * for a common listing.
+     */
+    readonly units?: AccommodationPublicUnitFields;
 }
 
 // ---------------------------------------------------------------------------

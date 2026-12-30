@@ -1,5 +1,6 @@
 import {
     ACCOMMODATION_FAMILIES,
+    type AccommodationPublicUnitFields,
     ExperiencePromoBadgeSchema,
     type ProtectedEffectiveSetResponse,
     UNIT_NOUNS,
@@ -1210,7 +1211,32 @@ export function toAccommodationDetailPageProps({
                 };
             })
             .sort((a, b) => b.displayWeight - a.displayWeight),
-        faqs: mapDetailFaqs(faqsArr, locale)
+        faqs: mapDetailFaqs(faqsArr, locale),
+        ...readPublicUnits({ item })
+    };
+}
+
+/**
+ * The units and common areas of a complex or hotel (HOS-55). The API already projected them with
+ * its public schema, so they travel as they are; `lib/units/unit-group-view.ts` turns them into
+ * text. A common listing, or an answer older than the units, gets no `units` at all.
+ */
+function readPublicUnits({
+    item
+}: {
+    readonly item: Record<string, unknown>;
+}): Pick<AccommodationDetailData, 'units'> {
+    const fields = item as Partial<AccommodationPublicUnitFields>;
+    const family = ACCOMMODATION_FAMILIES.find((value) => value === fields.family) ?? 'SINGLE';
+    if (family === 'SINGLE') return {};
+    return {
+        units: {
+            family,
+            unitNoun: UNIT_NOUNS.find((value) => value === fields.unitNoun) ?? null,
+            unitCount: fields.unitCount ?? 0,
+            unitGroups: fields.unitGroups ?? [],
+            commonAreas: fields.commonAreas ?? []
+        }
     };
 }
 
