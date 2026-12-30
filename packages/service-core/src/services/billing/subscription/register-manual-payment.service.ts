@@ -48,6 +48,10 @@ import { emitBillingFact } from '../facts/billing-fact-sink';
 import { issueReceipt, readReceiptPayer } from '../payment/issue-receipt';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { buildManualReceiptSnapshot, takeReceiptSnapshot } from '../payment/receipt-snapshot';
+import {
+    qualifyReferralIsolated,
+    type ReferralQualification
+} from '../referral/referral-qualification.service';
 import { billingPeriodEnd } from './billing-period-end';
 import { reactivateFromGrace } from './exit-grace.service';
 import { hasOtherLivePrincipal, isLiveSuccessionPredecessor } from './late-payment-conditions';
@@ -88,6 +92,8 @@ export interface RegisterManualPaymentPorts {
     }) => Promise<unknown>;
     /** Required to register the first installment of an agreement, which activates it. */
     readonly agreementActivation?: ManualAgreementActivationPorts;
+    /** Isolated referral qualification; defaults to the same production port as card payments. */
+    readonly referralQualification?: ReferralQualification;
 }
 
 function reject(code: ServiceErrorCode, reason: RegisterManualPaymentRejection): never {
@@ -424,6 +430,15 @@ export async function registerManualPayment(
             subscription.class === 'ACUERDO' && subscription.status === 'GRACE_PERIOD'
                 ? await readAgreementFactLines({ tx, payer: subscription })
                 : undefined;
+        if (subscription.class === 'ACUERDO' && effect === 'S29')
+            await qualifyReferralIsolated({
+                tx,
+                charge: { source: 'MANUAL_PAYMENT', id: installment.id },
+                subscription,
+                isFirstCharge: true,
+                creditedAt: now,
+                port: ports.referralQualification
+            });
         return {
             result: { outcome: 'REGISTERED' as const, effect, ...receipt, nextChargeAt },
             subscription,

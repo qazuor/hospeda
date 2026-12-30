@@ -10,6 +10,8 @@ import {
     plans,
     planVersions,
     receipts,
+    referrals,
+    sql,
     subscriptions,
     successionRetainedPayments,
     users
@@ -22,7 +24,9 @@ import {
 } from '../../../src/services/billing/subscription/register-manual-payment.service';
 import { retainPaymentForSuccession } from '../../../src/services/billing/subscription/succession-retained-payment';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
+import { manualReferralFixture, seedManualReferral } from './support/manual-referral-fixtures.js';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
+import { readReferral } from './support/referral-fixtures.js';
 
 const now = new Date('2026-09-04T12:00:00.000Z');
 const periodStart = new Date('2026-09-03T12:00:00.000Z');
@@ -156,6 +160,63 @@ async function state(fixture: Awaited<ReturnType<typeof seed>>) {
 }
 
 describe('TEST:B5:7 MP1 / S29 / S5', () => {
+    it('qualifies a manual agreement with only the manual first-charge column and queues the card-path notice', async () => {
+        const fixture = await manualReferralFixture();
+        await registerManualPayment(fixture.input, fixture.ports);
+        expect(await readReferral(fixture.referral.id)).toMatchObject({
+            status: 'QUALIFYING',
+            firstChargeManualPaymentId: fixture.input.manualPaymentId,
+            firstChargePaymentId: null,
+            firstChargeAt: fixture.ports.clock.now()
+        });
+        const notices = await getServiceTestDb()
+            .select()
+            .from(emailOutbox)
+            .where(eq(emailOutbox.recipientUserId, fixture.referral.referrerUserId));
+        expect(
+            notices.filter(
+                (notice) =>
+                    notice.template === 'referral.progress' &&
+                    notice.payload.kind === 'FIRST_PAYMENT'
+            )
+        ).toHaveLength(1);
+    });
+
+    it('keeps an ordinary manual Partner referral unchanged', async () => {
+        const fixture = await seed();
+        const referral = await seedManualReferral(fixture.payer.id);
+        await registerManualPayment(fixture.request, { clock });
+        expect(await readReferral(referral.id)).toEqual(referral);
+    });
+
+    it('rolls back a failed referral savepoint while committing the manual payment', async () => {
+        const fixture = await manualReferralFixture();
+        const result = await registerManualPayment(fixture.input, {
+            ...fixture.ports,
+            referralQualification: {
+                qualifyOnCredit: async ({ tx }) => {
+                    await tx
+                        .update(referrals)
+                        .set({ code: 'CHANGED1' })
+                        .where(eq(referrals.id, fixture.referral.id));
+                    await tx.execute(sql`SELECT 1 / 0`);
+                    throw new Error('Unreachable');
+                }
+            }
+        });
+        expect(result.outcome).toBe('REGISTERED');
+        expect(await readReferral(fixture.referral.id)).toEqual(fixture.referral);
+        const [payment] = await getServiceTestDb()
+            .select()
+            .from(manualPayments)
+            .where(eq(manualPayments.id, fixture.input.manualPaymentId));
+        expect(payment?.status).toBe('REGISTERED');
+        const covered = await getServiceTestDb()
+            .select()
+            .from(coveredPeriods)
+            .where(eq(coveredPeriods.manualPaymentId, fixture.input.manualPaymentId));
+        expect(covered).toHaveLength(1);
+    });
     for (const [cycle, next] of [
         ['monthly', '2026-10-03T12:00:00.000Z'],
         ['annual', '2027-09-03T12:00:00.000Z']
