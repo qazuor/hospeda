@@ -15,13 +15,13 @@ import {
     TouristAudienceEnum
 } from '@repo/schemas';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { runRetryableEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
 import { Alert } from '@/components/account/ui/Alert';
 import { Button } from '@/components/account/ui/Button';
 import { EmptyState } from '@/components/account/ui/EmptyState';
 import { ErrorState } from '@/components/account/ui/ErrorState';
 import { LockedState } from '@/components/account/ui/LockedState';
-import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
 import { useConfirm } from '@/components/account/ui/use-confirm';
 import { LimitAddonOfferAlert } from '@/components/billing/LimitAddonOfferAlert.client';
@@ -390,7 +390,8 @@ export function VenuePromotionsManager({
     const { titles: vipPausedTitles } = listVipPausedTitles({ items });
 
     return (
-        <Section
+        <EditorSection
+            locale={locale}
             title={t('venue.owner.editor.promotionsManager.title', 'Promociones')}
             helpId={sectionHelpId({ vertical, slug: 'promociones' })}
         >
@@ -592,6 +593,6 @@ export function VenuePromotionsManager({
                 )}
                 {confirmDialog}
             </div>
-        </Section>
+        </EditorSection>
     );
 }

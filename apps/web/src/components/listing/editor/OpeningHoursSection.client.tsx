@@ -23,13 +23,13 @@
 
 import type { OpeningHours } from '@repo/schemas';
 import type { JSX } from 'react';
+import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import {
     HOURS_WEEKDAYS,
     HoursEditor,
     type HoursWeek,
     type HoursWeekday
 } from '@/components/account/ui/HoursEditor';
-import { Section } from '@/components/account/ui/Section';
 import { buildFieldId } from '@/lib/forms/build-field-id';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { LISTING_FIELD_PREFIX } from './field-ids';
@@ -145,7 +145,8 @@ export function OpeningHoursSection({
     const hasShiftError = hasVisibleSlotError({ week, errors });
 
     return (
-        <Section
+        <EditorSection
+            locale={locale}
             title={t('account.ui.hoursEditor.title')}
             description={t('account.ui.hoursEditor.hint')}
             helpId={`section:${vertical}.horarios`}
@@ -159,6 +160,6 @@ export function OpeningHoursSection({
                 error={hasShiftError ? undefined : errors.openingHours}
                 onChange={(next) => onChange(fromHoursWeek({ week: next, previous: value }))}
             />
-        </Section>
+        </EditorSection>
     );
 }
