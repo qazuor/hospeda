@@ -25,6 +25,7 @@
 import { ChatIcon } from '@repo/icons';
 import type { AiChatEntityType } from '@repo/schemas';
 import type { JSX, ReactNode } from 'react';
+import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { Alert } from '@/components/account/ui/Alert';
 import { Button } from '@/components/account/ui/Button';
 import { DataList } from '@/components/account/ui/DataList';
@@ -126,7 +127,8 @@ export function AiQuestionsPanel({
      * the same date inputs mounted (and focused) while the range refetches.
      */
     const overview = (body: ReactNode, withFilters: boolean): JSX.Element => (
-        <Section
+        <EditorSection
+            locale={locale}
             title={t('host.properties.editor.section.aiQuestions', 'Preguntas a la IA')}
             description={t(
                 'host.properties.editor.aiQuestions.intro',
@@ -152,7 +154,7 @@ export function AiQuestionsPanel({
                 )}
                 {body}
             </div>
-        </Section>
+        </EditorSection>
     );
 
     if (state.kind === 'loading') {

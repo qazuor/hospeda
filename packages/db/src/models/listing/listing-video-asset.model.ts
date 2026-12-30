@@ -43,7 +43,42 @@ function createListingVideoAssetModel(
     videoAssetTable: ListingVideoAssetTable,
     listingTable: typeof venues | typeof experiences
 ) {
+    function pendingVideos({ db }: { readonly db: DrizzleClient }) {
+        return db
+            .select({
+                asset: videoAssetTable,
+                listing: { id: listingTable.id, name: listingTable.name, slug: listingTable.slug },
+                owner: { id: users.id, displayName: users.displayName }
+            })
+            .from(videoAssetTable)
+            .innerJoin(listingTable, eq(listingTable.id, videoAssetTable.listingId))
+            .innerJoin(users, eq(users.id, listingTable.ownerId))
+            .where(
+                and(
+                    eq(videoAssetTable.moderationState, 'PENDING'),
+                    eq(videoAssetTable.processingState, 'READY'),
+                    isNull(videoAssetTable.deletedAt)
+                )
+            );
+    }
+
+    async function readPendingReviewStats({ tx }: { readonly tx?: DrizzleClient }) {
+        const db = tx ?? getDb();
+        const pending = pendingVideos({ db }).as('pending_videos');
+        const [row] = await db
+            .select({
+                count: count(),
+                oldestAt: sql<Date | null>`min(${pending.asset.createdAt})`.mapWith(
+                    videoAssetTable.createdAt
+                )
+            })
+            .from(pending);
+        return { count: row?.count ?? 0, oldestAt: row?.oldestAt ?? null };
+    }
+
     return {
+        /** Counts the records shown in this listing vertical's video review queue. */
+        readPendingReviewStats,
         /**
          * Atomically reserves the single live slot of a listing, BEFORE any provider call.
          *
@@ -174,32 +209,14 @@ function createListingVideoAssetModel(
             readonly tx?: DrizzleClient;
         }) {
             const db = input.tx ?? getDb();
-            const pending = and(
-                eq(videoAssetTable.moderationState, 'PENDING'),
-                eq(videoAssetTable.processingState, 'READY'),
-                isNull(videoAssetTable.deletedAt)
-            );
-            const [rows, totals] = await Promise.all([
-                db
-                    .select({
-                        asset: videoAssetTable,
-                        listing: {
-                            id: listingTable.id,
-                            name: listingTable.name,
-                            slug: listingTable.slug
-                        },
-                        owner: { id: users.id, displayName: users.displayName }
-                    })
-                    .from(videoAssetTable)
-                    .innerJoin(listingTable, eq(listingTable.id, videoAssetTable.listingId))
-                    .innerJoin(users, eq(users.id, listingTable.ownerId))
-                    .where(pending)
+            const [rows, stats] = await Promise.all([
+                pendingVideos({ db })
                     .orderBy(asc(videoAssetTable.createdAt), asc(videoAssetTable.id))
                     .limit(input.limit)
                     .offset(input.offset),
-                db.select({ total: count() }).from(videoAssetTable).where(pending)
+                readPendingReviewStats({ tx: db })
             ]);
-            return { rows, total: totals[0]?.total ?? 0 };
+            return { rows, total: stats.count };
         },
 
         /**

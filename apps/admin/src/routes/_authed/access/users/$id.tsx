@@ -13,6 +13,7 @@ import { EntityViewContent } from '@/components/entity-pages/EntityViewContent';
 import { PageTabs, userTabs } from '@/components/layout/PageTabs';
 import { AccountCloseOnRequestCard } from '@/features/users/components/AccountCloseOnRequestCard';
 import { BanUserDialog } from '@/features/users/components/BanUserDialog';
+import { UnbanUserDialog } from '@/features/users/components/UnbanUserDialog';
 import { UserAccommodationsCard } from '@/features/users/components/UserAccommodationsCard';
 import { UserPublicationsCard } from '@/features/users/components/UserPublicationsCard';
 import { UserRelatedLinksCard } from '@/features/users/components/UserRelatedLinksCard';
@@ -39,6 +40,8 @@ function UserViewPage() {
 
     const userEntity = entityData.entity as { displayName?: string; slug?: string } | undefined;
     const displayName = userEntity?.displayName || userEntity?.slug || id;
+    const user = entityData.entity;
+    const blocked = Boolean(user && isUserBanned({ entity: user }));
 
     const headerProps = useUserHeaderProps({
         entity: entityData.entity as Record<string, unknown> | undefined,
@@ -50,8 +53,16 @@ function UserViewPage() {
             <BanUserDialog
                 userId={id}
                 name={displayName}
-                disabled={!entityData.entity || isUserBanned({ entity: entityData.entity })}
+                disabled={!user || blocked}
             />
+            {blocked && (
+                <UnbanUserDialog
+                    userId={id}
+                    name={displayName}
+                    reason={user?.banReason}
+                    expiresAt={user?.banExpires}
+                />
+            )}
             <DeleteRowButton
                 entityId={id}
                 entityName={displayName}

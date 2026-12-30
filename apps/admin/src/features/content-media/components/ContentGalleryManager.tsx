@@ -38,9 +38,9 @@
 import { AddIcon, LoaderIcon, XCircleIcon } from '@repo/icons';
 import { ENTITY_GALLERY_CAPS, ModerationStatusEnum } from '@repo/schemas';
 import * as React from 'react';
+import { GalleryCoverSection } from '@/components/gallery/GalleryCoverSection';
 import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
-import { ContentGalleryPortadaSection } from '@/features/content-media/components/ContentGalleryPortadaSection';
 import {
     type ContentMedia,
     type ContentMediaEntity,
@@ -351,19 +351,19 @@ export function ContentGalleryManager({
             {!isLoading && !isError && (
                 <>
                     {/* ── Portada slot ─────────────────────────────────────── */}
-                    <ContentGalleryPortadaSection
-                        t={t}
-                        featuredRow={featuredRow}
-                        anyMutationPending={anyMutationPending}
+                    <GalleryCoverSection
+                        labels={t}
+                        cover={featuredRow}
+                        isPending={anyMutationPending}
                         isUploadPending={uploadEntityImage.isPending}
                         isRemovingPortada={
                             removeMutation.isPending &&
                             removeMutation.variables?.mediaId === featuredRow?.id
                         }
-                        onOpenFilePicker={portadaInput.open}
+                        onReplace={portadaInput.open}
                         onFileInputChange={portadaInput.handleChange}
                         fileInputRef={portadaInput.inputRef}
-                        onRemovePortada={handleRemovePortada}
+                        onRemove={handleRemovePortada}
                     />
 
                     {/* ── Gallery grid ─────────────────────────────────────── */}

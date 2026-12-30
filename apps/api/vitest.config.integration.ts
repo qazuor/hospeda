@@ -83,6 +83,8 @@ export default defineConfig({
             // HOSPEDA_DATABASE_URL / HOSPEDA_TEST_DATABASE_URL / HOSPEDA_TEST_REDIS_URL
             // before env-setup (dotenv never overrides a set variable) or testDb reads them.
             '@repo/test-db/vitest-worker-setup',
+            // No test reaches the real Mercado Pago; before any app code loads.
+            './test/helpers/block-mercadopago.setup.ts',
             './test/e2e/setup/env-setup.ts', // Load env vars next
             './test/e2e/setup/test-database.ts'
         ],

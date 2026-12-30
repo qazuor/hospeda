@@ -1,8 +1,8 @@
 /**
  * Guard: the portada `alt` fallback must come from @repo/i18n, never a literal.
  *
- * HOS-389 §5. Both portada sections — the accommodation one and its listing
- * twin — ended their `alt` chain in the hardcoded Spanish string `'Portada'`.
+ * HOS-389 §5. Accommodations and listings share one portada section since
+ * HOS-4530; before that there were two, and both ended their `alt` chain in the hardcoded Spanish string `'Portada'`.
  * That string is announced by a screen reader, so an operator running the admin
  * in English or Portuguese heard Spanish; and because it is the LAST link of an
  * `??` chain it only surfaces for rows carrying neither `alt` nor `caption`,
@@ -21,17 +21,14 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** The i18n key both components must resolve their `alt` fallback through. */
+/** The i18n key every portada section must resolve their `alt` fallback through. */
 const ALT_FALLBACK_KEY = 'admin-pages.gallery.portada.altFallback';
 
 /**
  * Every portada section that renders a featured image, relative to `apps/admin`.
  * Add a row here when a new vertical grows its own portada component.
  */
-const PORTADA_SECTIONS: readonly string[] = [
-    'src/features/accommodations/components/GalleryPortadaSection.tsx',
-    'src/features/listing/components/ListingGalleryPortadaSection.tsx'
-];
+const PORTADA_SECTIONS: readonly string[] = ['src/components/gallery/GalleryCoverSection.tsx'];
 
 /** Reads a file relative to the `apps/admin` package root. */
 function readAdminFile(relativePath: string): string {
@@ -83,7 +80,7 @@ describe('portada alt fallback — i18n guard (HOS-389 §5)', () => {
         // Without this the guard silently shrinks: deleting a row from
         // PORTADA_SECTIONS would make the tests above pass vacuously while the
         // file it named kept its literal.
-        expect(PORTADA_SECTIONS).toHaveLength(2);
+        expect(PORTADA_SECTIONS).toHaveLength(1);
         for (const relativePath of PORTADA_SECTIONS) {
             expect(() => readAdminFile(relativePath)).not.toThrow();
         }

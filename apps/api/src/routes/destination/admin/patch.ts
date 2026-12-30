@@ -13,6 +13,7 @@ import type { Context } from 'hono';
 import { updateWithStaffSeoI18n } from '../../../services/translation/staff-seo-i18n-pairs';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
+import { deleteRemovedDestinationPhotos } from '../../../utils/media/removed-destination-photos';
 import { transformApiInputToDomain } from '../../../utils/openapi-schema';
 import { createAdminRoute } from '../../../utils/route-factory';
 
@@ -40,6 +41,9 @@ export const adminPatchDestinationRoute = createAdminRoute({
         const actor = getActorFromContext(ctx);
         const id = params.id as string;
 
+        const before =
+            body.media === undefined ? undefined : await destinationService.getById(actor, id);
+
         // HOS-3199 / HOS-3201: a SeoEditor `seoI18n` edit is merged into the
         // stored value and recorded as MANUAL pairs in the update's transaction.
         const result = await updateWithStaffSeoI18n({
@@ -57,6 +61,14 @@ export const adminPatchDestinationRoute = createAdminRoute({
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
+        }
+
+        if (before?.data) {
+            await deleteRemovedDestinationPhotos({
+                destinationId: before.data.id,
+                before: before.data.media,
+                after: result.data?.media
+            });
         }
 
         return result.data;

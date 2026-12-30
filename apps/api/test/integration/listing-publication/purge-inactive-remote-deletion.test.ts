@@ -38,7 +38,7 @@ vi.mock('../../../src/services/media', () => ({
             `);
             storage.observed.push(String(result.rows[0]?.status));
             if (storage.down) throw new Error('storage down');
-            storage.stored.delete(publicId);
+            return { wasPresent: storage.stored.delete(publicId) };
         }
     })
 }));

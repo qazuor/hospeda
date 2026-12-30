@@ -2,9 +2,20 @@ import { existsSync, readFileSync } from 'node:fs';
 import { trans } from '@repo/i18n';
 import { PendingQueueKeySchema } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
+import { photoQueueSearch } from '@/features/moderation-queue/hooks/usePhotoReviewQueue';
+import { videoQueueSearch } from '@/features/moderation-queue/hooks/useVideoReviewQueue';
 import { QUEUE_CATALOG } from '@/features/pending-work/queue-catalog';
 
 describe('Pending work queue catalog', () => {
+    it('opens the pending media queues on all listing types', () => {
+        expect(QUEUE_CATALOG.photos).toMatchObject({ to: '/pendientes/fotos', urgency: 'rest' });
+        expect(photoQueueSearch.parse(QUEUE_CATALOG.photos.search)).toEqual({ page: 1 });
+        expect(QUEUE_CATALOG.videos).toMatchObject({ to: '/pendientes/videos', urgency: 'rest' });
+        expect(videoQueueSearch.parse(QUEUE_CATALOG.videos.search)).toEqual({
+            vertical: 'all',
+            page: 1
+        });
+    });
     it('opens guest conversations and cron jobs with actionable filters', () => {
         expect(QUEUE_CATALOG.conversations).toMatchObject({
             to: '/pendientes/consultas',

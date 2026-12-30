@@ -7,14 +7,21 @@ import type { DrizzleClient } from '../../types.ts';
 import type { ExpiredAuthorizationWindow } from './subscription.model.ts';
 
 /**
- * Reads pending principal and agreement payer authorizations with a provider link and
- * a locally succeeded payment (the children of an agreement have neither). Only SUCCEEDED counts because refunded or disputed facts
+ * Reads pending principal/agreement payer authorizations by default, or addons
+ * when explicitly requested, with a provider link and a locally succeeded payment.
+ * Agreement children have no provider link. Only SUCCEEDED counts because refunded or disputed facts
  * no longer represent an eligible credited signup. Expired windows are left to
  * the expiry path, which already reads and resolves those authorizations.
+ *
+ * @param input.now - The instant the window is compared with
+ * @param input.limit - Most rows returned, oldest first
+ * @param input.subscriptionClass - `PRINCIPAL` (plans and agreement payers, the default) or `COMPLEMENTO` (addons)
+ * @param input.tx - Optional transaction
  */
 export async function findCreditedPendingAuthorizations(input: {
     readonly now: Date;
     readonly limit: number;
+    readonly subscriptionClass?: 'PRINCIPAL' | 'COMPLEMENTO';
     readonly tx?: DrizzleClient;
 }): Promise<ExpiredAuthorizationWindow[]> {
     const db = input.tx ?? getDb();
@@ -24,7 +31,9 @@ export async function findCreditedPendingAuthorizations(input: {
         .innerJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
         .where(
             and(
-                inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
+                input.subscriptionClass === 'COMPLEMENTO'
+                    ? eq(subscriptions.class, 'COMPLEMENTO')
+                    : inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
                 eq(subscriptions.status, 'PENDING_AUTHORIZATION'),
                 ne(subscriptions.paymentMethod, 'MANUAL'),
                 or(

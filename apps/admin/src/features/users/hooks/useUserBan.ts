@@ -23,3 +23,18 @@ export function useUserBan({ userId }: { readonly userId: string }) {
         onSuccess: () => queryClient.invalidateQueries({ queryKey: userQueryKeys.all })
     });
 }
+
+/** Lifts the ban and refreshes user queries, including the mounted detail. */
+export function useUserUnban({ userId }: { readonly userId: string }) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        meta: { errorNotice: 'silent' },
+        mutationFn: () =>
+            fetchApi({
+                path: `/api/v1/admin/users/${userId}/unban`,
+                method: 'POST',
+                schema: responseSchema
+            }),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: userQueryKeys.all })
+    });
+}

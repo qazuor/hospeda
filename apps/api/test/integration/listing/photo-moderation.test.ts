@@ -1,5 +1,14 @@
-import { accommodationMedia, accommodations, decideListingPhoto, eq, getDb, sql } from '@repo/db';
+import {
+    accommodationMedia,
+    accommodationMediaModel,
+    accommodations,
+    decideListingPhoto,
+    eq,
+    getDb,
+    sql
+} from '@repo/db';
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import { composeAccommodationMedia } from '@repo/service-core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { testDb } from '../../e2e/setup/test-database';
 import {
@@ -11,23 +20,46 @@ import {
 beforeAll(() => testDb.setup());
 afterAll(() => testDb.teardown());
 
-it('allows just one decision across two PostgreSQL connections', async () => {
+it('promotes a proposal just once across two PostgreSQL connections', async () => {
     const { id: reviewerId } = await createOwner();
     const listingId = await createListing({
         ownerId: reviewerId,
         destinationId: await createVerticalDestination(),
-        status: PublicationStatusEnum.DRAFT
+        status: PublicationStatusEnum.DRAFT,
+        complete: false
+    });
+    const coverUrl = 'https://example.test/current-cover.jpg';
+    await getDb().insert(accommodationMedia).values({
+        accommodationId: listingId,
+        url: coverUrl,
+        sortOrder: 0,
+        isFeatured: true,
+        moderationState: 'APPROVED'
     });
     const [photo] = await getDb()
         .insert(accommodationMedia)
         .values({
             accommodationId: listingId,
             url: 'https://example.test/race.jpg',
-            sortOrder: 0,
+            sortOrder: 1,
+            isCoverProposal: true,
             moderationState: 'PENDING'
         })
         .returning();
     if (!photo) throw new Error('Missing photo fixture');
+    const readMedia = () =>
+        accommodationMediaModel.findByAccommodation({ accommodationId: listingId });
+    expect(composeAccommodationMedia({ rows: (await readMedia()).items }).featuredImage?.url).toBe(
+        coverUrl
+    );
+    expect(
+        (
+            await accommodationMediaModel.findByAccommodation({
+                accommodationId: listingId,
+                isFeatured: false
+            })
+        ).total
+    ).toBe(0);
     const input = {
         mediaId: photo.id,
         vertical: VerticalEnum.ACCOMMODATION,
@@ -55,7 +87,10 @@ it('allows just one decision across two PostgreSQL connections', async () => {
                 rejectionReason: decision === 'REJECTED' ? 'Test reason' : null
             });
         });
-    const results = await Promise.all([decide('APPROVED'), decide('REJECTED')]);
+    const results = await Promise.all([decide('APPROVED'), decide('APPROVED')]);
+    expect(composeAccommodationMedia({ rows: (await readMedia()).items }).featuredImage?.url).toBe(
+        photo.url
+    );
     expect(new Set(pids).size).toBe(2);
     const [saved] = await getDb()
         .select()
@@ -66,6 +101,17 @@ it('allows just one decision across two PostgreSQL connections', async () => {
         currentState: saved?.moderationState
     });
     expect(saved).toMatchObject({ reviewedById: reviewerId, reviewedAt: input.reviewedAt });
+    const rows = await getDb()
+        .select()
+        .from(accommodationMedia)
+        .where(eq(accommodationMedia.accommodationId, listingId));
+    expect(rows.filter((row) => row.isFeatured && !row.deletedAt).map((row) => row.id)).toEqual([
+        photo.id
+    ]);
+    expect(rows.find((row) => row.url === coverUrl)).toMatchObject({
+        deletedAt: input.reviewedAt,
+        isFeatured: false
+    });
     expect(saved?.rejectionReason).toBe(
         saved?.moderationState === 'REJECTED' ? 'Test reason' : null
     );
@@ -76,6 +122,57 @@ it('allows just one decision across two PostgreSQL connections', async () => {
     expect(
         await decideListingPhoto({ ...input, decision: 'APPROVED', rejectionReason: null })
     ).toEqual({ kind: 'missing' });
+});
+
+it('keeps the published cover when a proposal is rejected', async () => {
+    const { id: reviewerId } = await createOwner();
+    const listingId = await createListing({
+        ownerId: reviewerId,
+        destinationId: await createVerticalDestination(),
+        status: PublicationStatusEnum.DRAFT,
+        complete: false
+    });
+    const [cover, proposal] = await getDb()
+        .insert(accommodationMedia)
+        .values([
+            {
+                accommodationId: listingId,
+                url: 'https://example.test/cover.jpg',
+                sortOrder: 0,
+                isFeatured: true,
+                moderationState: 'APPROVED'
+            },
+            {
+                accommodationId: listingId,
+                url: 'https://example.test/proposal.jpg',
+                sortOrder: 1,
+                isCoverProposal: true,
+                moderationState: 'PENDING'
+            }
+        ])
+        .returning();
+    if (!cover || !proposal) throw new Error('Missing photo fixtures');
+    expect(
+        await decideListingPhoto({
+            vertical: VerticalEnum.ACCOMMODATION,
+            mediaId: proposal.id,
+            reviewerId,
+            reviewedAt: new Date('2026-12-20T12:00:00Z'),
+            decision: 'REJECTED',
+            rejectionReason: 'Test reason',
+            allowSelfApproval: false
+        })
+    ).toMatchObject({ kind: 'updated' });
+    const rows = await getDb()
+        .select()
+        .from(accommodationMedia)
+        .where(eq(accommodationMedia.accommodationId, listingId));
+    expect(rows.filter((row) => row.isFeatured && !row.deletedAt).map((row) => row.id)).toEqual([
+        cover.id
+    ]);
+    expect(rows.find((row) => row.id === proposal.id)).toMatchObject({
+        moderationState: 'REJECTED'
+    });
 });
 
 it('does not decide an unavailable photo, including photos on a purged listing', async () => {

@@ -2,11 +2,15 @@
  * HOS-2410 web-ui §6 (AC-21, AC-22) — the «?» lookup.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { HELP_INDEX } from '@repo/help';
 import { describe, expect, it } from 'vitest';
 import {
     findHelpEntry,
+    HELP_CENTER_FALLBACK_PAGES,
     HELP_ENTRY_ARTICLE_IDS,
+    helpCenterLinkAttributes,
     helpLinkAttributes,
     helpLinkOpensNewTab,
     pageHelpAnchor,
@@ -43,7 +47,7 @@ describe('findHelpEntry', () => {
         expect(entry).toEqual({ id: owner?.id, title: owner?.title });
     });
 
-    it('finds nothing for an anchor no article claims, so nothing renders (AC-22)', () => {
+    it('finds nothing for an anchor no article claims, so the fallback decides (AC-22)', () => {
         expect(findHelpEntry({ anchor: 'page:mi-cuenta/favoritos', locale: 'es' })).toBeUndefined();
         expect(findHelpEntry({ anchor: undefined, locale: 'es' })).toBeUndefined();
     });
@@ -105,6 +109,75 @@ describe('helpLinkAttributes (what HelpLink.astro renders, HOS-2552)', () => {
             rel: 'noopener',
             ariaLabel: 'Ayuda: Cómo usar la ayuda (se abre en una pestaña nueva)'
         });
+    });
+});
+
+describe('helpCenterLinkAttributes (a screen with no article yet)', () => {
+    const { t } = createTranslations('es');
+
+    it.each([
+        ['accommodation', 'host'],
+        ['venue', 'venue'],
+        ['experience', 'experience']
+    ])('a %s section opens the help center on the %s tab', (vertical, audience) => {
+        const link = helpCenterLinkAttributes({
+            anchor: sectionHelpAnchor({ vertical, slug: 'seccion-sin-articulo' }),
+            locale: 'es',
+            t
+        });
+
+        expect(link).toEqual({
+            href: `/es/mi-cuenta/ayuda/?para=${audience}`,
+            target: '_blank',
+            rel: 'noopener',
+            ariaLabel: 'Ayuda: Centro de ayuda (se abre en una pestaña nueva)'
+        });
+    });
+
+    it('a publisher page opens the help center with no tab', () => {
+        const link = helpCenterLinkAttributes({
+            anchor: 'page:mi-cuenta/preferencias',
+            locale: 'en',
+            t: createTranslations('en').t
+        });
+
+        expect(link?.href).toBe('/en/mi-cuenta/ayuda/');
+        expect(link?.ariaLabel).toBe('Help: Help center (opens in a new tab)');
+    });
+
+    it('gives nothing on a tourist page, a staff page or without an anchor', () => {
+        for (const anchor of [
+            'page:mi-cuenta/alertas',
+            'page:mi-cuenta/cuentas',
+            undefined,
+            null
+        ]) {
+            expect(helpCenterLinkAttributes({ anchor, locale: 'es', t })).toBeUndefined();
+        }
+    });
+
+    it('covers exactly the pages whose article is pending, plus the per-listing ones', () => {
+        // Arrange
+        const exemptions = JSON.parse(
+            readFileSync(
+                resolve(__dirname, '../../../../../packages/help/coverage-exemptions.json'),
+                'utf8'
+            )
+        ) as readonly { readonly anchor: string; readonly kind: string }[];
+        const pending = exemptions
+            .filter(({ anchor, kind }) => kind === 'pending-content' && anchor.startsWith('page:'))
+            .map(({ anchor }) => anchor);
+
+        const perListing = [
+            'page:mi-cuenta/comercio/[vertical]/[id]/badge',
+            'page:mi-cuenta/comercio/[vertical]/[id]/resenas',
+            'page:mi-cuenta/comercio/[vertical]/[id]/reservas',
+            'page:mi-cuenta/comercio/[vertical]/resenas',
+            'page:mi-cuenta/propiedades/[id]/badge'
+        ];
+
+        // Assert: writing an article (and dropping its exemption) drops the page too.
+        expect([...HELP_CENTER_FALLBACK_PAGES].sort()).toEqual([...pending, ...perListing].sort());
     });
 });
 

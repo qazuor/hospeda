@@ -896,10 +896,13 @@
         {
             "file": "packages/db/src/models/subscription/credited-pending.reads.ts",
             "symbol": "findCreditedPendingAuthorizations",
-            "sites": 1,
+            "sites": 2,
             "decision": "ADMITS_PAYER",
-            "reason": "Admits ACUERDO; the inner join on provider_link leaves every child and MANUAL payer out.",
+            "reason": "Default recovery admits PRINCIPAL and ACUERDO; explicit COMPLEMENTO recovery excludes payers. The inner join on provider_link leaves every agreement child out and the payment-method filter excludes MANUAL payers.",
             "evidence": [
+                {
+                    "code": "input.subscriptionClass === 'COMPLEMENTO' ? eq(subscriptions.class, 'COMPLEMENTO') : inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
+                },
                 {
                     "code": "inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
                 },
@@ -1220,7 +1223,14 @@
             "symbol": "findTrialLapseCover",
             "sites": 1,
             "decision": "PER_USER_VERTICAL_READ",
-            "reason": "A child counts as its vertical's principal."
+            "reason": "A live child counts as its vertical's principal for trial lapse, grant revocation and closed-checkout cleanup. Included private-plan complements are not addon_instance rows and are never independently cancelled or charged."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/cancel-addons-after-closed-checkout.service.ts",
+            "symbol": "findClosedCheckoutsWithLiveAddons",
+            "sites": 2,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "The payer is ACUERDO without a vertical, so never a closed plan checkout. A live PRINCIPAL agreement child holds its vertical and prevents cleanup of existing addons, just as the shared trial-lapse/grant-revocation cover does. No agreement row is written here."
         },
         {
             "file": "packages/service-core/src/services/billing/agreement/close-offered-card-payer.ts",

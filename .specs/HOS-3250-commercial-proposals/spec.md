@@ -442,8 +442,8 @@ Rules:
 Migration numbers are taken at implementation: structural, permission enum value and seed
 data-migration alike. `0334` is already taken (`0334_hos3253_whatsapp_assistant_addons.sql`), and
 whichever of this spec and HOS-2211 lands first takes the next free ones. As landed: the permission value in
-`0346`, the tables in `0347`, the grant in seed `0264`, the default terms in seed `0265`, the
-immutability triggers in extras `076` and the conversion columns in `0351`. Objects Drizzle cannot
+`0347`, the tables in `0348`, the grant in seed `0264`, the default terms in seed `0265`, the
+immutability triggers in extras `076` and the conversion columns in `0352`. Objects Drizzle cannot
 express go to `migrations/extras/`.
 
 ### 10.1 `commercial_proposal` (new)
@@ -1021,7 +1021,7 @@ emails, reused). Only the PR that completes the issue carries `Closes HOS-3250`.
 | 2026-12-25 | First version. |
 | 2026-12-26 | Parent epic HOS-3258 and its umbrella branch. Access by permission, not by role (P16, AC-5.4). Customer resolved at conversion, account created only by the agreement's offer (P17, AC-6.1, AC-6.7, AC-6.8). Suggested Partner line in a new proposal (P18, AC-1.11). V2 items listed. Migration numbers taken at implementation. |
 | 2026-12-26 | AC-5.4 split by target: a user grant works from the next request; a role grant works after the role-permissions cache is refreshed, and any future role-grant screen or endpoint must invalidate it. |
-| 2026-12-27 | The conversion columns land in migration `0346`, after the permission and agreement migrations. Section 14 names the register of panel changes. |
+| 2026-12-27 | The conversion columns land after the permission and agreement migrations (current identifier `0352`, after the 2026-12-30 staging integration). Section 14 names the register of panel changes. |
 | 2026-12-27 | The account of a converted proposal cannot be linked or unlinked (section 11, section 12): it is refused like every other change to a converted proposal. The subject and the message of an email reject text the database cannot store. |
-| 2026-12-29 | P16: only a superadministrator grants the permission, and the account of its holder is protected (HOS-4498). After the merge of staging the migrations are 0345, 0346 and 0350, extras 076 and seed 0263 and 0264. The admin screens live under `/clientes/propuestas`; API routes are unchanged. |
+| 2026-12-29 | P16: only a superadministrator grants the permission, and the account of its holder is protected (HOS-4498). Current structural identifiers after the 2026-12-30 staging integration are 0347, 0348 and 0352; extras 076 are unchanged. The historical seed references were 0263 and 0264. The admin screens live under `/clientes/propuestas`; API routes are unchanged. |
 | 2026-12-29 | Staging took seed 0263 (HOS-3690), so the seed migrations of this spec are 0264 and 0265; they replace the numbers of the row above. |

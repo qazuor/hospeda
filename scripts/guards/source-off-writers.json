@@ -347,7 +347,7 @@
         "table": "addonInstances",
         "effect": "turns-off",
         "via": "notice",
-        "reason": "A5 moves a PENDING_AUTHORIZATION/ACTIVE addon instance to CANCELLED (AC:B5:25) and writes addon_instance.status_changed in the same transaction after the guarded update; an ACTIVE instance stops emitting its ADDON source and emitAddonCoverageRemoved sends the coverage notice after the caller's commit."
+        "reason": "A5 moves a PENDING_AUTHORIZATION/ACTIVE addon instance to CANCELLED (AC:B5:25) and writes addon_instance.status_changed in the same transaction after the guarded update; an ACTIVE instance stops emitting its ADDON source and emitAddonCoverageRemoved sends the coverage notice after the caller's commit. Closed-checkout cleanup and grant revocation reuse this writer; their shared cover preserves a live agreement child. Included private-plan complements are not addon_instance rows."
     },
     {
         "file": "packages/service-core/src/services/billing/addon/addon-instance-a6.ts",
@@ -387,7 +387,7 @@
         "table": "addonInstances",
         "effect": "turns-on",
         "via": "notice",
-        "reason": "A2 activates a recurring addon; emitAddonCoverageAdded sends the ADDON coverage notice after commit."
+        "reason": "A2 activates a recurring addon; emitAddonCoverageAdded sends the ADDON coverage notice after commit. Credited-pending addon recovery uses activatePending and reaches this same writer only for COMPLEMENTO; agreement payers stay in their dedicated recovery path and children have no provider link."
     },
     {
         "file": "packages/service-core/src/services/billing/addon/addon-instance-a2.ts",

@@ -418,7 +418,7 @@ async function readRefereeOffering(input: {
     if (!eligible || !referralId) return { kind: 'NONE' };
     const held = await readRefereeRedemption({ tx, userId: input.userId });
     if (held) {
-        // M2: from another vertical only off an attempt whose preapproval is known cancelled.
+        // M2, HOS-4534: from another vertical only off an attempt whose preapproval is known cancelled.
         const carriable = await readCarriableRedemptions({
             tx,
             userId: input.userId,

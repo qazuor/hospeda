@@ -67,7 +67,7 @@ import {
     StarIcon
 } from '@repo/icons';
 import { getMediaUrl } from '@repo/media';
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useId } from 'react';
 import { Button, PhotoTile } from '@/components/account/ui';
 import type { AccommodationMediaItem } from '@/lib/api/types';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -75,6 +75,7 @@ import { createTranslations } from '@/lib/i18n';
 import { PhotoAltBadge } from './PhotoAltBadge';
 import { PhotoMetadataEditor } from './PhotoMetadataEditor.client';
 import styles from './PhotoSection.module.css';
+import { isPubliclyListed } from './photo-cap-view';
 import type { PhotoMetadataUpdateBody } from './photo-section-helpers';
 
 /** Props the sortable wrapper hands to the drag handle button (HOS-2126). */
@@ -148,6 +149,8 @@ export function PhotoGalleryItem({
 }: PhotoGalleryItemProps) {
     const { t } = createTranslations(locale);
     const canOperate = !disabled && Boolean(item.id);
+    const requiresApproval = !isPubliclyListed(item);
+    const coverReasonId = useId();
     // HOS-637: `.galleryItem` is a `minmax(150px, 1fr)` grid cell at a 4:3
     // aspect ratio (see PhotoSection.module.css) — the original upload
     // (frequently several MB, per the F-38 smoke finding) was rendered here
@@ -293,8 +296,9 @@ export function PhotoGalleryItem({
                         size="lg"
                         iconOnly
                         onClick={() => onPromote(item)}
-                        disabled={!canOperate}
+                        disabled={!canOperate || requiresApproval}
                         aria-label={promoteAriaLabel}
+                        aria-describedby={requiresApproval ? coverReasonId : undefined}
                         title={promoteAriaLabel}
                     >
                         <StarIcon
@@ -306,6 +310,14 @@ export function PhotoGalleryItem({
                 </div>
             }
         >
+            {requiresApproval && (
+                <p
+                    id={coverReasonId}
+                    className={styles.coverApprovalNote}
+                >
+                    {t('host.properties.editor.photo.coverRequiresApproval')}
+                </p>
+            )}
             <PhotoMetadataEditor
                 locale={locale}
                 item={item}

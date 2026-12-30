@@ -249,7 +249,7 @@ see what applies to me first.
 ### US-7 Contextual help (owner) — Phase 6
 
 - AC-21 Given any `/mi-cuenta` page or editor section listed in some article's `entryFor`, when it renders, then a «?» link with accessible name "Ayuda: <article title> (se abre en una pestaña nueva)" points to that article and opens in a new tab.
-- AC-22 Given a page that is exempt from coverage, when it renders, then no «?» is rendered (no dead link).
+- AC-22 Given a page exempt as `out-of-scope` or `no-user-surface`, when it renders, then no «?» is rendered. Given an editor section with no article, a page exempt as `pending-content`, or a publisher's per-listing page (badge, reviews, reservations), the «?» opens the help center, on the tab of the listing's vertical for a section (owner decision of 2026-12-30; before, neither had a «?»).
 
 ### US-8 Navigation (owner) — Phase 4
 

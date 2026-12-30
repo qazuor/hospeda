@@ -3,6 +3,10 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { ModerationQueue } from '@/features/moderation-queue';
 import { ReviewQueueCard } from '@/features/moderation-queue/components/ReviewQueueCard';
 import {
+    AccommodationRepliesQueue,
+    ListingRepliesQueue
+} from '@/features/moderation-queue/components/ReviewRepliesQueue';
+import {
     reviewQueueSearch,
     reviewTypes,
     useReviewQueue
@@ -10,49 +14,102 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
+const reviewKinds = reviewQueueSearch.shape.tipo.unwrap().options;
+type ReviewSearch = ReturnType<typeof reviewQueueSearch.parse>;
+
+function allowedKinds({
+    permissions,
+    replies
+}: {
+    readonly permissions: readonly PermissionEnum[];
+    readonly replies: boolean;
+}) {
+    return reviewKinds.filter((type) =>
+        replies
+            ? type !== 'destinos' && permissions.includes(reviewTypes[type].moderate)
+            : permissions.includes(reviewTypes[type].view)
+    );
+}
+
 /** Review queue restricted to the review types the operator can read. */
 export const Route = createFileRoute('/_authed/pendientes/resenas/')({
     validateSearch: (search) => reviewQueueSearch.parse(search),
     beforeLoad: ({ context, search }) => {
         const permissions =
             (context as { readonly permissions?: readonly PermissionEnum[] }).permissions ?? [];
-        const tipo = permissions.includes(PermissionEnum.DESTINATION_REVIEW_VIEW)
-            ? 'destinos'
-            : 'alojamientos';
-        const requested = reviewTypes[search.tipo];
-        if (!permissions.includes(requested.view)) {
-            if (tipo === 'destinos')
-                requireAdminPermission(context, PermissionEnum.DESTINATION_REVIEW_VIEW);
-            else requireAdminPermission(context, PermissionEnum.ACCOMMODATION_REVIEW_VIEW);
+        const replies = search.vista === 'respuestas';
+        const kinds = allowedKinds({ permissions, replies });
+        const allowedType = kinds.includes(search.tipo) ? search.tipo : (kinds[0] ?? search.tipo);
+        switch (allowedType) {
+            case 'destinos':
+                if (replies)
+                    requireAdminPermission(context, PermissionEnum.ACCOMMODATION_REVIEW_MODERATE);
+                else requireAdminPermission(context, PermissionEnum.DESTINATION_REVIEW_VIEW);
+                break;
+            case 'alojamientos':
+                if (replies)
+                    requireAdminPermission(context, PermissionEnum.ACCOMMODATION_REVIEW_MODERATE);
+                else requireAdminPermission(context, PermissionEnum.ACCOMMODATION_REVIEW_VIEW);
+                break;
+            case 'locales':
+                requireAdminPermission(context, PermissionEnum.VENUE_MODERATE_REVIEW);
+                break;
+            case 'experiencias':
+                requireAdminPermission(context, PermissionEnum.EXPERIENCE_MODERATE_REVIEW);
+                break;
+        }
+        if (allowedType !== search.tipo) {
             throw redirect({
                 to: '/pendientes/resenas',
-                search: { ...search, tipo, page: 1 },
+                search: { ...search, tipo: allowedType, page: 1 },
                 replace: true
             });
         }
-        if (search.tipo === 'destinos')
-            requireAdminPermission(context, PermissionEnum.DESTINATION_REVIEW_VIEW);
-        else requireAdminPermission(context, PermissionEnum.ACCOMMODATION_REVIEW_VIEW);
         return { reviewPermissions: permissions };
     },
     component: ReviewQueuePage
 });
 
 function ReviewQueuePage() {
-    const { t, tPlural } = useTranslations();
+    const { t } = useTranslations();
     const search = Route.useSearch();
     const navigate = Route.useNavigate();
     const { reviewPermissions } = Route.useRouteContext();
-    const { tipo, estado, page } = search;
-    const config = reviewTypes[tipo];
-    const { query, decisions } = useReviewQueue({
-        search,
-        enabled: reviewPermissions.includes(config.view)
-    });
-    const total = query.data?.pagination.total ?? 0;
+    const { tipo, page } = search;
+    const replies = search.vista === 'respuestas';
+    const kinds = allowedKinds({ permissions: reviewPermissions, replies });
+    const replyKinds = allowedKinds({ permissions: reviewPermissions, replies: true });
+    const canReadReviews =
+        allowedKinds({ permissions: reviewPermissions, replies: false }).length > 0;
+    const onPageChange = (next: number) => void navigate({ search: { ...search, page: next } });
     return (
         <main className="space-y-4 p-4">
             <h1 className="font-semibold text-xl">{t('admin-pages.reviewQueue.title')}</h1>
+            {replyKinds.length > 0 && canReadReviews && (
+                <label className="flex items-center gap-2">
+                    {t('admin-pages.reviewQueue.view')}
+                    <select
+                        className="rounded-md border bg-background px-3 py-1.5 text-sm"
+                        value={replies ? 'respuestas' : 'resenas'}
+                        onChange={(event) => {
+                            const nextReplies = event.currentTarget.value === 'respuestas';
+                            const nextKinds = allowedKinds({
+                                permissions: reviewPermissions,
+                                replies: nextReplies
+                            });
+                            void navigate({
+                                search: reviewQueueSearch.parse({
+                                    vista: nextReplies ? 'respuestas' : undefined,
+                                    tipo: nextKinds.includes(tipo) ? tipo : nextKinds[0]
+                                })
+                            });
+                        }}
+                    >
+                        <option value="resenas">{t('admin-pages.reviewQueue.reviews')}</option>
+                        <option value="respuestas">{t('admin-pages.reviewQueue.replies')}</option>
+                    </select>
+                </label>
+            )}
             <label className="flex items-center gap-2">
                 {t('admin-pages.reviewQueue.type')}
                 <select
@@ -67,18 +124,67 @@ function ReviewQueuePage() {
                         void navigate({ search: next });
                     }}
                 >
-                    {(['destinos', 'alojamientos'] as const)
-                        .filter((type) => reviewPermissions.includes(reviewTypes[type].view))
-                        .map((type) => (
-                            <option
-                                key={type}
-                                value={type}
-                            >
-                                {t(`admin-pages.reviewQueue.${type}`)}
-                            </option>
-                        ))}
+                    {kinds.map((type) => (
+                        <option
+                            key={type}
+                            value={type}
+                        >
+                            {t(`admin-pages.reviewQueue.${type}`)}
+                        </option>
+                    ))}
                 </select>
             </label>
+            {replies ? (
+                kinds.includes(tipo) &&
+                tipo !== 'destinos' &&
+                (tipo === 'alojamientos' ? (
+                    <AccommodationRepliesQueue
+                        canOpenTarget={reviewPermissions.includes(reviewTypes[tipo].targetView)}
+                        page={page}
+                        onPageChange={onPageChange}
+                    />
+                ) : (
+                    <ListingRepliesQueue
+                        key={tipo}
+                        canOpenTarget={reviewPermissions.includes(reviewTypes[tipo].targetView)}
+                        vertical={tipo === 'locales' ? 'venue' : 'experience'}
+                        page={page}
+                        onPageChange={onPageChange}
+                    />
+                ))
+            ) : (
+                <Reviews
+                    search={search}
+                    permissions={reviewPermissions}
+                    onPageChange={onPageChange}
+                    onSearchChange={(next) => void navigate({ search: next })}
+                />
+            )}
+        </main>
+    );
+}
+
+function Reviews({
+    search,
+    permissions,
+    onPageChange,
+    onSearchChange
+}: {
+    readonly search: ReviewSearch;
+    readonly permissions: readonly PermissionEnum[];
+    readonly onPageChange: (page: number) => void;
+    readonly onSearchChange: (search: ReviewSearch) => void;
+}) {
+    const { t, tPlural } = useTranslations();
+    const { tipo, estado, page } = search;
+    const config = reviewTypes[tipo];
+    const { query, decisions } = useReviewQueue({
+        search,
+        enabled: permissions.includes(config.view)
+    });
+    const total = query.data?.pagination.total ?? 0;
+    return (
+        <>
             <label className="flex items-center gap-2">
                 {t('admin-pages.reviewQueue.state')}
                 <select
@@ -90,7 +196,7 @@ function ReviewQueuePage() {
                             estado: event.currentTarget.value,
                             page: 1
                         });
-                        void navigate({ search: next });
+                        onSearchChange(next);
                     }}
                 >
                     {(['PENDING', 'APPROVED', 'REJECTED', 'todas'] as const).map((state) => (
@@ -106,7 +212,7 @@ function ReviewQueuePage() {
             <ModerationQueue
                 key={`${tipo}:${estado}:${search[config.filter] ?? ''}`}
                 {...decisions}
-                canDecide={reviewPermissions.includes(config.moderate)}
+                canDecide={permissions.includes(config.moderate)}
                 items={query.data?.items ?? []}
                 total={total}
                 page={page}
@@ -123,10 +229,15 @@ function ReviewQueuePage() {
                 getItemLabel={(item) =>
                     item.title ?? item.target.label ?? t('admin-pages.reviewQueue.target')
                 }
-                renderItem={(item) => <ReviewQueueCard item={item} />}
-                onPageChange={(next) => void navigate({ search: { ...search, page: next } })}
+                renderItem={(item) => (
+                    <ReviewQueueCard
+                        item={item}
+                        canOpenTarget={permissions.includes(config.targetView)}
+                    />
+                )}
+                onPageChange={onPageChange}
                 onRetry={() => void query.refetch()}
             />
-        </main>
+        </>
     );
 }

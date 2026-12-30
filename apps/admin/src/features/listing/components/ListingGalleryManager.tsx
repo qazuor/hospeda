@@ -38,11 +38,11 @@
 import { AddIcon, LoaderIcon } from '@repo/icons';
 import { ModerationStatusEnum } from '@repo/schemas';
 import * as React from 'react';
+import { GalleryCoverSection } from '@/components/gallery/GalleryCoverSection';
 import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { ListingGalleryAlerts } from '@/features/listing/components/ListingGalleryAlerts';
 import { ListingGalleryGridItem } from '@/features/listing/components/ListingGalleryGridItem';
-import { ListingGalleryPortadaSection } from '@/features/listing/components/ListingGalleryPortadaSection';
 import {
     type ListingMedia,
     type ListingMediaVertical,
@@ -181,7 +181,10 @@ export function ListingGalleryManager({
 
     // ── Derived state ─────────────────────────────────────────────────────────
     const featuredRow: ListingMedia | undefined = allMedia.find((m) => m.isFeatured);
-    const galleryRows: ListingMedia[] = allMedia.filter((m) => !m.isFeatured);
+    const proposedCover =
+        allMedia.find((m) => m.isCoverProposal && m.moderationState === 'PENDING') ??
+        allMedia.find((m) => m.isCoverProposal && m.moderationState === 'REJECTED');
+    const galleryRows: ListingMedia[] = allMedia.filter((m) => !m.isFeatured && !m.isCoverProposal);
 
     const anyMutationPending =
         addMutation.isPending ||
@@ -410,19 +413,21 @@ export function ListingGalleryManager({
             {!isLoading && !isError && (
                 <>
                     {/* ── Portada slot ─────────────────────────────────────── */}
-                    <ListingGalleryPortadaSection
-                        t={t}
-                        featuredRow={featuredRow}
-                        anyMutationPending={anyMutationPending}
+                    <GalleryCoverSection
+                        labels={t}
+                        cover={featuredRow}
+                        proposal={proposedCover}
+                        onRemoveProposal={handleRemoveGalleryItem}
+                        isPending={anyMutationPending}
                         isUploadPending={uploadEntityImage.isPending}
                         isRemovingPortada={
                             removeMutation.isPending &&
                             removeMutation.variables?.mediaId === featuredRow?.id
                         }
-                        onOpenFilePicker={portadaInput.open}
+                        onReplace={portadaInput.open}
                         onFileInputChange={portadaInput.handleChange}
                         fileInputRef={portadaInput.inputRef}
-                        onRemovePortada={handleRemovePortada}
+                        onRemove={handleRemovePortada}
                     />
 
                     {/* ── Gallery grid ─────────────────────────────────────── */}

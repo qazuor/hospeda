@@ -22,7 +22,10 @@ import { fetchApi } from '@/lib/api/client';
 // Mocks
 // ---------------------------------------------------------------------------
 
-vi.mock('@/lib/api/client', () => ({ fetchApi: vi.fn() }));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/client')>()),
+    fetchApi: vi.fn()
+}));
 
 /**
  * Permission flag controlled per test.

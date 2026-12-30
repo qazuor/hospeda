@@ -9,6 +9,7 @@ import {
     pgTable,
     text,
     timestamp,
+    uniqueIndex,
     uuid
 } from 'drizzle-orm/pg-core';
 import { ModerationStatusPgEnum } from '../enums.dbschema.ts';
@@ -116,6 +117,8 @@ export const accommodationMedia = pgTable(
          * by a T-003 CHECK constraint, not here).
          */
         isFeatured: boolean('is_featured').notNull().default(false),
+        /** A replacement awaiting a review, separate from the published cover. */
+        isCoverProposal: boolean('is_cover_proposal').notNull().default(false),
         /**
          * 0-based display order within the active gallery.
          * Higher values appear later. The model layer is responsible for keeping
@@ -149,6 +152,9 @@ export const accommodationMedia = pgTable(
         remoteDeletionPendingAt: timestamp('remote_deletion_pending_at', { withTimezone: true })
     },
     (table) => ({
+        coverProposal: uniqueIndex('accommodation_media_cover_proposal_idx')
+            .on(table.accommodationId)
+            .where(sql`is_cover_proposal AND moderation_state = 'PENDING' AND deleted_at IS NULL`),
         /** Index for fetching all media belonging to one accommodation (the dominant query). */
         accommodationMedia_accommodationId_idx: index('accommodationMedia_accommodationId_idx').on(
             table.accommodationId

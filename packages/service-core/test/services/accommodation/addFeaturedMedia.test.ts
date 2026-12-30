@@ -53,6 +53,9 @@ const mockMediaModel = {
     softDelete: vi.fn()
 };
 
+/** Clears an unresolved cover proposal: runs on every upload, apart from releasing the old cover. */
+const dropCoverProposal = vi.fn(async (..._args: unknown[]) => 0);
+
 /** Records the order in which the model was written to, across methods. */
 const writeLog: string[] = [];
 
@@ -65,8 +68,15 @@ vi.mock('@repo/db', async (importOriginal) => {
         ...actual,
         domainEventModel: doubles.domainEventModelDouble,
         AccommodationMediaModel: vi.fn(function () {
-            return mockMediaModel;
+            return {
+                ...mockMediaModel,
+                softDelete: (where: Record<string, unknown>, ...rest: unknown[]) =>
+                    where.isCoverProposal
+                        ? dropCoverProposal(where, ...rest)
+                        : mockMediaModel.softDelete(where, ...rest)
+            };
         }),
+        lockListingCover: vi.fn(),
         withTransaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({ __tx: true }))
     };
 });
@@ -308,6 +318,13 @@ describe('AccommodationService.addFeaturedMedia (HOS-803)', () => {
         expect(mockMediaModel.softDelete).not.toHaveBeenCalled();
         expect(result.data?.previousFeatured).toBeNull();
         expect(writeLog).toEqual(['create']);
+        // The only other write is scoped to this listing's own proposal (HOS-4530).
+        expect(dropCoverProposal).toHaveBeenCalledTimes(1);
+        expect(dropCoverProposal.mock.calls[0]?.[0]).toEqual({
+            accommodationId: ACCOMMODATION_ID,
+            isCoverProposal: true,
+            deletedAt: null
+        });
     });
 
     it('does not count the gallery at all — the swap cannot move it', async () => {

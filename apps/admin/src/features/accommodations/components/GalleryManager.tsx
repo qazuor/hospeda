@@ -35,11 +35,11 @@ import { AddIcon, LoaderIcon } from '@repo/icons';
 import type { AccommodationMedia } from '@repo/schemas';
 import { ModerationStatusEnum } from '@repo/schemas';
 import * as React from 'react';
+import { GalleryCoverSection } from '@/components/gallery/GalleryCoverSection';
 import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { GalleryGridItem } from '@/features/accommodations/components/GalleryGridItem';
 import { GalleryPhotoTextDialog } from '@/features/accommodations/components/GalleryPhotoTextDialog';
-import { GalleryPortadaSection } from '@/features/accommodations/components/GalleryPortadaSection';
 import {
     useAccommodationMediaAdd,
     useAccommodationMediaAddFeatured,
@@ -159,7 +159,12 @@ export function GalleryManager({
 
     // ── Derived state ─────────────────────────────────────────────────────────
     const featuredRow: AccommodationMedia | undefined = allMedia.find((m) => m.isFeatured);
-    const galleryRows: AccommodationMedia[] = allMedia.filter((m) => !m.isFeatured);
+    const proposedCover =
+        allMedia.find((m) => m.isCoverProposal && m.moderationState === 'PENDING') ??
+        allMedia.find((m) => m.isCoverProposal && m.moderationState === 'REJECTED');
+    const galleryRows: AccommodationMedia[] = allMedia.filter(
+        (m) => !m.isFeatured && !m.isCoverProposal
+    );
 
     const anyMutationPending =
         addMutation.isPending ||
@@ -367,19 +372,21 @@ export function GalleryManager({
             {!isLoading && !isError && (
                 <>
                     {/* ── Portada slot ─────────────────────────────────────── */}
-                    <GalleryPortadaSection
-                        t={t}
-                        featuredRow={featuredRow}
-                        anyMutationPending={anyMutationPending}
+                    <GalleryCoverSection
+                        labels={t}
+                        cover={featuredRow}
+                        proposal={proposedCover}
+                        onRemoveProposal={handleRemoveGalleryItem}
+                        isPending={anyMutationPending}
                         isUploadPending={uploadEntityImage.isPending}
                         isRemovingPortada={
                             removeMutation.isPending &&
                             removeMutation.variables?.mediaId === featuredRow?.id
                         }
-                        onOpenFilePicker={portadaInput.open}
+                        onReplace={portadaInput.open}
                         onFileInputChange={portadaInput.handleChange}
                         fileInputRef={portadaInput.inputRef}
-                        onRemovePortada={handleRemovePortada}
+                        onRemove={handleRemovePortada}
                         onEditText={
                             featuredRow ? () => setPhotoBeingEdited(featuredRow) : undefined
                         }
