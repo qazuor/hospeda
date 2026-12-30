@@ -43,6 +43,8 @@ vi.mock('@repo/db', async (importOriginal) => {
     return {
         ...actual,
         domainEventModel: doubles.domainEventModelDouble,
+        // No other row shows the file; the shared case runs against a real database.
+        mediaUsageModel: { isFileInUse: vi.fn(async () => false) },
         VenueMediaModel: vi.fn(function () {
             return mockMediaModel;
         }),
@@ -761,6 +763,7 @@ describe('removeVenueMedia — Cloudinary asset deletion', () => {
             provider as unknown as Parameters<typeof removeVenueMedia>[3]
         );
 
+        expect(provider.delete).toHaveBeenCalledOnce();
         // The whole operation aborts: the user retries, nothing is orphaned.
         expect(result.error?.code).toBe(ServiceErrorCode.INTERNAL_ERROR);
         expect(mockMediaModel.softDelete).not.toHaveBeenCalled();
