@@ -20,6 +20,25 @@ afterEach(async () => {
 });
 
 describe('S41 closes provider-cancelled agreement attempts', () => {
+    it.each([
+        null,
+        new Date('2026-01-01T12:00:00.000Z')
+    ])('records the cancellation read without replacing an earlier stamp (%s)', async (previous) => {
+        const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
+        await getServiceTestDb()
+            .update(providerLinks)
+            .set({ cancelledSeenAt: previous })
+            .where(eq(providerLinks.subscriptionId, f.payerId));
+        await f.provider.cancel({ authorizationId: f.authorizationId });
+        expect(await closeProviderCancelledAttempt({ subscriptionId: f.payerId }, f)).toEqual({
+            outcome: 'CLOSED'
+        });
+        const [link] = await getServiceTestDb()
+            .select()
+            .from(providerLinks)
+            .where(eq(providerLinks.subscriptionId, f.payerId));
+        expect(link?.cancelledSeenAt).toEqual(previous ?? f.clock.now());
+    });
     it('closes the family without changing the offer, issuing a common notice or inventing a charge', async () => {
         const f = await linkedAgreement({ state: 'PENDING', lines: threeLines });
         await f.provider.cancel({ authorizationId: f.authorizationId });

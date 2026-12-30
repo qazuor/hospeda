@@ -632,17 +632,6 @@
     ],
     "selectors": [
         {
-            "file": "packages/service-core/src/services/billing/subscription/attempt-not-completed-notice.ts",
-            "symbol": "enqueueAttemptNotCompletedNotice",
-            "sites": 1,
-            "decision": "EXCLUDES_CHILDREN",
-            "reason": "The common subscription notice excludes agreement payers and children; A8.23 owns their dedicated notice.",
-            "evidence": [
-                { "code": "subscription.class !== 'PRINCIPAL'" },
-                { "code": "subscription.paymentMethod === 'AGREEMENT'" }
-            ]
-        },
-        {
             "file": "packages/service-core/src/services/billing/reconciliation/creations/provider-cancelled-attempts-pass.ts",
             "symbol": "closeProviderCancelledAttempts",
             "sites": 1,
