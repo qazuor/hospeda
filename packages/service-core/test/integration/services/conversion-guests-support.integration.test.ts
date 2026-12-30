@@ -90,7 +90,7 @@ async function during<T>(merge: Merge, ask: () => Promise<T>): Promise<T> {
 
 /** Asks for something, and merges while it is not over. */
 async function justBefore<T>(
-    merge: Pick<Merge, 'apply'>,
+    merge: { readonly apply: (input: { steps: typeof MERGE_STEPS }) => Promise<unknown> },
     ask: (slow: ConversationService) => Promise<T>
 ): Promise<T> {
     const { gate, slow } = slowService();
@@ -111,7 +111,9 @@ describe('a new inquiry of a visitor to an origin', () => {
         mails = [];
         const merge = await arrange({
             kind: 'MERGE',
-            prepare: async ([target, origin]) => track([target as string, origin as string])
+            prepare: async (ids) => {
+                track(ids);
+            }
         });
         await setListing(merge.sourceId, { publicationStatus: PublicationStatusEnum.PUBLISHED });
         const ask = (from: ConversationService) =>
