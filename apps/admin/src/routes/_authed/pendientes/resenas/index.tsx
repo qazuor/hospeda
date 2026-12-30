@@ -1,4 +1,4 @@
-import type { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { ModerationQueue } from '@/features/moderation-queue';
 import { ReviewQueueCard } from '@/features/moderation-queue/components/ReviewQueueCard';
