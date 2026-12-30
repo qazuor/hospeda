@@ -7,6 +7,10 @@
         {
             "file": "packages/service-core/src/services/billing/subscription/arrears-suspension-write.ts",
             "symbol": "propagateArrearsSuspension"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/register-late-agreement-installment.ts",
+            "symbol": "reactivateLateAgreementChildren"
         }
     ],
     "writers": [
@@ -459,9 +463,8 @@
             "file": "packages/service-core/src/services/billing/subscription/register-late-manual-payment.service.ts",
             "symbol": "registerLateManualPayment",
             "sites": 1,
-            "decision": "INVENTORIED",
-            "reason": "Late MANUAL payment: check() still admits only a PRINCIPAL MANUAL row; the MANUAL payer must be admitted and propagated.",
-            "awaits": "phase 4b (MANUAL agreements)"
+            "decision": "PROPAGATES",
+            "reason": "S47: a late MANUAL payment reactivates the payer and, through reactivateLateAgreementChildren, its children (HOS-3407)."
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/reissue-deferred-courtesy.service.ts",
@@ -2474,12 +2477,16 @@
             ]
         },
         {
-            "file": "packages/service-core/src/services/billing/subscription/register-late-manual-payment.service.ts",
-            "symbol": "check",
+            "file": "packages/service-core/src/services/billing/subscription/late-manual-payment-check.ts",
+            "symbol": "checkLateManualPayment",
             "sites": 1,
             "decision": "ADMITS_PAYER",
-            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
-            "awaits": "phase 4b (MANUAL agreements)"
+            "reason": "The MANUAL payer is admitted and registerLateManualPayment propagates REACTIVATED; a child is sent to it, and the preview waits for A4b.15.",
+            "evidence": [
+                {
+                    "code": "subscription.class !== 'PRINCIPAL' && !isAgreement"
+                }
+            ]
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/register-manual-payment.service.ts",
