@@ -6,9 +6,11 @@
  */
 
 import type { TranslationKey } from '@repo/i18n';
+import { PermissionEnum } from '@repo/schemas';
 import { Link, useLocation } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslations } from '@/hooks/use-translations';
+import { useUserPermissions } from '@/hooks/use-user-permissions';
 import type { TabConfig } from '@/lib/sections/types';
 import { cn } from '@/lib/utils';
 
@@ -17,6 +19,8 @@ export interface PageTabsProps {
     tabs: TabConfig[];
     /** Base path for resolving relative tab hrefs */
     basePath?: string;
+    /** ID for tabs that carry the entity across routes. */
+    entityId?: string;
     /** Additional CSS classes for the container */
     className?: string;
 }
@@ -25,7 +29,7 @@ export interface PageTabsProps {
  * PageTabs renders a horizontal tab bar for sub-navigation within pages.
  * Each tab is a link that updates the URL.
  */
-export function PageTabs({ tabs, basePath, className }: PageTabsProps) {
+export function PageTabs({ tabs, basePath, entityId, className }: PageTabsProps) {
     const { t } = useTranslations();
     const location = useLocation();
     const currentPath = location.pathname;
@@ -46,7 +50,8 @@ export function PageTabs({ tabs, basePath, className }: PageTabsProps) {
                     const displayLabel = tab.labelKey
                         ? t(tab.labelKey as TranslationKey)
                         : tab.label;
-                    const href = basePath ? `${basePath}${tab.href}` : tab.href;
+                    if (tab.search && !entityId) return null;
+                    const href = tab.to ?? (basePath ? `${basePath}${tab.href}` : tab.href);
                     const isActive = currentPath === href;
 
                     return (
@@ -55,6 +60,8 @@ export function PageTabs({ tabs, basePath, className }: PageTabsProps) {
                             id={tab.id}
                             label={displayLabel}
                             href={href}
+                            search={entityId ? tab.search?.({ entityId }) : undefined}
+                            permissions={tab.permissions}
                             icon={tab.icon}
                             isActive={isActive}
                         />
@@ -69,14 +76,29 @@ interface PageTabProps {
     id: string;
     label: string;
     href: string;
+    search?: ReturnType<NonNullable<TabConfig['search']>>;
+    permissions?: readonly string[];
     icon?: ReactNode;
     isActive: boolean;
 }
 
-function PageTab({ id, label, href, icon, isActive }: PageTabProps) {
+function PageTab(props: PageTabProps) {
+    return props.permissions?.length ? <PermissionTab {...props} /> : <PageTabLink {...props} />;
+}
+
+function PermissionTab(props: PageTabProps) {
+    const permissions: readonly string[] = useUserPermissions();
+    if (!permissions.includes(PermissionEnum.ACCESS_API_ADMIN)) return null;
+    return props.permissions?.every((permission) => permissions.includes(permission)) ? (
+        <PageTabLink {...props} />
+    ) : null;
+}
+
+function PageTabLink({ id, label, href, search, icon, isActive }: PageTabProps) {
     return (
         <Link
             to={href}
+            search={search}
             role="tab"
             aria-selected={isActive}
             aria-current={isActive ? 'page' : undefined}
@@ -123,6 +145,20 @@ export const accommodationTabs: TabConfig[] = [
 
 export const destinationTabs: TabConfig[] = [
     { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' },
+    {
+        id: 'reviews',
+        label: 'Reseñas',
+        labelKey: 'admin-tabs.reviews',
+        href: '',
+        to: '/pendientes/resenas',
+        search: ({ entityId }) => ({
+            tipo: 'destinos',
+            estado: 'todas',
+            destinationId: entityId,
+            page: 1
+        }),
+        permissions: [PermissionEnum.DESTINATION_REVIEW_VIEW]
+    },
     { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' },
     {
         id: 'faqs',
@@ -194,13 +230,25 @@ export const venueTabs: TabConfig[] = [
     { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' },
     { id: 'gallery', label: 'Galería', labelKey: 'admin-tabs.gallery', href: '/gallery' },
     { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' },
-    { id: 'reviews', label: 'Reseñas', labelKey: 'admin-tabs.reviews', href: '/reviews' }
+    {
+        id: 'reviews',
+        label: 'Reseñas',
+        labelKey: 'admin-tabs.reviews',
+        href: '/reviews',
+        permissions: [PermissionEnum.VENUE_MODERATE_REVIEW]
+    }
 ];
 
 export const experienceTabs: TabConfig[] = [
     { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' },
     { id: 'gallery', label: 'Galería', labelKey: 'admin-tabs.gallery', href: '/gallery' },
     { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' },
-    { id: 'reviews', label: 'Reseñas', labelKey: 'admin-tabs.reviews', href: '/reviews' },
+    {
+        id: 'reviews',
+        label: 'Reseñas',
+        labelKey: 'admin-tabs.reviews',
+        href: '/reviews',
+        permissions: [PermissionEnum.EXPERIENCE_MODERATE_REVIEW]
+    },
     { id: 'departures', label: 'Salidas', labelKey: 'admin-tabs.departures', href: '/departures' }
 ];

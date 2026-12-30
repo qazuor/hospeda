@@ -11,10 +11,12 @@
  * (accommodations, destinations).
  */
 
-import { defaultIntlLocale, formatDate } from '@repo/i18n';
 import { StarIcon } from '@repo/icons';
+import { PermissionEnum } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { z } from 'zod';
 import {
     Dialog,
     DialogContent,
@@ -23,7 +25,9 @@ import {
     DialogTitle
 } from '@/components/ui/dialog';
 import { useTranslations } from '@/hooks/use-translations';
-import { fetchApi } from '@/lib/api/client';
+import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { fetchApi, paginatedSchema } from '@/lib/api/client';
+import { formatShortDate } from '@/lib/format-helpers';
 
 /** Minimal review shape the cell renders. Both AccommodationReviewAdmin and
  * DestinationReviewAdmin satisfy this structurally. */
@@ -36,6 +40,17 @@ export interface ReviewItemLike {
     readonly content?: string | null;
 }
 
+const reviewPage = paginatedSchema(
+    z.object({
+        id: z.string(),
+        averageRating: z.number().nullish(),
+        createdAt: z.string(),
+        user: z.object({ displayName: z.string().nullish() }).nullish(),
+        title: z.string().nullish(),
+        content: z.string().nullish()
+    })
+);
+
 /** Props for {@link ReviewsCell}. RO-RO pattern. */
 export interface ReviewsCellProps {
     /** Entity ID whose reviews are listed. */
@@ -47,7 +62,7 @@ export interface ReviewsCellProps {
     /** Admin reviews list endpoint, e.g. `/api/v1/admin/destinations/reviews`. */
     readonly reviewsPath: string;
     /** Query-param name carrying the entity id, e.g. `destinationId`. */
-    readonly idParamName: string;
+    readonly idParamName: 'destinationId' | 'accommodationId';
     /** React Query key prefix, e.g. `destination-reviews`. */
     readonly queryKeyPrefix: string;
 }
@@ -58,19 +73,20 @@ export interface ReviewsCellProps {
  */
 const useEntityReviews = (
     reviewsPath: string,
-    idParamName: string,
+    idParamName: ReviewsCellProps['idParamName'],
     queryKeyPrefix: string,
     entityId: string,
     enabled: boolean
 ) =>
     useQuery({
         queryKey: [queryKeyPrefix, entityId],
-        queryFn: async (): Promise<ReviewItemLike[]> => {
+        queryFn: async ({ signal }) => {
             const response = await fetchApi({
-                path: `${reviewsPath}?${idParamName}=${entityId}&pageSize=50`
+                path: `${reviewsPath}?${idParamName}=${entityId}&pageSize=50`,
+                schema: reviewPage,
+                signal
             });
-            const envelope = response.data as { data: { items: ReviewItemLike[] } };
-            return envelope.data.items ?? [];
+            return response.data.items;
         },
         enabled: enabled && Boolean(entityId),
         staleTime: 5 * 60 * 1000
@@ -80,7 +96,7 @@ type ReviewsDialogProps = {
     readonly entityId: string;
     readonly name: string;
     readonly reviewsPath: string;
-    readonly idParamName: string;
+    readonly idParamName: ReviewsCellProps['idParamName'];
     readonly queryKeyPrefix: string;
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
@@ -116,6 +132,20 @@ const ReviewsDialog = ({
                         {t('admin-entities.columns.reviewsCount')}
                     </DialogDescription>
                 </DialogHeader>
+                {idParamName === 'destinationId' ? (
+                    <Link
+                        className="justify-self-start underline"
+                        to="/pendientes/resenas"
+                        search={{
+                            tipo: 'destinos',
+                            estado: 'todas',
+                            destinationId: entityId,
+                            page: 1
+                        }}
+                    >
+                        {t('admin-pages.reviewQueue.viewAll')}
+                    </Link>
+                ) : null}
 
                 {isLoading ? (
                     <p className="text-muted-foreground text-sm">{t('ui.loading.text')}</p>
@@ -142,11 +172,7 @@ const ReviewsDialog = ({
                                         </span>
                                     )}
                                     <span className="ml-auto text-muted-foreground text-xs">
-                                        {formatDate({
-                                            date: review.createdAt,
-                                            locale: defaultIntlLocale,
-                                            options: { dateStyle: 'medium' }
-                                        })}
+                                        {formatShortDate({ date: review.createdAt })}
                                     </span>
                                 </div>
                                 {review.title && (
@@ -182,9 +208,20 @@ export const ReviewsCell = ({
     queryKeyPrefix
 }: ReviewsCellProps) => {
     const [open, setOpen] = useState(false);
+    const permissions = useUserPermissions();
 
     if (!count) {
         return <span className="text-muted-foreground">—</span>;
+    }
+    const permission =
+        idParamName === 'destinationId'
+            ? PermissionEnum.DESTINATION_REVIEW_VIEW
+            : PermissionEnum.ACCOMMODATION_REVIEW_VIEW;
+    if (
+        !permissions.includes(PermissionEnum.ACCESS_API_ADMIN) ||
+        !permissions.includes(permission)
+    ) {
+        return <span>{count}</span>;
     }
 
     return (
