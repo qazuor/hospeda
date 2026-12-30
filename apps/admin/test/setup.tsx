@@ -9,6 +9,7 @@ import * as jestDomMatchers from '@testing-library/jest-dom/matchers';
 import type {} from '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeAll, expect, vi } from 'vitest';
+import { invalidateAuthSession } from '../src/lib/auth-session-cache';
 
 // vitest 5: register jest-dom on this file's own `expect`; the '/vitest' entry breaks `rejects.toThrow`.
 expect.extend(jestDomMatchers);
@@ -39,6 +40,8 @@ beforeAll(() => {
 // `setupMsw()` from `test/helpers/setup-msw.ts`; the server is no longer built and
 // started here for every test file.
 afterEach(() => {
+    // The panel keeps the session in module memory: one test must not lend it to the next.
+    invalidateAuthSession();
     cleanup();
     vi.clearAllMocks();
 });
