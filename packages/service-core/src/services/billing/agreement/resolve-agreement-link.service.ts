@@ -57,7 +57,17 @@ export async function resolveAgreementLink(input: {
             ? await db.select().from(subscriptions).where(eq(subscriptions.id, target.livePayerId))
             : [];
         const installment = await readAgreementOpenInstallment({ tx: db, payer: payer ?? null });
-        if (!installment) throw new Error('Pending manual agreement has no open installment');
+        if (!installment) {
+            // Registration or abandonment may have closed the offer after the first read.
+            const { facts: currentFacts } = await readAgreementLinkFacts(input);
+            assertAgreementLinkAlive({ facts: currentFacts, now: input.now });
+            throw new ServiceError(
+                ServiceErrorCode.GONE,
+                'This payment link is no longer valid',
+                { cause: 'EXPIRED' },
+                AGREEMENT_LINK_NO_LONGER_VALID
+            );
+        }
         manual = {
             dueAt: installment.dueAt,
             lastPayableDay: installment.lastPayableDay,

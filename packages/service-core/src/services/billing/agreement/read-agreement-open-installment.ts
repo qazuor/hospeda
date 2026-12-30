@@ -1,7 +1,10 @@
 import { type DrizzleClient, getDb, manualPaymentModel, type SelectSubscription } from '@repo/db';
+import { createLogger } from '@repo/logger';
 import type { AgreementsMineResponse } from '@repo/schemas';
 import { lastPayableDayBefore } from './manual-agreement-calendar';
 import { readAgreementAmount } from './read-agreement-amount';
+
+const logger = createLogger('agreement-open-installment');
 
 /** Read the open manual installment using its period's agreement amount and exclusive deadline. */
 export async function readAgreementOpenInstallment(input: {
@@ -18,7 +21,13 @@ export async function readAgreementOpenInstallment(input: {
     if (!installment) return null;
     const first = payer.status === 'PENDING_AUTHORIZATION';
     const dueAt = first ? payer.authorizationWindowEndsAt : payer.graceEndsAt;
-    if (!dueAt) throw new Error('Open agreement installment has no payment deadline');
+    if (!dueAt) {
+        logger.warn(
+            { payerSubscriptionId: payer.id },
+            'Open agreement installment has no payment deadline'
+        );
+        return null;
+    }
     const amount = await readAgreementAmount({
         tx,
         payerSubscriptionId: payer.id,
