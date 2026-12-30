@@ -23,6 +23,7 @@ import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { expectNoUnhandledRejection } from '../../../../../test/helpers/unhandled-rejection';
 import type { PurgeListingVertical } from '../../hooks/usePurgeListingOnRequestMutation';
 import { ListingModerationCard } from '../ListingModerationCard';
 
@@ -435,8 +436,16 @@ describe('TEST:1684:4 AC-1684:2 the API answer and its typed rejections', () => 
         ['TAKE_DOWN', PublicationStatusEnum.PUBLISHED, 403, es.errors.forbidden, 'error'],
         ['REQUEST_FIX', PublicationStatusEnum.PUBLISHED, 404, es.errors.notFound, 'error'],
         ['CLOSE_FIX_REQUEST', PublicationStatusEnum.DRAFT, 400, es.errors.invalid, 'error']
-    ] as const)('%s on %s answered %i reads as its own text and closes the dialog', async (action, publicationStatus, status, message, variant) => {
-        mutateAsync.mockRejectedValue(new ApiError('Listing state changed', { status }));
+    ] as const)('%s on %s answered %i reads as its own text', async (action, publicationStatus, status, message, variant) => {
+        mutateAsync.mockRejectedValue(
+            new ApiError('Listing state changed', {
+                status,
+                body: {
+                    success: false,
+                    error: { code: status === 409 ? 'ALREADY_EXISTS' : 'UNKNOWN' }
+                }
+            })
+        );
         renderCard({
             publicationStatus,
             ...(action === 'CLOSE_FIX_REQUEST'
@@ -448,29 +457,31 @@ describe('TEST:1684:4 AC-1684:2 the API answer and its typed rejections', () => 
 
         await confirm(action);
 
-        await waitFor(() =>
-            expect(addToast).toHaveBeenCalledWith({
-                title: es.errors.title,
-                message,
-                variant
-            })
-        );
+        if (status === 409) {
+            await waitFor(() =>
+                expect(addToast).toHaveBeenCalledWith({ title: es.errors.title, message, variant })
+            );
+            expect(screen.queryByTestId('listing-moderation-dialog')).toBeNull();
+        } else {
+            expect(await screen.findByText(message)).toBeVisible();
+            expect(addToast).not.toHaveBeenCalled();
+            expect(screen.getByTestId('listing-moderation-dialog')).toBeVisible();
+        }
         expect(screen.queryByTestId('listing-moderation-result')).toBeNull();
-        await waitFor(() => expect(screen.queryByTestId('listing-moderation-dialog')).toBeNull());
     });
 
-    it('shows any other failure as an error with its message', async () => {
+    it('shows a translated failure in the dialog and retains the reason for retry', async () => {
         mutateAsync.mockRejectedValue(new Error('network down'));
         renderCard({ publicationStatus: PublicationStatusEnum.PUBLISHED });
 
-        await confirm('TAKE_DOWN');
-
-        await waitFor(() =>
-            expect(addToast).toHaveBeenCalledWith({
-                title: es.errors.title,
-                message: 'network down',
-                variant: 'error'
-            })
-        );
+        await expectNoUnhandledRejection(async () => {
+            expect(screen.queryByText(es.errors.generic)).not.toBeInTheDocument();
+            await confirm('TAKE_DOWN');
+            expect(await screen.findByText(es.errors.generic)).toBeVisible();
+        });
+        expect(screen.queryByText('network down')).not.toBeInTheDocument();
+        expect(addToast).not.toHaveBeenCalled();
+        expect(screen.getByTestId('listing-moderation-reason')).toHaveValue('motivo');
+        expect(screen.getByTestId('listing-moderation-confirm')).toBeEnabled();
     });
 });

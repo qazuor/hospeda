@@ -10,6 +10,7 @@ import type { ColumnTFunction } from '@/components/entity-list/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
+import { readApiRefusal } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import {
     describeModerationError,
@@ -60,6 +61,7 @@ export function ListingModerationActions({
     const mutation = useModerateListingMutation();
     const [action, setAction] = useState<ListingModerationActionKind | null>(null);
     const [open, setOpen] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
     const [result, setResult] = useState<ListingModerationResponse | null>(null);
     const actions = state.isError
         ? []
@@ -88,15 +90,16 @@ export function ListingModerationActions({
                 entityId,
                 error
             });
-            setOpen(false);
             const result = describeModerationError({ action: body.action, error });
-            const serverMessage =
-                result.messageKey === 'admin-entities.listingModeration.errors.generic' &&
-                error instanceof Error &&
-                error.message;
+            const refusal = readApiRefusal(error);
+            if (refusal?.code !== 'ALREADY_EXISTS' || refusal.status !== 409) {
+                setSaveError(t(result.messageKey));
+                return;
+            }
+            setOpen(false);
             addToast({
                 title: t('admin-entities.listingModeration.errors.title'),
-                message: serverMessage || t(result.messageKey),
+                message: t(result.messageKey),
                 variant: result.variant
             });
         }
@@ -171,6 +174,7 @@ export function ListingModerationActions({
                         onClick={() => {
                             setAction(item);
                             setOpen(true);
+                            setSaveError(null);
                         }}
                         data-testid={`listing-moderation-action-${item}`}
                     >
@@ -186,6 +190,7 @@ export function ListingModerationActions({
                     open={open}
                     onOpenChange={setOpen}
                     isPending={mutation.isPending}
+                    saveError={saveError}
                     onConfirm={onConfirm}
                 />
             ) : null}
