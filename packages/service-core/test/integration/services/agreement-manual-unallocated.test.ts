@@ -4,6 +4,7 @@ import { eq, manualPaymentModel, reconciliationMarkPayments, users } from '@repo
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { CancellationReasonEnum, PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { lockAgreementScope } from '../../../src/services/billing/agreement/agreement-scope-lock.js';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
 import { registerManualPayment } from '../../../src/services/billing/subscription/register-manual-payment.service.js';
 import {
@@ -16,8 +17,10 @@ import { noAddonPorts, ownerActor } from './support/agreement-cancel-fixtures.js
 import {
     agreementClock,
     agreementState,
+    holdTransaction,
     recordingPorts,
-    threeLines
+    threeLines,
+    waitForLockWaiters
 } from './support/agreement-lifecycle-fixtures.js';
 import {
     activeManualAgreement,
@@ -206,5 +209,23 @@ describe('who may record an unallocated transfer on an agreement', () => {
 
         expect(await installmentsOfPayer(childId)).toEqual([]);
         expect((await agreementState(f)).marks).toEqual([]);
+    });
+});
+
+describe('lock order of MP6 on an agreement', () => {
+    it('waits for the agreement lock before touching the payer', async () => {
+        const { f, actor } = await paidAgreement();
+        const holder = holdTransaction((tx) =>
+            lockAgreementScope({ tx, agreementId: f.agreementId })
+        );
+        await holder.ready;
+        let act: ReturnType<typeof registerUnallocatedManualPayment> | undefined;
+        try {
+            act = registerUnallocatedManualPayment({ actor, subscriptionId: f.payerId }, { clock });
+            await waitForLockWaiters(1);
+        } finally {
+            await holder.release();
+        }
+        await expect(act).resolves.toMatchObject({ mark: 'COBRO_DUPLICADO' });
     });
 });
