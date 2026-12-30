@@ -18,9 +18,11 @@ export interface AgreementAuthorizeState {
 /** Execute a supplied API call without retaining its token or allowing concurrent presses. */
 export function useAgreementAuthorize({
     authorize,
+    surface,
     redirect = (url) => window.location.assign(url)
 }: {
     readonly authorize: () => Promise<ApiResult<AgreementLinkAuthorizeResponse>>;
+    readonly surface: 'account' | 'link';
     readonly redirect?: (url: string) => void;
 }) {
     const [state, setState] = useState<AgreementAuthorizeState>({
@@ -82,7 +84,7 @@ export function useAgreementAuthorize({
                 redirect(result.data.checkoutUrl);
                 return;
             }
-            const error = resolveAgreementAuthorizeError({ error: result.error });
+            const error = resolveAgreementAuthorizeError({ error: result.error, surface });
             if (error.autoRetry && !retried) {
                 timer.current = setTimeout(() => {
                     void run(true);

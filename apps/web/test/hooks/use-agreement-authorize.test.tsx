@@ -14,10 +14,42 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('useAgreementAuthorize', () => {
+    it.each([
+        ['account', 404, 'billing.agreements.errors.AGREEMENT_NOT_LIVE'],
+        ['account', 410, 'billing.agreements.errors.AGREEMENT_NOT_LIVE'],
+        ['link', 404, 'billing.agreements.link.noLongerValid'],
+        ['link', 410, 'billing.agreements.link.noLongerValid']
+    ] as const)('uses the %s context for %s', async (surface, status, messageKey) => {
+        const { result } = renderHook(() =>
+            useAgreementAuthorize({
+                surface,
+                authorize: async () => failure(status, '')
+            })
+        );
+        await act(() => result.current.submit());
+        expect(result.current.error).toMatchObject({ messageKey, retryable: false });
+    });
+    it('caps an overflowing Retry-After at one hour before scheduling the timer', async () => {
+        const authorize = vi
+            .fn()
+            .mockResolvedValue(failure(429, 'RATE_LIMIT_EXCEEDED', { retryAfter: '2147484' }));
+        const { result } = renderHook(() => useAgreementAuthorize({ authorize, surface: 'link' }));
+        await act(() => result.current.submit());
+        await act(() => vi.advanceTimersByTimeAsync(3_599_999));
+        expect(result.current.disabled).toBe(true);
+        await act(() => result.current.submit());
+        expect(authorize).toHaveBeenCalledTimes(1);
+        await act(() => vi.advanceTimersByTimeAsync(1));
+        expect(result.current.disabled).toBe(false);
+        await act(() => result.current.submit());
+        expect(authorize).toHaveBeenCalledTimes(2);
+    });
     it('releases the redirect lock after a persisted pageshow so authorization can resume', async () => {
         const authorize = vi.fn().mockResolvedValue(success);
         const redirect = vi.fn();
-        const { result } = renderHook(() => useAgreementAuthorize({ authorize, redirect }));
+        const { result } = renderHook(() =>
+            useAgreementAuthorize({ authorize, redirect, surface: 'account' })
+        );
         await act(() => result.current.submit());
         expect(result.current.status).toBe('redirecting');
         expect(result.current.disabled).toBe(true);
@@ -39,7 +71,7 @@ describe('useAgreementAuthorize', () => {
         const add = vi.spyOn(window, 'addEventListener');
         const remove = vi.spyOn(window, 'removeEventListener');
         const { unmount } = renderHook(() =>
-            useAgreementAuthorize({ authorize: async () => success })
+            useAgreementAuthorize({ authorize: async () => success, surface: 'account' })
         );
         const listener = add.mock.calls.find(([name]) => name === 'pageshow')?.[1];
         expect(listener).toBeTypeOf('function');
@@ -53,7 +85,7 @@ describe('useAgreementAuthorize', () => {
         const original = vi.fn().mockResolvedValue(failure(409, 'PREVIOUS_ATTEMPT_IN_PROGRESS'));
         const replacement = vi.fn().mockResolvedValue(success);
         const { result, rerender } = renderHook(
-            ({ authorize }) => useAgreementAuthorize({ authorize }),
+            ({ authorize }) => useAgreementAuthorize({ authorize, surface: 'account' }),
             { initialProps: { authorize: original } }
         );
         await act(() => result.current.submit());
@@ -66,7 +98,9 @@ describe('useAgreementAuthorize', () => {
 
     it('shows a retryable checkout error after a thrown transport failure', async () => {
         const authorize = vi.fn().mockRejectedValue(new Error('transport unavailable'));
-        const { result } = renderHook(() => useAgreementAuthorize({ authorize }));
+        const { result } = renderHook(() =>
+            useAgreementAuthorize({ authorize, surface: 'account' })
+        );
         await act(() => result.current.submit());
         expect(result.current.status).toBe('error');
         expect(result.current.error?.messageKey).toBe('billing.checkout.signup.rejection.generic');
@@ -79,7 +113,9 @@ describe('useAgreementAuthorize', () => {
         'PREVIOUS_ATTEMPT_CLOSING'
     ])('AC-3.3: retries %s exactly once after two seconds and permits explicit retry', async (reason) => {
         const authorize = vi.fn().mockResolvedValue(failure(409, reason));
-        const { result } = renderHook(() => useAgreementAuthorize({ authorize }));
+        const { result } = renderHook(() =>
+            useAgreementAuthorize({ authorize, surface: 'account' })
+        );
         await act(() => result.current.submit());
         await act(() => vi.advanceTimersByTimeAsync(1999));
         expect(authorize).toHaveBeenCalledTimes(1);
@@ -101,7 +137,9 @@ describe('useAgreementAuthorize', () => {
                 })
         );
         const redirect = vi.fn();
-        const { result } = renderHook(() => useAgreementAuthorize({ authorize, redirect }));
+        const { result } = renderHook(() =>
+            useAgreementAuthorize({ authorize, redirect, surface: 'account' })
+        );
         act(() => {
             void result.current.submit();
             void result.current.submit();
@@ -115,7 +153,7 @@ describe('useAgreementAuthorize', () => {
         const authorize = vi
             .fn()
             .mockResolvedValue(failure(429, 'RATE_LIMIT_EXCEEDED', { retryAfter: '3' }));
-        const { result } = renderHook(() => useAgreementAuthorize({ authorize }));
+        const { result } = renderHook(() => useAgreementAuthorize({ authorize, surface: 'link' }));
         await act(() => result.current.submit());
         expect(result.current.status).toBe('processing');
         expect(result.current.disabled).toBe(true);
@@ -137,7 +175,7 @@ describe('useAgreementAuthorize', () => {
             .fn()
             .mockResolvedValue(failure(422, 'PROVIDER_REJECTED', { details: { cause } }));
         function Form() {
-            const auth = useAgreementAuthorize({ authorize });
+            const auth = useAgreementAuthorize({ authorize, surface: 'account' });
             return (
                 <>
                     <button
@@ -161,7 +199,10 @@ describe('useAgreementAuthorize', () => {
     });
     it('requests an empty email field on PAYER_EMAIL_REQUIRED', async () => {
         const { result } = renderHook(() =>
-            useAgreementAuthorize({ authorize: async () => failure(422, 'PAYER_EMAIL_REQUIRED') })
+            useAgreementAuthorize({
+                authorize: async () => failure(422, 'PAYER_EMAIL_REQUIRED'),
+                surface: 'account'
+            })
         );
         await act(() => result.current.submit());
         expect(result.current.showEmail).toBe(true);
@@ -169,7 +210,9 @@ describe('useAgreementAuthorize', () => {
     });
     it('cancels a scheduled retry on unmount', async () => {
         const authorize = vi.fn().mockResolvedValue(failure(409, 'PREVIOUS_ATTEMPT_IN_PROGRESS'));
-        const { result, unmount } = renderHook(() => useAgreementAuthorize({ authorize }));
+        const { result, unmount } = renderHook(() =>
+            useAgreementAuthorize({ authorize, surface: 'account' })
+        );
         await act(() => result.current.submit());
         unmount();
         await act(() => vi.advanceTimersByTimeAsync(2000));
@@ -184,7 +227,7 @@ describe('useAgreementAuthorize', () => {
             });
         const redirect = vi.fn();
         const { result, unmount } = renderHook(() =>
-            useAgreementAuthorize({ authorize, redirect })
+            useAgreementAuthorize({ authorize, redirect, surface: 'account' })
         );
         act(() => {
             void result.current.submit();

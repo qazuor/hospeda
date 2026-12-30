@@ -37,15 +37,17 @@ export function agreementRetryDelay({
     if (!value) return 0;
     const seconds = Number(value);
     const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now;
-    return Number.isFinite(delay) ? Math.max(0, delay) : 0;
+    return Number.isFinite(delay) ? Math.min(3_600_000, Math.max(0, delay)) : 0;
 }
 
 /** Shared protected/public authorization rejection policy (AC-3.3 and AC-3.19). */
 export function resolveAgreementAuthorizeError({
     error,
+    surface,
     now = Date.now()
 }: {
     readonly error: ApiError;
+    readonly surface: 'account' | 'link';
     readonly now?: number;
 }): AgreementAuthorizeError {
     const retryAfterMs = agreementRetryDelay({ value: error.retryAfter, now });
@@ -87,7 +89,7 @@ export function resolveAgreementAuthorizeError({
         return {
             ...base,
             kind: 'error',
-            retryable: error.reason === 'COMMITMENT_TAKEN',
+            retryable: false,
             messageKey: `billing.agreements.errors.${error.reason}`
         };
     }
@@ -96,7 +98,10 @@ export function resolveAgreementAuthorizeError({
             ...base,
             kind: 'error',
             retryable: false,
-            messageKey: 'billing.agreements.link.noLongerValid'
+            messageKey:
+                surface === 'account'
+                    ? 'billing.agreements.errors.AGREEMENT_NOT_LIVE'
+                    : 'billing.agreements.link.noLongerValid'
         };
     }
     const rejection = resolveSignupRejection({ error });

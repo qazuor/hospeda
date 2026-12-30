@@ -6,13 +6,36 @@ import {
 
 describe('agreement authorization errors', () => {
     it.each([
+        404, 410
+    ])('maps an unavailable account agreement (%s) without mentioning a link', (status) => {
+        expect(
+            resolveAgreementAuthorizeError({
+                surface: 'account',
+                error: { status, message: '' }
+            })
+        ).toMatchObject({
+            retryable: false,
+            messageKey: 'billing.agreements.errors.AGREEMENT_NOT_LIVE'
+        });
+    });
+    it.each([
+        '2147484',
+        '999999999999',
+        'Fri, 01 Jan 2100 00:00:00 GMT'
+    ])('caps excessive Retry-After %s at one hour', (value) => {
+        expect(agreementRetryDelay({ value, now: 0 })).toBe(3_600_000);
+    });
+    it.each([
         'AGREEMENT_PREVIOUS_NOT_ENDED',
         'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
         'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
         'NEW_PAID_SIGNUPS_FROZEN'
     ])('maps protected blocking reason %s', (reason) => {
         expect(
-            resolveAgreementAuthorizeError({ error: { status: 409, reason, message: '' } })
+            resolveAgreementAuthorizeError({
+                surface: 'account',
+                error: { status: 409, reason, message: '' }
+            })
         ).toMatchObject({
             kind: 'blocked',
             retryable: false,
@@ -24,7 +47,10 @@ describe('agreement authorization errors', () => {
         'AGREEMENT_TOURIST_VIP_REDUNDANT'
     ])('maps 422 blocker %s', (reason) => {
         expect(
-            resolveAgreementAuthorizeError({ error: { status: 422, reason, message: '' } })
+            resolveAgreementAuthorizeError({
+                surface: 'account',
+                error: { status: 422, reason, message: '' }
+            })
         ).toMatchObject({
             kind: 'blocked',
             retryable: false,
@@ -38,10 +64,13 @@ describe('agreement authorization errors', () => {
         'COMMITMENT_TAKEN'
     ])('maps agreement rejection %s', (reason) => {
         expect(
-            resolveAgreementAuthorizeError({ error: { status: 409, reason, message: '' } })
+            resolveAgreementAuthorizeError({
+                surface: 'account',
+                error: { status: 409, reason, message: '' }
+            })
         ).toMatchObject({
             kind: 'error',
-            retryable: reason === 'COMMITMENT_TAKEN',
+            retryable: false,
             messageKey: `billing.agreements.errors.${reason}`
         });
     });
@@ -50,6 +79,7 @@ describe('agreement authorization errors', () => {
     ])('maps an unavailable link (%s) without exposing server details', (status) => {
         expect(
             resolveAgreementAuthorizeError({
+                surface: 'link',
                 error: { status, message: 'private', details: { cause: 'VERSION_CLOSED' } }
             })
         ).toMatchObject({
@@ -63,7 +93,10 @@ describe('agreement authorization errors', () => {
         'PREVIOUS_ATTEMPT_CLOSING'
     ])('AC-3.3: %s is processing, never blocked', (reason) => {
         expect(
-            resolveAgreementAuthorizeError({ error: { status: 409, message: '', reason } })
+            resolveAgreementAuthorizeError({
+                surface: 'link',
+                error: { status: 409, message: '', reason }
+            })
         ).toMatchObject({
             kind: 'processing',
             autoRetry: true,
@@ -72,7 +105,10 @@ describe('agreement authorization errors', () => {
     });
     it('AC-4.13: rate limiting honors seconds and HTTP-date Retry-After', () => {
         expect(
-            resolveAgreementAuthorizeError({ error: { status: 429, message: '', retryAfter: '3' } })
+            resolveAgreementAuthorizeError({
+                surface: 'link',
+                error: { status: 429, message: '', retryAfter: '3' }
+            })
         ).toMatchObject({ kind: 'processing', retryAfterMs: 3000, autoRetry: false });
         expect(
             agreementRetryDelay({
@@ -143,6 +179,7 @@ describe('agreement authorization errors', () => {
     ] as const)('maps %s %s %s', (status, reason, cause, kind, messageKey) => {
         expect(
             resolveAgreementAuthorizeError({
+                surface: 'account',
                 error: { status, reason, message: 'private provider prose', details: { cause } }
             })
         ).toMatchObject({ kind, messageKey, autoRetry: false });
