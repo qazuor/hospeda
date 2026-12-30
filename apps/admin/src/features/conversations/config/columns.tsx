@@ -7,6 +7,7 @@
  */
 
 import { createColumnHelper } from '@tanstack/react-table';
+import type { useTranslations } from '@/hooks/use-translations';
 import { StatusBadge } from '../components/StatusBadge';
 import type { ConversationListItem, GuestIdentity } from '../types';
 import { formatRelativeTime } from '../utils';
@@ -28,13 +29,18 @@ function resolveGuestName(guest: GuestIdentity): string {
 /**
  * Create column definitions for the inbox conversations table.
  *
+ * @param input.t - Translator for the column headers.
  * @returns Array of ColumnDef<ConversationListItem>
  */
-export function createConversationColumns() {
+export function createConversationColumns({
+    t
+}: {
+    readonly t: ReturnType<typeof useTranslations>['t'];
+}) {
     return [
         columnHelper.accessor((row) => resolveGuestName(row.guest), {
             id: 'guest',
-            header: 'conversations.inbox.guest',
+            header: t('conversations.inbox.guest'),
             enableSorting: false,
             cell: ({ getValue, row }) => (
                 <div className="flex flex-col">
@@ -49,19 +55,19 @@ export function createConversationColumns() {
         }),
         columnHelper.accessor('accommodation', {
             id: 'accommodation',
-            header: 'conversations.inbox.accommodation',
+            header: t('conversations.inbox.accommodation'),
             enableSorting: false,
             cell: ({ getValue }) => <span className="text-sm">{getValue()?.name}</span>
         }),
         columnHelper.accessor('status', {
             id: 'status',
-            header: 'conversations.inbox.status',
+            header: t('conversations.inbox.status'),
             enableSorting: true,
             cell: ({ getValue }) => <StatusBadge status={getValue()} />
         }),
         columnHelper.accessor('unreadCountByOwner', {
             id: 'unreadCount',
-            header: 'conversations.inbox.unreadCount',
+            header: t('conversations.inbox.unread'),
             enableSorting: true,
             cell: ({ getValue }) => {
                 const count = getValue();
@@ -76,7 +82,7 @@ export function createConversationColumns() {
         }),
         columnHelper.accessor('lastActivityAt', {
             id: 'lastActivityAt',
-            header: 'conversations.inbox.lastActivity',
+            header: t('conversations.inbox.lastActivity'),
             enableSorting: true,
             cell: ({ getValue }) => (
                 <span className="text-muted-foreground text-sm">

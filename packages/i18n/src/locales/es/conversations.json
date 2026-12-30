@@ -121,6 +121,7 @@
         "listingDeleted": "Ficha eliminada",
         "status": "Estado",
         "title": "Bandeja de entrada",
+        "unread": "Sin leer",
         "unreadCount": "{count} sin leer",
         "loadError": {
             "title": "No pudimos cargar tus consultas",
