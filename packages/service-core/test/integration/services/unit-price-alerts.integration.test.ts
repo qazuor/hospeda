@@ -243,7 +243,8 @@ describe('a change of composition (AC-21.2)', () => {
     it('leaves the base when the "From" does not change', async () => {
         const alert = await addAlert({ basePriceSnapshot: 9_000_000 });
 
-        await setService([complex.coral], true);
+        // The capacity of the listing changes, so it is written, and its "From" stays.
+        await patchGroup(complex.single, { capacity: 8 });
 
         expect(await baseOf(alert)).toBe(9_000_000);
     });
