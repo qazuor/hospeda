@@ -317,7 +317,7 @@ const runAccommodationSearchChat: SearchChatRunner = async ({ body, actor, handl
     // next turn instead of staying poisoned until the user starts over.
     const sanitizedCurrentFilters =
         currentFilters === undefined ? undefined : sanitizeSearchIntentEntities(currentFilters);
-    const multiUnitAvailable = await hasPublicMultiUnitListings();
+    const multiUnitAvailable = await hasPublicMultiUnitListings({ actor });
     const prompt = buildConversationalSearchPrompt({
         currentFilters: sanitizedCurrentFilters,
         history,

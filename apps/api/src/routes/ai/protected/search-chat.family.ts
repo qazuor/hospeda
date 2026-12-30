@@ -18,8 +18,7 @@
  */
 
 import type { SearchIntentEntities } from '@repo/schemas';
-import { AccommodationService } from '@repo/service-core';
-import { createGuestActor } from '../../../utils/actor.js';
+import { AccommodationService, type Actor } from '@repo/service-core';
 import { apiLogger } from '../../../utils/logger.js';
 
 /** "complejo", "complexo", "complex" and their plurals, in any of the three languages. */
@@ -30,12 +29,17 @@ const COMPLEX_WORD = /comple[jx]/i;
  * query as the listing. A failed read is logged and answered `false`: the search
  * goes on without the filter.
  *
+ * @param input.actor - Who searches; the count only sees published listings for anyone.
  * @returns `true` when `family=MULTI` alone has results.
  */
-export async function hasPublicMultiUnitListings(): Promise<boolean> {
+export async function hasPublicMultiUnitListings({
+    actor
+}: {
+    readonly actor: Actor;
+}): Promise<boolean> {
     try {
         const service = new AccommodationService({ logger: apiLogger });
-        const result = await service.count(createGuestActor(), {
+        const result = await service.count(actor, {
             family: 'MULTI',
             page: 1,
             pageSize: 1
