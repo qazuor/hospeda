@@ -61,6 +61,21 @@ export function hasOwnSubscriptionContent({
     );
 }
 
+/** Keep own-read errors and content visible, but omit empty sections beside an agreement or trial. */
+export function shouldShowMySubscriptions({
+    readFailed,
+    hasOwnContent,
+    hasAgreement,
+    hasActiveTrial
+}: {
+    readonly readFailed: boolean;
+    readonly hasOwnContent: boolean;
+    readonly hasAgreement: boolean;
+    readonly hasActiveTrial: boolean;
+}): boolean {
+    return readFailed || hasOwnContent || (!hasAgreement && !hasActiveTrial);
+}
+
 interface LineInput {
     readonly row: Row;
     readonly t: TranslationFn;
