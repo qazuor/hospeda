@@ -219,7 +219,8 @@ describe('one listing that joins a complex of six', () => {
         expect(after).toEqual(expect.arrayContaining(before));
         const moved = await calendarOf(listingId);
         for (const table of ['connections', 'exports', 'photos'] as const) {
-            expect(moved[table], table).toEqual(expect.arrayContaining(calendar[table]));
+            const kept: readonly unknown[] = calendar[table];
+            expect(moved[table], table).toEqual(expect.arrayContaining([...kept]));
         }
         expect([moved.connections.length, moved.exports.length]).toEqual([7, 7]);
         expect((await listingRow(listingId)).publicationStatus).toBe(PUBLISHED);
