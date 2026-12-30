@@ -15,7 +15,7 @@ const destinations = [
     ['/accommodations', 'ownerId', PermissionEnum.ACCOMMODATION_VIEW_ALL],
     ['/catalogo/comer-y-salir', 'ownerId', PermissionEnum.VENUE_VIEW_ALL],
     ['/catalogo/experiencias', 'ownerId', PermissionEnum.EXPERIENCE_VIEW_ALL],
-    ['/billing/subscriptions', 'userId', PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],
+    ['/clientes/suscripciones', 'userId', PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],
     ['/clientes/accesos-permanentes', 'userId', PermissionEnum.BILLING_GRANT_COMPLIMENTARY],
     ['/pendientes/consultas', 'guestUserId', PermissionEnum.CONVERSATION_VIEW_ALL],
     ['/plataforma/auditoria', 'actorId', PermissionEnum.AUDIT_LOG_VIEW]

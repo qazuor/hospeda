@@ -5,7 +5,7 @@ import { TemporaryCourtesyScreen } from '@/features/billing-temporary-courtesy/c
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
 /** Direct ACC_1 page for temporary courtesy. */
-export const Route = createFileRoute('/_authed/billing/subscriptions/$subscriptionId/courtesy')({
+export const Route = createFileRoute('/_authed/clientes/suscripciones/$subscriptionId/courtesy')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_GRANT_COMPLIMENTARY),
     component: CourtesyPage

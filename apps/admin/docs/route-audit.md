@@ -68,7 +68,7 @@
 | 48 | `/posts/:id/seo` | `routes/_authed/posts/$id.seo.tsx` | **Yes** | **TanStack Query** .. post SEO metadata management | Tab on post detail page |
 | 49 | `/posts/:id/sponsorship` | `routes/_authed/posts/$id.sponsorship.tsx` | **Yes** | **TanStack Query** .. post sponsorship details management | Tab on post detail page |
 | 50 | `/billing/plans` | `routes/_authed/billing/plans.tsx` | **Yes** | **TanStack Query** .. `usePlansQuery()`, `useCreatePlanMutation()`, `useDeletePlanMutation()`, `useTogglePlanActiveMutation()`, `useUpdatePlanMutation()`. Fallback to `ALL_PLANS` from `@repo/billing` as static data. | Sidebar "Planes" under Facturacion |
-| 51 | `/billing/subscriptions` | `routes/_authed/billing/subscriptions.tsx` | **Yes** | **TanStack Query** .. subscriptions list query | Sidebar "Suscripciones" under Facturacion |
+| 51 | `/clientes/suscripciones` | `routes/_authed/clientes/suscripciones.tsx` | **Yes** | **TanStack Query** .. subscriptions list query | Sidebar "Suscripciones" under Facturacion |
 | 52 | `/billing/addons` | `routes/_authed/billing/addons.tsx` | **Yes** | **TanStack Query** .. addons CRUD queries/mutations, fallback to static config from `@repo/billing` | Sidebar "Add-ons" under Facturacion |
 | 53 | `/billing/payments` | `routes/_authed/billing/payments.tsx` | **Yes** | **TanStack Query** .. payment transactions list query | Sidebar "Pagos" under Facturacion |
 | 54 | `/billing/invoices` | `routes/_authed/billing/invoices.tsx` | **Yes** | **TanStack Query** .. invoices list query | Sidebar "Facturas" under Facturacion |

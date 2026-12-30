@@ -48,7 +48,7 @@ export const clientesSidebar: SidebarInput = {
                     id: 'subscriptions',
                     label: 'Suscripciones',
                     icon: 'ListIcon',
-                    route: '/billing/subscriptions',
+                    route: '/clientes/suscripciones',
                     permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
                     onMissing: 'hide'
                 },

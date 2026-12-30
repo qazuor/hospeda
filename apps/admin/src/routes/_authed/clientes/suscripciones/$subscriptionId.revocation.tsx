@@ -13,7 +13,7 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { SubscriptionRevocationScreen } from '@/features/billing-revocation/components/SubscriptionRevocationScreen';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
-export const Route = createFileRoute('/_authed/billing/subscriptions/$subscriptionId/revocation')({
+export const Route = createFileRoute('/_authed/clientes/suscripciones/$subscriptionId/revocation')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_CANCEL_SUBSCRIPTION),
     component: SubscriptionRevocationPage

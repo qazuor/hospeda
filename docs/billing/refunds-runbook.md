@@ -421,7 +421,7 @@ of `refund-moved-money.ts:21-32`, and then the existing actions apply.
    - The route is `POST /api/v1/admin/billing-refunds/external` and needs
      `billing.settleExternal` (`settle-external.ts:71-78`).
    - In the admin, `ExternalRefundSettlementForm` sends a `refundId` for a `FAILED` row only from
-     the revocation screen (`/billing/subscriptions/<subscriptionId>/revocation`,
+     the revocation screen (`/clientes/suscripciones/<subscriptionId>/revocation`,
      `apps/admin/src/features/billing-revocation/components/RevocationRefundSettlement.tsx:67`). The
      mark screen's action 14 form shows only for `REEMBOLSO_FUERA_DEL_FLUJO` and
      `COBRO_SIN_REGISTRAR` marks, and it never sends a `refundId`

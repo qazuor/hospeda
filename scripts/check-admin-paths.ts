@@ -143,6 +143,7 @@ export const MIN_BASE_PATH_ADDRESSES = 20;
  * too.
  */
 export const RETIRED_PREFIXES: readonly string[] = [
+    '/billing/subscriptions',
     '/content/host-trade-categories',
     '/platform/host-trades',
     '/billing/sponsorships',
@@ -240,7 +241,7 @@ export interface ScannedFile {
     readonly content: string;
 }
 
-/** One route address pattern the panel serves: `/billing/subscriptions/:param`. */
+/** One route address pattern the panel serves: `/clientes/suscripciones/:param`. */
 export type RoutePattern = string;
 
 /** Segments of a panel address: a literal segment or `:param`. */

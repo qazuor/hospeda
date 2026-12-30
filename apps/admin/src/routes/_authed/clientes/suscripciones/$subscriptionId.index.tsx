@@ -8,7 +8,7 @@ import { requireAdminPermission } from '@/lib/admin-api-access';
  * Administrative subscription detail. It is an index route so the five action
  * pages stay siblings instead of becoming children of a layout without Outlet.
  */
-export const Route = createFileRoute('/_authed/billing/subscriptions/$subscriptionId/')({
+export const Route = createFileRoute('/_authed/clientes/suscripciones/$subscriptionId/')({
     beforeLoad: ({ context }) =>
         requireAdminPermission(context, PermissionEnum.BILLING_SUBSCRIPTION_INSPECT),
     component: SubscriptionDetailPage

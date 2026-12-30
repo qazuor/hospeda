@@ -10,6 +10,7 @@ import { alliesCases } from './moved-allies.fixtures';
 import { billingAndOperationsCases } from './moved-billing-ops.fixtures';
 import { communicationAndAiCases } from './moved-communication-ai.fixtures';
 import { platformAndAccountCases } from './moved-platform-account.fixtures';
+import { subscriptionCases } from './moved-subscriptions.fixtures';
 
 vi.unmock('@tanstack/react-router');
 vi.unmock('@repo/icons');
@@ -101,7 +102,8 @@ const screenCases = [
     })),
     ...platformAndAccountCases.map((entry) => ({ ...entry, filter: undefined })),
     ...billingAndOperationsCases,
-    ...alliesCases
+    ...alliesCases,
+    ...subscriptionCases
 ];
 
 describe('screen route migration', () => {

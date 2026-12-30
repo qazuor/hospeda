@@ -234,7 +234,7 @@ describe('decideAutoTrigger', () => {
 
     it('returns none when welcome is seen and no contextual matches the current route', () => {
         const result = decideAutoTrigger({
-            pathname: '/billing/subscriptions',
+            pathname: '/clientes/suscripciones',
             dashboardRoute: DASHBOARD_ROUTE,
             role: 'HOST',
             tours: catalog(HOST_WELCOME, HOST_ACCOMMODATIONS),
