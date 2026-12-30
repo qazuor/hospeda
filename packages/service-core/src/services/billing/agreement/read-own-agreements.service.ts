@@ -7,6 +7,8 @@ import {
 import { ServiceError } from '../../../types';
 import { readCreationRejectionCause } from '../subscription/resolve-live-commitment';
 import { evaluateAgreementAuthorize } from './evaluate-agreement-authorize';
+import { readAgreementHowToPay } from './read-agreement-how-to-pay';
+import { readAgreementOpenInstallment } from './read-agreement-open-installment';
 import { isCheckoutPending, maskPayerEmail } from './resolve-agreement-payer-reuse';
 
 /**
@@ -57,6 +59,7 @@ export async function readOwnAgreements(input: {
                 throw error;
             }
         }
+        const openInstallment = await readAgreementOpenInstallment({ tx, payer });
         entries.push({
             agreementId: agreement.id,
             status: agreement.status,
@@ -102,8 +105,8 @@ export async function readOwnAgreements(input: {
                   }
                 : null,
             authorize,
-            openInstallment: null,
-            howToPay: null
+            openInstallment,
+            howToPay: openInstallment ? await readAgreementHowToPay({ tx }) : null
         });
     }
     return AgreementsMineResponseSchema.parse({ agreements: entries });

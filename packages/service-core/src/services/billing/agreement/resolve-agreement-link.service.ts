@@ -1,4 +1,4 @@
-import { agreementModel, getDb } from '@repo/db';
+import { agreementModel, eq, getDb, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import {
     type AgreementLinkResolveResponse,
@@ -13,6 +13,8 @@ import {
     readAgreementLinkFacts
 } from './agreement-link-resolution';
 import { evaluateAgreementAuthorize } from './evaluate-agreement-authorize';
+import { readAgreementHowToPay } from './read-agreement-how-to-pay';
+import { readAgreementOpenInstallment } from './read-agreement-open-installment';
 
 const logger = createLogger('agreement-link-resolve');
 
@@ -48,10 +50,20 @@ export async function resolveAgreementLink(input: {
             { cause: state.gone },
             AGREEMENT_LINK_NO_LONGER_VALID
         );
-    // A4b.18 supplies installment data; do not invent payment instructions before that leaf.
-    if (state === 'MANUAL_PAYMENT_DUE')
-        throw new Error('Manual agreement payment data is unavailable');
     const db = getDb();
+    let manual = {};
+    if (state === 'MANUAL_PAYMENT_DUE') {
+        const [payer] = target.livePayerId
+            ? await db.select().from(subscriptions).where(eq(subscriptions.id, target.livePayerId))
+            : [];
+        const installment = await readAgreementOpenInstallment({ tx: db, payer: payer ?? null });
+        if (!installment) throw new Error('Pending manual agreement has no open installment');
+        manual = {
+            dueAt: installment.dueAt,
+            lastPayableDay: installment.lastPayableDay,
+            howToPay: await readAgreementHowToPay({ tx: db })
+        };
+    }
     const terms = await agreementModel.findVersionWithLines({
         tx: db,
         versionId: target.versionId
@@ -63,6 +75,7 @@ export async function resolveAgreementLink(input: {
     });
     return AgreementLinkResolveResponseSchema.parse({
         state,
+        ...manual,
         customerTradeName: terms.agreement.tradeName,
         lines: terms.lines.map(({ vertical, planName, planVersionId }) => ({
             vertical,
