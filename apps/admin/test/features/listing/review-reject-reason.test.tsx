@@ -32,6 +32,8 @@ const review = {
 };
 const reply = {
     id: 'reply-1',
+    listingId: 'listing-1',
+    createdAt: '2026-03-15T12:00:00Z',
     reviewId: review.id,
     content: 'Gracias por su visita.',
     moderationState: 'PENDING',
@@ -63,6 +65,7 @@ function Reviews() {
 const screens = [
     {
         name: 'reviews',
+        isReply: false,
         element: <Reviews />,
         text: review.content,
         reject: 'Rechazar reseña',
@@ -71,6 +74,7 @@ const screens = [
     },
     ...(['venue', 'experience'] as const).map((vertical) => ({
         name: `${vertical} replies`,
+        isReply: true,
         element: (
             <ListingReviewRepliesSection
                 listingId="listing-1"
@@ -111,6 +115,13 @@ describe.each(screens)('reason to reject in $name (AC-F2-1.3)', (target) => {
             field: within(row).getByRole('textbox'),
             reject: within(row).getByRole('button', { name: target.reject })
         };
+    }
+
+    if (target.isReply) {
+        it('does not repeat the listing detail link in its own reply section', async () => {
+            await openRow();
+            expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        });
     }
 
     it.each([
