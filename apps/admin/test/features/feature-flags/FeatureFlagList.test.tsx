@@ -161,7 +161,11 @@ describe('the list of flags', () => {
         expect(row.getByText(/20\/12\/2026|20 (de )?dic/i)).toBeInTheDocument();
         expect(screen.getByText(/ de 45\b/)).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Funciones (flags)' })).toBeInTheDocument();
-        expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+        const headers = screen.getAllByRole('columnheader');
+        for (const header of headers) {
+            expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+        }
+        expect(headers.map((header) => header.textContent)).toEqual([
             'Función',
             'Estado',
             'Excepciones',
