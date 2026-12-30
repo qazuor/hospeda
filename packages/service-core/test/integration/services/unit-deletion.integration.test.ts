@@ -127,7 +127,7 @@ describe('deleting a unit', () => {
         const { data, error } = await deleteUnit(complex.coral, details.occupancyToken);
 
         expect(error).toBeUndefined();
-        expect(data).toEqual({ wasListingPublished: true });
+        expect(data).toEqual({ deleted: true });
         const after = await read();
         expect(after.units.find(({ id }) => id === complex.coral)).toMatchObject({
             status: 'DRAFT',
@@ -257,7 +257,7 @@ describe('the last unit in service (AC-5.2)', () => {
     ] as const)('may go when the listing is %s, down to no units at all', async (publicationStatus) => {
         await setListing({ publicationStatus });
 
-        expect((await deleteGroup(complex.pair)).data).toEqual({ wasListingPublished: false });
+        expect((await deleteGroup(complex.pair)).data).toEqual({ deleted: true });
         expect((await deleteUnit(complex.aromo)).error).toBeUndefined();
         const { units, groups } = await read();
         expect([...units, ...groups].every(({ deletedAt }) => deletedAt)).toBe(true);

@@ -12,6 +12,7 @@ import { recomputeUnitDerivedFields } from '../../../src/services/accommodation-
 import { buildUnitNames } from '../../../src/services/accommodation-unit/unit-default-names';
 import { syncUnitGroupAmenities } from '../../../src/services/accommodation-unit/unit-group-amenities';
 import { lockUnitListing } from '../../../src/services/accommodation-unit/unit-listing-lock';
+import { recordListingSubEntityEdit } from '../../../src/services/listing/listing-owner-act';
 import { createActor } from '../../factories/actorFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 
@@ -36,6 +37,10 @@ vi.mock('@repo/db', async (importOriginal) => ({
 }));
 vi.mock('../../../src/services/accommodation-unit/recompute-unit-derived-fields', () => ({
     recomputeUnitDerivedFields: vi.fn()
+}));
+vi.mock('../../../src/services/listing/listing-owner-act', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../src/services/listing/listing-owner-act')>()),
+    recordListingSubEntityEdit: vi.fn()
 }));
 vi.mock('../../../src/services/accommodation-unit/unit-group-amenities', () => ({
     readUnitGroupAmenityIds: vi.fn(async () => []),
@@ -102,6 +107,7 @@ function expectNothingWritten() {
     expect(updateGroup).not.toHaveBeenCalled();
     expect(db.insertedUnits).not.toHaveBeenCalled();
     expect(recomputeUnitDerivedFields).not.toHaveBeenCalled();
+    expect(recordListingSubEntityEdit).not.toHaveBeenCalled();
 }
 
 function useFamily(family: 'COMPLEX' | 'HOTEL') {
@@ -109,6 +115,8 @@ function useFamily(family: 'COMPLEX' | 'HOTEL') {
         id: accommodationId,
         ownerId: actor.id,
         name: 'Complejo',
+        slug: 'complejo',
+        destinationId: groupId,
         family,
         unitNoun: family === 'HOTEL' ? 'ROOM' : 'CABIN',
         publicationStatus: PublicationStatusEnum.DRAFT
@@ -246,6 +254,9 @@ describe('patch', () => {
         vi.mocked(syncUnitGroupAmenities).mockResolvedValueOnce(true);
         const { data } = await patch({}, [groupId]);
         expect(data?.group.version).toBe(4);
+        expect(recordListingSubEntityEdit).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ field: ['unitGroups'] })
+        );
     });
 
     it('refuses own bathrooms on a group saved with a shared one', async () => {

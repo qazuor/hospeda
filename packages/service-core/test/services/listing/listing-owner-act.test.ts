@@ -242,7 +242,10 @@ describe('recordListingSubEntityEdit', () => {
         'dailySpecials',
         'events',
         'certificates',
-        'tags'
+        'tags',
+        'unitGroups',
+        'units',
+        'commonAreas'
     ];
 
     it('records one listing.edited event carrying only the field name', async () => {
@@ -286,6 +289,19 @@ describe('recordListingSubEntityEdit', () => {
         // The name-only guarantee: no old/new values, no content.
         expect(JSON.stringify(write)).not.toContain('old');
         expect(JSON.stringify(write)).not.toContain('new');
+    });
+
+    it('leaves one event for an act that touched several fields (HOS-4476)', async () => {
+        await recordListingSubEntityEdit({
+            entityType: 'accommodation',
+            listing: { id: LISTING_ID, ownerId: OWNER_ID },
+            actor: actor(OWNER_ID),
+            field: ['units', 'unitGroups', 'media']
+        });
+
+        expect(domainEventModelDouble.writes.map(({ changes }) => changes)).toEqual([
+            [{ field: 'units' }, { field: 'unitGroups' }, { field: 'media' }]
+        ]);
     });
 
     it('writes nothing for a foreign actor outside an action 15 scope', async () => {

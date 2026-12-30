@@ -73,6 +73,7 @@ export {
     type ComposeListingMediaInput,
     composeListingMedia
 } from './listing-media-compose';
+export { recordListingSubEntityEdit } from './listing-owner-act';
 export {
     assertSupportCreateIsDraft,
     assertSupportEditContentOnly,

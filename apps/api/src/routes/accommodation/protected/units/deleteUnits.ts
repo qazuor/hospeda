@@ -11,39 +11,9 @@ import {
     UnitHttpParamsSchema,
     VerticalEnum
 } from '@repo/schemas';
-import type { UnitDeletionResult } from '@repo/service-core';
 import { getActorFromContext } from '../../../../utils/actor';
-import { getListingPublicationPorts } from '../../../../utils/listing-publication/ports';
-import { apiLogger } from '../../../../utils/logger';
 import { createProtectedRoute } from '../../../../utils/route-factory';
 import { unitDeletionService, unitResult } from './unit-routes.shared';
-
-/**
- * Answers a deletion that is already committed. When guests could see the listing its page is
- * refreshed; a failure there is only logged, because the deletion stands.
- */
-async function answerDeleted({
-    accommodationId,
-    result
-}: {
-    readonly accommodationId: string;
-    readonly result: UnitDeletionResult;
-}): Promise<{ readonly deleted: true }> {
-    if (result.wasListingPublished) {
-        try {
-            await getListingPublicationPorts().afterCommit.revalidate({
-                vertical: VerticalEnum.ACCOMMODATION,
-                listingIds: [accommodationId]
-            });
-        } catch (error) {
-            apiLogger.warn(
-                { error, accommodationId },
-                'Units deleted, but the page was not refreshed'
-            );
-        }
-    }
-    return { deleted: true };
-}
 
 /** DELETE /:id/units/:unitId: deletes a unit, and its group when it was the last one. */
 export const protectedDeleteUnitRoute = createProtectedRoute({
@@ -59,16 +29,14 @@ export const protectedDeleteUnitRoute = createProtectedRoute({
     requestQuery: UnitDeletionQuerySchema.shape,
     responseSchema: UnitDeletionResponseSchema,
     handler: async (ctx, params, _body, query) => {
-        const accommodationId = params.id as string;
-        const result = unitResult(
+        return unitResult(
             await unitDeletionService.deleteUnit({
                 actor: getActorFromContext(ctx),
-                accommodationId,
+                accommodationId: params.id as string,
                 unitId: params.unitId as string,
                 occupancyToken: (query as UnitDeletionQuery).occupancyToken
             })
         );
-        return answerDeleted({ accommodationId, result });
     }
 });
 
@@ -86,15 +54,13 @@ export const protectedDeleteUnitGroupRoute = createProtectedRoute({
     requestQuery: UnitDeletionQuerySchema.shape,
     responseSchema: UnitDeletionResponseSchema,
     handler: async (ctx, params, _body, query) => {
-        const accommodationId = params.id as string;
-        const result = unitResult(
+        return unitResult(
             await unitDeletionService.deleteGroup({
                 actor: getActorFromContext(ctx),
-                accommodationId,
+                accommodationId: params.id as string,
                 groupId: params.groupId as string,
                 occupancyToken: (query as UnitDeletionQuery).occupancyToken
             })
         );
-        return answerDeleted({ accommodationId, result });
     }
 });

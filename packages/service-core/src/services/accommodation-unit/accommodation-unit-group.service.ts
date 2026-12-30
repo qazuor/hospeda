@@ -13,8 +13,7 @@ import {
     type DrizzleClient,
     eq,
     type SelectAccommodationUnit,
-    type SelectAccommodationUnitGroup,
-    withTransaction
+    type SelectAccommodationUnitGroup
 } from '@repo/db';
 import {
     ServiceErrorCode,
@@ -44,6 +43,7 @@ import {
     UNIT_GROUP_ENTITY_NAME,
     unitRefusal
 } from './unit-listing-lock';
+import { runUnitChange } from './unit-post-commit';
 import { resolveUnitGroupMissing } from './unit-readiness';
 
 const ListingSchema = z.object({ accommodationId: z.uuid() });
@@ -159,7 +159,7 @@ export class AccommodationUnitGroupService extends BaseService {
                 amenityIds: AmenityIdsSchema.default([])
             }),
             execute: ({ accommodationId, data, amenityIds }, actor) =>
-                withTransaction(async (tx) => {
+                runUnitChange(async (tx) => {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
                     const { unitCount, ...values } = data;
                     assertSaleMode({ family: listing.family, saleMode: values.saleMode });
@@ -199,9 +199,15 @@ export class AccommodationUnitGroupService extends BaseService {
                     });
                     await recomputeUnitDerivedFields({ accommodationId, cause: 'COMPOSITION', tx });
                     return {
-                        group,
-                        units: created,
-                        amenityIds: await readUnitGroupAmenityIds({ unitGroupId: group.id, tx })
+                        result: {
+                            group,
+                            units: created,
+                            amenityIds: await readUnitGroupAmenityIds({
+                                unitGroupId: group.id,
+                                tx
+                            })
+                        },
+                        edit: { listing, actor, fields: ['unitGroups'] }
                     };
                 })
         });
@@ -236,7 +242,7 @@ export class AccommodationUnitGroupService extends BaseService {
                 amenityIds: AmenityIdsSchema.optional()
             }),
             execute: ({ accommodationId, groupId, data, amenityIds }, actor) =>
-                withTransaction(async (tx) => {
+                runUnitChange(async (tx) => {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
                     const saved = await lockUnitGroup({ accommodationId, groupId, tx });
                     const changes = await this.resolveChanges({ listing, saved, data, tx });
@@ -258,8 +264,9 @@ export class AccommodationUnitGroupService extends BaseService {
                             tx
                         }));
                     const changedKeys = Object.keys(changes);
+                    const changed = changedKeys.length > 0 || amenitiesChanged;
                     let group = saved;
-                    if (changedKeys.length > 0 || amenitiesChanged) {
+                    if (changed) {
                         const updated = await this.groupModel.update(
                             { id: groupId, accommodationId, deletedAt: null },
                             {
@@ -281,8 +288,11 @@ export class AccommodationUnitGroupService extends BaseService {
                         });
                     }
                     return {
-                        group,
-                        amenityIds: await readUnitGroupAmenityIds({ unitGroupId: groupId, tx })
+                        result: {
+                            group,
+                            amenityIds: await readUnitGroupAmenityIds({ unitGroupId: groupId, tx })
+                        },
+                        edit: changed ? { listing, actor, fields: ['unitGroups'] } : null
                     };
                 })
         });
@@ -303,8 +313,8 @@ export class AccommodationUnitGroupService extends BaseService {
             input,
             schema: ListingSchema.extend({ groupIds: z.array(z.uuid()) }),
             execute: ({ accommodationId, groupIds }, actor) =>
-                withTransaction(async (tx) => {
-                    await lockUnitListing({ accommodationId, actor, tx });
+                runUnitChange(async (tx) => {
+                    const listing = await lockUnitListing({ accommodationId, actor, tx });
                     const groups = await this.groupModel.findByAccommodation({
                         accommodationId,
                         tx
@@ -320,15 +330,20 @@ export class AccommodationUnitGroupService extends BaseService {
                         );
                     }
                     const savedOrder = new Map(groups.map((row) => [row.id, row.sortOrder]));
-                    for (const [sortOrder, id] of groupIds.entries()) {
-                        if (savedOrder.get(id) === sortOrder) continue;
+                    const moved = [...groupIds.entries()].filter(
+                        ([sortOrder, id]) => savedOrder.get(id) !== sortOrder
+                    );
+                    for (const [sortOrder, id] of moved) {
                         await this.groupModel.update(
                             { id, accommodationId, deletedAt: null },
                             { sortOrder, updatedById: actor.id },
                             tx
                         );
                     }
-                    return { groupIds };
+                    return {
+                        result: { groupIds },
+                        edit: moved.length > 0 ? { listing, actor, fields: ['unitGroups'] } : null
+                    };
                 })
         });
     }
@@ -348,15 +363,19 @@ export class AccommodationUnitGroupService extends BaseService {
             input,
             schema: ListingSchema.extend({ unitNoun: z.enum(UNIT_NOUNS) }),
             execute: ({ accommodationId, unitNoun }, actor) =>
-                withTransaction(async (tx) => {
+                runUnitChange(async (tx) => {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
-                    if (listing.unitNoun !== unitNoun) {
+                    const changed = listing.unitNoun !== unitNoun;
+                    if (changed) {
                         await tx
                             .update(accommodations)
                             .set({ unitNoun, updatedAt: new Date(), updatedById: actor.id })
                             .where(eq(accommodations.id, accommodationId));
                     }
-                    return { unitNoun };
+                    return {
+                        result: { unitNoun },
+                        edit: changed ? { listing, actor, fields: ['units'] } : null
+                    };
                 })
         });
     }

@@ -1,7 +1,8 @@
 /**
  * The two deletions of the owner over HTTP (HOS-4475): the order of the answers, the refusal that
- * asks to confirm, complete, and when the page is refreshed. The rules and what they leave in the
- * database are in `packages/service-core/test/integration/services/unit-deletion*.integration.test.ts`.
+ * asks to confirm, complete. The rules, what they leave in the database and the refresh of the page
+ * are in `packages/service-core/test/integration/services/` (`unit-deletion*` and
+ * `unit-edit-effects`).
  */
 import { ServiceError } from '@repo/service-core/types';
 import { Hono } from 'hono';
@@ -17,8 +18,7 @@ const TOKEN = 'a'.repeat(64);
 
 const state = vi.hoisted(() => ({
     owner: '' as string,
-    granted: true,
-    revalidate: vi.fn(async (_input: unknown) => undefined)
+    granted: true
 }));
 vi.mock('../../../../src/utils/listing-access/ports', async () => {
     const { rehydrateEffectiveSet } = await import('@repo/verticals');
@@ -54,9 +54,6 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
     ServiceError: (await import('@repo/service-core/types')).ServiceError
 }));
-vi.mock('../../../../src/utils/listing-publication/ports', () => ({
-    getListingPublicationPorts: () => ({ afterCommit: { revalidate: state.revalidate } })
-}));
 
 const { createErrorHandler } = await import('../../../../src/middlewares/response.js');
 const { createGuestActor } = await import('../../../../src/utils/actor.js');
@@ -88,9 +85,8 @@ beforeEach(() => {
     vi.clearAllMocks();
     state.owner = OWNER;
     state.granted = true;
-    state.revalidate.mockResolvedValue(undefined);
-    deleteUnit.mockResolvedValue({ data: { wasListingPublished: true } });
-    deleteGroup.mockResolvedValue({ data: { wasListingPublished: true } });
+    deleteUnit.mockResolvedValue({ data: { deleted: true } });
+    deleteGroup.mockResolvedValue({ data: { deleted: true } });
 });
 
 describe.each([
@@ -100,7 +96,6 @@ describe.each([
     const notCalled = () => {
         expect(deleteUnit).not.toHaveBeenCalled();
         expect(deleteGroup).not.toHaveBeenCalled();
-        expect(state.revalidate).not.toHaveBeenCalled();
     };
 
     it('answers { deleted } and nothing else, passing the token on', async () => {
@@ -168,7 +163,6 @@ describe.each([
         expect(response.status).toBe(409);
         const { error } = (await response.json()) as { error: unknown };
         expect(error).toMatchObject({ code, reason: code, details });
-        expect(state.revalidate).not.toHaveBeenCalled();
     });
 
     it('409 for the last unit in service, without details', async () => {
@@ -181,23 +175,5 @@ describe.each([
         const { error } = (await response.json()) as { error: Record<string, unknown> };
         expect(error).toMatchObject({ code, reason: code });
         expect(error).not.toHaveProperty('details');
-    });
-
-    it('refreshes the page only when guests could see it', async () => {
-        await request(path);
-        expect(state.revalidate).toHaveBeenCalledExactlyOnceWith({
-            vertical: 'accommodation',
-            listingIds: [LISTING]
-        });
-
-        state.revalidate.mockClear();
-        spy.mockResolvedValue({ data: { wasListingPublished: false } });
-        expect((await request(path)).status).toBe(200);
-        expect(state.revalidate).not.toHaveBeenCalled();
-    });
-
-    it('a failed refresh does not undo the answer', async () => {
-        state.revalidate.mockRejectedValue(new Error('down'));
-        expect((await request(path)).status).toBe(200);
     });
 });

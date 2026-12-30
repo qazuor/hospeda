@@ -24,8 +24,7 @@ import {
     inArray,
     isNull,
     markUnitCalendarConnections,
-    type SelectAccommodationUnit,
-    withTransaction
+    type SelectAccommodationUnit
 } from '@repo/db';
 import { PublicationStatusEnum, ServiceErrorCode, UnitOccupancyTokenSchema } from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
@@ -43,6 +42,7 @@ import {
     unitRefusal
 } from './unit-listing-lock';
 import { buildUnitOccupancyToken, describeFutureOccupancy } from './unit-occupancy-token';
+import { runUnitChange, type UnitChange } from './unit-post-commit';
 
 const DeletionSchema = z.object({
     accommodationId: z.uuid(),
@@ -59,8 +59,7 @@ type DeletionInput = {
 
 /** What a deletion tells its caller. */
 export interface UnitDeletionResult {
-    /** Whether guests could see the listing, so its page has to be refreshed. Internal. */
-    readonly wasListingPublished: boolean;
+    readonly deleted: true;
 }
 
 /** What is about to be deleted, with its rows locked. */
@@ -108,7 +107,7 @@ export class UnitDeletionService extends BaseService {
             input,
             schema: DeletionSchema.extend({ unitId: z.uuid() }),
             execute: ({ accommodationId, unitId, occupancyToken }, actor) =>
-                withTransaction(async (tx) => {
+                runUnitChange(async (tx) => {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
                     const isTheUnit = and(
                         eq(accommodationUnits.id, unitId),
@@ -159,7 +158,7 @@ export class UnitDeletionService extends BaseService {
             input,
             schema: DeletionSchema.extend({ groupId: z.uuid() }),
             execute: ({ accommodationId, groupId, occupancyToken }, actor) =>
-                withTransaction(async (tx) => {
+                runUnitChange(async (tx) => {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
                     await lockUnitGroup({ accommodationId, groupId, tx });
                     const units = await tx
@@ -187,7 +186,7 @@ export class UnitDeletionService extends BaseService {
     }
 
     /** Checks both rules, in this order, and deletes. */
-    private async apply(target: DeletionTarget): Promise<UnitDeletionResult> {
+    private async apply(target: DeletionTarget): Promise<UnitChange<UnitDeletionResult>> {
         const { tx, actor, listing, groupId, units } = target;
         const accommodationId = listing.id;
         const unitIds = units.map(({ id }) => id);
@@ -234,11 +233,23 @@ export class UnitDeletionService extends BaseService {
                 updatedById: actor.id
             })
             .where(inArray(accommodationUnits.id, unitIds));
-        if (!remaining.some(({ unitGroupId }) => unitGroupId === groupId)) {
-            await discardGroup({ tx, groupId, actorId: actor.id, at });
-        }
+        const isGroupLeft = remaining.some(({ unitGroupId }) => unitGroupId === groupId);
+        const { hadPhotos } = isGroupLeft
+            ? { hadPhotos: false }
+            : await discardGroup({ tx, groupId, actorId: actor.id, at });
         await recomputeUnitDerivedFields({ accommodationId, cause: 'COMPOSITION', tx });
-        return { wasListingPublished };
+        return {
+            result: { deleted: true },
+            edit: {
+                listing,
+                actor,
+                fields: [
+                    'units',
+                    ...(isGroupLeft ? [] : (['unitGroups'] as const)),
+                    ...(hadPhotos ? (['media'] as const) : [])
+                ]
+            }
+        };
     }
 
     /** Refuses unless the owner saw every booking there is now, from today on. */
@@ -281,7 +292,7 @@ async function discardGroup({
     readonly groupId: string;
     readonly actorId: string;
     readonly at: Date;
-}): Promise<void> {
+}): Promise<{ readonly hadPhotos: boolean }> {
     await tx
         .update(accommodationUnitGroups)
         .set({ deletedAt: at, deletedById: actorId, updatedAt: at, updatedById: actorId })
@@ -302,4 +313,5 @@ async function discardGroup({
             .set({ publicId: resolved })
             .where(eq(accommodationMedia.id, photo.id));
     }
+    return { hadPhotos: photos.length > 0 };
 }
