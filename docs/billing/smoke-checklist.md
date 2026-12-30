@@ -585,6 +585,25 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 - **Coverage:**
   - Mercado Pago cancelling the preapproval after rejecting the card validation: `sólo MP real`.
 
+### S27 — An addon kept by an open plan checkout ends with it (HOS-4523)
+
+- **Preconditions:** On `staging` (MP sandbox), an account with a paid recurring addon and no plan
+  other than a live grant signed with `includesAddons: false`, as in the HOS-4522 step above.
+- **Steps:**
+  1. Subscribe to a plan of a vertical the addon covers and stop at the Mercado Pago page.
+  2. Revoke the grant in the admin.
+  3. Cancel the pending subscription from «Mi suscripción».
+  4. Wait for the next `subscription-window-expiry` run (every 15 minutes).
+- **Expected:** After step 2 the addon is still `ACTIVE`. After step 4 the addon and its
+  subscription are `CANCELLED`, its preapproval is cancelled in Mercado Pago, the account received
+  one addon-cancelled mail and there is no refund.
+- **Evidence:** The `addon_instance`, `subscription` and `refund` rows after steps 2 and 4; the
+  preapproval read at the provider.
+
+| Date | Executor | PR | Result | Notes |
+| --- | --- | --- | --- | --- |
+| | | | | |
+
 ## Part 2 — Production (cutover step 5c)
 
 Executed in step 5c of the cutover, after step 5. **Owner only.**
