@@ -44,7 +44,11 @@ import {
     readConversationListing,
     readOwnedListingConversation
 } from '@repo/db';
-import type { HostConversationResponseRate } from '@repo/schemas';
+import type {
+    ConversationRequestedUnit,
+    HostConversationResponseRate,
+    RequestedUnitInput
+} from '@repo/schemas';
 import {
     ConversationListingFields,
     ConversationStatusEnum,
@@ -75,9 +79,17 @@ import {
     checkCanUpdateStatus,
     checkCanViewConversation
 } from './conversation.permissions.js';
+import { deliverToVerifiedConversation } from './deliver-to-verified-conversation.js';
 import { computeInquiryPayloadHash, inquiryHashesMatch } from './inquiry-payload-hash.js';
+import {
+    conversationGoneError,
+    listingGoneError,
+    lockLiveConversation,
+    lockLiveListing
+} from './lock-live-conversation.js';
 import { MessageService } from './message.service.js';
 import { NotificationScheduleService } from './notification-schedule.service.js';
+import { resolveRequestedUnits } from './requested-units.js';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -138,6 +150,15 @@ function nullableEq<TColumn extends AnyColumn>(
     value: GetColumnData<TColumn, 'raw'> | null | undefined
 ) {
     return value === null || value === undefined ? isNull(column) : eq(column, value);
+}
+
+/** Id of the listing when it has unit groups (a complex or a hotel), otherwise `null`. */
+function unitListingIdOf(
+    listing: NonNullable<Awaited<ReturnType<typeof readConversationListing>>>
+): string | null {
+    return 'family' in listing && listing.family !== undefined && listing.family !== 'SINGLE'
+        ? listing.id
+        : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -214,7 +235,8 @@ const UpdateStatusInputSchema = z.object({
 const ArchiveInputSchema = z.object({
     conversationId: z.string().uuid(),
     side: z.enum(['GUEST', 'OWNER']),
-    archived: z.boolean()
+    archived: z.boolean(),
+    guestUserId: z.string().uuid().optional()
 });
 
 const SoftDeleteInputSchema = z.object({
@@ -521,6 +543,7 @@ export class ConversationService extends BaseService {
             checkIn?: string;
             checkOut?: string;
             guests?: number;
+            requestedUnits?: RequestedUnitInput[];
         },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<InitiateAnonymousResult>> {
@@ -553,13 +576,14 @@ export class ConversationService extends BaseService {
                         operation: 'WRITE_ABOUT_LISTING'
                     }).allowed
                 ) {
-                    throw new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        'Listing not found',
-                        undefined,
-                        'ACCOMMODATION_DELETED'
-                    );
+                    throw listingGoneError();
                 }
+
+                const requestedUnits = await resolveRequestedUnits({
+                    requestedUnits: validated.requestedUnits,
+                    unitListingId: unitListingIdOf(accommodation),
+                    tx: ctx?.tx
+                });
 
                 // 1. Verified duplicate check — returns ServiceError(CONFLICT)
                 const verifiedDuplicate =
@@ -600,7 +624,7 @@ export class ConversationService extends BaseService {
                     // can only ever deliver the payload it was issued for. First-wins would
                     // let a stranger park text under someone else's email and have it
                     // delivered when the real owner of the email verifies. The booking
-                    // fields (dates, guests) ride in the same payload and the same hash.
+                    // fields (dates, guests, units) ride in the same payload and the same hash.
                     await db
                         .update(conversations)
                         .set({
@@ -610,6 +634,7 @@ export class ConversationService extends BaseService {
                             checkIn: validated.checkIn ?? null,
                             checkOut: validated.checkOut ?? null,
                             guests: validated.guests ?? null,
+                            requestedUnits,
                             updatedAt: new Date()
                         })
                         .where(
@@ -629,33 +654,42 @@ export class ConversationService extends BaseService {
                             guestPhone: validated.guestPhone,
                             checkIn: validated.checkIn,
                             checkOut: validated.checkOut,
-                            guests: validated.guests
+                            guests: validated.guests,
+                            requestedUnits
                         }
                     );
                     return { status: 'resent', conversationId: pendingRow.id };
                 }
 
                 // 3. Create new PENDING_VERIFICATION conversation
-                const [newConversation] = await db
-                    .insert(conversations)
-                    .values({
-                        accommodationId: validated.accommodationId,
-                        venueId: validated.venueId,
-                        experienceId: validated.experienceId,
-                        anonymousName: validated.guestName,
-                        anonymousEmail: normalizedEmail,
-                        anonymousPhone: validated.guestPhone,
-                        anonymousEmailVerified: false,
-                        // HOS-2568: held here until the email is verified; replaced by
-                        // the `resent` path (last submission wins, link bound by hash).
-                        pendingMessage: validated.message,
-                        status: 'PENDING_VERIFICATION' as const,
-                        locale,
-                        checkIn: validated.checkIn,
-                        checkOut: validated.checkOut,
-                        guests: validated.guests
-                    } satisfies InsertConversation)
-                    .returning();
+                // A merge of listings (HOS-55) may be retiring this one: wait for it, and leave
+                // neither a row in a retired listing nor an email about it.
+                const [newConversation] = await withServiceTransaction(async ({ tx }) => {
+                    // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                    await lockLiveListing({ model: this.conversationModel, ref, tx: tx! });
+                    // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                    return tx!
+                        .insert(conversations)
+                        .values({
+                            accommodationId: validated.accommodationId,
+                            venueId: validated.venueId,
+                            experienceId: validated.experienceId,
+                            anonymousName: validated.guestName,
+                            anonymousEmail: normalizedEmail,
+                            anonymousPhone: validated.guestPhone,
+                            anonymousEmailVerified: false,
+                            // HOS-2568: held here until the email is verified; replaced by
+                            // the `resent` path (last submission wins, link bound by hash).
+                            pendingMessage: validated.message,
+                            status: 'PENDING_VERIFICATION' as const,
+                            locale,
+                            checkIn: validated.checkIn,
+                            checkOut: validated.checkOut,
+                            guests: validated.guests,
+                            requestedUnits
+                        } satisfies InsertConversation)
+                        .returning();
+                });
 
                 if (!newConversation) {
                     throw new ServiceError(
@@ -675,7 +709,8 @@ export class ConversationService extends BaseService {
                         guestPhone: validated.guestPhone,
                         checkIn: validated.checkIn,
                         checkOut: validated.checkOut,
-                        guests: validated.guests
+                        guests: validated.guests,
+                        requestedUnits
                     }
                 );
 
@@ -720,6 +755,7 @@ export class ConversationService extends BaseService {
             checkIn?: string;
             checkOut?: string;
             guests?: number;
+            requestedUnits?: RequestedUnitInput[];
         },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<InitiateAuthenticatedResult>> {
@@ -749,25 +785,29 @@ export class ConversationService extends BaseService {
                         operation: 'WRITE_ABOUT_LISTING'
                     }).allowed
                 ) {
-                    throw new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        'Listing not found',
-                        undefined,
-                        'ACCOMMODATION_DELETED'
-                    );
+                    throw listingGoneError();
                 }
 
-                // Resume existing conversation — append the new message
+                // Checked before the thread is touched: a foreign group refuses the inquiry
+                // whether it opens a conversation or resumes one.
+                const requestedUnits = await resolveRequestedUnits({
+                    requestedUnits: validated.requestedUnits,
+                    unitListingId: unitListingIdOf(accommodation),
+                    tx: ctx?.tx
+                });
+
+                // Resume existing conversation — append the new message. The dates, guests and
+                // units stay those of the inquiry that opened it.
                 const existing = await this.conversationModel.findByUserIdAndAccommodationId(
                     validatedActor.id,
                     ref.id,
                     ctx?.tx,
                     ref.vertical
                 );
-                if (existing) {
+                const resume = async (openId: string) => {
                     const systemActor = this._buildSystemActor();
                     const msgResult = await this.messageService.createMessage(systemActor, {
-                        conversationId: existing.id,
+                        conversationId: openId,
                         senderType: MessageSenderTypeEnum.GUEST,
                         body: validated.message,
                         userId: validatedActor.id
@@ -780,11 +820,13 @@ export class ConversationService extends BaseService {
                         );
                     }
                     return {
-                        conversationId: existing.id,
+                        // A merge may have joined it to another while the message waited.
+                        conversationId: msgResult.data.conversationId ?? openId,
                         isNew: false,
                         messageId: msgResult.data.id
                     };
-                }
+                };
+                if (existing) return resume(existing.id);
 
                 const locale = validated.locale ?? validated.urlLang ?? 'es';
 
@@ -792,6 +834,19 @@ export class ConversationService extends BaseService {
                     async (txCtx) => {
                         // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
                         const tx = txCtx.tx!;
+                        // A merge of listings (HOS-55) may be bringing another inquiry of this
+                        // person to this listing: wait for it, and write in that one.
+                        await lockLiveListing({ model: this.conversationModel, ref, tx });
+                        if (ref.vertical === 'accommodation') {
+                            const arrived =
+                                await this.conversationModel.findByUserIdAndAccommodationId(
+                                    validatedActor.id,
+                                    ref.id,
+                                    tx,
+                                    ref.vertical
+                                );
+                            if (arrived) return { conversationId: arrived.id, messageId: null };
+                        }
                         // Create conversation
                         const [newConversation] = await tx
                             .insert(conversations)
@@ -805,6 +860,7 @@ export class ConversationService extends BaseService {
                                 checkIn: validated.checkIn,
                                 checkOut: validated.checkOut,
                                 guests: validated.guests,
+                                requestedUnits,
                                 createdById: validatedActor.id,
                                 updatedById: validatedActor.id
                             } satisfies InsertConversation)
@@ -871,6 +927,7 @@ export class ConversationService extends BaseService {
                     }
                 );
 
+                if (messageId === null) return resume(conversationId);
                 return { conversationId, isNew: true, messageId };
             }
         });
@@ -918,9 +975,10 @@ export class ConversationService extends BaseService {
             schema: GetThreadInputSchema,
             ctx,
             execute: async (validated, validatedActor) => {
-                const conversation = await this.conversationModel.findById(
-                    validated.conversationId
-                );
+                // A link sent before a merge of listings (HOS-55) names the inquiry it had then.
+                const conversation =
+                    (await this.conversationModel.findById(validated.conversationId)) ??
+                    (await this.conversationModel.findMergedInto(validated.conversationId));
                 if (!conversation) {
                     throw new ServiceError(
                         ServiceErrorCode.NOT_FOUND,
@@ -956,7 +1014,7 @@ export class ConversationService extends BaseService {
                 );
 
                 const loadedMessages = await this.messageModel.findByConversationId(
-                    validated.conversationId,
+                    conversation.id,
                     { cursor: validated.cursor, limit: effectiveLimit + 1 }
                 );
 
@@ -973,7 +1031,7 @@ export class ConversationService extends BaseService {
                 // caller asked for a pure read (`markAsRead: false`).
                 if (validated.markAsRead !== false) {
                     await this._markRead({
-                        conversationId: validated.conversationId,
+                        conversationId: conversation.id,
                         side: validated.actorSide === 'GUEST' ? 'GUEST' : 'OWNER'
                     });
                 }
@@ -1016,7 +1074,11 @@ export class ConversationService extends BaseService {
             schema: z.object({ conversationId: z.string().min(1) }),
             ctx,
             execute: async (validated) => {
-                await this._markRead({ conversationId: validated.conversationId, side: 'OWNER' });
+                const isMarked = await this._markRead({
+                    conversationId: validated.conversationId,
+                    side: 'OWNER'
+                });
+                if (!isMarked) throw conversationGoneError(validated.conversationId);
                 return { conversationId: validated.conversationId };
             }
         });
@@ -1026,6 +1088,11 @@ export class ConversationService extends BaseService {
      * Stamps the side's `lastReadAt*` column and cancels that side's pending
      * notification schedule, in one transaction. Shared by `getThread` and
      * `markReadByOwner`.
+     *
+     * When a merge of listings (HOS-55) joined it to another in the meantime nothing is marked:
+     * the other one has messages this reader was not shown.
+     *
+     * @returns Whether it was marked
      */
     private async _markRead({
         conversationId,
@@ -1033,8 +1100,11 @@ export class ConversationService extends BaseService {
     }: {
         readonly conversationId: string;
         readonly side: 'GUEST' | 'OWNER';
-    }): Promise<void> {
-        await withServiceTransaction(async (txCtx) => {
+    }): Promise<boolean> {
+        return withServiceTransaction(async (txCtx) => {
+            // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+            const live = await this.conversationModel.lockCurrent(conversationId, txCtx.tx!);
+            if (live?.id !== conversationId) return false;
             const now = new Date();
             const readPatch =
                 side === 'GUEST'
@@ -1058,6 +1128,7 @@ export class ConversationService extends BaseService {
                 // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
                 txCtx.tx!
             );
+            return true;
         });
     }
 
@@ -1280,11 +1351,17 @@ export class ConversationService extends BaseService {
                 if (!validatedActor.permissions.includes(PermissionEnum.CONVERSATION_REPLY_OWN)) {
                     throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Insufficient permissions');
                 }
-                const row = await readOwnedListingConversation({
-                    conversationId,
-                    ownerId: validatedActor.id,
-                    includeDeleted: true
-                });
+                const readOwned = (id: string) =>
+                    readOwnedListingConversation({
+                        conversationId: id,
+                        ownerId: validatedActor.id,
+                        includeDeleted: true
+                    });
+                let row = await readOwned(conversationId);
+                if (!row) {
+                    const merged = await this.conversationModel.findMergedInto(conversationId);
+                    row = merged ? await readOwned(merged.id) : null;
+                }
                 return row?.status === ConversationStatusEnum.PENDING_VERIFICATION ? null : row;
             }
         });
@@ -1327,74 +1404,70 @@ export class ConversationService extends BaseService {
             schema: UpdateStatusInputSchema,
             ctx,
             execute: async (validated, validatedActor) => {
-                const conversation = await this.conversationModel.findById(
-                    validated.conversationId
-                );
-                if (!conversation) {
-                    throw new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        `Conversation not found: ${validated.conversationId}`,
-                        undefined,
-                        'CONVERSATION_NOT_FOUND'
-                    );
-                }
+                const updated = await withServiceTransaction(async (txCtx) => {
+                    // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                    const tx = txCtx.tx!;
+                    // The one that has the messages now: a merge of listings may have joined it.
+                    const conversation = await lockLiveConversation({
+                        model: this.conversationModel,
+                        id: validated.conversationId,
+                        tx
+                    });
 
-                checkCanUpdateStatus(validatedActor, conversation, ownerAccommodationIds);
+                    checkCanUpdateStatus(validatedActor, conversation, ownerAccommodationIds);
 
-                const currentStatus = conversation.status as ConversationStatusEnum;
-                const allowed: readonly ConversationStatusEnum[] =
-                    ALLOWED_TRANSITIONS[currentStatus] ?? [];
+                    const currentStatus = conversation.status as ConversationStatusEnum;
+                    const allowed: readonly ConversationStatusEnum[] =
+                        ALLOWED_TRANSITIONS[currentStatus] ?? [];
 
-                if (!allowed.includes(validated.status)) {
-                    throw new ServiceError(
-                        ServiceErrorCode.ALREADY_EXISTS,
-                        `Invalid status transition: ${currentStatus} → ${validated.status}`,
-                        { from: currentStatus, to: validated.status }
-                    );
-                }
+                    if (!allowed.includes(validated.status)) {
+                        throw new ServiceError(
+                            ServiceErrorCode.ALREADY_EXISTS,
+                            `Invalid status transition: ${currentStatus} → ${validated.status}`,
+                            { from: currentStatus, to: validated.status }
+                        );
+                    }
 
-                const db = getDb();
-                const now = new Date();
+                    const now = new Date();
 
-                const patch: Record<string, unknown> = {
-                    status: validated.status,
-                    updatedAt: now,
-                    updatedById: validatedActor.id
-                };
+                    const patch: Record<string, unknown> = {
+                        status: validated.status,
+                        updatedAt: now,
+                        updatedById: validatedActor.id
+                    };
 
-                if (validated.status === ConversationStatusEnum.BLOCKED) {
-                    patch.blockedAt = now;
-                    patch.blockReason = validated.blockReason ?? null;
-                }
+                    if (validated.status === ConversationStatusEnum.BLOCKED) {
+                        patch.blockedAt = now;
+                        patch.blockReason = validated.blockReason ?? null;
+                    }
 
-                if (validated.status === ConversationStatusEnum.CLOSED) {
-                    patch.closedAt = now;
-                }
+                    if (validated.status === ConversationStatusEnum.CLOSED) {
+                        patch.closedAt = now;
+                    }
 
-                const [updated] = await db
-                    .update(conversations)
-                    .set(patch)
-                    .where(eq(conversations.id, validated.conversationId))
-                    .returning();
+                    const [row] = await tx
+                        .update(conversations)
+                        .set(patch)
+                        .where(eq(conversations.id, conversation.id))
+                        .returning();
 
-                if (!updated) {
-                    throw new ServiceError(
-                        ServiceErrorCode.INTERNAL_ERROR,
-                        'Failed to update conversation status'
-                    );
-                }
+                    if (!row) {
+                        throw new ServiceError(
+                            ServiceErrorCode.INTERNAL_ERROR,
+                            'Failed to update conversation status'
+                        );
+                    }
 
-                // On BLOCKED: cancel all active notification schedules
-                if (validated.status === ConversationStatusEnum.BLOCKED) {
-                    await withServiceTransaction(async (txCtx) => {
+                    // On BLOCKED: cancel all active notification schedules
+                    if (validated.status === ConversationStatusEnum.BLOCKED) {
                         await this.notificationScheduleService.cancelAllForConversation(
                             this._buildSystemActor(),
-                            { conversationId: validated.conversationId },
-                            // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
-                            txCtx.tx!
+                            { conversationId: conversation.id },
+                            tx
                         );
-                    });
-                }
+                    }
+                    return row;
+                });
 
                 // On CLOSED: append a SYSTEM message to the thread so both sides see
                 // the closure event in the conversation log (AC-003-05). Best-effort:
@@ -1403,12 +1476,12 @@ export class ConversationService extends BaseService {
                 if (validated.status === ConversationStatusEnum.CLOSED) {
                     try {
                         await this.messageService.createSystemMessage(this._buildSystemActor(), {
-                            conversationId: validated.conversationId,
+                            conversationId: updated.id,
                             body: 'Conversation closed.'
                         });
                     } catch (error) {
                         this.logger.error(
-                            { conversationId: validated.conversationId, error },
+                            { conversationId: updated.id, error },
                             'Failed to append CLOSED SYSTEM message; status change preserved'
                         );
                     }
@@ -1426,7 +1499,8 @@ export class ConversationService extends BaseService {
      * The action is reversible (pass `archived: false` to un-archive).
      *
      * @param actor - Actor performing the action.
-     * @param input - `{ conversationId, side, archived }`.
+     * @param input - `{ conversationId, side, archived, guestUserId? }`. With `guestUserId`, one
+     *   that is of somebody else is not found.
      * @param ctx - Optional service context.
      * @returns ServiceOutput wrapping the updated `SelectConversation`.
      *
@@ -1437,7 +1511,12 @@ export class ConversationService extends BaseService {
      */
     public async archive(
         actor: Actor,
-        input: { conversationId: string; side: 'GUEST' | 'OWNER'; archived: boolean },
+        input: {
+            conversationId: string;
+            side: 'GUEST' | 'OWNER';
+            archived: boolean;
+            guestUserId?: string;
+        },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<SelectConversation>> {
         return this.runWithLoggingAndValidation({
@@ -1446,7 +1525,6 @@ export class ConversationService extends BaseService {
             schema: ArchiveInputSchema,
             ctx,
             execute: async (validated, validatedActor) => {
-                const db = getDb();
                 const now = new Date();
 
                 const field =
@@ -1454,16 +1532,24 @@ export class ConversationService extends BaseService {
                         ? ({ archivedByGuest: validated.archived } as Record<string, unknown>)
                         : ({ archivedByOwner: validated.archived } as Record<string, unknown>);
 
-                const [updated] = await db
-                    .update(conversations)
-                    .set({ ...field, updatedAt: now, updatedById: validatedActor.id })
-                    .where(
-                        and(
-                            eq(conversations.id, validated.conversationId),
-                            isNull(conversations.deletedAt)
-                        )
-                    )
-                    .returning();
+                const updated = await withServiceTransaction(async (txCtx) => {
+                    // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                    const tx = txCtx.tx!;
+                    const live = await lockLiveConversation({
+                        model: this.conversationModel,
+                        id: validated.conversationId,
+                        tx
+                    });
+                    if (validated.guestUserId && live.userId !== validated.guestUserId) {
+                        throw conversationGoneError(validated.conversationId);
+                    }
+                    const [row] = await tx
+                        .update(conversations)
+                        .set({ ...field, updatedAt: now, updatedById: validatedActor.id })
+                        .where(and(eq(conversations.id, live.id), isNull(conversations.deletedAt)))
+                        .returning();
+                    return row;
+                });
 
                 if (!updated) {
                     throw new ServiceError(
@@ -1496,6 +1582,7 @@ export class ConversationService extends BaseService {
      * @returns ServiceOutput wrapping `void`.
      *
      * @throws {ServiceError} FORBIDDEN when the actor lacks `CONVERSATION_DELETE_ANY`.
+     * @throws {ServiceError} STALE_VERSION when it got other messages in the meantime.
      *
      * @example
      * ```ts
@@ -1526,8 +1613,28 @@ export class ConversationService extends BaseService {
                 }
 
                 checkCanDelete(validatedActor, conversation);
+                const seen = new Set(await this.messageModel.findIds(conversation.id));
 
                 await withServiceTransaction(async (txCtx) => {
+                    // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
+                    const tx = txCtx.tx!;
+                    const live = await lockLiveConversation({
+                        model: this.conversationModel,
+                        id: conversation.id,
+                        tx
+                    });
+                    checkCanDelete(validatedActor, live);
+                    // A merge of listings may have joined it to another, or others to it. That
+                    // is more than what was asked to delete, so it has to be asked again.
+                    const present = await this.messageModel.findIds(live.id, tx);
+                    if (live.id !== conversation.id || present.some((id) => !seen.has(id))) {
+                        throw new ServiceError(
+                            ServiceErrorCode.STALE_VERSION,
+                            'The conversation changed while it was being deleted. Try again.',
+                            undefined,
+                            'CONVERSATION_CHANGED'
+                        );
+                    }
                     const now = new Date();
                     const systemActor = this._buildSystemActor();
 
@@ -1882,6 +1989,7 @@ export class ConversationService extends BaseService {
             readonly checkIn?: string | null;
             readonly checkOut?: string | null;
             readonly guests?: number | null;
+            readonly requestedUnits?: readonly ConversationRequestedUnit[] | null;
         }
     ): Promise<void> {
         const secret = this._getJwtSecret();
@@ -1894,7 +2002,8 @@ export class ConversationService extends BaseService {
                       guestPhone: inquiry.guestPhone,
                       checkIn: inquiry.checkIn,
                       checkOut: inquiry.checkOut,
-                      guests: inquiry.guests
+                      guests: inquiry.guests,
+                      requestedUnits: inquiry.requestedUnits
                   }
               }).hash
             : undefined;
@@ -2018,7 +2127,9 @@ export class ConversationService extends BaseService {
                     );
                 }
 
-                const conversation = await this.conversationModel.findById(conversationId);
+                const conversation =
+                    (await this.conversationModel.findById(conversationId)) ??
+                    (await this.conversationModel.findVerifiedSuccessor(conversationId));
                 if (!conversation) {
                     throw new ServiceError(
                         ServiceErrorCode.NOT_FOUND,
@@ -2032,7 +2143,7 @@ export class ConversationService extends BaseService {
                 if (conversation.status !== 'PENDING_VERIFICATION') {
                     const tokenResult = await this.accessTokenService.generateToken(
                         validatedActor,
-                        { conversationId },
+                        { conversationId: conversation.id },
                         ctx
                     );
                     if (tokenResult.error) {
@@ -2042,7 +2153,7 @@ export class ConversationService extends BaseService {
                             tokenResult.error.details
                         );
                     }
-                    return { conversationId, rawToken: tokenResult.data.rawToken };
+                    return { conversationId: conversation.id, rawToken: tokenResult.data.rawToken };
                 }
 
                 // HOS-2568: the link delivers only the payload it was issued for. A stored
@@ -2059,7 +2170,8 @@ export class ConversationService extends BaseService {
                             guestPhone: conversation.anonymousPhone,
                             checkIn: conversation.checkIn,
                             checkOut: conversation.checkOut,
-                            guests: conversation.guests
+                            guests: conversation.guests,
+                            requestedUnits: conversation.requestedUnits
                         }
                     });
                     if (
@@ -2076,10 +2188,19 @@ export class ConversationService extends BaseService {
                 }
 
                 // Primary path: PENDING_VERIFICATION → PENDING_OWNER
-                const rawToken = await withServiceTransaction(async (txCtx) => {
+                const verified = await withServiceTransaction(async (txCtx) => {
                     const now = new Date();
                     // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
                     const tx = txCtx.tx!;
+
+                    // A merge of listings (HOS-55) may have left here another conversation of this
+                    // email, already verified. The database admits one, so the message goes there.
+                    const locked = await this.conversationModel.lockForVerification(
+                        conversationId,
+                        tx
+                    );
+                    const sibling = locked?.sibling ?? null;
+                    const receivingId = sibling?.id ?? conversationId;
 
                     // Conditional flip: only the request that actually moves the row out of
                     // PENDING_VERIFICATION may deliver the pending message, so two concurrent
@@ -2087,7 +2208,15 @@ export class ConversationService extends BaseService {
                     const claimed = await tx
                         .update(conversations)
                         .set({
-                            status: 'PENDING_OWNER' as const,
+                            ...(sibling
+                                ? {
+                                      status: 'CLOSED' as const,
+                                      closedAt: now,
+                                      deletedAt: now,
+                                      // The visitor who opens the link has no account.
+                                      deletedById: null
+                                  }
+                                : { status: 'PENDING_OWNER' as const }),
                             anonymousEmailVerified: true,
                             pendingMessage: null,
                             updatedAt: now
@@ -2096,6 +2225,7 @@ export class ConversationService extends BaseService {
                             and(
                                 eq(conversations.id, conversationId),
                                 eq(conversations.status, 'PENDING_VERIFICATION' as const),
+                                isNull(conversations.deletedAt),
                                 // The payload verified above is still the one stored: a
                                 // submission landing in between must not be delivered
                                 // under this link.
@@ -2112,7 +2242,11 @@ export class ConversationService extends BaseService {
                                           ),
                                           nullableEq(conversations.checkIn, conversation.checkIn),
                                           nullableEq(conversations.checkOut, conversation.checkOut),
-                                          nullableEq(conversations.guests, conversation.guests)
+                                          nullableEq(conversations.guests, conversation.guests),
+                                          nullableEq(
+                                              conversations.requestedUnits,
+                                              conversation.requestedUnits
+                                          )
                                       )
                                     : isNull(conversations.pendingMessage)
                             )
@@ -2139,7 +2273,9 @@ export class ConversationService extends BaseService {
                     // the same counter semantics as `initiateAuthenticated` (no user id: the
                     // guest is anonymous).
                     const pendingMessage = conversation.pendingMessage;
-                    if (claimed.length > 0 && pendingMessage) {
+                    if (claimed.length > 0 && sibling) {
+                        await deliverToVerifiedConversation({ tx, sibling, held: conversation });
+                    } else if (claimed.length > 0 && pendingMessage) {
                         await tx.insert(messages).values({
                             conversationId,
                             senderType: 'GUEST' as const,
@@ -2160,7 +2296,7 @@ export class ConversationService extends BaseService {
 
                     const tokenResult = await this.accessTokenService.generateToken(
                         validatedActor,
-                        { conversationId },
+                        { conversationId: receivingId },
                         txCtx
                     );
                     if (tokenResult.error) {
@@ -2174,16 +2310,16 @@ export class ConversationService extends BaseService {
                     await this.notificationScheduleService.upsertForMessage(
                         this._buildSystemActor(),
                         {
-                            conversationId,
+                            conversationId: receivingId,
                             recipientSide: NotificationRecipientSideEnum.OWNER
                         },
                         txCtx
                     );
 
-                    return tokenResult.data.rawToken;
+                    return { conversationId: receivingId, rawToken: tokenResult.data.rawToken };
                 });
 
-                return { conversationId, rawToken };
+                return verified;
             }
         });
     }

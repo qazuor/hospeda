@@ -103,6 +103,19 @@ describe('buildSupportEditParts', () => {
         expect(parts).toEqual(['texts', 'photos', 'faq', 'hours']);
     });
 
+    it('names the units and the common areas of a complex (HOS-4476)', () => {
+        const { parts } = buildSupportEditParts({
+            changes: [
+                { field: 'commonAreas' },
+                { field: 'units' },
+                { field: 'unitGroups' },
+                { field: 'media' }
+            ]
+        });
+
+        expect(parts).toEqual(['photos', 'units', 'commonAreas']);
+    });
+
     it('classifies an unknown field as other and ignores non-content fields', () => {
         const { parts } = buildSupportEditParts({
             changes: [

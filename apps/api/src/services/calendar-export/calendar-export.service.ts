@@ -20,6 +20,7 @@ import {
     accommodationUnits,
     and,
     asc,
+    type DrizzleClient,
     eq,
     getDb,
     gte,
@@ -34,6 +35,7 @@ import {
     PublicationStatusEnum,
     VerticalEnum
 } from '@repo/schemas';
+import { entityNotFoundError } from '@repo/service-core';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { getTodayInMarketTimezone } from '../calendar-sync/date-range';
 import { generateCalendarExportToken, hashCalendarExportToken } from './calendar-export-token';
@@ -62,12 +64,14 @@ const matchesScope = ({ accommodationId, unitId }: CalendarExportScope) =>
  *
  * @param input.accommodationId - The listing, already authorized.
  * @param input.unitId - The unit.
+ * @param input.tx - The transaction to read with, when the answer has to hold until it ends.
  */
 export async function isLiveUnitOfListing(input: {
     readonly accommodationId: string;
     readonly unitId: string;
+    readonly tx?: DrizzleClient;
 }): Promise<boolean> {
-    const rows = await getDb()
+    const rows = await (input.tx ?? getDb())
         .select({ id: accommodationUnits.id })
         .from(accommodationUnits)
         .where(
@@ -131,11 +135,15 @@ export async function getCalendarExportState(
  * collide or deadlock on the index that the `ON CONFLICT` does not name. The lock does not
  * block writes of rows that reference the listing.
  *
+ * It also makes a deletion of the unit wait, and the unit is checked behind it: a link that a
+ * deletion revoked is never revived.
+ *
  * @param input.accommodationId - The accommodation.
  * @param input.unitId - The unit, or `null` for a common listing.
  * @param input.ownerId - The listing's current owner; pins the token to them.
  * @param input.now - Issue instant (injected for tests).
  * @returns The raw token (show once) and the row timestamps.
+ * @throws {ServiceError} `NOT_FOUND` when the unit is deleted or of another listing.
  */
 export async function issueCalendarExport(
     input: CalendarExportScope & { readonly ownerId: string; readonly now?: Date }
@@ -148,6 +156,13 @@ export async function issueCalendarExport(
             .from(accommodations)
             .where(eq(accommodations.id, input.accommodationId))
             .for('no key update');
+        const { accommodationId, unitId } = input;
+        if (
+            unitId !== null &&
+            !(await isLiveUnitOfListing({ accommodationId, unitId, tx: tx as DrizzleClient }))
+        ) {
+            throw entityNotFoundError({ entityName: 'accommodationUnit' });
+        }
         return tx
             .insert(accommodationCalendarExport)
             .values({

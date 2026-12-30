@@ -414,6 +414,15 @@
         },
         "noun": {
             "invalid": "Choose one of the available words for your units"
+        },
+        "occupancyToken": {
+            "invalid": "The dates to confirm are not valid. Try deleting again"
+        },
+        "unitIds": {
+            "invalid": "Choose valid units",
+            "min": "Choose at least one unit",
+            "max": "You can choose up to 300 units at a time",
+            "repeated": "A unit is repeated"
         }
     },
     "accommodationUnitOccupancy": {
@@ -2221,6 +2230,17 @@
         "message": {
             "max": "El mensaje no puede superar los {{max}} caracteres",
             "min": "El mensaje es obligatorio"
+        },
+        "requestedUnits": {
+            "count": {
+                "invalid": "The number of units must be a whole number",
+                "max": "The number of identical units cannot exceed {{max}}",
+                "min": "There must be at least one unit"
+            },
+            "max": "The number of different units cannot exceed {{max}}",
+            "unitGroupId": {
+                "invalid": "The chosen unit is not valid"
+            }
         }
     },
     "dateRange": {

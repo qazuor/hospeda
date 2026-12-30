@@ -19,6 +19,7 @@ import {
 } from '../../utils/billing-succession-ports';
 import { getClock } from '../../utils/clock';
 import { getCoverageNotices } from '../../utils/listing-access/coverage-notices';
+import { createScheduledChangeSurplusStep } from '../../utils/listing-publication/scheduled-change-surplus-step';
 import {
     getMercadoPagoTrafficGovernor,
     mercadoPagoRateLimitDeferral
@@ -92,6 +93,7 @@ export function buildMercadoPagoNoticePorts(input?: {
         markPayments,
         successionCloser,
         successionSettler: settleSuccessionAfterActivation,
+        surplusStep: createScheduledChangeSurplusStep(),
         ...(input?.scheduledChangeApplier
             ? { scheduledChangeApplier: input.scheduledChangeApplier }
             : {}),

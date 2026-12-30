@@ -111,7 +111,7 @@ describe('AccommodationService.updateFaq', () => {
         expect(modelMock.findById).toHaveBeenCalledWith(accommodation.id as any, FAKE_DB_TX);
         expect(faqModelMock.findById).toHaveBeenCalledWith(faq.id as any, FAKE_DB_TX);
         expect(faqModelMock.update).toHaveBeenCalledWith(
-            { id: faq.id as any },
+            { id: faq.id as any, accommodationId: accommodation.id as any },
             updateData,
             FAKE_DB_TX
         );
@@ -167,17 +167,17 @@ describe('AccommodationService.updateFaq', () => {
         expect(modelMock.findById).toHaveBeenCalledWith(accommodation.id as any, FAKE_DB_TX);
     });
 
-    it('should return INTERNAL_ERROR if FAQ update fails', async () => {
+    it('should return NOT_FOUND if the FAQ is no longer of the listing when it is written', async () => {
         modelMock.findById.mockResolvedValue(accommodation);
         faqModelMock.findById.mockResolvedValue(faq);
         faqModelMock.update.mockResolvedValue(null);
         vi.spyOn(Object.getPrototypeOf(service), '_canUpdate').mockImplementation(() => {});
         const result = await service.updateFaq(actor, input);
-        expectInternalError(result);
+        expectNotFoundError(result);
         expect(modelMock.findById).toHaveBeenCalledWith(accommodation.id as any, FAKE_DB_TX);
         expect(faqModelMock.findById).toHaveBeenCalledWith(faq.id as any, FAKE_DB_TX);
         expect(faqModelMock.update).toHaveBeenCalledWith(
-            { id: faq.id as any },
+            { id: faq.id as any, accommodationId: accommodation.id as any },
             updateData,
             FAKE_DB_TX
         );
@@ -193,7 +193,7 @@ describe('AccommodationService.updateFaq', () => {
         expect(modelMock.findById).toHaveBeenCalledWith(accommodation.id as any, FAKE_DB_TX);
         expect(faqModelMock.findById).toHaveBeenCalledWith(faq.id as any, FAKE_DB_TX);
         expect(faqModelMock.update).toHaveBeenCalledWith(
-            { id: faq.id as any },
+            { id: faq.id as any, accommodationId: accommodation.id as any },
             updateData,
             FAKE_DB_TX
         );
@@ -235,7 +235,7 @@ describe('AccommodationService.updateFaq', () => {
             isUsableByAi: true
         });
         expect(faqModelMock.update).toHaveBeenCalledWith(
-            { id: faq.id as any },
+            { id: faq.id as any, accommodationId: accommodation.id as any },
             expect.objectContaining({
                 isVisibleOnListing: false,
                 isUsableByAi: true

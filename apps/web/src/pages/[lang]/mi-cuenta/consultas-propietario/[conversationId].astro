@@ -102,13 +102,14 @@ if (thread) {
         !closedStatuses.includes(conversation.status.toUpperCase());
 
     // HOS-2534: the visitor's dates and guest count; null when the inquiry carried none.
+    // An inquiry about units shows them in the block above the thread instead (HOS-55).
     const inquirySummary = formatInquirySummary({
         locale,
         checkIn: conversation.checkIn,
         checkOut: conversation.checkOut,
         guests: conversation.guests
     });
-    if (inquirySummary) headerDescription = `${subtitle} · ${inquirySummary}`;
+    if (inquirySummary && !conversation.requestedUnits?.length) headerDescription = `${subtitle} · ${inquirySummary}`;
 
     olderHref = nextCursor
         ? `${buildUrl({ locale, path: `mi-cuenta/consultas-propietario/${conversationId}` })}?cursor=${encodeURIComponent(nextCursor)}`
@@ -136,6 +137,12 @@ if (thread) {
             initialMessages={thread.messages}
             canReply={canReply}
             olderHref={olderHref}
+            inquiry={{
+                checkIn: thread.conversation.checkIn,
+                checkOut: thread.conversation.checkOut,
+                guests: thread.conversation.guests,
+                requestedUnits: thread.conversation.requestedUnits
+            }}
         >
             {thread.conversation.listingDeleted ? (
                 <p role="status">{t('conversations.inbox.listingDeleted')}</p>

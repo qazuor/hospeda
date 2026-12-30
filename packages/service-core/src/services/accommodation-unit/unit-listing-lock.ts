@@ -34,7 +34,14 @@ export const UNIT_GROUP_ENTITY_NAME = 'accommodationUnitGroup';
 /** A listing of any family whose row is locked by the transaction. */
 export type LockedListing = Pick<
     typeof accommodations.$inferSelect,
-    'id' | 'ownerId' | 'name' | 'family' | 'unitNoun' | 'publicationStatus'
+    | 'id'
+    | 'ownerId'
+    | 'name'
+    | 'slug'
+    | 'destinationId'
+    | 'family'
+    | 'unitNoun'
+    | 'publicationStatus'
 >;
 
 /** A complex or hotel whose row is locked by the transaction. */
@@ -42,6 +49,9 @@ export interface LockedUnitListing {
     readonly id: string;
     readonly ownerId: string;
     readonly name: string;
+    /** With `destinationId`, what the refresh of its cached pages needs. */
+    readonly slug: string;
+    readonly destinationId: string;
     readonly family: Exclude<AccommodationFamily, 'SINGLE'>;
     readonly unitNoun: UnitNoun;
     /** A `PublicationStatusEnum` value; the column is typed as text. */
@@ -118,6 +128,8 @@ export async function lockEditableListing({
             id: accommodations.id,
             ownerId: accommodations.ownerId,
             name: accommodations.name,
+            slug: accommodations.slug,
+            destinationId: accommodations.destinationId,
             family: accommodations.family,
             unitNoun: accommodations.unitNoun,
             publicationStatus: accommodations.publicationStatus
@@ -155,7 +167,7 @@ export async function lockUnitListing(input: {
     readonly tx: DrizzleClient;
 }): Promise<LockedUnitListing> {
     const listing = await lockEditableListing(input);
-    const { id, ownerId, name, family, unitNoun, publicationStatus } = listing;
+    const { family, unitNoun } = listing;
     // A CHECK of the table ties both: only a common listing has no word for its units.
     if (family === 'SINGLE' || unitNoun === null) {
         throw unitRefusal({
@@ -163,7 +175,7 @@ export async function lockUnitListing(input: {
             message: 'A common listing has no units'
         });
     }
-    return { id, ownerId, name, family, unitNoun, publicationStatus };
+    return { ...listing, family, unitNoun };
 }
 
 /**

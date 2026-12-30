@@ -31,6 +31,7 @@ import { AuditEventType, auditLog } from '../../../utils/audit-logger';
 import { settleSuccessionAfterActivation } from '../../../utils/billing-succession-ports';
 import { getClock } from '../../../utils/clock';
 import { getCoverageNotices } from '../../../utils/listing-access/coverage-notices';
+import { createScheduledChangeSurplusStep } from '../../../utils/listing-publication/scheduled-change-surplus-step';
 import { getPaymentProvider } from '../../../utils/payment-provider';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
@@ -219,7 +220,8 @@ export const adminRegisterManualPaymentRoute = createAdminRoute({
                                 .changeDirection,
                             coverageNotices,
                             billingFacts,
-                            successionSettler: settleSuccessionAfterActivation
+                            successionSettler: settleSuccessionAfterActivation,
+                            surplusStep: createScheduledChangeSurplusStep()
                         })
                 }
             );

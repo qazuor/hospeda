@@ -14,14 +14,10 @@ import {
     accommodationUnits,
     eq,
     getDb,
-    inArray,
-    sql
+    inArray
 } from '@repo/db';
 import { PublicationStatusEnum } from '@repo/schemas';
-import {
-    dropLegacyUnitUniques,
-    LEGACY_UNIT_UNIQUES
-} from '../../../../../packages/db/test/integration/helpers/drop-legacy-unit-uniques';
+import { suspendLegacyUnitUniques } from '../../../../../packages/db/test/integration/helpers/drop-legacy-unit-uniques';
 import {
     createListing,
     createVerticalDestination
@@ -50,14 +46,7 @@ export function ensureVaultKey(): void {
  */
 export async function allowSeveralUnits(): Promise<() => Promise<void>> {
     const db = getDb();
-    const names = sql.join(
-        LEGACY_UNIT_UNIQUES.map((name) => sql`${name}`),
-        sql`, `
-    );
-    const { rows } = await db.execute<{ definition: string }>(
-        sql`SELECT indexdef AS definition FROM pg_indexes WHERE indexname IN (${names})`
-    );
-    await dropLegacyUnitUniques({ db });
+    const restoreIndexes = await suspendLegacyUnitUniques({ db });
     return async () => {
         if (seeded.length > 0) {
             await db
@@ -70,7 +59,7 @@ export async function allowSeveralUnits(): Promise<() => Promise<void>> {
                 .delete(accommodationOccupancy)
                 .where(inArray(accommodationOccupancy.accommodationId, seeded));
         }
-        for (const { definition } of rows) await db.execute(sql.raw(definition));
+        await restoreIndexes();
     };
 }
 

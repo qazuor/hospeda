@@ -167,7 +167,12 @@
             "from": "A partir de {{date}}",
             "until": "Até {{date}}",
             "guests_one": "{{count}} hóspede",
-            "guests_other": "{{count}} hóspedes"
+            "guests_other": "{{count}} hóspedes",
+            "fields": {
+                "units": "Unidades",
+                "people": "Pessoas",
+                "dates": "Datas"
+            }
         },
         "listingAvailability": {
             "gone": "Este anúncio não existe mais.",

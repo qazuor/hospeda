@@ -671,12 +671,15 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | `PUT` | `/unit-noun` | `EDIT` | `{ unitNoun }` |
 | `POST` | `/unit-groups` | `EDIT` | **201** the group with its 1 to 50 units, all in draft |
 | `PUT` | `/unit-groups/order` | `EDIT` | `{ groupIds }`; the body names every live group once |
-| `PATCH` | `/unit-groups/{groupId}` | `EDIT` | The group. `version` is required: an old one answers 409 `STALE_VERSION` |
+| `PATCH` | `/unit-groups/{groupId}` | `EDIT` | The group. `version` is required: an old one answers 409 `STALE_VERSION`, and taking away what a published unit needs 409 `PUBLISHED_UNIT_REQUIREMENT` |
 | `POST` | `/unit-groups/{groupId}/media` | `EDIT` + `max_photos_per_unit` | **201** `{ media }`, last in the group |
 | `PUT` | `/unit-groups/{groupId}/media/order` | `EDIT` | `{ mediaIds }`; the body names every visible photo of the group once, and the first is its cover |
 | `POST` | `/unit-groups/{groupId}/units` | `EDIT` | **201** `{ units }`, only the new ones |
 | `POST` | `/units/occupancy/batch` | `EDIT` of the calendar (`can_use_calendar`) and `ACCOMMODATION_OCCUPANCY_MANAGE` | `{ occupancy }`, what those units have in the range afterwards. Body `{ unitIds, from, to, action: 'block' \| 'free', note? }`, `to` is the check-out. All or nothing: a taken night answers 409 `UNIT_DATES_TAKEN` |
+| `POST` | `/units/visibility` | `EDIT`, and the unit cap of the family | `{ groups, usage }`, as `GET /units`. Body `{ publish, hide }`, unit ids without repetitions. All or nothing, judged on the final result: 409 `LISTING_NOT_PUBLISHED` when publishing in a listing that is not published, 422 `UNIT_INCOMPLETE`, 403 `LIMIT_REACHED`, 409 `LAST_OPERATIVE_UNIT` |
 | `PATCH` | `/units/{unitId}` | `EDIT` | The unit; `{ name?, outOfService? }` |
+| `DELETE` | `/units/{unitId}?occupancyToken=` | `EDIT` | `{ deleted }`. The last unit of a group takes the group and its photos. 409 `LAST_OPERATIVE_UNIT` in a published listing. With nights taken from today on (Argentina) it answers 409 `UNIT_HAS_FUTURE_OCCUPANCY`; sending back its `occupancyToken` confirms, and another booking in between asks again. Past nights stay; its calendars are disconnected and its export link stops working |
+| `DELETE` | `/unit-groups/{groupId}?occupancyToken=` | `EDIT` | `{ deleted }`. The same, over all its units and with a single token |
 | `GET` | `/units/calendar-sync/status` | owner, or `ACCOMMODATION_VIEW_ALL`; no plan | `{ units: [{ unitId, connections }] }`: every live unit, one connection per provider it ever had. One query, it never asks Google and never returns a feed URL |
 | `POST` | `/units/{unitId}/calendar-sync/connect-ical` | `EDIT` + `can_sync_external_calendar` and `ACCOMMODATION_OCCUPANCY_MANAGE` | **201** the state of the connection after its first sync. Body `{ provider: 'airbnb' \| 'booking' \| 'other', feedUrl }`. 409 `CALENDAR_ALREADY_CONNECTED`, 422 `CALENDAR_SELF_IMPORT` |
 | `POST` | `/units/{unitId}/calendar-sync` | same | **201** the result of the sync; a failed one is `status: 'error'`. Body `{ provider? }`, `google` by default |

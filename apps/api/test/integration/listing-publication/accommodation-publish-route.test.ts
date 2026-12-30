@@ -353,3 +353,67 @@ describe('publish route — PB1 success', () => {
         );
     });
 });
+
+/**
+ * HOS-4483: the route takes an optional `{ unitIds }` for complexes and hotels. A common listing is
+ * published exactly as before it, whatever empty body the client sends.
+ */
+describe('publish route: a common listing, without units', () => {
+    const SHAPES: readonly (readonly [string, (id: string) => RequestInit])[] = [
+        // What the web sends: no body and no content type.
+        [
+            'no body',
+            (id) => {
+                const { 'content-type': _type, ...headers } = actorHeaders({ id });
+                return { headers };
+            }
+        ],
+        ['a content type and no body', (id) => ({ headers: actorHeaders({ id }) })],
+        ['an empty body', (id) => ({ headers: actorHeaders({ id }), body: '' })],
+        ['an empty object', (id) => ({ headers: actorHeaders({ id }), body: '{}' })]
+    ];
+
+    it.each(SHAPES)('publishes with %s', async (_name, init) => {
+        const { owner, listingId } = await ownerWithListing(PublicationStatusEnum.DRAFT);
+        publicationControls.covered = true;
+        const { status, body } = await readResponse(
+            await app.request(url(listingId), { method: 'POST', ...init(owner.id) })
+        );
+        expect(status).toBe(201);
+        expect(body.data?.id).toBe(listingId);
+        expect(await statusOf(listingId)).toBe(PublicationStatusEnum.PUBLISHED);
+    });
+
+    it.each(SHAPES)('answers the same two 403 with %s', async (_name, init) => {
+        const { owner, destinationId, listingId } = await ownerWithListing(
+            PublicationStatusEnum.DRAFT
+        );
+        await createListing({
+            ownerId: owner.id,
+            destinationId,
+            status: PublicationStatusEnum.PUBLISHED
+        });
+        const refusal = async () => {
+            const { status, body } = await readResponse(
+                await app.request(url(listingId), { method: 'POST', ...init(owner.id) })
+            );
+            return { status, error: body.error };
+        };
+
+        publicationControls.covered = true;
+        expect(await refusal()).toEqual({
+            status: 403,
+            error: {
+                code: 'LIMIT_REACHED',
+                message: 'Listing limit reached',
+                details: { limitKey: 'max_accommodations' }
+            }
+        });
+        publicationControls.covered = false;
+        expect(await refusal()).toEqual({
+            status: 403,
+            error: { code: 'FORBIDDEN', message: 'subscription_required' }
+        });
+        expect(await statusOf(listingId)).toBe(PublicationStatusEnum.DRAFT);
+    });
+});

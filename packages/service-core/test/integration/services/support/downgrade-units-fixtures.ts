@@ -1,6 +1,6 @@
 /** Owners with complexes and hotels that ask for a lower plan (HOS-55, U10.5). */
 import { accommodations, accommodationUnitGroups, accommodationUnits, eq } from '@repo/db';
-import { PublicationStatusEnum } from '@repo/schemas';
+import { type BillingCycle, PublicationStatusEnum } from '@repo/schemas';
 import { vi } from 'vitest';
 import { requestPlanChange } from '../../../../src/services/billing/subscription/request-plan-change.service.js';
 import { getServiceTestDb } from '../helpers.js';
@@ -17,8 +17,18 @@ type UnitValues = Partial<typeof accommodationUnits.$inferInsert>;
 export async function seedDowngrade(limits: {
     readonly listings: number | null;
     readonly units?: Readonly<Record<string, number>>;
+    /** The cycle of the plan the owner leaves. The lower one is monthly. */
+    readonly sourceCycle?: BillingCycle;
+    readonly status?: string;
+    readonly providerState?: 'active' | 'cancelled';
 }) {
-    const seeded = await seedPlanChange({ rankRelation: 'HIGHER' });
+    const { sourceCycle, status, providerState } = limits;
+    const seeded = await seedPlanChange({
+        rankRelation: 'HIGHER',
+        sourceCycle,
+        status,
+        providerState
+    });
     const target = await seedPlanChangeTargetWithLimit({
         sourcePlanVersionId: seeded.planVersionId,
         targetLimit: limits.listings,

@@ -30,7 +30,8 @@ import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 
 const service = new AccommodationConversionService({
     flags: flagsOn,
-    readUnitLimit: async () => 10
+    readUnitLimit: async () => 10,
+    readPhotoCaps: async () => ({ gallery: 15, unitGroup: 5 })
 });
 
 /** Two published listings with photos, in a conversion an admin is preparing. */

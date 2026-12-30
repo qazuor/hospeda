@@ -34,11 +34,23 @@ export const CONVERSION_IMPEDIMENT_CODES = [
     'CONVERSION_CURRENCY_MISMATCH',
     'PAID_ADDON',
     'MIXED_OWNERS',
+    'CALENDAR_ALREADY_CONNECTED',
     'GROUP_INCOMPLETE'
 ] as const;
 
 /** One member of {@link CONVERSION_IMPEDIMENT_CODES}. */
 export type ConversionImpedimentCode = (typeof CONVERSION_IMPEDIMENT_CODES)[number];
+
+/** The impediments that are refused with an error code of their own. */
+const isErrorCode = (
+    code: ConversionImpedimentCode
+): code is
+    | 'CONVERSION_ADDRESS_MISMATCH'
+    | 'CONVERSION_CURRENCY_MISMATCH'
+    | 'CALENDAR_ALREADY_CONNECTED' =>
+    code === 'CONVERSION_ADDRESS_MISMATCH' ||
+    code === 'CONVERSION_CURRENCY_MISMATCH' ||
+    code === 'CALENDAR_ALREADY_CONNECTED';
 
 /** Something that stops the conversion. */
 export interface ConversionImpediment {
@@ -49,6 +61,9 @@ export interface ConversionImpediment {
     readonly details: {
         readonly reason?: AccommodationConversionSourceReason;
         readonly listingIds: readonly string[];
+        /** Only of a repeated calendar: the common listing that has it already, which has no unit. */
+        readonly unitName?: null;
+        readonly listingName?: string;
     };
 }
 
@@ -214,6 +229,7 @@ export function findConversionImpediments(
             .filter(({ id, hasPaidAddon }) => hasPaidAddon && id !== source.targetId)
             .map(({ id }) => id),
         MIXED_OWNERS: source.listings.filter(({ id }) => !own.has(id)).map(({ id }) => id),
+        CALENDAR_ALREADY_CONNECTED: source.repeatedCalendars,
         GROUP_INCOMPLETE: listingsOfIncompleteGroups(input)
     };
     return CONVERSION_IMPEDIMENT_CODES.filter((code) => found[code].length > 0).map((code) => {
@@ -222,9 +238,15 @@ export function findConversionImpediments(
             code,
             listingIds,
             details:
-                code === 'CONVERSION_ADDRESS_MISMATCH' || code === 'CONVERSION_CURRENCY_MISMATCH'
-                    ? { listingIds }
-                    : { reason: code, listingIds }
+                code === 'CALENDAR_ALREADY_CONNECTED'
+                    ? {
+                          listingIds,
+                          unitName: null,
+                          listingName: source.listings.find(({ id }) => id === listingIds[0])?.name
+                      }
+                    : isErrorCode(code)
+                      ? { listingIds }
+                      : { reason: code, listingIds }
         };
     });
 }
@@ -239,6 +261,7 @@ const MESSAGES: Readonly<Record<ConversionImpedimentCode, string>> = {
     CONVERSION_CURRENCY_MISMATCH: 'The prices do not share one currency',
     PAID_ADDON: 'A listing that would disappear has a paid add-on',
     MIXED_OWNERS: 'The listings do not belong to one owner',
+    CALENDAR_ALREADY_CONNECTED: 'Two listings read the same calendar',
     GROUP_INCOMPLETE: 'A published listing would fall in a group that is missing data'
 };
 
@@ -246,15 +269,13 @@ const MESSAGES: Readonly<Record<ConversionImpedimentCode, string>> = {
  * Refuses a conversion that has an impediment, with the error of the first one.
  *
  * @param input - {@link ConversionImpedimentsInput}
- * @throws ServiceError 422
+ * @throws ServiceError 422, or 409 for a repeated calendar
  */
 export function assertNoImpediments(input: ConversionImpedimentsInput): void {
     const [first] = findConversionImpediments(input);
     if (!first) return;
-    const code =
-        first.code === 'CONVERSION_ADDRESS_MISMATCH' ||
-        first.code === 'CONVERSION_CURRENCY_MISMATCH'
-            ? ServiceErrorCode[first.code]
-            : ServiceErrorCode.CONVERSION_SOURCES_INVALID;
+    const code = isErrorCode(first.code)
+        ? ServiceErrorCode[first.code]
+        : ServiceErrorCode.CONVERSION_SOURCES_INVALID;
     throw new ServiceError(code, MESSAGES[first.code], first.details, code);
 }

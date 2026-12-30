@@ -78,7 +78,7 @@ export class MessageModel extends BaseModelImpl<SelectMessage> {
                 .select()
                 .from(messages)
                 .where(and(...conditions))
-                .orderBy(desc(messages.createdAt))
+                .orderBy(desc(messages.createdAt), desc(messages.id))
                 .limit(safeLimit);
 
             logQuery(this.entityName, 'findByConversationId', ctx, { count: rows.length });
@@ -88,6 +88,15 @@ export class MessageModel extends BaseModelImpl<SelectMessage> {
             logError(this.entityName, 'findByConversationId', ctx, err);
             throw new DbError(this.entityName, 'findByConversationId', ctx, err.message);
         }
+    }
+
+    /** The ids of every message of a conversation, deleted ones included. */
+    async findIds(conversationId: string, tx?: DrizzleClient): Promise<string[]> {
+        const rows = await this.getClient(tx)
+            .select({ id: messages.id })
+            .from(messages)
+            .where(eq(messages.conversationId, conversationId));
+        return rows.map(({ id }) => id);
     }
 
     /**

@@ -57,6 +57,7 @@ function subscription(overrides: Partial<SelectSubscription> = {}): SelectSubscr
         succeedsId: null,
         succeededById: null,
         succeededAt: null,
+        keepSelection: null,
         createdAt: now,
         updatedAt: now,
         lastSweptAt: null,

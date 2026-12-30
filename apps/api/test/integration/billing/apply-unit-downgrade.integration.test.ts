@@ -9,17 +9,11 @@ import { randomUUID } from 'node:crypto';
 import {
     accommodationMedia,
     accommodationOccupancy,
-    accommodations,
     accommodationUnits,
     asc,
-    billingOptions,
     eq,
     getDb,
     inArray,
-    plans,
-    planVersionEntitlements,
-    planVersionLimits,
-    planVersions,
     subscriptionScheduledChanges,
     subscriptions
 } from '@repo/db';
@@ -47,6 +41,17 @@ import {
     seedTrialUnitCaps,
     seedUnits
 } from '../listing-publication/unit-publication.helpers';
+import {
+    age,
+    agedUnits,
+    expectStable,
+    inState,
+    type Limits,
+    listingStatus,
+    seedPlan,
+    sorted,
+    unitsOf
+} from './unit-downgrade.helpers';
 
 const vertical: VerticalEnum.ACCOMMODATION = VerticalEnum.ACCOMMODATION;
 const START = new Date('2026-10-10T12:00:00.000Z');
@@ -55,9 +60,13 @@ const { DRAFT, PUBLISHED, UNPUBLISHED_BY_BILLING } = PublicationStatusEnum;
 const LISTINGS = LimitKeyEnum.MAX_ACCOMMODATIONS;
 const COMPLEX = LimitKeyEnum.MAX_COMPLEX_UNITS;
 const HOTEL = LimitKeyEnum.MAX_HOTEL_ROOMS;
-type Limits = Partial<Record<LimitKeyEnum, number>>;
 
 let now = START;
+/** The instant an hour later. */
+const advance = () => {
+    now = new Date(now.getTime() + HOUR);
+    return now;
+};
 let stopListening: (() => void) | undefined;
 
 beforeAll(async () => {
@@ -77,56 +86,6 @@ afterEach(async () => {
     await testDb.clean();
 });
 afterAll(async () => testDb.teardown());
-
-/** A plan version with these limits, and its monthly price. */
-async function seedPlan(limits: Limits) {
-    return getDb().transaction(async (tx) => {
-        const [plan] = await tx
-            .insert(plans)
-            .values({
-                vertical,
-                family: 'COMPLEX',
-                slug: `hos55-down-${randomUUID()}`,
-                name: 'Down plan'
-            })
-            .returning({ id: plans.id });
-        if (!plan) throw new Error('Plan insert failed');
-        const [version] = await tx
-            .insert(planVersions)
-            .values({
-                planId: plan.id,
-                vertical,
-                rank: Math.floor(Math.random() * 1_000_000_000) + 1_000,
-                sellable: false,
-                current: true,
-                trialDays: 0,
-                allowsPause: false
-            })
-            .returning({ id: planVersions.id });
-        if (!version) throw new Error('Plan version insert failed');
-        await tx
-            .insert(planVersionEntitlements)
-            .values({ planVersionId: version.id, key: 'publish_accommodations' });
-        await tx.insert(planVersionLimits).values(
-            Object.entries(limits).map(([key, value]) => ({
-                planVersionId: version.id,
-                key,
-                value
-            }))
-        );
-        const [option] = await tx
-            .insert(billingOptions)
-            .values({
-                planVersionId: version.id,
-                cycle: 'monthly',
-                amount: 10_000,
-                currency: 'ARS'
-            })
-            .returning({ id: billingOptions.id });
-        if (!option) throw new Error('Billing option insert failed');
-        return { planVersionId: version.id, billingOptionId: option.id };
-    });
-}
 
 /** An owner on a plan with room for everything. `apply` runs the date of its downgrade. */
 async function ownerWithDowngrade(target: Limits) {
@@ -165,88 +124,6 @@ async function ownerWithDowngrade(target: Limits) {
         await drainListingCoverageRecalculations();
     };
     return { ownerId, apply };
-}
-
-const unitsOf = (ownerId: string) =>
-    getDb()
-        .select({
-            id: accommodationUnits.id,
-            status: accommodationUnits.status,
-            outOfService: accommodationUnits.outOfService,
-            firstPublishedAt: accommodationUnits.firstPublishedAt,
-            storedAt: accommodationUnits.storedAt,
-            deletedAt: accommodationUnits.deletedAt
-        })
-        .from(accommodationUnits)
-        .innerJoin(accommodations, eq(accommodations.id, accommodationUnits.accommodationId))
-        .where(eq(accommodations.ownerId, ownerId))
-        .orderBy(asc(accommodationUnits.id));
-
-const listingsOf = (ownerId: string) =>
-    getDb()
-        .select({
-            id: accommodations.id,
-            status: accommodations.publicationStatus,
-            price: accommodations.price,
-            extraInfo: accommodations.extraInfo
-        })
-        .from(accommodations)
-        .where(eq(accommodations.ownerId, ownerId))
-        .orderBy(asc(accommodations.id));
-
-async function inState(ownerId: string, status: 'PUBLISHED' | 'STORED'): Promise<string[]> {
-    return (await unitsOf(ownerId)).filter((row) => row.status === status).map(({ id }) => id);
-}
-
-const sorted = (ids: readonly string[]) => [...ids].sort();
-
-async function listingStatus(listingId: string) {
-    const [row] = await getDb()
-        .select({ status: accommodations.publicationStatus })
-        .from(accommodations)
-        .where(eq(accommodations.id, listingId));
-    return row?.status;
-}
-
-/** One more notice, an hour later: it recalculates without the choice and moves nothing. */
-async function expectStable(ownerId: string): Promise<void> {
-    const read = async () => ({
-        units: await unitsOf(ownerId),
-        listings: await listingsOf(ownerId)
-    });
-    const before = await read();
-    now = new Date(now.getTime() + HOUR);
-    await getCoverageNotices().emitCoverageChanged({
-        userId: ownerId,
-        vertical,
-        sourceType: 'SUBSCRIPTION',
-        change: 'CHANGED'
-    });
-    await drainListingCoverageRecalculations();
-    // It stamps every listing it did not lower, so this tells that it did run.
-    const stamps = await getDb()
-        .select({ at: accommodations.inactiveSince })
-        .from(accommodations)
-        .where(eq(accommodations.ownerId, ownerId));
-    expect(stamps.length).toBeGreaterThan(0);
-    for (const { at } of stamps) expect(at).toEqual(now);
-    expect(await read()).toEqual(before);
-}
-
-/** Gives the units, in order, a first publication on consecutive days. The first is the oldest. */
-async function age(unitIds: readonly string[]): Promise<void> {
-    for (const [index, id] of unitIds.entries())
-        await getDb()
-            .update(accommodationUnits)
-            .set({ firstPublishedAt: new Date(Date.UTC(2026, 0, index + 1)) })
-            .where(eq(accommodationUnits.id, id));
-}
-
-/** A complex or hotel whose units are given from the oldest to the newest. */
-async function agedUnits(input: Parameters<typeof seedUnits>[0]) {
-    const seeded = await seedUnits(input);
-    await age(seeded.published);
-    return seeded;
 }
 
 describe('a downgrade with a choice', () => {
@@ -293,7 +170,7 @@ describe('a downgrade with a choice', () => {
         expect(await listingStatus(kept.listingId)).toBe(PUBLISHED);
         expect(await listingStatus(hidden.listingId)).toBe(UNPUBLISHED_BY_BILLING);
         expect(await contentOf()).toEqual(before);
-        await expectStable(ownerId);
+        await expectStable(ownerId, advance);
     });
 
     it('applies the choice of each limit: listings, complex units and hotel rooms', async () => {
@@ -316,7 +193,7 @@ describe('a downgrade with a choice', () => {
             UNPUBLISHED_BY_BILLING,
             PUBLISHED
         ]);
-        await expectStable(ownerId);
+        await expectStable(ownerId, advance);
     });
 
     it('ignores what no longer exists, is hidden or is not theirs: the oldest stays (AC-16.5)', async () => {
@@ -360,7 +237,7 @@ describe('a downgrade with a choice', () => {
         expect(rows.get(deletedUnit)?.deletedAt).toEqual(START);
         expect(await listingStatus(hiddenListing.listingId)).toBe(DRAFT);
         expect(await unitsOf(stranger.ownerId)).toEqual(foreignBefore);
-        await expectStable(ownerId);
+        await expectStable(ownerId, advance);
     });
 
     it('brings back the chosen ones another recalculation had stored', async () => {
@@ -376,7 +253,7 @@ describe('a downgrade with a choice', () => {
 
         expect(await inState(ownerId, 'PUBLISHED')).toEqual(sorted(chosen));
         expect(await inState(ownerId, 'STORED')).toEqual(sorted(published.slice(0, 2)));
-        await expectStable(ownerId);
+        await expectStable(ownerId, advance);
     });
 
     it('between common plans keeps the listings chosen, as a row written before units', async () => {
@@ -391,7 +268,7 @@ describe('a downgrade with a choice', () => {
             PUBLISHED,
             PUBLISHED
         ]);
-        await expectStable(ownerId);
+        await expectStable(ownerId, advance);
     });
 });
 
@@ -405,7 +282,7 @@ describe('a downgrade without a choice', () => {
 
         expect(await inState(ownerId, 'PUBLISHED')).toEqual(sorted(published.slice(3)));
         expect(await inState(ownerId, 'STORED')).toEqual(sorted(published.slice(0, 3)));
-        await expectStable(ownerId);
+        await expectStable(ownerId, advance);
     });
 
     it.each([
@@ -424,7 +301,7 @@ describe('a downgrade without a choice', () => {
         expect(await inState(ownerId, 'PUBLISHED')).toEqual(sorted(published.slice(0, cap)));
         expect(await inState(ownerId, 'STORED')).toEqual(sorted(published.slice(cap)));
         expect(await listingStatus(listingId)).toBe(listing);
-        await expectStable(ownerId);
+        await expectStable(ownerId, advance);
     });
 });
 
@@ -435,7 +312,7 @@ describe('contracting after the trial', () => {
         await createTrial({ userId: ownerId, status: 'TRIAL_ACTIVE', now });
         const { listingId, published } = await agedUnits({ ownerId, published: 12 });
         // The trial covers the 12 of them.
-        await expectStable(ownerId);
+        await expectStable(ownerId, advance);
         expect(await inState(ownerId, 'PUBLISHED')).toHaveLength(12);
         const { planVersionId, billingOptionId } = await seedPlan({ [COMPLEX]: 2 });
         const clock = { now: () => now };
@@ -484,6 +361,6 @@ describe('contracting after the trial', () => {
         expect(await inState(ownerId, 'PUBLISHED')).toEqual(sorted(published.slice(0, 2)));
         expect(await inState(ownerId, 'STORED')).toEqual(sorted(published.slice(2)));
         expect(await listingStatus(listingId)).toBe(PUBLISHED);
-        await expectStable(ownerId);
+        await expectStable(ownerId, advance);
     });
 });

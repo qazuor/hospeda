@@ -36,6 +36,9 @@ vi.mock('../../../src/utils/transaction.js', () => ({
                     })
                 })
             };
+            // What a test gives to `getDb` is also what the transaction runs.
+            const { getDb } = await import('@repo/db');
+            Object.assign(fakeTxClient, getDb());
             return fn({ tx: fakeTxClient, hookState: {} });
         }
     )
@@ -255,6 +258,11 @@ describe('ConversationService (extra coverage)', () => {
 
     beforeEach(() => {
         conversationModelMock = createTypedModelMock(ConversationModel, [
+            'findMergedInto',
+            'findVerifiedSuccessor',
+            'lockForVerification',
+            'lockListing',
+            'lockCurrent',
             'findById',
             'findByAnonymousEmailAndAccommodationId',
             'findByUserIdAndAccommodationId',
@@ -264,7 +272,13 @@ describe('ConversationService (extra coverage)', () => {
             'getMonthlyInquiriesByOwnerId',
             'countCreatedSince'
         ]);
-        messageModelMock = createTypedModelMock(MessageModel, ['findByConversationId']);
+        messageModelMock = createTypedModelMock(MessageModel, ['findByConversationId', 'findIds']);
+        asMock(messageModelMock.findIds).mockResolvedValue([]);
+        asMock(conversationModelMock.lockListing).mockResolvedValue({ isDeleted: false });
+        // Under the lock the conversation is the one that was read, unless a test says otherwise.
+        asMock(conversationModelMock.lockCurrent).mockImplementation((id: string) =>
+            asMock(conversationModelMock.findById)(id)
+        );
         accommodationModelMock = createTypedModelMock(AccommodationModel, [
             'findById',
             'findIdsByOwnerId'
@@ -500,6 +514,21 @@ describe('ConversationService (extra coverage)', () => {
     // =========================================================================
 
     describe('archive', () => {
+        beforeEach(() => {
+            asMock(conversationModelMock.findById).mockResolvedValue(makeConversation());
+        });
+
+        it('does not find the one that belongs to somebody else', async () => {
+            const result = await service.archive(ACTOR, {
+                conversationId: CONVERSATION_ID,
+                side: 'GUEST',
+                archived: true,
+                guestUserId: crypto.randomUUID()
+            });
+
+            expect(result.error?.reason).toBe('CONVERSATION_NOT_FOUND');
+        });
+
         it('should archive a conversation for the GUEST side', async () => {
             // Arrange
             const updatedConv = makeConversation({ archivedByGuest: true });

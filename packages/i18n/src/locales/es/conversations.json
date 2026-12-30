@@ -167,7 +167,12 @@
             "from": "Desde el {{date}}",
             "until": "Hasta el {{date}}",
             "guests_one": "{{count}} huésped",
-            "guests_other": "{{count}} huéspedes"
+            "guests_other": "{{count}} huéspedes",
+            "fields": {
+                "units": "Unidades",
+                "people": "Personas",
+                "dates": "Fechas"
+            }
         },
         "listingAvailability": {
             "gone": "Esta ficha ya no existe.",

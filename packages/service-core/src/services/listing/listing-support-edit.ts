@@ -62,7 +62,15 @@ export const LISTING_CONTENT_EDITED_BY_SUPPORT_TEMPLATE =
 export type { SupportEditPart };
 
 /** Stable display order of the parts. */
-const PART_ORDER: readonly SupportEditPart[] = ['texts', 'photos', 'faq', 'hours', 'other'];
+const PART_ORDER: readonly SupportEditPart[] = [
+    'texts',
+    'photos',
+    'units',
+    'commonAreas',
+    'faq',
+    'hours',
+    'other'
+];
 
 /**
  * Field name → part. A field missing here is `other`: the classification
@@ -79,7 +87,10 @@ const FIELD_PART: Readonly<Record<string, SupportEditPart>> = {
     gallery: 'photos',
     faqs: 'faq',
     openingHours: 'hours',
-    schedule: 'hours'
+    schedule: 'hours',
+    unitGroups: 'units',
+    units: 'units',
+    commonAreas: 'commonAreas'
 };
 
 /**

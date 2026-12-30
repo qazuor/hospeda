@@ -152,6 +152,36 @@ describe('accommodation media — public-page revalidation (HOS-389 §4)', () =>
         );
     });
 
+    it('schedules it after the commit, and not at all when the change is rolled back', async () => {
+        // HOS-4476: before the commit, a reader could cache the old page again.
+        const steps: string[] = [];
+        mockScheduleRevalidation.mockImplementation(() => void steps.push('refresh'));
+        const db = makeMediaDbMock([{ ...baseMediaRow, alt: 'Otra' }]);
+        db.transaction.mockImplementation(async (run: (tx: typeof db) => Promise<unknown>) => {
+            const result = await run(db);
+            steps.push('commit');
+            return result;
+        });
+        setDb(db as never);
+        const service = buildService({ isPublic: true });
+        const edit = () =>
+            service.updateMedia(
+                ownerActor as never,
+                { accommodationId: ACCOMMODATION_ID, mediaId: MEDIA_ID, alt: 'Otra' } as never
+            );
+
+        expect((await edit()).error).toBeUndefined();
+        expect(steps).toEqual(['commit', 'refresh']);
+
+        db.transaction.mockImplementation(async (run: (tx: typeof db) => Promise<unknown>) => {
+            await run(db);
+            throw new Error('the commit failed');
+        });
+        await expect(edit()).rejects.toThrow('the commit failed');
+        expect(steps).toEqual(['commit', 'refresh']);
+        mockScheduleRevalidation.mockReset();
+    });
+
     it('schedules nothing for a listing with no public page', async () => {
         // A DRAFT/PRIVATE listing has no public footprint, so purging its paths
         // is wasted work — and in production it produced logged 404s (HOS-203).
@@ -238,6 +268,14 @@ describe('every media method schedules revalidation — static guard (HOS-389 §
 
     it.each(MEDIA_METHODS)('%s calls the revalidation helper', (name) => {
         expect(methodBody(name)).toContain('_scheduleAccommodationRevalidation');
+    });
+
+    it.each(MEDIA_METHODS)('%s calls it after its transaction (HOS-4476)', (name) => {
+        const body = methodBody(name);
+        const transaction = body.lastIndexOf('withTransaction(');
+
+        expect(transaction).toBeGreaterThan(-1);
+        expect(body.indexOf('_scheduleAccommodationRevalidation')).toBeGreaterThan(transaction);
     });
 
     it('slices a method body without swallowing the next one', () => {

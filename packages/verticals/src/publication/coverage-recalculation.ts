@@ -247,7 +247,8 @@ export async function recalculateCoverage(args: {
                 // lock (the HOS-1810 one-address rule, a deleted row) leaves its slot to
                 // the next candidate: the slot is only spent on a real change.
                 const ordered = orderRestorationCandidates({
-                    entries: eligibleReturning.map(entry)
+                    entries: eligibleReturning.map(entry),
+                    keep: args.keepListingIds
                 });
                 for (const candidate of ordered) {
                     if (available === 0) break;

@@ -17,6 +17,7 @@ import {
     ConversationListingFields,
     conversationListingRef
 } from './conversation-listing.schema.js';
+import { RequestedUnitsInputSchema } from './conversation-requested-units.schema.js';
 
 // ============================================================================
 // Inquiry booking fields (HOS-2534)
@@ -27,7 +28,7 @@ export const INQUIRY_MAX_GUESTS = 100;
 
 /**
  * Optional booking context a visitor may attach to an inquiry: check-in date,
- * check-out date and guest count. Every field is independent and optional;
+ * check-out date, guest count and, in a complex or hotel, the units. Every field is independent and optional;
  * dates are plain ISO calendar dates (`YYYY-MM-DD`, no time).
  */
 export const InquiryBookingFieldsShape = {
@@ -43,7 +44,10 @@ export const InquiryBookingFieldsShape = {
         .int({ message: 'zodError.conversation.guests.invalid' })
         .min(1, { message: 'zodError.conversation.guests.min' })
         .max(INQUIRY_MAX_GUESTS, { message: 'zodError.conversation.guests.max' })
-        .optional()
+        .optional(),
+
+    /** Units of a complex or hotel (HOS-55). Absent or empty: the inquiry is general. */
+    requestedUnits: RequestedUnitsInputSchema.optional()
 } as const;
 
 /**

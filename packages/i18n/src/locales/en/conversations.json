@@ -167,7 +167,12 @@
             "from": "From {{date}}",
             "until": "Until {{date}}",
             "guests_one": "{{count}} guest",
-            "guests_other": "{{count}} guests"
+            "guests_other": "{{count}} guests",
+            "fields": {
+                "units": "Units",
+                "people": "People",
+                "dates": "Dates"
+            }
         },
         "listingAvailability": {
             "gone": "This listing no longer exists.",

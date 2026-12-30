@@ -40,3 +40,27 @@ export async function dropLegacyUnitUniques({ db }: { readonly db: DrizzleClient
         await db.execute(sql`DROP INDEX IF EXISTS ${sql.identifier(index)}`);
     }
 }
+
+/**
+ * Drops {@link LEGACY_UNIT_UNIQUES} for a suite that commits its rows, and gives back what restores
+ * them as they were. The suite MUST call it, once its rows are gone: they would not fit.
+ *
+ * @param input.db - The client to run on, outside any transaction
+ */
+export async function suspendLegacyUnitUniques({
+    db
+}: {
+    readonly db: DrizzleClient;
+}): Promise<() => Promise<void>> {
+    const names = sql.join(
+        LEGACY_UNIT_UNIQUES.map((name) => sql`${name}`),
+        sql`, `
+    );
+    const { rows } = await db.execute<{ definition: string }>(
+        sql`SELECT indexdef AS definition FROM pg_indexes WHERE indexname IN (${names})`
+    );
+    await dropLegacyUnitUniques({ db });
+    return async () => {
+        for (const { definition } of rows) await db.execute(sql.raw(definition));
+    };
+}

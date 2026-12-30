@@ -33,6 +33,7 @@ import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
 import { canReadUnits } from './accommodation-unit-read.service';
 import { lockCommonArea, readPhotoCommonAreaId } from './photo-owner';
 import { lockUnitListing, unitRefusal } from './unit-listing-lock';
+import { runUnitChange } from './unit-post-commit';
 
 /** The most live common areas a listing may have. */
 export const MAX_COMMON_AREAS_PER_LISTING = 30;
@@ -132,8 +133,8 @@ export class AccommodationCommonAreaService extends BaseService {
             input,
             schema: ListingSchema.extend({ data: CommonAreaInputSchema }),
             execute: ({ accommodationId, data }, actor) =>
-                withTransaction(async (tx) => {
-                    await lockUnitListing({ accommodationId, actor, tx });
+                runUnitChange(async (tx) => {
+                    const listing = await lockUnitListing({ accommodationId, actor, tx });
                     const areas = await this.areaModel.findByAccommodation({ accommodationId, tx });
                     if (areas.length >= MAX_COMMON_AREAS_PER_LISTING) {
                         throw new ServiceError(
@@ -141,7 +142,7 @@ export class AccommodationCommonAreaService extends BaseService {
                             `A listing can have at most ${MAX_COMMON_AREAS_PER_LISTING} common areas`
                         );
                     }
-                    return this.areaModel.create(
+                    const area = await this.areaModel.create(
                         {
                             ...data,
                             accommodationId,
@@ -153,12 +154,17 @@ export class AccommodationCommonAreaService extends BaseService {
                         },
                         tx
                     );
+                    return {
+                        result: area,
+                        edit: { listing, actor, fields: ['commonAreas'] }
+                    };
                 })
         });
     }
 
     /**
-     * Edits an area. What is not sent stays as it was.
+     * Edits an area. What is not sent stays as it was, and a request that changes nothing writes
+     * nothing.
      *
      * @param input.accommodationId - The complex or hotel
      * @param input.areaId - The area
@@ -173,8 +179,8 @@ export class AccommodationCommonAreaService extends BaseService {
             input,
             schema: AreaSchema.extend({ data: CommonAreaPatchSchema }),
             execute: ({ accommodationId, areaId, data }, actor) =>
-                withTransaction(async (tx) => {
-                    await lockUnitListing({ accommodationId, actor, tx });
+                runUnitChange(async (tx) => {
+                    const listing = await lockUnitListing({ accommodationId, actor, tx });
                     const saved = await lockCommonArea({ accommodationId, areaId, tx });
                     const { description, schedule, ...rest } = data;
                     const changes = Object.fromEntries(
@@ -182,16 +188,23 @@ export class AccommodationCommonAreaService extends BaseService {
                             ...rest,
                             description: description === '' ? null : description,
                             schedule: schedule === '' ? null : schedule
-                        }).filter(([, value]) => value !== undefined)
+                        }).filter(
+                            ([key, value]) =>
+                                value !== undefined &&
+                                value !== saved[key as keyof SelectAccommodationCommonArea]
+                        )
                     );
-                    if (Object.keys(changes).length === 0) return saved;
+                    if (Object.keys(changes).length === 0) return { result: saved, edit: null };
                     const updated = await this.areaModel.update(
                         { id: areaId, accommodationId, deletedAt: null },
                         { ...changes, updatedAt: new Date(), updatedById: actor.id },
                         tx
                     );
                     if (!updated) throw entityNotFoundError({ entityName: this.entityName });
-                    return updated;
+                    return {
+                        result: updated,
+                        edit: { listing, actor, fields: ['commonAreas'] }
+                    };
                 })
         });
     }
@@ -210,8 +223,8 @@ export class AccommodationCommonAreaService extends BaseService {
             input,
             schema: AreaSchema,
             execute: ({ accommodationId, areaId }, actor) =>
-                withTransaction(async (tx) => {
-                    await lockUnitListing({ accommodationId, actor, tx });
+                runUnitChange(async (tx) => {
+                    const listing = await lockUnitListing({ accommodationId, actor, tx });
                     await lockCommonArea({ accommodationId, areaId, tx });
                     await tx
                         .update(accommodationMedia)
@@ -223,7 +236,10 @@ export class AccommodationCommonAreaService extends BaseService {
                             )
                         );
                     await this.areaModel.softDelete({ id: areaId }, actor.id, tx);
-                    return { id: areaId };
+                    return {
+                        result: { id: areaId },
+                        edit: { listing, actor, fields: ['commonAreas'] }
+                    };
                 })
         });
     }

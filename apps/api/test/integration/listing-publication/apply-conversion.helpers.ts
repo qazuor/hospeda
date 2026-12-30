@@ -8,6 +8,7 @@ import {
     accommodationUnits,
     asc,
     conversations,
+    desc,
     domainEvent,
     eq,
     getDb,
@@ -153,12 +154,17 @@ export async function addPrivateRows(ownerId: string, accommodationId: string): 
     return token;
 }
 
+/** The steps of a merge. Without this filter it is refused until the last of them exists. */
+export const MERGE_STEPS = APPLY_CONVERSION_STEPS.filter(({ name }) => name !== 'merge-support');
+
 /** The conversion of a listing, accepted by its owner. Its second photo goes to the group. */
 export async function acceptedConversion(
     ownerId: string,
     targetId: string,
     /** What the admin completes of the group. */
-    completed: { readonly capacity?: number } = {}
+    completed: { readonly capacity?: number } = {},
+    /** The origins, for a merge. */
+    sourceIds: readonly string[] = []
 ) {
     const { id: adminId } = await createOwner();
     const actor = {
@@ -168,13 +174,19 @@ export async function acceptedConversion(
     };
     const { conversion } = await service.requestConversion({
         actor,
-        input: { kind: 'CONVERT', targetId, sourceIds: [], targetFamily: 'COMPLEX' }
+        input: {
+            kind: sourceIds.length > 0 ? 'MERGE' : 'CONVERT',
+            targetId,
+            sourceIds: [...sourceIds],
+            targetFamily: 'COMPLEX'
+        }
     });
     const conversionId = conversion.id;
     const plan = await service.propose({ actor, conversionId });
-    const [group] = plan.groups;
+    const group = plan.groups.find(({ sourceListingId }) => sourceListingId === targetId);
     const photos = plan.photos.map((photo) =>
-        photo.photoId === plan.coverPhotoId
+        // The ones of an origin are proposed in its group already.
+        photo.photoId === plan.coverPhotoId || photo.destination === 'GROUP'
             ? photo
             : { destination: 'GROUP', photoId: photo.photoId, groupId: group?.id }
     );
@@ -195,6 +207,8 @@ export async function acceptedConversion(
         adminId,
         conversionId,
         unitId: plan.units[0]?.id,
+        unitOf: (listingId: string) =>
+            plan.units.find(({ sourceListingId }) => sourceListingId === listingId)?.id ?? '',
         groupId: group?.id,
         apply: (steps = APPLY_CONVERSION_STEPS) =>
             applyConversion({ actor, conversionId }, getConversionPorts(), steps)
@@ -229,19 +243,26 @@ export const calendarOf = async (id: string) => ({
     connections: await getDb()
         .select()
         .from(accommodationCalendarSync)
-        .where(eq(accommodationCalendarSync.accommodationId, id)),
+        .where(eq(accommodationCalendarSync.accommodationId, id))
+        .orderBy(asc(accommodationCalendarSync.id)),
     exports: await getDb()
         .select()
         .from(accommodationCalendarExport)
-        .where(eq(accommodationCalendarExport.accommodationId, id)),
+        .where(eq(accommodationCalendarExport.accommodationId, id))
+        .orderBy(asc(accommodationCalendarExport.id)),
     days: await getDb()
         .select()
         .from(accommodationOccupancy)
         .where(eq(accommodationOccupancy.accommodationId, id))
-        .orderBy(asc(accommodationOccupancy.date)),
+        .orderBy(asc(accommodationOccupancy.date), asc(accommodationOccupancy.id)),
     photos: await getDb()
         .select()
         .from(accommodationMedia)
         .where(eq(accommodationMedia.accommodationId, id))
-        .orderBy(asc(accommodationMedia.sortOrder))
+        .orderBy(
+            // The cover first: a group numbers its own photos from zero too.
+            desc(accommodationMedia.isFeatured),
+            asc(accommodationMedia.sortOrder),
+            asc(accommodationMedia.id)
+        )
 });

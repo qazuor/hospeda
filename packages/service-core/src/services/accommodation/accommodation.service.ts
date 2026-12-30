@@ -145,6 +145,11 @@ import {
     lockPhotoListing,
     readPhotoUnitGroupId
 } from '../accommodation-unit/photo-owner';
+import {
+    deleteUnitGroupPhotoFile,
+    lockRemovableUnitGroupPhoto,
+    markUnitGroupPhotoFile
+} from '../accommodation-unit/unit-group-photo-removal';
 import { ConversationService } from '../conversation/conversation.service.js';
 import { DestinationService } from '../destination/destination.service';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
@@ -3196,8 +3201,10 @@ export class AccommodationService extends BaseCrudService<
                             'FAQ not found for this accommodation'
                         );
                     }
+                    // HOS-55: the listing too, so an edit that waited for a merge to pass the
+                    // question to another listing does not bring it back.
                     const updatedFaq = await faqModel.update(
-                        { id: validated.faqId },
+                        { id: validated.faqId, accommodationId: validated.accommodationId },
                         {
                             ...validated.faq,
                             accommodationId: validated.accommodationId as AccommodationIdType
@@ -3206,8 +3213,8 @@ export class AccommodationService extends BaseCrudService<
                     );
                     if (!updatedFaq) {
                         throw new ServiceError(
-                            ServiceErrorCode.INTERNAL_ERROR,
-                            'Failed to update FAQ'
+                            ServiceErrorCode.NOT_FOUND,
+                            'FAQ not found for this accommodation'
                         );
                     }
                     // Post-write, inside the tx (HOS-1642, AC:V9a:6).
@@ -3823,25 +3830,28 @@ export class AccommodationService extends BaseCrudService<
                         ctx: { ...ctx, tx }
                     });
 
-                    // HOS-389 §4: the gallery IS the public page's content, so a
-                    // photo change has to purge it. Before this, none of the seven
-                    // media methods scheduled anything — a host replaced the cover
-                    // and the listing kept serving the old one from cache until some
-                    // unrelated edit happened to purge it.
-                    //
-                    // Guarded on public visibility for the same reason `_afterCreate`
-                    // is (HOS-203): a DRAFT/PRIVATE listing has no public footprint,
-                    // so purging its paths is wasted work and logged 404s in prod.
-                    if (this._isPubliclyVisible(accommodation)) {
-                        await this._scheduleAccommodationRevalidation(accommodation);
-                    }
-
-                    return { media: createdMedia };
+                    return { media: createdMedia, accommodation };
                 };
-                if (ctx?.tx) {
-                    return run(ctx.tx);
+                const { media, accommodation } = ctx?.tx
+                    ? await run(ctx.tx)
+                    : await withTransaction(run);
+
+                // HOS-389 §4: the gallery IS the public page's content, so a
+                // photo change has to purge it. Before this, none of the seven
+                // media methods scheduled anything — a host replaced the cover
+                // and the listing kept serving the old one from cache until some
+                // unrelated edit happened to purge it.
+                //
+                // Guarded on public visibility for the same reason `_afterCreate`
+                // is (HOS-203): a DRAFT/PRIVATE listing has no public footprint,
+                // so purging its paths is wasted work and logged 404s in prod.
+                //
+                // After the commit: before it, a reader could cache the old page again
+                // (HOS-4476). Whoever passes its own `ctx.tx` commits later.
+                if (this._isPubliclyVisible(accommodation)) {
+                    await this._scheduleAccommodationRevalidation(accommodation);
                 }
-                return withTransaction(run);
+                return { media };
             }
         });
     }
@@ -3985,6 +3995,11 @@ export class AccommodationService extends BaseCrudService<
      * becomes impossible rather than merely unlikely. See
      * `services/media/delete-media-asset.ts` for the full ordering rationale.
      *
+     * The photo of a unit group (HOS-55) goes the other way round: the locks, the check and the
+     * row first, and the file once that is committed. A group with a published unit keeps its last
+     * visible photo (409 `PUBLISHED_UNIT_REQUIREMENT`), and a refusal never reaches the storage.
+     * See `accommodation-unit/unit-group-photo-removal.ts`.
+     *
      * @param actor - The actor performing the action.
      * @param data  - Input containing accommodationId and mediaId.
      * @param ctx   - Optional service context for transaction propagation.
@@ -4022,22 +4037,28 @@ export class AccommodationService extends BaseCrudService<
                     );
                 }
 
+                const provider = this.mediaProvider;
+                const unitGroupId = readPhotoUnitGroupId({ photo: mediaRow });
                 // Binary first, row second. Runs outside the transaction on
                 // purpose — an external call cannot be rolled back, so it must
                 // fail before the DB is touched rather than after (see
-                // services/media/delete-media-asset.ts).
-                await deleteMediaAssetOrThrow({
-                    provider: this.mediaProvider,
-                    row: mediaRow,
-                    logger: this.logger
-                });
+                // services/media/delete-media-asset.ts). The photo of a unit
+                // group goes the other way round (unit-group-photo-removal.ts).
+                if (!unitGroupId) {
+                    await deleteMediaAssetOrThrow({
+                        provider,
+                        row: mediaRow,
+                        logger: this.logger
+                    });
+                }
 
                 // Soft-delete + resequence in a single transaction.
-                const unitGroupId = readPhotoUnitGroupId({ photo: mediaRow });
                 const doRemove = async (tx: DrizzleClient): Promise<void> => {
                     // The photos of a unit group are added and ordered under this lock (HOS-55).
-                    if (unitGroupId)
-                        await lockPhotoListing({ accommodationId: validated.accommodationId, tx });
+                    if (unitGroupId) {
+                        await lockRemovableUnitGroupPhoto({ photo: mediaRow, unitGroupId, tx });
+                        await markUnitGroupPhotoFile({ photo: mediaRow, provider, tx });
+                    }
                     await mediaModel.softDelete({ id: validated.mediaId }, actor.id, tx);
 
                     // Reload the remaining visible rows to resequence them: the ones of the
@@ -4081,6 +4102,16 @@ export class AccommodationService extends BaseCrudService<
                 // HOS-389 §4 — see `addMedia` for the guard's rationale.
                 if (this._isPubliclyVisible(accommodation)) {
                     await this._scheduleAccommodationRevalidation(accommodation);
+                }
+
+                // Inside somebody else's transaction nothing is committed yet: the mark stays and
+                // the daily retry deletes the file.
+                if (unitGroupId && !ctx?.tx) {
+                    await deleteUnitGroupPhotoFile({
+                        photo: mediaRow,
+                        provider,
+                        logger: this.logger
+                    });
                 }
 
                 return { success: true };
@@ -4511,19 +4542,19 @@ export class AccommodationService extends BaseCrudService<
                         ctx: { ...ctx, tx }
                     });
 
-                    // HOS-389 §4 — see `addMedia` for the guard's rationale. `alt`
-                    // is rendered into the public page, so correcting it has to
-                    // reach the cache.
-                    if (this._isPubliclyVisible(accommodation)) {
-                        await this._scheduleAccommodationRevalidation(accommodation);
-                    }
-
-                    return { media: updated };
+                    return { media: updated, accommodation };
                 };
-                if (ctx?.tx) {
-                    return run(ctx.tx);
+                const { media, accommodation } = ctx?.tx
+                    ? await run(ctx.tx)
+                    : await withTransaction(run);
+
+                // HOS-389 §4 — see `addMedia` for the guard's rationale. `alt`
+                // is rendered into the public page, so correcting it has to
+                // reach the cache.
+                if (this._isPubliclyVisible(accommodation)) {
+                    await this._scheduleAccommodationRevalidation(accommodation);
                 }
-                return withTransaction(run);
+                return { media };
             }
         });
     }
@@ -4629,17 +4660,17 @@ export class AccommodationService extends BaseCrudService<
                         ctx: { ...ctx, tx }
                     });
 
-                    // HOS-389 §4 — see `addMedia` for the guard's rationale.
-                    if (this._isPubliclyVisible(accommodation)) {
-                        await this._scheduleAccommodationRevalidation(accommodation);
-                    }
-
-                    return { media: archived };
+                    return { media: archived, accommodation };
                 };
-                if (ctx?.tx) {
-                    return run(ctx.tx);
+                const { media, accommodation } = ctx?.tx
+                    ? await run(ctx.tx)
+                    : await withTransaction(run);
+
+                // HOS-389 §4 — see `addMedia` for the guard's rationale.
+                if (this._isPubliclyVisible(accommodation)) {
+                    await this._scheduleAccommodationRevalidation(accommodation);
                 }
-                return withTransaction(run);
+                return { media };
             }
         });
     }
@@ -4754,19 +4785,19 @@ export class AccommodationService extends BaseCrudService<
                         ctx: { ...ctx, tx }
                     });
 
-                    // HOS-389 §4 — see `addMedia` for the guard's rationale.
-                    // Restoring an archived photo puts it back in the public
-                    // gallery, so it purges exactly like archiving does.
-                    if (this._isPubliclyVisible(accommodation)) {
-                        await this._scheduleAccommodationRevalidation(accommodation);
-                    }
-
-                    return { media: restored };
+                    return { media: restored, accommodation };
                 };
-                if (ctx?.tx) {
-                    return run(ctx.tx);
+                const { media, accommodation } = ctx?.tx
+                    ? await run(ctx.tx)
+                    : await withTransaction(run);
+
+                // HOS-389 §4 — see `addMedia` for the guard's rationale.
+                // Restoring an archived photo puts it back in the public
+                // gallery, so it purges exactly like archiving does.
+                if (this._isPubliclyVisible(accommodation)) {
+                    await this._scheduleAccommodationRevalidation(accommodation);
                 }
-                return withTransaction(run);
+                return { media };
             }
         });
     }

@@ -63,6 +63,8 @@ export class ListingPublicationService {
         readonly actor: Actor;
         readonly id: string;
         readonly vertical?: PublicationVertical;
+        /** The units of a complex or hotel that go out (HOS-55). A common listing refuses them. */
+        readonly unitIds?: readonly string[];
     }) {
         const db = getDb();
         const vertical = args.vertical ?? VerticalEnum.ACCOMMODATION;
@@ -77,6 +79,12 @@ export class ListingPublicationService {
                     throw new ServiceError(existing.error.code, existing.error.message);
                 if (!existing.data)
                     throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
+                expectedFamily = readAccommodationFamily(existing.data);
+                if (args.unitIds && expectedFamily === 'SINGLE')
+                    throw new ServiceError(
+                        ServiceErrorCode.VALIDATION_ERROR,
+                        'unitIds: a common listing has no units to choose'
+                    );
                 const completeness = await evaluateListingPublishCompleteness({
                     vertical,
                     listing: existing.data,
@@ -91,7 +99,6 @@ export class ListingPublicationService {
                     );
                 await assertOwnLocationFree({ vertical, id: args.id });
                 ownerId = existing.data.ownerId;
-                expectedFamily = readAccommodationFamily(existing.data);
                 break;
             }
             case VerticalEnum.VENUE: {
@@ -177,6 +184,7 @@ export class ListingPublicationService {
                 vertical,
                 listingId: args.id,
                 expectedFamily,
+                ...(args.unitIds ? { unitIds: args.unitIds } : {}),
                 event: 'listing_published',
                 emailPseudonym: email.pseudonym,
                 correlationId: randomUUID()
@@ -392,9 +400,12 @@ export function mapUnitPublishDenial(denial: UnitVisibilityDenial): ServiceError
         case 'NOT_FOUND':
             return new ServiceError(ServiceErrorCode.NOT_FOUND, 'Unit not found');
         case 'UNIT_INCOMPLETE':
-            return new ServiceError(ServiceErrorCode.UNIT_INCOMPLETE, 'Units are incomplete', {
-                units: denial.units
-            });
+            return new ServiceError(
+                ServiceErrorCode.UNIT_INCOMPLETE,
+                'Units are incomplete',
+                { units: denial.units },
+                ServiceErrorCode.UNIT_INCOMPLETE
+            );
         case 'LIMIT_REACHED':
             return new ServiceError(ServiceErrorCode.LIMIT_REACHED, 'Unit limit reached', {
                 limitKey: denial.limitKey,
@@ -404,7 +415,9 @@ export function mapUnitPublishDenial(denial: UnitVisibilityDenial): ServiceError
         case 'LAST_OPERATIVE_UNIT':
             return new ServiceError(
                 ServiceErrorCode.LAST_OPERATIVE_UNIT,
-                'The listing needs a unit in service'
+                'The listing needs a unit in service',
+                undefined,
+                ServiceErrorCode.LAST_OPERATIVE_UNIT
             );
         default: {
             const exhaustiveCheck: never = denial;

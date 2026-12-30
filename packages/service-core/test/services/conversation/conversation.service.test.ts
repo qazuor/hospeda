@@ -40,6 +40,9 @@ vi.mock('../../../src/utils/transaction.js', () => ({
                     })
                 })
             };
+            // What a test gives to `getDb` is also what the transaction runs.
+            const { getDb } = await import('@repo/db');
+            Object.assign(fakeTxClient, getDb());
             return fn({ tx: fakeTxClient, hookState: {} });
         }
     )
@@ -293,13 +296,24 @@ describe('ConversationService', () => {
     beforeEach(async () => {
         // Model mocks
         conversationModelMock = createTypedModelMock(ConversationModel, [
+            'findMergedInto',
+            'findVerifiedSuccessor',
+            'lockForVerification',
+            'lockListing',
+            'lockCurrent',
             'findById',
             'findByAnonymousEmailAndAccommodationId',
             'findByUserIdAndAccommodationId',
             'listByUserId',
             'listByAccommodationIds'
         ]);
-        messageModelMock = createTypedModelMock(MessageModel, ['findByConversationId']);
+        messageModelMock = createTypedModelMock(MessageModel, ['findByConversationId', 'findIds']);
+        asMock(messageModelMock.findIds).mockResolvedValue([]);
+        asMock(conversationModelMock.lockListing).mockResolvedValue({ isDeleted: false });
+        // Under the lock the conversation is the one that was read, unless a test says otherwise.
+        asMock(conversationModelMock.lockCurrent).mockImplementation((id: string) =>
+            asMock(conversationModelMock.findById)(id)
+        );
         accommodationModelMock = createTypedModelMock(AccommodationModel, ['findById']);
 
         // Service stubs
@@ -1682,6 +1696,7 @@ describe('ConversationService', () => {
     describe('markReadByOwner', () => {
         it('stamps lastReadAtByOwner and cancels only the OWNER schedule, in one transaction', async () => {
             // Arrange
+            asMock(conversationModelMock.findById).mockResolvedValue(makeConversation());
             const set = vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue([]) });
             asMock(withServiceTransaction).mockImplementationOnce(
                 async (fn: (ctx: Record<string, unknown>) => Promise<unknown>) =>
@@ -1705,6 +1720,19 @@ describe('ConversationService', () => {
                 conversationId: CONVERSATION_ID,
                 recipientSide: 'OWNER'
             });
+        });
+
+        it('answers NOT_FOUND, and marks nothing, when it was joined to another', async () => {
+            asMock(conversationModelMock.lockCurrent).mockResolvedValue(
+                makeConversation({ id: crypto.randomUUID() })
+            );
+
+            const result = await service.markReadByOwner(OWNER_ACTOR, {
+                conversationId: CONVERSATION_ID
+            });
+
+            expect(result.error?.code).toBe('NOT_FOUND');
+            expect(notificationScheduleMock.cancelForRecipient).not.toHaveBeenCalled();
         });
 
         it('rejects an empty conversation id without touching the database', async () => {

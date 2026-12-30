@@ -42,7 +42,7 @@ import {
     preparePlan,
     previewConversionPlan,
     proposeConversionPlan,
-    type ReadUnitLimit,
+    type ReadPlanCaps,
     withConversionSnapshot
 } from './conversion-planning';
 import { assertConvertibleState, invalidSources, shareListings } from './source-validation';
@@ -60,15 +60,13 @@ export interface RequestConversionResult {
     readonly alreadyExisted: boolean;
 }
 
-/** Collaborators of {@link AccommodationConversionService}; every one is replaceable in tests. */
-export interface AccommodationConversionServiceDeps {
+/** Replaceable collaborators of the service. Only the preview needs the caps, read by the API. */
+export interface AccommodationConversionServiceDeps extends Partial<ReadPlanCaps> {
     readonly model?: AccommodationConversionModel;
     /** The feature-flag evaluator. Defaults to the real {@link FeatureFlagService}. */
     readonly flags?: FlagEvaluator;
     /** The clock. Defaults to `new Date()`. */
     readonly now?: () => Date;
-    /** The cap of units in the owner's plan, read by the API. Only the preview needs it. */
-    readonly readUnitLimit?: ReadUnitLimit;
 }
 
 /**
@@ -79,13 +77,13 @@ export class AccommodationConversionService {
     private readonly flagsOverride: FlagEvaluator | undefined;
     private flagsLazy: FlagEvaluator | undefined;
     private readonly now: () => Date;
-    private readonly readUnitLimit?: ReadUnitLimit;
+    private readonly caps: Partial<ReadPlanCaps>;
 
     constructor(deps: AccommodationConversionServiceDeps = {}) {
         this.modelOverride = deps.model;
         this.flagsOverride = deps.flags;
         this.now = deps.now ?? (() => new Date());
-        this.readUnitLimit = deps.readUnitLimit;
+        this.caps = deps;
     }
 
     // Collaborators resolve on use, not at construction: the singleton below is built when
@@ -282,8 +280,10 @@ export class AccommodationConversionService {
         input: { actor: Actor; conversionId: string; plan?: unknown },
         tx?: DrizzleClient
     ): Promise<ConversionPreviewResult> {
-        if (!this.readUnitLimit) throw new Error('The preview needs `readUnitLimit`');
-        return previewConversionPlan({ ...input, readUnitLimit: this.readUnitLimit }, tx);
+        const { readUnitLimit, readPhotoCaps } = this.caps;
+        if (!readUnitLimit || !readPhotoCaps)
+            throw new Error('The preview needs the caps of the plan');
+        return previewConversionPlan({ ...input, readUnitLimit, readPhotoCaps }, tx);
     }
 
     /**

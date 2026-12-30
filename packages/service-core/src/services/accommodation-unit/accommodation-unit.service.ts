@@ -11,8 +11,7 @@ import {
     type DrizzleClient,
     eq,
     isNull,
-    type SelectAccommodationUnit,
-    withTransaction
+    type SelectAccommodationUnit
 } from '@repo/db';
 import {
     PublicationStatusEnum,
@@ -37,6 +36,7 @@ import {
     MAX_UNITS_PER_LISTING,
     unitRefusal
 } from './unit-listing-lock';
+import { runUnitChange, type UnitChange } from './unit-post-commit';
 
 /** The index that keeps two live units of a listing from having the same name. */
 const UNIT_NAME_UNIQUE_INDEX = 'accommodationUnit_accommodationId_name_uq';
@@ -94,7 +94,7 @@ export class AccommodationUnitService extends BaseService {
             input,
             schema: ListingSchema.extend({ groupId: z.uuid(), count: UnitCountSchema }),
             execute: ({ accommodationId, groupId, count }, actor) =>
-                withTransaction(async (tx) => {
+                runUnitChange(async (tx) => {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
                     await lockUnitGroup({ accommodationId, groupId, tx });
                     const units = await this.unitModel.findByAccommodation({
@@ -127,7 +127,10 @@ export class AccommodationUnitService extends BaseService {
                         )
                         .returning();
                     await recomputeUnitDerivedFields({ accommodationId, cause: 'COMPOSITION', tx });
-                    return { units: created.sort((a, b) => a.sortOrder - b.sortOrder) };
+                    return {
+                        result: { units: created.sort((a, b) => a.sortOrder - b.sortOrder) },
+                        edit: { listing, actor, fields: ['units'] }
+                    };
                 })
         });
     }
@@ -150,7 +153,7 @@ export class AccommodationUnitService extends BaseService {
             schema: ListingSchema.extend({ unitId: z.uuid(), data: UnitUpdateSchema }),
             execute: async ({ accommodationId, unitId, data }, actor) => {
                 try {
-                    return await withTransaction((tx) =>
+                    return await runUnitChange((tx) =>
                         this.applyPatch({ accommodationId, unitId, data, actor, tx })
                     );
                 } catch (error) {
@@ -176,14 +179,14 @@ export class AccommodationUnitService extends BaseService {
         readonly unitId: string;
         readonly data: UnitUpdateInput;
         readonly tx: DrizzleClient;
-    }): Promise<PatchedUnit> {
+    }): Promise<UnitChange<PatchedUnit>> {
         const listing = await lockUnitListing({ accommodationId, actor, tx });
         const saved = await this.lockUnit({ accommodationId, unitId, tx });
         const name = data.name === saved.name ? undefined : data.name;
         const outOfService =
             data.outOfService === saved.outOfService ? undefined : data.outOfService;
         if (name === undefined && outOfService === undefined)
-            return { ...saved, repairEnded: false };
+            return { result: { ...saved, repairEnded: false }, edit: null };
         if (outOfService) await this.assertNotLastOperative({ listing, unit: saved, tx });
 
         const updated = await this.unitModel.update(
@@ -200,7 +203,11 @@ export class AccommodationUnitService extends BaseService {
         if (outOfService !== undefined) {
             await recomputeUnitDerivedFields({ accommodationId, cause: 'COMPOSITION', tx });
         }
-        return { ...updated, repairEnded: outOfService === false };
+        return {
+            result: { ...updated, repairEnded: outOfService === false },
+            // The name of a unit is not public: changing only that refreshes no page.
+            edit: { listing, actor, fields: ['units'], isPublic: outOfService !== undefined }
+        };
     }
 
     /** Locks the group of a live unit and then the unit. One of another listing does not exist. */

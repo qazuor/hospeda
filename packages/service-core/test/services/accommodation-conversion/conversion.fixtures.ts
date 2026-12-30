@@ -72,8 +72,15 @@ export function listing(
 /** Listing 1 is always the target. */
 export const sourceOf = (
     listings: readonly ConversionListing[],
-    repeatedReviews = 0
-): ConversionSource => ({ targetId: uuid(1), ownerId: uuid(900), listings, repeatedReviews });
+    repeatedReviews = 0,
+    repeatedCalendars: readonly string[] = []
+): ConversionSource => ({
+    targetId: uuid(1),
+    ownerId: uuid(900),
+    listings,
+    repeatedReviews,
+    repeatedCalendars
+});
 
 /** Predictable ids for the groups and units of a proposal, from 500. */
 export function countingIds(): () => string {

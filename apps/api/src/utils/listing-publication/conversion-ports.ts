@@ -1,8 +1,9 @@
 import { accommodationModel, type DrizzleClient } from '@repo/db';
-import { VerticalEnum } from '@repo/schemas';
+import { LimitKeyEnum, VerticalEnum } from '@repo/schemas';
 import { AccommodationService, type ApplyConversionPorts } from '@repo/service-core';
 import { withPublicationLock } from '../../../../../packages/verticals/src/publication/publication-lock';
 import type { PublicationTransaction } from '../../../../../packages/verticals/src/publication/publication-types';
+import { readListingPhotoCap } from '../listing-access/photo-allowance';
 import { getListingPublicationPorts } from './ports';
 
 /**
@@ -33,6 +34,14 @@ function readIncompleteIn(tx: DrizzleClient): PublicationTransaction['readIncomp
 export function getConversionPorts(): ApplyConversionPorts {
     return {
         clock: getListingPublicationPorts().clock,
+        async readPhotoCaps({ listingId }) {
+            const capOf = (key: LimitKeyEnum) =>
+                readListingPhotoCap({ vertical: VerticalEnum.ACCOMMODATION, listingId, key });
+            return {
+                gallery: await capOf(LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION),
+                unitGroup: await capOf(LimitKeyEnum.MAX_PHOTOS_PER_UNIT)
+            };
+        },
         runLocked({ ownerId }, work) {
             let tx: DrizzleClient | undefined;
             const { unitOfWork } = getListingPublicationPorts({

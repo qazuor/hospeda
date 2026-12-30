@@ -1612,6 +1612,9 @@ export function createDbMock() {
             async findById(_id: string) {
                 return null;
             }
+            async findMergedInto(_id: string) {
+                return null;
+            }
             async findAll(_filters: unknown) {
                 return { items: [], total: 0 };
             }

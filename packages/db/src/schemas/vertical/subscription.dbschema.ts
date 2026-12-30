@@ -5,6 +5,7 @@ import {
     foreignKey,
     index,
     integer,
+    jsonb,
     pgTable,
     timestamp,
     uniqueIndex,
@@ -49,6 +50,9 @@ export const LIVE_SUBSCRIPTION_STATUSES = [
     'SUSPENDED',
     'CANCEL_SCHEDULED'
 ] as const;
+
+/** What an owner keeps published after a lower plan: chosen ids by limit key (Coord-23 D1). */
+export type KeepSelection = Record<string, string[]>;
 
 /**
  * A vertical subscription, created in this cut (AC:B3:29; Coord-21).
@@ -123,6 +127,13 @@ export const subscriptions = pgTable(
          * before migration 0265 carry their `updated_at` at migration time: an approximate date.
          */
         succeededAt: timestamp('succeeded_at', { withTimezone: true }),
+        /**
+         * What the owner chose to keep published when this row, a successor, is a lower plan with
+         * another billing cycle (HOS-55). Checked before the checkout, applied once when the row is
+         * authorized, and never read again: an abandoned checkout leaves it without effect.
+         * NULL when there was no choice. A same-cycle downgrade stores its own in the queue.
+         */
+        keepSelection: jsonb('keep_selection').$type<KeepSelection>(),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
         lastSweptAt: timestamp('last_swept_at', { withTimezone: true })

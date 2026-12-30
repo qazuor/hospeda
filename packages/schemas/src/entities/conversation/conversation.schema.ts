@@ -6,6 +6,7 @@
 
 import { z } from 'zod';
 import { ConversationStatusEnum } from '../../enums/conversation-status.enum.js';
+import { ConversationRequestedUnitSchema } from './conversation-requested-units.schema.js';
 
 /**
  * Core conversation schema — mirrors the `conversations` DB table.
@@ -29,6 +30,8 @@ export const ConversationSchema = z.object({
     checkIn: z.string().date().nullable().optional(),
     checkOut: z.string().date().nullable().optional(),
     guests: z.number().int().min(1).nullable().optional(),
+    // HOS-55: the units asked about in a complex or hotel; null for a general inquiry.
+    requestedUnits: z.array(ConversationRequestedUnitSchema).nullable().optional(),
     status: z.nativeEnum(ConversationStatusEnum),
     blockReason: z.string().max(1000).nullable(),
     locale: z.string().max(10),

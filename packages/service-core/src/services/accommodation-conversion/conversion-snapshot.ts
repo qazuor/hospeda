@@ -8,15 +8,20 @@
  * @module services/accommodation-conversion/conversion-snapshot
  */
 import {
+    accommodationFaqs,
     accommodations,
+    and,
     asc,
     type DrizzleClient,
     inArray,
+    isNull,
     rAccommodationAmenity,
     rAccommodationFeature
 } from '@repo/db';
 import { type CalendarRowIds, readCalendarRowIds } from '../accommodation-unit/family-first-group';
 import type { CheckedConversion } from './apply-conversion-types';
+import { type MovedConversation, readMovedConversations } from './steps/move-conversations';
+import { type MovedReview, readMovedReviews } from './steps/move-reviews';
 
 /** The columns of the listing that are copied. A function: `@repo/db` is only read on use. */
 const listingColumns = () => ({
@@ -60,6 +65,11 @@ export interface ConversionSnapshot extends Record<string, unknown> {
     readonly moved: {
         readonly photos: CheckedConversion['plan']['photos'];
         readonly calendars: readonly MovedCalendar[];
+        /** The order each question had. Only a merge moves questions, so only it has them. */
+        readonly faqs?: readonly { readonly id: string; readonly displayOrder: number | null }[];
+        /** Only of a merge. The links to a joined inquiry are followed with `conversations`. */
+        readonly reviews?: readonly MovedReview[];
+        readonly conversations?: readonly MovedConversation[];
     };
 }
 
@@ -70,12 +80,13 @@ export interface ConversionSnapshot extends Record<string, unknown> {
  * @param input.tx - The transaction of the application
  */
 export async function buildConversionSnapshot({
-    checked: { source, plan },
+    checked,
     tx
 }: {
     readonly checked: CheckedConversion;
     readonly tx: DrizzleClient;
 }): Promise<ConversionSnapshot> {
+    const { source, plan } = checked;
     const ids = source.listings.map(({ id }) => id);
     const rows = await tx
         .select(listingColumns())
@@ -113,6 +124,29 @@ export async function buildConversionSnapshot({
             ...(await readCalendarRowIds({ accommodationId: listingId, tx }))
         });
     }
+    const faqs =
+        ids.length > 1
+            ? await tx
+                  .select({
+                      id: accommodationFaqs.id,
+                      displayOrder: accommodationFaqs.displayOrder
+                  })
+                  .from(accommodationFaqs)
+                  .where(
+                      and(
+                          inArray(accommodationFaqs.accommodationId, ids),
+                          isNull(accommodationFaqs.deletedAt)
+                      )
+                  )
+                  .orderBy(asc(accommodationFaqs.id))
+            : undefined;
+    const ofGuests =
+        ids.length > 1
+            ? {
+                  reviews: await readMovedReviews({ tx, source }),
+                  conversations: await readMovedConversations({ tx, checked })
+              }
+            : {};
     return {
         version: 1,
         listings: rows.map((row) => {
@@ -135,6 +169,6 @@ export async function buildConversionSnapshot({
                     .map(({ featureId }) => featureId)
             };
         }),
-        moved: { photos: plan.photos, calendars }
+        moved: { photos: plan.photos, calendars, ...(faqs ? { faqs } : {}), ...ofGuests }
     };
 }

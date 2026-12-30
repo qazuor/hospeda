@@ -21,3 +21,4 @@ export * from './message.service.js';
 export type { AdvanceScheduleResult } from './notification-schedule.service';
 export * from './notification-schedule.service';
 export * from './purge-unverified-inquiries.service.js';
+export * from './requested-units.js';

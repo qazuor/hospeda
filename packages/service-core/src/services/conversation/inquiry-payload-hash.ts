@@ -12,6 +12,7 @@
  * @module services/conversation/inquiry-payload-hash
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
+import type { ConversationRequestedUnit } from '@repo/schemas';
 
 /** The guest-supplied fields that are held until the email is verified. */
 export interface InquiryPayload {
@@ -27,6 +28,8 @@ export interface InquiryPayload {
     readonly checkOut?: string | null;
     /** Declared guest count. */
     readonly guests?: number | null;
+    /** Units asked about, as stored: with the names the server copied (HOS-55). */
+    readonly requestedUnits?: readonly ConversationRequestedUnit[] | null;
 }
 
 /**
@@ -34,7 +37,8 @@ export interface InquiryPayload {
  *
  * The serialization is a fixed-order JSON array with `null` for absent values, so equal
  * payloads always hash equally and no field boundary can be forged by moving text between
- * adjacent fields.
+ * adjacent fields. The units are appended only when there are any: a payload without them
+ * hashes exactly as it did before they existed, so links already mailed keep working.
  *
  * @param input - `{ payload }` the held guest-supplied fields.
  * @returns `{ hash }` lowercase hex SHA-256.
@@ -53,7 +57,10 @@ export function computeInquiryPayloadHash({ payload }: { readonly payload: Inqui
         payload.guestPhone ?? null,
         payload.checkIn ?? null,
         payload.checkOut ?? null,
-        payload.guests ?? null
+        payload.guests ?? null,
+        ...(payload.requestedUnits?.length
+            ? [payload.requestedUnits.map((unit) => [unit.unitGroupId, unit.name, unit.count])]
+            : [])
     ]);
     return { hash: createHash('sha256').update(canonical, 'utf8').digest('hex') };
 }

@@ -31,11 +31,19 @@ import {
     countUnitsInUse,
     readConversionSource
 } from './conversion-source-reader';
+import type { ReadConversionPhotoCaps } from './photo-placement';
 import { invalidSources } from './source-validation';
 import { canApplyConversionTransition, conversionTransitionRefusal } from './transitions';
 
 /** Reads the cap of units of a family in the plan the owner has today. */
 export type ReadUnitLimit = UnitPublicationTransaction['readUnitLimit'];
+
+/** What the preview reads of the owner's plan. */
+export interface ReadPlanCaps {
+    readonly readUnitLimit: ReadUnitLimit;
+    /** Only called for a merge. */
+    readonly readPhotoCaps: ReadConversionPhotoCaps;
+}
 
 /**
  * Runs `work` where every query sees the same instant, so what one reads cannot disagree with
@@ -253,6 +261,7 @@ export interface ConversionPreviewResult {
  * @param input.conversionId - An open conversion
  * @param input.plan - A plan that is not saved, staff only
  * @param input.readUnitLimit - Reads the cap of the owner's plan
+ * @param input.readPhotoCaps - Reads the photo caps. Only called for a merge
  * @param existingTx - Optional transaction client
  */
 export async function previewConversionPlan(
@@ -260,13 +269,13 @@ export async function previewConversionPlan(
         actor,
         conversionId,
         plan: draft,
-        readUnitLimit
+        readUnitLimit,
+        readPhotoCaps
     }: {
         readonly actor: Actor;
         readonly conversionId: string;
         readonly plan?: unknown;
-        readonly readUnitLimit: ReadUnitLimit;
-    },
+    } & ReadPlanCaps,
     existingTx?: DrizzleClient
 ): Promise<ConversionPreviewResult> {
     const { ownerId, source, plan, unitsInUse } = await withConversionSnapshot(
@@ -283,8 +292,12 @@ export async function previewConversionPlan(
         { readOnly: true, existingTx }
     );
     const maxUnits = await readUnitLimit({ userId: ownerId, family: plan.family });
+    const photoCaps =
+        source.listings.length > 1
+            ? await readPhotoCaps({ listingId: source.targetId })
+            : undefined;
     return {
-        preview: buildConversionPreview({ source, plan, maxUnits, unitsInUse }),
+        preview: buildConversionPreview({ source, plan, maxUnits, unitsInUse, photoCaps }),
         planHash: computeConversionPlanHash({ plan, source })
     };
 }

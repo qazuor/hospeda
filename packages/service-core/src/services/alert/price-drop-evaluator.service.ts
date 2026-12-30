@@ -1,6 +1,13 @@
-import { AccommodationModel, ExperienceModel, TouristPriceAlertModel } from '@repo/db';
+import {
+    AccommodationModel,
+    type DrizzleClient,
+    ExperienceModel,
+    getDb,
+    TouristPriceAlertModel
+} from '@repo/db';
 import type { PriceAlert } from '@repo/schemas';
 import { isPublishedAlertExperience, readExperienceAlertPrice } from './experience-alert-price';
+import { toPriceCentavos } from './price-centavos';
 
 /**
  * Fallback threshold (percent) used when neither a per-alert
@@ -57,6 +64,10 @@ export type PriceDropMatch = PriceDropTarget & {
     dropPercent: number;
     /** Accommodation's price currency, when set. */
     currency: string | undefined;
+    /**
+     * The price is the lowest one of a complex or hotel, shown as "From". Absent means false.
+     */
+    isFromPrice?: boolean;
 };
 
 type PriceDropTarget =
@@ -198,6 +209,23 @@ export function resolveGlobalDefaultThresholdPercent(): number {
     return parsed;
 }
 
+/** Whether the listing is a complex or hotel. The entity type does not declare `family`. */
+function isMultiUnit(listing: object): boolean {
+    return 'family' in listing && (listing.family === 'COMPLEX' || listing.family === 'HOTEL');
+}
+
+/**
+ * Runs `read` so that every query of it sees the database as it was at one instant. A change of
+ * composition moves a price and the base of its alerts in one commit: two separate reads could
+ * pair the old base with the new price and notify a drop nobody made.
+ */
+function readInSnapshot<T>(read: (tx: DrizzleClient) => Promise<T>): Promise<T> {
+    return getDb().transaction(read, {
+        isolationLevel: 'repeatable read',
+        accessMode: 'read only'
+    });
+}
+
 // ---------------------------------------------------------------------------
 // I/O orchestration
 // ---------------------------------------------------------------------------
@@ -223,6 +251,7 @@ export class PriceDropEvaluatorService {
     private readonly accommodationModel: AccommodationModel;
     private readonly experienceModel: ExperienceModel;
     private readonly globalDefaultThresholdPercent: number;
+    private readonly runInSnapshot: typeof readInSnapshot;
 
     constructor(deps?: {
         alertModel?: TouristPriceAlertModel;
@@ -235,18 +264,24 @@ export class PriceDropEvaluatorService {
          * `process.env`.
          */
         globalDefaultThresholdPercent?: number;
+        /** Override of the read-only snapshot transaction, for tests without a database. */
+        runInSnapshot?: typeof readInSnapshot;
     }) {
         this.alertModel = deps?.alertModel ?? new TouristPriceAlertModel();
         this.accommodationModel = deps?.accommodationModel ?? new AccommodationModel();
         this.experienceModel = deps?.experienceModel ?? new ExperienceModel();
         this.globalDefaultThresholdPercent =
             deps?.globalDefaultThresholdPercent ?? resolveGlobalDefaultThresholdPercent();
+        this.runInSnapshot = deps?.runInSnapshot ?? readInSnapshot;
     }
 
     /**
      * Scans every active (`isActive: true`, not soft-deleted) price alert,
      * resolves its accommodation's current price, and returns the alerts
      * whose accommodation has dropped in price past the applicable threshold.
+     *
+     * Alerts and listings are read in one read-only snapshot, which ends before anything is
+     * computed or sent.
      *
      * Algorithm:
      * 1. Fetch ALL active alerts, paging through `TouristPriceAlertModel.findAll()`
@@ -276,23 +311,13 @@ export class PriceDropEvaluatorService {
     }: EvaluatePriceDropsInput): Promise<Map<string, PriceDropMatch[]>> {
         const result = new Map<string, PriceDropMatch[]>();
 
-        const alerts = await this.fetchAllActiveAlerts();
+        const { alerts, accommodations, experiences } = await this.runInSnapshot((tx) =>
+            this.readAlertsAndListings(tx)
+        );
         if (alerts.length === 0) {
             return result;
         }
 
-        const accommodationIds = [
-            ...new Set(
-                alerts.flatMap((alert) => (alert.accommodationId ? [alert.accommodationId] : []))
-            )
-        ];
-        const experienceIds = [
-            ...new Set(alerts.flatMap((alert) => (alert.experienceId ? [alert.experienceId] : [])))
-        ];
-        const [accommodations, experiences] = await Promise.all([
-            accommodationIds.length ? this.accommodationModel.findByIds(accommodationIds) : [],
-            experienceIds.length ? this.experienceModel.findByIds(experienceIds) : []
-        ]);
         const accommodationById = new Map(accommodations.map((listing) => [listing.id, listing]));
         const experienceById = new Map(experiences.map((listing) => [listing.id, listing]));
 
@@ -324,7 +349,7 @@ export class PriceDropEvaluatorService {
                 const price = accommodation.price?.price;
                 if (price === null || price === undefined) continue;
                 // Accommodation prices are decimal currency units; experiences already store cents.
-                currentPriceCentavos = Math.round(price * 100);
+                currentPriceCentavos = toPriceCentavos(price);
                 currency = accommodation.price?.currency;
                 target = {
                     accommodationId: accommodation.id,
@@ -347,6 +372,10 @@ export class PriceDropEvaluatorService {
             });
 
             if (match) {
+                // Only a complex or hotel says so: the match of a common listing stays as it was.
+                if (!experience && accommodation && isMultiUnit(accommodation)) {
+                    match.isFromPrice = true;
+                }
                 const existing = result.get(alert.userId);
                 if (existing) {
                     existing.push(match);
@@ -357,6 +386,26 @@ export class PriceDropEvaluatorService {
         }
 
         return result;
+    }
+
+    /** Reads every active alert and then the listings they watch, on one connection. */
+    private async readAlertsAndListings(tx: DrizzleClient) {
+        const alerts = await this.fetchAllActiveAlerts(tx);
+        const accommodationIds = [
+            ...new Set(
+                alerts.flatMap((alert) => (alert.accommodationId ? [alert.accommodationId] : []))
+            )
+        ];
+        const experienceIds = [
+            ...new Set(alerts.flatMap((alert) => (alert.experienceId ? [alert.experienceId] : [])))
+        ];
+        const accommodations = accommodationIds.length
+            ? await this.accommodationModel.findByIds(accommodationIds, tx)
+            : [];
+        const experiences = experienceIds.length
+            ? await this.experienceModel.findByIds(experienceIds, tx)
+            : [];
+        return { alerts, accommodations, experiences };
     }
 
     /**
@@ -371,14 +420,17 @@ export class PriceDropEvaluatorService {
      *
      * @internal
      */
-    private async fetchAllActiveAlerts(): Promise<PriceAlert[]> {
+    private async fetchAllActiveAlerts(tx: DrizzleClient): Promise<PriceAlert[]> {
         const alerts: PriceAlert[] = [];
         let page = 1;
 
         for (;;) {
             const { items } = await this.alertModel.findAll(
                 { isActive: true, deletedAt: null },
-                { page, pageSize: ALERT_SCAN_PAGE_SIZE }
+                // Ordered so that no page skips or repeats a row of another one.
+                { page, pageSize: ALERT_SCAN_PAGE_SIZE, sortBy: 'id' },
+                undefined,
+                tx
             );
             alerts.push(...items);
 

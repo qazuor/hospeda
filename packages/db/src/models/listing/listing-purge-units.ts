@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 import type { DrizzleClient } from '../../types.ts';
 
 /** The listing being purged, inside the purge transaction. */
@@ -50,6 +50,29 @@ export async function releaseUnitContent(args: PurgeUnitsArgs): Promise<void> {
     await blankConversions(args);
 }
 
+/** A calendar connection marked for the revocation at its provider. */
+interface MarkedConnection {
+    readonly id: string;
+    readonly provider: string;
+}
+
+/** Turns off and marks the connections of the listing that match, unless they already are. */
+async function markConnections({
+    tx,
+    listingId,
+    at,
+    onlyOf = sql``
+}: PurgeUnitsArgs & { readonly at: Date; readonly onlyOf?: SQL }): Promise<
+    readonly MarkedConnection[]
+> {
+    const result = await tx.execute(sql<{ id: string; provider: string }>`
+        UPDATE accommodation_calendar_sync
+        SET remote_deletion_pending_at = ${at}, is_active = false
+        WHERE accommodation_id = ${listingId} AND remote_deletion_pending_at IS NULL ${onlyOf}
+        RETURNING id, provider`);
+    return result.rows.map((row) => ({ id: String(row.id), provider: String(row.provider) }));
+}
+
 /**
  * Marks every calendar connection of the listing for the revocation at its provider. The daily
  * retry closes the marked ones, and the unit scope trigger lets them name a unit that is gone.
@@ -59,19 +82,34 @@ export async function releaseUnitContent(args: PurgeUnitsArgs): Promise<void> {
  * @param args.at - When it was marked.
  * @returns The connections marked now.
  */
-export async function markCalendarConnections({
+export function markCalendarConnections({
     tx,
     listingId,
     at
-}: PurgeUnitsArgs & { readonly at: Date }): Promise<
-    readonly { readonly id: string; readonly provider: string }[]
+}: PurgeUnitsArgs & { readonly at: Date }): Promise<readonly MarkedConnection[]> {
+    return markConnections({ tx, listingId, at });
+}
+
+/**
+ * Marks the calendar connections of some units, as {@link markCalendarConnections} does with the
+ * whole listing. The ones of the other units keep syncing.
+ *
+ * @param args.tx - The transaction of the change, holding the units.
+ * @param args.listingId - The accommodation.
+ * @param args.unitIds - The units.
+ * @param args.at - When they were marked.
+ * @returns The connections marked now.
+ */
+export function markUnitCalendarConnections({
+    tx,
+    listingId,
+    unitIds,
+    at
+}: PurgeUnitsArgs & { readonly unitIds: readonly string[]; readonly at: Date }): Promise<
+    readonly MarkedConnection[]
 > {
-    const result = await tx.execute(sql<{ id: string; provider: string }>`
-        UPDATE accommodation_calendar_sync
-        SET remote_deletion_pending_at = ${at}, is_active = false
-        WHERE accommodation_id = ${listingId} AND remote_deletion_pending_at IS NULL
-        RETURNING id, provider`);
-    return result.rows.map((row) => ({ id: String(row.id), provider: String(row.provider) }));
+    const onlyOf = sql`AND unit_id = ANY(${sql.param([...unitIds])}::uuid[])`;
+    return markConnections({ tx, listingId, at, onlyOf });
 }
 
 /**

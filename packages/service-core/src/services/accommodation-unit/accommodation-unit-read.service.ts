@@ -28,7 +28,7 @@ import { checkCanEditContent } from '../accommodation/accommodation.content-perm
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
 import type { CreatedUnitGroup } from './accommodation-unit-group.service';
 import { readAmenityIdsByUnitGroup } from './unit-group-amenities';
-import { unitRefusal } from './unit-listing-lock';
+import { type LockedUnitListing, lockUnitListing, unitRefusal } from './unit-listing-lock';
 
 /** The units of a listing, and how many units the owner publishes among all of the same family. */
 export interface OwnedUnits {
@@ -70,6 +70,27 @@ export function canReadUnits({
 export class AccommodationUnitReadService extends BaseService {
     constructor(config: ServiceConfig) {
         super(config, 'accommodationUnit');
+    }
+
+    /**
+     * Answers whose is a complex or hotel the actor may edit, for a change that takes the
+     * publication lock of its owner: that lock goes before the listing, so the owner must be known
+     * first. The caller checks again under its own lock.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @returns The listing, or the same refusals as any change to its units
+     */
+    readEditable(input: {
+        readonly actor: Actor;
+        readonly accommodationId: string;
+    }): Promise<ServiceOutput<LockedUnitListing>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'readEditable',
+            input,
+            schema: z.object({ accommodationId: z.uuid() }),
+            execute: ({ accommodationId }, actor) =>
+                withTransaction((tx) => lockUnitListing({ accommodationId, actor, tx }))
+        });
     }
 
     /**

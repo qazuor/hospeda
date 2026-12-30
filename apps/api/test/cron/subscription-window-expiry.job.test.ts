@@ -114,6 +114,7 @@ describe('subscription-window-expiry cron', () => {
             complements: mockComplementPorts,
             successionCloser: expect.objectContaining({ closeSuccession: expect.any(Function) }),
             successionSettler: expect.any(Function),
+            surplusStep: expect.objectContaining({ reconcile: expect.any(Function) }),
             scheduledChangeApplier: expect.objectContaining({
                 applyScheduledChange: expect.any(Function)
             })
@@ -129,6 +130,7 @@ describe('subscription-window-expiry cron', () => {
             complements: mockComplementPorts,
             successionCloser: expect.objectContaining({ closeSuccession: expect.any(Function) }),
             successionSettler: expect.any(Function),
+            surplusStep: expect.objectContaining({ reconcile: expect.any(Function) }),
             scheduledChangeApplier: expect.objectContaining({
                 applyScheduledChange: expect.any(Function)
             })

@@ -12,6 +12,9 @@
  * orphan. The service is built inside the handler, not at module scope, because
  * `getMediaProvider()` must run after `initializeMediaProvider()` at startup.
  *
+ * The photo of a unit group (HOS-55) goes row first and file last, and the last visible one of a
+ * group with a published unit answers 409 `PUBLISHED_UNIT_REQUIREMENT` without touching storage.
+ *
  * Ungated: removing one's own photo is always allowed (no entitlement check),
  * mirroring removeFaq which is also ungated on the protected carril.
  */
@@ -46,7 +49,8 @@ export const protectedRemoveMediaRoute = createProtectedRoute({
     summary: 'Remove photo from accommodation gallery (owner)',
     description:
         'Soft-delete a media row and resequence remaining visible photos. ' +
-        'Deletes the Cloudinary asset before the row. Ungated — removing own photos is always permitted; ' +
+        'Deletes the Cloudinary asset too. The last visible photo of a unit group with a published ' +
+        'unit answers 409 PUBLISHED_UNIT_REQUIREMENT. Ungated — removing own photos is always permitted; ' +
         'the service layer enforces UPDATE_OWN + ownership.',
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
     tags: ['Accommodations', 'Media'],
@@ -70,7 +74,8 @@ export const protectedRemoveMediaRoute = createProtectedRoute({
         });
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            const { code, message, details, reason } = result.error;
+            throw new ServiceError(code, message, details, reason);
         }
 
         return {

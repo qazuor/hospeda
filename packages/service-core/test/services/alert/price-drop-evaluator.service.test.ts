@@ -71,6 +71,9 @@ function makeAccommodation(
     } as unknown as Accommodation;
 }
 
+/** No database here: the reads run without a transaction. */
+const noSnapshot = <T>(read: (tx: never) => Promise<T>) => read(undefined as never);
+
 function makeService(deps: {
     alerts: PriceAlert[];
     accommodations: Accommodation[];
@@ -85,6 +88,7 @@ function makeService(deps: {
     };
 
     const service = new PriceDropEvaluatorService({
+        runInSnapshot: noSnapshot,
         alertModel: alertModel as unknown as TouristPriceAlertModel,
         accommodationModel: accommodationModel as unknown as AccommodationModel,
         experienceModel: {
@@ -401,6 +405,7 @@ describe('PriceDropEvaluatorService.evaluatePriceDrops', () => {
             .mockResolvedValueOnce({ items: secondPage, total: 201 });
 
         const service = new PriceDropEvaluatorService({
+            runInSnapshot: noSnapshot,
             alertModel: alertModel as unknown as TouristPriceAlertModel,
             accommodationModel: accommodationModel as unknown as AccommodationModel,
             globalDefaultThresholdPercent: 5
@@ -412,5 +417,25 @@ describe('PriceDropEvaluatorService.evaluatePriceDrops', () => {
         // Assert
         expect(alertModel.findAll).toHaveBeenCalledTimes(2);
         expect(result.get(USER_ID)).toHaveLength(fullPage.length + secondPage.length);
+    });
+});
+
+describe('"From" of a complex or hotel', () => {
+    it.each([
+        ['COMPLEX', true],
+        ['HOTEL', true],
+        ['SINGLE', undefined]
+    ])('marks the match of a %s listing as %s', async (family, isFromPrice) => {
+        const accommodation = makeAccommodation({ price: { price: 15_999.99 } });
+        const { service } = makeService({
+            alerts: [makeAlert()],
+            accommodations: [{ ...accommodation, family } as unknown as Accommodation]
+        });
+
+        const result = await service.evaluatePriceDrops({ since: WINDOW_START });
+
+        const [match] = result.get(USER_ID) ?? [];
+        expect(match?.currentPrice).toBe(1_599_999);
+        expect(match?.isFromPrice).toBe(isFromPrice);
     });
 });

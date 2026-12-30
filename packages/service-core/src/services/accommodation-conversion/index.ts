@@ -55,6 +55,7 @@ export {
     type ConversionSource,
     readConversionSource
 } from './conversion-source-reader';
+export type { ConversionPhotoCaps, ReadConversionPhotoCaps } from './photo-placement';
 export {
     CONVERSION_TRANSITION_ACTIONS,
     CONVERSION_TRANSITIONS,

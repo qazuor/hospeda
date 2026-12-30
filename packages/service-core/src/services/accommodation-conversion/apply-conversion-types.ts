@@ -10,6 +10,7 @@ import type { ConversionPlan } from '@repo/schemas';
 import type { PublicationTransaction } from '@repo/verticals';
 import type { Actor } from '../../types';
 import type { ConversionSource } from './conversion-source-reader';
+import type { ConversionPhotoCaps, ReadConversionPhotoCaps } from './photo-placement';
 
 /** One transaction that holds the publication lock of the owner, seen in its two forms. */
 export interface LockedConversionTransaction {
@@ -35,16 +36,24 @@ export interface ApplyConversionContext extends LockedConversionTransaction {
     readonly clock: Clock;
     /** Set by the first step. Read it with {@link checkedConversion}. */
     checked?: CheckedConversion;
+    /** The photo caps of the owner. Only a merge brings more photos to a gallery, so only it has them. */
+    readonly photoCaps?: ConversionPhotoCaps;
     readonly counts: ConversionResultCounts;
 }
 
 /** The name of each step, in the order of docs/06 section 8. */
 export type ApplyConversionStepName =
     | 'check'
+    | 'merge-support'
     | 'cap'
     | 'snapshot'
     | 'units'
     | 'target-data'
+    | 'calendars'
+    | 'media'
+    | 'amenities-and-faqs'
+    | 'reviews'
+    | 'conversations'
     | 'publish'
     | 'recompute'
     | 'finish';
@@ -65,6 +74,8 @@ export interface ApplyConversionPorts {
         args: { readonly ownerId: string },
         work: (locked: LockedConversionTransaction) => Promise<T>
     ) => Promise<T>;
+    /** Reads the photo caps, before the transaction: it takes a connection of its own. */
+    readonly readPhotoCaps: ReadConversionPhotoCaps;
     readonly clock: Clock;
 }
 

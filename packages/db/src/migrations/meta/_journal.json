@@ -2465,6 +2465,13 @@
       "when": 1798408552025,
       "tag": "0352_hos55_unit_group_view",
       "breakpoints": true
+    },
+    {
+      "idx": 353,
+      "version": "7",
+      "when": 1798580145857,
+      "tag": "0353_hos55_subscription_keep_selection",
+      "breakpoints": true
     }
   ]
 }

@@ -61,7 +61,11 @@ export type ListingSubEntityField =
     | 'dailySpecials'
     | 'events'
     | 'certificates'
-    | 'tags';
+    | 'tags'
+    // The units of a complex or hotel (HOS-55).
+    | 'unitGroups'
+    | 'units'
+    | 'commonAreas';
 
 /**
  * The closed list of listing fields that are NOT content (NUCLEO/08 §1.2:
@@ -226,8 +230,11 @@ export interface RecordListingSubEntityEditInput {
         readonly name?: string | null;
     };
     readonly actor: Actor;
-    /** The sub-entity field the act touched: the NAME only, never content. */
-    readonly field: ListingSubEntityField;
+    /**
+     * The sub-entity field the act touched: the NAME only, never content. Several when one act
+     * touched more than one, which still leaves one event.
+     */
+    readonly field: ListingSubEntityField | readonly ListingSubEntityField[];
     /** The service context of the write; its `tx` makes the event atomic with it. */
     readonly ctx?: ServiceContext;
 }
@@ -254,12 +261,13 @@ export interface RecordListingSubEntityEditInput {
 export async function recordListingSubEntityEdit(
     input: RecordListingSubEntityEditInput
 ): Promise<{ readonly recorded: boolean }> {
+    const fields = typeof input.field === 'string' ? [input.field] : input.field;
     return recordListingOwnerAct({
         eventType: 'listing.edited',
         entityType: input.entityType,
         listing: input.listing,
         actor: input.actor,
         ctx: input.ctx,
-        changes: [{ field: input.field }]
+        changes: fields.map((field) => ({ field }))
     });
 }

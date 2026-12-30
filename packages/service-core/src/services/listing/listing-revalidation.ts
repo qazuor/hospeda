@@ -27,11 +27,11 @@ const mediaRevalidationLogger = createLogger('listing-media-revalidation');
  * The listing entity types that have a cached public detail page.
  *
  * Not exported: every consumer of {@link scheduleListingRevalidation}
- * and {@link scheduleListingMediaRevalidation} passes a `'venue'` /
- * `'experience'` literal directly rather than importing this type — it exists
- * only to name the parameter here.
+ * and {@link scheduleListingMediaRevalidation} passes a literal directly rather
+ * than importing this type — it exists only to name the parameter here.
+ * `'accommodation'` is used by the changes to the units of a listing (HOS-55).
  */
-type ListingRevalidationEntityType = 'venue' | 'experience';
+type ListingRevalidationEntityType = 'accommodation' | 'venue' | 'experience';
 
 /**
  * The listing fields a purge needs. Typed structurally rather than against a
@@ -82,7 +82,7 @@ export function isListingPubliclyVisible(entity: RevalidatableListing): boolean 
  * degrades to purging the listing's own tags rather than throwing: a partial
  * purge beats a failed write.
  *
- * @param entityType - `'venue'` or `'experience'`.
+ * @param entityType - `'accommodation'`, `'venue'` or `'experience'`.
  * @param entity - The listing a public footprint is being purged for.  That
  *   is the POST-write row when the write published the listing or kept it
  *   public, and the PRE-write row when the write UNPUBLISHED it (HOS-1337):

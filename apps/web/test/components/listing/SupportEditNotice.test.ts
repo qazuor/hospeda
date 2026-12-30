@@ -13,6 +13,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { SupportEditPartSchema } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { createTranslations } from '@/lib/i18n';
 import { buildSupportEditNotice } from '@/lib/listing/support-edits';
@@ -80,6 +81,18 @@ describe('TEST:V8a:8 SupportEditNotice — row 26 in the owner account', () => {
 
         // Assert
         expect(notice?.edited).toContain('los horarios, las preguntas frecuentes y otros datos.');
+    });
+
+    it.each(['es', 'en', 'pt'] as const)('has its own text for every part in %s', (locale) => {
+        const { t } = createTranslations(locale);
+        const labels = SupportEditPartSchema.options.map((part) => {
+            const items = [{ occurredAt: '2026-10-05T15:00:00.000Z', parts: [part] }];
+            const edited = buildSupportEditNotice({ locale, items, t })?.edited ?? '';
+            return edited.slice(edited.indexOf(': ') + 2);
+        });
+
+        expect(labels.join()).not.toMatch(/MISSING|supportEdit/);
+        expect(new Set(labels).size).toBe(SupportEditPartSchema.options.length);
     });
 
     it('localizes the copy and the contact URL', () => {

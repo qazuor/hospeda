@@ -14,6 +14,13 @@ import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 import { countCreatedSinceQuery } from './conversation-counts.query.ts';
 import { conversationListingColumns } from './conversation-listing.query.ts';
+import {
+    findMergedConversation,
+    findVerifiedSuccessor,
+    lockCurrentConversation,
+    lockForVerification,
+    lockListingOfConversation
+} from './conversation-merge.query.ts';
 
 /**
  * ConversationModel provides data-access methods for the `conversations` table.
@@ -542,6 +549,34 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
     /** Counts non-deleted conversations on the given accommodations created at or after `since`. */
     countCreatedSince(ids: readonly string[], since: Date, tx?: DrizzleClient): Promise<number> {
         return countCreatedSinceQuery({ db: this.getClient(tx), ids, since });
+    }
+
+    /** See {@link findMergedConversation}. */
+    findMergedInto(id: string, tx?: DrizzleClient): Promise<SelectConversation | null> {
+        return findMergedConversation({ db: this.getClient(tx), id });
+    }
+
+    /** See {@link findVerifiedSuccessor}. */
+    findVerifiedSuccessor(id: string, tx?: DrizzleClient): Promise<SelectConversation | null> {
+        return findVerifiedSuccessor({ db: this.getClient(tx), id });
+    }
+
+    /** See {@link lockCurrentConversation}. */
+    lockCurrent(id: string, tx: DrizzleClient): Promise<SelectConversation | null> {
+        return lockCurrentConversation({ db: tx, id });
+    }
+
+    /** See {@link lockForVerification}. */
+    lockForVerification(
+        id: string,
+        tx: DrizzleClient
+    ): Promise<{ readonly sibling: SelectConversation | null }> {
+        return lockForVerification({ db: tx, id });
+    }
+
+    /** See {@link lockListingOfConversation}. */
+    lockListing(accommodationId: string, tx: DrizzleClient): Promise<{ isDeleted: boolean }> {
+        return lockListingOfConversation({ db: tx, accommodationId });
     }
 }
 

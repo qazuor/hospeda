@@ -8,7 +8,7 @@
  *
  * @module services/accommodation-unit/unit-group-media
  */
-import { type AccommodationMediaModel, accommodationMediaModel, withTransaction } from '@repo/db';
+import { type AccommodationMediaModel, accommodationMediaModel } from '@repo/db';
 import {
     LimitKeyEnum,
     type OwnerUnitGroupPhoto,
@@ -20,10 +20,10 @@ import { z } from 'zod';
 import { BaseService } from '../../base/base.service';
 import { type Actor, type ServiceConfig, ServiceError, type ServiceOutput } from '../../types';
 import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
-import { recordListingSubEntityEdit } from '../listing/listing-owner-act';
 import { assertSupportEditContentOnly } from '../listing/listing-support-edit';
 import { assertPhotoRoom } from '../media/assert-photo-room';
 import { lockUnitGroup, lockUnitListing } from './unit-listing-lock';
+import { runUnitChange } from './unit-post-commit';
 
 const GroupSchema = z.object({ accommodationId: z.uuid(), groupId: z.uuid() });
 
@@ -77,7 +77,7 @@ export class AccommodationUnitGroupMediaService extends BaseService {
                 maxPhotos: z.number()
             }),
             execute: ({ accommodationId, groupId, media, maxPhotos }, actor) =>
-                withTransaction(async (tx) => {
+                runUnitChange(async (tx) => {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
                     await lockUnitGroup({ accommodationId, groupId, tx });
                     // ACC:15: whoever edits as support never decides a moderation state.
@@ -109,14 +109,10 @@ export class AccommodationUnitGroupMediaService extends BaseService {
                         uploadedById: actor.id
                     };
                     const created = await this.mediaModel.create(row, tx);
-                    await recordListingSubEntityEdit({
-                        entityType: 'accommodation',
-                        listing,
-                        actor,
-                        field: 'media',
-                        ctx: { tx }
-                    });
-                    return { media: { ...created, unitGroupId: groupId } };
+                    return {
+                        result: { media: { ...created, unitGroupId: groupId } },
+                        edit: { listing, actor, fields: ['media'] }
+                    };
                 })
         });
     }
@@ -137,7 +133,7 @@ export class AccommodationUnitGroupMediaService extends BaseService {
             input,
             schema: GroupSchema.extend({ mediaIds: z.array(z.uuid()) }),
             execute: ({ accommodationId, groupId, mediaIds }, actor) =>
-                withTransaction(async (tx) => {
+                runUnitChange(async (tx) => {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
                     await lockUnitGroup({ accommodationId, groupId, tx });
                     const { items } = await this.mediaModel.findByAccommodation({
@@ -162,15 +158,10 @@ export class AccommodationUnitGroupMediaService extends BaseService {
                     for (const [sortOrder, id] of moved) {
                         await this.mediaModel.update({ id }, { sortOrder }, tx);
                     }
-                    if (moved.length > 0)
-                        await recordListingSubEntityEdit({
-                            entityType: 'accommodation',
-                            listing,
-                            actor,
-                            field: 'media',
-                            ctx: { tx }
-                        });
-                    return { mediaIds };
+                    return {
+                        result: { mediaIds },
+                        edit: moved.length > 0 ? { listing, actor, fields: ['media'] } : null
+                    };
                 })
         });
     }

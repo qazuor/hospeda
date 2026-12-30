@@ -80,7 +80,8 @@ router.delete('/:id', requireDeletePermission, adminMutationAudit(), async (c) =
                     message: result.error.message
                 },
                 c,
-                400
+                // It got other messages in the meantime: the same request can be sent again.
+                result.error.code === ServiceErrorCode.STALE_VERSION ? 409 : 400
             );
         }
 

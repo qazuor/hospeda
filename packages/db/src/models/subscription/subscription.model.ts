@@ -32,6 +32,7 @@ import {
 } from '../../schemas/vertical/provider-link.dbschema.ts';
 import { subscriptionScheduledChanges } from '../../schemas/vertical/scheduled-change.dbschema.ts';
 import {
+    type KeepSelection,
     LIVE_SUBSCRIPTION_STATUSES,
     type SelectSubscription,
     type SUBSCRIPTION_STATUSES,
@@ -176,6 +177,8 @@ export interface MintKeyAfterRejectedCreationInput {
     readonly subscriptionId: string;
     readonly rejectedKey: string;
     readonly declaredPayerEmail?: string;
+    /** The choice of this attempt (HOS-55). `undefined` leaves the one the row holds. */
+    readonly keepSelection?: KeepSelection | null;
     readonly createdAt: Date;
 }
 
@@ -262,10 +265,12 @@ export class SubscriptionModel {
                 .orderBy(desc(idempotencyKeys.createdAt), desc(idempotencyKeys.key))
                 .limit(1);
             if (latest?.key !== input.rejectedKey) return null;
-            if (input.declaredPayerEmail !== undefined) {
+            const { declaredPayerEmail, keepSelection } = input;
+            if (declaredPayerEmail !== undefined || keepSelection !== undefined) {
+                // Drizzle leaves out the columns set to `undefined`.
                 await tx
                     .update(subscriptions)
-                    .set({ declaredPayerEmail: input.declaredPayerEmail })
+                    .set({ declaredPayerEmail, keepSelection })
                     .where(eq(subscriptions.id, input.subscriptionId));
             }
             const key = randomUUID();

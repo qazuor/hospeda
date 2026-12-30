@@ -22,4 +22,5 @@ export * from './conversation.relations.schema.js';
 // Base entity schemas
 export * from './conversation.schema.js';
 export * from './conversation-listing.schema.js';
+export * from './conversation-requested-units.schema.js';
 export * from './message.schema.js';
