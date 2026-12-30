@@ -168,6 +168,7 @@ import {
     newsletterProtectedRoutes,
     newsletterPublicRoutes
 } from './newsletter';
+import { adminOutgoingMailRoutes } from './outgoing-mail/index.js';
 import {
     adminOwnerPromotionRoutes,
     protectedOwnerPromotionRoutes,
@@ -867,6 +868,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/billing/referrals', adminBillingReferralRoutes);
         app.route('/api/v1/admin/billing-prices', adminBillingPriceRoutes);
         app.route('/api/v1/admin/billing-insights', adminBillingInsightsRoutes);
+        app.route('/api/v1/admin/outgoing-mail', adminOutgoingMailRoutes);
         app.route('/api/v1/admin/plan-migrations', adminPlanMigrationRoutes);
         app.route('/api/v1/admin/billing-addon-products', adminBillingAddonProductRoutes);
         app.route('/api/v1/admin/addon-catalog', adminAddonCatalogRoutes);

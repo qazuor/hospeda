@@ -562,6 +562,10 @@
             "path": "/api/v1/admin/billing-insights/trials/conversion"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/unpaid"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/billing-permanent-grants"
         },
@@ -1872,6 +1876,14 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/newsletter/subscribers/stats"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/outgoing-mail"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/outgoing-mail/:id"
         },
         {
             "method": "GET",

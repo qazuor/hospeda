@@ -87,8 +87,9 @@ export function resolvedStatusExpression(): SQL {
 }
 
 /** The outer filters of the list, all on the union output. */
-function filterConditions(filter: OutgoingMailFilter): SQL[] {
+function filterConditions(filter: OutgoingMailFilter, id?: string): SQL[] {
     const conditions: SQL[] = [];
+    if (id !== undefined) conditions.push(sql`m.id = ${id}`);
     if (filter.recipient !== undefined) {
         const term = filter.recipient.trim();
         if (term.includes('@')) {
@@ -112,8 +113,8 @@ function filterConditions(filter: OutgoingMailFilter): SQL[] {
 }
 
 /** The shared union + filter CTEs of the list, parameterised by the outer filters. */
-function mailWithFilters(filter: OutgoingMailFilter): SQL {
-    const conditions = filterConditions(filter);
+function mailWithFilters(filter: OutgoingMailFilter, id?: string): SQL {
+    const conditions = filterConditions(filter, id);
     const where = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
     return sql`
         WITH mail AS (
@@ -257,6 +258,20 @@ function toOutgoingMail(row: OutgoingMailQueryRow): OutgoingMail {
  */
 export class OutgoingMailModel {
     public entityName = 'outgoing_mail';
+
+    /** Finds one mail by its public ID using the same safe projection as the list. */
+    async findById(id: string, tx?: DrizzleClient): Promise<OutgoingMail | null> {
+        try {
+            const { rows } = await (tx ?? getDb()).execute<Record<string, unknown>>(
+                sql`${mailWithFilters({ page: 1, pageSize: 1 }, id)} SELECT * FROM filtered LIMIT 1`
+            );
+            // DRIZZLE-LIMITATION: execute() cannot infer the row shape of a raw query.
+            return rows[0] ? toOutgoingMail(rows[0] as unknown as OutgoingMailQueryRow) : null;
+        } catch (error) {
+            const safe = toSafeDbError(error);
+            throw new DbError(this.entityName, 'findById', {}, safe.message, safe);
+        }
+    }
 
     /**
      * @param filter - The filters and page.

@@ -27,6 +27,7 @@ it.each([
     { path: '/collected', resourceType: 'billingInsightsCollected', query: 'month=2025-12' },
     { path: '/expected', resourceType: 'billingInsightsExpected', query: '' },
     { path: '/projection', resourceType: 'billingInsightsProjection', query: '' },
+    { path: '/unpaid', resourceType: 'billingInsightsUnpaid', query: 'state=overdue' },
     {
         path: '/charges',
         resourceType: 'billingInsightsCharges',

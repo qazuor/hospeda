@@ -20,6 +20,7 @@ import {
 } from '@repo/schemas';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { setAuditChangedFields } from '../../../middlewares/admin-mutation-audit';
 import {
     toOwnerView,
     type VideoProvider
@@ -30,6 +31,7 @@ import { getActorFromContext } from '../../../utils/actor';
 import { getPaginationResponse } from '../../../utils/pagination';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { videoModerationRefusalResponse } from '../../../utils/video-moderation-refusal';
+import { VIDEO_MODERATION_AUDIT } from '../../listing-video/video-audit-fields';
 
 const resolveProvider = (): VideoProvider | null => {
     const provider = getMediaProvider();
@@ -82,6 +84,7 @@ export const adminModerateAccommodationVideoRoute = createAdminRoute({
     requiredPermissions: [PermissionEnum.LISTING_MODERATE],
     requestParams: { id: AccommodationIdSchema, assetId: AccommodationVideoAssetIdSchema },
     requestBody: AccommodationVideoModerationBodySchema,
+    audit: VIDEO_MODERATION_AUDIT,
     responseSchema: AccommodationVideoReviewItemSchema,
     handler: async (
         ctx: Context,
@@ -102,6 +105,7 @@ export const adminModerateAccommodationVideoRoute = createAdminRoute({
         if (outcome.kind !== 'updated') {
             return videoModerationRefusalResponse({ ctx, refusal: outcome });
         }
+        setAuditChangedFields(ctx, VIDEO_MODERATION_AUDIT.effectiveFields);
         await revalidateAccommodationListing({ accommodationId });
         return AccommodationVideoReviewItemSchema.parse({
             ...toOwnerView({ row: outcome.row, provider: resolveProvider() }),
