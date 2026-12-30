@@ -1,14 +1,19 @@
 // HOS-3408 (A4b.10): registering a later installment takes a MANUAL agreement out of grace and
 // schedules the next one. ACTIVE -> GRACE_PERIOD -> ACTIVE is its normal month.
 import type { CoverageChangedEvent } from '@repo/billing-verticals-contract';
-import { manualPaymentModel, users } from '@repo/db';
+import { coveredPeriods, eq, manualPaymentModel, receipts, users } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { lockAgreementScope } from '../../../src/services/billing/agreement/agreement-scope-lock.js';
 import type { SinkFact } from '../../../src/services/billing/facts/billing-fact-sink.js';
 import { expireManualGraces } from '../../../src/services/billing/subscription/expire-manual-grace.service.js';
 import { registerManualPayment } from '../../../src/services/billing/subscription/register-manual-payment.service.js';
 import { sendGraceReminders } from '../../../src/services/billing/subscription/send-grace-reminders.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
-import { agreementState } from './support/agreement-lifecycle-fixtures.js';
+import {
+    agreementState,
+    holdTransaction,
+    waitForLockWaiters
+} from './support/agreement-lifecycle-fixtures.js';
 import {
     activeManualAgreement,
     installmentsOfPayer,
@@ -143,5 +148,127 @@ describe('registering a later installment of a MANUAL agreement', () => {
         await expect(s.register(new Date('2027-02-03T15:00:00.000Z'))).rejects.toMatchObject({
             reason: 'MANUAL_PAYMENT_NOT_AWAITING'
         });
+    });
+});
+
+/** Queues both acts behind the agreement's lock, in this order, then lets them run. */
+async function race<A, B>(
+    s: Awaited<ReturnType<typeof inGrace>>,
+    first: () => Promise<A>,
+    second: () => Promise<B>
+) {
+    const holder = holdTransaction((tx) =>
+        lockAgreementScope({ tx, agreementId: s.f.agreementId })
+    );
+    await holder.ready;
+    const one = Promise.allSettled([first()]);
+    await waitForLockWaiters(1);
+    const two = Promise.allSettled([second()]);
+    await waitForLockWaiters(2);
+    await holder.release();
+    return [(await one)[0], (await two)[0]] as const;
+}
+
+/** Covered periods and receipts of the payer. */
+async function moneyRows(s: Awaited<ReturnType<typeof inGrace>>) {
+    const db = getServiceTestDb();
+    const [installment] = await installmentsOfPayer(s.f.payerId);
+    if (!installment) throw new Error('No installment');
+    const covered = await db
+        .select()
+        .from(coveredPeriods)
+        .where(eq(coveredPeriods.manualPaymentId, installment.id));
+    const receipt = await db
+        .select()
+        .from(receipts)
+        .where(eq(receipts.manualPaymentId, installment.id));
+    return { installment, covered, receipt };
+}
+
+/** The expiry job over this agreement's payer only, at the instant its grace ends. */
+function expiryOf(s: Awaited<ReturnType<typeof inGrace>>) {
+    const find = manualPaymentModel.findManualGracesDue.bind(manualPaymentModel);
+    vi.spyOn(manualPaymentModel, 'findManualGracesDue').mockImplementation(async (query) =>
+        (await find({ ...query, limit: 10_000 })).filter((row) => row.userId === s.f.userId)
+    );
+    return () =>
+        expireManualGraces(
+            { pageSize: 1000 },
+            {
+                clock: { now: () => MANUAL_SUSPENDS },
+                beforeCancelNotice: outboxBeforeCancelNotice()
+            }
+        );
+}
+
+describe('concurrent acts over one installment (real transactions)', () => {
+    it('a registration that arrives before the expiry job leaves it nothing to do', async () => {
+        const s = await inGrace();
+        const expire = expiryOf(s);
+
+        const [registered, job] = await race(s, () => s.register(MANUAL_SUSPENDS), expire);
+
+        expect(registered).toMatchObject({ status: 'fulfilled', value: { effect: 'S5' } });
+        expect(job).toMatchObject({
+            status: 'fulfilled',
+            value: { suspended: 0, skipped: 1, errors: 0 }
+        });
+        await expectPaid(s);
+        const rows = await moneyRows(s);
+        expect([rows.installment.status, rows.covered.length, rows.receipt.length]).toEqual([
+            'REGISTERED',
+            1,
+            1
+        ]);
+    });
+
+    it('an expiry job that arrives first leaves the registration refused', async () => {
+        const s = await inGrace();
+        const expire = expiryOf(s);
+
+        const [job, registered] = await race(s, expire, () => s.register(MANUAL_SUSPENDS));
+
+        expect(job).toMatchObject({
+            status: 'fulfilled',
+            value: { suspended: 1, skipped: 0, errors: 0 }
+        });
+        expect(registered).toMatchObject({
+            status: 'rejected',
+            reason: { reason: 'MANUAL_PAYMENT_NOT_AWAITING' }
+        });
+        const state = await agreementState(s.f);
+        expect([state.payer, ...state.children].map((row) => row.status)).toEqual(
+            Array(4).fill('SUSPENDED')
+        );
+        const rows = await moneyRows(s);
+        expect([rows.installment.status, rows.covered.length, rows.receipt.length]).toEqual([
+            'DECLARED_UNPAID',
+            0,
+            0
+        ]);
+    });
+
+    it('two registrations of the same installment record one payment', async () => {
+        const s = await inGrace();
+        const at = new Date('2027-02-02T15:00:00.000Z');
+
+        const [first, second] = await race(
+            s,
+            () => s.register(at),
+            () => s.register(at)
+        );
+
+        expect(first).toMatchObject({ status: 'fulfilled', value: { effect: 'S5' } });
+        expect(second).toMatchObject({
+            status: 'rejected',
+            reason: { reason: 'MANUAL_PAYMENT_NOT_AWAITING' }
+        });
+        await expectPaid(s);
+        const rows = await moneyRows(s);
+        expect([rows.installment.status, rows.covered.length, rows.receipt.length]).toEqual([
+            'REGISTERED',
+            1,
+            1
+        ]);
     });
 });
