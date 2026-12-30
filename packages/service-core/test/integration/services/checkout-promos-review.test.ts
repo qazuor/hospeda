@@ -12,7 +12,14 @@
  *   until then Mercado Pago may still charge it.
  * - L3: the referee discount respects the program code's vertical restriction.
  */
-import { coveredPeriods, eq, payments, promoCodes, providerLinks, subscriptions } from '@repo/db';
+import {
+    coveredPeriods,
+    eq,
+    manualPayments,
+    promoCodes,
+    providerLinks,
+    subscriptions
+} from '@repo/db';
 import { PaymentProviderError } from '@repo/payments';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { composePromoAmount } from '../../../src/services/billing/promo/promo-composition.js';
@@ -322,24 +329,28 @@ describe('M2 the referee discount across verticals', () => {
         expect(marked).toHaveLength(1);
     };
 
-    /** A credited payment and the period it covered. */
-    const coverPeriod = async (subscriptionId: string) => {
+    /**
+     * A period covered by a manual payment. An automatic one would make the
+     * referee ineligible earlier and never reach the carry condition.
+     */
+    const coverPeriod = async (subscriptionId: string, registeredBy: string) => {
         const now = new Date();
         const [payment] = await getServiceTestDb()
-            .insert(payments)
+            .insert(manualPayments)
             .values({
                 subscriptionId,
-                amount: LIST_AMOUNT,
-                currency: 'ARS',
-                status: 'SUCCEEDED',
-                provider: 'mercadopago',
-                providerFactId: `hos-4534-${crypto.randomUUID()}`,
-                factAt: now
+                periodStart: now,
+                status: 'REGISTERED',
+                registeredBy,
+                registeredAt: now
             })
-            .returning({ id: payments.id });
-        await getServiceTestDb()
-            .insert(coveredPeriods)
-            .values({ subscriptionId, paymentId: payment!.id, periodStart: now, creditedAt: now });
+            .returning({ id: manualPayments.id });
+        await getServiceTestDb().insert(coveredPeriods).values({
+            subscriptionId,
+            manualPaymentId: payment?.id,
+            periodStart: now,
+            creditedAt: now
+        });
     };
 
     it('is carried from a CHARGE_DECLINED attempt whose preapproval was seen cancelled (HOS-4534)', async () => {
@@ -361,7 +372,7 @@ describe('M2 the referee discount across verticals', () => {
         // Arrange: money moved on it, so its discount was used there.
         const { fixture, first, venueOptionId } = await refereeWithDeadAttempt('CHARGE_DECLINED');
         await markSeenCancelled(first.subscriptionId);
-        await coverPeriod(first.subscriptionId);
+        await coverPeriod(first.subscriptionId, fixture.user.id);
 
         // Act
         const started = await checkout(fixture, { billingOptionId: venueOptionId });
