@@ -6,6 +6,7 @@
  * (anti-enumeration pattern).
  */
 
+import { ConversationModel } from '@repo/db';
 import {
     CreateMessageSchema,
     MessageSchema,
@@ -14,6 +15,7 @@ import {
     ServiceErrorCode
 } from '@repo/schemas';
 import { ConversationService, createSystemActor, MessageService } from '@repo/service-core';
+import { z } from 'zod';
 import { declareActAs } from '../../../middlewares/act-as-class';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
@@ -35,6 +37,8 @@ const SYSTEM_ACTOR = createSystemActor({
         PermissionEnum.CONVERSATION_REPLY_ANY
     ]
 });
+
+const conversationModel = new ConversationModel();
 
 const router = createRouter();
 
@@ -67,30 +71,14 @@ router.post('/:id/messages', declareActAs('DENY'), async (c) => {
         const body = parseResult.data;
         const actor = getActorFromContext(c);
 
-        // Ownership check: load the conversation to verify the actor owns it.
-        // Use a minimal getThread call (limit=0 is not valid; use limit=1 to peek).
-        const conversationSvc = new ConversationService(
-            { logger: apiLogger },
-            {
-                authSecret: env.HOSPEDA_BETTER_AUTH_SECRET,
-                siteUrl: env.HOSPEDA_SITE_URL
-            }
-        );
-
-        // We need to verify ownership without going through getThread (which
-        // updates read receipts). Use listForGuest and check presence, or load
-        // the conversation directly through the service layer.
-        // Simplest approach: delegate to MessageService.createMessage which will
-        // confirm the conversation exists, then do the ownership check via a
-        // lightweight inbox query. To keep it simple and avoid extra DB calls,
-        // we do a getThread call with limit=1 solely for ownership verification.
-        const ownCheck = await conversationSvc.getThread(
-            SYSTEM_ACTOR,
-            { conversationId, actorSide: 'GUEST', limit: 1 },
-            []
-        );
-
-        if (ownCheck.error) {
+        // SECURITY (write-IDOR): ownership is checked BEFORE getThread, which stamps the read
+        // receipt and cancels the pending notification of the guest. Same gate as the thread
+        // route: a foreign and a missing conversation both answer 404, with no side effect.
+        // An id that is not a UUID never reaches the database, which would refuse it with an error.
+        const existing = z.string().uuid().safeParse(conversationId).success
+            ? await conversationModel.findById(conversationId)
+            : null;
+        if (!existing || existing.userId !== actor.id) {
             return createErrorResponse(
                 {
                     code: ServiceErrorCode.NOT_FOUND,
@@ -102,8 +90,22 @@ router.post('/:id/messages', declareActAs('DENY'), async (c) => {
             );
         }
 
-        // Anti-enumeration: 404 even when the conversation belongs to another user
-        if (ownCheck.data.conversation.userId !== actor.id) {
+        const conversationSvc = new ConversationService(
+            { logger: apiLogger },
+            {
+                authSecret: env.HOSPEDA_BETTER_AUTH_SECRET,
+                siteUrl: env.HOSPEDA_SITE_URL
+            }
+        );
+
+        // Replying counts as having read the conversation.
+        const read = await conversationSvc.getThread(
+            SYSTEM_ACTOR,
+            { conversationId, actorSide: 'GUEST', limit: 1 },
+            []
+        );
+
+        if (read.error) {
             return createErrorResponse(
                 {
                     code: ServiceErrorCode.NOT_FOUND,
