@@ -48857,7 +48857,7 @@
         },
         "end_reason": {
           "name": "end_reason",
-          "type": "varchar(32)",
+          "type": "varchar(64)",
           "primaryKey": false,
           "notNull": false
         },

@@ -36,7 +36,6 @@ CREATE TABLE "agreement_welcome_seen" (
 );
 --> statement-breakpoint
 ALTER TABLE "agreement" DROP CONSTRAINT "ck_agreement_end_reason";--> statement-breakpoint
-ALTER TABLE "agreement" ALTER COLUMN "end_reason" SET DATA TYPE varchar(64);--> statement-breakpoint
 ALTER TABLE "agreement_adjustment_request" ADD CONSTRAINT "agreement_adjustment_request_version_id_agreement_version_id_fk" FOREIGN KEY ("version_id") REFERENCES "public"."agreement_version"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "agreement_adjustment_request" ADD CONSTRAINT "agreement_adjustment_request_customer_user_id_users_id_fk" FOREIGN KEY ("customer_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "agreement_response_state" ADD CONSTRAINT "agreement_response_state_agreement_version_id_agreement_version_id_fk" FOREIGN KEY ("agreement_version_id") REFERENCES "public"."agreement_version"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint

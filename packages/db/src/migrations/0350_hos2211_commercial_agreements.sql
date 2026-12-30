@@ -49,7 +49,7 @@ CREATE TABLE "agreement" (
 	"customer_user_id" uuid NOT NULL,
 	"trade_name" varchar(120) NOT NULL,
 	"status" varchar(16) NOT NULL,
-	"end_reason" varchar(32),
+	"end_reason" varchar(64),
 	"ended_at" timestamp with time zone,
 	"internal_notes" text,
 	"created_by" uuid NOT NULL,
