@@ -13,6 +13,8 @@
  */
 
 import { createLogger } from '@repo/logger';
+import { ServiceErrorCode } from '@repo/schemas';
+import { ServiceError } from '../../types';
 
 const logger = createLogger('geocoding');
 
@@ -23,6 +25,8 @@ const AR_BBOX = '-73.5,-55.0,-53.6,-21.8';
 // Photon answers 400 to any other `lang` (HOS-2203). `default` returns local
 // names, which are Spanish in Argentina.
 const PHOTON_LANGUAGES: ReadonlySet<string> = new Set(['default', 'de', 'en', 'fr']);
+// The one error body Nominatim's reverse endpoint uses for "no address here".
+const NOMINATIM_NO_ADDRESS_ERROR = 'Unable to geocode';
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const NOMINATIM_MIN_INTERVAL_MS = 1100;
 
@@ -61,6 +65,46 @@ async function throttleNominatim(): Promise<void> {
     lastNominatimAt = Date.now();
 }
 
+/** Machine-readable reason a client reads to say "the search is down". */
+export const GEOCODING_UNAVAILABLE_REASON = 'GEOCODING_PROVIDER_UNAVAILABLE';
+
+/**
+ * Thrown when a geocoding provider could not answer: a non-2xx response, a
+ * network failure or a timeout. It is distinct from "no match", which the
+ * functions return as an empty list or `null`, so callers can tell the user
+ * "nothing found" apart from "the search is down" (HOS-2203).
+ *
+ * It is a `ServiceError` with code `SERVICE_UNAVAILABLE` and reason
+ * {@link GEOCODING_UNAVAILABLE_REASON}, so every route that calls these
+ * functions answers 503 with that reason without catching it itself.
+ *
+ * A failure is never cached: the next identical request asks the provider again.
+ */
+export class GeocodingUnavailableError extends ServiceError {
+    /** Provider that failed. */
+    readonly provider: 'photon' | 'nominatim';
+    /** HTTP status the provider answered, when it answered at all. */
+    readonly status?: number;
+
+    constructor({
+        provider,
+        status
+    }: {
+        readonly provider: 'photon' | 'nominatim';
+        readonly status?: number;
+    }) {
+        super(
+            ServiceErrorCode.SERVICE_UNAVAILABLE,
+            `Geocoding provider ${provider} is unavailable`,
+            undefined,
+            GEOCODING_UNAVAILABLE_REASON
+        );
+        this.name = 'GeocodingUnavailableError';
+        this.provider = provider;
+        this.status = status;
+    }
+}
+
 export interface GeocodingDependencies {
     /** Replace the global fetch (useful for tests). */
     readonly fetchFn?: typeof fetch;
@@ -96,8 +140,9 @@ export interface GeocodingReverseInput {
 
 /**
  * Photon autocomplete — fast type-ahead suggestions for an address fragment.
- * Falls back to an empty array on network/parse errors so the caller never
- * shows a broken UI; provider failures are logged via the standard logger.
+ * Returns an empty array when nothing matches.
+ * @throws {GeocodingUnavailableError} when Photon cannot answer, so the caller
+ * can tell "nothing found" apart from "the search is down" (HOS-2203).
  */
 export async function geocodingAutocomplete(
     input: GeocodingAutocompleteInput,
@@ -122,26 +167,37 @@ export async function geocodingAutocomplete(
                 { provider: 'photon', status: res.status, lang },
                 'Geocoding autocomplete rejected by the provider'
             );
-            return [];
+            throw new GeocodingUnavailableError({ provider: 'photon', status: res.status });
         }
-        const json = (await res.json()) as PhotonResponse;
-        const suggestions = (json.features ?? []).map(photonFeatureToSuggestion);
+        const json = (await res.json()) as PhotonResponse | null;
+        if (!json || !Array.isArray(json.features)) {
+            // A 200 that is not a feature collection (a gateway page, an error
+            // body) is a failure, never a cacheable "no match".
+            logger.warn(
+                { provider: 'photon', lang },
+                'Geocoding autocomplete returned an unexpected body'
+            );
+            throw new GeocodingUnavailableError({ provider: 'photon', status: res.status });
+        }
+        const suggestions = json.features.map(photonFeatureToSuggestion);
         setCached(cacheKey, suggestions);
         return suggestions;
     } catch (error) {
+        if (error instanceof GeocodingUnavailableError) throw error;
         // Only the error name: a fetch message can carry the URL, and so the query.
         logger.warn(
             { provider: 'photon', error: error instanceof Error ? error.name : 'unknown', lang },
             'Geocoding autocomplete failed'
         );
-        return [];
+        throw new GeocodingUnavailableError({ provider: 'photon' });
     }
 }
 
 /**
  * Nominatim forward geocoding — resolves a free-text address to coordinates
  * + structured fields. Used when the user submits the form or selects a Photon
- * suggestion that lacks a precise pin.
+ * suggestion that lacks a precise pin. Returns `null` when nothing matches.
+ * @throws {GeocodingUnavailableError} when Nominatim cannot answer.
  */
 export async function geocodingForward(
     input: GeocodingForwardInput,
@@ -163,10 +219,17 @@ export async function geocodingForward(
     try {
         const res = await fetchFn(url, { headers: { 'User-Agent': deps.userAgent } });
         if (!res.ok) {
-            setCached(cacheKey, null);
-            return null;
+            logger.warn(
+                { provider: 'nominatim', status: res.status },
+                'Geocoding request rejected by the provider'
+            );
+            throw new GeocodingUnavailableError({ provider: 'nominatim', status: res.status });
         }
-        const json = (await res.json()) as NominatimSearchResult[];
+        const json = (await res.json()) as NominatimSearchResult[] | null;
+        if (!Array.isArray(json)) {
+            logger.warn({ provider: 'nominatim' }, 'Geocoding search returned an unexpected body');
+            throw new GeocodingUnavailableError({ provider: 'nominatim', status: res.status });
+        }
         const first = json[0];
         if (!first) {
             setCached(cacheKey, null);
@@ -175,15 +238,21 @@ export async function geocodingForward(
         const suggestion = nominatimResultToSuggestion(first);
         setCached(cacheKey, suggestion);
         return suggestion;
-    } catch {
-        return null;
+    } catch (error) {
+        if (error instanceof GeocodingUnavailableError) throw error;
+        logger.warn(
+            { provider: 'nominatim', error: error instanceof Error ? error.name : 'unknown' },
+            'Geocoding request failed'
+        );
+        throw new GeocodingUnavailableError({ provider: 'nominatim' });
     }
 }
 
 /**
  * Nominatim reverse geocoding — resolves coordinates to a structured address.
  * Used after the host drags the pin to a new location, with a debounce in the
- * frontend to respect the 1 req/s rate limit.
+ * frontend to respect the 1 req/s rate limit. Returns `null` when nothing matches.
+ * @throws {GeocodingUnavailableError} when Nominatim cannot answer.
  */
 export async function geocodingReverse(
     input: GeocodingReverseInput,
@@ -202,11 +271,24 @@ export async function geocodingReverse(
     try {
         const res = await fetchFn(url, { headers: { 'User-Agent': deps.userAgent } });
         if (!res.ok) {
-            setCached(cacheKey, null);
-            return null;
+            logger.warn(
+                { provider: 'nominatim', status: res.status },
+                'Geocoding request rejected by the provider'
+            );
+            throw new GeocodingUnavailableError({ provider: 'nominatim', status: res.status });
         }
-        const json = (await res.json()) as NominatimReverseResult;
-        if (!json?.lat || !json?.lon) {
+        const json = (await res.json()) as (NominatimReverseResult & { error?: string }) | null;
+        if (
+            !json ||
+            typeof json !== 'object' ||
+            (json.error !== undefined && json.error !== NOMINATIM_NO_ADDRESS_ERROR)
+        ) {
+            logger.warn({ provider: 'nominatim' }, 'Geocoding reverse returned an unexpected body');
+            throw new GeocodingUnavailableError({ provider: 'nominatim', status: res.status });
+        }
+        // Nominatim answers 200 `{ "error": "Unable to geocode" }` for a point
+        // with no address (open water, empty land): that is a real "no match".
+        if (!json.lat || !json.lon) {
             setCached(cacheKey, null);
             return null;
         }
@@ -216,8 +298,13 @@ export async function geocodingReverse(
         });
         setCached(cacheKey, suggestion);
         return suggestion;
-    } catch {
-        return null;
+    } catch (error) {
+        if (error instanceof GeocodingUnavailableError) throw error;
+        logger.warn(
+            { provider: 'nominatim', error: error instanceof Error ? error.name : 'unknown' },
+            'Geocoding request failed'
+        );
+        throw new GeocodingUnavailableError({ provider: 'nominatim' });
     }
 }
 

@@ -72,8 +72,13 @@ export function EditorLocationFinder({
     const [geolocationError, setGeolocationError] = useState<string | null>(null);
     const wrapperRef = useRef<HTMLDivElement | null>(null);
 
-    const { suggestions, isLoading } = useGeocodingSearch({ query, locale });
-    const { suggestion: reverse } = useGeocodingReverse({
+    const {
+        suggestions,
+        isLoading,
+        error: searchError,
+        searchedQuery
+    } = useGeocodingSearch({ query, locale });
+    const { suggestion: reverse, error: reverseError } = useGeocodingReverse({
         lat: pin?.lat ?? null,
         lng: pin?.lng ?? null,
         enabled: pin !== null
@@ -172,6 +177,16 @@ export function EditorLocationFinder({
                         ))}
                     </ul>
                 ) : null}
+                <SearchStatus
+                    message={resolveSearchStatus({
+                        query,
+                        isLoading,
+                        searchError,
+                        searchedQuery,
+                        resultCount: suggestions.length
+                    })}
+                    t={t}
+                />
             </div>
 
             <div className={styles.actions}>
@@ -206,6 +221,74 @@ export function EditorLocationFinder({
                     {reverse.label}
                 </Alert>
             ) : null}
+            {pin && reverseError ? (
+                <p
+                    className={styles.status}
+                    role="status"
+                >
+                    {t('host.properties.editor.location.reverseUnavailable')}
+                </p>
+            ) : null}
         </div>
+    );
+}
+
+/** What the address search tells the user under the field, if anything. */
+type SearchStatusMessage = 'noResults' | 'unavailable' | null;
+
+/**
+ * Decides the message under the address search (HOS-2203). "Nothing found"
+ * shows only once a search for exactly the typed text came back empty, and a
+ * failed request says the search is down instead, so the two are never
+ * confused and a stale answer never speaks for newer text.
+ *
+ * @param input.query - The text in the field.
+ * @param input.isLoading - A search is in flight.
+ * @param input.searchError - The last search failed.
+ * @param input.searchedQuery - The trimmed text the current results answer.
+ * @param input.resultCount - How many suggestions that search returned.
+ * @returns The message to show, or `null` for none.
+ */
+export function resolveSearchStatus({
+    query,
+    isLoading,
+    searchError,
+    searchedQuery,
+    resultCount
+}: {
+    readonly query: string;
+    readonly isLoading: boolean;
+    readonly searchError: string | null;
+    readonly searchedQuery: string | null;
+    readonly resultCount: number;
+}): SearchStatusMessage {
+    if (isLoading) return null;
+    if (searchError) return 'unavailable';
+    if (searchedQuery !== null && searchedQuery === query.trim() && resultCount === 0) {
+        return 'noResults';
+    }
+    return null;
+}
+
+/** Renders the search status line, announced politely to screen readers. */
+function SearchStatus({
+    message,
+    t
+}: {
+    readonly message: SearchStatusMessage;
+    readonly t: ReturnType<typeof createT>;
+}) {
+    if (message === null) return null;
+    return (
+        <p
+            className={message === 'unavailable' ? styles.error : styles.status}
+            role="status"
+        >
+            {t(
+                message === 'unavailable'
+                    ? 'host.properties.editor.location.searchUnavailable'
+                    : 'host.properties.editor.location.searchNoResults'
+            )}
+        </p>
     );
 }

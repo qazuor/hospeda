@@ -67,6 +67,15 @@
 }
 
 .error {
+    margin: 0;
     font: var(--app-meta);
     color: var(--status-danger-fg);
+}
+
+/* «No results» and «could not read the pin's address» (HOS-2203): information,
+   not an error, so it uses the muted tone instead of the danger one. */
+.status {
+    margin: 0;
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
 }
