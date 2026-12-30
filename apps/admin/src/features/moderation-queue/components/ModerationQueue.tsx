@@ -28,6 +28,8 @@ export interface ModerationQueueProps<TItem extends ModerationQueueItem> {
     readonly status: ModerationQueueStatus;
     /** Whether `items` is still the previous page (`isPlaceholderData`). */
     readonly isPageLoading?: boolean;
+    /** Read-only operators can inspect the queue without decision controls. */
+    readonly canDecide?: boolean;
     /** Items whose decision is in flight: only their buttons are disabled. */
     readonly busyIds: ReadonlySet<string>;
     /** Result of the last decision. */
@@ -76,6 +78,7 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
     pageSize,
     status,
     isPageLoading = false,
+    canDecide = true,
     busyIds,
     notice,
     texts,
@@ -205,6 +208,7 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
                     >
                         {items.map((item) => (
                             <QueueCard
+                                canDecide={canDecide}
                                 disabled={isPageLoading || busyIds.has(item.id)}
                                 key={item.id}
                                 label={getItemLabel(item)}
@@ -266,6 +270,7 @@ function LoadingCards() {
 }
 
 interface QueueCardProps {
+    readonly canDecide: boolean;
     readonly label: string;
     readonly disabled: boolean;
     readonly onApprove: () => void;
@@ -274,7 +279,7 @@ interface QueueCardProps {
 }
 
 /** One pending item with its two decisions. It takes the focus when the previous one leaves. */
-function QueueCard({ label, disabled, onApprove, onReject, children }: QueueCardProps) {
+function QueueCard({ label, disabled, onApprove, onReject, children, canDecide }: QueueCardProps) {
     const { t } = useTranslations();
 
     return (
@@ -284,25 +289,29 @@ function QueueCard({ label, disabled, onApprove, onReject, children }: QueueCard
             tabIndex={-1}
         >
             {children}
-            <div className="flex gap-2">
-                <Button
-                    aria-label={t('admin-pages.moderationDecision.approveItem', { item: label })}
-                    disabled={disabled}
-                    onClick={onApprove}
-                    size="sm"
-                >
-                    {t('admin-pages.moderationDecision.approve')}
-                </Button>
-                <Button
-                    aria-label={t('admin-pages.moderationDecision.rejectItem', { item: label })}
-                    disabled={disabled}
-                    onClick={(event) => onReject(event.currentTarget)}
-                    size="sm"
-                    variant="destructive"
-                >
-                    {t('admin-pages.moderationDecision.reject')}
-                </Button>
-            </div>
+            {canDecide ? (
+                <div className="flex gap-2">
+                    <Button
+                        aria-label={t('admin-pages.moderationDecision.approveItem', {
+                            item: label
+                        })}
+                        disabled={disabled}
+                        onClick={onApprove}
+                        size="sm"
+                    >
+                        {t('admin-pages.moderationDecision.approve')}
+                    </Button>
+                    <Button
+                        aria-label={t('admin-pages.moderationDecision.rejectItem', { item: label })}
+                        disabled={disabled}
+                        onClick={(event) => onReject(event.currentTarget)}
+                        size="sm"
+                        variant="destructive"
+                    >
+                        {t('admin-pages.moderationDecision.reject')}
+                    </Button>
+                </div>
+            ) : null}
         </li>
     );
 }

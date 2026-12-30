@@ -369,6 +369,8 @@ describe('the whole menu', () => {
 
     it('keeps every operator queue in Pendientes and metrics in Plataforma', () => {
         expect(linksOf({ sectionId: 'pendientes' }).map(({ link }) => link.route)).toEqual([
+            '/pendientes/resenas',
+            '/pendientes/videos',
             '/pendientes',
             '/pendientes/consultas',
             '/content/fix-requests',
