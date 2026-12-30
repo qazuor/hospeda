@@ -91,7 +91,7 @@ it('finds and opens an email match even if the name differs, with at most five r
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
     search(email);
     fireEvent.click(await screen.findByRole('option', { name: 'Lucía' }));
-    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/access/users/$id', params: { id } });
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/clientes/usuarios/$id', params: { id } });
     expect(new URL(mocks.fetch.mock.calls[0]?.[0].url).searchParams.get('pageSize')).toBe('5');
     expect(
         view.queryClient.getQueriesData({

@@ -95,8 +95,8 @@ describe('resolver real-shape contract', () => {
             expect(result.kpis.find((k) => k.key === 'attractions')).toBeUndefined();
             expect(result.kpis[0]).toMatchObject({ value: 7, href: '/accommodations' });
             // Tourists + owners both link to the users admin list.
-            expect(result.kpis.find((k) => k.key === 'tourists')?.href).toBe('/access/users');
-            expect(result.kpis.find((k) => k.key === 'owners')?.href).toBe('/access/users');
+            expect(result.kpis.find((k) => k.key === 'tourists')?.href).toBe('/clientes/usuarios');
+            expect(result.kpis.find((k) => k.key === 'owners')?.href).toBe('/clientes/usuarios');
         });
 
         it('splits users into tourists (USER+GUEST) and owners (HOST) from byRole', async () => {

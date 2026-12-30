@@ -367,7 +367,7 @@ describe('PageTabs', () => {
         });
 
         it('links every remaining user tab to a route that exists (HOS-4178)', () => {
-            const basePath = '/access/users/test-id';
+            const basePath = '/clientes/usuarios/test-id';
             for (const tab of userTabs) {
                 const href = `${basePath}${tab.href}`;
                 expect(

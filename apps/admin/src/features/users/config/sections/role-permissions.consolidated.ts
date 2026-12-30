@@ -14,7 +14,7 @@ import type { ConsolidatedSectionConfig } from '@/features/destinations/types/co
  * `grantedBy`, `grantReason`) that §6.5/§8 require the panel to display.
  *
  * The replacement is `UserRolesCard`, on the user's Permissions tab
- * (`/access/users/:id/permissions`) — a real multi-select over the role set
+ * (`/clientes/usuarios/:id/permissions`) — a real multi-select over the role set
  * with grant/revoke actions. See
  * `features/users/components/roles/UserRolesCard.tsx`.
  */
@@ -26,7 +26,7 @@ export const createRolePermissionsConsolidatedSection = (): ConsolidatedSectionC
     // View-only: the single remaining field (`authProvider`) is itself
     // `modes: ['view']`, and `filterSectionsByMode` filters FIELDS but never
     // drops a section that ends up empty — so advertising create/edit rendered
-    // a titled, described, empty card on `/access/users/new` and `.../edit`.
+    // a titled, described, empty card on `/clientes/usuarios/new` and `.../edit`.
     modes: ['view'],
     permissions: {
         view: [PermissionEnum.USER_READ_ALL],

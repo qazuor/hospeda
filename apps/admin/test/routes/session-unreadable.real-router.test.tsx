@@ -17,7 +17,9 @@ import {
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Component, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { adminFetch } from '@/lib/api/admin-fetch';
 import type { AuthState } from '@/lib/auth-session';
+import { invalidateAuthSession } from '@/lib/auth-session-cache';
 
 vi.unmock('@tanstack/react-router');
 vi.mock('@/components/layout/AppLayout', () => ({
@@ -136,6 +138,7 @@ function renderPanel({ path }: { readonly path: string }) {
 }
 
 beforeEach(() => {
+    invalidateAuthSession();
     vi.stubGlobal('scrollTo', vi.fn());
     fetchSession.mockReset().mockResolvedValue(VALID);
 });
@@ -150,6 +153,8 @@ async function openListAndType() {
     await screen.findByText('secret row');
     const input = screen.getByLabelText<HTMLInputElement>('name');
     fireEvent.change(input, { target: { value: 'unsaved' } });
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
     return { ...panel, input };
 }
 
@@ -190,6 +195,30 @@ describe('session that could not be read', () => {
         expect(await screen.findByText(TITLE)).toBeInTheDocument();
         expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
         expect(runLoader).not.toHaveBeenCalled();
+    });
+
+    it('redirects to login when a background 401 invalidates an in-flight navigation read', async () => {
+        const { go, router } = await openListAndType();
+        runLoader.mockClear();
+        let finishRead = (_value: AuthState) => {};
+        const stale = new Promise<AuthState>((resolve) => {
+            finishRead = resolve;
+        });
+        fetchSession.mockReturnValueOnce(stale).mockResolvedValue(NO_SESSION);
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+
+        await go({ to: '/other' });
+        await waitFor(() => expect(fetchSession).toHaveBeenCalledTimes(2));
+        await act(async () => {
+            await adminFetch({ url: '/api/v1/admin/feature-flags' });
+            finishRead(VALID);
+        });
+
+        expect(await screen.findByText('login page')).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/auth/signin');
+        expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+        expect(runLoader).not.toHaveBeenCalled();
+        expect(fetchSession).toHaveBeenCalledTimes(3);
     });
 
     it('sorting hides the page, sends nothing, and keeps the form for the retry', async () => {

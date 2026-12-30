@@ -132,7 +132,7 @@ const asText = (value: unknown): string | undefined =>
  *
  * @example
  * ```ts
- * toRouteTemplate('https://admin.test/access/users/ana-perez?tab=x'); // '/access/users/:x'
+ * toRouteTemplate('https://admin.test/clientes/usuarios/ana-perez?tab=x'); // '/clientes/usuarios/:x'
  * ```
  */
 export function toRouteTemplate(path: string): string {
@@ -445,7 +445,7 @@ const SELECTOR_ATTRIBUTE = /\[[\w-]+=(?:"[^"]*"|'[^']*'|[^\]]*)\]/g;
 
 const maskSpanText = (text: string): string => maskText(text.replace(SELECTOR_ATTRIBUTE, ''));
 
-/** `GET https://...` or `/access/users/ana`: the method stays, the address becomes a route. */
+/** `GET https://...` or `/clientes/usuarios/ana`: the method stays, the address becomes a route. */
 const sanitizeSpanName = (name: string): string => {
     const [, method = '', target = ''] = /^([A-Z]{3,7}\s+)?(.*)$/s.exec(name.trim()) ?? [];
     return /^(?:[a-z][a-z0-9+.-]*:)?\/\/|^\//i.test(target)

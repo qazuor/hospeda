@@ -10,7 +10,7 @@
 |------|--------|-------|
 | 1 List baseline | ✅ | 22 users page 1, page 2 follows. Console clean. `GET /api/v1/admin/users` → 200. |
 | 2 Create form fields | ✅ | 6 fields (displayName, slug, firstName, lastName, email, role). No nested. No password (Better Auth handles credentials). |
-| 3 Submit create | ✅ | `POST /api/v1/admin/users` → 201. Redirect to `/access/users/{uuid}`. |
+| 3 Submit create | ✅ | `POST /api/v1/admin/users` → 201. Redirect to `/clientes/usuarios/{uuid}`. |
 | 4 Verify create — UI | ✅ | Detail page renders all values + tabs (Perfil / Permisos / Actividad). |
 | 5 Verify create — DB | ✅ | Row in `users` table: role=USER, visibility=PUBLIC, lifecycle_state=ACTIVE, deleted_at=NULL. |
 | 6 Edit form loads | ✅ | Edit page hydrates with values. 4 sections (Información Básica 4/5, Contacto 1/2, Rol y Permisos 1/1, Estados 2/2). Adds 2 fields not in Create form (Fecha de Nacimiento, Sitio Web) plus Visibilidad + Estado de Cuenta. |
@@ -26,7 +26,7 @@
   - `admin-entities.columns.fullName` (column header)
   - `admin-entities.types.userRole.{system,admin,editor,host,user,guest}` (6 role badges)
   - `admin-entities.types.authProvider.betterAuth` (auth provider badge)
-- **Surface:** `/access/users` list, all rows.
+- **Surface:** `/clientes/usuarios` list, all rows.
 - **Fix direction:** add the 8 missing keys to `packages/i18n/src/locales/{es,en,pt}/admin-entities.json`. Also confirm whether `fullName` should map to existing `firstName + lastName` rendering.
 
 ### D-USERS.2 🟡 MED — No edit affordance from list row
@@ -38,13 +38,13 @@
 ### D-USERS.3 🟡 MED — Detail + edit show enum values in English
 
 - **Symptom:** detail page displays `Visibilidad: Public` and `Estado de Cuenta: Active` (English). Edit combobox values are also `Public` / `Active`.
-- **Surface:** `/access/users/{id}` and `/access/users/{id}/edit`.
+- **Surface:** `/clientes/usuarios/{id}` and `/clientes/usuarios/{id}/edit`.
 - **Suspected root cause:** enum value mapping not running through i18n keys (similar to D-DROPDOWN.1 already filed on destinations Visibilidad combo).
 - **Fix direction:** route enum labels through `common.enums.lifecycleState.*` and `common.enums.visibility.*` keys. Folds into the same sweep as D-DROPDOWN.1.
 
 ### D-USERS.4 🔴 CRITICAL — Edit submit silently rejected by client-side Zod validation on non-form field `authProviderUserId`
 
-- **Symptom:** clicking "Guardar cambios" on `/access/users/{id}/edit` shows no toast,
+- **Symptom:** clicking "Guardar cambios" on `/clientes/usuarios/{id}/edit` shows no toast,
   performs no network request, and DB row is unchanged. `updated_at == created_at`,
   edited `lastName` ("User-EDIT") was not persisted.
 - **Console evidence:**
@@ -67,7 +67,7 @@
   - `packages/schemas/src/entities/user/user.update.schema.ts` (or wherever the
       admin update payload schema lives) — confirm `authProviderUserId` should
       be `.optional().nullable()` to match DB nullability.
-  - `apps/admin/src/features/access/users/config/sections/...` — if the field
+  - `apps/admin/src/features/users/config/sections/...` — if the field
       should be editable, add it; if not, the schema must allow it absent.
   - `apps/admin/src/components/entity-pages/EntityEditContent.tsx:97-135` —
       improve the toast fallback for client-side validation errors so silent
@@ -81,8 +81,8 @@
 - **Symptom:** no way to soft-delete or archive a user from the admin UI. Buttons
   exist in list rows (View + Suplantar) and detail (Back + Edit) but no Eliminar /
   Archivar action.
-- **Surface:** `/access/users` and `/access/users/{id}`.
-- **Suspected root cause:** the entity config (`apps/admin/src/features/access/users/config/`)
+- **Surface:** `/clientes/usuarios` and `/clientes/usuarios/{id}`.
+- **Suspected root cause:** the entity config (`apps/admin/src/features/users/config/`)
   does not declare delete actions on the row config or the detail action bar.
 - **Fix direction:** add a guarded "Eliminar" action (with confirmation dialog
   and SUPER_ADMIN-only gating). Calls existing `DELETE /api/v1/admin/users/{id}`.

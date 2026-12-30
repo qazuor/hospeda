@@ -17,7 +17,7 @@ import {
 const PERSONAL = ['ana', 'perez', 'tok3n', '11 5555', 'example.com'];
 
 const ORIGIN = 'https://admin.example.com';
-const PAGE = `${ORIGIN}/access/users/ana-perez?email=ana@example.com&token=tok3n#ana`;
+const PAGE = `${ORIGIN}/clientes/usuarios/ana-perez?email=ana@example.com&token=tok3n#ana`;
 const API_URL = 'https://api.example.com/api/v1/admin/users/ana-perez?token=tok3n';
 
 const expectClean = (value: unknown) => {
@@ -28,7 +28,7 @@ const expectClean = (value: unknown) => {
 /** An event as the SDK builds it on a page with personal data in its address. */
 const eventOf = (error: Error, extra: Partial<ErrorEvent> = {}): ErrorEvent => ({
     type: undefined,
-    transaction: '/access/users/ana-perez',
+    transaction: '/clientes/usuarios/ana-perez',
     request: {
         url: PAGE,
         query_string: 'token=tok3n',
@@ -37,14 +37,14 @@ const eventOf = (error: Error, extra: Partial<ErrorEvent> = {}): ErrorEvent => (
         headers: { Referer: PAGE, 'User-Agent': 'Firefox' }
     },
     breadcrumbs: [
-        { category: 'navigation', data: { from: '/access/users', to: PAGE } },
+        { category: 'navigation', data: { from: '/clientes/usuarios', to: PAGE } },
         { category: 'fetch', data: { method: 'GET', url: API_URL } },
         { category: 'ui.click', message: 'button[title="Ana Perez"]' },
         { category: 'console', message: 'Ana Perez' },
         { category: 'sentry.event', message: 'Error: Ana Perez' }
     ],
     tags: { url: PAGE, requestId: 'req-1' },
-    extra: { path: '/access/users/ana-perez' },
+    extra: { path: '/clientes/usuarios/ana-perez' },
     exception: { values: [{ type: error.name, value: error.message }] },
     ...extra
 });
@@ -57,13 +57,16 @@ const send = (error: Error, extra?: Partial<ErrorEvent>, hint: EventHint = {}) =
 
 describe('toRouteTemplate', () => {
     it.each([
-        [PAGE, '/access/users/:x'],
-        ['https://ana:tok3n@admin.example.com/access/users', '/access/users'],
-        ['//admin.example.com/access/users', '/access/users'],
+        [PAGE, '/clientes/usuarios/:x'],
+        ['https://ana:tok3n@admin.example.com/clientes/usuarios', '/clientes/usuarios'],
+        ['//admin.example.com/clientes/usuarios', '/clientes/usuarios'],
         [API_URL, '/api/v1/admin/users/:x'],
-        ['/access/users/0b1e7f0c-9e3a-4d0c-8f5e-1a2b3c4d5e6f/edit', '/access/users/:x/edit'],
-        ['/access/users/ana%40example.com/', '/access/users/:x'],
-        ['/access/users/:x', '/access/users/:x'],
+        [
+            '/clientes/usuarios/0b1e7f0c-9e3a-4d0c-8f5e-1a2b3c4d5e6f/edit',
+            '/clientes/usuarios/:x/edit'
+        ],
+        ['/clientes/usuarios/ana%40example.com/', '/clientes/usuarios/:x'],
+        ['/clientes/usuarios/:x', '/clientes/usuarios/:x'],
         [`${ORIGIN}?token=tok3n`, '/'],
         ['', '/']
     ])('%s -> %s', (address, route) => {
@@ -144,15 +147,15 @@ describe('sanitizeEvent', () => {
     it('cleans the page address, the transaction, the headers and the breadcrumbs', () => {
         const event = send(apiError());
 
-        expect(event.transaction).toBe('/access/users/:x');
+        expect(event.transaction).toBe('/clientes/usuarios/:x');
         expect(event.request).toEqual({
-            url: '/access/users/:x',
-            headers: { Referer: '/access/users/:x', 'User-Agent': 'Firefox' }
+            url: '/clientes/usuarios/:x',
+            headers: { Referer: '/clientes/usuarios/:x', 'User-Agent': 'Firefox' }
         });
         expect(event.breadcrumbs).toHaveLength(4);
         expect(event.breadcrumbs?.[0]?.data).toEqual({
-            from: '/access/users',
-            to: '/access/users/:x'
+            from: '/clientes/usuarios',
+            to: '/clientes/usuarios/:x'
         });
     });
 
@@ -226,7 +229,7 @@ describe('sanitizeEvent', () => {
             stacktrace: {
                 frames: [
                     { filename: '/assets/index-abc.js', lineno: 3, function: 'go' },
-                    { filename: '/access/users/:x', lineno: 1 }
+                    { filename: '/clientes/usuarios/:x', lineno: 1 }
                 ]
             }
         });
@@ -281,11 +284,11 @@ describe('sanitizeSpan', () => {
 
     it('keeps the route of a page load and drops the account besides its id', () => {
         const span = sanitizeSpan(
-            spanOf('/access/users/ana-perez', {
+            spanOf('/clientes/usuarios/ana-perez', {
                 'sentry.op': 'pageload',
-                'sentry.segment.name': '/access/users/ana-perez',
+                'sentry.segment.name': '/clientes/usuarios/ana-perez',
                 'url.full': PAGE,
-                'url.path': '/access/users/ana-perez',
+                'url.path': '/clientes/usuarios/ana-perez',
                 'url.query': '?token=tok3n',
                 'url.fragment': 'ana',
                 'user.id': 'user-1',
@@ -295,14 +298,14 @@ describe('sanitizeSpan', () => {
         );
 
         expect(span).toEqual({
-            name: '/access/users/:x',
+            name: '/clientes/usuarios/:x',
             span_id: 's1',
             trace_id: 't1',
             attributes: {
                 'sentry.op': 'pageload',
-                'sentry.segment.name': '/access/users/:x',
-                'url.full': '/access/users/:x',
-                'url.path': '/access/users/:x',
+                'sentry.segment.name': '/clientes/usuarios/:x',
+                'url.full': '/clientes/usuarios/:x',
+                'url.path': '/clientes/usuarios/:x',
                 'user.id': 'user-1'
             }
         });

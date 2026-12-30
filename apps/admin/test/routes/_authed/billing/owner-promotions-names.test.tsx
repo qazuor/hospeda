@@ -76,7 +76,10 @@ it.each([
     ['experience', '/catalogo/experiencias/listing']
 ] as const)('links an active owner and a %s listing', async (entityType, href) => {
     const row = await mount({ entityType, ownerExists: true });
-    expect(row.getByRole('link', { name: 'Ana' })).toHaveAttribute('href', '/access/users/owner');
+    expect(row.getByRole('link', { name: 'Ana' })).toHaveAttribute(
+        'href',
+        '/clientes/usuarios/owner'
+    );
     expect(row.getByRole('link', { name: 'La ficha' })).toHaveAttribute('href', href);
 });
 
@@ -103,7 +106,7 @@ it('links a living owner without a name', async () => {
     const row = await mount({ ownerExists: true, ownerName: null });
     expect(row.getByRole('link', { name: 'Usuario sin nombre' })).toHaveAttribute(
         'href',
-        '/access/users/owner'
+        '/clientes/usuarios/owner'
     );
 });
 
