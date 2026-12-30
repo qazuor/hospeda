@@ -315,6 +315,19 @@ describe('scan of invented screens', () => {
         );
     });
 
+    it.each([
+        ['shows the failed notice', "{{ failed: 'x' }[notice]}", 0],
+        ['has no text for a failure', "{{ saved: 'x' }[notice]}", 1],
+        ['receives the notice and ignores it', 'null', 1]
+    ])('should judge a spread result by the component that %s', (_name, body, mutedCount) => {
+        const more = {
+            'components/Queue.tsx': `export function Queue({ notice }) { return <p>${body}</p>; }`
+        };
+        const screen = `import { Queue } from '../components/Queue';
+            function Page() { const { decisions } = useSaveThing(); return <Queue {...decisions} />; }`;
+        expect(scanCase({ more, screen, meta: SILENT }).muted).toHaveLength(mutedCount);
+    });
+
     it('should follow a hook given to a cell as a member of what a factory returned', () => {
         const more = {
             'lib/states.ts': `${IMPORT}
