@@ -18,7 +18,12 @@ export const pendientesSidebar: SidebarInput = {
             label: 'Reseñas',
             icon: 'ListIcon',
             route: '/pendientes/resenas',
-            permissions: ['DESTINATION_REVIEW_VIEW', 'ACCOMMODATION_REVIEW_VIEW'],
+            permissions: [
+                'DESTINATION_REVIEW_VIEW',
+                'ACCOMMODATION_REVIEW_VIEW',
+                'VENUE_MODERATE_REVIEW',
+                'EXPERIENCE_MODERATE_REVIEW'
+            ],
             onMissing: 'hide'
         },
         {
