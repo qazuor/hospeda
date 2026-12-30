@@ -27,6 +27,7 @@ export * from './insights-charges.schema.js';
 export * from './insights-month.schema.js';
 export * from './insights-movement.schema.js';
 export * from './insights-mrr.schema.js';
+export * from './insights-subscribers.schema.js';
 export * from './insights-trials.schema.js';
 export * from './insights-unpaid.schema.js';
 export * from './link-preapproval.schema.js';

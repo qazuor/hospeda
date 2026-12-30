@@ -21,7 +21,10 @@ import {
 } from '@repo/schemas';
 import type { Actor } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
+import { readLastCreditedCharges } from '../insights/last-credited-charge.js';
+import { priceSubscriptions } from '../insights/price-subscriptions.js';
 import { resolvePlanDisplayName } from '../plan-display-name.js';
+import { readLivePromosBatch } from '../promo/live-promos.js';
 import { assertAdminSubscriptionReadPermitted } from './admin-subscription-read-authorization.js';
 import { computeCourtesyBalanceMonths } from './courtesy-balance.js';
 
@@ -39,79 +42,111 @@ export async function getAdminSubscriptionDetail(
     }
     const { subscriptionId } = parsed.data;
     const now = ports.clock.now();
-    const { row, pause, grant } = await getDb().transaction(async (tx) => {
-        const [row] = await tx
-            .select({
-                id: subscriptions.id,
-                status: subscriptions.status,
-                class: subscriptions.class,
-                vertical: subscriptions.vertical,
-                userId: users.id,
-                ownerEmail: users.email,
-                displayName: users.displayName,
-                deletedAt: users.deletedAt,
-                planId: plans.id,
-                planSlug: plans.slug,
-                storedPlanName: plans.name,
-                planVertical: plans.vertical,
-                planVersionId: planVersions.id,
-                planVersionCurrent: planVersions.current,
-                planVersionSellable: planVersions.sellable,
-                planVersionCreatedAt: planVersions.createdAt,
-                cycle: billingOptions.cycle,
-                amountMinor: billingOptions.amount,
-                currency: billingOptions.currency,
-                paymentMethod: subscriptions.paymentMethod,
-                nextChargeAt: subscriptions.nextChargeAt,
-                serviceEndsAt: subscriptions.serviceEndsAt,
-                succeedsId: subscriptions.succeedsId,
-                succeededById: subscriptions.succeededById,
-                createdAt: subscriptions.createdAt
-            })
-            .from(subscriptions)
-            .leftJoin(users, eq(subscriptions.userId, users.id))
-            .leftJoin(planVersions, eq(subscriptions.planVersionId, planVersions.id))
-            .leftJoin(plans, eq(planVersions.planId, plans.id))
-            .leftJoin(billingOptions, eq(subscriptions.billingOptionId, billingOptions.id))
-            .where(eq(subscriptions.id, subscriptionId))
-            .limit(1);
-        if (!row) return { row: null, pause: null, grant: null };
-        // Match readBase in temporary-courtesy-preview.ts: only the open pause.
-        const [pause] = await tx
-            .select({
-                reason: subscriptionPauses.reason,
-                startsAt: subscriptionPauses.startsAt,
-                expectedEndAt: subscriptionPauses.expectedEndAt,
-                requestedMonths: subscriptionPauses.requestedMonths
-            })
-            .from(subscriptionPauses)
-            .where(
-                and(
-                    eq(subscriptionPauses.subscriptionId, subscriptionId),
-                    isNull(subscriptionPauses.actualEndAt)
+    const { row, pause, grant, nextAmountMinor, lastCharge, promos } = await getDb().transaction(
+        async (tx) => {
+            const [row] = await tx
+                .select({
+                    id: subscriptions.id,
+                    status: subscriptions.status,
+                    class: subscriptions.class,
+                    vertical: subscriptions.vertical,
+                    userId: users.id,
+                    ownerEmail: users.email,
+                    displayName: users.displayName,
+                    deletedAt: users.deletedAt,
+                    planId: plans.id,
+                    planSlug: plans.slug,
+                    storedPlanName: plans.name,
+                    planVertical: plans.vertical,
+                    planVersionId: planVersions.id,
+                    billingOptionId: subscriptions.billingOptionId,
+                    planVersionCurrent: planVersions.current,
+                    planVersionSellable: planVersions.sellable,
+                    planVersionCreatedAt: planVersions.createdAt,
+                    cycle: billingOptions.cycle,
+                    amountMinor: billingOptions.amount,
+                    currency: billingOptions.currency,
+                    paymentMethod: subscriptions.paymentMethod,
+                    nextChargeAt: subscriptions.nextChargeAt,
+                    serviceEndsAt: subscriptions.serviceEndsAt,
+                    succeedsId: subscriptions.succeedsId,
+                    succeededById: subscriptions.succeededById,
+                    createdAt: subscriptions.createdAt
+                })
+                .from(subscriptions)
+                .leftJoin(users, eq(subscriptions.userId, users.id))
+                .leftJoin(planVersions, eq(subscriptions.planVersionId, planVersions.id))
+                .leftJoin(plans, eq(planVersions.planId, plans.id))
+                .leftJoin(billingOptions, eq(subscriptions.billingOptionId, billingOptions.id))
+                .where(eq(subscriptions.id, subscriptionId))
+                .limit(1);
+            if (!row) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Subscription not found');
+            // Match readBase in temporary-courtesy-preview.ts: only the open pause.
+            const [pause] = await tx
+                .select({
+                    reason: subscriptionPauses.reason,
+                    startsAt: subscriptionPauses.startsAt,
+                    expectedEndAt: subscriptionPauses.expectedEndAt,
+                    requestedMonths: subscriptionPauses.requestedMonths
+                })
+                .from(subscriptionPauses)
+                .where(
+                    and(
+                        eq(subscriptionPauses.subscriptionId, subscriptionId),
+                        isNull(subscriptionPauses.actualEndAt)
+                    )
                 )
-            )
-            .limit(1);
-        // Match readBase in temporary-courtesy-preview.ts: open balance and future end.
-        const [grant] = await tx
-            .select({
-                id: courtesyGrants.id,
-                months: courtesyGrants.months,
-                startsAt: courtesyGrants.startsAt,
-                endsAt: courtesyGrants.endsAt
-            })
-            .from(courtesyGrants)
-            .where(
-                and(
-                    eq(courtesyGrants.subscriptionId, subscriptionId),
-                    isNull(courtesyGrants.balanceMonths),
-                    gt(courtesyGrants.endsAt, now)
+                .limit(1);
+            // Match readBase in temporary-courtesy-preview.ts: open balance and future end.
+            const [grant] = await tx
+                .select({
+                    id: courtesyGrants.id,
+                    months: courtesyGrants.months,
+                    startsAt: courtesyGrants.startsAt,
+                    endsAt: courtesyGrants.endsAt
+                })
+                .from(courtesyGrants)
+                .where(
+                    and(
+                        eq(courtesyGrants.subscriptionId, subscriptionId),
+                        isNull(courtesyGrants.balanceMonths),
+                        gt(courtesyGrants.endsAt, now)
+                    )
                 )
-            )
-            .limit(1);
-        return { row, pause: pause ?? null, grant: grant ?? null };
-    });
-    if (!row) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Subscription not found');
+                .limit(1);
+            const charging = row.status === 'ACTIVE' || row.status === 'GRACE_PERIOD';
+            const priced = charging
+                ? (await priceSubscriptions({ rows: [row], executor: tx })).get(subscriptionId)
+                : undefined;
+            const livePromos =
+                priced?.kind === 'PRICED'
+                    ? priced.promos
+                    : ((
+                          await readLivePromosBatch({
+                              subscriptionIds: [subscriptionId],
+                              executor: tx
+                          })
+                      ).get(subscriptionId) ?? []);
+            const charges = await readLastCreditedCharges({
+                subscriptionIds: [subscriptionId],
+                includeInternal: true,
+                executor: tx
+            });
+            return {
+                row,
+                pause: pause ?? null,
+                grant: grant ?? null,
+                nextAmountMinor: priced?.kind === 'PRICED' ? priced.amountMinor : null,
+                lastCharge: charges.get(subscriptionId) ?? null,
+                promos: livePromos.map((promo) => ({
+                    code: promo.code,
+                    effect: promo.discountKind,
+                    amountMinor: promo.value,
+                    chargesLeft: promo.remainingCharges
+                }))
+            };
+        }
+    );
     return AdminSubscriptionDetailSchema.parse({
         // Spread the row; the parser strips extras and the spread avoids the succession scanner's false positive on succeedsId.
         ...row,
@@ -141,7 +176,11 @@ export async function getAdminSubscriptionDetail(
                 : null,
         cycle: row.cycle,
         paymentMethod: row.paymentMethod,
-        nextChargeAt: row.nextChargeAt,
+        nextChargeAt:
+            row.status === 'ACTIVE' || row.status === 'GRACE_PERIOD' ? row.nextChargeAt : null,
+        nextAmountMinor,
+        promos,
+        lastCharge,
         createdAt: row.createdAt,
         serviceEndsAt: row.serviceEndsAt,
         planVersion:

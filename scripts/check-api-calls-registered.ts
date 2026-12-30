@@ -51,6 +51,8 @@ export interface KnownCall {
 
 /** One call whose method or route cannot be told, written by hand with the reason. */
 export interface UnresolvedEntry {
+    readonly kind?: 'query';
+    readonly query?: string;
     readonly file: string;
     readonly method: string;
     readonly route: string;
@@ -269,7 +271,7 @@ export function compareUnresolved({
     readonly unlisted: readonly UnresolvedAdminCall[];
     readonly stale: readonly UnresolvedEntry[];
 } {
-    const stale = [...entries];
+    const stale = entries.filter((entry) => entry.kind !== 'query');
     const unlisted = unresolved.filter((call) => {
         const index = stale.findIndex(
             (entry) =>
