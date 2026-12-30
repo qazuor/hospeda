@@ -117,6 +117,7 @@ export const AccommodationMediaSchema = z.object({
      * a partial unique index in the DB extras carril, T-003).
      */
     isFeatured: z.boolean(),
+    isCoverProposal: z.boolean().optional(),
     /**
      * 0-based display order within the active gallery. Lower = appears first.
      */

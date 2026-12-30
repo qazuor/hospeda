@@ -589,6 +589,12 @@ export async function setFeaturedVenueMedia(
         }
 
         // Guard: archived photos cannot be featured (DB CHECK constraint would fire).
+        if (mediaRow.isCoverProposal) {
+            throw new ServiceError(
+                ServiceErrorCode.VALIDATION_ERROR,
+                'Cover proposal requires moderation'
+            );
+        }
         if (mediaRow.state === 'archived') {
             throw new ServiceError(
                 ServiceErrorCode.VALIDATION_ERROR,

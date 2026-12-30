@@ -2416,6 +2416,13 @@
       "when": 1798625208890,
       "tag": "0345_lush_sunset_bain",
       "breakpoints": true
+    },
+    {
+      "idx": 346,
+      "version": "7",
+      "when": 1798642357008,
+      "tag": "0346_glossy_exiles",
+      "breakpoints": true
     }
   ]
 }

@@ -52,6 +52,7 @@
  */
 
 import type { DrizzleClient } from '@repo/db';
+import { ModerationStatusEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     addFeaturedMediaRow,
@@ -64,6 +65,7 @@ vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
     return {
         ...actual,
+        lockListingCover: vi.fn(),
         withTransaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({ __tx: true }))
     };
 });
@@ -79,6 +81,8 @@ type FakeRow = {
     /** The owning FK — the real port filters every read on it. */
     accommodationId: string;
     isFeatured: boolean;
+    isCoverProposal?: boolean;
+    moderationState?: ModerationStatusEnum;
     state: 'visible' | 'archived';
     sortOrder: number;
     deletedAt: Date | null;
@@ -120,7 +124,8 @@ class FakeMediaTable {
      */
     get visibleGalleryCount(): number {
         return this.rows.filter(
-            (r) => r.state === 'visible' && !r.isFeatured && r.deletedAt === null
+            (r) =>
+                r.state === 'visible' && !r.isFeatured && !r.isCoverProposal && r.deletedAt === null
         ).length;
     }
 
@@ -158,6 +163,8 @@ class FakeMediaTable {
                     id: `new-${this.nextId}`,
                     accommodationId: data.accommodationId as string,
                     isFeatured: data.isFeatured === true,
+                    isCoverProposal: data.isCoverProposal === true,
+                    moderationState: data.moderationState as ModerationStatusEnum,
                     state: (data.state as 'visible' | 'archived') ?? 'visible',
                     sortOrder: data.sortOrder as number,
                     deletedAt: null
@@ -176,9 +183,11 @@ class FakeMediaTable {
              * does NOT clear `isFeatured` and does NOT move `state`.
              */
             softDelete: async (where: Record<string, unknown>) => {
-                this.writes.push('softDelete');
-                const row = this.rows.find((r) => r.id === where.id);
+                const row = this.rows.find((r) =>
+                    Object.entries(where).every(([key, value]) => r[key as keyof FakeRow] === value)
+                );
                 if (!row) return 0;
+                this.writes.push('softDelete');
                 row.deletedAt = new Date();
                 return 1;
             }
@@ -186,12 +195,12 @@ class FakeMediaTable {
     }
 
     /** The REAL port, over the faithful model. */
-    port(): FeaturedMediaPort<FakeRow> {
+    port(moderationState?: ModerationStatusEnum): FeaturedMediaPort<FakeRow> {
         return buildOwnedMediaFeaturedPort<FakeRow>({
             mediaModel: this.model() as never,
             ownerKey: 'accommodationId',
             ownerId: OWNER_ID,
-            media: { url: 'https://cdn.example.com/new.jpg' },
+            media: { url: 'https://cdn.example.com/new.jpg', moderationState },
             findFeatured: async () =>
                 this.rows.find((r) => r.isFeatured && r.deletedAt === null) ?? null,
             deletedById: 'actor-1'
@@ -204,6 +213,31 @@ const CAP = 15;
 // ---------------------------------------------------------------------------
 
 describe('addFeaturedMediaRow (HOS-803)', () => {
+    it('preserves the published cover when the replacement needs approval', async () => {
+        const table = new FakeMediaTable(CAP, true);
+
+        await addFeaturedMediaRow({ port: table.port(ModerationStatusEnum.PENDING) });
+
+        expect(table.rows.find((row) => row.isFeatured && !row.deletedAt)?.id).toBe('cover-0');
+        expect(table.visibleGalleryCount).toBe(CAP);
+    });
+
+    it('replaces only the prior proposal and allows deleting the latest without touching the cover', async () => {
+        const table = new FakeMediaTable(CAP, true);
+        const { media: first } = await addFeaturedMediaRow({
+            port: table.port(ModerationStatusEnum.PENDING)
+        });
+        const { media: second } = await addFeaturedMediaRow({
+            port: table.port(ModerationStatusEnum.PENDING)
+        });
+
+        expect(first.deletedAt).not.toBeNull();
+        expect(second).toMatchObject({ isCoverProposal: true, isFeatured: false, deletedAt: null });
+        expect(table.featuredCount).toBe(1);
+        await table.model().softDelete({ id: second.id });
+        expect(table.rows.find((row) => row.isFeatured && !row.deletedAt)?.id).toBe('cover-0');
+    });
+
     it('creates a featured row when the gallery is at the cap — the reported bug', async () => {
         const table = new FakeMediaTable(CAP, true);
 

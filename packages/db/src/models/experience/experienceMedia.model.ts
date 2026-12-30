@@ -138,6 +138,7 @@ export class ExperienceMediaModel extends BaseModelImpl<ExperienceMedia> {
             }
             if (isFeatured !== undefined) {
                 conditions.push(eq(experienceMedia.isFeatured, isFeatured));
+                if (!isFeatured) conditions.push(eq(experienceMedia.isCoverProposal, false));
             }
 
             const whereClause = and(...conditions);
