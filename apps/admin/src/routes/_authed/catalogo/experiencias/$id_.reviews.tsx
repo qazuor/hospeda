@@ -1,4 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { PermissionEnum } from '@repo/schemas';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { experienceTabs, PageTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { experienceHooks } from '@/features/experience/hooks/useExperienceQuery';
@@ -8,9 +9,13 @@ import {
     ListingReviewsSection,
     useListingReviewFilters
 } from '@/features/listing/components/ListingReviewsSection';
+import { useTranslations } from '@/hooks/use-translations';
+import { requireAdminPermission } from '@/lib/admin-api-access';
 
 /** Moderation route for reviews and owner replies on one experience. */
 export const Route = createFileRoute('/_authed/catalogo/experiencias/$id_/reviews')({
+    beforeLoad: ({ context }) =>
+        requireAdminPermission(context, PermissionEnum.EXPERIENCE_MODERATE_REVIEW),
     component: ExperienceReviewsPage
 });
 
@@ -25,6 +30,7 @@ function ExperienceReviewsPage() {
 }
 
 function ExperienceReviews({ id }: { readonly id: string }) {
+    const { t } = useTranslations();
     const filters = useListingReviewFilters();
     const reviews = experienceHooks.useReviewsQuery({
         page: filters.page,
@@ -41,6 +47,13 @@ function ExperienceReviews({ id }: { readonly id: string }) {
                     basePath={`/catalogo/experiencias/${id}`}
                 />
 
+                <Link
+                    className="underline"
+                    to="/pendientes/resenas"
+                    search={{ tipo: 'experiencias', estado: 'todas', experienceId: id, page: 1 }}
+                >
+                    {t('admin-pages.reviewQueue.viewAll')}
+                </Link>
                 <ListingReviewsSection
                     filters={filters}
                     reviews={reviews}

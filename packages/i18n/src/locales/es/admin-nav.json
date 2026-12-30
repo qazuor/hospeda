@@ -15,7 +15,19 @@
         "actions": "Acciones",
         "noResults": "No encontramos nada con «{{text}}»",
         "shortcutMac": "⌘K",
-        "shortcutOther": "Ctrl K"
+        "shortcutOther": "Ctrl K",
+        "entities": {
+            "users": { "label": "Usuarios", "failed": "No pudimos buscar en usuarios" },
+            "accommodations": {
+                "label": "Alojamientos",
+                "failed": "No pudimos buscar en alojamientos"
+            },
+            "venues": { "label": "Locales", "failed": "No pudimos buscar en locales" },
+            "experiences": {
+                "label": "Experiencias",
+                "failed": "No pudimos buscar en experiencias"
+            }
+        }
     },
     "topbar": {
         "toggleMenu": "Alternar menú",

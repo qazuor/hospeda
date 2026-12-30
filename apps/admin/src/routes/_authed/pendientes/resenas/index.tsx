@@ -10,29 +10,40 @@ import {
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 
+const reviewKinds = reviewQueueSearch.shape.tipo.unwrap().options;
+
 /** Review queue restricted to the review types the operator can read. */
 export const Route = createFileRoute('/_authed/pendientes/resenas/')({
     validateSearch: (search) => reviewQueueSearch.parse(search),
     beforeLoad: ({ context, search }) => {
         const permissions =
             (context as { readonly permissions?: readonly PermissionEnum[] }).permissions ?? [];
-        const tipo = permissions.includes(PermissionEnum.DESTINATION_REVIEW_VIEW)
-            ? 'destinos'
-            : 'alojamientos';
         const requested = reviewTypes[search.tipo];
-        if (!permissions.includes(requested.view)) {
-            if (tipo === 'destinos')
+        const tipo = reviewKinds.find((kind) => permissions.includes(reviewTypes[kind].view));
+        const allowedType = permissions.includes(requested.view)
+            ? search.tipo
+            : (tipo ?? search.tipo);
+        switch (allowedType) {
+            case 'destinos':
                 requireAdminPermission(context, PermissionEnum.DESTINATION_REVIEW_VIEW);
-            else requireAdminPermission(context, PermissionEnum.ACCOMMODATION_REVIEW_VIEW);
+                break;
+            case 'alojamientos':
+                requireAdminPermission(context, PermissionEnum.ACCOMMODATION_REVIEW_VIEW);
+                break;
+            case 'locales':
+                requireAdminPermission(context, PermissionEnum.VENUE_MODERATE_REVIEW);
+                break;
+            case 'experiencias':
+                requireAdminPermission(context, PermissionEnum.EXPERIENCE_MODERATE_REVIEW);
+                break;
+        }
+        if (allowedType !== search.tipo) {
             throw redirect({
                 to: '/pendientes/resenas',
-                search: { ...search, tipo, page: 1 },
+                search: { ...search, tipo: allowedType, page: 1 },
                 replace: true
             });
         }
-        if (search.tipo === 'destinos')
-            requireAdminPermission(context, PermissionEnum.DESTINATION_REVIEW_VIEW);
-        else requireAdminPermission(context, PermissionEnum.ACCOMMODATION_REVIEW_VIEW);
         return { reviewPermissions: permissions };
     },
     component: ReviewQueuePage
@@ -67,7 +78,7 @@ function ReviewQueuePage() {
                         void navigate({ search: next });
                     }}
                 >
-                    {(['destinos', 'alojamientos'] as const)
+                    {reviewKinds
                         .filter((type) => reviewPermissions.includes(reviewTypes[type].view))
                         .map((type) => (
                             <option
@@ -123,7 +134,12 @@ function ReviewQueuePage() {
                 getItemLabel={(item) =>
                     item.title ?? item.target.label ?? t('admin-pages.reviewQueue.target')
                 }
-                renderItem={(item) => <ReviewQueueCard item={item} />}
+                renderItem={(item) => (
+                    <ReviewQueueCard
+                        item={item}
+                        canOpenTarget={reviewPermissions.includes(config.targetView)}
+                    />
+                )}
                 onPageChange={(next) => void navigate({ search: { ...search, page: next } })}
                 onRetry={() => void query.refetch()}
             />

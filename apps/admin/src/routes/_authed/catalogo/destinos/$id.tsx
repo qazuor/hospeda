@@ -82,6 +82,7 @@ function DestinationViewPage() {
             {/* Level 3 Navigation: Page Tabs */}
             <PageTabs
                 tabs={destinationTabs}
+                entityId={id}
                 basePath={`/catalogo/destinos/${id}`}
             />
 

@@ -43,6 +43,7 @@ export function DestinationSubTabLayout({
 
             <PageTabs
                 tabs={destinationTabs}
+                entityId={destinationId}
                 basePath={`${ADMIN_ROUTES.destinations.list}/${destinationId}`}
             />
 
