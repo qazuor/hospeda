@@ -486,7 +486,7 @@ describe('readOwnSubscriptions agreement exclusion (HOS-3365)', () => {
     it.each([
         false,
         true
-    ])('explicitly excludes AGREEMENT in both queries, unsettled=%s', async (includeUnsettled) => {
+    ])('explicitly excludes AGREEMENT in every principal query, unsettled=%s', async (includeUnsettled) => {
         agreementMock.candidateRows = [candidate()];
         agreementMock.wheres.length = 0;
         agreementMock.selects = 0;
@@ -494,7 +494,8 @@ describe('readOwnSubscriptions agreement exclusion (HOS-3365)', () => {
         const principalWheres = agreementMock.wheres
             .map((where) => flattenSql(where))
             .filter(({ params }) => params.includes(subscriptions.paymentMethod));
-        expect(principalWheres).toHaveLength(2);
+        // The own subscriptions, their open successors and their declined plan changes.
+        expect(principalWheres).toHaveLength(3);
         for (const { text, params } of principalWheres) {
             expect(text).toContain('<>');
             const values = leafValues(params);

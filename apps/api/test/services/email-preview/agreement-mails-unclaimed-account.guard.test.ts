@@ -171,6 +171,7 @@ const NOT_AGREEMENT_MAILS: Readonly<Record<string, string>> = {
     'billing.late-payment-refunded': ADDON,
     'billing.one-time-addon-activated': ADDON,
     'billing.redundant-addons-notice': ADDON,
+    'billing.attempt-not-completed': ORDINARY,
     'billing.courtesy-revoked': ORDINARY,
     'billing.permanent-grant-addon-cancel': ORDINARY,
     'billing.permanent-grant-cancel': ORDINARY,
