@@ -34,6 +34,7 @@ export interface ModerationQueueProps<TItem extends ModerationQueueItem> {
     readonly busyIds: ReadonlySet<string>;
     /** Result of the last decision. */
     readonly notice: ModerationNotice | null;
+    readonly failureMessage?: string;
     readonly texts: ModerationQueueTexts;
     /** Shown under the empty title, for example «Ver todas» when a filter is on. */
     readonly emptyAction?: ReactNode;
@@ -81,6 +82,7 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
     canDecide = true,
     busyIds,
     notice,
+    failureMessage,
     texts,
     emptyAction,
     renderItem,
@@ -187,7 +189,7 @@ export function ModerationQueue<TItem extends ModerationQueueItem>({
                           APPROVED: texts.approved,
                           REJECTED: texts.rejected,
                           conflict: t('admin-pages.moderationDecision.conflict'),
-                          failed: t('admin-pages.moderationDecision.failed')
+                          failed: failureMessage ?? t('admin-pages.moderationDecision.failed')
                       }[notice]}
             </p>
 

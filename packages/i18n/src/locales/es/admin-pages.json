@@ -960,6 +960,23 @@
             }
         },
         "users": {
+            "ban": {
+                "action": "Bloquear cuenta",
+                "title": "¿Bloquear a {{name}}?",
+                "description": "No va a poder entrar y se cierran sus sesiones abiertas.",
+                "reason": "Motivo",
+                "reasonError": "Escribí un motivo de 1 a 500 caracteres.",
+                "expiry": "Hasta cuándo (opcional, hora de Argentina)",
+                "expiryError": "Ingresá una fecha y hora futuras.",
+                "confirm": "Bloquear",
+                "self": "No podés bloquear tu propia cuenta",
+                "protected": "Esta persona puede bloquear cuentas: hace falta un permiso mayor",
+                "failed": "No pudimos bloquear la cuenta. Probá de nuevo.",
+                "success_one": "Cuenta bloqueada. Cerramos {{count}} sesión.",
+                "success_other": "Cuenta bloqueada. Cerramos {{count}} sesiones.",
+                "blocked": "Bloqueado",
+                "blockedUntil": "Bloqueado hasta el {{date}}"
+            },
             "relatedLinks": {
                 "title": "Ver también",
                 "accommodations": "Alojamientos",
@@ -2758,6 +2775,22 @@
         "rating": "Puntaje: {{rating}} de 5",
         "unknownAuthor": "Autor sin dato",
         "target": "Ver ficha"
+    },
+    "photoQueue": {
+        "title": "Fotos pendientes",
+        "count_one": "{{count}} foto por revisar",
+        "count_other": "{{count}} fotos por revisar",
+        "empty": "No hay fotos por revisar",
+        "emptyFiltered": "No hay fotos de {{vertical}} por revisar",
+        "all": "Ver todas",
+        "approved": "Foto aprobada",
+        "rejected": "Foto rechazada",
+        "rejectTitle": "Rechazar foto de {{item}}",
+        "unknown": "sin dato",
+        "owner": "Dueño: {{name}}",
+        "uploader": "La cargó: {{name}}",
+        "uploaderCannotApprove": "La cargaste vos: tiene que aprobarla otra persona",
+        "galleryLink": "Revisar fotos pendientes"
     },
     "videoQueue": {
         "title": "Videos pendientes",
