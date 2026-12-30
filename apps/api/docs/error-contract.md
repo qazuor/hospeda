@@ -703,6 +703,10 @@ The two reasons differ because the retry differs: a 429 is refused before proces
 
 `POST /api/v1/protected/billing/subscriptions/{subscriptionId}/pending-attempt-cancellation` returns 200 with `{ subscriptionId, outcome: 'ABANDONED' | 'ALREADY_ABANDONED' }`. An unknown subscription or one owned by another person returns 404 `NOT_FOUND`. `COMMITMENT_TAKEN` and `PREVIOUS_ATTEMPT_IN_PROGRESS` return 409 `ALREADY_EXISTS` with the corresponding `reason`.
 
+### Pending attempt check (HOS-4525)
+
+`POST /api/v1/protected/billing/subscriptions/{subscriptionId}/pending-attempt-check` returns 200 with `{ subscriptionId, outcome }`: `OPEN` (the stored checkout still works), `CLOSED` (the provider had cancelled the attempt, now `CHARGE_DECLINED`) `PROCESSING` (authorized, or with a charge being settled) or `CHANGED` (closed another way). An unknown subscription or one owned by another person returns 404 `NOT_FOUND`. A provider read that fails returns 503 `SERVICE_UNAVAILABLE` with `reason: PROVIDER_UNAVAILABLE`, and writes nothing.
+
 ## Action 14 rejections (B5.3)
 
 `POST /api/v1/admin/billing-refunds/external` (ACC:14, RF4) answers every typed rejection of `settleExternalRefund` with its `reason`. The mapping lives in `src/routes/billing-refund/admin/settle-external.ts` as an exhaustive `Record` over `SETTLE_EXTERNAL_REFUND_REJECTIONS`, so a new service reason without an entry breaks the typecheck.

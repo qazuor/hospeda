@@ -164,6 +164,9 @@ const ENQUEUE_SITES: Readonly<
     'packages/service-core/src/services/billing/subscription/signup-confirmed-notice.ts': [
         'billing.signup-confirmed'
     ],
+    'packages/service-core/src/services/billing/subscription/attempt-not-completed-notice.ts': [
+        'billing.attempt-not-completed'
+    ],
     'packages/service-core/src/services/billing/subscription/signup-incomplete-notice.ts': [
         'billing.signup-incomplete'
     ],
