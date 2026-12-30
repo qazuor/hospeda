@@ -25,6 +25,8 @@ it.each([
     { path: '/trials', resourceType: 'billingInsightsTrials', query: 'window=7d' },
     { path: '/trials/conversion', resourceType: 'billingInsightsTrialConversion', query: '' },
     { path: '/collected', resourceType: 'billingInsightsCollected', query: 'month=2025-12' },
+    { path: '/expected', resourceType: 'billingInsightsExpected', query: '' },
+    { path: '/projection', resourceType: 'billingInsightsProjection', query: '' },
     {
         path: '/charges',
         resourceType: 'billingInsightsCharges',

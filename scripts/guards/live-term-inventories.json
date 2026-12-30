@@ -416,6 +416,12 @@
             "why": "AC-F7a (HOS-3711): the money reads take liftedAt of an already lifted lost-chargeback mark as the date the money was lost; read only, it never treats the mark as open."
         },
         {
+            "file": "packages/service-core/src/services/billing/insights/list-unpaid.service.ts",
+            "symbol": "readUnpaidPage",
+            "row": null,
+            "why": "AC-F7a-8.1 (HOS-3737): the unpaid list names CHARGEBACK as the cause when the subscription has an already lifted CONTRACARGO mark with outcome UPHELD; read only, it never treats the mark as open."
+        },
+        {
             "file": "packages/service-core/src/services/billing/reconciliation/open-reconciliation-mark.service.ts",
             "symbol": "openReconciliationMark",
             "row": 10,

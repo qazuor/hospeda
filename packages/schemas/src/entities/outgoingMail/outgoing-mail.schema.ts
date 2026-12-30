@@ -172,3 +172,13 @@ export const OutgoingMailFilterSchema = z.object({
 
 /** Filters and page of the outgoing-mail list. */
 export type OutgoingMailFilter = z.infer<typeof OutgoingMailFilterSchema>;
+
+/** A chronological mail event with a safe detail code, never provider text. */
+export const OutgoingMailTimelineItemSchema = z.object({
+    at: z.date(),
+    kind: z.enum(['created', 'attempt', 'sent', 'suppressed', 'escalated', 'notice']),
+    detail: z.string().nullable()
+});
+
+/** One event in the outgoing mail timeline. */
+export type OutgoingMailTimelineItem = z.infer<typeof OutgoingMailTimelineItemSchema>;
