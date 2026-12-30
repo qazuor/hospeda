@@ -10,6 +10,7 @@
 import { createRouter } from '../../../utils/create-app.js';
 import { adminCloudinaryUsageRoute } from './cloudinary-usage.js';
 import { adminSystemHealthRoute } from './health.js';
+import { adminSentryIssuesRoute } from './sentry-issues.js';
 
 const app = createRouter();
 
@@ -18,5 +19,6 @@ app.route('/', adminSystemHealthRoute);
 
 // GET /cloudinary-usage — latest Cloudinary credit reading + alert state (HOS-2952).
 app.route('/', adminCloudinaryUsageRoute);
+app.route('/', adminSentryIssuesRoute);
 
 export { app as adminSystemRoutes };

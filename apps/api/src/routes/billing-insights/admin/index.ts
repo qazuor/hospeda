@@ -1,8 +1,10 @@
 import { createRouter } from '../../../utils/create-app';
 import { insightsChargesRoute } from './charges';
 import { insightsCollectedRoute } from './collected';
+import { insightsExpectedRoute } from './expected';
 import { insightsMovementRoute } from './movement';
 import { insightsMrrRoute } from './mrr';
+import { insightsProjectionRoute } from './projection';
 import { insightsTrialConversionRoute, insightsTrialsRoute } from './trials';
 
 /** Mount point for the administrative billing insights read endpoints. */
@@ -13,3 +15,5 @@ adminBillingInsightsRoutes.route('/', insightsTrialsRoute);
 adminBillingInsightsRoutes.route('/', insightsTrialConversionRoute);
 adminBillingInsightsRoutes.route('/', insightsCollectedRoute);
 adminBillingInsightsRoutes.route('/', insightsChargesRoute);
+adminBillingInsightsRoutes.route('/', insightsExpectedRoute);
+adminBillingInsightsRoutes.route('/', insightsProjectionRoute);

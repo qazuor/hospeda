@@ -539,11 +539,19 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing-insights/expected"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/billing-insights/movement"
         },
         {
             "method": "GET",
             "path": "/api/v1/admin/billing-insights/mrr"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-insights/projection"
         },
         {
             "method": "GET",
@@ -2460,6 +2468,10 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/system/health"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/system/sentry-issues"
         },
         {
             "method": "GET",
