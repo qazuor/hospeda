@@ -78,7 +78,7 @@ export class MessageModel extends BaseModelImpl<SelectMessage> {
                 .select()
                 .from(messages)
                 .where(and(...conditions))
-                .orderBy(desc(messages.createdAt))
+                .orderBy(desc(messages.createdAt), desc(messages.id))
                 .limit(safeLimit);
 
             logQuery(this.entityName, 'findByConversationId', ctx, { count: rows.length });
