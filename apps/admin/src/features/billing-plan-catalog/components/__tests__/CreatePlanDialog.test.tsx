@@ -74,6 +74,33 @@ describe('TEST:1704:17 CreatePlanDialog', () => {
             body: { vertical: 'accommodation', slug: 'new-plan', name: 'Nuevo plan', role: 'floor' }
         });
     });
+    it('sends the description and the pricing order as a number (HOS-4280)', async () => {
+        fetchApi.mockClear();
+        renderScreen();
+        await screen.findByText(es.planCatalogEditor.empty);
+        openDialog();
+        fillPlan({ role: 'trial' });
+        for (const [label, value] of [
+            [es.planCatalogEditor.createPlan.description, '  Para empezar  '],
+            [es.planCatalogEditor.createPlan.pricingOrder, '3']
+        ] as const) {
+            fireEvent.change(screen.getByLabelText(label), { target: { value } });
+        }
+        fireEvent.click(
+            screen.getByRole('button', { name: es.planCatalogEditor.createPlan.submit })
+        );
+        await screen.findByRole('status');
+        expect(
+            fetchApi.mock.calls.find(([request]) => request.method === 'POST')?.[0].body
+        ).toEqual({
+            vertical: 'accommodation',
+            slug: 'new-plan',
+            name: 'Nuevo plan',
+            description: 'Para empezar',
+            pricingOrder: 3,
+            role: 'trial'
+        });
+    });
     it('shows client validation and makes no create request for an empty slug', async () => {
         renderScreen();
         await screen.findByText(es.planCatalogEditor.empty);

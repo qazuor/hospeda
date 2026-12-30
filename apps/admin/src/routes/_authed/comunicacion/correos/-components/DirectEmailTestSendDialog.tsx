@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 
 /** Props for DirectEmailTestSendDialog. */
@@ -55,6 +56,14 @@ export function DirectEmailTestSendDialog({
         }
     }, [open, defaultEmail]);
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => !isPending && email !== defaultEmail,
+        onOpenChange: (next) => {
+            if (!isPending) onOpenChange(next);
+        }
+    });
+
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const parsed = DirectEmailAddressSchema.safeParse(email);
@@ -69,9 +78,7 @@ export function DirectEmailTestSendDialog({
     return (
         <Dialog
             open={open}
-            onOpenChange={(next) => {
-                if (!isPending) onOpenChange(next);
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-w-md">
                 <form
@@ -111,7 +118,7 @@ export function DirectEmailTestSendDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                             disabled={isPending}
                         >
                             {t('admin-direct-email.testSend.cancel')}
@@ -126,6 +133,7 @@ export function DirectEmailTestSendDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

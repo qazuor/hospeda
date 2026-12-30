@@ -1,14 +1,14 @@
-import type { ReactFormExtendedApi } from '@tanstack/react-form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { PromoCodeFormValues } from './promo-code-form-values';
+import type { PromoCodeForm } from './use-promo-code-form';
 
 /** Code and effect controls for the action 21 create form. */
 export function PromoCodeEffectFields({
     form,
     t
 }: {
-    readonly form: ReactFormExtendedApi<PromoCodeFormValues>;
+    readonly form: PromoCodeForm;
     readonly t: (key: string) => string;
 }) {
     return (

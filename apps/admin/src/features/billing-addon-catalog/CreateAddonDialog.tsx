@@ -50,16 +50,17 @@ export function CreateAddonDialog({
     const createProduct = useCreateAddonProduct();
     const [created, setCreated] = useState<{ addonId: string; versionId: string } | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const form = useForm<CreateValues>({
-        defaultValues: {
-            slug: '',
-            name: '',
-            description: '',
-            version: toAddonVersionDraft({ version: null, price: null }),
-            chargeKind: 'PERIODICO',
-            cycle: 'monthly',
-            verticals: [VerticalEnum.ACCOMMODATION]
-        },
+    const defaultValues: CreateValues = {
+        slug: '',
+        name: '',
+        description: '',
+        version: toAddonVersionDraft({ version: null, price: null }),
+        chargeKind: 'PERIODICO',
+        cycle: 'monthly',
+        verticals: [VerticalEnum.ACCOMMODATION]
+    };
+    const form = useForm({
+        defaultValues,
         onSubmit: async ({ value }) => {
             setError(null);
             const version = AddonVersionContentSchema.safeParse(

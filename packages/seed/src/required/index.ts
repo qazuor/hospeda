@@ -15,6 +15,7 @@ import { seedContentModerationData } from './contentModeration.seed.js';
 import { seedDestinations } from './destinations.seed.js';
 import { seedExchangeRateConfig } from './exchangeRateConfig.seed.js';
 import { seedExchangeRates } from './exchangeRates.seed.js';
+import { seedFeatureFlags } from './featureFlags.seed.js';
 import { seedFeatures } from './features.seed.js';
 import {
     seedHostTradeCategories,
@@ -114,6 +115,8 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
                 await withTransaction(async (db) => grantExperienceDepartures({ db }));
             }
         },
+        // HOS-3690: a row for every feature flag the code declares. Standalone.
+        { name: 'FeatureFlags', run: () => seedFeatureFlags() },
         // HOS-3020: monthly WhatsApp spend thresholds; `updatedBy` is the system user.
         {
             name: 'WhatsAppSpendAlert',

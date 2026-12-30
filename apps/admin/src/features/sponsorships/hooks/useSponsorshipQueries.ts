@@ -107,7 +107,7 @@ async function updateSponsorshipStatus(id: string, sponsorshipStatus: string) {
 
 /**
  * Create a sponsorship via admin endpoint.
- * SPEC-117 D-SPONSORSHIP.1 — wires the Create button on /billing/sponsorships.
+ * SPEC-117 D-SPONSORSHIP.1 — wires the Create button on /clientes/patrocinios.
  * SPEC-117 follow-up #1 — admin POST /sponsorships now mounted.
  */
 async function createSponsorship(data: Record<string, unknown>) {
@@ -146,7 +146,7 @@ async function deleteSponsorship(id: string) {
 
 /**
  * Create a sponsorship package.
- * SPEC-117 D-SPONSORSHIP.1 — wires the Create button on /billing/sponsorships (Packages tab).
+ * SPEC-117 D-SPONSORSHIP.1 — wires the Create button on /clientes/patrocinios (Packages tab).
  */
 async function createSponsorshipPackage(data: Record<string, unknown>) {
     const result = await fetchApi<{ success: boolean; data: Record<string, unknown> }>({

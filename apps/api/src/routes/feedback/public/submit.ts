@@ -13,6 +13,8 @@
 import { ALLOWED_FILE_TYPES, FEEDBACK_CONFIG, REPORT_TYPES } from '@repo/feedback/config';
 import type { NotificationPayload } from '@repo/notifications';
 import { NotificationType } from '@repo/notifications';
+import type { KnownFeatureFlagKey } from '@repo/schemas';
+import { FeatureFlagService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { sanitizeEmail, sanitizeFileName, sanitizeString } from '../../../middlewares/sanitization';
 import {
@@ -32,6 +34,11 @@ import {
     feedbackSubmitSchema,
     validateMagicBytes
 } from './validation';
+
+const featureFlagService = new FeatureFlagService();
+
+/** The flag that turns problem reports on and off for the three apps. */
+const FEEDBACK_FLAG: KnownFeatureFlagKey = 'feedback-widget';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -115,7 +122,12 @@ export const submitFeedbackRoute = createSimpleRoute({
     responseSchema: FeedbackResponseSchema,
     handler: async (ctx: Context) => {
         // ── 0. Kill switch: reject early when feedback is disabled ────────────
-        if (env.HOSPEDA_FEEDBACK_ENABLED === false) {
+        // The env var is the outer cut: with it off the flag is not even read. The flag is
+        // global, so it is asked without a user and the form and this route always agree.
+        if (
+            env.HOSPEDA_FEEDBACK_ENABLED === false ||
+            !(await featureFlagService.evaluateFlag(FEEDBACK_FLAG))
+        ) {
             return ctx.json(
                 {
                     success: false,

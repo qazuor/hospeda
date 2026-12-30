@@ -10,6 +10,19 @@ import {
 } from '../../../src/services/feature-flags/feature-flags.service';
 import type { Actor } from '../../../src/types';
 
+/** `beforeCommit` runs after the change, with its transaction still open. */
+const transaction = vi.hoisted(() => ({
+    beforeCommit: undefined as undefined | (() => Promise<void>)
+}));
+
+vi.mock('../../../src/utils/transaction', () => ({
+    withServiceTransaction: async (fn: (ctx: object) => Promise<unknown>) => {
+        const result = await fn({ hookState: {} });
+        await transaction.beforeCommit?.();
+        return result;
+    }
+}));
+
 const USER_ID = '00000000-0000-4000-8000-000000000999';
 const OTHER_USER_ID = '00000000-0000-4000-8000-000000000998';
 const FLAG_ID = '00000000-0000-4000-8000-000000000001';
@@ -51,6 +64,7 @@ const dbDown = () => model.findAllForEvaluation.mockRejectedValue(new Error('con
 
 beforeEach(() => {
     vi.resetAllMocks();
+    transaction.beforeCommit = undefined;
     clearFeatureFlagCache();
 });
 
@@ -201,6 +215,37 @@ describe('cache', () => {
     });
 });
 
+describe('two API instances (AC-F3-6.8)', () => {
+    /** Loads the service again: each process keeps its own cache. */
+    const newInstance = async () => {
+        vi.resetModules();
+        const module = await import('../../../src/services/feature-flags/feature-flags.service');
+        return new module.FeatureFlagService(model as never);
+    };
+
+    it('the one that did not take the change learns it when its minute is over', async () => {
+        const live = row({ key: GLOBAL_KEY, enabled: true });
+        const cut = { ...live, isActive: false };
+        const first = await newInstance();
+        const second = await newInstance();
+        vi.useFakeTimers();
+        model.findById.mockResolvedValue(live);
+        model.toggleActive.mockResolvedValue(cut);
+        model.findAllForEvaluation.mockResolvedValue([live]);
+        expect(await first.evaluateFlag(GLOBAL_KEY)).toBe(true);
+        expect(await second.evaluateFlag(GLOBAL_KEY)).toBe(true);
+
+        await first.toggleFlag(actor, FLAG_ID, false);
+        model.findAllForEvaluation.mockResolvedValue([cut]);
+
+        expect(await first.evaluateFlag(GLOBAL_KEY)).toBe(false);
+        vi.advanceTimersByTime(59_000);
+        expect(await second.evaluateFlag(GLOBAL_KEY)).toBe(true);
+        vi.advanceTimersByTime(1_001);
+        expect(await second.evaluateFlag(GLOBAL_KEY)).toBe(false);
+    });
+});
+
 describe('while the database is down (AC-F3-6.3)', () => {
     it('without a known value, answers the registry default and does not throw', async () => {
         dbDown();
@@ -256,5 +301,39 @@ describe('while the database is down (AC-F3-6.3)', () => {
         await expect(service.deleteFlag(actor, FLAG_ID)).rejects.toThrow('connection lost');
 
         expect(await service.evaluateFlag(GLOBAL_KEY)).toBe(false);
+    });
+});
+
+describe('the cache and the commit of a change (AC-F3-6.4)', () => {
+    const live = row({ enabled: true });
+    const cut = { ...live, isActive: false };
+
+    beforeEach(() => {
+        model.findById.mockResolvedValue(live);
+        model.toggleActive.mockResolvedValue(cut);
+    });
+
+    it('drops what was read before the commit, not before it', async () => {
+        model.findAllForEvaluation.mockResolvedValue([live]);
+        // Until the commit every other reader still sees the old row, and caches it.
+        transaction.beforeCommit = async () => {
+            expect(await service.evaluateFlag(live.key)).toBe(true);
+            model.findAllForEvaluation.mockResolvedValue([cut]);
+        };
+
+        await service.toggleFlag(actor, FLAG_ID, false);
+
+        expect(await service.evaluateFlag(live.key)).toBe(false);
+    });
+
+    it('keeps answering the old value when the change was rolled back', async () => {
+        model.createAuditLog.mockRejectedValue(new Error('audit failed'));
+        model.findAllForEvaluation.mockResolvedValueOnce([live]);
+        expect(await service.evaluateFlag(live.key)).toBe(true);
+
+        await expect(service.toggleFlag(actor, FLAG_ID, false)).rejects.toThrow('audit failed');
+        dbDown();
+
+        expect(await service.evaluateFlag(live.key)).toBe(true);
     });
 });

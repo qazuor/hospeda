@@ -25,6 +25,7 @@ import {
 } from '@/features/content-moderation/moderation-term-options';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
+import { fieldErrorsText } from '@/lib/forms';
 
 export const Route = createFileRoute('/_authed/plataforma/moderacion/terminos/$id_/edit')({
     component: ModerationTermEditPage,
@@ -159,9 +160,9 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                             'content-moderation.terms.form.termPlaceholder'
                                         )}
                                     />
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>
@@ -200,9 +201,9 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>
@@ -239,9 +240,9 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>
@@ -267,9 +268,9 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                                         onChange={(e) => field.handleChange(Number(e.target.value))}
                                         onBlur={field.handleBlur}
                                     />
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>

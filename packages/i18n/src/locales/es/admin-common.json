@@ -353,6 +353,9 @@
         "batchProgress": "Traduciendo... {translated}/{total}",
         "batchComplete": "Traducción masiva completada",
         "batchError": "Error en la traducción masiva",
+        "partialTitle": "Traducción incompleta",
+        "partialMessage": "Partes traducidas: {succeeded}. Partes que fallaron: {failed}. Recargá la página para ver las traducidas y volvé a intentar con las que faltan.",
+        "nothingToTranslate": "No había nada para traducir",
         "field": {
             "name": "Nombre",
             "summary": "Resumen",

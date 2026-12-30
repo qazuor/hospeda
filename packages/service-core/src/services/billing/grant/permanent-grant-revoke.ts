@@ -2,7 +2,8 @@
  * Revoke a permanent grant (DEC-GRANT-008). The grant and its anchors remain as
  * audit rows. The former debit is not resumed (DEC-GRANT-001), the trial is not
  * restored (DEC-TRIAL-009), and A5's grant clause turns off titled addons
- * (DEC-ADDON-005/006). No subscription or courtesy repair runs here.
+ * (DEC-ADDON-005/006). Paid addons left without any plan end as orphans in the same
+ * act (DEC-ADDON-007, HOS-4522). No subscription or courtesy repair runs here.
  */
 import {
     addonInstances,
@@ -35,6 +36,7 @@ import {
 } from './permanent-grant-authorization.js';
 import { invalidPermanentGrantInput, revokeSchema } from './permanent-grant-inputs.js';
 import type { PermanentGrantPorts } from './permanent-grant-ports.js';
+import { findAddonsOrphanedByRevocation } from './permanent-grant-revoke-orphans.js';
 
 const logger = createLogger('permanent-grant-revoke');
 
@@ -67,7 +69,9 @@ async function emitGrantRevokedNotices(input: {
 
 /**
  * Revoke one live grant, retaining its reason, signer and instant together.
- * A5 cancels every live addon titled by one of its anchors in the same transaction.
+ * A5 cancels every live addon titled by one of its anchors in the same transaction, plus the
+ * addons the beneficiary pays that no plan holds any more. Nothing is refunded here: a period
+ * already charged opens its reconciliation mark.
  * Post-commit notices and provider cancellation are best effort. No S13/S20,
  * subscription reactivation, courtesy repair or trial transition runs here.
  * Rejection order is 403 permission, 422 shape, 404 missing row, 403 subject
@@ -171,15 +175,27 @@ export async function revokePermanentGrant(
                       )
                       .orderBy(addonInstances.id)
                 : [];
+            const orphanIds = await findAddonsOrphanedByRevocation(
+                {
+                    tx,
+                    beneficiaryUserId: grant.beneficiaryUserId,
+                    verticals: anchors.map(({ vertical }) => vertical),
+                    excludeInstanceIds: instances.map(({ id }) => id)
+                },
+                ports.orphanhood
+            );
             const cancelled: CancelledAddon[] = [];
-            for (const instance of instances) {
+            const cancelInstance = async (
+                instanceId: string,
+                clause: 'GRANT_REVOKED' | 'ORPHANED'
+            ): Promise<void> => {
                 let result: Awaited<ReturnType<typeof applyA5>>;
                 try {
                     result = await applyA5(
                         {
                             tx,
-                            instanceId: instance.id,
-                            clause: 'GRANT_REVOKED',
+                            instanceId,
+                            clause,
                             now,
                             s21Cause: 'GRANT_REVOKED'
                         },
@@ -201,7 +217,9 @@ export async function revokePermanentGrant(
                     throw error;
                 }
                 if (result.outcome === 'CANCELLED') cancelled.push(result.addon);
-            }
+            };
+            for (const { id } of instances) await cancelInstance(id, 'GRANT_REVOKED');
+            for (const id of orphanIds) await cancelInstance(id, 'ORPHANED');
             return { beneficiaryUserId: grant.beneficiaryUserId, anchors, cancelled };
         })
         .catch((error: unknown) => mapPermanentGrantWriteError({ error }));

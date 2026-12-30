@@ -181,7 +181,7 @@ describe('AC:B9b:14 support for TEST:B9b:13 temporary courtesy screen', () => {
     });
     it('requires the complimentary billing permission on the direct route', async () => {
         const { Route } = await import(
-            '@/routes/_authed/billing/subscriptions/$subscriptionId.courtesy'
+            '@/routes/_authed/clientes/suscripciones/$subscriptionId.courtesy'
         );
         expect(
             (Route.options.beforeLoad as (input: unknown) => unknown)({

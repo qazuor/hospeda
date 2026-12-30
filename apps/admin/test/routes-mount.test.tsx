@@ -2,7 +2,7 @@
  * Mount test for admin route modules that no dedicated route test covers.
  *
  * Replaces the mount-only smoke files (access, account, content, destinations,
- * events, platform, posts, sponsors, system). Each module is rendered once. A
+ * events, platform, posts, clientes, system). Each module is rendered once. A
  * module with a marker must show that page-specific heading; a module with a
  * `null` marker is an entity view/edit page that renders nothing until its API
  * query resolves, so the only claim made for it is that it mounts without
@@ -10,7 +10,7 @@
  *
  * Modules already imported by a dedicated route test are not listed here:
  * catalogo/destinos/$id_.edit, contenido/eventos/$id_.edit, contenido/organizadores/$id_.edit,
- * plataforma/ajustes-criticos/index, contenido/blog/$id_.edit and sponsors/$id_.edit.
+ * plataforma/ajustes-criticos/index, contenido/blog/$id_.edit and clientes/patrocinadores/$id_.edit.
  */
 
 import { cleanup } from '@testing-library/react';
@@ -107,9 +107,9 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['contenido/blog/$id_.sponsorship', 'admin-pages.titles.postsView'],
     ['contenido/blog/index', 'admin-entities.list.title'],
     ['contenido/blog/new', 'Nueva Publicación'],
-    ['sponsors/$id', null],
-    ['sponsors/index', 'admin-entities.list.title'],
-    ['sponsors/new', 'admin-entities.list.new'],
+    ['clientes/patrocinadores/$id', null],
+    ['clientes/patrocinadores/index', 'admin-entities.list.title'],
+    ['clientes/patrocinadores/new', 'admin-entities.list.new'],
     ['plataforma/cache/index', 'revalidation.title']
 ];
 

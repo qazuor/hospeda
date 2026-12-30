@@ -58,8 +58,40 @@ describe('GET /api/v1/admin/conversations/unread-count', () => {
         expect((await res.json()).data).toEqual({ count: 3 });
         expect(getUnreadCount).toHaveBeenCalledWith(expect.anything(), {
             actorId: ACTOR_ID,
-            actorSide: 'OWNER'
+            actorSide: 'OWNER',
+            allVerticals: true
         });
+    });
+
+    it('counts the whole platform for staff holding VIEW_ALL as well as VIEW_OWN (HOS-4518)', async () => {
+        const getUnreadCount = vi
+            .spyOn(ConversationService.prototype, 'getUnreadCount')
+            .mockResolvedValue({ data: { count: 5 } } as never);
+
+        const res = await app.request(base, {
+            method: 'GET',
+            headers: actorHeaders({
+                role: 'ADMIN',
+                permissions: ['access.panelAdmin', 'conversation.view.own', 'conversation.viewAll']
+            })
+        });
+
+        expect(res.status).toBe(200);
+        expect(getUnreadCount).toHaveBeenCalledWith(expect.anything(), {
+            actorId: ACTOR_ID,
+            actorSide: 'OWNER',
+            allConversations: true
+        });
+    });
+
+    it('answers 500, not a 4xx, when the count itself fails', async () => {
+        vi.spyOn(ConversationService.prototype, 'getUnreadCount').mockResolvedValue({
+            error: { code: 'INTERNAL_ERROR', message: 'db down' }
+        } as never);
+
+        const res = await app.request(base, { method: 'GET', headers: viewOwnHeaders });
+
+        expect(res.status).toBe(500);
     });
 
     it('ignores an unknown query param and still answers 200 without misrouting to /:id', async () => {

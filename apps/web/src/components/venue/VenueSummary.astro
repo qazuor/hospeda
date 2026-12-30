@@ -22,7 +22,7 @@ import ListingPriceCard from '@/components/listing/contact/ListingPriceCard.astr
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { VenueContactMode } from '@/lib/listing-contact/listing-channels';
-import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
+import { resolvePriceCardAction, resolveVenueSummaryAction } from '@/lib/listing-contact/price-card-action';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import { EntityInteractionKindEnum } from '@repo/schemas';
 
@@ -57,9 +57,11 @@ const resolved = resolvePriceCardAction({
     // HOS-2768: the «Llamar» of the card is counted like the other phone links.
     interactionKinds: { phone: EntityInteractionKindEnum.PHONE_CLICK }
 });
-// The page's own carta wins over the external one, which stays next to it.
-const externalMenuHref = resolveSafeExternalUrl(ownCartaHref && resolved.kind === 'menu' ? resolved.href : undefined);
-const primary = externalMenuHref && ownCartaHref && resolved.kind === 'menu' ? { ...resolved, href: ownCartaHref } : resolved;
+// HOS-4527: the page's own carta is the primary action whenever it exists; an
+// external menu link, if any, stays next to it.
+const summaryAction = resolveVenueSummaryAction({ action: resolved, ownCartaHref });
+const primary = summaryAction.primary;
+const externalMenuHref = resolveSafeExternalUrl(summaryAction.externalMenuHref);
 ---
 
 {(priceRangeLabel || primary.kind !== 'none' || Astro.slots.has('default') || Astro.slots.has('lead')) && (

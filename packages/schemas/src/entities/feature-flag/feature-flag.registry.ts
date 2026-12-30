@@ -13,6 +13,7 @@ export interface FeatureFlagDefinition {
     /** Value used when the database has no row for the flag, or cannot be read. */
     readonly defaultValue: boolean;
     readonly scope: FeatureFlagScope;
+    /** Shown to the operator in the panel, so it is written in Spanish. */
     readonly description: string;
 }
 
@@ -24,7 +25,7 @@ export const FEATURE_FLAG_REGISTRY = {
     'feedback-widget': {
         defaultValue: true,
         scope: 'global',
-        description: 'Problem report form of the web, the admin panel and the API'
+        description: 'Formulario para reportar un problema, en la web, el panel y la API'
     }
 } as const satisfies Readonly<Record<string, FeatureFlagDefinition>>;
 

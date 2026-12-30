@@ -9,6 +9,7 @@ import {
     isDepartureFull,
     isInSeason,
     readDepartureReason,
+    readRetryAfterMinutes,
     validateReservationForm
 } from '../../../src/lib/experience/departure-view';
 
@@ -128,6 +129,39 @@ describe('readDepartureReason', () => {
             'NO_AVAILABILITY'
         );
         expect(readDepartureReason({ error: { reason: 'OTHER' } })).toBeNull();
+    });
+});
+
+describe('readRetryAfterMinutes', () => {
+    it('turns the API wait in seconds into whole minutes, rounded up', () => {
+        // The staging smoke saw 3414s behind a «wait a few seconds» message.
+        expect(
+            readRetryAfterMinutes({
+                error: { code: 'RATE_LIMIT_EXCEEDED', details: { retryAfter: 3414 } }
+            })
+        ).toBe(57);
+    });
+
+    it('never promises less than one minute', () => {
+        expect(
+            readRetryAfterMinutes({
+                error: { code: 'RATE_LIMIT_EXCEEDED', details: { retryAfter: 5 } }
+            })
+        ).toBe(1);
+    });
+
+    it('is null for other errors or a missing wait', () => {
+        expect(
+            readRetryAfterMinutes({
+                error: { code: 'VALIDATION_ERROR', details: { retryAfter: 60 } }
+            })
+        ).toBeNull();
+        expect(readRetryAfterMinutes({ error: { code: 'RATE_LIMIT_EXCEEDED' } })).toBeNull();
+        expect(
+            readRetryAfterMinutes({
+                error: { code: 'RATE_LIMIT_EXCEEDED', details: { retryAfter: 'soon' } }
+            })
+        ).toBeNull();
     });
 });
 

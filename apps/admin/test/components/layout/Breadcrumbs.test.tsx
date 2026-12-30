@@ -65,7 +65,7 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         pathnameHolder.current = '/clientes/codigos-promocionales';
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
-        // `/billing` serves no page: it reads as the section of the screen.
+        // `/clientes` serves no page: it reads as the section of the screen.
         expect(screen.getAllByText('Clientes y cobros').length).toBeGreaterThan(0);
         expect(screen.getByText('Códigos promocionales')).toBeInTheDocument();
     });

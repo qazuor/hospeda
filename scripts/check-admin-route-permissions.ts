@@ -123,11 +123,11 @@ export const EXPECTED_ROUTES: Readonly<Record<string, ExpectedRoute>> = {
         permission: 'BILLING_SETTINGS_VIEW',
         renders: '<SignupFreezeCard'
     },
-    '_authed/billing/subscriptions/index.tsx': {
+    '_authed/clientes/suscripciones/index.tsx': {
         permission: 'BILLING_SUBSCRIPTION_INSPECT',
         renders: '<SubscriptionsListScreen'
     },
-    '_authed/billing/subscriptions/$subscriptionId.index.tsx': {
+    '_authed/clientes/suscripciones/$subscriptionId.index.tsx': {
         permission: 'BILLING_SUBSCRIPTION_INSPECT',
         renders: '<SubscriptionDetailScreen'
     },

@@ -10,6 +10,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { BlockDialog } from '@/features/conversations/components/BlockDialog';
+import { setFieldErrors } from '../../helpers/captured-form';
+
+vi.mock('@tanstack/react-form', async (importActual) => {
+    const { captureForms } = await import('../../helpers/captured-form');
+    return captureForms({ library: await importActual() });
+});
 
 // Mock useUpdateStatusMutation
 vi.mock('@/features/conversations/hooks/useUpdateStatusMutation', () => ({
@@ -143,5 +149,31 @@ describe('BlockDialog', () => {
         await waitFor(() => {
             expect(onSuccess).toHaveBeenCalled();
         });
+    });
+
+    it.each([
+        ['a Zod issue', { message: 'conversations.errors.blockReasonTooLong' }],
+        ['a text', 'conversations.errors.blockReasonTooLong']
+    ])('shows the message when the error is %s (HOS-4278)', (_name, onChange) => {
+        mockUseUpdateStatusMutation.mockReturnValue(makeMutation());
+        render(<BlockDialog conversationId="conv-001" />);
+        fireEvent.click(screen.getByRole('button', { name: /conversations.actions.block/i }));
+
+        setFieldErrors({ field: 'blockReason', onChange });
+
+        expect(screen.getByText('conversations.errors.blockReasonTooLong')).toBeInTheDocument();
+        expect(document.body).not.toHaveTextContent('[object Object]');
+    });
+
+    it('shows the message of its own validator when the reason is too long (HOS-4278)', async () => {
+        mockUseUpdateStatusMutation.mockReturnValue(makeMutation());
+        render(<BlockDialog conversationId="conv-001" />);
+        fireEvent.click(screen.getByRole('button', { name: /conversations.actions.block/i }));
+
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'x'.repeat(1001) } });
+
+        expect(
+            await screen.findByText('conversations.errors.blockReasonTooLong')
+        ).toBeInTheDocument();
     });
 });

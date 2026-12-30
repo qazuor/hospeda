@@ -22,6 +22,8 @@ export type EntityHooksConfig<TData, TCreate = Partial<TData>, TUpdate = Partial
     readonly transformListResponse?: (data: unknown) => EntityQueryResponse<TData>;
     /** Custom create transform */
     readonly transformCreate?: (data: TCreate) => unknown;
+    /** Method of the update route, `PUT` by default; some entities only register `PATCH`. */
+    readonly updateMethod?: 'PUT' | 'PATCH';
     /** Custom update transform */
     readonly transformUpdate?: (data: TUpdate) => unknown;
 };
@@ -58,6 +60,7 @@ export const createEntityHooks = <
         apiEndpoint,
         staleTime = 5 * 60 * 1000,
         gcTime = 30 * 60 * 1000,
+        updateMethod = 'PUT',
         transformResponse,
         transformListResponse,
         transformCreate,
@@ -203,7 +206,7 @@ export const createEntityHooks = <
 
                 const response = await fetchApi<unknown>({
                     path: `${apiEndpoint}/${id}`,
-                    method: 'PUT',
+                    method: updateMethod,
                     body: payload
                 });
 

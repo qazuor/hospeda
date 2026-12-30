@@ -41,7 +41,7 @@ describe('createHostTradesColumns', () => {
         const link = nameCol?.linkHandler?.({ id: 'uuid-1', name: 'Test' } as unknown as Parameters<
             NonNullable<typeof nameCol.linkHandler>
         >[0]);
-        expect(link?.to).toBe('/platform/host-trades/$id');
+        expect(link?.to).toBe('/clientes/oficios/$id');
         expect((link?.params as { id: string })?.id).toBe('uuid-1');
     });
 
@@ -146,7 +146,7 @@ describe('hostTradesConfig', () => {
     });
 
     it('create button path leads to the new page', () => {
-        expect(hostTradesConfig.layoutConfig.createButtonPath).toBe('/platform/host-trades/new');
+        expect(hostTradesConfig.layoutConfig.createButtonPath).toBe('/clientes/oficios/new');
     });
 });
 

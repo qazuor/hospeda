@@ -18,7 +18,9 @@ vi.mock('@/components/layout/SidebarPageLayout', () => ({
     SidebarPageLayout: () => null
 }));
 
-const { Route } = await import('@/routes/_authed/billing/subscriptions/$subscriptionId.revocation');
+const { Route } = await import(
+    '@/routes/_authed/clientes/suscripciones/$subscriptionId.revocation'
+);
 
 /** The part of `beforeLoad` the gate uses. */
 type GateFn = (input: {

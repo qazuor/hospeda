@@ -60,7 +60,7 @@ The Author combo failing to load options was the trigger for the broader cross-c
 - **Surface confirmed on:**
   - `/contenido/blog/new` → Autor (required), Destino Relacionado, Alojamiento Relacionado, Evento Relacionado
   - `/contenido/eventos/new` → Ubicación, Organizador, Destino
-- **Surface predicted on:** `/accommodations/new` (owner + destination), `/billing/sponsorships/new` (sponsor + post), and any consolidated form with an entity relation.
+- **Surface predicted on:** `/accommodations/new` (owner + destination), `/clientes/patrocinios/new` (sponsor + post), and any consolidated form with an entity relation.
 - **Impact:** **BLOCKS** Create flow on every entity that has a required relation combo. The Posts smoke (T-033) cannot complete Step 2; the Events smoke (T-025, previously partially run) cannot pick a location/organizer; Accommodations smoke (T-035) is at risk for the same reason.
 - **Suspected root cause:** the components in `apps/admin/src/components/entity-form/fields/EntitySelectField.tsx` (and per-entity wrappers `DestinationSelectField`, `UserSelectField`) likely gate their `useQuery` behind an `enabled` flag tied to the popover open state, but the open handler is not wired (or the query key never changes, so the cached "no data" result is reused). Less likely: the query runs at mount but the response is parsed wrong.
 - **Files to investigate:**

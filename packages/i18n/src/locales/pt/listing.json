@@ -132,7 +132,9 @@
                 "partySize": "Revise a quantidade: de 1 a 50 e sem passar das vagas restantes.",
                 "name": "Digite seu nome.",
                 "phone": "Digite um telefone válido.",
-                "emailNotVerified": "Verifique seu email para pedir lugar."
+                "emailNotVerified": "Verifique seu email para pedir lugar.",
+                "rateLimited_one": "Você já pediu vários lugares seguidos. Pode pedir de novo em {{minutes}} minuto.",
+                "rateLimited_other": "Você já pediu vários lugares seguidos. Pode pedir de novo em {{minutes}} minutos."
             },
             "reasons": {
                 "NO_AVAILABILITY": "Não há vagas suficientes nesta saída.",

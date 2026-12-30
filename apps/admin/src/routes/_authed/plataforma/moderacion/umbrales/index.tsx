@@ -15,6 +15,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { fetchApi } from '@/lib/api/client';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
+import { fieldErrorsText } from '@/lib/forms';
 
 export const Route = createFileRoute('/_authed/plataforma/moderacion/umbrales/')({
     component: ModerationThresholdsPage,
@@ -112,10 +113,10 @@ function ModerationThresholdsForm({
         try {
             const results = await Promise.all(
                 MODERATION_EXAMPLE_CONTEXTS.map(async (context) => {
-                    const response = await fetchApi({
+                    const response = await fetchApi<{ readonly data: ResolvedThreshold }>({
                         path: `/api/v1/admin/content-moderation/thresholds/resolved?context=${context}`
                     });
-                    return response.data as ResolvedThreshold;
+                    return response.data.data;
                 })
             );
             setResolvedThresholds(results);
@@ -182,9 +183,9 @@ function ModerationThresholdsForm({
                                     <p className="text-muted-foreground text-xs">
                                         {t('content-moderation.thresholds.form.pendingHelp')}
                                     </p>
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>
@@ -214,9 +215,9 @@ function ModerationThresholdsForm({
                                     <p className="text-muted-foreground text-xs">
                                         {t('content-moderation.thresholds.form.rejectHelp')}
                                     </p>
-                                    {field.state.meta.errors.length > 0 && (
+                                    {fieldErrorsText({ errors: field.state.meta.errors }) && (
                                         <p className="text-destructive text-xs">
-                                            {field.state.meta.errors.join(', ')}
+                                            {fieldErrorsText({ errors: field.state.meta.errors })}
                                         </p>
                                     )}
                                 </div>

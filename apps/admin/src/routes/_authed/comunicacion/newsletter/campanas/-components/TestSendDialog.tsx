@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 
 /** Zod schema for the recipient field. */
@@ -83,6 +84,14 @@ export function TestSendDialog({
         }
     }, [open, defaultEmail]);
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
+        isDirty: () => !isPending && email !== defaultEmail,
+        onOpenChange: (next) => {
+            if (!isPending) onOpenChange(next);
+        }
+    });
+
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const parsed = TestSendEmailSchema.safeParse(email);
@@ -97,9 +106,7 @@ export function TestSendDialog({
     return (
         <Dialog
             open={open}
-            onOpenChange={(next) => {
-                if (!isPending) onOpenChange(next);
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-w-md">
                 <form
@@ -145,7 +152,7 @@ export function TestSendDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                             disabled={isPending}
                         >
                             {t('admin-newsletter.campaigns.testSendCancel')}
@@ -160,6 +167,7 @@ export function TestSendDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }
