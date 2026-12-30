@@ -53,8 +53,6 @@ const FOUR = [
 const ARCHIVE_SIX = [...FOUR, P.CONVERSATION_UPDATE_STATUS_OWN, P.CONVERSATION_UPDATE_STATUS_ANY];
 
 const cases = [
-    ['conversations/admin/archive', FULL],
-    ['conversations/admin/delete', FULL],
     ['conversations/admin/reply', FULL],
     ['conversations/admin/thread', FULL],
     ['conversations/admin/unread-count', VIEW_THREE],
@@ -83,10 +81,6 @@ const jobIdFor = (path: string) =>
             : path.replace('cron/jobs/', 'cron.').replace('.job', '');
 
 const modules: Record<string, () => Promise<unknown>> = {
-    '../../src/routes/conversations/admin/archive.ts': () =>
-        import('../../src/routes/conversations/admin/archive'),
-    '../../src/routes/conversations/admin/delete.ts': () =>
-        import('../../src/routes/conversations/admin/delete'),
     '../../src/routes/conversations/admin/reply.ts': () =>
         import('../../src/routes/conversations/admin/reply'),
     '../../src/routes/conversations/admin/thread.ts': () =>
@@ -122,7 +116,7 @@ const modules: Record<string, () => Promise<unknown>> = {
 };
 
 describe('TEST:V5:14 — los actores de sistema de la API salen de la fábrica', () => {
-    it('construye los 19 actores con roles, permisos y jobId correctos', async () => {
+    it('construye los actores con roles, permisos y jobId correctos', async () => {
         vi.resetModules();
         const core = await import('@repo/service-core');
         const factory = vi.spyOn(core, 'createSystemActor');
@@ -158,7 +152,8 @@ describe('TEST:V5:14 — los actores de sistema de la API salen de la fábrica',
         }
         // HOS-2186: conversations/admin/list no longer builds a system actor; it
         // lists with the caller's own actor and listing scope.
-        expect(seen.size).toBe(18);
+        // HOS-4563: conversations/admin/archive and admin/delete store the person in the session.
+        expect(seen.size).toBe(16);
         factory.mockRestore();
     });
 
