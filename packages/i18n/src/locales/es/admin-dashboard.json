@@ -10,7 +10,7 @@
                 "title": "Vistas de plataforma",
                 "entityTypes": {
                     "ACCOMMODATION": "Alojamientos",
-                    "POST": "Posts",
+                    "POST": "Publicaciones",
                     "EVENT": "Eventos"
                 }
             }

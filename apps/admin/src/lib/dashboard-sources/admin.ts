@@ -554,7 +554,7 @@ registerDataSource('admin.moderation.pending', (ctx) => ({
             },
             {
                 key: 'posts',
-                label: 'Posts',
+                label: 'Publicaciones',
                 value: byEntity.posts ?? 0,
                 href: '/contenido/blog',
                 accent: 'terracotta',

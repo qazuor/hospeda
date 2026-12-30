@@ -70,9 +70,9 @@ describe('admin.entities.counts resolver (HOS-3026)', () => {
             'Alojamientos',
             'Destinos',
             'Eventos',
-            'Posts',
+            'Publicaciones',
             'Turistas',
-            'Owners'
+            'Anfitriones'
         ]);
     });
 });
