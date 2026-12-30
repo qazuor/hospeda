@@ -29,10 +29,25 @@ const validRow = {
     updatedAt: new Date('2026-08-05T00:00:00.000Z')
 };
 
+/**
+ * Fields only a listing photo has: owners propose a cover and see why it was
+ * rejected (HOS-4530). `post_media` and `event_media` have neither column.
+ */
+const LISTING_ONLY_KEYS: ReadonlySet<string> = new Set(['isCoverProposal', 'rejectionReason']);
+
 describe('BaseContentMediaSchema — parity with the listing twin', () => {
-    it('carries exactly the same field set', () => {
+    it('keeps the listing-only fields out of the content shape', () => {
+        for (const key of LISTING_ONLY_KEYS) {
+            expect(Object.keys(BaseListingMediaSchema.shape)).toContain(key);
+            expect(Object.keys(BaseContentMediaSchema.shape)).not.toContain(key);
+        }
+    });
+
+    it('carries exactly the same field set, listing-only fields aside', () => {
         const contentKeys = Object.keys(BaseContentMediaSchema.shape).sort();
-        const listingKeys = Object.keys(BaseListingMediaSchema.shape).sort();
+        const listingKeys = Object.keys(BaseListingMediaSchema.shape)
+            .filter((key) => !LISTING_ONLY_KEYS.has(key))
+            .sort();
 
         // If this fails, one of the two shapes grew or lost a field. Change
         // both, or collapse them into one base (the follow-up documented in
