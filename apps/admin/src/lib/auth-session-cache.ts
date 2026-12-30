@@ -1,6 +1,8 @@
 import type { AuthState } from './auth-session';
 
 const TTL_MS = 60_000;
+const CHANGE_TTL_MS = 300_000;
+const MAX_REREADS = 2;
 const EPOCH_KEY = 'hospeda:admin:auth-epoch';
 const CHANGE_PREFIX = `${EPOCH_KEY}:changing:`;
 
@@ -9,16 +11,36 @@ let changes = 0;
 let cached:
     | { readonly session: AuthState; readonly expiresAt: number; readonly epoch: string | null }
     | undefined;
-let inFlight: { readonly epoch: string | null; readonly result: Promise<AuthState> } | undefined;
+let inFlight:
+    | { readonly epoch: string | null; readonly result: Promise<AuthState | undefined> }
+    | undefined;
 
-function browserBoundary() {
+function newBoundaryId() {
+    return Array.from(globalThis.crypto.getRandomValues(new Uint32Array(4))).join('-');
+}
+
+function browserBoundary({ now }: { readonly now: number }) {
     try {
         const storage = window.localStorage;
-        const epoch = storage.getItem(EPOCH_KEY);
-        // A tab closed mid-change leaves a marker. Bypass the cache in that
-        // case rather than risking reuse across a change whose outcome is unknown.
-        const changing = Object.keys(storage).some((key) => key.startsWith(CHANGE_PREFIX));
-        return { storage, epoch, changing };
+        let changing = false;
+        const expired = [];
+        for (const key of Object.keys(storage)) {
+            if (!key.startsWith(CHANGE_PREFIX)) continue;
+            const value = storage.getItem(key);
+            if (value === null) continue;
+            const timestamp = Number(value);
+            if (!/^\d+$/.test(value) || timestamp > now || now - timestamp > CHANGE_TTL_MS) {
+                expired.push(key);
+            } else {
+                changing = true;
+            }
+        }
+        if (expired.length > 0) {
+            // Invalidate reads spanning the abandoned change before allowing reuse.
+            storage.setItem(EPOCH_KEY, newBoundaryId());
+            for (const key of expired) storage.removeItem(key);
+        }
+        return { epoch: storage.getItem(EPOCH_KEY), changing };
     } catch {
         return undefined;
     }
@@ -45,12 +67,13 @@ export async function withAuthSessionChange<T>({
     if (typeof window === 'undefined') return change();
     invalidateAuthSession();
     changes++;
-    const storage = browserBoundary()?.storage;
-    const id = Array.from(globalThis.crypto.getRandomValues(new Uint32Array(4))).join('-');
+    const id = newBoundaryId();
     const key = `${CHANGE_PREFIX}${id}`;
+    let storage: Storage | undefined;
     try {
-        storage?.setItem(key, '1');
-        storage?.setItem(EPOCH_KEY, key);
+        storage = window.localStorage;
+        storage.setItem(key, String(Date.now()));
+        storage.setItem(EPOCH_KEY, key);
     } catch {
         // Auth must still work when browser storage is unavailable.
     }
@@ -61,7 +84,7 @@ export async function withAuthSessionChange<T>({
             storage?.setItem(EPOCH_KEY, id);
             storage?.removeItem(key);
         } catch {
-            // Leaving the marker behind disables reuse, which is safe.
+            // A leftover marker disables reuse until it expires.
         }
         changes--;
         invalidateAuthSession();
@@ -78,20 +101,40 @@ export async function getCachedAuthSession({
 }): Promise<AuthState> {
     if (typeof window === 'undefined') return fetchSession();
 
-    const boundary = browserBoundary();
+    for (let rereads = 0; rereads <= MAX_REREADS; rereads++) {
+        const session = await readBrowserSession({ fetchSession, nowMs });
+        if (session !== undefined) return session;
+    }
+    throw new Error('Admin session changed during navigation');
+}
+
+function readBrowserSession({
+    fetchSession,
+    nowMs
+}: {
+    readonly fetchSession: () => Promise<AuthState>;
+    readonly nowMs: () => number;
+}): AuthState | Promise<AuthState | undefined> {
+    const boundary = browserBoundary({ now: nowMs() });
     const epoch = boundary?.epoch ?? null;
     const canReuse = Boolean(boundary && !boundary.changing && changes === 0);
     if (canReuse && cached?.epoch === epoch && nowMs() < cached.expiresAt) return cached.session;
     if (canReuse && inFlight?.epoch === epoch) return inFlight.result;
 
     const readGeneration = generation;
-    const read = async () => {
-        const session = await fetchSession();
-        const current = browserBoundary();
-        if (generation !== readGeneration || epoch !== (current?.epoch ?? null)) {
-            // Do not let even the original caller navigate with the old identity.
-            throw new Error('Admin session changed during navigation');
+    const changed = (current: ReturnType<typeof browserBoundary>) =>
+        generation !== readGeneration || epoch !== (current?.epoch ?? null);
+    const read = async (): Promise<AuthState | undefined> => {
+        let session: AuthState;
+        try {
+            session = await fetchSession();
+        } catch (error) {
+            if (changed(browserBoundary({ now: nowMs() }))) return undefined;
+            throw error;
         }
+        const current = browserBoundary({ now: nowMs() });
+        // All joined callers discard this attempt and can join the next one.
+        if (changed(current)) return undefined;
         // A forced change can be cleared externally. Always read it afresh;
         // caching it could loop between the protected and forced routes.
         if (
@@ -110,11 +153,9 @@ export async function getCachedAuthSession({
     };
     if (!canReuse) return read();
 
-    const result = read();
-    inFlight = { epoch, result };
-    try {
-        return await result;
-    } finally {
+    const result = read().finally(() => {
         if (inFlight?.result === result) inFlight = undefined;
-    }
+    });
+    inFlight = { epoch, result };
+    return result;
 }
