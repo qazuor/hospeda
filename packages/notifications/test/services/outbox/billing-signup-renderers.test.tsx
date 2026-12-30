@@ -410,6 +410,10 @@ describe('billing signup outbox renderers', () => {
     it.each([
         ['billing.signup-confirmed', { subscriptionId }],
         ['billing.before-cancel', {}],
+        [
+            'billing.attempt-not-completed',
+            { subscriptionId, vertical: 'accommodation', planName: null, attempt: 'OTHER' }
+        ],
         ['billing.signup-incomplete', { subscriptionId, vertical: 'accommodation' }],
         ['billing.tourist-vip-inherited-cancel', {}],
         ['billing.tourist-vip-inherited-cancel', { subscriptionId: 42 }],

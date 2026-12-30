@@ -565,6 +565,26 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 | --- | --- | --- | --- | --- |
 | | | | | |
 
+### S25 — A plan change whose card Mercado Pago rejects (HOS-4525)
+
+- **Preconditions:** An `ACTIVE` card subscription on `staging` (MP sandbox) and a rejected test card
+  (holder `OTHE`).
+- **Steps:**
+  1. Start a plan change and pay with the rejected card, then go back to «Mi suscripción».
+  2. Press «Terminar el pago en Mercado Pago».
+  3. Repeat step 1 with a new plan change and, without pressing anything, wait for the next
+     `billing-creations-sweep` run (minute 1 + 5n).
+  4. Start the plan change once more and pay with an approved card.
+- **Expected:** In steps 2 and 3 the pending row becomes `CHARGE_DECLINED`, the current subscription
+  stays `ACTIVE`, and its card says the change could not be completed and offers «Cambiar de plan».
+  Step 2 never opens the Mercado Pago page. Exactly one `billing.attempt-not-completed` mail exists
+  per rejected attempt, and no `payment` row. Step 4 completes the change.
+- **Evidence:** Read-only `GET /preapproval/{id}` (`cancelled`); the `subscription`, `payment` and
+  `email_outbox` rows; the job's `cron_runs` row (`details.providerCancelled.closed`); screenshots.
+- **Covers:** HOS-4525 (`TRANS:B:S41`).
+- **Coverage:**
+  - Mercado Pago cancelling the preapproval after rejecting the card validation: `sólo MP real`.
+
 ## Part 2 — Production (cutover step 5c)
 
 Executed in step 5c of the cutover, after step 5. **Owner only.**

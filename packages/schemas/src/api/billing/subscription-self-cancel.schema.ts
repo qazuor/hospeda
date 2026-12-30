@@ -109,6 +109,17 @@ export const OwnSubscriptionsResponseSchema = z.object({
                 })
                 .nullable(),
             /**
+             * HOS-4525: the last plan change, when Mercado Pago could not complete its payment
+             * and that was less than seven days ago; this subscription was not changed.
+             */
+            declinedPlanChange: z
+                .object({
+                    declinedAt: z.string().datetime(),
+                    target: OwnSubscriptionPlanSchema.pick({ slug: true, name: true })
+                })
+                .nullable()
+                .optional(),
+            /**
              * HOS-2381: the change queued on this subscription (`subscription_scheduled_change`),
              * with the instant it takes effect; null when nothing is queued.
              */

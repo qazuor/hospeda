@@ -114,6 +114,14 @@
         "reason": "Cancellation and service end remove the VIP coverage source; the caller cancelInheritedTouristVips emits the coverage notice after its commit (TEST:B4:2, census)."
     },
     {
+        "file": "packages/service-core/src/services/billing/subscription/close-provider-cancelled-attempt.service.ts",
+        "symbol": "closeProviderCancelledAttempt",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "S41 moves PENDING_AUTHORIZATION to CHARGE_DECLINED; neither emits a coverage source (03-contrato-de-cobertura.md:466-467,475)."
+    },
+    {
         "file": "packages/service-core/src/services/billing/subscription/decline-first-charge.service.ts",
         "symbol": "declineFirstCharge",
         "table": "subscriptions",

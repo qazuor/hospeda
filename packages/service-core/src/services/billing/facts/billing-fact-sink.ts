@@ -27,7 +27,7 @@ export type BillingFact =
       })
     | (Common & {
           kind: 'CHECKOUT_ABANDONED';
-          reason: 'WINDOW_EXPIRED' | 'USER_CANCELLED';
+          reason: 'WINDOW_EXPIRED' | 'USER_CANCELLED' | 'PROVIDER_CANCELLED';
           secondsInPending?: number;
       })
     | (Common & {

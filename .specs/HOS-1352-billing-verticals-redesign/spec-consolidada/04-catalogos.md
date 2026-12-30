@@ -4210,6 +4210,19 @@ Origen: .specs/HOS-1354-billing-cobro-y-proveedor/docs/03-maquinas-de-estado.md:
 - **condición**: la fila es el origen vivo de esa persona (`PRINCIPAL`, sin `sucede_a`) **o su sucesora `PENDING_AUTHORIZATION`, de cualquier base de sucesión, incluida `CARD_SUSPENDED_CONFIRMED_CANCELLED`** (HOS-2344); vinculada y con la clave de creación completada; la ventana no se mira; y la relectura del preapproval por id lo ve `pending` o `cancelled` con nuestro `external_reference`: si lo ve `authorized`, `S40` no ocurre
 - **efectos**: como `S39`: se cancela el preapproval con la regla de relectura de `S17` y el correo antes (`ATTEMPT_CANCELLED`, cuyo texto dice «el alta o el cambio de plan»); la fila llega a `ABANDONED` pase lo que pase con la llamada y conserva su `provider_link`, y el barrido reintenta la cancelación (salvedad 4); no sale el aviso de alta incompleta; el compromiso de esa vertical queda libre para un `S1` nuevo. **En una sucesora** (HOS-2344): la sucesora conserva su `sucede_a`; **la predecesora no se escribe**: su `sucedida_por` sigue nulo porque sólo `S18` lo escribe al cerrar la sucesión, y con la sucesora `ABANDONED` la relación queda en «sucesión muerta sin cerrarse» (HOS-2351; `G-R1-C` regla c6 prohíbe limpiar `sucedida_por` en cualquier camino); **la cortesía diferida de la predecesora se conserva**, como en `S39`; y, como en `S3`, los pagos que `S19` retuvo en la predecesora se reevalúan en el acto. Sobre una predecesora `ACTIVE` vuelve «Cambiar de plan».
 
+<a id="trans-b-s41"></a>
+
+### `TRANS:B:S41` · `S41` — `PENDING_AUTHORIZATION` → `CHARGE_DECLINED`
+
+- **Pieza dueña**: B3
+- **Fuente de la asignación**: HOS-4525 (fuera del corpus de fuentes; regla nueva), decisión del owner 2026-12-29 (opción 3: revisión automática y consulta al tocar «Terminar el pago»)
+- **Test mínimo**: integración con DB.
+- **desde**: `PENDING_AUTHORIZATION`
+- **evento**: Mercado Pago ya canceló la autorización del intento, típicamente porque rechazó la **validación** de la tarjeta de un primer cobro futuro
+- **hacia**: `CHARGE_DECLINED`
+- **condición**: la fila es `PRINCIPAL`, con tarjeta y vinculada, sin `sucede_a` o con él; la relectura del preapproval por id lo ve `cancelled` con nuestro `external_reference`; y **no hay ningún hecho de pago de la fila**: si lo hay, es de `S16` (o de `S4`). Con el preapproval `pending` o `authorized`, `S41` no ocurre
+- **efectos**: la validación rechazada no se registra como cobro; se anota la cancelación vista; sale una sola vez el correo `billing.attempt-not-completed`; no hay nada que cancelar en Mercado Pago. **En una sucesora**: la predecesora no se escribe, su cortesía diferida se conserva y los pagos que `S19` le retuvo se reevalúan en el acto, como en `S40`; «Mi suscripción» lo cuenta durante 7 días en la tarjeta del plan que sigue. **Quién lo dispara**: el barrido de creaciones, cada 5 minutos y con la ventana abierta (vencida, es de `S3`), y la persona al tocar «Terminar el pago»
+
 ## Transiciones que no existen (`B/03` §3.3)
 
 ### Transiciones que no existen (`B/03` §3.3) — «3.3 Las transiciones que NO existen, y por qué»

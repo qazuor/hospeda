@@ -42,6 +42,7 @@ import {
 import { formatCurrency, formatDate } from '../../templates/utils/index.js';
 import { buildReceiptUrl, SUBSCRIPTION_PATH } from './account-listing-paths.js';
 import { createBillingAddonRenderers } from './billing-addon-renderers.js';
+import { attemptNotCompleted } from './billing-attempt-not-completed-renderer.js';
 import { createBillingCancellationNoticeRenderers } from './billing-cancellation-notice-renderers.js';
 import { createBillingChargebackRenderers } from './billing-chargeback-renderers.js';
 import { signupDeclined } from './billing-signup-declined-renderer.js';
@@ -500,6 +501,8 @@ export function createBillingSignupRenderers(input: {
         'billing.before-cancel': ({ row }) => beforeCancel(row),
         'billing.attempt-replaced-cancel': ({ row }) => attemptReplacedCancel(row),
         'billing.attempt-cancelled-cancel': ({ row }) => attemptCancelledCancel(row),
+        'billing.attempt-not-completed': ({ row }) =>
+            attemptNotCompleted({ data: objectPayload(row), subscriptionUrl }),
         'billing.signup-incomplete': ({ row }) => incomplete(row, subscriptionUrl),
         'billing.arrears-suspension': ({ row }) => arrearsSuspension(row, subscriptionUrl),
         'billing.tourist-vip-inherited-cancel': ({ row }) => touristVipInheritedCancel(row),

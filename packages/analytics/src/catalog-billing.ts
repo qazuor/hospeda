@@ -41,7 +41,7 @@ export const BillingAnalyticsEventSchemas = {
     }),
     billing_checkout_abandoned: z.object({
         ...common,
-        reason: z.enum(['WINDOW_EXPIRED', 'USER_CANCELLED']),
+        reason: z.enum(['WINDOW_EXPIRED', 'USER_CANCELLED', 'PROVIDER_CANCELLED']),
         seconds_in_pending: z.number().int().nonnegative().optional()
     }),
     billing_subscription_activated: z.object({
