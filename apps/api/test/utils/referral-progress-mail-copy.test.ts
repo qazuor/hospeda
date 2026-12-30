@@ -59,6 +59,51 @@ const base = {
 
 describe('HOS-3103 referral progress mail copy', () => {
     it.each([
+        [
+            'es',
+            'Se aplica solo si más adelante tenés una suscripción mensual o una prueba, y ahí te avisamos.'
+        ],
+        [
+            'en',
+            'It applies automatically if you later have a monthly subscription or a trial, and we will let you know then.'
+        ],
+        [
+            'pt',
+            'Ele é aplicado automaticamente se mais adiante você tiver uma assinatura mensal ou um período de teste, e avisaremos você.'
+        ]
+    ] as const)('renders the precise agreement-only closing in %s', async (locale, closing) => {
+        const input = {
+            ...base,
+            locale,
+            kind: 'MONTH_BANKED' as const,
+            months: 1,
+            bankReason: 'AGREEMENT_ONLY' as const
+        };
+        expect(resolveReferralProgressMailCopy(input).paragraphs[3]).toBe(closing);
+        const render = buildOutboxSenderRender({ siteUrl: 'https://hospeda.test' });
+        const result = await render({
+            row: row({
+                referralId: 'referral-1',
+                locale,
+                kind: input.kind,
+                months: 1,
+                bankReason: input.bankReason,
+                refereeDisplayName: 'Mariana'
+            })
+        });
+        expect(renderToStaticMarkup(result.react)).toContain(escapeHtml(closing));
+        expect(renderToStaticMarkup(result.react)).not.toContain(
+            escapeHtml(locales[locale].monthBankedLater)
+        );
+        for (const bankReason of REFERRAL_PROGRESS_BANK_REASONS.filter(
+            (reason) => reason !== 'AGREEMENT_ONLY'
+        )) {
+            expect(resolveReferralProgressMailCopy({ ...input, bankReason }).paragraphs[3]).toBe(
+                locales[locale].monthBankedLater
+            );
+        }
+    });
+    it.each([
         'es',
         'en',
         'pt'

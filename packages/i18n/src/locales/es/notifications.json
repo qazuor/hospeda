@@ -127,6 +127,7 @@
         "bankReasonTrialNotExtendable": "Por qué: no pudimos sumar días a tu prueba.",
         "bankReasonOther": "Por qué: tu suscripción no puede recibirlo en este momento.",
         "monthBankedLater": "Se aplica solo apenas tu suscripción pueda recibirlo, y ahí te avisamos.",
+        "monthBankedAgreementLater": "Se aplica solo si más adelante tenés una suscripción mensual o una prueba, y ahí te avisamos.",
         "closing": "Podés seguir todas tus recomendaciones desde tu cuenta.",
         "cta": "Ver mis recomendaciones"
     },

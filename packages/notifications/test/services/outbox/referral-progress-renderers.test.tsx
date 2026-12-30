@@ -113,6 +113,25 @@ describe('HOS-3103 referral.progress referee name', () => {
 });
 
 describe('HOS-3103 referral.progress renderer', () => {
+    it('renders the agreement-only closing supplied by the localized resolver', async () => {
+        const { renderer, resolveCopy } = setup();
+        const closing =
+            'Se aplica solo si más adelante tenés una suscripción mensual o una prueba, y ahí te avisamos.';
+        resolveCopy.mockReturnValue({
+            subject: 'Subject',
+            preview: 'Preview',
+            heading: 'Heading',
+            paragraphs: [closing],
+            cta: 'See my referrals'
+        });
+        const result = await renderer({
+            row: row({ ...monthBanked, bankReason: 'AGREEMENT_ONLY' })
+        });
+        expect(resolveCopy).toHaveBeenCalledWith(
+            expect.objectContaining({ kind: 'MONTH_BANKED', bankReason: 'AGREEMENT_ONLY' })
+        );
+        expect(renderToStaticMarkup(result.react)).toContain(closing);
+    });
     it.each([
         [
             signedUp,

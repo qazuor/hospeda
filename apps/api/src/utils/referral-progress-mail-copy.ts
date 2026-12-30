@@ -74,7 +74,11 @@ export const resolveReferralProgressMailCopy: ReferralProgressMailCopyResolver =
                 ? [
                       plural('monthBankedDetail', input.months ?? 1),
                       t(BANK_REASON_KEY[input.bankReason ?? 'OTHER']),
-                      t('monthBankedLater')
+                      t(
+                          input.bankReason === 'AGREEMENT_ONLY'
+                              ? 'monthBankedAgreementLater'
+                              : 'monthBankedLater'
+                      )
                   ]
                 : [t('signedUpDetail')];
     const heading = t(`${prefix}Heading`);
