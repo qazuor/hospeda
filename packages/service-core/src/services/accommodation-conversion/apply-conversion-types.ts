@@ -54,8 +54,11 @@ export type ApplyConversionStepName =
     | 'amenities-and-faqs'
     | 'reviews'
     | 'conversations'
+    | 'related-records'
+    | 'retire-sources'
     | 'publish'
     | 'recompute'
+    | 'alerts'
     | 'finish';
 
 /**

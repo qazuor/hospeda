@@ -152,14 +152,10 @@ describe('a new inquiry of a visitor to an origin', () => {
         let asked: ReturnType<typeof ask> | undefined;
 
         await merge.apply({
-            steps: stepsWith('conversations', async ({ tx }) => {
+            // The merge retires the origin after this, with the inquiry already waiting.
+            steps: stepsWith('conversations', async () => {
                 asked = ask(service);
                 await untilSomebodyWaits();
-                // What U13.11 will do with the origins.
-                await tx
-                    .update(accommodations)
-                    .set({ deletedAt: new Date() })
-                    .where(eq(accommodations.id, merge.sourceId));
             })
         });
 

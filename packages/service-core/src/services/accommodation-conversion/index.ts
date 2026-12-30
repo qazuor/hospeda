@@ -55,6 +55,11 @@ export {
     type ConversionSource,
     readConversionSource
 } from './conversion-source-reader';
+export {
+    CONVERSION_TABLE_MAP,
+    type ConversionTableEntry,
+    type ConversionTableFate
+} from './conversion-table-map';
 export type { ConversionPhotoCaps, ReadConversionPhotoCaps } from './photo-placement';
 export {
     CONVERSION_TRANSITION_ACTIONS,

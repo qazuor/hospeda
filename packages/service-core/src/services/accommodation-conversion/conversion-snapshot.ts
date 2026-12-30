@@ -20,8 +20,11 @@ import {
 } from '@repo/db';
 import { type CalendarRowIds, readCalendarRowIds } from '../accommodation-unit/family-first-group';
 import type { CheckedConversion } from './apply-conversion-types';
+import { type MovedAlerts, readMovedAlerts } from './steps/move-alerts';
 import { type MovedConversation, readMovedConversations } from './steps/move-conversations';
+import { type MovedRelatedRecords, readMovedRelatedRecords } from './steps/move-related-records';
 import { type MovedReview, readMovedReviews } from './steps/move-reviews';
+import { type EndedSourceRecords, readEndedSourceRecords } from './steps/retire-sources';
 
 /** The columns of the listing that are copied. A function: `@repo/db` is only read on use. */
 const listingColumns = () => ({
@@ -70,7 +73,15 @@ export interface ConversionSnapshot extends Record<string, unknown> {
         /** Only of a merge. The links to a joined inquiry are followed with `conversations`. */
         readonly reviews?: readonly MovedReview[];
         readonly conversations?: readonly MovedConversation[];
+        readonly related?: MovedRelatedRecords & MovedAlerts;
     };
+    /** Only of a merge: what ends with the origins. */
+    readonly ended?: EndedSourceRecords;
+    /**
+     * Only of a merge: the features of the origins that the listing that stays does not have and the
+     * plan does not add. The preview announced them.
+     */
+    readonly lostFeatures?: readonly { readonly listingId: string; readonly featureId: string }[];
 }
 
 /**
@@ -144,7 +155,29 @@ export async function buildConversionSnapshot({
         ids.length > 1
             ? {
                   reviews: await readMovedReviews({ tx, source }),
-                  conversations: await readMovedConversations({ tx, checked })
+                  conversations: await readMovedConversations({ tx, checked }),
+                  related: {
+                      ...(await readMovedRelatedRecords({ tx, source })),
+                      ...(await readMovedAlerts({ tx, source }))
+                  }
+              }
+            : {};
+    const kept = new Set([
+        ...plan.addedFeatureIds,
+        ...features
+            .filter((row) => row.accommodationId === source.targetId)
+            .map((row) => row.featureId)
+    ]);
+    const ofOrigins =
+        ids.length > 1
+            ? {
+                  ended: await readEndedSourceRecords({ tx, source }),
+                  lostFeatures: features
+                      .filter(({ featureId }) => !kept.has(featureId))
+                      .map(({ accommodationId, featureId }) => ({
+                          listingId: accommodationId,
+                          featureId
+                      }))
               }
             : {};
     return {
@@ -169,6 +202,7 @@ export async function buildConversionSnapshot({
                     .map(({ featureId }) => featureId)
             };
         }),
-        moved: { photos: plan.photos, calendars, ...(faqs ? { faqs } : {}), ...ofGuests }
+        moved: { photos: plan.photos, calendars, ...(faqs ? { faqs } : {}), ...ofGuests },
+        ...ofOrigins
     };
 }

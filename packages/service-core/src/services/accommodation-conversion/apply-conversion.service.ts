@@ -4,8 +4,9 @@
  *
  * Lock order of the whole program: publication of the owner, conversion, calendars of the owner,
  * listings by `id`, and then what hangs from them, groups and units by `id`. Of what hangs, photos,
- * amenities, questions, reviews, their replies and conversations, in that order and by `id`. Who
- * writes to a conversation takes it alone, or after its listing.
+ * amenities, questions, reviews, their replies and conversations, in that order and by `id`, and
+ * the price alerts at the very end. Who writes to a conversation takes it alone, or after its
+ * listing.
  *
  * @module services/accommodation-conversion/apply-conversion
  */
@@ -45,11 +46,14 @@ import { isPublishedByOwner } from './conversion-source-reader';
 import { createPlannedUnits, placeTargetData } from './convert-target-listing';
 import { publishConvertedUnit } from './publish-converted-unit';
 import { findStateProblem } from './source-validation';
+import { moveAlerts } from './steps/move-alerts';
 import { moveAmenitiesAndFaqs } from './steps/move-amenities-and-faqs';
 import { moveCalendars } from './steps/move-calendars';
 import { moveConversations } from './steps/move-conversations';
 import { moveMedia } from './steps/move-media';
+import { moveRelatedRecords } from './steps/move-related-records';
 import { moveReviews } from './steps/move-reviews';
+import { retireSources } from './steps/retire-sources';
 import {
     CONVERSION_TRANSITIONS,
     canApplyConversionTransition,
@@ -184,8 +188,8 @@ async function check(ctx: ApplyConversionContext): Promise<'FRESH' | 'STALE'> {
 }
 
 /**
- * Refuses a merge while some of its steps do not exist (U13.11 and U13.12): it would leave the
- * origins behind. The leaf that completes them removes this step. Only a test runs without it.
+ * Refuses a merge until it can be offered: the leaf that does it (U13.12) removes this step. Only a
+ * test runs without it.
  */
 async function requireSupportedKind({ conversion }: ApplyConversionContext): Promise<void> {
     if (conversion.kind === 'CONVERT') return;
@@ -252,8 +256,8 @@ async function finish({
 
 /**
  * The steps, in the order of docs/06 section 8. What a merge moves from its origins goes after
- * `target-data`, and does nothing without them; their addresses and their removal go before
- * `publish`.
+ * `target-data`, and does nothing without them; they are deleted before `publish`. The alerts go
+ * last: nothing else is locked after them.
  */
 export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
     { name: 'check', run: check },
@@ -267,6 +271,8 @@ export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
     { name: 'amenities-and-faqs', run: moveAmenitiesAndFaqs },
     { name: 'reviews', run: moveReviews },
     { name: 'conversations', run: moveConversations },
+    { name: 'related-records', run: moveRelatedRecords },
+    { name: 'retire-sources', run: retireSources },
     { name: 'publish', run: publishConvertedUnit },
     {
         name: 'recompute',
@@ -277,6 +283,7 @@ export const APPLY_CONVERSION_STEPS: readonly ApplyConversionStep[] = [
                 tx
             })
     },
+    { name: 'alerts', run: moveAlerts },
     { name: 'finish', run: finish }
 ];
 
