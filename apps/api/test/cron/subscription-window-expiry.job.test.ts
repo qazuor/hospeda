@@ -3,6 +3,7 @@ import type { CronJobContext } from '../../src/cron/types';
 
 const {
     mockCredited,
+    mockCreditedAddons,
     mockClosedCheckouts,
     mockExpire,
     mockAddonExpire,
@@ -13,6 +14,7 @@ const {
     mockComplementPorts
 } = vi.hoisted(() => ({
     mockCredited: vi.fn(),
+    mockCreditedAddons: vi.fn(),
     mockClosedCheckouts: vi.fn(),
     mockExpire: vi.fn(),
     mockAddonExpire: vi.fn(),
@@ -37,6 +39,7 @@ vi.mock('@repo/db', async (importOriginal) => ({
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
+    activateCreditedPendingAddons: mockCreditedAddons,
     activateCreditedPendingAuthorizations: mockCredited,
     cancelAddonsAfterClosedCheckouts: mockClosedCheckouts,
     expireAuthorizationWindows: mockExpire,
@@ -86,6 +89,13 @@ beforeEach(() => {
         skipped: 0,
         touristVipCancelled: 0,
         retainedReevaluated: 1,
+        failed: 0
+    });
+    mockCreditedAddons.mockResolvedValue({
+        candidates: 0,
+        activated: 0,
+        notActive: 0,
+        skipped: 0,
         failed: 0
     });
     mockClosedCheckouts.mockResolvedValue({
@@ -266,5 +276,41 @@ describe('subscription-window-expiry cron', () => {
 
         expect(result).toMatchObject({ success: false, errors: 1 });
         expect(mockSweep).toHaveBeenCalledTimes(1);
+    });
+
+    it('activates paid pending addons before the addon windows expire, and counts them (HOS-4526)', async () => {
+        mockCreditedAddons.mockResolvedValue({
+            candidates: 4,
+            activated: 2,
+            notActive: 1,
+            skipped: 0,
+            failed: 1
+        });
+
+        const result = await subscriptionWindowExpiryJob.handler(context());
+
+        expect(mockCreditedAddons).toHaveBeenCalledWith(
+            100,
+            expect.objectContaining({
+                provider: mockProvider,
+                clock: mockClock,
+                complements: mockComplementPorts,
+                coverageNotices: getCoverageNotices()
+            })
+        );
+        expect(mockCreditedAddons.mock.invocationCallOrder[0]).toBeLessThan(
+            mockAddonExpire.mock.invocationCallOrder[0] ?? 0
+        );
+        expect(result).toMatchObject({ success: true, processed: 12, errors: 1 });
+    });
+
+    it('a failure of that pass fails the run and does not stop the expiry (HOS-4526)', async () => {
+        mockCreditedAddons.mockRejectedValue(new Error('db down'));
+
+        const result = await subscriptionWindowExpiryJob.handler(context());
+
+        expect(result).toMatchObject({ success: false, errors: 1 });
+        expect(mockExpire).toHaveBeenCalledTimes(1);
+        expect(mockAddonExpire).toHaveBeenCalledTimes(1);
     });
 });

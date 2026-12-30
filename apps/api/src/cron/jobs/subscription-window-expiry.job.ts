@@ -1,5 +1,6 @@
 import { planCatalogModel } from '@repo/db';
 import {
+    activateCreditedPendingAddons,
     activateCreditedPendingAuthorizations,
     cancelAddonsAfterClosedCheckouts,
     expireAddonAuthorizationWindows,
@@ -24,7 +25,7 @@ import { createApiListingInverse } from '../../utils/listing-publication/listing
 import { getPaymentProvider } from '../../utils/payment-provider.js';
 import type { CronJobDefinition } from '../types.js';
 
-/** HOS-1521 / HOS-1740: recover credited pending signups, expire windows, cancel addons a closed checkout left without a plan (HOS-4523), then sweep VIP inheritance every 15 minutes. */
+/** HOS-1521 / HOS-1740: recover credited pending signups and addons (HOS-4526), expire windows, cancel addons a closed checkout left without a plan (HOS-4523), then sweep VIP inheritance every 15 minutes. */
 export const subscriptionWindowExpiryJob: CronJobDefinition = {
     name: 'subscription-window-expiry',
     description:
@@ -78,6 +79,13 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
             failed: 0
         };
         let addonInstanceSummary = { examined: 0, expired: 0, skipped: 0, failed: 0 };
+        let creditedAddons = {
+            candidates: 0,
+            activated: 0,
+            notActive: 0,
+            skipped: 0,
+            failed: 0
+        };
         let closedCheckoutAddons = { examined: 0, cancelled: 0, failed: 0, providerFailures: 0 };
         const collector = createScheduledChangeCollector();
         const ports = {
@@ -102,6 +110,18 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
             rejected = true;
             errors++;
             logger.error('Credited pending authorization recovery failed', {
+                error: error instanceof Error ? error.message : String(error)
+            });
+        }
+        try {
+            creditedAddons = await activateCreditedPendingAddons(100, ports);
+            await collector.finish();
+            errors += creditedAddons.failed;
+        } catch (error) {
+            collector.discard();
+            rejected = true;
+            errors++;
+            logger.error('Credited pending addon recovery failed', {
                 error: error instanceof Error ? error.message : String(error)
             });
         }
@@ -181,6 +201,7 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
         const durationMs = Date.now() - startedAt.getTime();
         const processed =
             creditedPending.activated +
+            creditedAddons.activated +
             summary.abandoned +
             summary.activated +
             addonSummary.activated +
@@ -190,6 +211,7 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
         logger.info('Authorization window expiry completed', {
             ...summary,
             creditedPending,
+            creditedAddons,
             addonSummary,
             addonInstanceSummary,
             closedCheckoutAddons,
@@ -204,6 +226,7 @@ export const subscriptionWindowExpiryJob: CronJobDefinition = {
             details: {
                 ...summary,
                 creditedPending,
+                creditedAddons,
                 addonSummary,
                 addonInstanceSummary,
                 closedCheckoutAddons,
