@@ -112,6 +112,30 @@ function planChangeLine({ row, t, locale }: LineInput): readonly MySubscriptionS
     ];
 }
 
+/** The last plan change, when Mercado Pago could not complete its payment (HOS-4525). */
+function planChangeDeclinedLine({ row, t }: LineInput): readonly MySubscriptionStateLine[] {
+    if (!row.declinedPlanChange || row.succession?.checkoutOpen) return [];
+    const { slug, name } = row.declinedPlanChange.target;
+    return [
+        {
+            testId: 'my-subscription-plan-change-declined',
+            text: t(
+                row.status === 'SUSPENDED'
+                    ? 'account.subscription.mine.planChange.declinedSuspended'
+                    : 'account.subscription.mine.planChange.declined',
+                undefined,
+                {
+                    plan: getPlanDisplayName({
+                        plan: { slug, name, description: '' },
+                        vertical: row.vertical,
+                        t
+                    })
+                }
+            )
+        }
+    ];
+}
+
 /** A pause: until when, that nothing is charged, and what is visible meanwhile. */
 function pausedLine({ row, t, locale }: LineInput): readonly MySubscriptionStateLine[] {
     const date = row.pause?.expectedEndAt
@@ -254,6 +278,7 @@ export function resolveMySubscriptionStateLines(
     return [
         ...(LINES_BY_STATUS[input.row.status]?.(input) ?? []),
         ...scheduledChangeLine(input),
-        ...planChangeLine(input)
+        ...planChangeLine(input),
+        ...planChangeDeclinedLine(input)
     ];
 }

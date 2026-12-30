@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CronJobContext } from '../../src/cron/types';
 
-const { sweep, clock, provider } = vi.hoisted(() => ({
+const { sweep, closeCancelled, clock, provider } = vi.hoisted(() => ({
     sweep: vi.fn(),
+    closeCancelled: vi.fn(),
     clock: { now: vi.fn(() => new Date()) },
     provider: { searchAuthorizations: vi.fn() }
 }));
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    runCreationsSweep: sweep
+    runCreationsSweep: sweep,
+    closeProviderCancelledAttempts: closeCancelled
 }));
 vi.mock('../../src/utils/clock.js', () => ({ getClock: () => ({ clock }) }));
 vi.mock('../../src/utils/payment-provider.js', () => ({ getPaymentProvider: () => provider }));
@@ -28,7 +30,15 @@ function context(dryRun = false): CronJobContext {
     };
 }
 describe('billing creations sweep cron', () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => {
+        vi.clearAllMocks();
+        closeCancelled.mockResolvedValue({
+            rowsRead: 0,
+            closed: 0,
+            stoppedOnBudget: false,
+            failures: []
+        });
+    });
     it('declares its schedule', () =>
         expect(billingCreationsSweepJob).toMatchObject({
             name: 'billing-creations-sweep',
@@ -82,6 +92,43 @@ describe('billing creations sweep cron', () => {
         expect(await billingCreationsSweepJob.handler(context())).toMatchObject({
             success: true,
             details: { stoppedOnBudget: true }
+        });
+    });
+    it('HOS-4525: closes provider-cancelled attempts first and reports its failures', async () => {
+        const signal = new AbortController().signal;
+        closeCancelled.mockResolvedValue({
+            rowsRead: 3,
+            closed: 1,
+            stoppedOnBudget: false,
+            failures: [{ subscriptionId: 'y', message: 'provider down' }]
+        });
+        sweep.mockResolvedValue({
+            rowsExamined: 3,
+            rowsFailed: 0,
+            failures: [],
+            startedAt: new Date(),
+            finishedAt: new Date()
+        });
+        const result = await billingCreationsSweepJob.handler({ ...context(), signal });
+        expect(closeCancelled).toHaveBeenCalledWith(
+            { signal },
+            expect.objectContaining({
+                provider,
+                clock,
+                retainedPayments: expect.objectContaining({
+                    coverageNotices: expect.anything(),
+                    complements: expect.anything(),
+                    scheduledChangeApplier: expect.anything()
+                })
+            })
+        );
+        expect(closeCancelled.mock.invocationCallOrder[0]).toBeLessThan(
+            sweep.mock.invocationCallOrder[0] ?? 0
+        );
+        expect(result).toMatchObject({
+            success: false,
+            errors: 1,
+            details: { providerCancelled: { closed: 1, failedSubscriptionIds: ['y'] } }
         });
     });
     it('supports dry run and translates thrown errors', async () => {

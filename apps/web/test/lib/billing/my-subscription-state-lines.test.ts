@@ -47,6 +47,21 @@ describe('resolveMySubscriptionStateLines', () => {
         expect(lines({})).toEqual([]);
     });
 
+    it('HOS-4525: tells a plan change Mercado Pago could not complete, and what stays', () => {
+        const declinedPlanChange = {
+            declinedAt: DATE,
+            target: { slug: 'owner-premium', name: 'Premium' }
+        };
+        const [line, ...rest] = lines({ declinedPlanChange });
+        expect(rest).toEqual([]);
+        expect(line?.testId).toBe('my-subscription-plan-change-declined');
+        expect(line?.text).toContain('Premium');
+        expect(line?.text).toContain('tu plan actual sigue igual');
+        const suspended = lines({ status: 'SUSPENDED', declinedPlanChange }).at(-1);
+        expect(suspended?.text).toContain('tu suscripción sigue suspendida');
+        expect(suspended?.text).not.toContain('plan actual sigue igual');
+    });
+
     it('P-016: explains a failed card charge, remedy and deadline first, then the steps', () => {
         const [line, ...rest] = lines({ status: 'GRACE_PERIOD', graceEndsAt: DATE });
         expect(rest.map(({ testId }) => testId)).toEqual(['my-subscription-grace-steps']);

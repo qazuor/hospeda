@@ -91,3 +91,19 @@ export const PendingAttemptCancellationResponseSchema = z.strictObject({
     subscriptionId: z.uuid(),
     outcome: z.enum(['ABANDONED', 'ALREADY_ABANDONED'])
 });
+
+/** Path parameters for checking the authenticated user's pending attempt with the provider. */
+export const PendingAttemptCheckParamsSchema = z.strictObject({
+    subscriptionId: z.uuid()
+});
+
+/**
+ * What the provider says about a pending attempt before the payer goes back to its checkout
+ * (HOS-4525): `OPEN` the checkout still works; `CLOSED` the provider cancelled it and the
+ * attempt is over; `CHANGED` it is no longer waiting for the payer (authorized or closed
+ * another way), so the page must be read again.
+ */
+export const PendingAttemptCheckResponseSchema = z.strictObject({
+    subscriptionId: z.uuid(),
+    outcome: z.enum(['OPEN', 'CLOSED', 'CHANGED'])
+});

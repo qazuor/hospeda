@@ -1067,7 +1067,10 @@
                     "providerNotApplied": "O Mercado Pago não conseguiu aplicar a mudança. Seu plano atual continua ativo. Tente novamente mais tarde.",
                     "payerEmail": "Falta o e-mail com que você entra no Mercado Pago. Informe-o e tente novamente.",
                     "other": "Esta mudança não está disponível agora. Verifique sua assinatura e tente novamente."
-                }
+                },
+                "checkoutClosed": "O Mercado Pago não conseguiu concluir o pagamento, então encerramos essa tentativa. Nada foi cobrado de você. Você pode tentar de novo com outro cartão.",
+                "declined": "Não foi possível concluir a mudança para o plano {{plan}}: o Mercado Pago não conseguiu concluir o pagamento. Nada foi cobrado de você e seu plano atual continua igual. Você pode tentar de novo com outro cartão.",
+                "declinedSuspended": "Não foi possível concluir a mudança para o plano {{plan}}: o Mercado Pago não conseguiu concluir o pagamento. Nada foi cobrado de você e sua assinatura continua suspensa. Você pode tentar de novo com outro cartão."
             },
             "graceChangePlan": {
                 "CARD": "Você não pode mudar de plano enquanto tiver um pagamento pendente. Regularize sua assinatura trocando o cartão usado no Mercado Pago (a cobrança será tentada novamente na hora); quando a assinatura estiver em dia, você poderá fazer alterações no seu plano.",
@@ -1118,7 +1121,9 @@
                     "emailInvalid": "Digite um e-mail válido.",
                     "retry": "Tentar de novo",
                     "retrying": "Abrindo o Mercado Pago…"
-                }
+                },
+                "checking": "Abrindo o Mercado Pago…",
+                "closed": "O Mercado Pago não conseguiu concluir o pagamento, então encerramos essa tentativa. Nada foi cobrado de você. Você pode tentar de novo com outro cartão."
             },
             "status": {
                 "ACTIVE": "Ativa",

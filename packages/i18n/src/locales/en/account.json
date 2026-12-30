@@ -1067,7 +1067,10 @@
                     "providerNotApplied": "Mercado Pago couldn't apply the change. Your current plan remains active. Please try again later.",
                     "payerEmail": "The email you use to log in to Mercado Pago is missing. Enter it and try again.",
                     "other": "This change isn't available now. Check your subscription and try again."
-                }
+                },
+                "checkoutClosed": "Mercado Pago could not complete the payment, so we closed that attempt. You were not charged. You can try again with another card.",
+                "declined": "The change to the {{plan}} plan could not be completed: Mercado Pago could not complete the payment. You were not charged and your current plan stays the same. You can try again with another card.",
+                "declinedSuspended": "The change to the {{plan}} plan could not be completed: Mercado Pago could not complete the payment. You were not charged and your subscription is still suspended. You can try again with another card."
             },
             "graceChangePlan": {
                 "CARD": "You can't change plans while you have a payment pending. Get your subscription up to date by changing the card you pay with on Mercado Pago (the charge is retried right away); once your subscription is up to date, you'll be able to make changes to your plan.",
@@ -1118,7 +1121,9 @@
                     "emailInvalid": "Enter a valid email.",
                     "retry": "Try again",
                     "retrying": "Opening Mercado Pago…"
-                }
+                },
+                "checking": "Opening Mercado Pago…",
+                "closed": "Mercado Pago could not complete the payment, so we closed that attempt. You were not charged. You can try again with another card."
             },
             "status": {
                 "ACTIVE": "Active",

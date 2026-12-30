@@ -72,6 +72,9 @@ describe('MySubscriptions SSR block', () => {
                 [
                     'cancel',
                     'cancelled',
+                    // HOS-4525: asking Mercado Pago before resuming, and what it answers.
+                    'checking',
+                    'closed',
                     'confirm',
                     'deadline',
                     'expired',
