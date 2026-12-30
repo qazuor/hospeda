@@ -698,6 +698,25 @@ no `unitId` is its own and the answer is 404. The other way round, a complex or 
 a parameter (`routes/accommodation/protected/units/index.ts`). The image of a group photo is uploaded with
 `POST /api/v1/protected/media/upload-entity` and `unitGroupId`, which judges it by the cap of the group.
 
+#### The same units, from the panel (HOS-4051)
+
+Base: `/api/v1/admin/accommodations/{id}`, for any listing. Same bodies, answers, rules and codes as the owner's
+routes above: `/units`, `/unit-noun`, `/unit-groups`, `/unit-groups/order`, `/unit-groups/{groupId}` and its `/units`,
+`/media` and `/media/order`, `/units/visibility`, `/units/{unitId}`, `/units/occupancy/batch` and `/common-areas`.
+`/family` and the external calendars have no route here.
+
+| What | Permission |
+|------|-----------|
+| `GET /units`, `GET /common-areas` | `ACCOMMODATION_VIEW_ALL` |
+| `GET /occupancy` (its rows name the unit) | `ACCOMMODATION_OCCUPANCY_VIEW` |
+| Write groups, units and common areas | `ACCOMMODATION_UPDATE_ANY` and `LISTING_FOREIGN_CONTENT_EDIT` |
+| Write the photos of a group | `ACCOMMODATION_GALLERY_MANAGE` and `LISTING_FOREIGN_CONTENT_EDIT` |
+| Block and free nights | `ACCOMMODATION_OCCUPANCY_MANAGE` and `LISTING_FOREIGN_CONTENT_EDIT` |
+
+Without the permission the answer is the same 403 whether the listing exists or not. The unit cap, the photo cap and
+the calendar entitlement are those of the plan of the OWNER, never of who edits. Each write of content leaves one
+support edit (`listing.edited`), in its transaction; blocking nights leaves none, as on the owner's side.
+
 ### Contact and favorite metrics (HOS-2187, HOS-920)
 
 | Method | Path | Gate | Response |

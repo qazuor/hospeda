@@ -471,6 +471,8 @@ as always, the two of a calendar connection (`CALENDAR_ALREADY_CONNECTED`,
 answers it on the calendar routes that do not name a unit.
 A group, a unit or a common area of another listing answers 404, even when both listings have
 the same owner.
+The unit routes of the team (`/api/v1/admin/accommodations/{id}/...`) answer the same codes, and the
+same 403 whether the listing exists or not to whoever lacks their permission.
 
 The `CONVERSION_*` codes come from the conversion routes: the ones of the team
 (`/api/v1/admin/accommodations/conversions`, which need `ACCOMMODATION_CONVERT` and answer the same
