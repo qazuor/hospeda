@@ -26,6 +26,7 @@ import {
 } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
+import { issueCalendarExport } from '../../../src/services/calendar-export/calendar-export.service';
 import {
     generateCalendarExportToken,
     hashCalendarExportToken
@@ -64,7 +65,7 @@ vi.mock('@repo/utils/safe-fetch', async (importOriginal) => ({
     }
 }));
 
-const { AIRBNB, GOOGLE_CALENDAR, MANUAL } = OccupancySourceEnum;
+const { AIRBNB, BOOKING, GOOGLE_CALENDAR, MANUAL } = OccupancySourceEnum;
 const inDays = (days: number) => addDaysToDate({ date: getTodayInMarketTimezone(), days });
 const noProvider = () => {
     throw new Error('No provider may be called');
@@ -274,6 +275,49 @@ describe('the calendars the owner connected', () => {
         expect(remote.asked).toEqual(['https://calendars.example.test/ical/2.ics?s=synthetic']);
         expect(await airbnbDays(world.targetId, unitId)).toEqual([inDays(30), inDays(31)]);
         expect(await others()).toEqual(before);
+    });
+});
+
+describe('the owner on another connection', () => {
+    it.each([
+        [
+            'a new link',
+            (accommodationId: string, ownerId: string) =>
+                issueCalendarExport({ accommodationId, unitId: null, ownerId })
+        ],
+        [
+            'a new connection',
+            (accommodationId: string, ownerId: string) =>
+                saveIcalConnection({
+                    accommodationId,
+                    unitId: null,
+                    provider: BOOKING,
+                    feedUrl: 'https://calendars.example.test/ical/new.ics',
+                    createdById: ownerId
+                })
+        ]
+    ])('that asks for %s of a listing being retired is refused, and nothing is left there', async (_what, ask) => {
+        const world = await threeListings();
+        let asked: Promise<unknown> | undefined;
+        await world.apply(
+            MERGE_STEPS.map((step) =>
+                step.name === 'finish'
+                    ? {
+                          name: step.name,
+                          run: async (ctx) => {
+                              asked = ask(world.first, world.ownerId);
+                              asked.catch(() => undefined);
+                              await waiting(1);
+                              await step.run(ctx);
+                          }
+                      }
+                    : step
+            )
+        );
+
+        await expect(asked).rejects.toMatchObject({ code: ServiceErrorCode.NOT_FOUND });
+        expect(await calendarOf(world.first)).toMatchObject({ connections: [], exports: [] });
+        expect((await calendarOf(world.targetId)).exports).toHaveLength(3);
     });
 });
 
