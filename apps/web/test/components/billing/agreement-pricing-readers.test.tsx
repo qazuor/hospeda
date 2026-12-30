@@ -52,8 +52,10 @@ describe('AC-7.5 agreement pricing readers', () => {
                 />
             </>
         );
-        // No transient purchase buttons while the protected read is unresolved.
-        expect(container.querySelectorAll('button, a')).toHaveLength(0);
+        // Public HTML remains available until the protected read identifies an agreement.
+        expect(screen.getByRole('button', { name: 'Trial' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Buy' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Cambiar de plan' })).toBeInTheDocument();
         expect(await screen.findAllByText(copy)).toHaveLength(3);
         expect(container.querySelectorAll('button, a')).toHaveLength(0);
     });
@@ -85,7 +87,7 @@ describe('AC-7.5 agreement pricing readers', () => {
         expect(await screen.findByText('Incluido en tu plan acordado')).toBeTruthy();
         expect(container.querySelectorAll('button, a')).toHaveLength(0);
     });
-    it('withholds all offers for the entire unresolved read', async () => {
+    it('preserves public offers for the entire unresolved read', async () => {
         pricingSituation.mockReturnValue(new Promise(() => {}));
         const { container } = render(
             <>
@@ -106,6 +108,9 @@ describe('AC-7.5 agreement pricing readers', () => {
             </>
         );
         await act(async () => {});
-        expect(container.querySelectorAll('button, a')).toHaveLength(0);
+        expect(container.querySelectorAll('button, a')).toHaveLength(3);
+        expect(screen.getByRole('button', { name: 'Trial' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Buy' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Cambiar de plan' })).toBeEnabled();
     });
 });

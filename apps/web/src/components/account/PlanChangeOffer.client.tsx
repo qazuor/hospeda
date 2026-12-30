@@ -108,8 +108,7 @@ export function PlanChangeOffer({
         view?.plans.find((plan) =>
             Object.values(plan.options).some((option) => option?.id === selected?.id)
         )?.reductions ?? [];
-    if (!situation) return null;
-    if (situation.ok && situation.data.situation === 'AGREEMENT')
+    if (situation?.ok && situation.data.situation === 'AGREEMENT')
         return (
             <AgreementPricingNotice
                 {...situation.data}

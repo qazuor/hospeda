@@ -203,7 +203,7 @@ export function TouristPlanAction({
                         ))}
                     </ul>
                 )}
-            {result && !inheritsVip && !granted && actionHref && actionLabel && (
+            {!inheritsVip && !granted && actionHref && actionLabel && (
                 <GradientButton
                     href={actionHref}
                     label={actionLabel}

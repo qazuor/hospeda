@@ -121,7 +121,7 @@ async function choose(id: string) {
             locale="es"
         />
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
     const list = await screen.findByTestId('plan-change-options');
     expect(
         within(list)
@@ -160,7 +160,7 @@ async function openConfirm({
             locale="es"
         />
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
     await screen.findByTestId('plan-change-options');
     clickOption(higherId);
 }
@@ -220,7 +220,7 @@ describe('P-133 / P-134 plan-change confirmation', () => {
                 locale="es"
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         await screen.findByTestId('plan-change-options');
         clickOption(chosenId);
         return (await screen.findByTestId('plan-change-preview')).textContent;
@@ -293,7 +293,7 @@ describe('the card after a plan change, and its trigger while the panel is open'
         await choose(higherId);
         await screen.findByTestId('plan-change-result');
         expect(refresh).not.toHaveBeenCalled();
-        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         expect(await screen.findByTestId('plan-change-options')).toBeInTheDocument();
     });
 
@@ -305,7 +305,7 @@ describe('the card after a plan change, and its trigger while the panel is open'
                 locale="es"
             />
         );
-        const trigger = await screen.findByRole('button', { name: 'Cambiar de plan' });
+        const trigger = screen.getByRole('button', { name: 'Cambiar de plan' });
         fireEvent.click(trigger);
         expect(trigger).toBeInTheDocument();
         expect(trigger).toBeDisabled();
@@ -328,7 +328,7 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
                 promo
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         await screen.findByTestId('plan-change-options');
         clickOption(higherId);
         expect(screen.getByTestId('plan-change-promo-warning').textContent).toBe(
@@ -344,7 +344,7 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
                 courtesyMonths={2}
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         await screen.findByTestId('plan-change-options');
         clickOption(lowerId);
         expect(screen.getByTestId('plan-change-courtesy-warning').textContent).toBe(
@@ -386,7 +386,7 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
                 courtesyMonths={1}
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         await screen.findByTestId('plan-change-options');
         clickOption(quarterly);
         expect(screen.getByTestId('plan-change-courtesy-warning').textContent).toBe(
@@ -628,7 +628,7 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
                 locale="es"
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         await screen.findByTestId('plan-change-options');
         clickOption(higherId);
         return screen.getByTestId('plan-change-payer-email') as HTMLInputElement;
@@ -685,9 +685,9 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
                 locale="es"
             />
         );
-        const root = await screen.findByTestId('plan-change-offer');
+        const root = screen.getByTestId('plan-change-offer');
         expect(root.querySelector('[data-expanded]')).toBeNull();
-        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         const list = await screen.findByTestId('plan-change-options');
         expect(root.querySelector('[data-expanded="true"]')).toContainElement(list);
         const buttons = within(list).getAllByRole('button');
@@ -705,7 +705,7 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
                 locale="es"
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         await screen.findByTestId('plan-change-options');
         clickOption(higherId);
         const email = screen.getByTestId('plan-change-payer-email');
@@ -724,7 +724,7 @@ describe('HOS-2713 PlanChangeOffer plan cards', () => {
                 locale="es"
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         return screen.findByTestId('plan-change-options');
     }
     const cardOf = (list: HTMLElement, slug: string) =>
@@ -874,7 +874,7 @@ describe('HOS-2713 PlanChangeOffer plan cards', () => {
                 locale="es"
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de plan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         expect(await screen.findByRole('alert')).toBeInTheDocument();
         expect(screen.queryByRole('tablist')).toBeNull();
     });

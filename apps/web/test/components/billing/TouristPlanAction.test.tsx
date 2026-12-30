@@ -53,21 +53,20 @@ describe('tourist commercial action', () => {
         );
 
         expect(html).not.toContain('Base o Travel Plus desde');
-        expect(html).not.toContain('<a');
+        expect(html).toContain(props.label);
     });
 
     it.each([
         false,
         true
-    ])('uses the theme-aware flat accent CTA after resolving a guest (full width: %s)', async (fullWidth) => {
-        load.mockResolvedValueOnce({ ok: false, error: { status: 401, message: 'guest' } });
-        render(
+    ])('uses the theme-aware flat accent CTA before hydration (full width: %s)', (fullWidth) => {
+        const html = renderToString(
             <TouristPlanAction
                 {...props}
                 fullWidth={fullWidth}
             />
         );
-        const link = await screen.findByRole('link', { name: props.label });
+        const link = new DOMParser().parseFromString(html, 'text/html').querySelector('a');
 
         expect(link?.textContent).toBe(props.label);
         expect([...(link?.classList ?? [])]).toEqual(
@@ -242,7 +241,7 @@ describe('tourist commercial action', () => {
 
             expect(html).not.toMatch(copyLine);
             expect(html).not.toContain('<ul');
-            expect(html).not.toContain('<a');
+            expect(html).toContain(props.label);
         });
 
         it('keeps the upgrade label and plan line for a free viewer, with no plain benefits', async () => {
