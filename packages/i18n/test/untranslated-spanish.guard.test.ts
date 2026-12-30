@@ -323,7 +323,18 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     'Número de WhatsApp': ['pt'],
     País: ['pt'],
     // HOS-3081: a proper noun, written with its Spanish accent in every locale.
-    'Concepción del Uruguay': ['pt']
+    'Concepción del Uruguay': ['pt'],
+    // HOS-55 unit cards: words that are the same in both languages, and a unit of measure.
+    '{{count}} m²': ['en', 'pt'],
+    '{{count}} queen': ['en', 'pt'],
+    '{{count}} king': ['en', 'pt'],
+    '{{units}} para {{capacity}}': ['pt'],
+    'Comodidades de {{name}}': ['pt'],
+    'Foto de {{name}}': ['pt'],
+    '{{count}} cama queen': ['pt'],
+    '{{count}} camas queen': ['pt'],
+    '{{count}} cama king': ['pt'],
+    '{{count}} camas king': ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */
