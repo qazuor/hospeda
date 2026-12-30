@@ -1,0 +1,15 @@
+.card {
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--core-card);
+    color: var(--core-foreground);
+    overflow-wrap: anywhere;
+}
+
+.lines {
+    display: grid;
+    gap: var(--space-3);
+    padding-inline-start: var(--space-5);
+}

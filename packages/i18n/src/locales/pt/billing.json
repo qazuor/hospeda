@@ -1344,6 +1344,12 @@
         }
     },
     "agreements": {
+        "summary": {
+            "title": "Plano acordado",
+            "CARD": "Cartão",
+            "MANUAL": "Transferência",
+            "availableAfter": "Disponível após {{date}}"
+        },
         "card": {
             "OFFERED": "Seu plano acordado está pronto para autorizar",
             "OFFERED_BLOCKED": "Você ainda não pode autorizar este acordo",

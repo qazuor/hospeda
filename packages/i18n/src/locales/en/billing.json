@@ -1344,6 +1344,12 @@
         }
     },
     "agreements": {
+        "summary": {
+            "title": "Agreed plan",
+            "CARD": "Card",
+            "MANUAL": "Bank transfer",
+            "availableAfter": "Available after {{date}}"
+        },
         "card": {
             "OFFERED": "Your agreed plan is ready to authorize",
             "OFFERED_BLOCKED": "You cannot authorize this agreement yet",
