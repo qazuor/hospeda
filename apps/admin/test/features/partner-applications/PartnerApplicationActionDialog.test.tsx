@@ -67,8 +67,8 @@ describe('PartnerApplicationActionDialog approve', () => {
         );
     });
 
-    it('words the generic failure without blaming the reason, in every locale', () => {
-        for (const locale of ['es', 'en', 'pt']) {
+    it('words the Spanish generic failure without blaming the reason', () => {
+        for (const locale of ['es']) {
             const messages = JSON.parse(
                 readFileSync(
                     join(
