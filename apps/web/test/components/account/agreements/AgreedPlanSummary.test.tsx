@@ -17,7 +17,7 @@ describe('AgreedPlanSummary', () => {
                 locale={locale}
             />
         );
-        expect(screen.getByRole('heading', { name: `${title} — Casa del río` })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: `${title}: Casa del río` })).toBeTruthy();
         expect(container.textContent).toContain(cycle);
         expect(container.textContent).toContain(method);
         expect(container.querySelector('article')?.getAttribute('data-state')).toBe('ACTIVE');
@@ -30,6 +30,8 @@ describe('AgreedPlanSummary', () => {
             />
         );
         expect(screen.getByText(/Estadía especial/)).toBeTruthy();
+        expect(screen.getByText(/Estadía especial/).textContent).toMatch(/: Estadía especial$/);
+        expect(container.textContent).not.toContain('—');
         expect(screen.getByText('Más fotos × 2')).toBeTruthy();
         expect(screen.getByText('Portada')).toBeTruthy();
         expect(container.textContent).not.toContain('internal-');

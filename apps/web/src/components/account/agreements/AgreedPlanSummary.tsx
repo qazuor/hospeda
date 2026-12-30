@@ -29,14 +29,14 @@ export function AgreedPlanSummary({
             data-state={state}
         >
             <h3 id={headingId}>
-                {t('billing.agreements.summary.title')} — {entry.tradeName}
+                {t('billing.agreements.summary.title')}: {entry.tradeName}
             </h3>
             <p>{t(`billing.agreements.card.${state}`)}</p>
             <ul className={styles.lines}>
                 {entry.version.lines.map((line) => (
                     <li key={line.vertical}>
                         <strong>
-                            {t(`billing.checkout.signup.vertical.${line.vertical}`)} —{' '}
+                            {t(`billing.checkout.signup.vertical.${line.vertical}`)}:{' '}
                             {line.planName}
                         </strong>
                         {line.complements.length > 0 && (
