@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { BaseCrudService } from '../../base/base.crud.service';
 import type { Actor, ListOptions, ServiceConfig, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import { withServiceTransaction } from '../../utils/transaction';
 import { PRICE_ALERT_ENTITY_NAME } from '../entity-names';
 import {
     checkCanAccessAlert,
@@ -141,6 +142,25 @@ export class AlertSubscriptionService extends BaseCrudService<
     // ── create ──────────────────────────────────────────────────────────────
 
     /**
+     * An alert on an accommodation is created in one transaction: the price it takes as base
+     * cannot change before the alert exists (see {@link snapshotAccommodationPrice}).
+     */
+    public override async create(
+        actor: Actor,
+        data: CreatePriceAlertInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<PriceAlert>> {
+        if (ctx?.tx || !data.accommodationId) return super.create(actor, data, ctx);
+        try {
+            return await withServiceTransaction((txCtx) => super.create(actor, data, txCtx), ctx);
+        } catch (error) {
+            // Inside a transaction the lifecycle throws what it otherwise returns.
+            if (error instanceof ServiceError) return { error };
+            throw error;
+        }
+    }
+
+    /**
      * Any authenticated actor may create a price-alert subscription for
      * themselves. Ownership is enforced by `_beforeCreate` (which injects
      * `userId: actor.id`, so a caller can never subscribe another user), not
@@ -230,6 +250,9 @@ export class AlertSubscriptionService extends BaseCrudService<
         readonly accommodationId: string;
         readonly ctx: ServiceContext;
     }) {
+        // Listing first and alert after, as the recompute does: it waits for a change of
+        // composition in progress, and one that starts later waits for this alert and moves it.
+        if (ctx.tx) await this.model.lockListingForSnapshot({ accommodationId }, ctx.tx);
         const accommodation = await this.accommodationModel.findById(accommodationId, ctx.tx);
         if (!accommodation) {
             throw new ServiceError(

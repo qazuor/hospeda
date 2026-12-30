@@ -334,6 +334,37 @@ describe('a listing without a derived price', () => {
     });
 });
 
+describe('several alerts and a published listing without a price', () => {
+    it('moves the base of every active alert of the listing', async () => {
+        const first = await addAlert();
+        const second = await addAlert();
+
+        await setService([complex.coral, complex.ceibo], true);
+
+        expect([await baseOf(first), await baseOf(second)]).toEqual([DEAR_CENTS, DEAR_CENTS]);
+    });
+
+    it('does not evaluate the alert', async () => {
+        const alert = await addAlert({ basePriceSnapshot: 9_000_000 });
+
+        await getServiceTestDb().transaction(async (tx) => {
+            await tx
+                .update(accommodationUnits)
+                .set({ outOfService: true })
+                .where(eq(accommodationUnits.accommodationId, complex.accommodationId));
+            await recomputeUnitDerivedFields({
+                accommodationId: complex.accommodationId,
+                cause: 'COMPOSITION',
+                tx
+            });
+        });
+
+        expect(await priceOf()).toBeNull();
+        expect(await baseOf(alert)).toBe(9_000_000);
+        expect(await notified()).toEqual([]);
+    });
+});
+
 describe('a common listing', () => {
     it('is notified as before, without "From", and its base is never moved', async () => {
         const other = await seedCommon(complex.userId);

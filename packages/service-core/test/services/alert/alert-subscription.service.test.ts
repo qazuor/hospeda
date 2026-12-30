@@ -23,6 +23,11 @@ import { getMockId } from '../../factories/utilsFactory';
 import { createLoggerMock, createModelMock } from '../../utils/modelMockFactory';
 import { asMock } from '../../utils/test-utils';
 
+// No database here: the transaction of a new alert only hands over a client.
+vi.mock('../../../src/utils/transaction', () => ({
+    withServiceTransaction: (run: (ctx: object) => unknown) => run({ tx: {}, hookState: {} })
+}));
+
 // ---------------------------------------------------------------------------
 // Shared IDs
 // ---------------------------------------------------------------------------
@@ -67,7 +72,7 @@ function makeAlert(overrides: Partial<PriceAlert> = {}): PriceAlert {
 // ---------------------------------------------------------------------------
 
 function makeService() {
-    const modelMock = createModelMock();
+    const modelMock = Object.assign(createModelMock(), { lockListingForSnapshot: vi.fn() });
     const accommodationModelMock = { findById: vi.fn() };
     const experienceModelMock = { findById: vi.fn() };
     const loggerMock = createLoggerMock();
