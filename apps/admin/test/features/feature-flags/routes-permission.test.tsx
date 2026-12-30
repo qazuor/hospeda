@@ -12,6 +12,7 @@ import { routeTree } from '@/routeTree.gen';
 import { adminFetch as answer } from '../../routes/moved-addresses-api.fixtures';
 
 vi.unmock('@tanstack/react-router');
+vi.unmock('@/hooks/use-translations');
 vi.unmock('@repo/icons');
 vi.unmock('@repo/icons/resolver');
 vi.unmock('@/components/auth/RoutePermissionGuard');
@@ -113,4 +114,45 @@ it('opens the list and asks for the flags with the permission', async () => {
 
     await waitFor(() => expect(flagRequests()).toEqual(['/api/v1/admin/feature-flags']));
     expect(router.state.location.pathname).toBe('/plataforma/flags');
+});
+
+it('opens the creation form in Spanish with the permission', async () => {
+    open({
+        path: '/plataforma/flags/new',
+        permissions: [
+            PermissionEnum.ACCESS_PANEL_ADMIN,
+            PermissionEnum.ACCESS_API_ADMIN,
+            PermissionEnum.FEATURE_FLAG_MANAGE
+        ]
+    });
+    expect(await screen.findByRole('heading', { name: 'Nueva función' })).toBeInTheDocument();
+});
+
+it('opens the edit form with the flag loaded', async () => {
+    open({
+        path: '/plataforma/flags/example/edit',
+        permissions: [
+            PermissionEnum.ACCESS_PANEL_ADMIN,
+            PermissionEnum.ACCESS_API_ADMIN,
+            PermissionEnum.FEATURE_FLAG_MANAGE
+        ]
+    });
+    expect(await screen.findByLabelText('Clave')).toHaveValue('example');
+});
+
+it('shows the history on the detail page and links to edit', async () => {
+    open({
+        path: '/plataforma/flags/example',
+        permissions: [
+            PermissionEnum.ACCESS_PANEL_ADMIN,
+            PermissionEnum.ACCESS_API_ADMIN,
+            PermissionEnum.FEATURE_FLAG_MANAGE
+        ]
+    });
+    expect(await screen.findByRole('heading', { name: 'Historial' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute(
+        'href',
+        '/plataforma/flags/example/edit'
+    );
+    expect(screen.queryByRole('link', { name: /audit/i })).not.toBeInTheDocument();
 });

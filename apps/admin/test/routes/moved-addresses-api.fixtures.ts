@@ -69,8 +69,22 @@ export async function adminFetch({ url }: { readonly url: string }) {
     if (pathname === '/api/v1/admin/ai/conversations/example') {
         return Response.json({ success: false }, { status: 404 });
     }
+    if (pathname === '/api/v1/admin/feature-flags/example/audit') {
+        return Response.json({ success: true, data: [] });
+    }
     if (pathname === '/api/v1/admin/feature-flags/example') {
-        return Response.json({ ...example, key: example.id, rolloutPercentage: 0 });
+        return Response.json({
+            success: true,
+            data: {
+                ...example,
+                id: '10000000-0000-4000-8000-000000000001',
+                key: example.id,
+                description: 'Example flag',
+                updatedAt: example.createdAt,
+                createdById: null,
+                updatedById: null
+            }
+        });
     }
     if (pathname === '/api/v1/admin/content-moderation/terms/example') {
         return Response.json({
