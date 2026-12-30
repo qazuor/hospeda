@@ -55,6 +55,21 @@ describe('useFeatureFlag', () => {
         );
     });
 
+    it('should ask for nothing and use the registry value when it is not enabled', () => {
+        const client = new QueryClient();
+        const { result } = renderHook(
+            () => useFeatureFlag({ key: 'feedback-widget', enabled: false }),
+            {
+                wrapper: ({ children }: { readonly children: ReactNode }) => (
+                    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+                )
+            }
+        );
+
+        expect(result.current).toEqual({ isEnabled: true, isLoading: false, error: null });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('should use the registry value while it loads', () => {
         fetchMock.mockReturnValue(new Promise(() => {}));
         const { result } = renderFlag();

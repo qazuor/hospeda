@@ -17,7 +17,8 @@
  *
  * Renders: FeedbackModal via portal to document.body. Zero visible UI at rest.
  * Gate: callers MUST check `import.meta.env.VITE_FEEDBACK_ENABLED !== 'false'`
- * before mounting this component.
+ * before mounting this component. The `feedback-widget` flag does not unmount it: it
+ * comes in as `canOpen`, so a report being written survives the cut.
  */
 
 import type { SentryFeedbackBridgePayload } from '@repo/feedback';
@@ -40,6 +41,11 @@ import { createPortal } from 'react-dom';
  * Values are resolved and threaded from __root.tsx (same surface as FeedbackFAB).
  */
 export interface AdminFeedbackHeadlessHostProps {
+    /**
+     * Whether a report can be started. Turning it off never closes one that is already
+     * open: the API answers 503 when it is sent.
+     */
+    readonly canOpen: boolean;
     /** API base URL for feedback submission. */
     readonly apiUrl: string;
     /** Git commit SHA or release tag for the current deploy. */
@@ -111,6 +117,7 @@ function bridgeSentryFeedback(payload: SentryFeedbackBridgePayload): void {
  * @param props - Server-resolved props threaded from __root.tsx.
  */
 export function AdminFeedbackHeadlessHost({
+    canOpen,
     apiUrl,
     deployVersion,
     userId,
@@ -155,12 +162,10 @@ export function AdminFeedbackHeadlessHost({
     // ------------------------------------------------------------------
 
     const handleToggle = useCallback(() => {
-        setIsOpen((prev) => {
-            const next = !prev;
-            if (next) captureSentryEventId();
-            return next;
-        });
-    }, [captureSentryEventId]);
+        if (!isOpen && !canOpen) return;
+        if (!isOpen) captureSentryEventId();
+        setIsOpen(!isOpen);
+    }, [canOpen, captureSentryEventId, isOpen]);
 
     useKeyboardShortcut({ onToggle: handleToggle });
 
@@ -170,6 +175,7 @@ export function AdminFeedbackHeadlessHost({
 
     useEffect(() => {
         const handleExternalOpen = () => {
+            if (!canOpen) return;
             captureSentryEventId();
             setIsOpen(true);
             // Acknowledge so the caller knows the host handled the request
@@ -177,7 +183,7 @@ export function AdminFeedbackHeadlessHost({
         };
         window.addEventListener('feedback:open', handleExternalOpen);
         return () => window.removeEventListener('feedback:open', handleExternalOpen);
-    }, [captureSentryEventId]);
+    }, [canOpen, captureSentryEventId]);
 
     // ------------------------------------------------------------------
     // Close handler
