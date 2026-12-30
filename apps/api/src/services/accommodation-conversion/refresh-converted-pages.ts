@@ -5,11 +5,7 @@
  */
 import type { SelectAccommodationConversion } from '@repo/db';
 import { VerticalEnum } from '@repo/schemas';
-import {
-    type ConversionSnapshot,
-    resolveListingDestinationSlug,
-    scheduleListingRevalidation
-} from '@repo/service-core';
+import { resolveListingDestinationSlug, scheduleListingRevalidation } from '@repo/service-core';
 import { describeErrorSafely } from '../../utils/describe-error-safely';
 import { getListingPublicationPorts } from '../../utils/listing-publication/ports';
 import { apiLogger } from '../../utils/logger';
@@ -53,10 +49,11 @@ export async function refreshConvertedPages({
         warn(error);
     }
     try {
-        const snapshot = conversion.snapshot as ConversionSnapshot | null;
-        const joined = ((snapshot?.listings ?? []) as unknown as readonly ListingBefore[]).filter(
-            ({ id }) => id !== targetAccommodationId
-        );
+        // The stored copy is untyped: these are the columns `buildConversionSnapshot` keeps.
+        const snapshot = conversion.snapshot as {
+            readonly listings?: readonly ListingBefore[];
+        } | null;
+        const joined = (snapshot?.listings ?? []).filter(({ id }) => id !== targetAccommodationId);
         for (const listing of joined) {
             await scheduleListingRevalidation({
                 entityType: 'accommodation',
