@@ -4,11 +4,12 @@
  * PostgreSQL.
  */
 import { EntitySlugHistoryModel, entitySlugHistory } from '@repo/db';
-import { RoleEnum, SlugRedirectEntityTypeEnum } from '@repo/schemas';
+import { type ConversionPlan, RoleEnum, SlugRedirectEntityTypeEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { suspendLegacyUnitUniques } from '../../../../db/test/integration/helpers/drop-legacy-unit-uniques';
 import {
     APPLY_CONVERSION_STEPS,
+    CONVERSION_TABLE_MAP,
     type ConversionSnapshot
 } from '../../../src/services/accommodation-conversion';
 import { SlugRedirectService } from '../../../src/services/slug-redirect/slug-redirect.service';
@@ -91,6 +92,101 @@ describe('three cabins with everything a listing can have', () => {
             endedLocationExceptionRequests: 2,
             revokedPreviewLinks: 2,
             closedFixRequests: 2
+        });
+    });
+
+    it('keep the calendar, the days, the photos and the inquiry of each one in its own unit', async () => {
+        const merge = await threeCabins();
+        const plan = (await merge.read()).conversion.plan as unknown as ConversionPlan;
+        const placeOf = new Map(
+            plan.units.map(({ id, groupId, sourceListingId }) => [
+                sourceListingId as string,
+                { unitId: id, groupId }
+            ])
+        );
+        expect(new Set([...placeOf.values()].map(({ groupId }) => groupId)).size).toBe(3);
+        const before = await readEverything(merge.ids);
+
+        await merge.apply({ steps: MERGE_STEPS });
+
+        const after = await readEverything([merge.targetId]);
+        /** What each row says of its place, and what the listing it was of should make it say. */
+        const compare = (
+            table: string,
+            place: (row: Record<string, unknown>) => unknown,
+            expected: (of: { unitId: string; groupId: string }) => unknown,
+            rows = before[`${table}.accommodation_id`] ?? []
+        ) => {
+            expect(rows.length, table).toBeGreaterThan(2);
+            const now = new Map(after[`${table}.accommodation_id`]?.map((row) => [row.id, row]));
+            for (const { id, accommodation_id } of rows) {
+                const of = placeOf.get(accommodation_id as string);
+                expect(place(now.get(id) ?? {}), table).toEqual(of && expected(of));
+            }
+        };
+        for (const table of [
+            'accommodation_calendar_sync',
+            'accommodation_calendar_export',
+            'accommodation_occupancy'
+        ]) {
+            compare(
+                table,
+                (row) => row.unit_id,
+                ({ unitId }) => unitId
+            );
+        }
+        // The plan leaves the cover and what it chose for the whole place in the general gallery.
+        const inGroup = new Set(
+            plan.photos.flatMap((photo) => (photo.destination === 'GROUP' ? [photo.photoId] : []))
+        );
+        compare(
+            'accommodation_media',
+            (row) => row.unit_group_id,
+            ({ groupId }) => groupId,
+            before['accommodation_media.accommodation_id']?.filter(({ id }) =>
+                inGroup.has(id as string)
+            )
+        );
+        // An inquiry says its unit when it came from an origin. The one of the listing that stays
+        // was about the whole place, and does not change.
+        const unitsOf = new Map(
+            after['conversations.accommodation_id']?.map((row) => [row.id, row.requested_units])
+        );
+        const inquiries = before['conversations.accommodation_id'] ?? [];
+        expect(inquiries).toHaveLength(3);
+        for (const { id, accommodation_id } of inquiries) {
+            const of = placeOf.get(accommodation_id as string);
+            expect(unitsOf.get(id)).toEqual(
+                accommodation_id === merge.targetId
+                    ? null
+                    : [{ unitGroupId: of?.groupId, name: expect.any(String), count: 1 }]
+            );
+        }
+    });
+
+    it('leave in the origins no row of a table that moves, except the repeated ones', async () => {
+        const merge = await threeCabins();
+
+        await merge.apply({ steps: MERGE_STEPS });
+
+        const left = countsOf(await readEverything(merge.sourceIds));
+        const kept = CONVERSION_TABLE_MAP.filter(({ fate }) => fate === 'moves').flatMap(
+            ({ table, columns }) =>
+                columns.flatMap((column) => {
+                    const count = left[`${table}.${column}`] ?? 0;
+                    return count === 0 ? [] : [[table, count]];
+                })
+        );
+        expect(Object.fromEntries(kept)).toEqual({
+            // The platform the listing that stays has already.
+            accommodation_external_listings: 1,
+            accommodation_external_reputation: 1,
+            // The same purpose: they open the listing that stays.
+            qr_codes: 2,
+            // They are copied, not moved: the origin keeps its own.
+            r_accommodation_feature: 2,
+            // Removed: that person has the one of the listing that stays.
+            tourist_price_alerts: 2
         });
     });
 

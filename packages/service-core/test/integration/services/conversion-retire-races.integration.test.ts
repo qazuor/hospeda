@@ -4,18 +4,31 @@
  * link and the new connection are in
  * `apps/api/test/integration/listing-publication/apply-merge.integration.test.ts`.
  */
-import { EntityTypeEnum, PermissionEnum } from '@repo/schemas';
+import {
+    accommodationCalendarSync,
+    accommodationFaqs,
+    accommodationOccupancy,
+    eq,
+    touristPriceAlerts,
+    userBookmarks
+} from '@repo/db';
+import { EntityTypeEnum, OccupancySourceEnum, PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { disconnectCalendarConnection } from '../../../src/services/accommodation/accommodation.calendar-disconnect';
 import {
     addOccupancy,
     batchToggleOccupancy,
+    removeOccupancy,
     updateOccupancyEvent
 } from '../../../src/services/accommodation/accommodation.occupancy';
+import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
 import { AlertSubscriptionService } from '../../../src/services/alert/alert-subscription.service';
 import { ConversationService } from '../../../src/services/conversation/conversation.service';
 import { UserBookmarkService } from '../../../src/services/userBookmark/userBookmark.service';
+import { UserBookmarkCollectionService } from '../../../src/services/userBookmarkCollection/userBookmarkCollection.service';
 import type { Actor } from '../../../src/types';
 import { createLoggerMock } from '../../utils/modelMockFactory';
+import { MERGE_STEPS } from './apply-conversion.helpers';
 import {
     publishFor,
     seedGuest,
@@ -23,14 +36,16 @@ import {
     untilSomebodyWaits,
     writer
 } from './conversion-guests.helpers';
+import { newGate } from './conversion-guests-races.helpers';
 import {
     cleanRelated,
     mergeOf,
     readEverything,
     rowsOf,
+    seedAlert,
     seedFavorite
 } from './conversion-related.helpers';
-import { closeServiceTestPool } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
 afterEach(cleanRelated);
 afterAll(closeServiceTestPool);
@@ -139,6 +154,202 @@ describe('while a merge retires an origin', () => {
         const own = person(common.ownerId, PermissionEnum.ACCOMMODATION_OCCUPANCY_MANAGE);
         await block(own, common.sourceId);
         expect(await rowsOf('accommodation_occupancy', common.sourceId)).toHaveLength(1);
+    });
+
+    it.each([
+        [
+            'one day',
+            (actor: Actor, accommodationId: string) =>
+                removeOccupancy({ actor, accommodationId, date: DAY })
+        ],
+        [
+            'several days',
+            (actor: Actor, accommodationId: string) =>
+                batchToggleOccupancy({
+                    actor,
+                    input: { accommodationId, dates: [DAY], isBlocked: false }
+                })
+        ]
+    ])('%s freed by its owner is refused, and stays taken where it went', async (_what, free) => {
+        const guest = await seedGuest();
+        const merge = await mergeOf(async ([, origin]) => {
+            await getServiceTestDb()
+                .insert(accommodationOccupancy)
+                .values({
+                    accommodationId: origin as string,
+                    date: DAY,
+                    source: OccupancySourceEnum.MANUAL,
+                    createdById: guest
+                });
+        });
+        const owner = person(merge.ownerId, PermissionEnum.ACCOMMODATION_OCCUPANCY_MANAGE);
+
+        await expect(
+            whileRetired(merge, () => free(owner, merge.sourceId) as Promise<unknown>)
+        ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+        expect(await rowsOf('accommodation_occupancy', merge.targetId)).toHaveLength(1);
+    });
+
+    it.each([
+        ['only', {}],
+        ['with its days', { purgeFutureFrom: '2030-01-01' }]
+    ])('a calendar disconnected (%s) is refused, and is still on where it went', async (_what, extra) => {
+        const guest = await seedGuest();
+        const merge = await mergeOf(async ([, origin]) => {
+            await getServiceTestDb()
+                .insert(accommodationCalendarSync)
+                .values({
+                    accommodationId: origin as string,
+                    provider: OccupancySourceEnum.AIRBNB,
+                    accessTokenCiphertext: 'secret',
+                    accessTokenIv: 'iv',
+                    accessTokenAuthTag: 'tag',
+                    createdById: guest
+                });
+        });
+
+        await expect(
+            whileRetired(merge, () =>
+                disconnectCalendarConnection({
+                    accommodationId: merge.sourceId,
+                    unitId: null,
+                    provider: OccupancySourceEnum.AIRBNB,
+                    logger: config.logger,
+                    ...extra
+                })
+            )
+        ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+        const connections = await rowsOf('accommodation_calendar_sync', merge.targetId);
+        expect(connections.map((row) => row.is_active)).toEqual([true]);
+    });
+
+    it('a question or an amenity removed by its owner is refused', async () => {
+        const ask = (accommodationId: string) =>
+            getServiceTestDb()
+                .insert(accommodationFaqs)
+                .values({ accommodationId, question: '¿Hay cochera?', answer: 'Sí' })
+                .returning({ id: accommodationFaqs.id });
+        let faqId = '';
+        // The two ask the same, so the one of the origin does not pass.
+        const first = await mergeOf(async ([target, origin]) => {
+            await ask(target as string);
+            faqId = (await ask(origin as string))[0]?.id as string;
+        });
+        const second = await mergeOf(async () => undefined);
+        const listings = new AccommodationService(config);
+        const owner = (id: string) => person(id, PermissionEnum.ACCOMMODATION_UPDATE_OWN);
+
+        const question = await whileRetired(first, () =>
+            listings.removeFaq(owner(first.ownerId), {
+                accommodationId: first.sourceId,
+                faqId
+            } as never)
+        );
+        const amenity = await whileRetired(second, () =>
+            listings.update(owner(second.ownerId), second.sourceId, { amenityIds: [] } as never)
+        );
+
+        expect(question.error?.code).toBe('NOT_FOUND');
+        expect(amenity.error?.code).toBe('NOT_FOUND');
+        const [asked] = await rowsOf('accommodation_faqs', first.sourceId);
+        expect(asked?.deleted_at).toBeNull();
+    });
+
+    it('a photo or an alert removed is removed where it went', async () => {
+        const guest = await seedGuest();
+        let alertId = '';
+        const first = await mergeOf(async () => undefined);
+        const second = await mergeOf(async ([, origin]) => {
+            alertId = await seedAlert(guest, origin as string);
+        });
+        const [photo] = await rowsOf('accommodation_media', first.sourceId);
+
+        const removed = await whileRetired(first, () =>
+            new AccommodationService(config).removeMedia(
+                person(first.ownerId, PermissionEnum.ACCOMMODATION_UPDATE_OWN),
+                { accommodationId: first.sourceId, mediaId: photo?.id } as never
+            )
+        );
+        const cancelled = await whileRetired(second, () =>
+            new AlertSubscriptionService(config).softDelete(
+                person(guest, PermissionEnum.USER_READ_ALL),
+                alertId
+            )
+        );
+
+        expect(removed.data).toEqual({ success: true });
+        const photos = await rowsOf('accommodation_media', first.targetId);
+        expect(photos.find(({ id }) => id === photo?.id)?.deleted_at).not.toBeNull();
+        expect(cancelled.data).toEqual({ count: 1 });
+        const [alert] = await rowsOf('tourist_price_alerts', second.targetId);
+        expect(alert?.deleted_at).not.toBeNull();
+    });
+
+    it('a repeated favourite is not said to be removed: its person has the other one', async () => {
+        const guest = await seedGuest();
+        const actor = person(guest, PermissionEnum.USER_BOOKMARK_CREATE);
+        let repeated = '';
+        const prepare = async ([target, origin]: string[]) => {
+            await seedFavorite(guest, target as string);
+            repeated = await seedFavorite(guest, origin as string);
+        };
+        const first = await mergeOf(prepare);
+        const removed = await whileRetired(first, () =>
+            new UserBookmarkService(config).softDelete(actor, repeated)
+        );
+        const second = await mergeOf(prepare);
+        const taken = await whileRetired(second, () =>
+            new UserBookmarkCollectionService(config).removeBookmarkFromCollection(actor, {
+                bookmarkId: repeated
+            })
+        );
+
+        expect(removed.error?.code).toBe('NOT_FOUND');
+        expect(taken.error?.code).toBe('NOT_FOUND');
+        expect(await rowsOf('user_bookmarks', first.targetId)).toHaveLength(1);
+    });
+
+    it.each([
+        ['favourite', 'related-records', seedFavorite, userBookmarks, 'user_bookmarks'],
+        ['alert', 'alerts', seedAlert, touristPriceAlerts, 'tourist_price_alerts']
+    ] as const)('the other %s passes when the one of the listing that stays was being removed', async (_what, name, seed, table, tableName) => {
+        const db = getServiceTestDb();
+        const guest = await seedGuest();
+        const ids: string[] = [];
+        const merge = await mergeOf(async (listings) => {
+            for (const id of listings) ids.push(await seed(guest, id));
+        });
+        const removing = newGate();
+        const removal = db.transaction(async (tx) => {
+            await tx
+                .update(table)
+                .set({ deletedAt: new Date() })
+                .where(eq(table.id, ids[0] as string));
+            await removing.pass();
+        });
+        await removing.arrived;
+
+        await merge.apply({
+            steps: MERGE_STEPS.map((step) =>
+                step.name === name
+                    ? {
+                          name,
+                          run: async (ctx) => {
+                              const running = step.run(ctx);
+                              running.catch(() => undefined);
+                              await untilSomebodyWaits().finally(removing.open);
+                              await removal;
+                              await running;
+                          }
+                      }
+                    : step
+            )
+        });
+
+        const rows = await rowsOf(tableName, merge.targetId);
+        expect(rows.filter((row) => row.deleted_at === null).map(({ id }) => id)).toEqual([ids[1]]);
     });
 
     it('a new favourite and a new alert are refused', async () => {
