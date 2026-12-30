@@ -100,4 +100,15 @@ describe('DELETE /api/v1/admin/conversations/:id', () => {
         expect(body.error.code).toBe('NOT_FOUND');
         expect(body.error.reason).toBe('CONVERSATION_NOT_FOUND');
     });
+
+    it('returns 409 when the conversation changed in the meantime, so it can be asked again', async () => {
+        vi.spyOn(ConversationService.prototype, 'softDelete').mockResolvedValue(
+            serviceError('STALE_VERSION') as never
+        );
+
+        const res = await del(deleteAnyHeaders);
+
+        expect(res.status).toBe(409);
+        expect((await res.json()).error.code).toBe('STALE_VERSION');
+    });
 });

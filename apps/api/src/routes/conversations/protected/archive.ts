@@ -109,7 +109,8 @@ router.patch('/:id/archive', declareActAs('ALLOW'), async (c) => {
         const result = await conversationSvc.archive(SYSTEM_ACTOR, {
             conversationId,
             side: 'GUEST',
-            archived: body.archived
+            archived: body.archived,
+            guestUserId: actor.id
         });
 
         if (result.error) {

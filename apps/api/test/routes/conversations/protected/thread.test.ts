@@ -109,6 +109,46 @@ describe('GET /api/v1/protected/conversations/:id', () => {
         expect(getThread).not.toHaveBeenCalled();
     });
 
+    describe('the id of an inquiry that was joined to another in a merge (HOS-55)', () => {
+        const joined = (userId?: string) => {
+            const survivor = makeConversation({
+                id: '3b0f8c52-7d4e-4c1a-9f0b-1d2e3f4a5b6c',
+                ...(userId && { userId })
+            });
+            findById.mockResolvedValue(null as never);
+            vi.mocked(ConversationModel.prototype.findMergedInto).mockResolvedValue(
+                survivor as never
+            );
+            getThread.mockResolvedValue({
+                data: { conversation: survivor, messages: [], hasMore: false }
+            } as never);
+            return survivor;
+        };
+
+        it('opens the one that has the messages for its guest', async () => {
+            const survivor = joined();
+
+            const res = await get(url);
+
+            expect(res.status).toBe(200);
+            expect((await res.json()).data.conversation.id).toBe(survivor.id);
+            expect(ConversationModel.prototype.findMergedInto).toHaveBeenCalledWith(
+                CONVERSATION_ID
+            );
+        });
+
+        it('is 404 for anybody else, and marks nothing as read', async () => {
+            joined(OTHER_USER_ID);
+
+            const res = await get(url);
+
+            expect(res.status).toBe(404);
+            expect((await res.json()).error.reason).toBe('CONVERSATION_NOT_FOUND');
+            // `getThread` is what marks it as read.
+            expect(getThread).not.toHaveBeenCalled();
+        });
+    });
+
     it('returns 400 VALIDATION_ERROR when limit query param is out of range', async () => {
         const res = await get(`${url}?limit=200`);
 

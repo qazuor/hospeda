@@ -65,7 +65,8 @@ describe('PATCH /api/v1/protected/conversations/:id/archive', () => {
         expect(archive).toHaveBeenCalledWith(expect.anything(), {
             conversationId: CONVERSATION_ID,
             side: 'GUEST',
-            archived: true
+            archived: true,
+            guestUserId: makeConversation().userId
         });
     });
 
@@ -81,7 +82,8 @@ describe('PATCH /api/v1/protected/conversations/:id/archive', () => {
         expect(archive).toHaveBeenCalledWith(expect.anything(), {
             conversationId: CONVERSATION_ID,
             side: 'GUEST',
-            archived: false
+            archived: false,
+            guestUserId: makeConversation().userId
         });
     });
 
