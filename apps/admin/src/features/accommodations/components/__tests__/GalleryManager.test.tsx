@@ -151,6 +151,29 @@ function renderGalleryManager() {
     return render(<GalleryManager accommodationId="acc-1" />);
 }
 
+it('shows the proposal apart from the published cover and removes only the proposal', async () => {
+    mockListData.data = [
+        makeFeaturedRow(),
+        {
+            ...makeGalleryRow('proposal'),
+            isCoverProposal: true,
+            moderationState: 'PENDING'
+        }
+    ];
+    renderGalleryManager();
+    const cover = screen.getByRole('region', { name: 'admin-pages.gallery.portada.title' });
+    expect([...cover.querySelectorAll('img')].map((img) => img.src)).toEqual([
+        'https://example.com/featured-1.jpg',
+        'https://example.com/proposal.jpg'
+    ]);
+    expect(screen.getByText('admin-pages.gallery.portada.published')).toBeDefined();
+    expect(screen.getByTestId('gallery-photo-count').textContent).toBe('(0)');
+    fireEvent.click(
+        screen.getByRole('button', { name: 'admin-pages.gallery.portada.removeProposal' })
+    );
+    expect(mockRemoveMutateAsync).toHaveBeenCalledWith({ mediaId: 'proposal' });
+});
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------

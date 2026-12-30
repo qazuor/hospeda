@@ -10,6 +10,7 @@ export function PhotoReviewCard({ item }: { readonly item: AdminPendingListingPh
     return (
         <div className="space-y-2">
             <h3 className="font-medium">{item.listing.name}</h3>
+            {item.isCoverProposal && <p>{t('admin-pages.photoQueue.coverProposal')}</p>}
             <img
                 className="max-h-72 rounded-md object-contain"
                 src={getMediaUrl(item.url, { preset: 'gallery' })}

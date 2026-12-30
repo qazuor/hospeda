@@ -175,6 +175,33 @@ beforeEach(() => {
     mockAuthUser.current = null;
 });
 
+it.each([
+    'venue',
+    'experience'
+] as const)('shows the published and pending covers for %s', (vertical) => {
+    mockListData.data = [
+        makeFeaturedRow(),
+        {
+            ...makeGalleryRow('proposal'),
+            isCoverProposal: true,
+            moderationState: 'PENDING'
+        }
+    ];
+    render(
+        <ListingGalleryManager
+            vertical={vertical}
+            entityId="ent-1"
+        />
+    );
+    expect(screen.getByText('admin-pages.gallery.portada.published')).toBeDefined();
+    expect(
+        screen
+            .getByRole('img', { name: 'admin-pages.gallery.portada.proposal' })
+            .getAttribute('src')
+    ).toBe('https://example.com/proposal.jpg');
+    expect(screen.getByTestId('gallery-photo-count').textContent).toBe('(0)');
+});
+
 afterEach(() => {
     vi.clearAllMocks();
 });
