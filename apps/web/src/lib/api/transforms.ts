@@ -1,6 +1,8 @@
 import {
+    ACCOMMODATION_FAMILIES,
     ExperiencePromoBadgeSchema,
     type ProtectedEffectiveSetResponse,
+    UNIT_NOUNS,
     VenuePromoBadgeSchema
 } from '@repo/schemas';
 /**
@@ -1904,6 +1906,24 @@ import type {
 } from './types';
 
 /**
+ * What the editor needs to know about a complex or hotel (HOS-55). Empty for a
+ * common listing, so its editor data does not change.
+ */
+function readUnitListingFacts({
+    item
+}: {
+    readonly item: Record<string, unknown>;
+}): Pick<AccommodationEditData, 'family' | 'unitNoun' | 'hasReadyUnit'> {
+    const family = ACCOMMODATION_FAMILIES.find((value) => value === item.family);
+    if (family === undefined || family === 'SINGLE') return {};
+    return {
+        family,
+        unitNoun: UNIT_NOUNS.find((value) => value === item.unitNoun) ?? null,
+        hasReadyUnit: item.hasReadyUnit === true
+    };
+}
+
+/**
  * Transforms a raw API accommodation object into AccommodationEditData
  * for the web editor form.
  *
@@ -1984,6 +2004,7 @@ export function transformAccommodationEdit({
         : [];
 
     return {
+        ...readUnitListingFacts({ item }),
         id: String(item.id ?? ''),
         slug: String(item.slug ?? ''),
         publicationStatus: String(item.publicationStatus ?? 'DRAFT'),

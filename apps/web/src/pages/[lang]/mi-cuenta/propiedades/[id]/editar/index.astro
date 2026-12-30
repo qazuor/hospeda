@@ -22,12 +22,13 @@ import ListingNotices from '@/components/listing/ListingNotices.astro';
 import SupportEditNotice from '@/components/listing/SupportEditNotice.astro';
 import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
 import {
-	ACCOMMODATION_EDITOR_REGISTRY,
+	buildAccommodationEditorRegistry,
 	buildAccommodationEditorVisibility,
 } from '@/lib/editor/accommodation-editor-sections';
 import { applyLockedSectionStatuses } from '@/lib/editor/accommodation-section-locks';
 import { resolveAccommodationCompleteness } from '@/lib/editor/editor-completeness';
 import { resolveEditorSectionStatuses } from '@/lib/editor/editor-hub-status-model';
+import { readFamilyReadiness } from '@/lib/editor/publish-ready-prompt';
 import { buildListingHubModel } from '@/lib/editor/listing-hub-model';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 import { buildUrl } from '@/lib/urls';
@@ -91,6 +92,7 @@ const publishReadiness = {
 	bedrooms: accommodation.bedrooms,
 	bathrooms: accommodation.bathrooms,
 	hasMainImage: Boolean(data.featuredImage),
+	...readFamilyReadiness({ accommodation }),
 };
 const completeness = resolveAccommodationCompleteness({ input: publishReadiness });
 
@@ -125,7 +127,11 @@ const hubVisibility = buildAccommodationEditorVisibility({
 const hubModel = buildListingHubModel({
 	vertical: 'accommodation',
 	locale,
-	registry: ACCOMMODATION_EDITOR_REGISTRY,
+	registry: buildAccommodationEditorRegistry({
+		sectionStates: {},
+		family: accommodation.family,
+		unitNoun: accommodation.unitNoun,
+	}),
 	entityId: accommodationId,
 	visibilityAnswers: hubVisibility,
 	statuses,
@@ -150,6 +156,7 @@ const takenDownPlansHref =
 	locale={locale}
 	accommodationId={accommodationId}
 	accommodationName={accommodation.name}
+	accommodation={accommodation}
 	currentSectionId={null}
 	currentSectionSlug={null}
 	hasTranslations={data.translations !== null}

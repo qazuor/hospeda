@@ -7,10 +7,18 @@
  * showed before the families reached the editor.
  */
 
+import { unitNounWord } from '@repo/i18n';
+import { UNIT_NOUNS } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
-import { ACCOMMODATION_EDITOR_REGISTRY } from '@/lib/editor/accommodation-editor-sections';
+import { transformAccommodationEdit } from '@/lib/api/transforms';
+import {
+    ACCOMMODATION_EDITOR_REGISTRY,
+    buildAccommodationEditorRegistry,
+    findEditorSectionBySlug
+} from '@/lib/editor/accommodation-editor-sections';
 import { resolveAccommodationCompleteness } from '@/lib/editor/editor-completeness';
 import { resolveEditorSectionStatuses } from '@/lib/editor/editor-hub-status-model';
+import { readFamilyReadiness, shouldPromptPublishReady } from '@/lib/editor/publish-ready-prompt';
 import { createTranslations } from '@/lib/i18n';
 
 const { t } = createTranslations('es');
@@ -83,7 +91,41 @@ function summarise(registry: typeof ACCOMMODATION_EDITOR_REGISTRY) {
     ]);
 }
 
+/** A complex with everything but a ready unit. */
+const COMPLEX_READINESS = {
+    description: 'Cuatro cabañas.',
+    capacity: null,
+    minNights: 2,
+    bedrooms: null,
+    bathrooms: null,
+    hasMainImage: true,
+    family: 'COMPLEX' as const,
+    hasReadyUnit: false
+};
+
+function registryOf(subject: Parameters<typeof buildAccommodationEditorRegistry>[0]) {
+    return buildAccommodationEditorRegistry(subject);
+}
+
 describe('common listing (SINGLE) regression', () => {
+    it('builds the same registry for a listing that says it is common', () => {
+        const registry = registryOf({ sectionStates: {}, family: 'SINGLE', unitNoun: null });
+
+        expect(summarise(registry)).toEqual(SINGLE_SECTIONS);
+        expect(registry).not.toHaveProperty('hiddenSectionLabelKeys');
+    });
+
+    it('adds no unit facts to the editor data or the readiness input', () => {
+        const data = transformAccommodationEdit({
+            item: { id: 'a', family: 'SINGLE', unitNoun: null, unitGroups: [] }
+        });
+
+        expect(data).not.toHaveProperty('family');
+        expect(data).not.toHaveProperty('unitNoun');
+        expect(data).not.toHaveProperty('hasReadyUnit');
+        expect(readFamilyReadiness({ accommodation: data })).toEqual({});
+    });
+
     it('keeps the same sections, in order, with the same labels', () => {
         expect(summarise(ACCOMMODATION_EDITOR_REGISTRY)).toEqual(SINGLE_SECTIONS);
     });
@@ -125,5 +167,117 @@ describe('common listing (SINGLE) regression', () => {
             )
         );
         expect(statuses.units).toBeUndefined();
+    });
+});
+
+describe('complex or hotel', () => {
+    it.each([
+        'COMPLEX',
+        'HOTEL'
+    ] as const)('calls capacity and price «Estadía» in a %s', (family) => {
+        const registry = registryOf({ sectionStates: {}, family, unitNoun: 'CABIN' });
+        const stay = registry.sections.find((section) => section.id === 'capacityPricing');
+
+        expect(stay && t(stay.labelKey)).toBe('Estadía');
+    });
+
+    it('names the units with the chosen word, and offers no page that does not exist', () => {
+        const registry = registryOf({
+            sectionStates: {},
+            family: 'COMPLEX',
+            unitNoun: 'APARTMENT'
+        });
+
+        expect(t(registry.hiddenSectionLabelKeys?.units ?? '')).toBe('Departamentos');
+        expect(t(registry.hiddenSectionLabelKeys?.commonAreas ?? '')).toBe('Áreas comunes');
+        expect(registry.sections.map((section) => section.id)).not.toContain('units');
+        expect(findEditorSectionBySlug({ slug: 'unidades' })).toBeUndefined();
+    });
+
+    it('calls the units of a hotel rooms', () => {
+        const registry = registryOf({ sectionStates: {}, family: 'HOTEL', unitNoun: null });
+
+        expect(t(registry.hiddenSectionLabelKeys?.units ?? '')).toBe('Habitaciones');
+    });
+
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('spells every section title like the word, %s', (locale) => {
+        const translate = createTranslations(locale).t;
+
+        for (const noun of UNIT_NOUNS) {
+            const { plural } = unitNounWord({ noun, locale });
+            expect(translate(`accommodation-units.editor.sectionTitle.${noun}`)).toBe(
+                plural.charAt(0).toUpperCase() + plural.slice(1)
+            );
+        }
+    });
+
+    it('keeps the unit facts in the editor data', () => {
+        const data = transformAccommodationEdit({
+            item: { id: 'a', family: 'HOTEL', unitNoun: 'ROOM', hasReadyUnit: true }
+        });
+
+        expect(data).toMatchObject({ family: 'HOTEL', unitNoun: 'ROOM', hasReadyUnit: true });
+        expect(readFamilyReadiness({ accommodation: data })).toEqual({
+            family: 'HOTEL',
+            hasReadyUnit: true
+        });
+    });
+
+    it('asks for no capacity, bedrooms or bathrooms, and for a ready unit', () => {
+        expect(resolveAccommodationCompleteness({ input: COMPLEX_READINESS })).toEqual({
+            done: 3,
+            total: 4,
+            missing: ['units'],
+            requiredSections: ['basicInfo', 'capacityPricing', 'photos', 'units']
+        });
+    });
+
+    it('is complete with a ready unit', () => {
+        const input = { ...COMPLEX_READINESS, hasReadyUnit: true };
+
+        expect(resolveAccommodationCompleteness({ input }).missing).toEqual([]);
+    });
+
+    it('says nothing about price or guests on «Estadía»', () => {
+        for (const basePrice of [null, 100]) {
+            const statuses = resolveEditorSectionStatuses({
+                input: { ...STATUS_INPUT, basePrice, publishReadiness: COMPLEX_READINESS }
+            });
+
+            expect(statuses.capacityPricing).toBeUndefined();
+        }
+    });
+
+    it('blocks on the minimum stay alone, and on the units', () => {
+        const statuses = resolveEditorSectionStatuses({
+            input: {
+                ...STATUS_INPUT,
+                publishReadiness: { ...COMPLEX_READINESS, minNights: null }
+            }
+        });
+
+        expect(statuses.capacityPricing?.missingRequirementLabelKeys).toEqual([
+            'host.properties.editor.publishRequirement.minNights'
+        ]);
+        expect(statuses.units?.missingRequirementLabelKeys).toEqual([
+            'host.properties.editor.publishRequirement.readyUnit'
+        ]);
+    });
+
+    it('offers publishing when the minimum stay completes a complex with a ready unit', () => {
+        const after = { ...COMPLEX_READINESS, hasReadyUnit: true };
+
+        expect(
+            shouldPromptPublishReady({
+                before: { ...after, minNights: null },
+                after,
+                isDraft: true,
+                canPublish: true
+            })
+        ).toBe(true);
     });
 });

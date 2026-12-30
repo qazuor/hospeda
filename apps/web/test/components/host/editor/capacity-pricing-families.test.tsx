@@ -95,3 +95,61 @@ describe('common listing (SINGLE) regression', () => {
         expect(await patchBody()).toEqual({ maxGuests: 6, basePrice: 30000 });
     });
 });
+
+const COMPLEX = {
+    ...SINGLE,
+    family: 'COMPLEX',
+    unitNoun: 'CABIN',
+    hasReadyUnit: true,
+    // What the units leave in the listing is not the page's to send.
+    maxGuests: null,
+    bedrooms: null,
+    bathrooms: null,
+    basePrice: null,
+    policies: { paymentMethods: ['cash'] }
+} as unknown as AccommodationEditData;
+
+describe('«Estadía» of a complex or hotel', () => {
+    it.each(['COMPLEX', 'HOTEL'])('shows only the minimum and maximum nights (%s)', (family) => {
+        const { container } = renderForm({ ...COMPLEX, family } as AccommodationEditData);
+
+        expect([...container.querySelectorAll('input, select')].map((field) => field.id)).toEqual([
+            'acc-policies-minNights',
+            'acc-policies-maxNights'
+        ]);
+        expect(container.querySelector('h2, h3')).toBeNull();
+        expect(screen.getByRole('region', { name: 'Estadía' })).toBeInTheDocument();
+    });
+
+    it('sends only the stay length, and offers publishing', async () => {
+        renderForm(COMPLEX);
+        const user = userEvent.setup({ delay: null });
+        await user.type(screen.getByLabelText(/máximo de noches/i), '9');
+        await typeInto(/mínimo de noches/i, '2');
+
+        // `toStrictEqual`: no `price`, `currency`, `basePrice` or `extraInfo`, not even `null`.
+        expect(await patchBody()).toStrictEqual({ policies: { minNights: 2, maxNights: 9 } });
+        await waitFor(() =>
+            expect(
+                fetchMock.mock.calls.some(([url]) =>
+                    String(url).includes('subscribe-destination/accommodation')
+                )
+            ).toBe(true)
+        );
+    });
+
+    it('still refuses a maximum below the minimum', async () => {
+        renderForm(COMPLEX);
+        const user = userEvent.setup({ delay: null });
+        await user.type(screen.getByLabelText(/máximo de noches/i), '2');
+        await typeInto(/mínimo de noches/i, '5');
+
+        await waitFor(() =>
+            expect(screen.getByLabelText(/máximo de noches/i)).toHaveAttribute(
+                'aria-invalid',
+                'true'
+            )
+        );
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+});

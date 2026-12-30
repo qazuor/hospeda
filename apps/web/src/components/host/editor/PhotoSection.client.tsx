@@ -57,6 +57,7 @@
 
 import { DeleteIcon } from '@repo/icons';
 import { DEFAULT_ENTITY_MAX_FILE_SIZE_MB, getMediaUrl } from '@repo/media';
+import type { AccommodationFamily } from '@repo/schemas';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { PhotoEditor } from '@/components/account/editor/PhotoEditor';
 import {
@@ -122,6 +123,9 @@ export interface PhotoSectionProps {
         readonly minNights: number | null;
         readonly bedrooms: number | null;
         readonly bathrooms: number | null;
+        /** HOS-55: set only for a complex or hotel. */
+        readonly family?: AccommodationFamily;
+        readonly hasReadyUnit?: boolean;
         /** Only a draft has anything to offer; a live listing is already live. */
         readonly isDraft: boolean;
         /** Trial length in days, for the prompt's copy. */
@@ -249,10 +253,10 @@ export function PhotoSection({
             return;
         }
 
-        const { description, capacity, minNights, bedrooms, bathrooms, isDraft } = publishContext;
+        const { isDraft, trialDays: _trialDays, ...facts } = publishContext;
         void publishPrompt.evaluate({
-            before: { description, capacity, minNights, bedrooms, bathrooms, hasMainImage: false },
-            after: { description, capacity, minNights, bedrooms, bathrooms, hasMainImage: true },
+            before: { ...facts, hasMainImage: false },
+            after: { ...facts, hasMainImage: true },
             isDraft
         });
     }, [featuredItem, opsReady, publishContext, publishPrompt]);

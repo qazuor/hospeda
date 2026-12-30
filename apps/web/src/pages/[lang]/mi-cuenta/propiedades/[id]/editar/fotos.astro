@@ -21,6 +21,7 @@ import { PhotoSection } from '@/components/host/editor/PhotoSection.client';
 import { VideoSection } from '@/components/host/editor/VideoSection.client';
 import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
 import { resolveGenericOwnerTrialDays } from '@/lib/billing/generic-trial-days';
+import { readFamilyReadiness } from '@/lib/editor/publish-ready-prompt';
 import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
 import { createTranslations } from '@/lib/i18n';
 
@@ -52,6 +53,7 @@ const publishContext = {
 	minNights: data.accommodation.policies.minNights ?? null,
 	bedrooms: data.accommodation.bedrooms,
 	bathrooms: data.accommodation.bathrooms,
+	...readFamilyReadiness({ accommodation: data.accommodation }),
 	isDraft: data.accommodation.publicationStatus === 'DRAFT',
 	trialDays,
 };
@@ -61,6 +63,7 @@ const publishContext = {
 	locale={locale}
 	accommodationId={accommodationId}
 	accommodationName={data.accommodation.name}
+	accommodation={data.accommodation}
 	currentSectionId={sectionId}
 	currentSectionSlug="fotos"
 	hasTranslations={data.translations !== null}

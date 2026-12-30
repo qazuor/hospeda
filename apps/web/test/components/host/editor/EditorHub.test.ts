@@ -33,6 +33,10 @@ describe('EditorHub.astro — structure (AC-4)', () => {
         expect(CODE).toContain('registry.groupLabelKeys[group]');
     });
 
+    it('should name a missing section whose page is not offered yet (HOS-55)', () => {
+        expect(CODE).toContain('registry.hiddenSectionLabelKeys?.[sectionId]');
+    });
+
     it('should build hrefs with the shared URL builder, not by hand', () => {
         expect(CODE).toContain('buildEditorSectionUrl');
         expect(CODE).not.toContain('mi-cuenta/propiedades/');

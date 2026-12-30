@@ -36,6 +36,22 @@ import {
     resolveMissingPublishRequirements
 } from '@repo/schemas';
 
+/**
+ * The readiness facts only a complex or hotel has (HOS-55). Empty for a common
+ * listing, whose readiness input does not change.
+ *
+ * @param params - The loaded accommodation.
+ * @returns The fields to spread into a readiness input.
+ */
+export function readFamilyReadiness({
+    accommodation
+}: {
+    readonly accommodation: Pick<AccommodationPublishReadinessInput, 'family' | 'hasReadyUnit'>;
+}): Pick<AccommodationPublishReadinessInput, 'family' | 'hasReadyUnit'> {
+    const { family, hasReadyUnit } = accommodation;
+    return family === undefined || family === 'SINGLE' ? {} : { family, hasReadyUnit };
+}
+
 /** Inputs to {@link shouldPromptPublishReady}. */
 export interface PublishReadyPromptInput {
     /** Publish readiness as it stood BEFORE the save that just succeeded. */

@@ -5,15 +5,22 @@
  * Guests, bedrooms, bathrooms, price, currency and the stay length
  * (`policies.minNights` HOS-2060, `policies.maxNights` HOS-2121). Needs no catalog at all, so
  * this page issues exactly one request.
+ *
+ * In a complex or hotel (HOS-55) this is «Estadía»: the stay length alone. Price
+ * and capacity come from the units, and the API refuses them here.
  */
 
 import { PublicationStatusEnum } from '@repo/schemas';
 import { useCallback } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
 import type { AccommodationEditData } from '@/lib/api/types';
+import { readFamilyReadiness } from '@/lib/editor/publish-ready-prompt';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildListingPoliciesPatch, setListingPolicy } from '@/lib/listing/listing-policies';
-import { AccommodationCapacityPricingSchema } from '../accommodation-edit-form.schema';
+import {
+    AccommodationCapacityPricingSchema,
+    AccommodationPoliciesSchema
+} from '../accommodation-edit-form.schema';
 import { CapacitySection } from '../CapacitySection.client';
 import { ACCOMMODATION_FIELD_ID_SUFFIXES, ACCOMMODATION_FIELD_PREFIX } from '../field-ids';
 import { PricingSection } from '../PricingSection.client';
@@ -117,7 +124,8 @@ export function CapacityPricingForm({
                     minNights: before.policies.minNights ?? null,
                     bedrooms: before.bedrooms,
                     bathrooms: before.bathrooms,
-                    hasMainImage
+                    hasMainImage,
+                    ...readFamilyReadiness({ accommodation: before })
                 },
                 after: {
                     description: after.description,
@@ -125,7 +133,8 @@ export function CapacityPricingForm({
                     minNights: after.policies.minNights ?? null,
                     bedrooms: after.bedrooms,
                     bathrooms: after.bathrooms,
-                    hasMainImage
+                    hasMainImage,
+                    ...readFamilyReadiness({ accommodation: after })
                 },
                 isDraft: after.publicationStatus === PublicationStatusEnum.DRAFT
             });
@@ -133,12 +142,14 @@ export function CapacityPricingForm({
         [prompt, hasMainImage]
     );
 
+    const isStayOnly = (initialData.family ?? 'SINGLE') !== 'SINGLE';
+
     const form = useAccommodationSectionForm({
         locale,
         accommodationId,
         initialValues: initialData,
-        ownFields: [...OWN_FIELDS],
-        schema: AccommodationCapacityPricingSchema,
+        ownFields: isStayOnly ? [] : [...OWN_FIELDS],
+        schema: isStayOnly ? AccommodationPoliciesSchema : AccommodationCapacityPricingSchema,
         extendPayload: extendStayLength,
         onSaved: handleSaved
     });
@@ -150,6 +161,7 @@ export function CapacityPricingForm({
             noValidate
         >
             <CapacitySection
+                stayOnly={isStayOnly}
                 locale={locale}
                 data={form.values}
                 errors={form.fieldErrors}
@@ -162,12 +174,14 @@ export function CapacityPricingForm({
                 }
             />
 
-            <PricingSection
-                locale={locale}
-                data={form.values}
-                errors={form.fieldErrors}
-                onFieldChange={(field, value) => form.setValue(field, value)}
-            />
+            {!isStayOnly && (
+                <PricingSection
+                    locale={locale}
+                    data={form.values}
+                    errors={form.fieldErrors}
+                    onFieldChange={(field, value) => form.setValue(field, value)}
+                />
+            )}
 
             <EditorSaveBar
                 locale={locale}

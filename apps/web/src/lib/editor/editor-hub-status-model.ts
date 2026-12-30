@@ -29,7 +29,7 @@
  *
  *    The fix is NOT to hand-copy the missing fields here, which would drift
  *    again the next time the gate changes. Blocking requirements are READ from
- *    `ACCOMMODATION_PUBLISH_REQUIREMENTS`, the very module
+ *    `publishRequirementsForFamily`, the very module
  *    `AccommodationService.publish()` rejects from.
  *
  * ## Blocking versus advisory
@@ -43,8 +43,8 @@
  */
 
 import {
-    ACCOMMODATION_PUBLISH_REQUIREMENTS,
     type AccommodationPublishReadinessInput,
+    publishRequirementsForFamily,
     resolveMissingPublishRequirements
 } from '@repo/schemas';
 
@@ -132,7 +132,13 @@ export function resolveEditorSectionStatuses({
         };
     }
 
-    if (input.basePrice === null) {
+    // HOS-55: a complex or hotel takes price and capacity from its units, so its
+    // «Estadía» has nothing advisory to say about either.
+    const isCommonListing = (input.publishReadiness.family ?? 'SINGLE') === 'SINGLE';
+
+    if (!isCommonListing) {
+        // Only the blocking lines below apply.
+    } else if (input.basePrice === null) {
         statuses.capacityPricing = {
             labelKey: 'host.properties.editor.hub.status.missingPrice',
             tone: 'warning'
@@ -216,7 +222,7 @@ function resolveBlockingStatuses({
     if (missing.size === 0) return {};
 
     const bySection = new Map<string, string[]>();
-    for (const requirement of ACCOMMODATION_PUBLISH_REQUIREMENTS) {
+    for (const requirement of publishRequirementsForFamily({ family: input.family ?? 'SINGLE' })) {
         if (!missing.has(requirement.id)) continue;
         const labelKeys = bySection.get(requirement.editorSectionId) ?? [];
         labelKeys.push(requirement.labelKey);
