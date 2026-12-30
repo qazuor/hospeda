@@ -49,6 +49,10 @@ export type PriceDropMatch = (
     dropPercent: number;
     /** Accommodation's price currency, when set. */
     currency: string | undefined;
+    /**
+     * The price is the lowest one of a complex or hotel, shown as "From". Absent means false.
+     */
+    isFromPrice?: boolean;
 };
 
 /**

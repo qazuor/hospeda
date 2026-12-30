@@ -50,8 +50,10 @@ export function PriceDropItem({ item, locale, siteUrl }: PriceDropItemProps) {
                   currency
               }).format(amount / 100)
             : formatCurrency({ amount, currency });
-    const previousPrice = money(item.basePriceSnapshot);
-    const currentPrice = money(item.currentPrice);
+    const shown = (amount: number) =>
+        item.isFromPrice ? copy.fromPrice(money(amount)) : money(amount);
+    const previousPrice = shown(item.basePriceSnapshot);
+    const currentPrice = shown(item.currentPrice);
     const ctaUrl = buildAlertDigestLink({
         siteUrl,
         locale: resolvedLocale,

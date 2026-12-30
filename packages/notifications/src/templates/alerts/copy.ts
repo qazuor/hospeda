@@ -23,6 +23,8 @@ export interface AlertDigestCopy {
     readonly previousPricePerPerson: string;
     readonly currentPrice: string;
     readonly currentPricePerPerson: string;
+    /** The lowest price of a complex or hotel. */
+    readonly fromPrice: (price: string) => string;
     readonly dropPercent: (percent: string) => string;
     readonly viewAccommodation: string;
     readonly viewExperience: string;
@@ -46,6 +48,7 @@ const COPY: Readonly<Record<AlertDigestLocale, AlertDigestCopy>> = {
         previousPricePerPerson: 'Precio anterior por persona',
         currentPrice: 'Precio actual',
         currentPricePerPerson: 'Precio actual por persona',
+        fromPrice: (price) => `Desde ${price}`,
         dropPercent: (percent) => `Bajó un ${percent}%`,
         viewAccommodation: 'Ver alojamiento',
         viewExperience: 'Ver experiencia',
@@ -67,6 +70,7 @@ const COPY: Readonly<Record<AlertDigestLocale, AlertDigestCopy>> = {
         previousPricePerPerson: 'Previous price per person',
         currentPrice: 'Current price',
         currentPricePerPerson: 'Current price per person',
+        fromPrice: (price) => `From ${price}`,
         dropPercent: (percent) => `Dropped ${percent}%`,
         viewAccommodation: 'View accommodation',
         viewExperience: 'View experience',
@@ -88,6 +92,7 @@ const COPY: Readonly<Record<AlertDigestLocale, AlertDigestCopy>> = {
         previousPricePerPerson: 'Preço anterior por pessoa',
         currentPrice: 'Preço atual',
         currentPricePerPerson: 'Preço atual por pessoa',
+        fromPrice: (price) => `A partir de ${price}`,
         dropPercent: (percent) => `Caiu ${percent}%`,
         viewAccommodation: 'Ver hospedagem',
         viewExperience: 'Ver experiência',

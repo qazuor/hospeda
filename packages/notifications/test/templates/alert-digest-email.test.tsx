@@ -340,3 +340,25 @@ describe('AlertDigestEmail', () => {
         expect(html).not.toContain(`${SITE_URL}//`);
     });
 });
+
+describe('the "From" price of a complex or hotel', () => {
+    const render = (item: PriceDropMatch, locale = 'es') =>
+        renderToStaticMarkup(AlertDigestEmail(makePayload({ locale, priceDrop: [item] })));
+
+    it.each([
+        ['es', 'Desde'],
+        ['en', 'From'],
+        ['pt', 'A partir de']
+    ])('says it on both prices in %s', (locale, word) => {
+        const html = render(makePriceDropMatch({ isFromPrice: true }), locale);
+
+        expect(html.split(`${word} `)).toHaveLength(3);
+    });
+
+    it('is not said when the flag is absent, as in a message queued before it', () => {
+        const absent = render(makePriceDropMatch());
+
+        expect(absent).not.toContain('Desde');
+        expect(render(makePriceDropMatch({ isFromPrice: false }))).toBe(absent);
+    });
+});
