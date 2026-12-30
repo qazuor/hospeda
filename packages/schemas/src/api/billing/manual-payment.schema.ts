@@ -31,7 +31,15 @@ export const ManualPaymentRegistrationPreviewResponseSchema = z.strictObject({
     manualPaymentId: z.uuid(),
     periodStart: iso,
     effect,
-    nextChargeAt: iso
+    nextChargeAt: iso,
+    /** Only for an agreement payer (AC-12.17): the period's end and the lines that activate. */
+    agreement: z
+        .strictObject({
+            periodEnd: iso,
+            /** Empty on an installment after the first: nothing activates. */
+            lines: z.array(z.strictObject({ vertical: z.string(), planName: z.string() }))
+        })
+        .optional()
 });
 
 /** Result of MP1. */

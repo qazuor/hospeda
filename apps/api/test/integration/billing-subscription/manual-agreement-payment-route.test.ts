@@ -120,6 +120,30 @@ describe('admin register route over a MANUAL agreement', () => {
         now = FIRST_PAID;
         const f = await offeredAgreement();
 
+        const preview = await app.request(
+            `/api/v1/admin/billing-subscription/${f.payerId}/manual-payments/${f.manualPaymentId}/register`,
+            {
+                headers: actorHeaders(f.adminId, [
+                    PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT,
+                    PermissionEnum.BILLING_MANAGE_AGREEMENTS
+                ])
+            }
+        );
+        expect(preview.status).toBe(200);
+        expect(await preview.json()).toMatchObject({
+            data: {
+                periodStart: FIRST_PAID.toISOString(),
+                nextChargeAt: NEXT_DUE.toISOString(),
+                agreement: {
+                    periodEnd: NEXT_DUE.toISOString(),
+                    lines: expect.arrayContaining([
+                        expect.objectContaining({ vertical: 'partner' }),
+                        expect.objectContaining({ vertical: 'venue' })
+                    ])
+                }
+            }
+        });
+
         const first = await register({
             adminId: f.adminId,
             subscriptionId: f.payerId,

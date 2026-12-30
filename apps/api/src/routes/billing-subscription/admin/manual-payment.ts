@@ -156,11 +156,14 @@ export const adminManualPaymentRegistrationPreviewRoute = createAdminRoute({
     handler: async (ctx, params) => {
         const actor = getActorFromContext(ctx);
         try {
-            const preview = await previewManualPaymentRegistration({
-                actor,
-                subscriptionId: params.subscriptionId as string,
-                manualPaymentId: params.manualPaymentId as string
-            });
+            const preview = await previewManualPaymentRegistration(
+                {
+                    actor,
+                    subscriptionId: params.subscriptionId as string,
+                    manualPaymentId: params.manualPaymentId as string
+                },
+                { clock: getClock().clock }
+            );
             auditLog({
                 auditEvent: AuditEventType.BILLING_READ,
                 actorId: actor.id,
@@ -171,7 +174,15 @@ export const adminManualPaymentRegistrationPreviewRoute = createAdminRoute({
             return {
                 ...preview,
                 periodStart: preview.periodStart.toISOString(),
-                nextChargeAt: preview.nextChargeAt.toISOString()
+                nextChargeAt: preview.nextChargeAt.toISOString(),
+                ...(preview.agreement
+                    ? {
+                          agreement: {
+                              ...preview.agreement,
+                              periodEnd: preview.agreement.periodEnd.toISOString()
+                          }
+                      }
+                    : {})
             };
         } catch (error) {
             return answerRejection({ error, ctx });

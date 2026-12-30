@@ -321,13 +321,4 @@ describe('a refused first registration writes nothing', () => {
             reason: 'AGREEMENT_ACTIVATION_NOT_WIRED'
         });
     });
-
-    // The preview of an agreement is A4b.11's: until then it answers no dates.
-    it('on the preview, which is not built for agreements yet', async () => {
-        const s = await offered();
-
-        await expectRefused(s, () => previewManualPaymentRegistration(s.input), {
-            reason: 'MANUAL_PAYMENT_NOT_MANUAL'
-        });
-    });
 });
