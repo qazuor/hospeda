@@ -223,29 +223,24 @@ describe('AdminEnvSchema', () => {
             expect(result.NODE_ENV).toBe('development');
         });
 
-        it('should default VITE_SUPPORTED_LOCALES to "es,en,pt" (HOS-617)', () => {
+        it('validates without admin locale settings and does not inject locale defaults', () => {
             const result = AdminEnvSchema.parse(createValidEnv());
-            expect(result.VITE_SUPPORTED_LOCALES).toBe('es,en,pt');
-        });
-
-        it('should default VITE_DEFAULT_LOCALE to "es"', () => {
-            const result = AdminEnvSchema.parse(createValidEnv());
-            expect(result.VITE_DEFAULT_LOCALE).toBe('es');
+            expect(
+                Object.keys(result).filter(
+                    (key) => key.startsWith('VITE_') && /_LOCALES?$/.test(key)
+                )
+            ).toEqual([]);
         });
 
         it('should allow overriding defaults', () => {
             const result = AdminEnvSchema.parse(
                 createValidEnv({
                     VITE_APP_NAME: 'Custom Admin',
-                    VITE_APP_VERSION: '2.0.0',
-                    VITE_SUPPORTED_LOCALES: 'es,en,pt',
-                    VITE_DEFAULT_LOCALE: 'en'
+                    VITE_APP_VERSION: '2.0.0'
                 })
             );
             expect(result.VITE_APP_NAME).toBe('Custom Admin');
             expect(result.VITE_APP_VERSION).toBe('2.0.0');
-            expect(result.VITE_SUPPORTED_LOCALES).toBe('es,en,pt');
-            expect(result.VITE_DEFAULT_LOCALE).toBe('en');
         });
     });
 
@@ -428,8 +423,6 @@ describe('AdminEnvSchema', () => {
                 VITE_SENTRY_DSN: 'https://abc@sentry.io/1',
                 VITE_SENTRY_RELEASE: 'v2.1.0',
                 VITE_SENTRY_PROJECT: 'hospeda-admin',
-                VITE_SUPPORTED_LOCALES: 'es,en,pt',
-                VITE_DEFAULT_LOCALE: 'es',
                 VITE_DEBUG_LAZY_SECTIONS: 'false',
                 VITE_ENABLE_LOGGING: 'true',
                 NODE_ENV: 'production',
