@@ -5,7 +5,8 @@
  * @module services/accommodation-unit/unit-group-photo-restore
  */
 import { accommodationMediaModel, type DrizzleClient } from '@repo/db';
-import { LimitKeyEnum } from '@repo/schemas';
+import { LimitKeyEnum, ServiceErrorCode } from '@repo/schemas';
+import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { assertPhotoRoom } from '../media/assert-photo-room';
 import { lockPhotoListing, readPhotoUnitGroupId } from './photo-owner';
@@ -13,7 +14,8 @@ import { lockUnitGroup } from './unit-listing-lock';
 
 /**
  * Takes the listing and the group, in that order, and refuses restoring a photo into a full group.
- * A photo that is not archived is left to the caller, which refuses it.
+ * Under the locks it reads the photo again: one that somebody else restored meanwhile is refused
+ * like any visible photo, so it is neither moved nor written twice.
  *
  * @param input.accommodationId - The listing of the photo
  * @param input.mediaId - The photo
@@ -21,7 +23,7 @@ import { lockUnitGroup } from './unit-listing-lock';
  * @param input.maxPhotos - The `max_photos_per_unit` of the listing's owner
  * @param input.tx - The transaction of the restore
  * @throws {ServiceError} `NOT_FOUND` when the group is gone or the photo moved meanwhile;
- *   `LIMIT_REACHED` when the group is full
+ *   `VALIDATION_ERROR` when it is no longer archived; `LIMIT_REACHED` when the group is full
  */
 export async function lockRestorableUnitGroupPhoto({
     accommodationId,
@@ -43,7 +45,9 @@ export async function lockRestorableUnitGroupPhoto({
     if (!saved || saved.deletedAt || readPhotoUnitGroupId({ photo: saved }) !== unitGroupId) {
         throw entityNotFoundError({ entityName: 'accommodationMedia' });
     }
-    if (saved.state !== 'archived') return;
+    if (saved.state !== 'archived') {
+        throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Photo is not archived');
+    }
     const { total } = await accommodationMediaModel.findByAccommodation({
         accommodationId,
         owner: { unitGroupId },
