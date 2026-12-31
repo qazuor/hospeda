@@ -24,6 +24,7 @@ import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { SubscriptionRevocationScreen } from '../SubscriptionRevocationScreen';
 
 // ---------------------------------------------------------------------------
@@ -74,6 +75,7 @@ const PAYMENT_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 const READY: SubscriptionRevocationPreviewResponse = {
     subscriptionId: SUBSCRIPTION_ID,
+    subscription: SUBSCRIPTION_ENTITY_REF,
     origin: 'ACTIVE',
     payment: {
         source: 'PAYMENT',
@@ -162,6 +164,18 @@ describe('HOS-1678 revocation confirmation screen', () => {
         // Assert
         expect(screen.queryByTestId('subscription-revocation-screen')).not.toBeInTheDocument();
         expect(screen.queryByTestId('subscription-revocation-confirm')).not.toBeInTheDocument();
+    });
+
+    it('names person, email, plan, vertical and cycle before the confirm button (HOS-4573)', () => {
+        renderScreen();
+
+        const subject = screen.getByTestId('subscription-revocation-subject');
+        expect(subject).toHaveTextContent('Ana Pérez · Profesional');
+        expect(subject).toHaveTextContent('ana@example.test · Alojamiento · Mensual · Activa');
+        expect(
+            subject.compareDocumentPosition(screen.getByTestId('subscription-revocation-confirm')) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
     });
 
     it('(b) ready: says the three things, the amount, the charge date and the last day', () => {

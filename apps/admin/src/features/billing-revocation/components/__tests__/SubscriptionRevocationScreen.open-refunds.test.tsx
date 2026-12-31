@@ -8,6 +8,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import { SubscriptionRevocationScreen } from '../SubscriptionRevocationScreen';
 
 function translateEs(key: string, params?: Readonly<Record<string, unknown>>): string {
@@ -50,6 +51,7 @@ const SUBSCRIPTION_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const PAYMENT_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const READY: SubscriptionRevocationPreviewResponse = {
     subscriptionId: SUBSCRIPTION_ID,
+    subscription: SUBSCRIPTION_ENTITY_REF,
     origin: 'ACTIVE',
     payment: {
         source: 'PAYMENT',
