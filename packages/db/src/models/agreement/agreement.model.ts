@@ -168,18 +168,53 @@ export class AgreementModel {
             .values({ customerUserId, tradeName, internalNotes, status: 'OFFERED', ...stamps })
             .returning({ id: agreements.id });
         if (!agreement) throw new Error('Agreement insert returned no row');
+        const { versionId } = await this.insertVersion({
+            tx,
+            agreementId: agreement.id,
+            versionNumber: 1,
+            changeKind: 'INITIAL',
+            status: 'OFFERED',
+            createdBy,
+            now,
+            terms
+        });
+        return { agreementId: agreement.id, versionId };
+    }
+
+    /**
+     * Inserts one version of an existing agreement with its lines and free items: an `OFFERED`
+     * `INITIAL` replacement (AV1) or an `APPLYING` `DECREASE`. The caller holds the agreement
+     * lock, chose the number and has already validated the terms.
+     */
+    async insertVersion({
+        tx,
+        agreementId,
+        versionNumber,
+        changeKind,
+        status,
+        createdBy,
+        now,
+        terms
+    }: Omit<InsertOfferInput, 'customerUserId' | 'tradeName' | 'internalNotes'> & {
+        readonly agreementId: string;
+        readonly versionNumber: number;
+        readonly changeKind: 'INITIAL' | 'DECREASE';
+        readonly status: 'OFFERED' | 'APPLYING';
+    }): Promise<{ readonly versionId: string }> {
         const [version] = await tx
             .insert(agreementVersions)
             .values({
-                agreementId: agreement.id,
-                versionNumber: 1,
+                agreementId,
+                versionNumber,
                 paymentMethod: terms.paymentMethod,
                 amountMinor: terms.amountMinor,
                 cycle: terms.cycle,
                 graceDays: terms.graceDays,
-                changeKind: 'INITIAL',
-                status: 'OFFERED',
-                ...stamps
+                changeKind,
+                status,
+                createdBy,
+                createdAt: now,
+                updatedAt: now
             })
             .returning({ id: agreementVersions.id });
         if (!version) throw new Error('Agreement version insert returned no row');
@@ -198,7 +233,7 @@ export class AgreementModel {
                     text
                 }))
             );
-        return { agreementId: agreement.id, versionId: version.id };
+        return { versionId: version.id };
     }
 
     /** Compare-and-set lifecycle state; zero affected rows are the caller's decision. */

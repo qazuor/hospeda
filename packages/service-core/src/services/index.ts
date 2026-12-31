@@ -118,6 +118,7 @@ export { AgreementVersionRaceError } from './billing/agreement/agreement-version
 export { failAgreementVersionInTx } from './billing/agreement/fail-agreement-version.ts';
 export {
     AGREEMENT_LINK_NO_LONGER_VALID,
+    type AgreementAmountConfirmation,
     type AgreementAmountPurpose,
     type AgreementAmountResult,
     type AgreementAmountVersion,
@@ -126,6 +127,8 @@ export {
     type AgreementConsistencyCheckPorts,
     type AgreementConsistencyCheckResult,
     type AgreementCreateKey,
+    type AgreementDecreasePorts,
+    type AgreementDecreaseResult,
     type AgreementLinkTarget,
     type AgreementListingReader,
     type AgreementOfferPorts,
@@ -161,6 +164,7 @@ export {
     childDisagrees,
     childStepFor,
     closeOfferedCardPayerInTx,
+    confirmAgreementAmount,
     consumeAgreementLink,
     createAgreementOffer,
     emitAgreementCoverageChanges,
@@ -190,6 +194,7 @@ export {
     prepareOfferedCardPayerClosure,
     previewAgreementOffer,
     propagatePayerTransition,
+    publishAgreementDecrease,
     type ResolvedAgreementLink,
     readAgreementLinkFacts,
     readAgreementNoticeSubject,

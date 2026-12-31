@@ -23,7 +23,11 @@ export type AgreementRefusalReason =
     | 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
     | 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT'
     | 'AGREEMENT_NO_PAYER'
-    | 'AGREEMENT_PAYER_STATE_UNSUPPORTED';
+    | 'AGREEMENT_PAYER_STATE_UNSUPPORTED'
+    | 'AGREEMENT_PAYER_NOT_ACTIVE'
+    | 'AGREEMENT_VERSION_CHANGE_IN_PROGRESS'
+    | 'AGREEMENT_VERSION_NOT_APPLYING'
+    | 'AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT';
 
 function conflict(
     reason: AgreementRefusalReason,
@@ -127,6 +131,36 @@ export const agreementVerticalBlocked = (blocking: readonly AgreementBlockingRow
             ? 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
             : 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
         { blocking }
+    );
+
+/** A decrease needs a payer that is charging normally (AC-8.2). */
+export const agreementPayerNotActive = (): ServiceError => conflict('AGREEMENT_PAYER_NOT_ACTIVE');
+/** One price change at a time (AC-8.2). */
+export const agreementVersionChangeInProgress = (): ServiceError =>
+    conflict('AGREEMENT_VERSION_CHANGE_IN_PROGRESS');
+/** Another act closed or settled the version while the provider was answering (AC-8.18). */
+export const agreementVersionNotApplying = (): ServiceError =>
+    conflict('AGREEMENT_VERSION_NOT_APPLYING');
+/** Only a lower amount may change an active agreement (AC-8.3). */
+export const agreementChangeRequiresNewAgreement = (): ServiceError =>
+    conflict('AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT');
+/** The published terms are the ones in force (AC-8.10). */
+export const agreementVersionNoChange = (): ServiceError =>
+    new ServiceError(
+        ServiceErrorCode.VALIDATION_ERROR,
+        'AGREEMENT_VERSION_NO_CHANGE',
+        undefined,
+        'AGREEMENT_VERSION_NO_CHANGE'
+    );
+/** The provider refused the new amount for good (AC-8.13). */
+export const agreementProviderRejectedAmount = (input: {
+    readonly versionId: string;
+}): ServiceError =>
+    new ServiceError(
+        ServiceErrorCode.VALIDATION_ERROR,
+        'AGREEMENT_PROVIDER_REJECTED_AMOUNT',
+        input,
+        'AGREEMENT_PROVIDER_REJECTED_AMOUNT'
     );
 
 /** No agreement has that id: an unknown `:id` answers 404. */
