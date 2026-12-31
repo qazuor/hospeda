@@ -51,7 +51,7 @@ async function readById(authorizationId: string, ports: Ports) {
     const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
     actStartInstant({ act });
     const read = await ports.provider.readAuthorization({ authorizationId });
-    return { read, act, snapshot: assertFreshForAct({ read, act }).snapshot };
+    return { read, act };
 }
 
 /** Links the found preapproval to the abandoned row when it has none, so it is never lost. */
@@ -92,13 +92,20 @@ async function cancelFound(
 ): Promise<boolean> {
     const { row, authorizationId } = input;
     const { subscriptionId, userId } = row;
-    const prior = await readById(authorizationId, ports);
+    const { read, act } = await readById(authorizationId, ports);
+    const { snapshot } = assertFreshForAct({ read, act });
     // A search hit is only a candidate (G17): the read by id decides whose it is.
-    if (prior.snapshot.reference !== subscriptionId) return false;
-    if (prior.snapshot.status !== 'cancelled')
+    if (snapshot.reference !== subscriptionId) return false;
+    if (snapshot.status !== 'cancelled')
         await linkFound({ subscriptionId, authorizationId, now: ports.clock.now() });
     const { outcome } = await cancelOurAuthorization(
-        { subscriptionId, userId, authorizationId, kind: 'ATTEMPT_CANCELLED', prior },
+        {
+            subscriptionId,
+            userId,
+            authorizationId,
+            kind: 'ATTEMPT_CANCELLED',
+            prior: { read, act }
+        },
         ports
     );
     return outcome === 'CONFIRMED' || outcome === 'ALREADY_CANCELLED';
