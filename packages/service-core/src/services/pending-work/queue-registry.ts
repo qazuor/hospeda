@@ -7,6 +7,7 @@ import { mediaPendingQueues } from './providers/media.js';
 import { conversationPendingQueue, failedJobsPendingQueue } from './providers/operations.js';
 import { reconciliationPendingQueue } from './providers/reconciliation.js';
 import { refundPendingQueues } from './providers/refunds.js';
+import { reviewPendingQueues } from './providers/reviews.js';
 import { whatsappPendingQueue } from './providers/whatsapp.js';
 import type { PendingQueueProvider } from './queue-provider.js';
 
@@ -21,7 +22,8 @@ export const pendingQueueRegistry: readonly PendingQueueProvider[] = [
     ...communityPendingQueues,
     conversationPendingQueue,
     ...listingPendingQueues,
-    ...mediaPendingQueues
+    ...mediaPendingQueues,
+    ...reviewPendingQueues
 ];
 
 /** Adds the queue whose membership comes from the API's runtime cron registry. */
