@@ -228,7 +228,11 @@ async function resolvePlan(input: {
             chosen = accommodation ?? preferLive(subscriptions);
             const [other] = titles;
             if (other && (!chosen || chosen.status === 'CHARGE_DECLINED')) {
-                return { plan: agreementPlan(other), degraded: false };
+                // A declined accommodation signup never lets an agreement shadow a live
+                // subscription of another vertical.
+                const live = subscriptions.find((row) => row.status !== 'CHARGE_DECLINED');
+                if (!live) return { plan: agreementPlan(other), degraded: false };
+                chosen = live;
             }
         }
         if (!chosen) return { plan: null, degraded: false };

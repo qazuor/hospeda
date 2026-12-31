@@ -113,6 +113,15 @@ describe('HOS-3460 host dashboard with an agreed plan', () => {
         expect((await read()).plan.name).toBe('Common venue');
     });
 
+    it('keeps a live subscription of another vertical next to a declined accommodation', async () => {
+        planState.mockResolvedValue({
+            subscriptions: [common('accommodation', 'CHARGE_DECLINED'), common('venue')]
+        });
+        titles.mockResolvedValue({ titles: [agreed('experience')] });
+
+        expect((await read()).plan.name).toBe('Common venue');
+    });
+
     it('falls back to another agreed vertical, also over a declined signup', async () => {
         planState.mockResolvedValue({ subscriptions: [common('venue', 'CHARGE_DECLINED')] });
         titles.mockResolvedValue({ titles: [agreed('experience')] });
