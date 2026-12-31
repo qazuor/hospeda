@@ -14,6 +14,10 @@
             "types": "./dist/index.d.ts",
             "import": "./dist/index.js"
         },
+        "./combine-unit-groups": {
+            "types": "./dist/combine-unit-groups.d.ts",
+            "import": "./dist/combine-unit-groups.js"
+        },
         "./safe-fetch": {
             "types": "./dist/safe-fetch.d.ts",
             "import": "./dist/safe-fetch.js"

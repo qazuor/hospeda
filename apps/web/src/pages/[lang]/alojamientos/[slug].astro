@@ -34,6 +34,7 @@ import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
 import CommonAreasSection from '@/components/accommodation/units/CommonAreasSection.astro';
 import UnitGroupSection from '@/components/accommodation/units/UnitGroupSection.astro';
+import { buildUnitFinderData } from '@/lib/units/unit-finder-data';
 import { buildCommonAreas, buildUnitGroupSection } from '@/lib/units/unit-group-view';
 import ReviewPreview from '@/components/accommodation/ReviewPreview.astro';
 import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
@@ -609,6 +610,12 @@ const hasAmenitiesSection = accommodation.features.length > 0 || accommodation.a
 // HOS-55: the units of a complex or hotel close slot 3, and the spaces its guests share follow the
 // amenities in slot 4. A common listing has neither.
 const unitSection = buildUnitGroupSection({ units: accommodation.units, locale });
+const unitFinder = buildUnitFinderData({
+    units: accommodation.units,
+    section: unitSection,
+    listingAmenityIds: accommodation.amenities.map(({ amenityId }) => amenityId),
+    locale
+});
 const commonAreas = buildCommonAreas({ areas: accommodation.units?.commonAreas ?? [], locale });
 // Videos close slot 4, so the slot also opens for a video alone.
 const hasVideos =
@@ -776,7 +783,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                     body: accommodation.richDescription ? blockLang.rich : blockLang.body
                 }}
             />
-            {unitSection && <UnitGroupSection section={unitSection} panelId={panelId} locale={locale} />}
+            {unitSection && <UnitGroupSection section={unitSection} finder={unitFinder} panelId={panelId} locale={locale} />}
         </ListingDetailSlot>
         )}
         <!-- Slot 4: features and amenities, then the videos. -->

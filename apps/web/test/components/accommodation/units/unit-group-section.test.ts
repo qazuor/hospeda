@@ -73,7 +73,7 @@ describe('the units of a complex', () => {
         expect(texts(cards[0] as Element, '[data-unit-amenities] li')).toEqual([
             'Aire acondicionado'
         ]);
-        expect(units.querySelector('[hidden], astro-island')).toBeNull();
+        expect(units.querySelector('[hidden]')).toBeNull();
     });
 
     it('says how many are left when one is being repaired (AC-8.2)', async () => {
@@ -125,10 +125,37 @@ describe('the units of a complex', () => {
         );
     });
 
+    it('brings the finder hidden without JavaScript, and loaded only when it is seen', async () => {
+        const { units, cards } = await render(COMPLEX);
+        const finder = units.querySelector('[data-unit-finder]');
+
+        expect(finder?.closest('astro-island')?.getAttribute('client')).toBe('visible');
+        expect(units.querySelector('noscript')?.innerHTML).toMatch(
+            /\[data-unit-finder\]\s*\{\s*display:\s*none !important/
+        );
+        expect(finder?.querySelector('[role="spinbutton"]')?.getAttribute('aria-valuetext')).toBe(
+            'Sin indicar'
+        );
+        // The amenity of the whole place has another id in these fixtures, so this one is listed.
+        expect(texts(units, '[data-unit-finder] [aria-pressed]')).toEqual(['Aire acondicionado']);
+        expect(cards.some((card) => finder?.contains(card))).toBe(false);
+    });
+
+    it('has no finder when there is a single unit, nor on a common listing', async () => {
+        const { units } = await render({
+            ...COMMON_LISTING,
+            ...complexUnits({ unitGroups: [unitGroup({ operativeCount: 1 })] })
+        });
+        const common = await renderAccommodationPage({ renderer, listing: COMMON_LISTING });
+
+        expect(units.querySelector('[data-unit-finder], astro-island, noscript')).toBeNull();
+        expect(common.html).not.toMatch(/unit-finder|UnitFinder/);
+    });
+
     it('has no date picker and never says "tipo" (AC-8.7)', async () => {
         const { units } = await render(COMPLEX);
 
-        expect(units.querySelector('input, select, button')).toBeNull();
+        expect(units.querySelector('input, select')).toBeNull();
         expect(units.textContent).not.toMatch(/\btipos?\b|fecha/i);
     });
 
