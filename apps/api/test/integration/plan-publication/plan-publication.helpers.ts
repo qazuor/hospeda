@@ -23,7 +23,9 @@ export const ACTOR_ID = '11111111-1111-4111-8111-111111111111';
 /** Permissions granted to the super admin in publication tests. */
 export const SUPER_PERMISSIONS = [
     PermissionEnum.ACCESS_PANEL_ADMIN,
-    PermissionEnum.MAINTENANCE_MODE_WRITE
+    PermissionEnum.MAINTENANCE_MODE_WRITE,
+    // HOS-4516: publishing a new price is action 19 too.
+    PermissionEnum.BILLING_SET_CYCLE_PRICE
 ];
 /** Permissions granted to the regular admin in rejection tests. */
 export const OTHER_PERMISSIONS = [PermissionEnum.ACCESS_PANEL_ADMIN];
@@ -143,7 +145,7 @@ export async function insertVersion(args: {
                 args.billingCycles.map((cycle) => ({
                     planVersionId: version.id,
                     cycle,
-                    amount: 1000,
+                    amount: FIXTURE_PRICE,
                     currency: 'ARS'
                 }))
             );
@@ -172,13 +174,26 @@ export async function readVersionEffects(args: { versionId: string }): Promise<{
     return { entitlements, limits };
 }
 
+/** Price every sellable fixture is published with, unless a test sets its own prices. */
+export const FIXTURE_PRICE = 150_000;
+
+/** A sellable version needs a price (HOS-4516), so the ones that do not test prices get one. */
+function withFixturePrice(content: Record<string, unknown>): Record<string, unknown> {
+    if (!content.sellable || 'prices' in content) return content;
+    const cycles = Array.isArray(content.cycles) ? content.cycles : ['monthly'];
+    return { ...content, prices: cycles.map((cycle) => ({ cycle, amount: FIXTURE_PRICE })) };
+}
+
 /**
  * Builds a confirmed publication request body from the default content.
  * @param args - Content fields that override the defaults.
  * @returns The serialized publication request body.
  */
 export function publishBody(args: { overrides: Record<string, unknown> }): string {
-    return JSON.stringify({ ...BASE_CONTENT, ...args.overrides, confirmed: true });
+    return JSON.stringify({
+        ...withFixturePrice({ ...BASE_CONTENT, ...args.overrides }),
+        confirmed: true
+    });
 }
 
 /**
@@ -187,7 +202,7 @@ export function publishBody(args: { overrides: Record<string, unknown> }): strin
  * @returns The serialized preview request body.
  */
 export function previewBody(args: { overrides: Record<string, unknown> }): string {
-    return JSON.stringify({ ...BASE_CONTENT, ...args.overrides });
+    return JSON.stringify(withFixturePrice({ ...BASE_CONTENT, ...args.overrides }));
 }
 
 /**

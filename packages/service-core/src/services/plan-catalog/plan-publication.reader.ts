@@ -10,7 +10,12 @@ import {
     planVersions,
     verticals
 } from '@repo/db';
-import type { BillingCycle, PlanRole, PlanVersionContentInput } from '@repo/schemas';
+import type {
+    BillingCycle,
+    PlanRole,
+    PlanVersionContentInput,
+    PlanVersionPriceInput
+} from '@repo/schemas';
 import { ServiceErrorCode } from '@repo/schemas';
 import type { DrizzleClient } from '../../types';
 import { ServiceError } from '../../types';
@@ -79,18 +84,17 @@ export async function loadEffects(input: {
     return { entitlements, limits };
 }
 
-/** Reads the cycles of a version's billing options, if it declares any. */
-export async function loadVersionCycles(input: {
+/** Reads the price of each cycle a version offers. */
+export async function loadVersionPrices(input: {
     client: DrizzleClient;
     versionId: string;
-}): Promise<{ cycles?: readonly BillingCycle[] }> {
+}): Promise<readonly PlanVersionPriceInput[]> {
     const { client, versionId } = input;
     const rows = await client
-        .select({ cycle: billingOptions.cycle })
+        .select({ cycle: billingOptions.cycle, amount: billingOptions.amount })
         .from(billingOptions)
         .where(eq(billingOptions.planVersionId, versionId));
-    if (rows.length === 0) return {};
-    return { cycles: rows.map((row) => row.cycle as BillingCycle) };
+    return rows.map(({ cycle, amount }) => ({ cycle: cycle as BillingCycle, amount }));
 }
 
 /** Assembles the publication context, running the reads the validation needs. */
@@ -121,9 +125,9 @@ export async function buildPublicationContext(input: {
         ...content.limits.map((item) => item.key)
     ];
     const keyClasses = await loadKeyClasses({ client, keys });
-    const previousCycles = previous
-        ? (await loadVersionCycles({ client, versionId: previous.id })).cycles
-        : undefined;
+    const previousPrices = previous
+        ? await loadVersionPrices({ client, versionId: previous.id })
+        : [];
     return {
         planId: planRow.id,
         vertical: planRow.vertical,
@@ -133,6 +137,6 @@ export async function buildPublicationContext(input: {
         catalog,
         content,
         keyClasses,
-        previousCycles
+        previousPrices
     };
 }
