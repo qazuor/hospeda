@@ -125,6 +125,39 @@ export function buildUnitCardView({
     };
 }
 
+/**
+ * How many people fit in the largest unit of a complex or hotel, for the comparison. It is about
+ * one unit and not about the whole place, so it names the unit.
+ *
+ * @param input.item - The raw compared item.
+ * @param input.locale - Language of the page.
+ * @returns The text, or `undefined` for a common listing and for a missing capacity.
+ *
+ * @example
+ * ```ts
+ * buildUnitCapacityLabel({ item, locale: 'es' }); // 'Hasta 6 por cabaña'
+ * ```
+ */
+export function buildUnitCapacityLabel({
+    item,
+    locale
+}: {
+    readonly item: Record<string, unknown>;
+    readonly locale: SupportedLocale;
+}): string | undefined {
+    const fields = item as UnitFields;
+    const capacity = fields.extraInfo?.capacity ?? 0;
+    if ((fields.family ?? 'SINGLE') === 'SINGLE' || capacity <= 0) return undefined;
+
+    const { t, tPlural } = createTranslations(locale);
+    const unitNoun = UNIT_NOUNS.find((value) => value === fields.unitNoun);
+    if (unitNoun === undefined) return tPlural('accommodations.units.card.guests', capacity);
+    return t(`${ROOT}.capacity`, undefined, {
+        count: capacity,
+        noun: readUnitWords({ unitNoun, t }).noun
+    });
+}
+
 /** Whether an amount is a price to show: a missing or zero one is not. */
 function isPrice(amount: number | null | undefined): amount is number {
     return typeof amount === 'number' && Number.isFinite(amount) && amount > 0;

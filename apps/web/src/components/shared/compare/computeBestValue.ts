@@ -42,6 +42,16 @@ export interface BestValueItem {
      * treated as "no rating" and excluded from contention.
      */
     readonly averageRating?: number | null;
+    /**
+     * Only in a complex or hotel (HOS-55), whose `price` is the one of its cheapest unit:
+     * a "Desde", per unit or per bed.
+     */
+    readonly units?: {
+        /** The "Desde" to show. Absent when no unit has a price. */
+        readonly priceLabel?: string;
+        /** Present when the cheapest unit is sold by the bed. */
+        readonly bedLabel?: string;
+    } | null;
 }
 
 /**
@@ -115,12 +125,42 @@ function findBestIds<TItem extends BestValueItem>(
     return candidates.filter((candidate) => candidate.value === bestValue).map((c) => c.id);
 }
 
+/** What a price buys. Two prices are comparable only when they buy the same. */
+type PriceBasis = 'fixed' | 'from-unit' | 'from-bed';
+
+/** The basis of an item's price, or `undefined` when it has no price to compare. */
+function readPriceBasis(item: BestValueItem): PriceBasis | undefined {
+    if (toFiniteNumber(item.price?.amount) === undefined) return undefined;
+    if (!item.units) return 'fixed';
+    if (!item.units.priceLabel) return undefined;
+    return item.units.bedLabel ? 'from-bed' : 'from-unit';
+}
+
+/**
+ * Finds the cheapest items, or none when the prices do not buy the same: the "Desde" of a
+ * complex against the price of a common listing, or a bed against a whole unit (HOS-55).
+ */
+function findBestPriceIds(items: readonly BestValueItem[]): readonly string[] {
+    const priced = items.flatMap((item) => {
+        const basis = readPriceBasis(item);
+        return basis === undefined ? [] : [{ item, basis }];
+    });
+    if (new Set(priced.map(({ basis }) => basis)).size > 1) return [];
+    return findBestIds(
+        priced.map(({ item }) => item),
+        (item) => item.price?.amount,
+        Math.min
+    );
+}
+
 /**
  * Computes which accommodation(s) in a comparison set hold the "best value"
  * for price (cheapest) and average rating (highest).
  *
  * Rules:
  * - **Cheapest price wins.** Lower `price.amount` is better.
+ * - **Prices that do not buy the same have no winner**: a "Desde" of a complex or hotel
+ *   against a fixed price, or a price per bed against one per unit (HOS-55).
  * - **Highest average rating wins.** Higher `averageRating` is better; `0`
  *   (the "no rating yet" sentinel used by `toAccommodationCardProps`),
  *   `null`, and `undefined` are treated as "no rating" and excluded.
@@ -158,7 +198,7 @@ export function computeBestValue<TItem extends BestValueItem = BestValueItem>(
         return { bestPriceIds: [], bestRatingIds: [] };
     }
 
-    const bestPriceIds = findBestIds(items, (item) => item.price?.amount, Math.min);
+    const bestPriceIds = findBestPriceIds(items);
     const bestRatingIds = findBestIds(
         items,
         (item) => (item.averageRating && item.averageRating > 0 ? item.averageRating : undefined),
