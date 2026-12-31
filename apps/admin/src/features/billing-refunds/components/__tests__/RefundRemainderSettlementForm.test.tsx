@@ -19,21 +19,7 @@ vi.mock('@/hooks/use-user-permissions', () => ({
     useHasPermission: (permission: string) => state.permissions.includes(permission)
 }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
-vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({
-        locale: 'es',
-        t: (key: string, params?: Record<string, unknown>) => {
-            const text = key
-                .split('.')
-                .slice(1)
-                .reduce((obj: any, part) => obj?.[part], es) as string | undefined;
-            return Object.entries(params ?? {}).reduce(
-                (out, [name, value]) => out.replace(`{{${name}}}`, String(value)),
-                text ?? key
-            );
-        }
-    })
-}));
+vi.unmock('@/hooks/use-translations');
 vi.mock('../../hooks/useProposedRefunds', () => ({
     useProposedRefunds: () => ({
         isLoading: false,
@@ -106,7 +92,7 @@ describe('RefundRemainderSettlementForm', () => {
 
         // Assert
         expect(confirmation).toContain('mp-99');
-        expect(confirmation).toContain(REFUND_ID);
+        expect(confirmation).not.toContain(REFUND_ID);
         expect(confirmation?.replace(/\s/g, ' ')).toContain('$ 2.000,50');
         await waitFor(() =>
             expect(state.settle).toHaveBeenCalledWith({

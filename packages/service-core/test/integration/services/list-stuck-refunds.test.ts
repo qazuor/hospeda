@@ -4,8 +4,8 @@
  * the remainder settlement. Runs against the real database, so every assertion looks its own rows
  * up by id: other suites share the database.
  */
-import { idempotencyKeys, refundCalls, refunds } from '@repo/db';
-import { afterAll, describe, expect, it } from 'vitest';
+import { entityRefModel, idempotencyKeys, refundCalls, refunds } from '@repo/db';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { listStuckRefunds } from '../../../src/services/billing/refund/list-stuck-refunds.service';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { creditedPayment } from './support/refund-fixtures';
@@ -87,7 +87,22 @@ describe('HOS-2560 listStuckRefunds', () => {
             refundId: seeded.refundId,
             amountMinor: 10000,
             currency: 'ARS',
-            payment: { source: 'PAYMENT', id: seeded.paymentId },
+            payment: {
+                source: 'PAYMENT',
+                id: seeded.paymentId,
+                ref: {
+                    type: 'payment',
+                    id: seeded.paymentId,
+                    name: { kind: 'payment', amountMinor: 10000, currency: 'ARS' },
+                    context: [
+                        { kind: 'person', name: 'Payment test', deleted: false },
+                        { kind: 'text', value: expect.stringContaining('@') },
+                        { kind: 'text', value: 'Payment plan' },
+                        { kind: 'paymentMethod', value: 'CARD' }
+                    ],
+                    status: 'ok'
+                }
+            },
             providerCallCount: 1,
             unansweredCallCount: 1,
             oldestUnansweredAt: hoursAgo(1),
@@ -141,6 +156,25 @@ describe('HOS-2560 listStuckRefunds', () => {
             providerRefundId: `prov-${crypto.randomUUID()}`
         });
         expect((await listed(seeded.refundId))?.suggestedAction).toBe('RETRY');
+    });
+
+    it('names the payments of a page with one query, and fails whole when it cannot (HOS-4575)', async () => {
+        for (let index = 0; index < 2; index++) {
+            const { refundId } = await refundOnPayment();
+            await addCall({ refundId, createdAt: hoursAgo(1) });
+        }
+        const input = { page: 1, pageSize: 100, now: NOW };
+        const find = vi.spyOn(entityRefModel, 'findPayments');
+        try {
+            await listStuckRefunds(input);
+            expect(find).toHaveBeenCalledTimes(1);
+            expect(find.mock.calls[0]?.[0].ids.length).toBeGreaterThanOrEqual(2);
+
+            find.mockRejectedValue(new Error('names unavailable'));
+            await expect(listStuckRefunds(input)).rejects.toThrow('names unavailable');
+        } finally {
+            find.mockRestore();
+        }
     });
 
     it('leaves out refunds that are not CONFIRMED, even with a live call', async () => {

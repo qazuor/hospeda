@@ -29,7 +29,8 @@ export function StuckRefundsWorkspace() {
     const [page, setPage] = useState(1);
     const query = useStuckRefunds({ page, pageSize: PAGE_SIZE });
     const data = query.data;
-    const items = data?.items ?? [];
+    // After a failed read nobody knows whose the refunds are, not even from an earlier answer.
+    const items = query.isError ? [] : (data?.items ?? []);
     const [selected, setSelected] = useState<Readonly<Record<StuckAction, string>>>({
         RETRY: '',
         SETTLE_REMAINDER: ''
@@ -59,6 +60,11 @@ export function StuckRefundsWorkspace() {
     const listed = (refundId: string) => items.some((item) => item.refundId === refundId);
     const pickerFor = (action: StuckAction, selectRef: typeof retryRef) => ({
         refunds: items,
+        status: query.isError
+            ? ('error' as const)
+            : query.isLoading || pastTheEnd
+              ? ('loading' as const)
+              : ('ready' as const),
         value: listed(selected[action]) ? selected[action] : '',
         onChange: (refundId: string) =>
             setSelected((current) => ({ ...current, [action]: refundId })),
@@ -96,9 +102,9 @@ export function StuckRefundsWorkspace() {
                 </p>
                 <div className="space-y-6">
                     <PermissionGate permissions={[PermissionEnum.BILLING_SETTLE_EXTERNAL]}>
-                        <RefundRemainderSettlementForm />
+                        <RefundRemainderSettlementForm listed={items} />
                     </PermissionGate>
-                    <RefundProviderCallRetryForm />
+                    <RefundProviderCallRetryForm listed={items} />
                 </div>
             </details>
         </>

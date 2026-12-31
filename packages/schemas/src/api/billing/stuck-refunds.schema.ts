@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 
 /** Pagination query for the stuck-refund list (HOS-2560). */
 export const StuckRefundListQuerySchema = z.object({
@@ -24,7 +25,9 @@ export const StuckRefundSchema = z.object({
     createdAt: z.string().datetime(),
     payment: z.object({
         source: z.enum(['PAYMENT', 'MANUAL_PAYMENT']),
-        id: z.string().uuid()
+        id: z.string().uuid(),
+        /** Whose payment it is, what it paid, how much and when. */
+        ref: EntityRefSchema
     }),
     providerCallCount: z.number().int().nonnegative(),
     /** Calls the provider has not answered yet. */

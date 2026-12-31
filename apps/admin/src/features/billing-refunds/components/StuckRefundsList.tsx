@@ -6,6 +6,7 @@
 
 import type { TranslationKey } from '@repo/i18n';
 import type { StuckRefund, StuckRefundListResponse } from '@repo/schemas';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
@@ -139,13 +140,10 @@ function StuckRefundRow({
                     currency: refund.currency
                 })}
             </p>
-            <p>
-                {t('admin-billing.proposedRefunds.payment')}:{' '}
-                {t(
-                    `admin-billing.reconciliationMarks.sources.${refund.payment.source === 'PAYMENT' ? 'card' : 'manual'}`
-                )}{' '}
-                · {refund.payment.id}
-            </p>
+            <div data-testid="stuck-refund-payment">
+                {t('admin-billing.proposedRefunds.payment')}:
+                <EntityRef entity={refund.payment.ref} />
+            </div>
             <p>
                 {t(`${BASE}.createdAt`)}: {formatDateWithTime({ date: refund.createdAt, locale })}
             </p>
