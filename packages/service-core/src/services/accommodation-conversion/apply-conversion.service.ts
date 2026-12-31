@@ -3,10 +3,10 @@
  * transaction, or nothing. No external service is called and no cache is purged in it.
  *
  * Lock order of the whole program: publication of the owner, conversion, calendars of the owner,
- * listings by `id`, and then what hangs from them, groups and units by `id`. Of what hangs, photos,
- * amenities, questions, reviews, their replies and conversations, in that order and by `id`, and
- * the price alerts at the very end. Who writes to a conversation takes it alone, or after its
- * listing.
+ * covers of the listings by `id`, listings by `id`, and then what hangs from them, groups and units
+ * by `id`. Of what hangs, photos, amenities, questions, reviews, their replies and conversations,
+ * in that order and by `id`, and the price alerts at the very end. Who writes to a conversation
+ * takes it alone, or after its listing.
  *
  * @module services/accommodation-conversion/apply-conversion
  */
@@ -24,6 +24,7 @@ import {
     eq,
     inArray,
     lockCalendarFeedsOfOwner,
+    lockListingCover,
     rAccommodationAmenity,
     type SelectAccommodationConversion
 } from '@repo/db';
@@ -104,6 +105,8 @@ async function lockListings({
     await lockCalendarFeedsOfOwner({ tx, accommodationId: conversion.targetAccommodationId });
     const participants = await accommodationConversionModel.listSources(conversion.id, tx);
     const ids = participants.map(({ accommodationId }) => accommodationId);
+    // Who approves or replaces a cover takes this first, and then photos in no order.
+    for (const listingId of [...ids].sort()) await lockListingCover({ client: tx, listingId });
     await tx
         .select({ id: accommodations.id })
         .from(accommodations)
