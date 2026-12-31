@@ -44,7 +44,7 @@ describe('the card of a common listing', () => {
             .replace(/card-hint-[\w-]+/g, 'card-hint');
 
         await expect(`${JSON.stringify(data, null, 4)}\n${stable}\n`).toMatchFileSnapshot(
-            './__snapshots__/accommodation-card-common.html'
+            './__snapshots__/accommodation-card-common.txt'
         );
     });
 });
