@@ -11,6 +11,11 @@ vi.mock('@/lib/billing/use-remembered-payer-email', () => ({
     useRememberedPayerEmail: () => ({ rememberedEmail: mocks.rememberedEmail })
 }));
 const input = () => screen.getByTestId('signup-checkout-payer-email') as HTMLInputElement;
+/**
+ * The hook focuses the field in a passive effect, which may run after the refusal text is
+ * already in the DOM. Waiting for the text alone races it on a loaded machine.
+ */
+const expectEmailFocused = () => waitFor(() => expect(document.activeElement).toBe(input()));
 const pendingEntry = () =>
     agreementEntry({
         payer: {
@@ -122,7 +127,7 @@ describe('AgreementAuthorizeForm', () => {
         });
         await screen.findByText(/Mercado Pago no aceptó ese email/);
         expect(input().value).toBe('account@mail.test');
-        expect(document.activeElement).toBe(input());
+        await expectEmailFocused();
     });
     it('AC-3.1/3.18 authorizes the own version with a trimmed plus email', async () => {
         const redirect = mount();
@@ -161,7 +166,7 @@ describe('AgreementAuthorizeForm', () => {
         mount(pendingEntry());
         fireEvent.click(screen.getByRole('button', { name: 'Continuar en Mercado Pago' }));
         await waitFor(() => expect(input().value).toBe(''));
-        expect(document.activeElement).toBe(input());
+        await expectEmailFocused();
         expect(screen.queryByRole('button', { name: 'Continuar en Mercado Pago' })).toBeNull();
     });
     it('AC-3.19 restores a persisted refusal but a newer error takes precedence', async () => {
@@ -198,7 +203,7 @@ describe('AgreementAuthorizeForm', () => {
         await waitFor(() =>
             expect(screen.getByText(/Mercado Pago no aceptó ese email/)).toBeTruthy()
         );
-        expect(document.activeElement).toBe(input());
+        await expectEmailFocused();
         fireEvent.change(input(), { target: { value: 'corrected@mail.test' } });
         fireEvent.click(screen.getByRole('button', { name: 'Autorizar' }));
         await waitFor(() => expect(mocks.authorize).toHaveBeenCalledTimes(2));
