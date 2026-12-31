@@ -75,6 +75,17 @@ describe('buildUnitPlanPrompt', () => {
         );
     });
 
+    it('does not say that both stop being shown when one of them is a draft', () => {
+        const items = [
+            unitListing({ loaded: 6 }),
+            unitListing({ family: 'HOTEL', loaded: 12, publicationStatus: 'DRAFT' })
+        ];
+
+        expect(prompt({ items })?.body).toContain(
+            'las fichas no se van a poder mostrar después de la prueba.'
+        );
+    });
+
     it('with several listings, names none and adds up their units', () => {
         const items = [
             unitListing({ loaded: 6 }),

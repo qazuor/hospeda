@@ -1027,13 +1027,17 @@
                         "stays_one": "1 will stay published.",
                         "stays_other": "{{count}} will stay published.",
                         "stored_one": "The other one is saved and comes back if you upgrade.",
-                        "stored_other": "The other {{count}} are saved and come back if you upgrade."
+                        "stored_other": "The other {{count}} are saved and come back if you upgrade.",
+                        "alsoStored_one": "1 more is saved and comes back if you upgrade.",
+                        "alsoStored_other": "{{count}} more are saved and come back if you upgrade."
                     },
                     "masculine": {
                         "stays_one": "1 will stay published.",
                         "stays_other": "{{count}} will stay published.",
                         "stored_one": "The other one is saved and comes back if you upgrade.",
-                        "stored_other": "The other {{count}} are saved and come back if you upgrade."
+                        "stored_other": "The other {{count}} are saved and come back if you upgrade.",
+                        "alsoStored_one": "1 more is saved and comes back if you upgrade.",
+                        "alsoStored_other": "{{count}} more are saved and come back if you upgrade."
                     },
                     "upTo": "With this plan you can publish up to {{count}} at a time.",
                     "notCovered_one": "This plan does not include {{units}}: your listing will not be shown.",

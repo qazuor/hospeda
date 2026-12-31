@@ -142,8 +142,8 @@ function notCoveredText({
 }
 
 /**
- * How many stay published and how many are stored. Only units that were published can be stored:
- * with drafts among them nobody knows which ones will be, so it only says how many fit.
+ * How many stay published and how many are stored. Only units that take part in the cap can be
+ * stored: a draft is not. While those fit, it only says how many can be published.
  */
 function storedText({
     entry,
@@ -157,13 +157,19 @@ function storedText({
     readonly locale: SupportedLocale;
 }): string {
     const { t, tPlural } = createTranslations(locale);
-    if (entry.underCap < entry.loaded) return t(`${ROOT}.upTo`, undefined, { count: stays });
+    if (entry.underCap <= stays) return t(`${ROOT}.upTo`, undefined, { count: stays });
+    const hasDrafts = entry.underCap < entry.loaded;
     const isFeminine = entry.counts.every(
         ({ noun }) => t(`accommodation-units.unit_noun.${noun}.gender`) === 'feminine'
     );
     const agreement = `${ROOT}.${isFeminine ? 'feminine' : 'masculine'}`;
     return [
         tPlural(`${agreement}.stays`, stays, { count: stays }),
-        tPlural(`${agreement}.stored`, stored, { count: stored })
+        // "The other 3" would count the drafts too.
+        hasDrafts
+            ? tPlural(`${agreement}.alsoStored`, entry.underCap - stays, {
+                  count: entry.underCap - stays
+              })
+            : tPlural(`${agreement}.stored`, stored, { count: stored })
     ].join(' ');
 }

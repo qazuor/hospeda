@@ -101,6 +101,38 @@ describe('buildUnitFitCopy', () => {
         ]);
     });
 
+    it.each([
+        [
+            'es',
+            'Van a quedar publicadas 2. Otras 3 se guardan y vuelven si subís de plan.',
+            'Van a quedar publicadas 2. Otra se guarda y vuelve si subís de plan.'
+        ],
+        [
+            'en',
+            '2 will stay published. 3 more are saved and come back if you upgrade.',
+            '2 will stay published. 1 more is saved and comes back if you upgrade.'
+        ],
+        [
+            'pt',
+            '2 vão ficar publicadas. Mais 3 ficam guardadas e voltam se você mudar para um plano maior.',
+            '2 vão ficar publicadas. Mais 1 fica guardada e volta se você mudar para um plano maior.'
+        ]
+    ] as const)('warns of the published ones it stores, without the drafts, in %s', (locale, three, one) => {
+        const details = (underCap: number) =>
+            copy([unitListing({ loaded: 6, underCap })], { max_complex_units: 2 }, locale)?.details;
+
+        expect(details(5)).toEqual([three]);
+        expect(details(3)).toEqual([one]);
+    });
+
+    it('stores nothing when the published ones fit and only drafts are left over', () => {
+        const items = [unitListing({ loaded: 6, underCap: 2 })];
+
+        expect(copy(items, { max_complex_units: 2 })?.details).toEqual([
+            'Con este plan podés publicar hasta 2 a la vez.'
+        ]);
+    });
+
     it('adds up the listings of one family and keeps the words of the owner', () => {
         const items = [
             unitListing({ loaded: 4 }),

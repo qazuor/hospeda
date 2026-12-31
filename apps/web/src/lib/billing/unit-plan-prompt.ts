@@ -59,7 +59,7 @@ export function buildUnitPlanPrompt({
             : tPlural(`${ROOT}.endsIn`, days, { count: days })
         : t(`${ROOT}.ended`);
     const consequence = isRunning
-        ? usage.listings.some(({ isPublished }) => isPublished)
+        ? usage.listings.every(({ isPublished }) => isPublished)
             ? 'hides'
             : 'notShown'
         : 'hidden';

@@ -1027,13 +1027,17 @@
                         "stays_one": "1 vai ficar publicada.",
                         "stays_other": "{{count}} vão ficar publicadas.",
                         "stored_one": "A outra fica guardada e volta se você mudar para um plano maior.",
-                        "stored_other": "As outras {{count}} ficam guardadas e voltam se você mudar para um plano maior."
+                        "stored_other": "As outras {{count}} ficam guardadas e voltam se você mudar para um plano maior.",
+                        "alsoStored_one": "Mais 1 fica guardada e volta se você mudar para um plano maior.",
+                        "alsoStored_other": "Mais {{count}} ficam guardadas e voltam se você mudar para um plano maior."
                     },
                     "masculine": {
                         "stays_one": "1 vai ficar publicado.",
                         "stays_other": "{{count}} vão ficar publicados.",
                         "stored_one": "O outro fica guardado e volta se você mudar para um plano maior.",
-                        "stored_other": "Os outros {{count}} ficam guardados e voltam se você mudar para um plano maior."
+                        "stored_other": "Os outros {{count}} ficam guardados e voltam se você mudar para um plano maior.",
+                        "alsoStored_one": "Mais 1 fica guardado e volta se você mudar para um plano maior.",
+                        "alsoStored_other": "Mais {{count}} ficam guardados e voltam se você mudar para um plano maior."
                     },
                     "upTo": "Com este plano você pode publicar até {{count}} ao mesmo tempo.",
                     "notCovered_one": "Este plano não inclui {{units}}: seu anúncio não vai aparecer.",
