@@ -872,6 +872,11 @@ jobs:
       # and the routes the retired per-route tests pinned keep their permission and screen.
       - name: Check admin route permissions (HOS-2808)
         run: pnpm check:admin-route-permissions
+      # HOS-4312 (F5.3, AC-F5-6.3). Its own step, like every guard here. The lines of almost
+      # identical admin files may not go above scripts/guards/admin-duplicates-baseline.json,
+      # which only goes down: it is compared with the CI_BASELINE_SHA this job resolves. About 3 s.
+      - name: Check the admin panel does not grow almost identical files (HOS-4312)
+        run: pnpm check:admin-duplicates
       # GUARD:HELD-ROWS (HOS-2179 D1). Every reader of payments.addonInstanceId tells a
       # mark-held page-charge row from the purchase's payment, or is allowlisted with a reason.
       - name: Check held payment readers (GUARD:HELD-ROWS)
