@@ -14,6 +14,10 @@
 
 import { createRouter } from '../../../utils/create-app';
 import {
+    adminGetDirectEmailGroupProgressRoute,
+    adminListDirectEmailGroupRecipientsRoute
+} from './group-progress';
+import {
     adminCheckDirectEmailRecipientsRoute,
     adminGetDirectEmailRoute,
     adminListDirectEmailsRoute,
@@ -47,6 +51,8 @@ export const directEmailAdminRoutes = createRouter()
     .route('/', adminPreviewDirectEmailAudienceRoute)
     .route('/', adminListDirectEmailsRoute)
     .route('/', adminSendDirectEmailRoute)
+    .route('/', adminGetDirectEmailGroupProgressRoute)
+    .route('/', adminListDirectEmailGroupRecipientsRoute)
     .route('/', adminGetDirectEmailRoute);
 
 /** `/api/v1/admin/direct-email-templates`. */

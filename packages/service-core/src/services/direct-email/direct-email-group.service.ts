@@ -2,27 +2,30 @@
  * @module direct-email-group.service
  *
  * DirectEmailGroupService: confirms a direct email to a group and leaves it in the queue
- * (HOS-3822). It freezes the list the admin saw, one row per person, and sends nothing: the
- * cron that sends reads only what is stored here.
+ * (HOS-3822), and reads how it goes (HOS-3835). It freezes the list the admin saw, one row per
+ * person, and sends nothing: the cron that sends reads only what is stored here.
  */
 
 import { isDeepStrictEqual } from 'node:util';
-import { DirectEmailMessageModel } from '@repo/db';
+import { DirectEmailMessageModel, DirectEmailRecipientModel } from '@repo/db';
 import type {
     DirectEmailAudienceChangedDetails,
+    DirectEmailGroupProgress,
+    DirectEmailGroupRecipient,
     SendDirectEmailGroupResponse
 } from '@repo/schemas';
 import {
     DIRECT_EMAIL_GROUP_MAX_RECIPIENTS,
+    DirectEmailGroupRecipientSearchSchema,
     SendDirectEmailGroupRequestSchema,
     ServiceErrorCode
 } from '@repo/schemas';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { extractPostgresErrorCause } from '../../utils/postgres-error-cause.js';
-import { checkCanSendDirectEmail } from './direct-email.permissions.js';
+import { checkCanSendDirectEmail, checkCanViewDirectEmail } from './direct-email.permissions.js';
 import type { DirectEmailAudienceService } from './direct-email-audience.service.js';
 import {
     buildDirectEmailFromName,
@@ -32,6 +35,11 @@ import { generateDirectEmailOptOutToken } from './direct-email-token.helpers.js'
 
 /** Length of `direct_email_message.from_name`. */
 const FROM_NAME_MAX_LENGTH = 120;
+
+const GroupSendIdSchema = z.object({ id: z.string().uuid() });
+const ListGroupRecipientsSchema = DirectEmailGroupRecipientSearchSchema.extend(
+    GroupSendIdSchema.shape
+);
 
 /** Two identical sends hit both of these at once, and PostgreSQL reports either one. */
 const REPEATED_SEND_INDEXES: ReadonlySet<string | undefined> = new Set([
@@ -48,13 +56,31 @@ export interface DirectEmailGroupServiceOptions {
     /** Clock of the confirmation. */
     readonly now?: () => Date;
     readonly messageModel?: DirectEmailMessageModel;
+    readonly recipientModel?: DirectEmailRecipientModel;
+}
+
+/** Page of the people of a group send. */
+export interface DirectEmailGroupRecipientPage {
+    readonly items: readonly DirectEmailGroupRecipient[];
+    readonly total: number;
 }
 
 /** A document as `jsonb` returns it: without `undefined`, whatever the order of its keys. */
 const asStored = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
+/** A group send, or the 404 that a message sent to typed addresses also gets. */
+function requireGroupSend<T>(found: T | null, id: string): T {
+    if (found) return found;
+    throw new ServiceError(
+        ServiceErrorCode.NOT_FOUND,
+        `Group send not found: ${id}`,
+        undefined,
+        'DIRECT_EMAIL_NOT_FOUND'
+    );
+}
+
 /**
- * Confirms group sends.
+ * Confirms group sends and reads their progress.
  *
  * @example
  * ```ts
@@ -72,6 +98,7 @@ export class DirectEmailGroupService extends BaseService {
     private readonly resolveFromEmail: () => string;
     private readonly now: () => Date;
     private readonly messageModel: DirectEmailMessageModel;
+    private readonly recipientModel: DirectEmailRecipientModel;
 
     constructor(config: ServiceConfig, options: DirectEmailGroupServiceOptions) {
         super(config, DirectEmailGroupService.ENTITY_NAME);
@@ -79,6 +106,7 @@ export class DirectEmailGroupService extends BaseService {
         this.resolveFromEmail = options.resolveFromEmail;
         this.now = options.now ?? (() => new Date());
         this.messageModel = options.messageModel ?? new DirectEmailMessageModel();
+        this.recipientModel = options.recipientModel ?? new DirectEmailRecipientModel();
     }
 
     /**
@@ -203,6 +231,64 @@ export class DirectEmailGroupService extends BaseService {
                     );
                 }
             }
+        });
+    }
+
+    /**
+     * How a group send goes: its state and how many people have each result. Requires
+     * `DIRECT_EMAIL_VIEW`. A message sent to typed addresses answers NOT_FOUND.
+     *
+     * @param actor - The admin actor
+     * @param input - Message id
+     * @param ctx - Optional service context
+     * @returns The progress
+     */
+    public async getProgress(
+        actor: Actor,
+        input: z.input<typeof GroupSendIdSchema>,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<DirectEmailGroupProgress>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'getProgress',
+            input: { actor, ...input },
+            schema: GroupSendIdSchema,
+            ctx,
+            authorize: ({ actor: caller }) => checkCanViewDirectEmail(caller),
+            execute: async ({ id }, _actor, { tx }) =>
+                requireGroupSend(
+                    await this.recipientModel.findGroupProgress({ messageId: id, tx }),
+                    id
+                )
+        });
+    }
+
+    /**
+     * One page of the people of a group send with their result, in address order. Requires
+     * `DIRECT_EMAIL_VIEW`. A message sent to typed addresses answers NOT_FOUND.
+     *
+     * @param actor - The admin actor
+     * @param input - Message id, page and optional result to filter by
+     * @param ctx - Optional service context
+     * @returns The page and the total that matches
+     */
+    public async listRecipients(
+        actor: Actor,
+        input: z.input<typeof ListGroupRecipientsSchema>,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<DirectEmailGroupRecipientPage>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'listRecipients',
+            input: { actor, ...input },
+            schema: ListGroupRecipientsSchema,
+            ctx,
+            authorize: ({ actor: caller }) => checkCanViewDirectEmail(caller),
+            // The rows carry addresses: they stay out of the log.
+            logOutput: ({ items, total }) => ({ items: items.length, total }),
+            execute: async ({ id, ...page }, _actor, { tx }) =>
+                requireGroupSend(
+                    await this.recipientModel.findGroupPage({ messageId: id, ...page, tx }),
+                    id
+                )
         });
     }
 

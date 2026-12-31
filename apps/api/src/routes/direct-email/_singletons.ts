@@ -10,6 +10,7 @@
 import { ServiceErrorCode } from '@repo/schemas';
 import {
     DirectEmailAudienceService,
+    DirectEmailGroupService,
     DirectEmailMessageService,
     DirectEmailSuppressionService,
     DirectEmailTemplateService,
@@ -25,6 +26,7 @@ import { apiLogger } from '../../utils/logger';
 
 let cachedMessageService: DirectEmailMessageService | null = null;
 let cachedAudienceService: DirectEmailAudienceService | null = null;
+let cachedGroupService: DirectEmailGroupService | null = null;
 let cachedTemplateService: DirectEmailTemplateService | null = null;
 let cachedSuppressionService: DirectEmailSuppressionService | null = null;
 
@@ -67,6 +69,24 @@ export function getDirectEmailAudienceService(): DirectEmailAudienceService {
         );
     }
     return cachedAudienceService;
+}
+
+/**
+ * Process-wide {@link DirectEmailGroupService}.
+ *
+ * @returns The service
+ */
+export function getDirectEmailGroupService(): DirectEmailGroupService {
+    if (!cachedGroupService) {
+        cachedGroupService = new DirectEmailGroupService(
+            { logger: apiLogger },
+            {
+                audienceService: getDirectEmailAudienceService(),
+                resolveFromEmail: resolveDirectEmailFromEmail
+            }
+        );
+    }
+    return cachedGroupService;
 }
 
 /**
@@ -125,6 +145,7 @@ export function unwrapDirectEmailResult<T>(result: ServiceOutput<T>): T {
 export function _resetDirectEmailSingletons(): void {
     cachedMessageService = null;
     cachedAudienceService = null;
+    cachedGroupService = null;
     cachedTemplateService = null;
     cachedSuppressionService = null;
 }
