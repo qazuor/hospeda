@@ -1019,6 +1019,42 @@
                 "doneCredit": "Seu serviço termina em {{date}}."
             },
             "planChange": {
+                "units": {
+                    "fits_one": "Atende o que você cadastrou: {{noun}}",
+                    "fits_other": "Atende o que você cadastrou: {{units}}",
+                    "notEnough": "Não é suficiente: você cadastrou {{units}}",
+                    "feminine": {
+                        "stays_one": "1 vai ficar publicada.",
+                        "stays_other": "{{count}} vão ficar publicadas.",
+                        "stored_one": "A outra fica guardada e volta se você mudar para um plano maior.",
+                        "stored_other": "As outras {{count}} ficam guardadas e voltam se você mudar para um plano maior."
+                    },
+                    "masculine": {
+                        "stays_one": "1 vai ficar publicado.",
+                        "stays_other": "{{count}} vão ficar publicados.",
+                        "stored_one": "O outro fica guardado e volta se você mudar para um plano maior.",
+                        "stored_other": "Os outros {{count}} ficam guardados e voltam se você mudar para um plano maior."
+                    },
+                    "upTo": "Com este plano você pode publicar até {{count}} ao mesmo tempo.",
+                    "notCovered_one": "Este plano não inclui {{units}}: seu anúncio não vai aparecer.",
+                    "notCovered_other": "Este plano não inclui {{units}}: esses anúncios não vão aparecer.",
+                    "perKind": "{{units}}: {{detail}}",
+                    "prompt": {
+                        "titleOne": "Escolha o plano de {{name}}",
+                        "titleMany": "Escolha o plano para seus anúncios",
+                        "loaded": "Você cadastrou {{units}}.",
+                        "endsToday": "Seu teste termina hoje.",
+                        "endsIn_one": "Seu teste termina amanhã.",
+                        "endsIn_other": "Seu teste termina em {{count}} dias.",
+                        "ended": "Seu teste terminou.",
+                        "hides_one": "Se você não escolher um plano, o anúncio deixa de aparecer. Nada é apagado.",
+                        "hides_other": "Se você não escolher um plano, os anúncios deixam de aparecer. Nada é apagado.",
+                        "notShown_one": "Se você não escolher um plano, o anúncio não vai poder aparecer depois do teste. Nada é apagado.",
+                        "notShown_other": "Se você não escolher um plano, os anúncios não vão poder aparecer depois do teste. Nada é apagado.",
+                        "hidden_one": "Sem um plano, o anúncio não aparece.",
+                        "hidden_other": "Sem um plano, os anúncios não aparecem."
+                    }
+                },
                 "scheduledTo": "Você passa para {{plan}} ({{amount}} {{cycle}}) em {{date}}.",
                 "undo": {
                     "open": "Cancelar a mudança programada",

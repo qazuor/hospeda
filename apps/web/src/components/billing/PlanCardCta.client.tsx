@@ -16,13 +16,17 @@ import {
 import {
     loadBillingUnpublishedListing,
     loadPricingSituation,
+    loadPricingUnitUsage,
     type PlanCardCtaView,
     resolvePlanCardCta
 } from '@/lib/billing/pricing-situation';
 import { SIGNUP_CYCLE_LABEL_KEY, SIGNUP_VERTICAL_LABEL_KEY } from '@/lib/billing/signup-checkout';
+import { buildUnitFitCopy } from '@/lib/billing/unit-fit';
+import type { UnitUsage } from '@/lib/billing/unit-usage';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrlWithParams } from '@/lib/urls';
 import styles from './PlanCardCta.module.css';
+import { UnitFitLabel } from './UnitFitLabel';
 
 /** Per-card action derived from the API's shared pricing situation. */
 export function PlanCardCta({
@@ -32,6 +36,7 @@ export function PlanCardCta({
     planVersionId,
     billingOptions,
     planName,
+    planLimits,
     inheritedPlanVersionId
 }: {
     readonly locale: SupportedLocale;
@@ -40,6 +45,8 @@ export function PlanCardCta({
     readonly planId?: string;
     readonly planVersionId: string;
     readonly planName?: string;
+    /** The catalog limits of the plan, compared with the owner's units (HOS-55). */
+    readonly planLimits?: Readonly<Record<string, number>>;
     readonly inheritedPlanVersionId?: string;
     readonly billingOptions: { readonly monthly: string; readonly annual: string | null };
 }) {
@@ -48,6 +55,7 @@ export function PlanCardCta({
     );
     const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
     const [ownsBillingUnpublished, setOwnsBillingUnpublished] = useState(false);
+    const [unitUsage, setUnitUsage] = useState<UnitUsage | null>(null);
     const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
     const [changeMessage, setChangeMessage] = useState<string | null>(null);
     const [changePending, setChangePending] = useState(false);
@@ -102,6 +110,9 @@ export function PlanCardCta({
                     })
                     .catch(() => setOwnerNotice(null));
             }
+            void loadPricingUnitUsage({ vertical, situation }).then((usage) => {
+                if (active) setUnitUsage(usage);
+            });
             // Only worth reading for an unspent trial.
             if (situation.ok && situation.data.situation === 'FIRST_USE') {
                 void loadBillingUnpublishedListing({ vertical }).then((owns) => {
@@ -173,6 +184,10 @@ export function PlanCardCta({
               : [];
     const blockedStatus =
         result?.ok && result.data.situation === 'SUBSCRIBED' ? result.data.status : null;
+    const unitFit =
+        planLimits && ['checkout', 'planChange', 'current'].includes(view.kind)
+            ? buildUnitFitCopy({ usage: unitUsage, limits: planLimits, locale })
+            : null;
     const isCurrentTouristPlan = vertical === 'tourist' && view.kind === 'current';
     return (
         <div
@@ -183,6 +198,10 @@ export function PlanCardCta({
             data-has-both-cycles={billingOptions.annual !== null}
             className={styles.root}
         >
+            <UnitFitLabel
+                copy={unitFit}
+                showDetails={view.kind === 'checkout'}
+            />
             {view.kind === 'checkout' &&
                 view.links.map(({ cycle, href, resumes }) => (
                     <LinkButton
@@ -325,6 +344,15 @@ export function PlanCardCta({
                         )}
                         locale={locale}
                     />
+                    {view.kind === 'planChange' &&
+                        unitFit?.details.map((detail) => (
+                            <p
+                                key={detail}
+                                data-testid="pricing-plan-change-units"
+                            >
+                                {detail}
+                            </p>
+                        ))}
                     {usingRememberedEmail ? (
                         <RememberedPayerEmailNote
                             locale={locale}

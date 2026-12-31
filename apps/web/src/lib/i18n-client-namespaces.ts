@@ -59,6 +59,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'accommodation-units.create',
     // HOS-55 — the stay and unit section titles of the editor nav.
     'accommodation-units.editor',
+    // HOS-55 — the plan offers name the owner's units (`lib/billing/unit-fit.ts`).
+    'accommodation-units.unit_noun',
     'accommodations.aiChat',
     'accommodations.amenityAttributes',
     'accommodations.amenityCategories',
@@ -198,6 +200,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'billing.referee',
     // HOS-2713 — the plan-change offer's card lists (limit line, traveler-VIP group, «ver todo»,
     // «este plan incluye») and the helper that reads `recommendedFor`.
+    // HOS-55 — the family tabs of the plan-change offer reuse the pricing page titles.
+    'pricing.families',
     'pricing.group',
     'pricing.includesAll',
     'pricing.limitLine',

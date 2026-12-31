@@ -1019,6 +1019,42 @@
                 "doneCredit": "Tu servicio termina el {{date}}."
             },
             "planChange": {
+                "units": {
+                    "fits_one": "Alcanza para tu {{noun}}",
+                    "fits_other": "Alcanza para tus {{units}}",
+                    "notEnough": "No alcanza: cargaste {{units}}",
+                    "feminine": {
+                        "stays_one": "Va a quedar publicada 1.",
+                        "stays_other": "Van a quedar publicadas {{count}}.",
+                        "stored_one": "La otra se guarda y vuelve si subís de plan.",
+                        "stored_other": "Las otras {{count}} se guardan y vuelven si subís de plan."
+                    },
+                    "masculine": {
+                        "stays_one": "Va a quedar publicado 1.",
+                        "stays_other": "Van a quedar publicados {{count}}.",
+                        "stored_one": "El otro se guarda y vuelve si subís de plan.",
+                        "stored_other": "Los otros {{count}} se guardan y vuelven si subís de plan."
+                    },
+                    "upTo": "Con este plan podés publicar hasta {{count}} a la vez.",
+                    "notCovered_one": "Este plan no incluye {{units}}: tu ficha no se va a mostrar.",
+                    "notCovered_other": "Este plan no incluye {{units}}: esas fichas no se van a mostrar.",
+                    "perKind": "{{units}}: {{detail}}",
+                    "prompt": {
+                        "titleOne": "Elegí el plan de {{name}}",
+                        "titleMany": "Elegí el plan para tus fichas",
+                        "loaded": "Cargaste {{units}}.",
+                        "endsToday": "Tu prueba termina hoy.",
+                        "endsIn_one": "Tu prueba termina mañana.",
+                        "endsIn_other": "Tu prueba termina en {{count}} días.",
+                        "ended": "Tu prueba terminó.",
+                        "hides_one": "Si no elegís un plan, la ficha deja de mostrarse. No se borra nada.",
+                        "hides_other": "Si no elegís un plan, las fichas dejan de mostrarse. No se borra nada.",
+                        "notShown_one": "Si no elegís un plan, la ficha no se va a poder mostrar después de la prueba. No se borra nada.",
+                        "notShown_other": "Si no elegís un plan, las fichas no se van a poder mostrar después de la prueba. No se borra nada.",
+                        "hidden_one": "Sin un plan, la ficha no se muestra.",
+                        "hidden_other": "Sin un plan, las fichas no se muestran."
+                    }
+                },
                 "scheduledTo": "Pasás a {{plan}} ({{amount}} {{cycle}}) el {{date}}.",
                 "undo": {
                     "open": "Cancelar el cambio programado",

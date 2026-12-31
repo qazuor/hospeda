@@ -12,7 +12,7 @@
  * describe a plan with the same words.
  */
 
-import type { BillingCycle, PublicPlanCatalogResponse } from '@repo/schemas';
+import type { AccommodationFamily, BillingCycle, PublicPlanCatalogResponse } from '@repo/schemas';
 import { computePlanDelta } from '@/components/billing/plan-card-delta';
 import {
     buildPricingCardItems,
@@ -20,6 +20,7 @@ import {
     type PricingCardLimitItem
 } from '@/components/billing/pricing-card-items';
 import { buildPlanReductions } from '@/lib/billing/plan-change-reductions';
+import { resolvePlanFamily } from '@/lib/billing/plan-families';
 import { getPlanName } from '@/lib/billing/plan-name';
 import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import {
@@ -91,6 +92,10 @@ export interface PlanChangeOption {
 export interface PlanChangePlan {
     readonly slug: string;
     readonly name: string;
+    /** What the plan is for (HOS-55); a plan with no family is for common listings. */
+    readonly family: AccommodationFamily;
+    /** The catalog limits, to compare with what the owner loaded. */
+    readonly limits: Readonly<Record<string, number>>;
     /** The summary shown up front. */
     readonly visible: readonly PricingCardItem[];
     /** The remainder, behind a disclosure; empty when the plan fits the summary. */
@@ -112,6 +117,19 @@ export interface PlanChangeOfferView {
     readonly cycles: readonly BillingCycle[];
     /** The period the selector starts on: the subscription's own, else monthly. */
     readonly defaultCycle: BillingCycle;
+}
+
+/**
+ * The periods at least one of the plans is sold in, in selector order.
+ *
+ * @param input.plans - The plans shown together
+ */
+export function cyclesOfPlans({
+    plans
+}: {
+    readonly plans: readonly Pick<PlanChangePlan, 'options'>[];
+}): readonly BillingCycle[] {
+    return CYCLE_ORDER.filter((cycle) => plans.some((plan) => plan.options[cycle]));
 }
 
 /**
@@ -232,6 +250,8 @@ export function buildPlanChangeOfferView({
         return {
             slug: plan.slug,
             name,
+            family: resolvePlanFamily({ plan }),
+            limits: plan.limits,
             visible,
             hidden,
             options,
@@ -250,7 +270,7 @@ export function buildPlanChangeOfferView({
         };
     });
 
-    const cycles = CYCLE_ORDER.filter((cycle) => plans.some((plan) => plan.options[cycle]));
+    const cycles = cyclesOfPlans({ plans });
     const currentCycle = plans
         .flatMap((plan) => Object.values(plan.options))
         .find((option) => option?.isCurrent)?.cycle;
