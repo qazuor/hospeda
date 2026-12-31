@@ -37,7 +37,7 @@ describe('cleanUmamiAddress', () => {
 
     it('should keep the page and the values of its controls', () => {
         const value =
-            'https://admin.test/access/users?page=2&pageSize=20&sort=name%3Aasc&status=ACTIVE&view=grid';
+            'https://admin.test/clientes/usuarios?page=2&pageSize=20&sort=name%3Aasc&status=ACTIVE&view=grid';
         expect(cleanUmamiAddress({ value })).toBe(value);
         expect(cleanUmamiAddress({ value: '/list?sort=createdAt:desc' })).toBe(
             '/list?sort=createdAt:desc'

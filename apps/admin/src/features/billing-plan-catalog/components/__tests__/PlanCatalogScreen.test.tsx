@@ -78,6 +78,28 @@ describe('TEST:1704:13 PlanCatalogScreen', () => {
             within(row).getByRole('button', { name: 'Cambiar precio del ciclo' })
         ).toBeInTheDocument();
     });
+    it('lets a version on sale without any price get one (HOS-4516)', async () => {
+        const unpriced = {
+            ...withVersion,
+            currentVersion: { ...withVersion.currentVersion, cycles: [] }
+        };
+        fetchApi.mockResolvedValue({
+            data: { data: { vertical: 'accommodation', plans: [unpriced] } }
+        });
+        renderScreen();
+        const row = await screen.findByTestId(`plan-row-${withVersion.planId}`);
+        fireEvent.click(
+            within(row).getByRole('button', {
+                name: es.planCatalogEditor.cyclePrice.actionMissing
+            })
+        );
+        const cycle = within(screen.getByTestId('cycle-price-editor')).getByRole('combobox');
+        expect(
+            within(cycle)
+                .getAllByRole('option')
+                .map((option) => option.textContent)
+        ).toEqual([es.planCatalogEditor.cycles.monthly, es.planCatalogEditor.cycles.annual]);
+    });
     it('previews and explicitly confirms a cycle price in integer centavos', async () => {
         fetchApi.mockImplementation(async (input: { path?: string } = {}) => {
             if (input.path?.endsWith('/preview') && input.path?.includes('billing-prices')) {

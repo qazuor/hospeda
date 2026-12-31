@@ -449,23 +449,31 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         expect(violations).toEqual([]);
     });
 
-    it('retires the account-data screen and the user activity tab (I2)', () => {
+    it('retires account data and every old user URL without retiring the access parent', () => {
         expect(RETIRED_PREFIXES).toContain('/account/data');
-        expect(RETIRED_PREFIXES).toContain('/access/users/$id/activity');
+        expect(RETIRED_PREFIXES).toContain('/access/users');
         const violations = rule2Violations({
             files: [
                 {
                     path: 'apps/admin/src/features/account/OldLink.tsx',
                     content: "const to = '/account/data';"
                 },
-                {
-                    path: 'apps/admin/src/features/users/OldTab.tsx',
-                    content: 'const to = `/access/users/${id}/activity`;'
-                }
+                ...[
+                    '/access/users',
+                    '/access/users/new',
+                    '/access/users/example',
+                    '/access/users/example/edit',
+                    '/access/users/example/permissions',
+                    '/access/users/example/activity',
+                    '/access'
+                ].map((address) => ({
+                    path: 'apps/admin/src/features/users/Link.tsx',
+                    content: `const to = '${address}';`
+                }))
             ],
             retiredPrefixes: RETIRED_PREFIXES
         });
-        expect(violations).toHaveLength(2);
+        expect(violations).toHaveLength(7);
     });
 
     it('splits a trailing query or fragment before comparing a retired prefix (I2)', () => {

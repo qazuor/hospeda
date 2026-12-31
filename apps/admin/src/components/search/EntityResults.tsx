@@ -4,7 +4,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import type { useEntitySearch } from './useEntitySearch';
 
 const groups = [
-    { kind: 'users', to: '/access/users/$id' },
+    { kind: 'users', to: '/clientes/usuarios/$id' },
     { kind: 'accommodations', to: '/accommodations/$id' },
     { kind: 'venues', to: '/catalogo/comer-y-salir/$id' },
     { kind: 'experiences', to: '/catalogo/experiencias/$id' }

@@ -17,7 +17,7 @@ The Hospeda admin panel implements a user impersonation feature via Better Auth'
 
 **ImpersonateButton** (`apps/admin/src/features/users/components/ImpersonateButton.tsx`)
 - Gated behind `PermissionEnum.USER_IMPERSONATE` permission check via `<PermissionGate>`
-- Located on `/access/users/$id` detail page (full variant) and users table (icon variant)
+- Located on `/clientes/usuarios/$id` detail page (full variant) and users table (icon variant)
 - Shows confirmation dialog before proceeding
 - Calls `authClient.admin.impersonateUser({ userId })`
 - Clears session storage cache on success to force fresh permission fetch
@@ -29,7 +29,7 @@ The Hospeda admin panel implements a user impersonation feature via Better Auth'
 - Shows icon, message ("Impersonating {userName}"), and "Stop" button
 - Displays target user's displayName or email
 - Calls `authClient.admin.stopImpersonating()` on stop
-- Clears session storage and redirects to `/access/users` list
+- Clears session storage and redirects to `/clientes/usuarios` list
 
 ### 2. Auth Context Integration
 

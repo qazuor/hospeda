@@ -23,7 +23,7 @@ import { UserRolesCard } from '@/features/users/components/roles/UserRolesCard';
 import { UserSiblingPageShell } from '@/features/users/components/UserSiblingPageShell';
 import { useTranslations } from '@/hooks/use-translations';
 
-export const Route = createFileRoute('/_authed/access/users/$id_/permissions')({
+export const Route = createFileRoute('/_authed/clientes/usuarios/$id_/permissions')({
     component: UserPermissionsPage
 });
 

@@ -106,7 +106,7 @@ describe('UmamiPageviews', () => {
             '/clientes/propuestas?page=1&q=ana%40example.test',
             '/clientes/propuestas?page=1&q=[oculto]'
         ],
-        ['/access/users?search=Ana&status=x', '/access/users?search=[oculto]&status=x'],
+        ['/clientes/usuarios?search=Ana&status=x', '/clientes/usuarios?search=[oculto]&status=x'],
         [
             '/pendientes/consultas?guestEmail=ana%40example.test',
             '/pendientes/consultas?guestEmail=[oculto]'

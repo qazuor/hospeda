@@ -126,7 +126,7 @@ export interface ListItem {
      * When `ownerHref` is also set, the name becomes a clickable link.
      */
     readonly ownerName?: string;
-    /** Internal href for the owner / author link (e.g. `/access/users/{id}`). */
+    /** Internal href for the owner / author link (e.g. `/clientes/usuarios/{id}`). */
     readonly ownerHref?: string;
 }
 

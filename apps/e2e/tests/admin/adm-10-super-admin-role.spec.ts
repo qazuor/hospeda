@@ -33,7 +33,7 @@ async function readIdentity(userId: string): Promise<{ name: string; email: stri
 
 /** Opens the permissions tab and chooses the SUPER_ADMIN role. */
 async function openAssignDialog(page: Page, targetId: string) {
-    await page.goto(`${ADMIN_URL}/access/users/${targetId}/permissions`, {
+    await page.goto(`${ADMIN_URL}/clientes/usuarios/${targetId}/permissions`, {
         waitUntil: 'domcontentloaded'
     });
     await page.getByRole('combobox').first().click();
@@ -110,7 +110,7 @@ test.describe('TEST:V5:18 action 26 confirmation @p1 @admin', () => {
         userIdsToCleanup.push(target.id);
         const identity = await readIdentity(target.id);
         await useAdminSession({ page, user: actor, adminUrl: ADMIN_URL });
-        await page.goto(`${ADMIN_URL}/access/users/${target.id}/permissions`, {
+        await page.goto(`${ADMIN_URL}/clientes/usuarios/${target.id}/permissions`, {
             waitUntil: 'domcontentloaded'
         });
 

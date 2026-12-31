@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@repo/i18n';
-import type { AdminCatalogPlanVersion, BillingCycle, CyclePriceConfirmation } from '@repo/schemas';
+import type { BillingCycle, CyclePriceConfirmation } from '@repo/schemas';
 import { CyclePricePreviewRequestSchema } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
@@ -18,21 +18,21 @@ function rejectionReason(error: unknown): string | null {
     return typeof reason === 'string' ? reason : null;
 }
 
-/** Edits one monthly or annual price through an explicit preview and confirmation. */
+/**
+ * Edits one monthly or annual price through an explicit preview and confirmation. Both cycles are
+ * offered even when the version has no price for them, so a missing one can be added (HOS-4516).
+ */
 export function CyclePriceEditor({
     planVersionId,
-    version,
     onClose
 }: {
     readonly planVersionId: string;
-    readonly version: AdminCatalogPlanVersion;
     readonly onClose: () => void;
 }) {
     const { t } = useTranslations();
     const tr = (key: string, values?: Record<string, string | number>) =>
         t(key as TranslationKey, values);
     const root = 'admin-billing.planCatalogEditor.cyclePrice.';
-    const cycles = EDITABLE_CYCLES.filter((cycle) => version.cycles.includes(cycle));
     const previewMutation = usePreviewCyclePrice();
     const setMutation = useSetCyclePrice();
     const [preview, setPreview] = useState<CyclePriceConfirmation | null>(null);
@@ -40,7 +40,7 @@ export function CyclePriceEditor({
     const [error, setError] = useState<string | null>(null);
     const [conflict, setConflict] = useState(false);
     const form = useForm({
-        defaultValues: { cycle: cycles[0] ?? 'monthly', amount: '' },
+        defaultValues: { cycle: 'monthly' as (typeof EDITABLE_CYCLES)[number], amount: '' },
         onSubmit: async ({ value }) => {
             setError(null);
             setConflict(false);
@@ -119,7 +119,7 @@ export function CyclePriceEditor({
                                     setConflict(false);
                                 }}
                             >
-                                {cycles.map((cycle) => (
+                                {EDITABLE_CYCLES.map((cycle) => (
                                     <option
                                         key={cycle}
                                         value={cycle}

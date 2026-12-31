@@ -38,9 +38,9 @@ describe('no route shows a coming-soon placeholder (HOS-4178)', () => {
 
     it('the retired screens are gone, with nothing pointing at them', () => {
         expect(existsSync(resolve(ROUTES_ROOT, '_authed/account/data.tsx'))).toBe(false);
-        expect(existsSync(resolve(ROUTES_ROOT, '_authed/access/users/$id_.activity.tsx'))).toBe(
-            false
-        );
+        expect(
+            existsSync(resolve(ROUTES_ROOT, '_authed/clientes/usuarios/$id_.activity.tsx'))
+        ).toBe(false);
 
         const sidebars = readFileSync(
             resolve(import.meta.dirname, '../../../src/config/ia/sidebars.ts'),

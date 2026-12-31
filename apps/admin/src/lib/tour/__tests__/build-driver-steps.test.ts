@@ -233,7 +233,7 @@ describe('buildDriverSteps', () => {
             id: 'all-gated',
             roles: ['ADMIN'],
             kind: 'contextual',
-            route: '/access/users',
+            route: '/clientes/usuarios',
             version: 1,
             trigger: 'auto-first-visit',
             showWelcomeModal: false,

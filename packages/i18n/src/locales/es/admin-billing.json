@@ -260,6 +260,9 @@
             "entitlementsLegend": "Entitlements",
             "limitsLegend": "Limits",
             "cyclesLegend": "Ciclos que ofrece",
+            "cyclePrice": "Precio {cycle} en centavos ARS",
+            "cyclePriceMissing": "Falta el precio",
+            "cyclePriceHelp": "El precio se publica junto con la versión y rige sólo para las altas nuevas.",
             "addEntitlement": "Agregar entitlement",
             "addLimit": "Agregar limit",
             "key": "Clave",
@@ -286,6 +289,8 @@
             },
             "reach_one": "Alcanza a {{count}} cliente anclado.",
             "reach_other": "Alcanza a {{count}} clientes anclados.",
+            "pricesTitle": "Precios",
+            "noPrice": "Sin precio",
             "noChanges": "No cambia ninguna clave.",
             "confirm": "Publicar la versión",
             "back": "Volver al formulario"
@@ -304,6 +309,7 @@
         "errors": {
             "load": "No se pudo leer el catálogo. Recargá la página.",
             "invalid": "Revisá el formulario: {message}",
+            "missingPrice": "Un plan a la venta necesita al menos un ciclo, con su precio.",
             "emptyRequiredNumber": "Los valores numéricos requeridos no pueden estar vacíos.",
             "rejected": "La API rechazó la publicación: {message}",
             "forbidden": "Sólo SUPER_ADMIN puede publicar versiones de plan.",
@@ -311,6 +317,7 @@
         },
         "cyclePrice": {
             "action": "Cambiar precio del ciclo",
+            "actionMissing": "Cargar precio",
             "title": "Cambiar precio del ciclo",
             "cycle": "Ciclo",
             "amount": "Nuevo precio en centavos ARS",

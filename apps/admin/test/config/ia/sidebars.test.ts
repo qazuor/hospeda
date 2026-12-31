@@ -244,9 +244,9 @@ describe('sidebars', () => {
             expect(allLinks.map((l) => l.route)).toContain('/pendientes/consultas');
         });
 
-        it('should contain /access/users somewhere', () => {
+        it('should contain /clientes/usuarios somewhere', () => {
             const allLinks = Object.values(sidebars).flatMap((s) => collectAllLinks(s.items));
-            expect(allLinks.map((l) => l.route)).toContain('/access/users');
+            expect(allLinks.map((l) => l.route)).toContain('/clientes/usuarios');
         });
 
         it('should contain /plataforma/metricas/uso somewhere', () => {
