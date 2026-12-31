@@ -6,6 +6,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchApi } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
+import { SUBSCRIPTION_ENTITY_REF } from '../../../../../test/helpers/subscription-entity-ref';
 import {
     buildSubscriptionCancellationPath,
     subscriptionCancellationPreviewQueryKey,
@@ -19,6 +20,7 @@ const ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const PATH = `/api/v1/admin/billing-subscription/${ID}/cancellation`;
 const PREVIEW: AdminSubscriptionCancellationPreviewResponse = {
     subscriptionId: ID,
+    subscription: SUBSCRIPTION_ENTITY_REF,
     vertical: 'accommodation',
     paymentMethod: 'CARD',
     origin: 'SUSPENDED',

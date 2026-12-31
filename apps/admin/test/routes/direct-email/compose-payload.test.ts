@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+    buildGroupSendPayload,
     buildSendPayload,
     buildTestSendPayload
 } from '@/routes/_authed/comunicacion/correos/-components/compose-payload';
@@ -109,8 +110,55 @@ describe('buildSendPayload in group mode (HOS-3830)', () => {
         expect(buildSendPayload({ values: { ...values, mode: 'addresses' } }).success).toBe(true);
         expect(buildSendPayload({ values: { ...values, mode: 'group' } })).toEqual({
             success: false,
-            errors: { form: 'admin-direct-email.group.unavailable' }
+            errors: {}
         });
+    });
+});
+
+describe('buildGroupSendPayload (HOS-3832)', () => {
+    const values = {
+        mode: 'group' as const,
+        subject: ' S ',
+        bodyJson: BODY,
+        recipients: ['a@x.com'],
+        templateId: null,
+        idempotencyKey: KEY
+    };
+    const target = {
+        segment: 'venue_published' as const,
+        audience: { recipientCount: 143, audienceRevision: 'a'.repeat(64) }
+    };
+
+    it('takes the numbers of the preview and leaves the typed addresses out', () => {
+        expect(buildGroupSendPayload({ values, ...target })).toEqual({
+            success: true,
+            payload: {
+                segment: 'venue_published',
+                subject: 'S',
+                bodyJson: BODY,
+                expectedCount: 143,
+                audienceRevision: 'a'.repeat(64),
+                idempotencyKey: KEY
+            }
+        });
+    });
+
+    it('never builds a payload in addresses mode', () => {
+        expect(
+            buildGroupSendPayload({ values: { ...values, mode: 'addresses' }, ...target })
+        ).toEqual({ success: false, errors: {} });
+    });
+
+    it('names the field that is missing', () => {
+        const result = buildGroupSendPayload({
+            values: { ...values, subject: ' ', bodyJson: null },
+            ...target
+        });
+
+        expect(!result.success && Object.keys(result.errors).sort()).toEqual([
+            'bodyJson',
+            'subject'
+        ]);
     });
 });
 

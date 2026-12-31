@@ -110,6 +110,8 @@ export interface ListEventsResult {
     readonly nextPageToken?: string;
     /** Present ONLY on the final page — store for the next incremental sync. */
     readonly nextSyncToken?: string;
+    /** Title of the calendar the events belong to (HOS-4604). */
+    readonly summary?: string;
 }
 
 /**
@@ -312,10 +314,12 @@ export const listEvents = async (input: ListEventsInput): Promise<ListEventsResu
         items?: GoogleCalendarEvent[];
         nextPageToken?: string;
         nextSyncToken?: string;
+        summary?: string;
     };
 
     return {
         items: raw.items ?? [],
+        ...(raw.summary === undefined ? {} : { summary: raw.summary }),
         ...(raw.nextPageToken === undefined ? {} : { nextPageToken: raw.nextPageToken }),
         ...(raw.nextSyncToken === undefined ? {} : { nextSyncToken: raw.nextSyncToken })
     };
@@ -383,7 +387,9 @@ export const listCalendars = async (input: {
     let pageToken: string | undefined;
 
     do {
-        const query = new URLSearchParams({ maxResults: '250' });
+        // HOS-4604: hidden calendars are still readable, and leaving them out
+        // would make the stored one look gone.
+        const query = new URLSearchParams({ maxResults: '250', showHidden: 'true' });
         if (pageToken !== undefined) {
             query.set('pageToken', pageToken);
         }

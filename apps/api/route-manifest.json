@@ -1207,6 +1207,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/admin/direct-emails/group"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/admin/direct-emails/preview"
         },
         {

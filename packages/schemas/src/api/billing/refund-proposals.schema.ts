@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityRefSchema } from '../../common/entity-ref.schema.js';
 
 /** Pagination query for the proposed-refund list (administrative action 13). */
 export const ProposedRefundListQuerySchema = z.object({
@@ -34,7 +35,9 @@ export const ProposedRefundSchema = z.object({
     requestedAt: z.string().datetime(),
     payment: z.object({
         source: z.enum(['PAYMENT', 'MANUAL_PAYMENT']),
-        id: z.string().uuid()
+        id: z.string().uuid(),
+        /** Whose payment it is, what it paid, how much and when. */
+        ref: EntityRefSchema
     }),
     /** Provider calls recorded so far; only answered-without-id ones for a listed CONFIRMED refund. */
     providerCallCount: z.number().int().nonnegative(),

@@ -243,7 +243,7 @@ describe('ListingSearchChatPanel', () => {
         );
     });
 
-    it('announces an empty public listing and keeps Ver todos available', async () => {
+    it('announces an empty public listing and offers the unfiltered listing', async () => {
         fetchMock.mockResolvedValue(
             sseResponse([
                 {
@@ -266,9 +266,10 @@ describe('ListingSearchChatPanel', () => {
 
         const empty = await screen.findByText(/No encontramos resultados con estos filtros/);
         expect(empty.getAttribute('role')).toBe('status');
-        expect(screen.getByRole('link', { name: 'Ver todos' }).getAttribute('href')).toBe(
-            '/es/comer-y-salir/?type=BAR'
-        );
+        const clearAll = screen.getByRole('link', {
+            name: 'Limpiar filtros y ver todos los locales'
+        });
+        expect(clearAll.getAttribute('href')).toBe('/es/comer-y-salir/');
     });
 
     it.each([
@@ -361,7 +362,7 @@ describe('ListingSearchChatPanel', () => {
         );
     });
 
-    it('retries only once and keeps the original link when the broader search is empty too', async () => {
+    it('retries only once and offers the unfiltered listing when the broader search is empty too', async () => {
         // Arrange
         fetchMock.mockResolvedValue(
             sseResponse([
@@ -392,9 +393,10 @@ describe('ListingSearchChatPanel', () => {
         // Assert
         expect(await screen.findByText(/No encontramos resultados con estos filtros/)).toBeTruthy();
         expect(listFetch).toHaveBeenCalledTimes(2);
-        expect(screen.getByRole('link', { name: 'Ver todos' }).getAttribute('href')).toBe(
-            '/es/comer-y-salir/?type=BAR'
-        );
+        const clearAll = screen.getByRole('link', {
+            name: 'Limpiar filtros y ver todos los locales'
+        });
+        expect(clearAll.getAttribute('href')).toBe('/es/comer-y-salir/');
         expect(screen.queryByTestId('ai-search-broadened')).toBeNull();
     });
 
@@ -430,7 +432,11 @@ describe('ListingSearchChatPanel', () => {
     });
 
     it('experience: echoes the accumulated slots on the next turn', async () => {
-        // Arrange
+        // Arrange: a listed row, so the link keeps the filters.
+        const item = { id: '1', slug: 'kayak', name: 'Kayak', type: 'BOAT_TRIP' };
+        listFetch.mockImplementation(async () =>
+            Response.json({ success: true, data: { items: [item] } })
+        );
         fetchMock.mockImplementation(async () =>
             sseResponse([
                 {

@@ -241,7 +241,7 @@ export function WhatsAppAssistantSection({ locale }: WhatsAppAssistantSectionPro
         title: t('account.aiAssistants.whatsapp.title', 'Asistente por WhatsApp'),
         description: t(
             'account.aiAssistants.whatsapp.description',
-            'Consultá y gestioná tus avisos desde WhatsApp, con el mismo asistente de Hospeda.'
+            'Consultá y gestioná tus fichas desde WhatsApp, con el mismo asistente de Hospeda.'
         ),
         helpId: 'section:aiassistants.whatsapp'
     } as const;

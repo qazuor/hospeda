@@ -96,7 +96,11 @@ describe('HOS-2560 stuck refunds list route', () => {
 
         // Assert
         expect(item).toMatchObject({
-            payment: { source: 'PAYMENT', id: seeded.paymentId },
+            payment: {
+                source: 'PAYMENT',
+                id: seeded.paymentId,
+                ref: { type: 'payment', id: seeded.paymentId, status: 'ok' }
+            },
             providerCallCount: 1,
             unansweredCallCount: 1,
             acceptedAmountMinor: 0,

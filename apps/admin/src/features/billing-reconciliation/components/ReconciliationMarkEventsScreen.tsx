@@ -3,6 +3,8 @@ import type { ReconciliationMarkEventsResponseSchema } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
 import type { z } from 'zod';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { EntityRef } from '@/components/entity-ref/EntityRef';
+import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import { useReconciliationMarkEvents } from '../hooks/useReconciliationMarkEvents';
@@ -38,12 +40,18 @@ function EventsBody({ markId }: { markId: string }) {
         return <p>{t('admin-billing.reconciliationMarks.loading')}</p>;
     if (query.error) {
         const status = (query.error as { status?: number }).status;
+        if (status === 404)
+            return <p role="alert">{t('admin-billing.reconciliationMarks.markNotFound')}</p>;
         return (
-            <p role="alert">
-                {status === 404
-                    ? t('admin-billing.reconciliationMarks.markNotFound')
-                    : t('admin-billing.reconciliationMarks.error')}
-            </p>
+            <div
+                role="alert"
+                className="space-y-2"
+            >
+                <p>{t('admin-billing.reconciliationMarks.eventsError')}</p>
+                <Button onClick={() => void query.refetch()}>
+                    {t('admin-billing.reconciliationMarks.retry')}
+                </Button>
+            </div>
         );
     }
     if (!query.data) return null;
@@ -68,14 +76,15 @@ function EventsBody({ markId }: { markId: string }) {
                         ? `${t('admin-billing.reconciliationMarks.liftedAt')}: ${formatDateWithTime({ date: mark.liftedAt, locale })}`
                         : t('admin-billing.reconciliationMarks.notLifted')}
                 </p>
-                <p data-testid="reconciliation-mark-subject">
+                <div data-testid="reconciliation-mark-subject">
                     {reconciliationLabel({
                         map: RECONCILIATION_SUBJECT_KIND_KEYS,
                         value: mark.subject.kind,
                         t
                     })}
-                    : {mark.subject.id}
-                </p>
+                    :
+                    <EntityRef entity={mark.subject.ref} />
+                </div>
             </div>
             {events.map((event) => (
                 <article
@@ -84,16 +93,16 @@ function EventsBody({ markId }: { markId: string }) {
                     className="space-y-2 rounded-md border p-4"
                 >
                     <p>{formatDateWithTime({ date: event.occurredAt, locale })}</p>
-                    <p data-testid="reconciliation-mark-event-actor">
+                    <div data-testid="reconciliation-mark-event-actor">
                         {t('admin-billing.reconciliationMarks.actor')}:{' '}
                         {reconciliationLabel({
                             map: RECONCILIATION_ACTOR_TYPE_KEYS,
                             value: event.actorType,
                             t
                         })}
-                        {event.actorId ? ` · ${event.actorId}` : ''}
-                    </p>
-                    <p>
+                        {event.actor ? <EntityRef entity={event.actor} /> : null}
+                    </div>
+                    <p className="text-muted-foreground text-xs">
                         {t('admin-billing.reconciliationMarks.correlation')}: {event.correlationId}
                     </p>
                     <p data-testid="reconciliation-mark-event-outcome">

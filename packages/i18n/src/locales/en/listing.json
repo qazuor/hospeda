@@ -39,7 +39,7 @@
         "edit": "Edit departure",
         "cancel": "Cancel departure",
         "delete": "Delete departure",
-        "confirmDelete": "Delete this departure?",
+        "confirmDelete": "Delete the departure on {{date}}?",
         "close": "Close form",
         "save": "Save departure",
         "loading": "Loading departures…",
@@ -222,8 +222,8 @@
             }
         },
         "downloads": {
-            "label": "Download",
-            "forListing": "Download files for {{name}}"
+            "label": "Download sheet",
+            "forListing": "Download sheet for {{name}}"
         },
         "qrPage": {
             "menuItem": "QR code",

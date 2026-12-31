@@ -26,6 +26,7 @@
 
 import { normalizeVenueReservationPhone } from '@repo/schemas';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { translateApiError } from '@/lib/api-errors';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -34,6 +35,13 @@ import {
     BIRTHDAY_BOOKING_HASH,
     type VenueBirthdayBenefitView
 } from '@/lib/venue-reservations/birthday-benefit';
+import {
+    getReservationFieldErrors,
+    RESERVATION_FIELDS,
+    type ReservationField,
+    type ReservationFieldErrors,
+    reservationFieldId
+} from '@/lib/venue-reservations/reservation-form-errors';
 import {
     bookingWindow,
     isDateInBookingWindow,
@@ -44,7 +52,8 @@ import {
     fetchReservationAvailability,
     requestReservation
 } from '@/lib/venue-reservations/reservations-api';
-import { GROUP_NAME_MAX, ReservationExtrasFields } from './ReservationExtrasFields';
+import { GROUP_NAME_MAX } from './ReservationExtrasFields';
+import { type AvailabilityState, ReservationFormFields } from './ReservationFormFields';
 import { ReservationSuccess } from './ReservationSuccess';
 import styles from './VenueReservationButton.module.css';
 
@@ -53,7 +62,6 @@ const GROUP_PARTY_MIN = 2;
 
 const PARTY_MIN = 1;
 const PARTY_MAX = 50;
-const NOTE_MAX = 300;
 /** Wait after the last change before asking the API whether there is room. */
 const AVAILABILITY_DEBOUNCE_MS = 300;
 
@@ -74,8 +82,6 @@ export interface VenueReservationButtonProps {
     /** HOS-2278: the venue's birthday benefit, or `null`/absent when it has none. */
     readonly birthdayBenefit?: VenueBirthdayBenefitView | null;
 }
-
-type AvailabilityState = 'idle' | 'checking' | 'available' | 'unavailable' | 'failed';
 
 /**
  * Renders the booking entry point of a venue: a sign-in link for a guest, a
@@ -107,6 +113,7 @@ export function VenueReservationButton({
     const [availability, setAvailability] = useState<AvailabilityState>('idle');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [fieldErrors, setFieldErrors] = useState<ReservationFieldErrors>({});
     const [shortCode, setShortCode] = useState<string | null>(null);
     const [isGroup, setIsGroup] = useState(false);
     const [groupName, setGroupName] = useState('');
@@ -119,6 +126,8 @@ export function VenueReservationButton({
     const partyValid =
         Number.isInteger(partyNumber) && partyNumber >= PARTY_MIN && partyNumber <= PARTY_MAX;
     const dateValid = isDateInBookingWindow({ date, now });
+    const clearFieldError = (field: ReservationField) =>
+        setFieldErrors(({ [field]: _cleared, ...rest }) => rest);
 
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -192,6 +201,7 @@ export function VenueReservationButton({
 
     const handleOpen = useCallback(() => {
         setError(null);
+        setFieldErrors({});
         setShortCode(null);
         setOpen(true);
     }, []);
@@ -202,20 +212,31 @@ export function VenueReservationButton({
             event.preventDefault();
             if (submitting) return;
             const normalizedPhone = normalizeVenueReservationPhone({ input: phone });
-            if (!dateValid) return setError(t('venue.reservations.errors.dateInvalid'));
-            if (time === '') return setError(t('venue.reservations.errors.timeRequired'));
-            if (!partyValid) return setError(t('venue.reservations.errors.partySizeInvalid'));
-            if (normalizedPhone === null)
-                return setError(t('venue.reservations.errors.phoneInvalid'));
             const asGroup = groupEnabled && isGroup;
             const trimmedName = groupName.trim();
-            if (asGroup && partyNumber < GROUP_PARTY_MIN)
-                return setError(t('venue.group.booking.errors.partyTooSmall'));
-            if (
-                asGroup &&
-                (trimmedName.length < GROUP_NAME_MIN || trimmedName.length > GROUP_NAME_MAX)
-            )
-                return setError(t('venue.group.booking.errors.nameInvalid'));
+            const errors = getReservationFieldErrors({
+                dateValid,
+                time,
+                partyValid,
+                phone: normalizedPhone,
+                group: asGroup
+                    ? {
+                          partyTooSmall: partyNumber < GROUP_PARTY_MIN,
+                          nameValid:
+                              trimmedName.length >= GROUP_NAME_MIN &&
+                              trimmedName.length <= GROUP_NAME_MAX
+                      }
+                    : null
+            });
+            setError(null);
+            // Render the messages before focusing so they are read with the field.
+            flushSync(() => setFieldErrors(errors));
+            const firstInvalid = RESERVATION_FIELDS.find((field) => errors[field]);
+            if (firstInvalid || normalizedPhone === null) {
+                if (firstInvalid)
+                    document.getElementById(reservationFieldId(firstInvalid))?.focus();
+                return;
+            }
 
             setSubmitting(true);
             setError(null);
@@ -304,14 +325,6 @@ export function VenueReservationButton({
         );
     }
 
-    const availabilityText: Record<AvailabilityState, string> = {
-        idle: t('venue.reservations.availability.idle'),
-        checking: t('venue.reservations.availability.checking'),
-        available: t('venue.reservations.availability.available'),
-        unavailable: t('venue.reservations.availability.unavailable'),
-        failed: t('venue.reservations.availability.failed')
-    };
-
     return (
         <>
             <button
@@ -366,146 +379,53 @@ export function VenueReservationButton({
                             onSubmit={handleSubmit}
                             noValidate
                         >
-                            {kinds.length === 1 && (
-                                <p className={styles.kindOption}>
-                                    <span className={styles.label}>
-                                        {t('venue.reservations.fields.kind')}:
-                                    </span>
-                                    {t(`venue.reservations.kinds.${kind}`)}
-                                </p>
-                            )}
-                            {kinds.length > 1 && (
-                                <fieldset className={styles.kinds}>
-                                    <legend className={styles.label}>
-                                        {t('venue.reservations.fields.kind')}
-                                    </legend>
-                                    {kinds.map((option) => (
-                                        <label
-                                            key={option}
-                                            className={styles.kindOption}
-                                        >
-                                            <input
-                                                type="radio"
-                                                name="reservation-kind"
-                                                value={option}
-                                                checked={kind === option}
-                                                onChange={() => setKind(option)}
-                                            />
-                                            {t(`venue.reservations.kinds.${option}`)}
-                                        </label>
-                                    ))}
-                                </fieldset>
-                            )}
-
-                            <label className={styles.field}>
-                                <span className={styles.label}>
-                                    {t('venue.reservations.fields.date')}
-                                </span>
-                                <input
-                                    type="date"
-                                    className={styles.input}
-                                    value={date}
-                                    min={range.min}
-                                    max={range.max}
-                                    onChange={(event) => setDate(event.target.value)}
-                                    aria-describedby="venue-reservation-date-hint"
-                                    required
-                                />
-                                <span
-                                    id="venue-reservation-date-hint"
-                                    className={styles.hint}
-                                >
-                                    {t('venue.reservations.fields.dateHint')}
-                                </span>
-                            </label>
-
-                            <div className={styles.row}>
-                                <label className={styles.field}>
-                                    <span className={styles.label}>
-                                        {t('venue.reservations.fields.time')}
-                                    </span>
-                                    <input
-                                        type="time"
-                                        className={styles.input}
-                                        value={time}
-                                        onChange={(event) => setTime(event.target.value)}
-                                        required
-                                    />
-                                </label>
-                                <label className={styles.field}>
-                                    <span className={styles.label}>
-                                        {t('venue.reservations.fields.partySize')}
-                                    </span>
-                                    <input
-                                        type="number"
-                                        className={styles.input}
-                                        value={partySize}
-                                        min={PARTY_MIN}
-                                        max={PARTY_MAX}
-                                        inputMode="numeric"
-                                        onChange={(event) => setPartySize(event.target.value)}
-                                        required
-                                    />
-                                </label>
-                            </div>
-
-                            <p
-                                className={styles.availability}
-                                data-state={availability}
-                                role="status"
-                                aria-live="polite"
-                            >
-                                {availabilityText[availability]}
-                            </p>
-
-                            <ReservationExtrasFields
+                            <ReservationFormFields
                                 locale={locale}
+                                kinds={kinds}
+                                kind={kind}
+                                date={date}
+                                range={range}
+                                time={time}
+                                partySize={partySize}
+                                validPartySize={partyValid ? partyNumber : 0}
+                                phone={phone}
+                                note={note}
+                                availability={availability}
+                                errors={fieldErrors}
                                 groupEnabled={groupEnabled}
-                                benefit={birthdayBenefit}
+                                birthdayBenefit={birthdayBenefit}
                                 isGroup={isGroup}
                                 groupName={groupName}
                                 isBirthday={isBirthday}
-                                partySize={partyValid ? partyNumber : 0}
-                                date={date}
-                                onGroupChange={setIsGroup}
-                                onGroupNameChange={setGroupName}
+                                onKindChange={setKind}
+                                onDateChange={(value) => {
+                                    setDate(value);
+                                    clearFieldError('date');
+                                }}
+                                onTimeChange={(value) => {
+                                    setTime(value);
+                                    clearFieldError('time');
+                                }}
+                                onPartySizeChange={(value) => {
+                                    setPartySize(value);
+                                    clearFieldError('partySize');
+                                }}
+                                onPhoneChange={(value) => {
+                                    setPhone(value);
+                                    clearFieldError('phone');
+                                }}
+                                onNoteChange={setNote}
+                                onGroupChange={(checked) => {
+                                    setIsGroup(checked);
+                                    clearFieldError('groupName');
+                                    clearFieldError('partySize');
+                                }}
+                                onGroupNameChange={(value) => {
+                                    setGroupName(value);
+                                    clearFieldError('groupName');
+                                }}
                                 onBirthdayChange={setIsBirthday}
                             />
-
-                            <label className={styles.field}>
-                                <span className={styles.label}>
-                                    {t('venue.reservations.fields.phone')}
-                                </span>
-                                <input
-                                    type="tel"
-                                    className={styles.input}
-                                    value={phone}
-                                    onChange={(event) => setPhone(event.target.value)}
-                                    autoComplete="tel"
-                                    aria-describedby="venue-reservation-phone-hint"
-                                    required
-                                />
-                                <span
-                                    id="venue-reservation-phone-hint"
-                                    className={styles.hint}
-                                >
-                                    {t('venue.reservations.fields.phoneHint')}
-                                </span>
-                            </label>
-
-                            <label className={styles.field}>
-                                <span className={styles.label}>
-                                    {t('venue.reservations.fields.note')}
-                                </span>
-                                <textarea
-                                    className={styles.input}
-                                    value={note}
-                                    maxLength={NOTE_MAX}
-                                    rows={3}
-                                    placeholder={t('venue.reservations.fields.notePlaceholder')}
-                                    onChange={(event) => setNote(event.target.value)}
-                                />
-                            </label>
 
                             {error && (
                                 <p

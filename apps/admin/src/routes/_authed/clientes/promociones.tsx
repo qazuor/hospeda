@@ -5,9 +5,15 @@
  */
 
 import { AddIcon } from '@repo/icons';
-import { LifecycleStatusEnum, OwnerPromotionDiscountTypeEnum, PermissionEnum } from '@repo/schemas';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import {
+    type EntityRef as EntityRefValue,
+    LifecycleStatusEnum,
+    OwnerPromotionDiscountTypeEnum,
+    PermissionEnum
+} from '@repo/schemas';
+import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
+import { EntityRef, EntityRefText } from '@/components/entity-ref/EntityRef';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import {
     BadgeColor,
@@ -39,15 +45,33 @@ import type { OwnerPromotion } from '@/features/owner-promotions/types';
 import { useTranslations } from '@/hooks/use-translations';
 import { requireAdminPermission } from '@/lib/admin-api-access';
 import { formatCalendarShortDate } from '@/lib/format-helpers';
-import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { menuTitle } from '@/lib/nav/menu-labels';
 
 // HOS-1352: transitional until V3 (HOS-1357), see PR — removed CREATE_PROMOTIONS entitlement gate.
-const promotionEntityRoutes = {
-    accommodation: ADMIN_ROUTES.accommodations.detail,
-    venue: ADMIN_ROUTES.venues.detail,
-    experience: ADMIN_ROUTES.experiences.detail
-};
+
+/** The owner of a promotion. The list says whether the account lives, not the name of a closed one. */
+function ownerRefOf(promotion: OwnerPromotion): EntityRefValue {
+    const exists = promotion.ownerExists ?? Boolean(promotion.ownerName);
+    return {
+        type: 'user',
+        id: promotion.ownerId,
+        name: (exists && promotion.ownerName) || null,
+        context: [],
+        status: exists ? 'ok' : 'deleted'
+    };
+}
+
+/** The listing of a promotion, or `null` when it names none. */
+function listingRefOf(promotion: OwnerPromotion): EntityRefValue | null {
+    if (!promotion.entityId) return null;
+    return {
+        type: promotion.entityType,
+        id: promotion.entityId,
+        name: promotion.entityName || null,
+        context: [],
+        status: promotion.entityName ? 'ok' : 'deleted'
+    };
+}
 
 export const Route = createFileRoute('/_authed/clientes/promociones')({
     beforeLoad: ({ context }) =>
@@ -131,18 +155,7 @@ function BillingOwnerPromotionsPage() {
             id: 'ownerId',
             header: t('admin-billing.ownerPromotions.columns.owner'),
             accessorKey: 'ownerId',
-            cell: ({ row }) =>
-                (row.ownerExists ?? Boolean(row.ownerName)) ? (
-                    <Link
-                        to={ADMIN_ROUTES.users.detail}
-                        params={{ id: row.ownerId }}
-                        className="underline"
-                    >
-                        {row.ownerName ?? t('admin-billing.ownerPromotions.ownerUnnamed')}
-                    </Link>
-                ) : (
-                    t('admin-billing.ownerPromotions.ownerDeleted')
-                ),
+            cell: ({ row }) => <EntityRef entity={ownerRefOf(row)} />,
             enableSorting: false,
             columnType: ColumnType.STRING
         },
@@ -151,23 +164,12 @@ function BillingOwnerPromotionsPage() {
             header: t('admin-billing.ownerPromotions.columns.accommodation'),
             accessorKey: 'entityId',
             cell: ({ row }) => {
-                if (!row.entityId) {
-                    // Only accommodation promotions can legally have no target ID.
-                    return row.entityType === 'accommodation'
-                        ? t('admin-billing.ownerPromotions.form.allAccommodations')
-                        : '—';
-                }
-                return row.entityName ? (
-                    <Link
-                        to={promotionEntityRoutes[row.entityType]}
-                        params={{ id: row.entityId }}
-                        className="underline"
-                    >
-                        {row.entityName}
-                    </Link>
-                ) : (
-                    t('admin-billing.ownerPromotions.entityDeleted')
-                );
+                const listing = listingRefOf(row);
+                if (listing) return <EntityRef entity={listing} />;
+                // Only accommodation promotions can legally have no target ID.
+                return row.entityType === 'accommodation'
+                    ? t('admin-billing.ownerPromotions.form.allAccommodations')
+                    : '—';
             },
             enableSorting: false,
             columnType: ColumnType.STRING
@@ -440,6 +442,12 @@ function BillingOwnerPromotionsPage() {
                             <AlertDialogDescription>
                                 {t('admin-billing.ownerPromotions.confirmDelete')}{' '}
                                 <strong>{promotionToDelete?.title}</strong>
+                                {promotionToDelete ? (
+                                    <span className="mt-2 block">
+                                        {t('admin-billing.ownerPromotions.confirmDeleteOwner')}{' '}
+                                        <EntityRefText entity={ownerRefOf(promotionToDelete)} />
+                                    </span>
+                                ) : null}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

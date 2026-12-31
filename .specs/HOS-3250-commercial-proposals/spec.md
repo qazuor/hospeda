@@ -442,8 +442,8 @@ Rules:
 Migration numbers are taken at implementation: structural, permission enum value and seed
 data-migration alike. `0334` is already taken (`0334_hos3253_whatsapp_assistant_addons.sql`), and
 whichever of this spec and HOS-2211 lands first takes the next free ones. As landed: the permission value in
-`0347`, the tables in `0348`, the grant in seed `0264`, the default terms in seed `0265`, the
-immutability triggers in extras `076` and the conversion columns in `0352`. Objects Drizzle cannot
+`0348`, the tables in `0349`, the grant in seed `0264`, the default terms in seed `0265`, the
+immutability triggers in extras `076` and the conversion columns in `0353`. Objects Drizzle cannot
 express go to `migrations/extras/`.
 
 ### 10.1 `commercial_proposal` (new)

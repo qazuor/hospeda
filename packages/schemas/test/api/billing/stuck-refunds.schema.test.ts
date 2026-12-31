@@ -7,12 +7,25 @@ import {
 
 const ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
+const ref = {
+    type: 'payment',
+    id: ID,
+    name: {
+        kind: 'payment',
+        amountMinor: 12500,
+        currency: 'ARS',
+        paidAt: '2026-11-17T12:00:00.000Z'
+    },
+    context: [{ kind: 'person', name: 'Ana', deleted: false }],
+    status: 'ok'
+};
+
 const valid = {
     refundId: ID,
     amountMinor: 12500,
     currency: 'ARS',
     createdAt: '2026-11-18T12:00:00.000Z',
-    payment: { source: 'PAYMENT', id: ID },
+    payment: { source: 'PAYMENT', id: ID, ref },
     providerCallCount: 2,
     unansweredCallCount: 1,
     oldestUnansweredAt: '2026-11-18T12:05:00.000Z',
@@ -36,6 +49,11 @@ describe('StuckRefundListQuerySchema', () => {
 });
 
 describe('StuckRefundSchema', () => {
+    it('requires the reference that says whose payment it is', () => {
+        const payment = { source: 'PAYMENT', id: ID };
+        expect(StuckRefundSchema.safeParse({ ...valid, payment }).success).toBe(false);
+    });
+
     it('accepts each suggested action and none', () => {
         expect(StuckRefundSchema.safeParse(valid).success).toBe(true);
         expect(
@@ -51,7 +69,11 @@ describe('StuckRefundSchema', () => {
                 unansweredCallCount: 0,
                 oldestUnansweredAt: null,
                 currency: null,
-                payment: { source: 'MANUAL_PAYMENT', id: ID }
+                payment: {
+                    source: 'MANUAL_PAYMENT',
+                    id: ID,
+                    ref: { ...ref, type: 'manualPayment' }
+                }
             }).success
         ).toBe(true);
     });

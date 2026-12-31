@@ -2,11 +2,11 @@
  * HOS-3826 (AC-F7b-16.5, 16.9, 16.10): the result of each attempt of a group send and the
  * automatic brake, against real PostgreSQL.
  */
+import { DIRECT_EMAIL_GROUP_RATE_LIMIT } from '@repo/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setDb } from '../../src/client.ts';
 import {
-    DIRECT_EMAIL_GROUP_RATE_LIMIT,
     type DirectEmailAttemptResult,
     directEmailGroupSendModel as model
 } from '../../src/models/direct-email/directEmailGroupSend.model.ts';

@@ -5,6 +5,11 @@ import type { StuckRefund } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatMinorUnits } from '@/lib/format-helpers';
+import {
+    PAYMENT_ENTITY_REF,
+    plainText,
+    VISIBLE_UUID
+} from '../../../../../test/helpers/payment-entity-ref';
 import { buildStuckRefundsPath } from '../../hooks/useStuckRefunds';
 import { formatStuckRefundAge } from '../../stuck-refund-format';
 import { StuckRefundsWorkspace } from '../StuckRefundsWorkspace';
@@ -12,6 +17,8 @@ import { StuckRefundsWorkspace } from '../StuckRefundsWorkspace';
 const state = vi.hoisted(() => ({
     permissions: [] as string[],
     items: [] as unknown[],
+    failed: false,
+    refetch: vi.fn(),
     retry: vi.fn(),
     settle: vi.fn()
 }));
@@ -34,14 +41,13 @@ vi.mock('@/hooks/use-user-permissions', () => ({
     useHasPermission: (permission: string) => state.permissions.includes(permission)
 }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
-vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({ locale: 'es', t: translate })
-}));
+vi.unmock('@/hooks/use-translations');
+vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 vi.mock('../../hooks/useStuckRefunds', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
     useStuckRefunds: () => ({
         isLoading: false,
-        isError: false,
+        isError: state.failed,
         data: {
             items: state.items,
             pagination: {
@@ -51,7 +57,7 @@ vi.mock('../../hooks/useStuckRefunds', async (importOriginal) => ({
                 totalPages: 1
             }
         },
-        refetch: vi.fn()
+        refetch: state.refetch
     })
 }));
 vi.mock('../../hooks/useRetryRefundProviderCalls', async (importOriginal) => ({
@@ -68,6 +74,7 @@ const SETTLE_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const NONE_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const PAYMENT_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const copy = es.proposedRefunds;
+const ACTION = new RegExp(`^(${Object.values(copy.stuck.actions).join('|')})$`);
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
 function stuck(overrides: Partial<StuckRefund> = {}): StuckRefund {
@@ -76,7 +83,7 @@ function stuck(overrides: Partial<StuckRefund> = {}): StuckRefund {
         amountMinor: 10000,
         currency: 'ARS',
         createdAt: hoursAgo(40),
-        payment: { source: 'PAYMENT', id: PAYMENT_ID },
+        payment: { source: 'PAYMENT', id: PAYMENT_ID, ref: PAYMENT_ENTITY_REF },
         providerCallCount: 1,
         unansweredCallCount: 1,
         oldestUnansweredAt: hoursAgo(2),
@@ -95,6 +102,8 @@ const settleForm = () => screen.getByTestId('refund-remainder-settlement');
 
 beforeEach(() => {
     state.permissions = ['billing.refund', 'billing.settleExternal'];
+    state.failed = false;
+    state.refetch.mockReset();
     state.items = [
         stuck(),
         stuck({
@@ -124,7 +133,8 @@ describe('StuckRefundsWorkspace', () => {
             formatMinorUnits({ amountMinor: 4000, currency: 'ARS' })
         );
         expect(within(settle).getByTestId('stuck-refund-accepted').textContent).toBe(accepted);
-        expect(within(settle).getAllByRole('button')).toHaveLength(1);
+        // The other button of the row copies the payment id.
+        expect(within(settle).getAllByRole('button')).toHaveLength(2);
         expect(
             within(settle).getByRole('button', { name: copy.stuck.actions.SETTLE_REMAINDER })
         ).toBeTruthy();
@@ -132,7 +142,7 @@ describe('StuckRefundsWorkspace', () => {
             within(row(RETRY_ID)).getByRole('button', { name: copy.stuck.actions.RETRY })
         ).toBeTruthy();
         expect(within(row(RETRY_ID)).queryByTestId('stuck-refund-accepted')).toBeNull();
-        expect(within(row(NONE_ID)).queryByRole('button')).toBeNull();
+        expect(within(row(NONE_ID)).queryByRole('button', { name: ACTION })).toBeNull();
         expect(row(NONE_ID)).toHaveTextContent(copy.stuck.noAction);
     });
 
@@ -184,7 +194,7 @@ describe('StuckRefundsWorkspace', () => {
         ).toBe('');
     });
 
-    it('offers every stuck refund in the selectors, labeled by amount, payment and age', () => {
+    it('offers every stuck refund in the selectors', () => {
         render(<StuckRefundsWorkspace />);
         const select = within(retryForm()).getByLabelText(copy.picker.label);
         const options = within(select).getAllByRole('option');
@@ -194,7 +204,6 @@ describe('StuckRefundsWorkspace', () => {
             SETTLE_ID,
             NONE_ID
         ]);
-        expect(options[2]).toHaveTextContent('cccccccc · hace 30 h');
     });
 
     it('hides the settle button and form from who may not run action 14', () => {
@@ -205,10 +214,10 @@ describe('StuckRefundsWorkspace', () => {
         render(<StuckRefundsWorkspace />);
 
         // Assert
-        expect(within(row(SETTLE_ID)).queryByRole('button')).toBeNull();
+        expect(within(row(SETTLE_ID)).queryByRole('button', { name: ACTION })).toBeNull();
         expect(screen.queryByTestId('refund-remainder-settlement')).toBeNull();
         expect(screen.queryByTestId('refund-remainder-settlement-by-id')).toBeNull();
-        expect(within(row(RETRY_ID)).getByRole('button')).toBeTruthy();
+        expect(within(row(RETRY_ID)).getByRole('button', { name: ACTION })).toBeTruthy();
     });
 
     it('goes back to the review step instead of confirming a blank id when the list drops the picked refund', async () => {
@@ -266,6 +275,109 @@ describe('StuckRefundsWorkspace', () => {
         // Assert
         await waitFor(() => expect(state.retry).toHaveBeenCalledWith({ refundId: typed }));
         expect(screen.getByTestId('refund-remainder-settlement-by-id')).toBeTruthy();
+    });
+});
+
+describe('HOS-4575 whose stuck refund it is', () => {
+    const WHOSE =
+        '$ 12.500,00 del 03/12/2026 · Ana Pérez · ana@example.test · Profesional · tarjeta';
+    const optionTexts = () =>
+        within(within(retryForm()).getByLabelText(copy.picker.label))
+            .getAllByRole('option')
+            .map(plainText);
+
+    it('says the person, the plan and the payment of each row, with no id', () => {
+        render(<StuckRefundsWorkspace />);
+
+        const text = plainText(within(row(RETRY_ID)).getByTestId('stuck-refund-payment'));
+        expect(text).toContain('$ 12.500,00 del 03/12/2026');
+        expect(text).toContain('Ana Pérez · ana@example.test · Profesional');
+        expect(plainText(row(RETRY_ID))).not.toMatch(VISIBLE_UUID);
+    });
+
+    it('tells two refunds of the same person apart by amount and by date', () => {
+        state.items = [
+            stuck({ createdAt: '2026-12-05T15:00:00.000Z' }),
+            stuck({
+                refundId: SETTLE_ID,
+                amountMinor: 20000,
+                createdAt: '2026-12-05T15:00:00.000Z'
+            }),
+            stuck({ refundId: NONE_ID, createdAt: '2026-12-09T15:00:00.000Z' })
+        ];
+        render(<StuckRefundsWorkspace />);
+
+        const [, first, otherAmount, otherDate] = optionTexts();
+        expect(first).toContain(
+            'Devolución de $ 100,00 · Ana Pérez · ana@example.test · Profesional · pago: $ 12.500,00 del 03/12/2026 · creada el '
+        );
+        expect(otherAmount).toContain('Devolución de $ 200,00 · Ana Pérez');
+        expect(new Set([first, otherAmount, otherDate]).size).toBe(3);
+        expect(optionTexts().join()).not.toMatch(/[0-9a-f]{8}/);
+    });
+
+    it('repeats them before retrying, with no id and no idempotency key', () => {
+        render(<StuckRefundsWorkspace />);
+        fireEvent.click(within(row(RETRY_ID)).getByRole('button', { name: ACTION }));
+        fireEvent.click(
+            within(retryForm()).getByRole('button', { name: copy.providerRetry.review })
+        );
+
+        const text = plainText(within(retryForm()).getByTestId('stuck-refund-text'));
+        expect(text).toBe(`Devolución de $ 100,00Pago que se devuelve: ${WHOSE}`);
+        expect(plainText(retryForm())).not.toMatch(VISIBLE_UUID);
+        expect(screen.getByTestId('refund-provider-call-retry-confirmation')).not.toHaveTextContent(
+            /clave/
+        );
+    });
+
+    it('repeats them before settling the remainder, with no id', () => {
+        render(<StuckRefundsWorkspace />);
+        fireEvent.click(within(row(SETTLE_ID)).getByRole('button', { name: ACTION }));
+        const form = within(settleForm());
+        fireEvent.change(form.getByLabelText(copy.remainder.amount), { target: { value: '60' } });
+        fireEvent.change(form.getByLabelText(copy.remainder.reference), {
+            target: { value: 'mp-1' }
+        });
+        fireEvent.click(form.getByRole('button', { name: copy.remainder.review }));
+
+        expect(plainText(form.getByTestId('stuck-refund-text'))).toContain(WHOSE);
+        expect(plainText(settleForm())).not.toMatch(VISIBLE_UUID);
+    });
+
+    it('keeps the by-id fields folded, and names a typed refund that is in the list', () => {
+        render(<StuckRefundsWorkspace />);
+        expect(screen.getByTestId('refund-operate-by-id')).not.toHaveAttribute('open');
+        const byId = within(screen.getByTestId('refund-provider-call-retry-by-id'));
+        const review = (id: string) => {
+            fireEvent.change(byId.getByLabelText(copy.providerRetry.refundId), {
+                target: { value: id }
+            });
+            fireEvent.click(byId.getByRole('button', { name: copy.providerRetry.review }));
+        };
+
+        review(RETRY_ID.toUpperCase());
+
+        expect(plainText(byId.getByTestId('stuck-refund-text'))).toContain(WHOSE);
+        fireEvent.click(byId.getByRole('button', { name: copy.providerRetry.back }));
+        review('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
+        expect(byId.queryByTestId('stuck-refund-text')).toBeNull();
+        expect(byId.getByTestId('stuck-refund-unlisted')).toHaveTextContent(
+            copy.operateById.unlisted
+        );
+    });
+
+    it('does not say there is nothing to pick when the list failed, nor offer an older answer', () => {
+        state.failed = true;
+        render(<StuckRefundsWorkspace />);
+
+        expect(optionTexts()).toHaveLength(1);
+        expect(retryForm()).toHaveTextContent(copy.picker.loadFailed);
+        expect(retryForm()).not.toHaveTextContent(copy.picker.empty);
+        fireEvent.click(
+            within(screen.getByTestId('stuck-refunds')).getByRole('button', { name: copy.retry })
+        );
+        expect(state.refetch).toHaveBeenCalledTimes(1);
     });
 });
 

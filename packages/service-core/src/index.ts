@@ -30,6 +30,10 @@ export * from './revalidation';
  */
 export * from './services';
 /**
+ * Names of many entities at once, for the admin panel (HOS-4583).
+ */
+export * from './services/entity-ref/resolve-entity-refs';
+/**
  * --- TRANSLATION ---
  * Exports translation service interface and singleton management (SPEC-212).
  */

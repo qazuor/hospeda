@@ -14,21 +14,7 @@ import {
 
 const state = vi.hoisted(() => ({ retry: vi.fn(), pending: false }));
 
-vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({
-        locale: 'es',
-        t: (key: string, params?: Record<string, string>) => {
-            const text = key
-                .split('.')
-                .slice(1)
-                .reduce((obj: any, part) => obj?.[part], es) as string | undefined;
-            return Object.entries(params ?? {}).reduce(
-                (out, [name, value]) => out.replace(`{{${name}}}`, value),
-                text ?? key
-            );
-        }
-    })
-}));
+vi.unmock('@/hooks/use-translations');
 vi.mock('../../hooks/useRetryRefundProviderCalls', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
     useRetryRefundProviderCalls: () => ({ mutateAsync: state.retry, isPending: state.pending })
@@ -90,15 +76,16 @@ describe('RefundProviderCallRetryForm', () => {
         // Act
         fireEvent.click(screen.getByRole('button', { name: copy.review }));
 
-        // Assert: nothing was sent yet, the confirmation names the refund.
+        // Assert: nothing was sent yet, and an id nobody can name says so.
         expect(state.retry).not.toHaveBeenCalled();
-        expect(screen.getByTestId('refund-provider-call-retry-confirmation')).toHaveTextContent(
-            REFUND_ID
+        expect(screen.getByTestId('stuck-refund-unlisted')).toHaveTextContent(
+            es.proposedRefunds.operateById.unlisted
         );
         fireEvent.click(screen.getByRole('button', { name: copy.confirm }));
         await waitFor(() => expect(state.retry).toHaveBeenCalledWith({ refundId: REFUND_ID }));
         expect(await screen.findByRole('status')).toHaveTextContent(copy.summary.EXECUTED);
-        expect(screen.getByRole('status')).toHaveTextContent(KEY);
+        expect(screen.getByRole('status')).toHaveTextContent('Llamada 1');
+        expect(screen.getByRole('status')).not.toHaveTextContent(REFUND_ID);
         expect(screen.getByRole('status')).toHaveTextContent(copy.calls.SENT);
     });
 

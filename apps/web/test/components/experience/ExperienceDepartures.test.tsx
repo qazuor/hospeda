@@ -10,7 +10,7 @@ import { experienceGuidesApi } from '../../../src/lib/api/experience-guides';
 
 vi.mock('../../../src/lib/api/experience-departures', async (original) => ({
     ...(await original<typeof import('../../../src/lib/api/experience-departures')>()),
-    experienceDeparturesApi: { list: vi.fn(), create: vi.fn(), patch: vi.fn() }
+    experienceDeparturesApi: { list: vi.fn(), create: vi.fn(), patch: vi.fn(), remove: vi.fn() }
 }));
 vi.mock('../../../src/lib/api/experience-guides', () => ({
     experienceGuidesApi: { list: vi.fn().mockResolvedValue({ ok: true, data: { items: [] } }) }
@@ -344,4 +344,41 @@ it('closes the edit form after a 409, so it never keeps the old row', async () =
     await waitFor(() => expect(experienceDeparturesApi.list).toHaveBeenCalledTimes(2));
     expect(document.getElementById('departure-notes')).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent('Esa salida ya pasó');
+});
+
+it('names the date and time of the departure in the delete dialog (P-265)', async () => {
+    // Arrange
+    vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
+        ok: true,
+        data: {
+            enabled: true,
+            count: 1,
+            limit: null,
+            items: [
+                {
+                    id: 'out',
+                    startsAt: '2099-03-14T18:30:00Z',
+                    capacity: null,
+                    notes: null,
+                    status: 'SCHEDULED' as const,
+                    guideId: null,
+                    confirmed: 0,
+                    pending: 0
+                }
+            ]
+        }
+    });
+    render(
+        <ExperienceDeparturesEditor
+            id="listing"
+            locale="es"
+            plans={[]}
+        />
+    );
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar salida' }));
+
+    // Assert
+    expect(await screen.findByText(/Eliminar la salida del 14 mar 2099, 15:30/)).toBeTruthy();
 });

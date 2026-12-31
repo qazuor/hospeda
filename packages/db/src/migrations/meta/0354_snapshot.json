@@ -1,6 +1,6 @@
 {
-  "id": "35ec0037-4fd6-4375-ae06-a5d35755fbef",
-  "prevId": "7cb3ea17-f0d8-47b0-aa4e-f03f5ea4fedb",
+  "id": "5a14c967-4cef-4f79-97bb-8e79907c237e",
+  "prevId": "2f08dc6c-81bf-4c2e-b03c-db35c3cafdc6",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2389,6 +2389,26 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "event_scope": {
+          "name": "event_scope",
+          "type": "calendar_event_scope_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ALL'"
+        },
+        "external_calendar_name": {
+          "name": "external_calendar_name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_kind": {
+          "name": "last_error_kind",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -48966,7 +48986,7 @@
         },
         "ck_agreement_end_reason": {
           "name": "ck_agreement_end_reason",
-          "value": "\"agreement\".\"end_reason\" IN ('CUSTOMER_CANCELLED', 'STAFF_CANCELLED', 'ARREARS', 'CHARGEBACK', 'REVOKED', 'PROVIDER_CANCELLED', 'FIRST_CHARGE_DECLINED', 'WITHDRAWN', 'CUSTOMER_CONTINUED_WITHOUT_AGREEMENT', 'OFFER_EXPIRED')"
+          "value": "\"agreement\".\"end_reason\" IN ('CUSTOMER_CANCELLED', 'STAFF_CANCELLED', 'ARREARS', 'CHARGEBACK', 'REVOKED', 'PROVIDER_CANCELLED', 'FIRST_CHARGE_DECLINED', 'WITHDRAWN')"
         },
         "ck_agreement_end_pair": {
           "name": "ck_agreement_end_pair",
@@ -49613,329 +49633,6 @@
         "ck_agreement_link_revoked_pair": {
           "name": "ck_agreement_link_revoked_pair",
           "value": "(\"agreement_link\".\"revoked_at\" IS NULL) = (\"agreement_link\".\"revoke_reason\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.agreement_welcome_seen": {
-      "name": "agreement_welcome_seen",
-      "schema": "",
-      "columns": {
-        "agreement_id": {
-          "name": "agreement_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "customer_user_id": {
-          "name": "customer_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "seen_at": {
-          "name": "seen_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "agreement_welcome_seen_agreement_id_agreement_id_fk": {
-          "name": "agreement_welcome_seen_agreement_id_agreement_id_fk",
-          "tableFrom": "agreement_welcome_seen",
-          "tableTo": "agreement",
-          "columnsFrom": [
-            "agreement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "agreement_welcome_seen_customer_user_id_users_id_fk": {
-          "name": "agreement_welcome_seen_customer_user_id_users_id_fk",
-          "tableFrom": "agreement_welcome_seen",
-          "tableTo": "users",
-          "columnsFrom": [
-            "customer_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.agreement_response_state": {
-      "name": "agreement_response_state",
-      "schema": "",
-      "columns": {
-        "agreement_version_id": {
-          "name": "agreement_version_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "response_expires_at": {
-          "name": "response_expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "waiting_for_titles": {
-          "name": "waiting_for_titles",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ready_at": {
-          "name": "ready_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "interested_at": {
-          "name": "interested_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "interest_actor_id": {
-          "name": "interest_actor_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "exit_request_id": {
-          "name": "exit_request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "exit_requested_at": {
-          "name": "exit_requested_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "exit_payer_id": {
-          "name": "exit_payer_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "exit_kind": {
-          "name": "exit_kind",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "exit_completed_at": {
-          "name": "exit_completed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "agreement_response_state_agreement_version_id_agreement_version_id_fk": {
-          "name": "agreement_response_state_agreement_version_id_agreement_version_id_fk",
-          "tableFrom": "agreement_response_state",
-          "tableTo": "agreement_version",
-          "columnsFrom": [
-            "agreement_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "agreement_response_state_interest_actor_id_users_id_fk": {
-          "name": "agreement_response_state_interest_actor_id_users_id_fk",
-          "tableFrom": "agreement_response_state",
-          "tableTo": "users",
-          "columnsFrom": [
-            "interest_actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "agreement_response_state_exit_payer_id_subscription_id_fk": {
-          "name": "agreement_response_state_exit_payer_id_subscription_id_fk",
-          "tableFrom": "agreement_response_state",
-          "tableTo": "subscription",
-          "columnsFrom": [
-            "exit_payer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ck_agreement_response_waiting_clock": {
-          "name": "ck_agreement_response_waiting_clock",
-          "value": "NOT \"agreement_response_state\".\"waiting_for_titles\" OR \"agreement_response_state\".\"response_expires_at\" IS NULL"
-        },
-        "ck_agreement_response_interest_pair": {
-          "name": "ck_agreement_response_interest_pair",
-          "value": "(\"agreement_response_state\".\"interested_at\" IS NULL) = (\"agreement_response_state\".\"interest_actor_id\" IS NULL)"
-        },
-        "ck_agreement_response_exit_pair": {
-          "name": "ck_agreement_response_exit_pair",
-          "value": "(\"agreement_response_state\".\"exit_request_id\" IS NULL) = (\"agreement_response_state\".\"exit_requested_at\" IS NULL) AND (\"agreement_response_state\".\"exit_request_id\" IS NULL) = (\"agreement_response_state\".\"exit_kind\" IS NULL) AND (\"agreement_response_state\".\"exit_request_id\" IS NOT NULL OR (\"agreement_response_state\".\"exit_payer_id\" IS NULL AND \"agreement_response_state\".\"exit_completed_at\" IS NULL))"
-        },
-        "ck_agreement_response_exit_kind": {
-          "name": "ck_agreement_response_exit_kind",
-          "value": "\"agreement_response_state\".\"exit_kind\" IN ('CUSTOMER', 'EXPIRY')"
-        },
-        "ck_agreement_response_exit_time": {
-          "name": "ck_agreement_response_exit_time",
-          "value": "\"agreement_response_state\".\"exit_completed_at\" >= \"agreement_response_state\".\"exit_requested_at\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.agreement_adjustment_request": {
-      "name": "agreement_adjustment_request",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "version_id": {
-          "name": "version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "customer_user_id": {
-          "name": "customer_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "message": {
-          "name": "message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_agreement_adjustment_request_identity": {
-          "name": "uq_agreement_adjustment_request_identity",
-          "columns": [
-            {
-              "expression": "version_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "customer_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "agreement_adjustment_request_version_id_agreement_version_id_fk": {
-          "name": "agreement_adjustment_request_version_id_agreement_version_id_fk",
-          "tableFrom": "agreement_adjustment_request",
-          "tableTo": "agreement_version",
-          "columnsFrom": [
-            "version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "agreement_adjustment_request_customer_user_id_users_id_fk": {
-          "name": "agreement_adjustment_request_customer_user_id_users_id_fk",
-          "tableFrom": "agreement_adjustment_request",
-          "tableTo": "users",
-          "columnsFrom": [
-            "customer_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ck_agreement_adjustment_message": {
-          "name": "ck_agreement_adjustment_message",
-          "value": "char_length(\"agreement_adjustment_request\".\"message\") BETWEEN 1 AND 2000 AND \"agreement_adjustment_request\".\"message\" = btrim(\"agreement_adjustment_request\".\"message\")"
         }
       },
       "isRLSEnabled": false
@@ -51884,6 +51581,14 @@
       "values": [
         "visible",
         "archived"
+      ]
+    },
+    "public.calendar_event_scope_enum": {
+      "name": "calendar_event_scope_enum",
+      "schema": "public",
+      "values": [
+        "ALL",
+        "BUSY_ONLY"
       ]
     }
   },

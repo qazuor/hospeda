@@ -8,6 +8,7 @@ import {
     refundCallRetryCutoff
 } from './refund-call-tally';
 import { hasLiveProviderCallSql } from './refund-moved-money';
+import { type ReferencedRefundPayment, resolveRefundPayments } from './refund-payment-ref';
 
 function stuckRefundsWhere() {
     return and(eq(refunds.status, 'CONFIRMED'), hasLiveProviderCallSql(refunds.id));
@@ -38,7 +39,7 @@ export type StuckRefund = {
     readonly amountMinor: number;
     readonly currency: string | null;
     readonly createdAt: Date;
-    readonly payment: { readonly source: 'PAYMENT' | 'MANUAL_PAYMENT'; readonly id: string };
+    readonly payment: ReferencedRefundPayment;
     readonly providerCallCount: number;
     /** Calls the provider has not answered, by the tally's rule (`refund-call-tally.ts`). */
     readonly unansweredCallCount: number;
@@ -102,7 +103,8 @@ export function suggestStuckRefundAction(input: {
  * ({@link hasLiveProviderCallSql}: one the provider accepted, or one with no stored answer), the
  * refunds the proposed list leaves out and «Retry with MP» or the remainder settlement resolve.
  * Oldest first. Each item carries its call tally ({@link readRefundCallTallies}) and the
- * suggested exit ({@link suggestStuckRefundAction}).
+ * suggested exit ({@link suggestStuckRefundAction}), and names its payment (person, plan, amount and
+ * date): call it only after checking the actor's permission.
  *
  * @param input.page - One-based page
  * @param input.pageSize - Page size, 1 to 100
@@ -148,6 +150,7 @@ export async function listStuckRefunds(input: {
             refundIds: rows.map((row) => row.refundId)
         });
 
+        const paymentOf = await resolveRefundPayments({ rows, tx });
         const items = rows.map((row): StuckRefund => {
             const tally = tallies.get(row.refundId);
             const unanswered = tally?.unanswered ?? [];
@@ -160,9 +163,7 @@ export async function listStuckRefunds(input: {
                 amountMinor: row.amount,
                 currency: row.currency,
                 createdAt: row.createdAt,
-                payment: row.paymentId
-                    ? { source: 'PAYMENT', id: row.paymentId }
-                    : { source: 'MANUAL_PAYMENT', id: row.manualPaymentId as string },
+                payment: paymentOf(row),
                 providerCallCount: tally?.calls.length ?? 0,
                 unansweredCallCount: unanswered.length,
                 oldestUnansweredAt: oldest,

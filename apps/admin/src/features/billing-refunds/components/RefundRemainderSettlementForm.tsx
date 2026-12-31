@@ -11,7 +11,8 @@ import type { TranslationKey } from '@repo/i18n';
 import {
     type RefundRemainderSettlementRequest,
     RefundRemainderSettlementRequestSchema,
-    type SettleRefundRemainderRejection
+    type SettleRefundRemainderRejection,
+    type StuckRefund
 } from '@repo/schemas';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -28,6 +29,7 @@ import {
 import { useSettleRefundRemainder } from '../hooks/useSettleRefundRemainder';
 import { formatTypedRefundAmount, RefundAmountField } from './RefundAmountField';
 import { StuckRefundPicker, type StuckRefundPickerProps } from './StuckRefundPicker';
+import { StuckRefundText } from './StuckRefundText';
 
 /**
  * Rejections only the remainder settlement answers; the rest reuse action 14's messages. The map
@@ -79,12 +81,15 @@ export function readRemainderRejection({ error }: { readonly error: unknown }): 
  * Renders the remainder settlement form.
  *
  * @param props.picker - Picks the refund from the stuck-refund list; when absent the id is typed.
+ * @param props.listed - Without a picker: the loaded stuck refunds, to name a typed id found there.
  */
 export function RefundRemainderSettlementForm({
-    picker
+    picker,
+    listed
 }: {
     readonly picker?: StuckRefundPickerProps;
-} = {}) {
+    readonly listed?: readonly StuckRefund[];
+}) {
     const { t } = useTranslations();
     const mutation = useSettleRefundRemainder();
     const [refundId, setRefundId] = useState('');
@@ -104,6 +109,9 @@ export function RefundRemainderSettlementForm({
         setErrorKey(null);
     }, [pickedId]);
     const trimmedId = (picker ? picker.value : refundId).trim();
+    const refund = (picker?.refunds ?? listed)?.find(
+        (item) => item.refundId === trimmedId.toLowerCase()
+    );
     // The list refetching can empty the picked id while the confirm step shows: never confirm a blank id.
     const idIsValid = RefundIdSchema.safeParse(trimmedId).success;
     useEffect(() => {
@@ -155,11 +163,11 @@ export function RefundRemainderSettlementForm({
                         <p role="status">{result}</p>
                     ) : confirming ? (
                         <div className="space-y-2">
+                            <StuckRefundText refund={refund} />
                             <p data-testid="refund-remainder-confirmation">
                                 {t('admin-billing.proposedRefunds.remainder.confirmText', {
                                     amount: formatTypedRefundAmount({ amountMinor: body.amount }),
-                                    reference: body.reference,
-                                    refundId: trimmedId
+                                    reference: body.reference
                                 })}
                             </p>
                             <div className="flex gap-2">

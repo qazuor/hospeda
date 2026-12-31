@@ -12,6 +12,7 @@ import {
     readRetryAfterMinutes,
     validateReservationForm
 } from '../../../src/lib/experience/departure-view';
+import { formatDepartureDateTime } from '../../../src/lib/experience/format-departure-date';
 
 const now = Date.parse('2026-12-16T15:00:00Z');
 const past = '2026-12-16T14:00:00Z';
@@ -183,5 +184,18 @@ describe('groupByDeparture', () => {
         const groups = groupByDeparture({ items, now: Date.parse('2026-01-01T00:00:00Z') });
 
         expect(groups.map((group) => group.departureId)).toEqual(['b', 'c', 'a', 'recent', 'old']);
+    });
+});
+
+describe('formatDepartureDateTime (P-413)', () => {
+    it.each([
+        ['es', /^mar/],
+        ['en', /^Tue/],
+        ['pt', /^ter/]
+    ])('leads with the weekday in %s, on the Argentina calendar', (locale, weekday) => {
+        // 02:00 UTC on Wednesday is still Tuesday 23:00 in Argentina.
+        const text = formatDepartureDateTime({ startsAt: '2026-12-30T02:00:00Z', locale });
+        expect(text).toMatch(weekday);
+        expect(text).toContain('29');
     });
 });

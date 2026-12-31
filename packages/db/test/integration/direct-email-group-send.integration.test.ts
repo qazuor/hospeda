@@ -2,13 +2,11 @@
  * HOS-3825 (AC-F7b-16.5, 16.6, 16.9): the transitions of a group send, against real PostgreSQL.
  * The calls that overlap run on their own connections of the pool.
  */
+import { DIRECT_EMAIL_GROUP_RATE_LIMIT } from '@repo/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { setDb } from '../../src/client.ts';
-import {
-    DIRECT_EMAIL_GROUP_RATE_LIMIT,
-    directEmailGroupSendModel as model
-} from '../../src/models/direct-email/directEmailGroupSend.model.ts';
+import { directEmailGroupSendModel as model } from '../../src/models/direct-email/directEmailGroupSend.model.ts';
 import { directEmailMessages } from '../../src/schemas/direct-email/direct_email_message.dbschema.ts';
 import {
     directEmailGroupAttempts,

@@ -291,6 +291,49 @@ describe('ContactHost', () => {
             expect(submitBtn).toBeDisabled();
         });
 
+        it('lists the missing fields only after a send attempt, without sending', () => {
+            const fetchMock = vi.fn();
+            vi.stubGlobal('fetch', fetchMock);
+            render(
+                <ContactHost
+                    accommodation={ACTIVE_ACCOMMODATION}
+                    locale={LOCALE}
+                />
+            );
+            const submitBtn = screen.getByRole('button');
+            expect(submitBtn).toBeEnabled();
+            expect(submitBtn).not.toHaveAccessibleDescription();
+
+            fireEvent.click(submitBtn);
+
+            expect(submitBtn).toHaveAccessibleDescription(/.+/);
+            expect(screen.getByLabelText(/name/i, { exact: false })).toHaveFocus();
+            expect(screen.getByLabelText(/name/i, { exact: false })).toHaveAttribute(
+                'aria-invalid',
+                'true'
+            );
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
+
+        it('marks and focuses the empty message of a signed-in visitor after a send attempt', async () => {
+            arrangeSession(true);
+            render(
+                <ContactHost
+                    accommodation={ACTIVE_ACCOMMODATION}
+                    locale={LOCALE}
+                />
+            );
+            await waitFor(() => expect(screen.queryByLabelText(/name/i)).toBeNull());
+            const message = screen.getByRole('textbox', { name: /message/i });
+            expect(message).toHaveAttribute('aria-invalid', 'false');
+
+            fireEvent.click(screen.getByRole('button'));
+
+            expect(message).toHaveFocus();
+            expect(message).toHaveAttribute('aria-invalid', 'true');
+            expect(message).toHaveAccessibleDescription(/.+/);
+        });
+
         it('enables submit button when all required fields filled and under limit', () => {
             render(
                 <ContactHost

@@ -220,7 +220,7 @@ describe('AI menu translation review', () => {
         });
         mocks.post.mockResolvedValue({
             ok: false,
-            error: { code: 'LIMIT_REACHED', message: 'Limit reached' }
+            error: { status: 403, code: 'LIMIT_REACHED', message: 'Limit reached' }
         });
         await openEditor();
 
@@ -230,6 +230,11 @@ describe('AI menu translation review', () => {
 
         expect(mocks.post).toHaveBeenCalledOnce();
         expect(screen.queryByRole('group', { name: 'Propuesta de traducción' })).toBeNull();
+        // HOS-1192 AC-3: the same copy the listing translations section shows for
+        // the same refusal (ListingTranslationsSection.test.tsx, «on a 403 from AI»).
+        expect(
+            screen.getByText('Alcanzaste el límite de tu plan. Actualizalo para continuar.')
+        ).toBeInTheDocument();
     });
 
     it('saves and reloads a section description, then sends null when cleared', async () => {

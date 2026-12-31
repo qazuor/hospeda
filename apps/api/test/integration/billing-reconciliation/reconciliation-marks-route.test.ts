@@ -112,7 +112,9 @@ describe('TEST:1620:7 actionable reconciliation mark routes', () => {
         const items = (await response.json()).data.items as any[];
         expect(items).toHaveLength(2);
         expect(items.find((item) => item.markId === normal.markId)?.subject.status).toBeTruthy();
-        expect(items.find((item) => item.markId === orphan.id)?.subject.status).toBeNull();
+        const orphanSubject = items.find((item) => item.markId === orphan.id)?.subject;
+        expect(orphanSubject?.status).toBeNull();
+        expect(orphanSubject?.ref).toMatchObject({ id: orphanId, name: null, status: 'missing' });
     });
 
     it('(a) lists its reason 7 and 5 marks, payment evidence, ordering, and schema-valid response', async () => {
@@ -195,7 +197,8 @@ describe('TEST:1620:7 actionable reconciliation mark routes', () => {
                 markId: addonMark.mark.id,
                 subject: expect.objectContaining({
                     kind: 'ADDON_INSTANCE',
-                    id: addon.addonInstanceId
+                    id: addon.addonInstanceId,
+                    ref: expect.objectContaining({ type: 'addonInstance', status: 'ok' })
                 }),
                 eventLink: null,
                 payments: [expect.objectContaining({ amountMinor: 10000, currency: 'ARS' })]
@@ -227,7 +230,11 @@ describe('TEST:1620:7 actionable reconciliation mark routes', () => {
         const body = await response.json();
         expect(ReconciliationMarkEventsResponseSchema.safeParse(body.data).success).toBe(true);
         expect(body.data.events).toContainEqual(
-            expect.objectContaining({ failedCondition: 2, conditionRecorded: true })
+            expect.objectContaining({
+                failedCondition: 2,
+                conditionRecorded: true,
+                actor: expect.objectContaining({ type: 'user', id: adminId, status: 'ok' })
+            })
         );
     });
     it('(c) returns typed 404 for an unknown UUID and (d) rejects malformed mark ids', async () => {

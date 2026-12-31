@@ -1,5 +1,5 @@
 {
-  "id": "e96aaf38-b54c-453f-bd96-c2fe6abb8df6",
+  "id": "708eb5a8-a263-4a24-8e57-b970ee6a7627",
   "prevId": "965ad40d-4739-456a-b6f2-0c1b56b9b022",
   "version": "7",
   "dialect": "postgresql",
@@ -2283,6 +2283,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "event_scope": {
+          "name": "event_scope",
+          "type": "calendar_event_scope_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ALL'"
+        },
+        "external_calendar_name": {
+          "name": "external_calendar_name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sync_token": {
           "name": "sync_token",
           "type": "text",
@@ -2306,6 +2320,12 @@
         "last_error_message": {
           "name": "last_error_message",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_kind": {
+          "name": "last_error_kind",
+          "type": "varchar(16)",
           "primaryKey": false,
           "notNull": false
         },
@@ -48018,6 +48038,14 @@
         "CUSTOM"
       ]
     },
+    "public.calendar_event_scope_enum": {
+      "name": "calendar_event_scope_enum",
+      "schema": "public",
+      "values": [
+        "ALL",
+        "BUSY_ONLY"
+      ]
+    },
     "public.calendar_sync_status_enum": {
       "name": "calendar_sync_status_enum",
       "schema": "public",
@@ -49246,7 +49274,6 @@
         "billing.pauseSubscription",
         "billing.changeSubscriptionPlan",
         "billing.manageReferrals",
-        "commercialProposal.manage",
         "user.update.self",
         "ai.settings.manage",
         "ai.translation.manage",

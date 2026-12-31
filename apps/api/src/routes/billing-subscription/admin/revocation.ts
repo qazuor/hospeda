@@ -29,7 +29,7 @@ import { getPaymentProvider } from '../../../utils/payment-provider';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { beforeCancelNotice } from '../before-cancel-notice';
-import { readSubscription } from '../read-subscription';
+import { readSubscription, subscriptionRefOf } from '../read-subscription';
 
 /** The HTTP answer of one typed rejection of S36 (error-contract «Action 8 revocation rejections»). */
 type RejectionAnswer = {
@@ -123,15 +123,26 @@ export const adminSubscriptionRevocationPreviewRoute = createAdminRoute({
                 { actor, subscriptionId: params.subscriptionId as string },
                 { clock: getClock().clock }
             );
+            // Read AFTER the service decided, never to decide. Unlike the audit of the act, a
+            // failed read fails the preview: nobody confirms without seeing whose it is.
+            const found = await readSubscription(preview.subscriptionId);
+            if (!found)
+                throw new ServiceError(
+                    ServiceErrorCode.NOT_FOUND,
+                    'Subscription not found',
+                    undefined,
+                    'SUBSCRIPTION_NOT_FOUND'
+                );
             auditLog({
                 auditEvent: AuditEventType.BILLING_READ,
                 actorId: actor.id,
                 resourceType: 'subscription',
                 resourceId: preview.subscriptionId,
-                metadata: { subjectId: await auditSubjectOf(preview.subscriptionId) }
+                metadata: { subjectId: found.subjectId }
             });
             const response: SubscriptionRevocationPreviewResponse = {
                 subscriptionId: preview.subscriptionId,
+                subscription: await subscriptionRefOf(found),
                 origin: preview.origin,
                 payment: {
                     source: preview.payment.source,

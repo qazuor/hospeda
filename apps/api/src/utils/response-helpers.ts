@@ -8,6 +8,7 @@ import {
     AI_KEY_REQUIRED_FOR_NEW_HOST_REASON,
     AI_PROVIDER_URL_NOT_ALLOWED_REASON,
     BUSINESS_LINES_INVALID_REASON,
+    DIRECT_EMAIL_AUDIENCE_CHANGED_REASON,
     DUPLICATE_LOCATION_REASON,
     isVenueReservationReason,
     LOCATION_EXCEPTION_REASONS,
@@ -541,6 +542,7 @@ const logRouteError = (
  * `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE` reason (which add-on and why, HOS-2211), the
  * stable venue reservation reasons (HOS-2275, `details.reason` is what the client branches on), the
  * `MODERATION_ALREADY_RESOLVED` reason (HOS-4141, `details.currentState` refreshes the card), the
+ * `DIRECT_EMAIL_AUDIENCE_CHANGED` reason (HOS-3829, the new numbers of the group), the
  * two AI provider address reasons (HOS-4435, `details.field` is where the panel shows it), the
  * `VALIDATION_ERROR` + `NO_SOURCE_TEXT` reason of "Traducir con IA" (HOS-2658 AC-20), and the
  * business-lines invalid reason, whose `{ field, reason }` payload the owner
@@ -757,6 +759,8 @@ const buildRouteErrorResponse = (error: unknown, c: Context) => {
                         error.reason === 'CAPACITY_BELOW_CONFIRMED' ||
                         error.reason === 'PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE' ||
                         isAgreementReasonWithDetails(error.reason) ||
+                        (error.code === ServiceErrorCode.ALREADY_EXISTS &&
+                            error.reason === DIRECT_EMAIL_AUDIENCE_CHANGED_REASON) ||
                         (error.code === ServiceErrorCode.VALIDATION_ERROR &&
                             error.reason === NO_SOURCE_TEXT_REASON)
                       ? error.details

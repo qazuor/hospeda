@@ -7,6 +7,8 @@
  * API paths and web links do not belong here.
  */
 
+import type { EntityRefType } from '@repo/schemas';
+
 /** The list address of each section plus its detail, edit, create or action pages; a section without one omits it. */
 export const ADMIN_ROUTES = {
     accommodations: {
@@ -233,3 +235,25 @@ export const ADMIN_ROUTES = {
         list: '/ia/gasto-whatsapp'
     }
 } as const;
+
+/**
+ * The page each type of entity reference opens, or `null` when it has none of its own (HOS-4574).
+ * Exhaustive on purpose: a new `EntityRefType` does not compile until its page is decided here.
+ * A payment or an add-on opens the subscription it belongs to.
+ */
+export const ENTITY_REF_ROUTES = {
+    accommodation: ADMIN_ROUTES.accommodations.detail,
+    experience: ADMIN_ROUTES.experiences.detail,
+    venue: ADMIN_ROUTES.venues.detail,
+    destination: ADMIN_ROUTES.destinations.detail,
+    event: ADMIN_ROUTES.events.detail,
+    post: ADMIN_ROUTES.posts.detail,
+    user: ADMIN_ROUTES.users.detail,
+    hostTrade: ADMIN_ROUTES.hostTrades.detail,
+    partner: ADMIN_ROUTES.partners.detail,
+    subscription: ADMIN_ROUTES.subscriptions.detail,
+    addonInstance: ADMIN_ROUTES.subscriptions.detail,
+    payment: ADMIN_ROUTES.subscriptions.detail,
+    manualPayment: ADMIN_ROUTES.subscriptions.detail,
+    refund: null
+} as const satisfies Record<EntityRefType, string | null>;

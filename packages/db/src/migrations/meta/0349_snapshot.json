@@ -1,6 +1,6 @@
 {
-  "id": "75bcbf58-c397-4d1f-b4e7-e0d09e8f60a4",
-  "prevId": "b3a63d15-5a9c-4e34-814e-8c7b5b702f61",
+  "id": "e91eca8c-017c-4981-b28b-42f5880e4a15",
+  "prevId": "48b223c8-e63e-430a-8efe-b1ba9cef5a53",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2389,6 +2389,26 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "event_scope": {
+          "name": "event_scope",
+          "type": "calendar_event_scope_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ALL'"
+        },
+        "external_calendar_name": {
+          "name": "external_calendar_name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_kind": {
+          "name": "last_error_kind",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -42163,13 +42183,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "visibility": {
-          "name": "visibility",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PUBLIC'"
         }
       },
       "indexes": {
@@ -42206,7 +42219,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"plan_version\".\"sellable\" AND \"plan_version\".\"current\" AND \"plan_version\".\"visibility\" = 'PUBLIC'",
+          "where": "\"plan_version\".\"sellable\" AND \"plan_version\".\"current\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -42224,21 +42237,6 @@
           "columnsTo": [
             "id",
             "vertical"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fk_plan_version_plan_visibility": {
-          "name": "fk_plan_version_plan_visibility",
-          "tableFrom": "plan_version",
-          "tableTo": "plan",
-          "columnsFrom": [
-            "plan_id",
-            "visibility"
-          ],
-          "columnsTo": [
-            "id",
-            "visibility"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -42260,14 +42258,6 @@
           "columns": [
             "id",
             "vertical"
-          ]
-        },
-        "uq_plan_version_id_visibility": {
-          "name": "uq_plan_version_id_visibility",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "visibility"
           ]
         }
       },
@@ -42349,19 +42339,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "origin_plan_id": {
-          "name": "origin_plan_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "visibility": {
-          "name": "visibility",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PUBLIC'"
         }
       },
       "indexes": {
@@ -42401,19 +42378,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "fk_plan_origin": {
-          "name": "fk_plan_origin",
-          "tableFrom": "plan",
-          "tableTo": "plan",
-          "columnsFrom": [
-            "origin_plan_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -42433,14 +42397,6 @@
             "id",
             "vertical"
           ]
-        },
-        "uq_plan_id_visibility": {
-          "name": "uq_plan_id_visibility",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "visibility"
-          ]
         }
       },
       "policies": {},
@@ -42448,18 +42404,6 @@
         "ck_plan_role": {
           "name": "ck_plan_role",
           "value": "\"plan\".\"role\" IS NULL OR \"plan\".\"role\" IN ('trial', 'pre_trial', 'floor')"
-        },
-        "ck_plan_private_origin": {
-          "name": "ck_plan_private_origin",
-          "value": "(\"plan\".\"visibility\" = 'PRIVATE') = (\"plan\".\"origin_plan_id\" IS NOT NULL)"
-        },
-        "ck_plan_visibility": {
-          "name": "ck_plan_visibility",
-          "value": "\"plan\".\"visibility\" IN ('PUBLIC', 'PRIVATE')"
-        },
-        "ck_plan_private_has_no_role": {
-          "name": "ck_plan_private_has_no_role",
-          "value": "\"plan\".\"visibility\" = 'PUBLIC' OR \"plan\".\"role\" IS NULL"
         }
       },
       "isRLSEnabled": false
@@ -48554,98 +48498,6 @@
         }
       },
       "isRLSEnabled": false
-    },
-    "public.private_plan_complement": {
-      "name": "private_plan_complement",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "plan_version_id": {
-          "name": "plan_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "plan_visibility": {
-          "name": "plan_visibility",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PRIVATE'"
-        },
-        "addon_version_id": {
-          "name": "addon_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "private_plan_complement_addon_version_id_addon_version_id_fk": {
-          "name": "private_plan_complement_addon_version_id_addon_version_id_fk",
-          "tableFrom": "private_plan_complement",
-          "tableTo": "addon_version",
-          "columnsFrom": [
-            "addon_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fk_private_plan_complement_visibility": {
-          "name": "fk_private_plan_complement_visibility",
-          "tableFrom": "private_plan_complement",
-          "tableTo": "plan_version",
-          "columnsFrom": [
-            "plan_version_id",
-            "plan_visibility"
-          ],
-          "columnsTo": [
-            "id",
-            "visibility"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "uq_private_plan_complement_version_addon": {
-          "name": "uq_private_plan_complement_version_addon",
-          "nullsNotDistinct": false,
-          "columns": [
-            "plan_version_id",
-            "addon_version_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "ck_private_plan_complement_private": {
-          "name": "ck_private_plan_complement_private",
-          "value": "\"private_plan_complement\".\"plan_visibility\" = 'PRIVATE'"
-        },
-        "ck_private_plan_complement_quantity": {
-          "name": "ck_private_plan_complement_quantity",
-          "value": "\"private_plan_complement\".\"quantity\" >= 1"
-        }
-      },
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -50590,6 +50442,14 @@
       "values": [
         "visible",
         "archived"
+      ]
+    },
+    "public.calendar_event_scope_enum": {
+      "name": "calendar_event_scope_enum",
+      "schema": "public",
+      "values": [
+        "ALL",
+        "BUSY_ONLY"
       ]
     }
   },
