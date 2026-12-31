@@ -48,7 +48,10 @@ it('promotes a proposal just once across two PostgreSQL connections', async () =
         .returning();
     if (!photo) throw new Error('Missing photo fixture');
     const readMedia = () =>
-        accommodationMediaModel.findByAccommodation({ accommodationId: listingId });
+        accommodationMediaModel.findByAccommodation({
+            accommodationId: listingId,
+            owner: 'listing'
+        });
     expect(composeAccommodationMedia({ rows: (await readMedia()).items }).featuredImage?.url).toBe(
         coverUrl
     );
@@ -56,6 +59,7 @@ it('promotes a proposal just once across two PostgreSQL connections', async () =
         (
             await accommodationMediaModel.findByAccommodation({
                 accommodationId: listingId,
+                owner: 'listing',
                 isFeatured: false
             })
         ).total
