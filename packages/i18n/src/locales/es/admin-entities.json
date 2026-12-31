@@ -239,7 +239,7 @@
         "shortDescription": "Descripción Corta",
         "type": "Tipo",
         "category": "Categoría",
-        "units": "Unidades",
+        "units": "Unidades publicadas",
         "status": "Estado",
         "lifecycleState": "Estado de ciclo de vida",
         "visibility": "Visibilidad",
