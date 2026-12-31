@@ -33,13 +33,15 @@ export async function archiveOwnerUnitPhotoSurplus({
     const access = getListingAccessPorts();
     const vertical = VerticalEnum.ACCOMMODATION;
     const key = LimitKeyEnum.MAX_PHOTOS_PER_UNIT;
-    const { covered } = await access.billing.coverage({ userId, vertical });
-    if (!covered) return { archived: 0 };
     const trials = createBootstrapCoverageReader();
     return archiveUnitPhotoSurplus({
         ownerId: userId,
         // The number an upload is judged with: the plan plus the listing's own add-ons.
+        // Asked only for a complex or hotel, so an owner without one reads nothing of the plan.
         readLimit: async ({ accommodationId }) => {
+            const { covered } = await access.billing.coverage({ userId, vertical });
+            // Without coverage there is no cap to apply: nothing is archived.
+            if (!covered) return 0;
             const { limits } = rehydrateEffectiveSet({
                 version: 1,
                 ...(await resolveEffectiveSet({
