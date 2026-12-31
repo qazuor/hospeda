@@ -243,8 +243,56 @@
                 "maxGroups": "Llegaste al máximo de grupos de {{nouns}} por ficha: {{max}}.",
                 "bedSale": "Solo un hotel o un hostel puede vender por cama.",
                 "unconfirmedEdit": "No pudimos confirmar si se guardó. Probá guardar otra vez.",
-                "alreadySaved": "Esto ya se había guardado, sin tus últimos cambios. Buscalo en tu lista de {{nouns}} para corregirlo."
+                "alreadySaved": "Esto ya se había guardado, sin tus últimos cambios. Buscalo en tu lista de {{nouns}} para corregirlo.",
+                "sharedAmenity": "Alguna comodidad ya está para todos. Mirá el aviso en Comodidades y guardá otra vez."
             }
+        },
+        "photos": {
+            "title": "Fotos",
+            "help": {
+                "feminine": "Solo las de esta {{noun}}. Las de la pileta y el parque van en la sección Fotos. Las iguales comparten estas fotos.",
+                "masculine": "Solo las de este {{noun}}. Las de la pileta y el parque van en la sección Fotos. Los iguales comparten estas fotos."
+            },
+            "saveFirst": "Guardá primero para sumar fotos.",
+            "needed": "Para publicar hace falta al menos una foto.",
+            "add": "Agregar fotos",
+            "count": "{{count}} de {{max}} fotos",
+            "countOfOne": "{{count}} de 1 foto",
+            "cover": "Portada",
+            "state": {
+                "PENDING": "En revisión: todavía no se ve",
+                "REJECTED": "Rechazada: no se ve"
+            },
+            "full": "Llegaste al tope de tu plan: {{max}}. Para subir otra foto, borrá una.",
+            "done": {
+                "one": "Listo. Subimos la foto.",
+                "many": "Listo. Subimos las fotos.",
+                "removed": "Listo. Borramos la foto.",
+                "order": "Listo. Guardamos el orden.",
+                "text": "Listo. Guardamos los textos de la foto."
+            },
+            "batch": {
+                "saved": "Se subieron: {{names}}.",
+                "failed": "No se subieron: {{names}}.",
+                "unconfirmed": "No sabemos si se subieron: {{names}}."
+            },
+            "error": {
+                "load": "No pudimos cargar las fotos.",
+                "unconfirmedAdd": "No pudimos confirmar si la foto se subió. Actualizá la página antes de subirla otra vez.",
+                "unconfirmed": "No pudimos confirmar si el cambio se guardó. Actualizá la página para ver cómo quedaron las fotos.",
+                "changed": "Las fotos cambiaron en otra pestaña. Te mostramos las de ahora: ordenalas de nuevo.",
+                "last": {
+                    "feminine": "Hay {{nouns}} publicadas que necesitan al menos una foto. Subí otra antes de borrar esta.",
+                    "masculine": "Hay {{nouns}} publicados que necesitan al menos una foto. Subí otra antes de borrar esta."
+                }
+            }
+        },
+        "amenities": {
+            "title": "Comodidades",
+            "help": "Marcá solo lo propio. La pileta, el WiFi y lo que es de todos ya está en Servicios y comodidades.",
+            "shared": "Ya está para todos",
+            "nowShared": "Estas ya están para todos: {{names}}. Si cambiás otra comodidad, dejan de figurar como propias y se siguen viendo en tu ficha.",
+            "empty": "No pudimos cargar las comodidades. Actualizá la página para verlas."
         },
         "calendar": {
             "title": {
