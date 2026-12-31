@@ -1,0 +1,39 @@
+/* UnitGroupPhotos.module.css: the photos of a group of units (HOS-55). */
+
+.anchor:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.help {
+    margin: 0;
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
+}
+
+.count {
+    margin: 0;
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+.line {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.fileInput {
+    display: none;
+}

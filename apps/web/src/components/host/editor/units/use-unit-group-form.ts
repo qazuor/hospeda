@@ -22,8 +22,10 @@ import {
     type UnitGroupFormValues,
     type UnitGroupRequest
 } from '@repo/schemas';
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { SaveOutcome } from '@/components/account/ui/use-save-bar';
+import { accommodationEditApi } from '@/lib/api/endpoints-protected';
+import { transformAccommodationEdit } from '@/lib/api/transforms';
 import type { ApiError } from '@/lib/api/types';
 import { unitsApi } from '@/lib/api/unit-endpoints';
 import { type FieldErrors, zodIssuesToFieldErrors } from '@/lib/forms/field-errors';
@@ -48,6 +50,10 @@ export interface UseUnitGroupFormOptions {
     /** The groups the listing had when the page was read. */
     readonly knownGroupIds: readonly string[];
     readonly currency: OwnerUnitGroup['currency'];
+    /** The amenities of the whole listing when the page was read. */
+    readonly initialSharedAmenityIds: readonly string[];
+    /** A photo is being saved: the page cannot be loaded again now. */
+    readonly isPhotoBusy: RefObject<boolean>;
     readonly words: UnitWords;
     readonly t: TranslationFn;
 }
@@ -61,6 +67,8 @@ export interface UnitGroupFormState {
     readonly isByBed: boolean;
     /** The numbers that were typed for the other way of selling, so now they mean something else. */
     readonly toReview: readonly ResoldField[];
+    /** The amenities of the whole listing, as far as this page knows. */
+    readonly sharedAmenityIds: readonly string[];
     readonly change: (changes: Partial<UnitGroupFormValues>) => void;
     readonly save: () => Promise<SaveOutcome>;
     readonly discard: () => void;
@@ -97,6 +105,8 @@ export function useUnitGroupForm({
     initialGroup,
     knownGroupIds,
     currency,
+    initialSharedAmenityIds,
+    isPhotoBusy,
     words,
     t
 }: UseUnitGroupFormOptions): UnitGroupFormState {
@@ -106,6 +116,7 @@ export function useUnitGroupForm({
             ? toUnitGroupFormValues({ group: initialGroup, locale })
             : NEW_UNIT_GROUP_VALUES
     );
+    const [sharedAmenityIds, setSharedAmenityIds] = useState(initialSharedAmenityIds);
     const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
     // What is on the screen when an answer arrives, which may be newer than what was sent.
     const latest = useRef(values);
@@ -201,6 +212,26 @@ export function useUnitGroupForm({
         return refuse(describeUnitGroupError({ error, words, t }));
     }
 
+    /**
+     * The API does not say which amenity it refused. If one of them is of the whole listing by now,
+     * that is why: the page learns it and says so.
+     */
+    async function refuseSent({
+        error,
+        amenityIds
+    }: {
+        readonly error: ApiError;
+        readonly amenityIds: readonly string[] | undefined;
+    }): Promise<SaveOutcome> {
+        if (error.code !== 'VALIDATION_ERROR' || !amenityIds?.length) return refuseError(error);
+        const listing = await accommodationEditApi.getById({ id: accommodationId });
+        if (!listing.ok || !listing.data) return refuseError(error);
+        const { amenityIds: shared } = transformAccommodationEdit({ item: listing.data });
+        if (!amenityIds.some((id) => shared.includes(id))) return refuseError(error);
+        setSharedAmenityIds(shared);
+        return refuseWith('sharedAmenity');
+    }
+
     /** The groups as the server has them now. `null` when they cannot be read. */
     async function readGroups(): Promise<readonly OwnerListedUnitGroup[] | null> {
         const units = await unitsApi.list({ accommodationId });
@@ -215,7 +246,12 @@ export function useUnitGroupForm({
     }
 
     async function create(): Promise<SaveOutcome> {
-        const request = buildUnitGroupCreateRequest({ values, currency, locale });
+        const request = buildUnitGroupCreateRequest({
+            values,
+            currency,
+            locale,
+            sharedAmenityIds
+        });
         if (!request.ok) return refuseInvalid(request);
         const { body } = request;
 
@@ -232,7 +268,9 @@ export function useUnitGroupForm({
 
         const result = await unitsApi.createGroup({ accommodationId, group: body });
         if (result.ok) return goToCreated(result.data.id);
-        if (!mayHaveHappened(result.error)) return refuseError(result.error);
+        if (!mayHaveHappened(result.error)) {
+            return refuseSent({ error: result.error, amenityIds: body.amenityIds });
+        }
 
         unanswered.current = [...unanswered.current, body];
         const groups = await readGroups();
@@ -244,7 +282,12 @@ export function useUnitGroupForm({
 
     async function update(current: OwnerUnitGroup): Promise<SaveOutcome> {
         const sentValues = values;
-        const request = buildUnitGroupUpdateRequest({ values, group: current, locale });
+        const request = buildUnitGroupUpdateRequest({
+            values,
+            group: current,
+            locale,
+            sharedAmenityIds
+        });
         if (!request.ok) return refuseInvalid(request);
         const { version, ...sent } = request.body;
 
@@ -268,7 +311,7 @@ export function useUnitGroupForm({
                 if (!now || now.version === version) {
                     return mayStillHappen(error)
                         ? refuseWith('unconfirmedEdit')
-                        : refuseError(error);
+                        : refuseSent({ error, amenityIds: sent.amenityIds });
                 }
                 if (now.version !== version + 1 || !holdsUnitGroupData({ group: now, sent })) {
                     return refuseStale();
@@ -280,7 +323,7 @@ export function useUnitGroupForm({
         const nextValues = toUnitGroupFormValues({ group: next, locale });
         const typedMeanwhile = !isSameUnitGroupForm({ values: latest.current, saved: sentValues });
         // The title of the page and the menu come from the server.
-        if (next.name !== current.name && !typedMeanwhile) {
+        if (next.name !== current.name && !typedMeanwhile && !isPhotoBusy.current) {
             return leaveFor({
                 href: buildUnitGroupUrl({ locale, accommodationId, groupId: next.id }),
                 message: t(`${ROOT}.saved`)
@@ -308,6 +351,7 @@ export function useUnitGroupForm({
         isDirty: !isSameUnitGroupForm({ values, saved }),
         isByBed,
         toReview: findFieldsToReview({ values, typedFor }),
+        sharedAmenityIds,
         change,
         save: () => (group ? update(group) : create()),
         discard

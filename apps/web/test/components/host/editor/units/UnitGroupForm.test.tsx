@@ -20,11 +20,17 @@ import {
     type UnitGroupFormProps
 } from '@/components/host/editor/units/UnitGroupForm.client';
 
-const { hardNavigate, queueToastForNextPage } = vi.hoisted(() => ({
+const { hardNavigate, queueToastForNextPage, uploadEntityImage } = vi.hoisted(() => ({
     hardNavigate: vi.fn(),
+    uploadEntityImage: vi.fn(),
     queueToastForNextPage: vi.fn()
 }));
 vi.mock('@/lib/hard-navigate', () => ({ hardNavigate }));
+vi.mock('@/lib/media/upload-entity', () => ({ uploadEntityImage }));
+vi.mock('@/lib/media/compress-image', () => ({
+    compressImageForUpload: async ({ file }: { file: File }) => ({ file }),
+    isCompressionUnavailable: () => false
+}));
 vi.mock('@/store/toast-store', () => ({ addToast: vi.fn(), queueToastForNextPage }));
 
 const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -74,7 +80,8 @@ const NOTHING = {
     bedrooms: null,
     bathrooms: null,
     beds: [],
-    areaM2: null
+    areaM2: null,
+    amenityIds: []
 } satisfies Partial<OwnerListedUnitGroup>;
 
 const fetchMock = vi.fn();
@@ -99,6 +106,7 @@ const listed = (groups: readonly OwnerListedUnitGroup[]) =>
 const CREATE = 'POST /unit-groups';
 const UPDATE = `PATCH /unit-groups/${id(1)}`;
 const LIST = 'GET /units';
+const PHOTOS = `GET /unit-groups/${id(1)}/media`;
 
 /** The bodies sent to `METHOD /path`. */
 const sent = (key: string): Record<string, unknown>[] =>
@@ -107,7 +115,7 @@ const sent = (key: string): Record<string, unknown>[] =>
         .map(([, init]) => JSON.parse(String(init?.body ?? 'null')));
 
 beforeEach(() => {
-    answers = {};
+    answers = { [PHOTOS]: ok({ media: [], maxPhotos: 5 }) };
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
         const key = `${init?.method ?? 'GET'} ${String(url).split(PATH)[1]}`;
         return (answers[key] ?? fail(404, 'NOT_FOUND'))();
@@ -131,6 +139,8 @@ function renderForm(props: Partial<UnitGroupFormProps> = {}) {
             group={null}
             knownGroupIds={[id(1)]}
             currency={'ARS' as UnitGroupFormProps['currency']}
+            amenities={[]}
+            sharedAmenityIds={[]}
             {...props}
         />
     );
@@ -484,7 +494,8 @@ describe('editing a group', () => {
             )
         ).toBeInTheDocument();
         expect(field(/Precio por noche/)).toHaveValue('80.000');
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(sent(UPDATE)).toHaveLength(1);
+        expect(sent(LIST)).toEqual([]);
 
         // What this form has as saved is old, so it asks the server for the last one.
         expect(hardNavigate).not.toHaveBeenCalled();
@@ -572,6 +583,42 @@ describe('editing a group', () => {
                 replace: true
             })
         );
+    });
+
+    it('does not load the page again while a photo is being uploaded', async () => {
+        let finish: (image: unknown) => void = () => {};
+        uploadEntityImage.mockReturnValue(
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+        );
+        answers[UPDATE] = ok(saved({ name: 'Ceibo', version: 4 }));
+        answers[PHOTOS.replace('GET', 'POST')] = fail(409, 'CONFLICT');
+        renderForm(editing);
+        const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+        await waitFor(() => expect(input).toBeEnabled());
+        await userEvent.upload(
+            input as HTMLInputElement,
+            new File(['x'], 'a.jpg', { type: 'image/jpeg' })
+        );
+        await waitFor(() => expect(uploadEntityImage).toHaveBeenCalled());
+
+        await type(/^Nombre/, 'Ceibo');
+        await save();
+
+        await waitFor(() =>
+            expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull()
+        );
+        expect(sent(UPDATE)).toHaveLength(1);
+        expect(hardNavigate).not.toHaveBeenCalled();
+        finish({ url: 'https://example.com/a.jpg', publicId: 'a', width: 1, height: 1 });
+        await waitFor(() => expect(sent(PHOTOS.replace('GET', 'POST'))).toHaveLength(1));
+    });
+
+    it('opens at the photos when the list pointed to them', () => {
+        window.location.hash = '#photo';
+        renderForm(editing);
+        expect(document.activeElement).toHaveTextContent(/^Fotos/);
     });
 
     it('keeps what is typed while it saves, to save it next', async () => {
