@@ -38,6 +38,8 @@ export interface UpsertConnectionInput extends ConnectionScope {
     readonly tokenExpiresAt?: Date | null;
     /** Digest of the calendar (HOS-4085). Omitted, it stays NULL until the next sync. */
     readonly feedDigest?: string | null;
+    /** Digest of the account behind it (HOS-4082). Omitted, the next sync fills it in. */
+    readonly providerAccountDigest?: string | null;
     readonly createdById: string;
 }
 
@@ -87,7 +89,7 @@ function isLegacyUniqueViolation(error: unknown): boolean {
 /**
  * Creates the connection, or re-establishes it in place, keyed by listing, unit and provider.
  *
- * Reconnecting replaces the feed digest and clears the account one: the stored ones may
+ * Reconnecting replaces both digests, or clears the ones that are not given: the stored ones may
  * belong to another feed URL or account.
  *
  * While the old `(accommodation, provider)` index coexists with the per-unit one, two
@@ -122,7 +124,7 @@ export async function upsertConnectionByScope({
         tokenScope: connection.tokenScope ?? null,
         tokenExpiresAt: connection.tokenExpiresAt ?? null,
         feedDigest: connection.feedDigest ?? null,
-        providerAccountDigest: null,
+        providerAccountDigest: connection.providerAccountDigest ?? null,
         lastSyncStatus: 'PENDING' as const,
         isActive: true,
         updatedAt: now
@@ -376,7 +378,10 @@ export async function isGoogleAccountInUse({
 export type UnitCalendarHealth = Pick<
     AccommodationCalendarSync,
     'provider' | 'isActive' | 'lastSyncAt' | 'lastSyncStatus' | 'lastErrorMessage'
->;
+> & {
+    /** Present when the account is connected and the owner has not chosen its calendar (HOS-4098). */
+    readonly needsCalendarSelection?: true;
+};
 
 /** The calendars of one unit. */
 export interface UnitCalendarConnections {
@@ -410,7 +415,8 @@ export async function findUnitCalendarConnections({
                 isActive: sync.isActive,
                 lastSyncAt: sync.lastSyncAt,
                 lastSyncStatus: sync.lastSyncStatus,
-                lastErrorMessage: sync.lastErrorMessage
+                lastErrorMessage: sync.lastErrorMessage,
+                externalCalendarId: sync.externalCalendarId
             }
         })
         .from(accommodationUnits)
@@ -433,7 +439,18 @@ export async function findUnitCalendarConnections({
     const units = new Map<string, UnitCalendarHealth[]>();
     for (const { unitId, connection } of rows) {
         const connections = units.get(unitId) ?? [];
-        if (connection !== null) connections.push(connection as UnitCalendarHealth);
+        if (connection !== null) {
+            // The id of a Google calendar is an email address: only its absence gets out.
+            const { externalCalendarId, ...health } = connection;
+            const needsCalendarSelection =
+                health.isActive &&
+                health.provider === OccupancySourceEnum.GOOGLE_CALENDAR &&
+                externalCalendarId === null;
+            connections.push({
+                ...health,
+                ...(needsCalendarSelection ? { needsCalendarSelection } : {})
+            } as UnitCalendarHealth);
+        }
         units.set(unitId, connections);
     }
     return [...units].map(([unitId, connections]) => ({ unitId, connections }));

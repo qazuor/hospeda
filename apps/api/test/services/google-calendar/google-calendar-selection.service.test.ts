@@ -355,6 +355,26 @@ describe('resolveReconnectCalendarId (HOS-3112)', () => {
     });
 });
 
+describe('a connection without a calendar (HOS-4098)', () => {
+    it('says that the owner has to choose, without asking Google for the main one', async () => {
+        const result = await describeGoogleConnection({
+            accommodationId: ACC,
+            unitId: 'unit-coral',
+            connectionId: 'conn-1',
+            lastSyncStatus: CalendarSyncStatusEnum.PENDING,
+            lastSyncAt: null,
+            externalCalendarId: null
+        });
+
+        expect(result).toEqual({
+            externalCalendarId: null,
+            externalCalendarName: null,
+            noOccupancyFound: false,
+            needsCalendarSelection: true
+        });
+    });
+});
+
 describe('describeGoogleConnection deadline (HOS-3112)', () => {
     it('answers without a name, and without failing, when Google never responds', async () => {
         vi.useFakeTimers();

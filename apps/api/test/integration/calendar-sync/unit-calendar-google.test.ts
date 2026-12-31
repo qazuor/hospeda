@@ -16,14 +16,21 @@ import {
     sql
 } from '@repo/db';
 import { OccupancySourceEnum, PermissionEnum } from '@repo/schemas';
-import { disconnectCalendarConnection, UnitDeletionService } from '@repo/service-core';
+import {
+    type CalendarConnectionRevocationPort,
+    disconnectCalendarConnection,
+    getCalendarConnectionRevocationPort,
+    setCalendarConnectionRevocationPort,
+    UnitDeletionService
+} from '@repo/service-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
+import { calendarSyncGoogleJob } from '../../../src/cron/jobs/calendar-sync-google.job';
 import { addDaysToDate } from '../../../src/services/calendar-export/ical-feed';
+import { calendarConnectionRevocationAdapter } from '../../../src/services/calendar-sync/calendar-connection-revocation.adapter';
 import { buildGoogleFeedDigest } from '../../../src/services/calendar-sync/calendar-feed-digest';
 import { getTodayInMarketTimezone } from '../../../src/services/calendar-sync/date-range';
 import { getGoogleCredential } from '../../../src/services/google-calendar/google-calendar-credential.repository';
-import { syncAccommodationCalendar } from '../../../src/services/google-calendar/google-calendar-sync.service';
 import { saveIcalConnection } from '../../../src/services/ical-calendar/ical-credential.repository';
 import { env, validateApiEnv } from '../../../src/utils/env';
 import { apiLogger } from '../../../src/utils/logger';
@@ -394,29 +401,13 @@ describe('coming back to something else', () => {
         expect(google.revoked).toEqual(['refresh-one']);
     });
 
-    it('AC-7.16: a calendar that feeds another unit is a duplicate, and its account stays open', async () => {
-        await connected(complex.coral, 'one');
-
-        const response = await comeBack(await leaveFor(complex.ceibo), 'one');
-
-        expect(landing(response)).toEqual(landingOf(complex.ceibo, 'duplicate'));
-        expect(await connectionOf(complex.ceibo)).toBeUndefined();
-        expect(google.revoked).toEqual([]);
-        expect(
-            await syncAccommodationCalendar({
-                accommodationId: complex.accommodationId,
-                unitId: complex.coral
-            })
-        ).toMatchObject({ status: 'ok' });
-    });
-
     it('AC-7.3: knows the calendar that another unit reads by its iCal address', async () => {
         await connectAddressOf(complex.coral, 'two');
 
         const response = await comeBack(await leaveFor(complex.ceibo), 'two');
 
-        expect(landing(response)).toEqual(landingOf(complex.ceibo, 'duplicate'));
-        expect(google.revoked).toEqual(['refresh-two']);
+        expect(landing(response)).toEqual(landingOf(complex.ceibo, 'choose-calendar'));
+        expect(google.revoked).toEqual([]);
     });
 
     it('AC-7.3: and refuses the address of a calendar that another unit connected', async () => {
@@ -503,6 +494,160 @@ describe('coming back to something else', () => {
         expect(landing(response)).toEqual(landingOf(complex.coral, 'error'));
         expect(await connectionOf(complex.coral)).toBeUndefined();
         expect(google.revoked).toEqual([]);
+    });
+});
+
+describe('one account with a calendar per unit', () => {
+    let previousPort: CalendarConnectionRevocationPort | undefined;
+    beforeEach(() => {
+        previousPort = getCalendarConnectionRevocationPort();
+        setCalendarConnectionRevocationPort(calendarConnectionRevocationAdapter);
+    });
+    afterEach(() => setCalendarConnectionRevocationPort(previousPort));
+
+    /** Coral reads the main calendar of the account, so Ceibo is connected without one. */
+    async function connectBothWithOneAccount(): Promise<void> {
+        await connected(complex.coral, 'one');
+        const response = await comeBack(await leaveFor(complex.ceibo), 'one');
+        expect(landing(response)).toEqual(landingOf(complex.ceibo, 'choose-calendar'));
+    }
+    const statusOf = async (unitId: string) => {
+        const response = await call('GET', '/units/calendar-sync/status');
+        const { units } = (await response.json()).data;
+        return units.find((unit: { unitId: string }) => unit.unitId === unitId).connections;
+    };
+
+    it('the second unit chooses another calendar and syncs; the repeated one answers 409', async () => {
+        await connectBothWithOneAccount();
+        const pending = await connectionOf(complex.ceibo);
+        expect(pending).toMatchObject({
+            isActive: true,
+            externalCalendarId: null,
+            feedDigest: null,
+            lastSyncStatus: 'PENDING',
+            lastSyncAt: null
+        });
+        expect(pending?.providerAccountDigest).toBe(
+            (await connectionOf(complex.coral))?.providerAccountDigest
+        );
+        expect(await daysOf(complex.ceibo)).toEqual([]);
+        expect(google.revoked).toEqual([]);
+        expect(await statusOf(complex.ceibo)).toMatchObject([
+            { connected: true, lastSyncStatus: 'PENDING', needsCalendarSelection: true }
+        ]);
+        expect((await statusOf(complex.coral))[0]).not.toHaveProperty('needsCalendarSelection');
+
+        const listed = await call('GET', `${googleOf(complex.ceibo)}/calendars`);
+        expect((await listed.json()).data).toMatchObject({
+            calendars: [{ id: mainOf('one') }, { id: SHARED }],
+            selectedCalendarId: null
+        });
+        const repeated = await choose(complex.ceibo, mainOf('one'));
+        expect(await refusalOf(repeated)).toEqual({
+            status: 409,
+            code: 'CALENDAR_ALREADY_CONNECTED',
+            details: { unitName: 'Coral', listingName: 'El Palmar' }
+        });
+        expect(await connectionOf(complex.ceibo)).toEqual(pending);
+
+        const chosen = await choose(complex.ceibo, SHARED);
+
+        expect((await chosen.json()).data.sync.status).toBe('ok');
+        expect(await daysOf(complex.ceibo)).toEqual(fromGoogle(7));
+        expect(await daysOf(complex.coral)).toEqual(fromGoogle(5));
+        expect((await statusOf(complex.ceibo))[0]).not.toHaveProperty('needsCalendarSelection');
+    });
+
+    it('the cron and syncing by hand skip it, without an error nor reading the main calendar', async () => {
+        await connectBothWithOneAccount();
+        const pending = await connectionOf(complex.ceibo);
+        const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+
+        const swept = await calendarSyncGoogleJob.handler({
+            logger,
+            startedAt: new Date(),
+            dryRun: false
+        });
+        const byHand = await call('POST', `/units/${complex.ceibo}/calendar-sync`, {
+            body: { provider: 'google' }
+        });
+
+        expect(swept).toMatchObject({ success: true, errors: 0 });
+        expect(swept.details).toMatchObject({ ok: 1, skipped: 1, needsReconnect: 0 });
+        expect((await byHand.json()).data).toEqual({
+            status: 'skipped',
+            reason: 'no-calendar-id'
+        });
+        expect(await connectionOf(complex.ceibo)).toEqual(pending);
+        expect(await daysOf(complex.ceibo)).toEqual([]);
+    });
+
+    it('disconnecting it leaves the account open for the other unit, and closes it with the last', async () => {
+        await connectBothWithOneAccount();
+
+        for (const [unitId, revoked] of [
+            [complex.ceibo, []],
+            [complex.coral, ['refresh-one']]
+        ] as const) {
+            const response = await app.request(
+                `${BASE}/${complex.accommodationId}/units/${unitId}/calendar-sync/google`,
+                {
+                    method: 'DELETE',
+                    headers: actorHeaders({
+                        id: ownerId,
+                        permissions: [
+                            PermissionEnum.ACCOMMODATION_UPDATE_OWN,
+                            PermissionEnum.ACCOMMODATION_OCCUPANCY_MANAGE
+                        ]
+                    })
+                }
+            );
+            expect((await response.json()).data).toEqual({ disconnected: true });
+            expect(google.revoked).toEqual(revoked);
+        }
+        // Closed on our side only, so its row is gone.
+        expect(await statusOf(complex.ceibo)).toEqual([]);
+    });
+
+    it('keeps the account open while the other unit is deleted', async () => {
+        google.days.set(mainOf('one'), []);
+        await connectBothWithOneAccount();
+
+        await deleteCoral();
+
+        expect(google.revoked).toEqual([]);
+        expect((await choose(complex.ceibo, mainOf('one'))).status).toBe(200);
+    });
+
+    it('leaving again without having chosen does not lock the owner out', async () => {
+        await connectBothWithOneAccount();
+
+        const again = await comeBack(await leaveFor(complex.ceibo), 'one');
+        expect(landing(again)).toEqual(landingOf(complex.ceibo, 'choose-calendar'));
+
+        await connected(complex.ceibo, 'two');
+        expect(await daysOf(complex.ceibo)).toEqual(fromGoogle(6));
+    });
+
+    it('a unit deleted meanwhile gets nothing, not even a connection without a calendar', async () => {
+        await connected(complex.ceibo, 'one');
+        const state = await leaveFor(complex.coral);
+        await deleteCoral();
+
+        expect(landing(await comeBack(state, 'one'))).toEqual(
+            landingOf(complex.coral, 'unit-gone')
+        );
+        expect(await connectionOf(complex.coral)).toBeUndefined();
+        expect(google.revoked).toEqual([]);
+    });
+
+    it('a unit that already reads its calendar by its iCal address is connected without one', async () => {
+        await connectAddressOf(complex.coral, 'one');
+
+        const response = await comeBack(await leaveFor(complex.coral), 'one');
+
+        expect(landing(response)).toEqual(landingOf(complex.coral, 'choose-calendar'));
+        expect((await connectionOf(complex.coral))?.externalCalendarId).toBeNull();
     });
 });
 

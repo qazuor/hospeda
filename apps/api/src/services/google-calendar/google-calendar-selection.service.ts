@@ -293,6 +293,8 @@ export interface GoogleConnectionDescription {
     readonly externalCalendarName: string | null;
     /** `true` when the last sync succeeded and left no occupancy row from this calendar. */
     readonly noOccupancyFound: boolean;
+    /** Present when the owner has not chosen a calendar yet, so nothing is read (HOS-4098). */
+    readonly needsCalendarSelection?: true;
 }
 
 /**
@@ -353,5 +355,10 @@ export const describeGoogleConnection = async (params: {
         noOccupancyFound = !rows.some((row) => row.unitId === unitId && row.source === PROVIDER);
     }
 
-    return { externalCalendarId, externalCalendarName, noOccupancyFound };
+    return {
+        externalCalendarId,
+        externalCalendarName,
+        noOccupancyFound,
+        ...(externalCalendarId === null ? { needsCalendarSelection: true } : {})
+    };
 };

@@ -114,6 +114,8 @@ export interface SaveGoogleConnectionInput {
     readonly externalCalendarId?: string | null;
     /** Digest of that calendar, when its real id is known. Omitted, the next sync fills it in. */
     readonly feedDigest?: string;
+    /** Digest of the Google account, when it is known. Omitted, the next sync fills it in. */
+    readonly providerAccountDigest?: string;
     /** The plaintext access token to encrypt and persist. MUST NOT be logged. */
     readonly accessToken: string;
     /** The plaintext refresh token to encrypt and persist, if Google issued one. MUST NOT be logged. */
@@ -300,6 +302,7 @@ export async function saveGoogleConnection(
         unitId,
         externalCalendarId,
         feedDigest,
+        providerAccountDigest,
         accessToken,
         refreshToken,
         tokenScope,
@@ -327,6 +330,7 @@ export async function saveGoogleConnection(
         provider: GOOGLE_PROVIDER,
         externalCalendarId: externalCalendarId ?? null,
         ...(feedDigest === undefined ? {} : { feedDigest }),
+        ...(providerAccountDigest === undefined ? {} : { providerAccountDigest }),
         accessTokenCiphertext: accessTokenEncrypted.ciphertext,
         accessTokenIv: accessTokenEncrypted.iv,
         accessTokenAuthTag: accessTokenEncrypted.authTag,

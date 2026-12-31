@@ -26,8 +26,8 @@
  * ## A unit of a complex or hotel (HOS-4098)
  *
  * The `state` may also name a unit. Then `connectGoogleToUnit` checks the unit and the owner again
- * while it saves, and the redirect carries the `unitId` and two more results: `unit-gone` and
- * `duplicate`. The flow of a common listing does not change.
+ * while it saves, and the redirect carries the `unitId` and three more results: `choose-calendar`,
+ * `unit-gone` and `duplicate`. The flow of a common listing does not change.
  *
  * On success the tokens are exchanged and persisted (encrypted) via
  * `saveGoogleConnection`; on any failure NO partial credential is stored. The
@@ -142,8 +142,8 @@ const runFirstSync = async (scope: CalendarOwnerScope): Promise<void> => {
  * GET /api/v1/protected/accommodations/calendar-sync/google/callback
  *
  * Completes the Google Calendar OAuth flow and 302-redirects back to the web
- * editor with a `calendarSync` flag (`connected` or `error`; for a unit also `unit-gone`
- * or `duplicate`). Public (skipAuth) — the
+ * editor with a `calendarSync` flag (`connected` or `error`; for a unit also
+ * `choose-calendar`, `unit-gone` or `duplicate`). Public (skipAuth) — the
  * one-time CSRF state + the double-submit cookie are the credentials.
  */
 export const protectedCalendarGoogleCallbackRoute = createPublicRoute({

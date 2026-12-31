@@ -44,10 +44,17 @@ const PROVIDER = OccupancySourceEnum.GOOGLE_CALENDAR;
  * How it ended:
  * - `connected`: saved, ready for its first sync.
  * - `unit-gone`: the unit was deleted, or the listing deleted or handed to another owner.
- * - `duplicate`: its calendar already feeds another unit or listing of the owner.
+ * - `choose-calendar`: saved without a calendar, because the first one already feeds another unit or
+ *   listing of the owner. Nothing is read until they choose another.
+ * - `duplicate`: the same clash when the unit already reads a calendar, which stays as it was.
  * - `error`: Google or the database failed.
  */
-export type GoogleUnitConnectionResult = 'connected' | 'unit-gone' | 'duplicate' | 'error';
+export type GoogleUnitConnectionResult =
+    | 'connected'
+    | 'choose-calendar'
+    | 'unit-gone'
+    | 'duplicate'
+    | 'error';
 
 /** Input of {@link connectGoogleToUnit}. */
 export interface ConnectGoogleToUnitInput {
@@ -100,30 +107,47 @@ const findConnection = async (
         tx
     )) as StoredCalendarConnection | null;
 
-/** Saves the connection with one calendar, or throws the refusal having changed nothing. */
-async function saveWithCalendar({
+/** Whether a unit already reads a calendar: a refused return must leave such a connection alone. */
+const isWorking = (connection: StoredCalendarConnection | null): boolean =>
+    connection?.isActive === true && connection.externalCalendarId !== null;
+
+/**
+ * Saves the connection, or throws the refusal having changed nothing.
+ *
+ * Without a calendar (`calendarId: null`) it reads nothing until the owner chooses one, and it
+ * never replaces a connection that works.
+ *
+ * @returns Whether it was saved.
+ */
+async function saveConnection({
     input,
     calendarId,
     accountDigest
 }: {
     readonly input: ConnectGoogleToUnitInput;
-    readonly calendarId: string;
+    readonly calendarId: string | null;
     readonly accountDigest: string;
-}): Promise<void> {
+}): Promise<boolean> {
     const { accommodationId, unitId, ownerId, createdById, tokens } = input;
-    const feedDigest = buildGoogleFeedDigest({ calendarId });
-    await saveUnlessConnected({
+    const calendar =
+        calendarId === null
+            ? null
+            : { calendarId, feedDigest: buildGoogleFeedDigest({ calendarId }) };
+    return saveUnlessConnected({
         scope: { accommodationId, unitId, provider: PROVIDER },
-        feedDigest,
+        feedDigest: calendar?.feedDigest ?? null,
         expectedOwnerId: ownerId,
         save: async (tx) => {
             const previous = await findConnection(input, tx);
+            // Another return may have connected the unit since it was read.
+            if (calendar === null && isWorking(previous)) return false;
             await saveGoogleConnection(
                 {
                     accommodationId,
                     unitId,
                     externalCalendarId: calendarId,
-                    feedDigest,
+                    ...(calendar === null ? {} : { feedDigest: calendar.feedDigest }),
+                    providerAccountDigest: accountDigest,
                     accessToken: tokens.accessToken,
                     refreshToken: tokens.refreshToken ?? null,
                     tokenScope: tokens.scope ?? null,
@@ -133,8 +157,9 @@ async function saveWithCalendar({
                 tx
             );
             if (
+                calendar !== null &&
                 previous !== null &&
-                !readsSameCalendar({ previous, calendarId, feedDigest, accountDigest })
+                !readsSameCalendar({ previous, ...calendar, accountDigest })
             ) {
                 // The nights of the calendar this unit no longer reads, past ones included.
                 await accommodationOccupancyModel.replaceFutureSyncOccupancy(
@@ -149,6 +174,7 @@ async function saveWithCalendar({
                     tx
                 );
             }
+            return true;
         }
     });
 }
@@ -183,7 +209,8 @@ async function closeUnusedGrant({
 }
 
 /**
- * Tries the calendars in order; the next one only when the previous feeds another unit.
+ * Tries the calendars in order; the next one only when the previous feeds another unit. `null`
+ * saves the connection without a calendar.
  *
  * @throws Whatever failed, when it is neither of the two refusals.
  */
@@ -193,13 +220,13 @@ async function saveWithFirstFree({
     accountDigest
 }: {
     readonly input: ConnectGoogleToUnitInput;
-    readonly calendarIds: readonly string[];
+    readonly calendarIds: readonly (string | null)[];
     readonly accountDigest: string;
 }): Promise<Exclude<GoogleUnitConnectionResult, 'error'>> {
     for (const calendarId of calendarIds) {
         try {
-            await saveWithCalendar({ input, calendarId, accountDigest });
-            return 'connected';
+            const isSaved = await saveConnection({ input, calendarId, accountDigest });
+            if (isSaved) return calendarId === null ? 'choose-calendar' : 'connected';
         } catch (error) {
             if (!(error instanceof ServiceError)) throw error;
             if (error.code === ServiceErrorCode.NOT_FOUND) return 'unit-gone';
@@ -213,8 +240,9 @@ async function saveWithFirstFree({
  * Connects to a unit the Google account that has just granted its permission.
  *
  * It starts with the calendar the unit already used, when the account has it, or with the main one
- * of the account; the owner chooses another afterwards. A unit that was DISCONNECTED, and whose old
- * calendar feeds another unit by now, starts with the main one too.
+ * of the account; the owner chooses another afterwards. When the unit reads nothing now and those
+ * calendars feed other units, the account is connected all the same and the owner has to choose: the
+ * usual case is one account with a calendar per cabin.
  *
  * @param input - The unit, who asked and the tokens.
  * @returns How it ended. It never throws.
@@ -232,7 +260,7 @@ export async function connectGoogleToUnit(
 
         const existing = await findConnection(input);
         const first = calendars.find(({ id }) => id === existing?.externalCalendarId)?.id ?? main;
-        const calendarIds = existing?.isActive || first === main ? [first] : [first, main];
+        const calendarIds = isWorking(existing) ? [first] : [...new Set([first, main]), null];
         result = await saveWithFirstFree({ input, calendarIds, accountDigest });
     } catch (error) {
         apiLogger.warn(
@@ -246,7 +274,8 @@ export async function connectGoogleToUnit(
         result = 'error';
     }
     // An account that could not be identified may be the one of a working connection.
-    if (result !== 'connected' && accountDigest !== null) {
+    const isStored = result === 'connected' || result === 'choose-calendar';
+    if (!isStored && accountDigest !== null) {
         await closeUnusedGrant({ input, accountDigest });
     }
     return result;

@@ -45,7 +45,8 @@ export const protectedUnitCalendarConnectGoogleRoute = createProtectedRoute({
     description:
         'Returns the Google address where the owner gives the permission. On the way back the unit ' +
         'and the owner are checked again, and the browser lands on the web with ' +
-        'calendarSync=connected, unit-gone, duplicate or error, and the unitId. Requires ' +
+        'calendarSync=connected, choose-calendar (connected, but the owner has to choose a ' +
+        'calendar), unit-gone, duplicate or error, and the unitId. Requires ' +
         'ACCOMMODATION_OCCUPANCY_MANAGE, ownership and a live CAN_SYNC_EXTERNAL_CALENDAR entitlement.',
     tags: ['Accommodations'],
     requestParams: UnitHttpParamsSchema.shape,

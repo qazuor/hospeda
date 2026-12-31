@@ -329,6 +329,7 @@ describe('where the callback lands', () => {
         `https://web.example.test/?calendarSync=${result}&accommodationId=${ACCOMMODATION_ID}&unitId=${UNIT_ID}`;
 
     it.each([
+        'choose-calendar',
         'unit-gone',
         'duplicate',
         'error'
