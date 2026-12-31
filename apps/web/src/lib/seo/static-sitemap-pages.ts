@@ -189,6 +189,7 @@ export const NON_SITEMAP_STATIC_PAGES: Readonly<Record<string, StaticSitemapExcl
     // HOS-3464 / HOS-3462: signed agreement link and the payment return page. Not in robots.txt,
     // so a crawler can read the noindex.
     '/acuerdo/': 'noindex',
+    '/acuerdo/resultado/': 'noindex',
     '/alojamientos/comparar/': 'noindex',
     '/comer-y-salir/comparar/': 'noindex',
     '/experiencias/comparar/': 'noindex',

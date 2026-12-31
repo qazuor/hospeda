@@ -79,6 +79,9 @@ const { locale, analytics = true } = Astro.props;
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+		<!-- Scrubs that must run before any other script or subresource (HOS-3462). -->
+		<slot name="head-early" />
+
 		<!-- HOS-3226: runs before anything paints, so a signed-in visitor never sees
 		     the page in a language other than the one saved on their account. -->
 		<AccountLocaleRedirectScript />
