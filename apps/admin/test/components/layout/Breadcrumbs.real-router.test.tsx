@@ -213,7 +213,7 @@ describe('no real route falls back to the raw segment (HOS-4241)', () => {
         expect(addressPatternOf('clientes/suscripciones/$subscriptionId.pause.tsx')).toBe(
             '/clientes/suscripciones/:param/pause'
         );
-        expect(addressPatternOf('dashboard.lazy.tsx')).toBe('/dashboard');
+        expect(addressPatternOf('pendientes/index.tsx')).toBe('/pendientes');
         expect(collectRouteFiles(join(ROUTES_ROOT, 'ai'), 'ai/')).toContain(
             'ai/whatsapp-link-reviews/index.tsx'
         );

@@ -187,7 +187,6 @@ vi.mock('@/config/ia/validate', () => ({
                 ]
             }
         },
-        dashboards: {},
         createActions: {},
         roles: {}
     }
@@ -240,7 +239,6 @@ const BASE_ROLE_CONFIG: RoleConfig = {
     enabled: true,
     label: 'Admin',
     mainMenu: ['inicio', 'catalogo'],
-    dashboard: 'adminDashboard',
     topbar: { showSearch: true, showQuickCreate: null, accountInMenu: false },
     mobile: { bottomNav: null, fab: null },
     labelOverrides: {}

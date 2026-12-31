@@ -110,7 +110,7 @@ See all registered routes:
     │   ├── signin
     │   └── signup
     └── _authed/
-        ├── dashboard
+        ├── pendientes
         └── accommodations/
             ├── index
             ├── $id
@@ -122,8 +122,8 @@ See all registered routes:
 ```text
 Track navigation:
 1. / → /auth/signin
-2. /auth/signin → /dashboard
-3. /dashboard → /accommodations
+2. /auth/signin → /pendientes
+3. /pendientes → /accommodations
 4. /accommodations → /accommodations/123
 ```
 

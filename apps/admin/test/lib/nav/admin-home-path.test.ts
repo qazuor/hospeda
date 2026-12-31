@@ -11,11 +11,11 @@ it.each([
 ])('%s uses the shared home path instead of a literal', (path) => {
     const source = readFileSync(new URL(`../../../src/${path}`, import.meta.url), 'utf8');
     expect(source).toMatch(/import \{ ADMIN_HOME_PATH \}/);
-    expect(source).not.toMatch(/['"`]\/dashboard['"`]/);
+    expect(source).not.toMatch(/['"`]\/(?:dashboard|pendientes)['"`]/);
 });
 
-it('retains the dashboard default and preserves a pending destination', () => {
-    expect(ADMIN_HOME_PATH).toBe('/dashboard');
+it('defaults to the pending work inbox and preserves a pending destination', () => {
+    expect(ADMIN_HOME_PATH).toBe('/pendientes');
     expect(sanitizeSigninRedirect({ redirect: undefined })).toBe(ADMIN_HOME_PATH);
     expect(sanitizeSigninRedirect({ redirect: '/contenido/eventos/abc?tab=details' })).toBe(
         '/contenido/eventos/abc?tab=details'

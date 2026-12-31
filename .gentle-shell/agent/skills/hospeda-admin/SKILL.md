@@ -85,7 +85,7 @@ está modificando.
 
 ## Smoke y onboarding
 
-Si una navegación del admin parece volver a `/dashboard`, comprobá primero si
+Si una navegación del admin parece volver a `/pendientes`, comprobá primero si
 está visible el welcome guide/tour. Cerrá el overlay (`Salir`, skip o close) y
 repetí la navegación antes de investigar guards, permisos o rutas. Un error de
 parámetros de billing puede ser un problema separado y no necesariamente la

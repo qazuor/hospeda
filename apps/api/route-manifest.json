@@ -1198,6 +1198,14 @@
             "path": "/api/v1/admin/direct-emails/preview"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/segments"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/segments/:key/audience"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/direct-emails/test-send"
         },
@@ -1844,10 +1852,6 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/moderation/host-trade-reviews/pending-count"
-        },
-        {
-            "method": "GET",
-            "path": "/api/v1/admin/moderation/pending-count"
         },
         {
             "method": "GET",

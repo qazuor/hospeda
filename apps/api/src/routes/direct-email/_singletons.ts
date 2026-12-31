@@ -9,6 +9,7 @@
 
 import { ServiceErrorCode } from '@repo/schemas';
 import {
+    DirectEmailAudienceService,
     DirectEmailMessageService,
     DirectEmailSuppressionService,
     DirectEmailTemplateService,
@@ -17,11 +18,13 @@ import {
 // `/types` is the ServiceError class `handleRouteError` checks with `instanceof`.
 import { ServiceError } from '@repo/service-core/types';
 import { createDirectEmailMailer } from '../../services/direct-email/direct-email-mailer';
+import { fingerprintAddress } from '../../services/email-outbox/bounced-address-log';
 import { resolveDirectEmailFromEmail } from '../../utils/email-sender';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
 
 let cachedMessageService: DirectEmailMessageService | null = null;
+let cachedAudienceService: DirectEmailAudienceService | null = null;
 let cachedTemplateService: DirectEmailTemplateService | null = null;
 let cachedSuppressionService: DirectEmailSuppressionService | null = null;
 
@@ -49,6 +52,21 @@ export function getDirectEmailMessageService(): DirectEmailMessageService {
         );
     }
     return cachedMessageService;
+}
+
+/**
+ * Process-wide {@link DirectEmailAudienceService}.
+ *
+ * @returns The service
+ */
+export function getDirectEmailAudienceService(): DirectEmailAudienceService {
+    if (!cachedAudienceService) {
+        cachedAudienceService = new DirectEmailAudienceService(
+            { logger: apiLogger },
+            { fingerprintAddress }
+        );
+    }
+    return cachedAudienceService;
 }
 
 /**
@@ -106,6 +124,7 @@ export function unwrapDirectEmailResult<T>(result: ServiceOutput<T>): T {
  */
 export function _resetDirectEmailSingletons(): void {
     cachedMessageService = null;
+    cachedAudienceService = null;
     cachedTemplateService = null;
     cachedSuppressionService = null;
 }

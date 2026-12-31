@@ -6,6 +6,8 @@
  * integration surface of the old FAB without rendering any visible button:
  * - Ctrl+Shift+F keyboard shortcut opens the in-page FeedbackModal.
  * - `feedback:open` CustomEvent opens the modal and replies `feedback:ack`.
+ * - Both ask the `feedback-widget` flag first, on every attempt: while it is cut
+ *   the visitor gets a notice instead of the form (HOS-3700).
  * - Sentry correlation bridge (lastEventId / captureFeedback) is wired
  *   identically to FeedbackFABClient.
  * - Console capture and runtime trackers (navigation history, last
@@ -30,11 +32,14 @@ import {
     useConsoleCapture,
     useKeyboardShortcut
 } from '@repo/feedback';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadFeedbackStyles } from '@/components/feedback/load-feedback-styles';
 import { UMAMI_BLOCK_PROPS } from '@/lib/analytics/recording-block';
+import { isFeatureEnabled } from '@/lib/feature-flags';
+import { createTranslations, DEFAULT_LOCALE, isValidLocale } from '@/lib/i18n';
 import { captureFeedback, getLastEventId } from '@/lib/observability/sentry-lazy';
+import { addToast } from '@/store/toast-store';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -83,6 +88,16 @@ function getSentryEventId(): string | undefined {
  */
 function handleSentryFeedback(payload: SentryFeedbackBridgePayload): void {
     captureFeedback({ ...payload });
+}
+
+/**
+ * Tells the visitor that reports are paused. The locale is read from the document
+ * because the island outlives the page that rendered it.
+ */
+function showPausedNotice(): void {
+    const pageLocale = document.documentElement.getAttribute('data-locale') ?? '';
+    const { t } = createTranslations(isValidLocale(pageLocale) ? pageLocale : DEFAULT_LOCALE);
+    addToast({ type: 'info', message: t('ui.feedback.paused') });
 }
 
 // ---------------------------------------------------------------------------
@@ -149,33 +164,46 @@ export function FeedbackHeadlessHost({
     }, []);
 
     // ------------------------------------------------------------------
-    // Keyboard shortcut: Ctrl+Shift+F (Cmd+Shift+F on macOS)
+    // Opening: one path for the shortcut and the event
     // ------------------------------------------------------------------
 
-    const handleToggle = useCallback(() => {
-        setIsOpen((prev) => {
-            const next = !prev;
-            if (next) captureSentryEventId();
-            return next;
-        });
+    /** An attempt waiting for the flag; another one meanwhile adds nothing to it. */
+    const isOpeningRef = useRef<boolean>(false);
+
+    const requestOpen = useCallback(async (): Promise<void> => {
+        // Before asking: the error banner leaves for `/feedback` without an answer in 500 ms.
+        window.dispatchEvent(new CustomEvent('feedback:ack'));
+        if (isOpeningRef.current) return;
+        isOpeningRef.current = true;
+        captureSentryEventId();
+        try {
+            if (await isFeatureEnabled({ key: 'feedback-widget' })) {
+                setIsOpen(true);
+            } else {
+                showPausedNotice();
+            }
+        } finally {
+            isOpeningRef.current = false;
+        }
     }, [captureSentryEventId]);
+
+    // Keyboard shortcut: Ctrl+Shift+F (Cmd+Shift+F on macOS). It also closes.
+    const handleToggle = useCallback(() => {
+        if (isOpen) {
+            setIsOpen(false);
+        } else {
+            void requestOpen();
+        }
+    }, [isOpen, requestOpen]);
 
     useKeyboardShortcut({ onToggle: handleToggle });
 
-    // ------------------------------------------------------------------
     // External open request via CustomEvent (error pages, footer link, etc.)
-    // ------------------------------------------------------------------
-
     useEffect(() => {
-        const handleExternalOpen = () => {
-            captureSentryEventId();
-            setIsOpen(true);
-            // Acknowledge so the caller knows the host handled the request
-            window.dispatchEvent(new CustomEvent('feedback:ack'));
-        };
+        const handleExternalOpen = () => void requestOpen();
         window.addEventListener('feedback:open', handleExternalOpen);
         return () => window.removeEventListener('feedback:open', handleExternalOpen);
-    }, [captureSentryEventId]);
+    }, [requestOpen]);
 
     // ------------------------------------------------------------------
     // Close handler

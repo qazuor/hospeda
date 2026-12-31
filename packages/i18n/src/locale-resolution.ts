@@ -28,7 +28,7 @@
 import {
     defaultLocale as DEFAULT_LOCALE,
     locales as DEFAULT_SUPPORTED_LOCALES
-} from './config.shared';
+} from './locale-config';
 
 /** A parsed `Accept-Language` header entry, before it is ranked by `q`. */
 interface ParsedAcceptLanguageEntry {

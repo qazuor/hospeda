@@ -217,6 +217,6 @@ export const communicationAndAiCases = families.flatMap(({ old, base, itemId, pa
         routeId: `/_authed${base}${suffix}${index ? '/' : ''}`,
         sectionId: old[0] === 'ai' ? 'ia' : 'comunicacion',
         itemId: page.itemId ?? itemId,
-        denied: clientGate ? '/dashboard' : '/auth/forbidden'
+        denied: clientGate ? '/pendientes' : '/auth/forbidden'
     }))
 );

@@ -149,6 +149,7 @@ export const CRITICAL_I18N_KEY_PREFIXES = [
     'nav.theme',
     'nav.userMenu.preferences',
     'ui.accessibility.closeToast',
+    'ui.feedback',
     'ui.preferenceErrors',
     'venue.editOwn'
 ] as const;

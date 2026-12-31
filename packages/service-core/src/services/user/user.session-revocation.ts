@@ -40,7 +40,7 @@ import { and, type DrizzleClient, eq, getDb, ne, sessions } from '@repo/db';
  *   the password (HOS-4419).
  * @param params.tx - Optional transaction, so the revocation commits or rolls
  *   back together with the delete that triggered it.
- * @returns The number of session rows removed.
+ * @returns How many of the removed sessions were still valid.
  */
 export const revokeUserSessions = async (params: {
     userId: string;
@@ -60,14 +60,11 @@ export const revokeUserSessions = async (params: {
             exceptSessionId === undefined
                 ? ownedByAccount
                 : and(ownedByAccount, ne(sessions.id, exceptSessionId))
-        );
+        )
+        .returning({ expiresAt: sessions.expiresAt });
 
-    // node-postgres resolves a DELETE without RETURNING to a QueryResult whose
-    // `rowCount` is the number of rows removed (HOS-2766: the ban route reports
-    // it). The array branch covers drivers or mocks that return rows.
-    if (Array.isArray(removed)) {
-        return { revokedCount: removed.length };
-    }
-    const rowCount = (removed as { rowCount?: number | null } | undefined)?.rowCount;
-    return { revokedCount: typeof rowCount === 'number' ? rowCount : 0 };
+    // Expired rows stay in the table until something deletes them. They go too, but nobody
+    // was signed in with them, so they are not counted (HOS-4422).
+    const now = Date.now();
+    return { revokedCount: removed.filter(({ expiresAt }) => expiresAt.getTime() > now).length };
 };

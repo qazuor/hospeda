@@ -33,11 +33,11 @@ Route protection ensures that only authenticated and authorized users can access
 ### Basic Protected Route
 
 ```tsx
-// src/routes/_authed/dashboard.tsx
+// src/routes/_authed/pendientes/index.tsx
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { getAuth } from '@repo/auth-ui/server';
 
-export const Route = createFileRoute('/_authed/dashboard')({
+export const Route = createFileRoute('/_authed/pendientes/')({
   beforeLoad: async () => {
     const { userId } = await getAuth();
 
@@ -66,7 +66,7 @@ export const Route = createFileRoute('/_authed/_admin/users')({
     }
 
     if (sessionClaims?.role !== 'admin') {
-      throw redirect({ to: '/dashboard' });
+      throw redirect({ to: '/pendientes' });
     }
   },
   component: UsersPage,
@@ -181,7 +181,7 @@ export const Route = createFileRoute('/admin/users')({
     // Check role
     if (authState.role !== 'admin') {
       throw redirect({
-        to: '/dashboard',
+        to: '/pendientes',
         search: {
           error: 'Insufficient permissions',
         },
@@ -256,7 +256,7 @@ function AuthedLayout() {
 
 ```text
 src/routes/_authed/
-├── dashboard.tsx          → Protected
+├── pendientes/index.tsx   → Protected
 ├── profile.tsx            → Protected
 ├── settings.tsx           → Protected
 └── accommodations/
@@ -291,7 +291,7 @@ export const Route = createFileRoute('/_authed/_admin')({
     // Now check admin role
     if (!authState.isAdmin) {
       throw redirect({
-        to: '/dashboard',
+        to: '/pendientes',
         search: {
           error: 'Admin access required',
         },
@@ -372,7 +372,7 @@ export const Route = createFileRoute('/auth/signin')({
 
 function SignInPage() {
   const search = Route.useSearch();
-  const redirectUrl = search.redirect || '/dashboard';
+  const redirectUrl = search.redirect || '/pendientes';
 
   return (
     <SignIn
@@ -397,7 +397,7 @@ beforeLoad: async () => {
 
   if (sessionClaims?.role !== 'admin') {
     throw redirect({
-      to: '/dashboard',
+      to: '/pendientes',
       search: {
         error: 'You do not have permission to access this page',
         returnTo: window.location.pathname,
@@ -410,7 +410,7 @@ beforeLoad: async () => {
 **Display error in dashboard:**
 
 ```tsx
-// src/routes/_authed/dashboard.tsx
+// src/routes/_authed/pendientes/index.tsx
 import { z } from 'zod';
 
 const searchSchema = z.object({
@@ -418,7 +418,7 @@ const searchSchema = z.object({
   returnTo: z.string().optional(),
 });
 
-export const Route = createFileRoute('/_authed/dashboard')({
+export const Route = createFileRoute('/_authed/pendientes/')({
   validateSearch: searchSchema,
   component: DashboardPage,
 });
@@ -569,7 +569,7 @@ export const Route = createFileRoute('/_authed/accommodations/$id/edit')({
 Show loading state during auth check:
 
 ```tsx
-export const Route = createFileRoute('/_authed/dashboard')({
+export const Route = createFileRoute('/_authed/pendientes/')({
   beforeLoad: async () => {
     const authState = await fetchAuthState();
 
@@ -641,7 +641,7 @@ export const Route = createFileRoute('/_authed')({
 Handle errors during auth check:
 
 ```tsx
-export const Route = createFileRoute('/_authed/dashboard')({
+export const Route = createFileRoute('/_authed/pendientes/')({
   beforeLoad: async () => {
     const authState = await fetchAuthState();
 
@@ -744,7 +744,7 @@ function AdminPage() {
 ```tsx
 // Protect entire group with layout
 _authed/
-├── dashboard.tsx         → Auto-protected
+├── pendientes/index.tsx  → Auto-protected
 ├── profile.tsx           → Auto-protected
 └── settings.tsx          → Auto-protected
 ```
@@ -753,7 +753,7 @@ _authed/
 
 ```tsx
 // Duplicate protection in every route
-dashboard.tsx → beforeLoad: check auth
+pendientes/index.tsx → beforeLoad: check auth
 profile.tsx → beforeLoad: check auth
 settings.tsx → beforeLoad: check auth
 ```
@@ -853,8 +853,8 @@ export const Route = createFileRoute('/auth/signin')({
     const { userId } = await getAuth();
 
     if (userId) {
-      // Already signed in, redirect to dashboard
-      throw redirect({ to: '/dashboard' });
+      // Already signed in, redirect to the pending work inbox
+      throw redirect({ to: '/pendientes' });
     }
   },
   component: SignInPage,
@@ -878,7 +878,7 @@ export const Route = createFileRoute('/_authed/analytics')({
 
     if (!allowedRoles.includes(role)) {
       throw redirect({
-        to: '/dashboard',
+        to: '/pendientes',
         search: {
           error: 'Analytics requires manager or admin role',
         },
@@ -926,12 +926,12 @@ beforeLoad: async () => {
 ```tsx
 // ❌ Bad - circular redirect
 _authed → check auth → redirect to /signin
-/signin → check if signed in → redirect to /dashboard
-/dashboard → check auth → redirect to /signin
+/signin → check if signed in → redirect to /pendientes
+/pendientes → check auth → redirect to /signin
 
 // ✅ Good - clear flow
 _authed → check auth → redirect to /signin (stop)
-/signin → if signed in → redirect to /dashboard (stop)
+/signin → if signed in → redirect to /pendientes (stop)
 ```
 
 ### Issue: "User sees protected content briefly"

@@ -19,9 +19,9 @@ it('shares the navigation guard session read across a preload and two navigation
     fetchAuthSession.mockResolvedValue(session);
     const signal = new AbortController().signal;
 
-    await expect(readPanelSession({ pathname: '/dashboard', preload: true, signal })).resolves.toBe(
-        session
-    );
+    await expect(
+        readPanelSession({ pathname: '/pendientes', preload: true, signal })
+    ).resolves.toBe(session);
     await expect(
         readPanelSession({ pathname: '/clientes/usuarios', preload: false, signal })
     ).resolves.toBe(session);

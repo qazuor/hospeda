@@ -87,6 +87,10 @@ export async function enqueueAttemptNotCompletedNotice(input: {
               .where(eq(subscriptions.id, subscription.succeedsId))
               .limit(1)
         : [];
+    // Typed here because the outbox payload accepts any value, a forgotten `await` included.
+    const planName: string | null = plan
+        ? await resolvePlanDisplayName({ vertical: subscription.vertical, plan })
+        : null;
     const template = ATTEMPT_NOT_COMPLETED_TEMPLATE;
     await emailOutboxModel.enqueue(
         {
@@ -96,9 +100,7 @@ export async function enqueueAttemptNotCompletedNotice(input: {
             payload: {
                 subscriptionId: subscription.id,
                 vertical: subscription.vertical,
-                planName: plan
-                    ? resolvePlanDisplayName({ vertical: subscription.vertical, plan })
-                    : null,
+                planName,
                 // A suspended plan gives no service, so the mail must not say it «continues».
                 attempt: subscription.succeedsId
                     ? predecessor?.status === 'SUSPENDED'

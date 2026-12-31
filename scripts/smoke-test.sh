@@ -93,7 +93,7 @@ check_status() {
 
 # Like check_status but accepts any of several status codes (useful when the
 # target host can answer with multiple legitimate codes — e.g. the web apex
-# answers 301 or 302 to a locale home, or the admin apex 307 to /dashboard).
+# answers 301 or 302 to a locale home, or the admin apex 307 to /pendientes).
 check_status_any() {
     local url=$1
     shift
@@ -146,7 +146,7 @@ check_status "${API}/health" "200"
 check_status_any "${WEB}" "200" "301" "302"
 check_status "${WEB}/es/" "200"
 # The admin has no sign-in page of its own: the apex redirects (307) to
-# /dashboard, which sends an anonymous visitor to the web sign-in. The public
+# /pendientes, which sends an anonymous visitor to the web sign-in. The public
 # /auth/forbidden route is what proves the admin app itself renders.
 check_status_any "${ADMIN}" "200" "307"
 check_status "${ADMIN}/auth/forbidden" "200"

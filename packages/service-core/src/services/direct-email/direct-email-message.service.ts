@@ -43,6 +43,7 @@ import { checkCanSendDirectEmail, checkCanViewDirectEmail } from './direct-email
 import type { DirectEmailMailerPort } from './direct-email.ports.js';
 import { SendProposalEmailSchema, sendProposalEmail } from './direct-email-attachment-send.js';
 import { deliverDirectEmail } from './direct-email-deliver.js';
+import { readDirectEmailDetail } from './direct-email-message.reads.js';
 import { buildDirectEmailFromName } from './direct-email-send.helpers.js';
 import {
     buildDirectEmailOptOutUrl,
@@ -411,7 +412,8 @@ export class DirectEmailMessageService extends BaseService {
     }
 
     /**
-     * Reads one message with its recipients. Requires `DIRECT_EMAIL_VIEW`.
+     * Reads one message with its recipients. A group send answers none of them and
+     * `recipientsPaged: true`. Requires `DIRECT_EMAIL_VIEW`.
      *
      * @param actor - The admin actor
      * @param input - The message id
@@ -430,24 +432,12 @@ export class DirectEmailMessageService extends BaseService {
             ctx,
             execute: async (validated, _actor, resolved) => {
                 checkCanViewDirectEmail(actor);
-                const message = await this.messageModel.findMessageById(validated.id, resolved.tx);
-                if (!message) {
-                    throw new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        `Direct email not found: ${validated.id}`,
-                        undefined,
-                        'DIRECT_EMAIL_NOT_FOUND'
-                    );
-                }
-                const recipients = await this.recipientModel.findByMessageId(
-                    validated.id,
-                    resolved.tx
-                );
-                // The opt-out token is a credential of the recipient's link: never returned.
-                return {
-                    ...message,
-                    recipients: recipients.map(({ optOutToken: _omit, ...rest }) => rest)
-                };
+                return readDirectEmailDetail({
+                    messageModel: this.messageModel,
+                    recipientModel: this.recipientModel,
+                    id: validated.id,
+                    tx: resolved.tx
+                });
             }
         });
     }

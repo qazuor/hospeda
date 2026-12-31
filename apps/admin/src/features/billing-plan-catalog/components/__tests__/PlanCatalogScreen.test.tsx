@@ -277,6 +277,17 @@ describe('TEST:1704:13 PlanCatalogScreen', () => {
             screen.getByRole('link', { name: es.planCatalogEditor.cyclePrice.migrationLink })
         ).toHaveAttribute('href', '/clientes/migracion-de-planes');
     });
+    it('names every vertical in Spanish', async () => {
+        renderScreen();
+        const options = within(screen.getByTestId('plan-catalog-vertical')).getAllByRole('option');
+        expect(options.map((option) => option.textContent)).toEqual([
+            'Alojamiento',
+            'Comer y salir',
+            'Experiencias',
+            'Turista',
+            'Partner'
+        ]);
+    });
     it('requests the selected vertical with the exact API call', async () => {
         renderScreen();
         await screen.findByTestId(`plan-row-${withVersion.planId}`);

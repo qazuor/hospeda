@@ -444,6 +444,61 @@ describe('DirectEmailMessageService.send idempotency and batch deadline (HOS-268
         });
     });
 
+    it.each([
+        ['sent', 'sent', null],
+        ['delivered', 'sent', null],
+        ['opened', 'sent', null],
+        ['bounced', 'sent', null],
+        ['failed', 'failed', null],
+        ['suppressed', 'suppressed', null],
+        ['pending', 'failed', 'pending'],
+        ['sending', 'failed', 'sending'],
+        ['not_sent', 'failed', 'not_sent']
+    ])('replays a stored %s as %s (HOS-3821)', async (stored, status, error) => {
+        // Arrange
+        const { mailer } = buildMailer(async () => ({ success: true }));
+        const { service, messageModel, recipientModel } = buildService({ mailer });
+        messageModel.findByIdempotencyKey.mockResolvedValue({ id: 'msg-old', sentBy: SENDER.id });
+        recipientModel.findByMessageId.mockResolvedValue([
+            {
+                email: 'a@example.com',
+                status: stored,
+                providerMessageId: null,
+                errorMessage: null
+            }
+        ]);
+
+        // Act
+        const result = await service.send(SENDER, request);
+
+        // Assert
+        expect(result.data?.results).toEqual([
+            { email: 'a@example.com', status, providerMessageId: null, error }
+        ]);
+    });
+
+    it('refuses the key of a group send without reading its recipients (HOS-3821)', async () => {
+        // Arrange
+        const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
+        const { service, messageModel, recipientModel } = buildService({ mailer });
+        messageModel.findByIdempotencyKey.mockResolvedValue({
+            id: 'msg-group',
+            sentBy: SENDER.id,
+            segmentKey: 'venue_published',
+            groupStatus: 'sending'
+        });
+
+        // Act
+        const result = await service.send(SENDER, request);
+
+        // Assert
+        expect(result.error?.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(result.error?.reason).toBe('DIRECT_EMAIL_IDEMPOTENCY_KEY_CONFLICT');
+        expect(recipientModel.findByMessageId).not.toHaveBeenCalled();
+        expect(messageModel.create).not.toHaveBeenCalled();
+        expect(sendFn).not.toHaveBeenCalled();
+    });
+
     it('refuses a key that another admin used', async () => {
         const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
         const { service, messageModel } = buildService({ mailer });
@@ -688,6 +743,35 @@ describe('DirectEmailMessageService reads and webhook', () => {
             id: '22222222-2222-4222-8222-222222222222'
         });
         expect(result.data).toEqual({ id: 'm', recipients: [{ email: 'a@example.com' }] });
+    });
+
+    it('getById of a group send answers no recipients and never reads them (HOS-3821)', async () => {
+        // Arrange
+        const { service, messageModel, recipientModel } = buildService({});
+        messageModel.findMessageById.mockResolvedValue({
+            id: 'm',
+            segmentKey: 'venue_published',
+            groupStatus: 'done'
+        });
+        recipientModel.findByMessageId.mockResolvedValue([
+            { email: 'a@example.com', optOutToken: 'secret-token' }
+        ]);
+
+        // Act
+        const result = await service.getById(SENDER, {
+            id: '22222222-2222-4222-8222-222222222222'
+        });
+
+        // Assert
+        expect(result.data).toEqual({
+            id: 'm',
+            segmentKey: 'venue_published',
+            groupStatus: 'done',
+            recipients: [],
+            recipientsPaged: true
+        });
+        expect(recipientModel.findByMessageId).not.toHaveBeenCalled();
+        expect(JSON.stringify(result)).not.toContain('secret-token');
     });
 
     it('applyProviderEvent updates the matched recipient and suppresses on hard bounce (AC-9)', async () => {

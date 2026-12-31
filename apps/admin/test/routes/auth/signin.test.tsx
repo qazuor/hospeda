@@ -59,7 +59,7 @@ describe('sanitizeSigninRedirect', () => {
         );
     });
 
-    it('falls back to /dashboard for anything that could leave the admin', () => {
+    it('falls back to /pendientes for anything that could leave the admin', () => {
         for (const redirect of [
             '//evil.com',
             '/\\evil.com',
@@ -74,7 +74,7 @@ describe('sanitizeSigninRedirect', () => {
                 DEFAULT_SIGNIN_REDIRECT
             );
         }
-        expect(DEFAULT_SIGNIN_REDIRECT).toBe('/dashboard');
+        expect(DEFAULT_SIGNIN_REDIRECT).toBe('/pendientes');
     });
 });
 
@@ -213,9 +213,9 @@ describe('/auth/signin page', () => {
         try {
             for (const [redirect, expected] of [
                 ['/accommodations', '/accommodations'],
-                ['//evil.com', '/dashboard'],
-                ['https://evil.com', '/dashboard'],
-                [undefined, '/dashboard']
+                ['//evil.com', '/pendientes'],
+                ['https://evil.com', '/pendientes'],
+                [undefined, '/pendientes']
             ] as const) {
                 routeSearch.current = redirect === undefined ? {} : { redirect };
                 signInEmail.mockResolvedValue({ data: { session: { id: 's' } }, error: null });

@@ -22,7 +22,6 @@
         "profile": "Perfil",
         "settings": "Configuración",
         "breadcrumb": "Ruta de navegación",
-        "refresh": "Actualizar",
         "create": "Crear",
         "sortColumn": "Ordenar columna",
         "tableView": "Vista de tabla",
@@ -34,8 +33,6 @@
         "mobileNavigation": "Navegación móvil"
     },
     "comingSoon": {
-        "title": "Próximamente",
-        "description": "Esta funcionalidad está en desarrollo y estará disponible pronto.",
         "sponsorAnalytics": "Las analíticas de patrocinio estarán disponibles cuando se implemente el sistema de métricas de campañas.",
         "search": "La búsqueda global estará disponible próximamente.",
         "searchPlaceholder": "Buscar páginas, entidades, acciones..."

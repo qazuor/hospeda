@@ -82,8 +82,11 @@ const CRITICAL_PREFIX_DEPTH = 3;
  *
  * Raised to 25_600 by P-035: the cookie banner's first level needs its own text when every visit
  * is measured. Measured at 25_569 B raw / 6_731 B gzip with it.
+ *
+ * Raised to 25_700 by HOS-3700: the feedback host says that problem reports are paused.
+ * Measured at 25_662 B raw / 6_775 B gzip with it.
  */
-const CRITICAL_ES_RAW_BUDGET = 25_600;
+const CRITICAL_ES_RAW_BUDGET = 25_700;
 
 /** Key paths built outside any scanned literal, and the prefix each needs. */
 const EXTERNAL_KEY_PATHS: ReadonlyArray<readonly [string, string]> = [

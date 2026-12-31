@@ -11,7 +11,7 @@
  * The optional `suppressed` prop disables the auto-trigger without dismounting
  * the component. Pass `suppressed={true}` from SPEC-174's welcome-tour component
  * when the tour is still pending for a new user — avoids stacking two auto-opening
- * modals on the first dashboard load. When `suppressed` is `true`:
+ * modals on the first load of the panel. When `suppressed` is `true`:
  *   - `WhatsNewModal` never auto-opens.
  *   - `useWhatsNew` data still loads (badge, panel, and card are unaffected).
  *   - The latch is NOT set, so when `suppressed` flips to `false` the trigger
@@ -50,7 +50,7 @@ export interface WhatsNewAutoTriggerProps {
      *
      * This is the **D17 suppression seam** for SPEC-174's welcome tour.
      * Pass `suppressed={true}` when the user's welcome tour is still pending
-     * so that two auto-modals never stack on a new user's first dashboard load.
+     * so that two auto-modals never stack on a new user's first load.
      *
      * The latch is NOT set while suppressed, so when this prop returns to
      * `false` the trigger re-evaluates and opens the modal if still needed.
