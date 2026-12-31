@@ -13,7 +13,7 @@ import {
     type UnitGroupFormValues,
     type UnitNoun
 } from '@repo/schemas';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
 import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { Field } from '@/components/account/ui/Field';
@@ -21,12 +21,15 @@ import { Radio, RadioGroup } from '@/components/account/ui/Radio';
 import { Textarea } from '@/components/account/ui/Textarea';
 import { TextInput } from '@/components/account/ui/TextInput';
 import { TextLink } from '@/components/account/ui/TextLink';
+import type { AmenityData } from '@/lib/api/types';
 import { focusFirstInvalidField } from '@/lib/forms/focus-first-invalid-field';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { UnitGroupAmenities } from './UnitGroupAmenities.client';
 import { UnitGroupBeds } from './UnitGroupBeds';
 import styles from './UnitGroupForm.module.css';
+import { UnitGroupPhotos } from './UnitGroupPhotos.client';
 import { readUnitWords } from './unit-words';
 import { useUnitGroupForm } from './use-unit-group-form';
 
@@ -45,13 +48,17 @@ export interface UnitGroupFormProps {
     readonly knownGroupIds: readonly string[];
     /** The currency of the prices of the listing: every group shares it. */
     readonly currency: OwnerUnitGroup['currency'];
+    /** The catalog of amenities. */
+    readonly amenities: readonly AmenityData[];
+    /** The amenities of the whole listing, which a group cannot repeat. */
+    readonly sharedAmenityIds: readonly string[];
 }
 
 /** A field of the form that is a line of text. */
 interface TextFieldOptions {
     readonly name: Exclude<
         keyof UnitGroupFormValues,
-        'beds' | 'saleMode' | 'bathroomKind' | 'description'
+        'beds' | 'amenityIds' | 'saleMode' | 'bathroomKind' | 'description'
     >;
     readonly label: string;
     readonly hint?: ReactNode;
@@ -73,11 +80,17 @@ export function UnitGroupForm({
     unitNoun: listingNoun,
     group,
     knownGroupIds,
-    currency
+    currency,
+    amenities,
+    sharedAmenityIds
 }: UnitGroupFormProps) {
     const { t } = createTranslations(locale);
     const unitNoun = resolveUnitNoun({ family, unitNoun: listingNoun });
     const words = readUnitWords({ unitNoun, t });
+    const isPhotoBusy = useRef(false);
+    const tellPhotoBusy = useCallback((isBusy: boolean) => {
+        isPhotoBusy.current = isBusy;
+    }, []);
     const form = useUnitGroupForm({
         locale,
         accommodationId,
@@ -85,6 +98,8 @@ export function UnitGroupForm({
         initialGroup: group,
         knownGroupIds,
         currency,
+        initialSharedAmenityIds: sharedAmenityIds,
+        isPhotoBusy,
         words,
         t
     });
@@ -270,7 +285,26 @@ export function UnitGroupForm({
                 </div>
             </EditorSection>
 
-            {/* A saved group goes on here with its photos and amenities (U7.7), then its units (U7.8). */}
+            <UnitGroupPhotos
+                locale={locale}
+                accommodationId={accommodationId}
+                family={family}
+                unitNoun={unitNoun}
+                groupId={group?.id ?? null}
+                idPrefix={PREFIX}
+                onBusyChange={tellPhotoBusy}
+            />
+            <UnitGroupAmenities
+                locale={locale}
+                family={family}
+                unitNoun={unitNoun}
+                amenities={amenities}
+                amenityIds={values.amenityIds}
+                sharedAmenityIds={form.sharedAmenityIds}
+                onChange={(amenityIds) => change({ amenityIds })}
+            />
+
+            {/* A saved group goes on here with its units (U7.8). */}
 
             <EditorSaveBar
                 locale={locale}

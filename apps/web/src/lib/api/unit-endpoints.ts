@@ -7,6 +7,8 @@
  */
 import type {
     OwnerUnitGroup,
+    OwnerUnitGroupPhoto,
+    OwnerUnitGroupPhotos,
     OwnerUnitGroupWithUnits,
     OwnerUnits,
     OwnerUnitVisibility,
@@ -23,6 +25,17 @@ const VISIBILITY_TIMEOUT_MS = 30_000;
 /** The address of one listing in the protected API. */
 function listingPath({ accommodationId }: { readonly accommodationId: string }): string {
     return `/api/v1/protected/accommodations/${encodeURIComponent(accommodationId)}`;
+}
+
+/** The address of the photos of one group. */
+function photosPath({
+    accommodationId,
+    groupId
+}: {
+    readonly accommodationId: string;
+    readonly groupId: string;
+}): string {
+    return `${listingPath({ accommodationId })}/unit-groups/${encodeURIComponent(groupId)}/media`;
 }
 
 /** Reads and changes the units of an owned complex or hotel. */
@@ -125,6 +138,67 @@ export const unitsApi = {
         return apiClient.put({
             path: `${listingPath({ accommodationId })}/unit-groups/order`,
             body: { groupIds }
+        });
+    },
+
+    /**
+     * `GET /unit-groups/:groupId/media`: the photos of a group in order, in any moderation state,
+     * and the maximum of the plan per group.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @param input.groupId - The group
+     */
+    listPhotos({
+        accommodationId,
+        groupId
+    }: {
+        readonly accommodationId: string;
+        readonly groupId: string;
+    }): Promise<ApiResult<OwnerUnitGroupPhotos>> {
+        return apiClient.getProtected({ path: photosPath({ accommodationId, groupId }) });
+    },
+
+    /**
+     * `POST /unit-groups/:groupId/media`: adds an image that is already uploaded, at the end.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @param input.groupId - The group
+     * @param input.photo - The address of the image
+     */
+    addPhoto({
+        accommodationId,
+        groupId,
+        photo
+    }: {
+        readonly accommodationId: string;
+        readonly groupId: string;
+        readonly photo: { readonly url: string; readonly publicId?: string };
+    }): Promise<ApiResult<OwnerUnitGroupPhoto>> {
+        return apiClient.postProtected({
+            path: photosPath({ accommodationId, groupId }),
+            body: photo
+        });
+    },
+
+    /**
+     * `PUT /unit-groups/:groupId/media/order`: saves the order of the photos of a group.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @param input.groupId - The group
+     * @param input.mediaIds - Every visible photo, once, in the new order
+     */
+    reorderPhotos({
+        accommodationId,
+        groupId,
+        mediaIds
+    }: {
+        readonly accommodationId: string;
+        readonly groupId: string;
+        readonly mediaIds: readonly string[];
+    }): Promise<ApiResult<{ readonly mediaIds: readonly string[] }>> {
+        return apiClient.put({
+            path: `${photosPath({ accommodationId, groupId })}/order`,
+            body: { mediaIds }
         });
     },
 

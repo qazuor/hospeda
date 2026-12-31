@@ -61,6 +61,11 @@
     max-inline-size: 100%;
 }
 
+/* HOS-55: what the caller says about a photo takes the row above its buttons. */
+.photoLabel {
+    inline-size: 100%;
+}
+
 .galleryToolbar > button {
     flex-shrink: 0;
 }

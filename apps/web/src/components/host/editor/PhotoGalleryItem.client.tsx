@@ -67,7 +67,7 @@ import {
     StarIcon
 } from '@repo/icons';
 import { getMediaUrl } from '@repo/media';
-import { type CSSProperties, useId } from 'react';
+import { type CSSProperties, type ReactNode, useId } from 'react';
 import { Button, PhotoTile } from '@/components/account/ui';
 import type { AccommodationMediaItem } from '@/lib/api/types';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -97,7 +97,10 @@ export interface PhotoGalleryItemProps {
     /** True while any op is in flight, hydration is pending, or the item lacks a DB id yet. */
     readonly disabled: boolean;
     readonly onRemove: (item: AccommodationMediaItem) => void;
-    readonly onPromote: (item: AccommodationMediaItem) => void;
+    /** Makes it the cover of the listing. Omitted where a photo cannot be one (HOS-55). */
+    readonly onPromote?: (item: AccommodationMediaItem) => void;
+    /** What the caller says about this photo, under it and whole: over it a phone would cut it. */
+    readonly label?: ReactNode;
     readonly onMoveUp: (item: AccommodationMediaItem) => void;
     readonly onMoveDown: (item: AccommodationMediaItem) => void;
     /** Corrects this photo's alt/caption/description (HOS-125). */
@@ -137,6 +140,7 @@ export function PhotoGalleryItem({
     disabled,
     onRemove,
     onPromote,
+    label,
     onMoveUp,
     onMoveDown,
     onUpdateMetadata,
@@ -149,7 +153,7 @@ export function PhotoGalleryItem({
 }: PhotoGalleryItemProps) {
     const { t } = createTranslations(locale);
     const canOperate = !disabled && Boolean(item.id);
-    const requiresApproval = !isPubliclyListed(item);
+    const requiresApproval = onPromote !== undefined && !isPubliclyListed(item);
     const coverReasonId = useId();
     // HOS-637: `.galleryItem` is a `minmax(150px, 1fr)` grid cell at a 4:3
     // aspect ratio (see PhotoSection.module.css) — the original upload
@@ -195,6 +199,7 @@ export function PhotoGalleryItem({
                     variant="secondary"
                     size="lg"
                     iconOnly
+                    data-photo-control="remove"
                     onClick={() => onRemove(item)}
                     disabled={!canOperate}
                     aria-label={t('host.properties.editor.photo.remove', 'Eliminar')}
@@ -226,88 +231,96 @@ export function PhotoGalleryItem({
                 </>
             }
             toolbar={
-                <div
-                    role="toolbar"
-                    aria-label={t(
-                        'account.myContent.editor.media.photoActions',
-                        'Photo actions {{index}}',
-                        { index: position }
-                    )}
-                    className={styles.galleryToolbar}
-                >
-                    {dragHandle && (
+                <>
+                    {label ? <div className={styles.photoLabel}>{label}</div> : null}
+                    <div
+                        role="toolbar"
+                        aria-label={t(
+                            'account.myContent.editor.media.photoActions',
+                            'Photo actions {{index}}',
+                            { index: position }
+                        )}
+                        className={styles.galleryToolbar}
+                    >
+                        {dragHandle && (
+                            <Button
+                                variant="secondary"
+                                size="lg"
+                                iconOnly
+                                ref={dragHandle.ref}
+                                className={styles.dragHandle}
+                                {...dragHandle.attributes}
+                                {...dragHandle.listeners}
+                                data-photo-control="drag"
+                                // After the dnd-kit spreads on purpose: their
+                                // `aria-roledescription` stays, but the accessible
+                                // name must say WHICH photo this handle moves.
+                                disabled={dragHandle.disabled}
+                                aria-label={dragHandleAriaLabel}
+                                title={dragHandleAriaLabel}
+                            >
+                                <GripVerticalIcon
+                                    size="sm"
+                                    aria-hidden="true"
+                                />
+                            </Button>
+                        )}
                         <Button
                             variant="secondary"
                             size="lg"
                             iconOnly
-                            ref={dragHandle.ref}
-                            className={styles.dragHandle}
-                            {...dragHandle.attributes}
-                            {...dragHandle.listeners}
-                            // After the dnd-kit spreads on purpose: their
-                            // `aria-roledescription` stays, but the accessible
-                            // name must say WHICH photo this handle moves.
-                            disabled={dragHandle.disabled}
-                            aria-label={dragHandleAriaLabel}
-                            title={dragHandleAriaLabel}
+                            data-photo-control="up"
+                            onClick={() => onMoveUp(item)}
+                            disabled={!canOperate || isFirst}
+                            aria-label={t(
+                                'host.properties.editor.photo.moveUpAria',
+                                'Mover foto {{index}} hacia arriba',
+                                { index: position }
+                            )}
                         >
-                            <GripVerticalIcon
+                            <ChevronUpIcon
                                 size="sm"
                                 aria-hidden="true"
                             />
                         </Button>
-                    )}
-                    <Button
-                        variant="secondary"
-                        size="lg"
-                        iconOnly
-                        onClick={() => onMoveUp(item)}
-                        disabled={!canOperate || isFirst}
-                        aria-label={t(
-                            'host.properties.editor.photo.moveUpAria',
-                            'Mover foto {{index}} hacia arriba',
-                            { index: position }
-                        )}
-                    >
-                        <ChevronUpIcon
-                            size="sm"
-                            aria-hidden="true"
-                        />
-                    </Button>
-                    <Button
-                        variant="secondary"
-                        size="lg"
-                        iconOnly
-                        onClick={() => onMoveDown(item)}
-                        disabled={!canOperate || isLast}
-                        aria-label={t(
-                            'host.properties.editor.photo.moveDownAria',
-                            'Mover foto {{index}} hacia abajo',
-                            { index: position }
-                        )}
-                    >
-                        <ChevronDownIcon
-                            size="sm"
-                            aria-hidden="true"
-                        />
-                    </Button>
-                    <Button
-                        variant="secondary"
-                        size="lg"
-                        iconOnly
-                        onClick={() => onPromote(item)}
-                        disabled={!canOperate || requiresApproval}
-                        aria-label={promoteAriaLabel}
-                        aria-describedby={requiresApproval ? coverReasonId : undefined}
-                        title={promoteAriaLabel}
-                    >
-                        <StarIcon
-                            size="sm"
-                            weight={item.isFeatured ? 'fill' : 'regular'}
-                            aria-hidden="true"
-                        />
-                    </Button>
-                </div>
+                        <Button
+                            variant="secondary"
+                            size="lg"
+                            iconOnly
+                            data-photo-control="down"
+                            onClick={() => onMoveDown(item)}
+                            disabled={!canOperate || isLast}
+                            aria-label={t(
+                                'host.properties.editor.photo.moveDownAria',
+                                'Mover foto {{index}} hacia abajo',
+                                { index: position }
+                            )}
+                        >
+                            <ChevronDownIcon
+                                size="sm"
+                                aria-hidden="true"
+                            />
+                        </Button>
+                        {onPromote ? (
+                            <Button
+                                variant="secondary"
+                                size="lg"
+                                iconOnly
+                                onClick={() => onPromote(item)}
+                                disabled={!canOperate || requiresApproval}
+                                aria-label={promoteAriaLabel}
+                                aria-describedby={requiresApproval ? coverReasonId : undefined}
+                                title={promoteAriaLabel}
+                            >
+                                <StarIcon
+                                    size="sm"
+                                    weight={item.isFeatured ? 'fill' : 'regular'}
+                                    aria-hidden="true"
+                                />
+                            </Button>
+                        ) : null}
+                    </div>
+                </>
             }
         >
             {requiresApproval && (

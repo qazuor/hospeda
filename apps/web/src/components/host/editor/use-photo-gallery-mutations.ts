@@ -56,20 +56,31 @@ export interface UsePhotoGalleryMutationsParams {
      * call it: they change no count (HOS-2495).
      */
     readonly onUsageChanged: () => Promise<void>;
+    /** `false` keeps these saves, and their retry, out of the chip of the page. */
+    readonly reportsToChip?: boolean;
 }
 
 export interface UsePhotoGalleryMutationsResult {
     readonly handleFeaturedRemove: () => void;
-    readonly handleGalleryRemove: (item: Pick<AccommodationMediaItem, 'id'>) => void;
+    readonly handleGalleryRemove: (item: Pick<AccommodationMediaItem, 'id'>) => Promise<void>;
     readonly handlePromoteToFeatured: (item: AccommodationMediaItem) => void;
-    readonly handleMoveUp: (item: AccommodationMediaItem) => void;
-    readonly handleMoveDown: (item: AccommodationMediaItem) => void;
+    readonly handleMoveUp: (item: AccommodationMediaItem) => Promise<void>;
+    readonly handleMoveDown: (item: AccommodationMediaItem) => Promise<void>;
     /** Drag-and-drop reorder: move the gallery photo at `fromIndex` to `toIndex`. */
-    readonly handleReorderGallery: (fromIndex: number, toIndex: number) => void;
+    readonly handleReorderGallery: (fromIndex: number, toIndex: number) => Promise<void>;
     readonly handleUpdateMediaText: (
         item: AccommodationMediaItem,
         body: PhotoMetadataUpdateBody
     ) => Promise<boolean>;
+}
+
+/** Runs a save that the chip of the page does not tell. */
+async function runUnreported({
+    save
+}: {
+    readonly save: () => Promise<boolean>;
+}): Promise<{ readonly ok: boolean }> {
+    return { ok: await save() };
 }
 
 /**
@@ -90,9 +101,11 @@ export function usePhotoGalleryMutations({
     setOpLoading,
     reportUploadError,
     confirmRemoval,
-    onUsageChanged
+    onUsageChanged,
+    reportsToChip = true
 }: UsePhotoGalleryMutationsParams): UsePhotoGalleryMutationsResult {
     const runSingleFlight = useSingleFlight();
+    const runSave = reportsToChip ? runRetryableEditorAutoSave : runUnreported;
 
     /**
      * Delete the current featured (portada) row.
@@ -104,7 +117,7 @@ export function usePhotoGalleryMutations({
         if (!(await runSingleFlight(confirmRemoval))) return;
         const mediaId = featuredItem.id;
         // HOS-2489: every persisted photo action reports to the shell chip.
-        await runRetryableEditorAutoSave({
+        await runSave({
             save: async () => {
                 setError(null);
                 setOpLoading(true);
@@ -140,6 +153,7 @@ export function usePhotoGalleryMutations({
         setOpLoading,
         setFeaturedItem,
         runSingleFlight,
+        runSave,
         confirmRemoval,
         onUsageChanged
     ]);
@@ -153,7 +167,7 @@ export function usePhotoGalleryMutations({
             if (!item.id) return;
             // HOS-2429: the delete is immediate and irreversible, so ask first.
             if (!(await runSingleFlight(confirmRemoval))) return;
-            await runRetryableEditorAutoSave({
+            await runSave({
                 save: async () => {
                     setError(null);
                     setOpLoading(true);
@@ -191,6 +205,7 @@ export function usePhotoGalleryMutations({
             setGalleryItems,
             setCoverProposal,
             runSingleFlight,
+            runSave,
             confirmRemoval,
             onUsageChanged
         ]
@@ -275,9 +290,9 @@ export function usePhotoGalleryMutations({
     const handlePromoteToFeatured = useCallback(
         async (item: AccommodationMediaItem) => {
             if (!item.id) return;
-            await runRetryableEditorAutoSave({ save: () => promote(item) });
+            await runSave({ save: () => promote(item) });
         },
-        [promote]
+        [promote, runSave]
     );
 
     /**
@@ -303,7 +318,7 @@ export function usePhotoGalleryMutations({
                 galleryIds: nextGalleryItems.map((g) => g.id)
             });
 
-            await runRetryableEditorAutoSave({
+            await runSave({
                 save: async () => {
                     setError(null);
                     setOpLoading(true);
@@ -340,6 +355,7 @@ export function usePhotoGalleryMutations({
             featuredItem,
             galleryItems,
             isHydrated,
+            runSave,
             t,
             reportUploadError,
             setError,
@@ -350,12 +366,12 @@ export function usePhotoGalleryMutations({
     );
 
     const handleMoveGalleryItem = useCallback(
-        (item: AccommodationMediaItem, direction: -1 | 1) => {
+        async (item: AccommodationMediaItem, direction: -1 | 1) => {
             const index = galleryItems.findIndex((g) => g.id === item.id);
             if (index === -1) return;
             const targetIndex = index + direction;
             if (targetIndex < 0 || targetIndex >= galleryItems.length) return;
-            void persistGalleryOrder(moveArrayItem(galleryItems, index, targetIndex));
+            await persistGalleryOrder(moveArrayItem(galleryItems, index, targetIndex));
         },
         [galleryItems, persistGalleryOrder]
     );
@@ -374,11 +390,11 @@ export function usePhotoGalleryMutations({
      * `toIndex` and persist. Same persistence path as the buttons.
      */
     const handleReorderGallery = useCallback(
-        (fromIndex: number, toIndex: number) => {
+        async (fromIndex: number, toIndex: number) => {
             if (fromIndex === toIndex) return;
             if (fromIndex < 0 || toIndex < 0) return;
             if (fromIndex >= galleryItems.length || toIndex >= galleryItems.length) return;
-            void persistGalleryOrder(moveArrayItem(galleryItems, fromIndex, toIndex));
+            await persistGalleryOrder(moveArrayItem(galleryItems, fromIndex, toIndex));
         },
         [galleryItems, persistGalleryOrder]
     );
@@ -442,12 +458,12 @@ export function usePhotoGalleryMutations({
     const handleUpdateMediaText = useCallback(
         async (item: AccommodationMediaItem, body: PhotoMetadataUpdateBody): Promise<boolean> => {
             if (!item.id) return false;
-            const { ok } = await runRetryableEditorAutoSave({
+            const { ok } = await runSave({
                 save: () => updateText(item, body)
             });
             return ok;
         },
-        [updateText]
+        [updateText, runSave]
     );
 
     return {

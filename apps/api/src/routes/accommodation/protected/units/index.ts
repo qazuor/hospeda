@@ -25,6 +25,7 @@ import { protectedGetUnitsRoute } from './getUnits';
 import { protectedUnitOccupancyBatchRoute } from './occupancyBatch';
 import {
     protectedAddUnitGroupPhotoRoute,
+    protectedGetUnitGroupPhotosRoute,
     protectedReorderUnitGroupPhotosRoute
 } from './unitGroupMedia';
 import {
@@ -45,6 +46,7 @@ app.route('/', protectedCreateUnitGroupRoute);
 app.route('/', protectedReorderUnitGroupsRoute);
 app.route('/', protectedPatchUnitGroupRoute);
 app.route('/', protectedDeleteUnitGroupRoute);
+app.route('/', protectedGetUnitGroupPhotosRoute);
 app.route('/', protectedAddUnitGroupPhotoRoute);
 app.route('/', protectedReorderUnitGroupPhotosRoute);
 app.route('/', protectedAddUnitsRoute);

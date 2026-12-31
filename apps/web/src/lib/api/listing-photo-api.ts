@@ -56,6 +56,17 @@ export interface ListingPhotoUpdateBody {
     readonly attribution?: MediaAttribution | null;
 }
 
+/** The same allowance, whatever its key: `Omit` alone would lose which cap goes with each status. */
+type WithLimitKey<T, K> = T extends { readonly limitKey: unknown }
+    ? Omit<T, 'limitKey'> & { readonly limitKey: K }
+    : never;
+
+/** The allowance the photo editor reads: the one of a listing, or of a group of units (HOS-55). */
+export type PhotoAllowance = WithLimitKey<
+    ListingPhotoAllowance,
+    ListingPhotoAllowance['limitKey'] | 'max_photos_per_unit'
+>;
+
 /** Every photo operation of one listing vertical. */
 export interface ListingPhotoApi {
     readonly vertical: ListingPhotoVertical;
@@ -87,7 +98,7 @@ export interface ListingPhotoApi {
         readonly mediaId: string;
         readonly body: ListingPhotoUpdateBody;
     }): Promise<ApiResult<{ readonly media: ListingPhotoRow }>>;
-    getAllowance(params: { readonly id: string }): Promise<ApiResult<ListingPhotoAllowance>>;
+    getAllowance(params: { readonly id: string }): Promise<ApiResult<PhotoAllowance>>;
     uploadImage(params: {
         readonly file: File;
         readonly listingId: string;
