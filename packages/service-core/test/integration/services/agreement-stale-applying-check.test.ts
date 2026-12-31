@@ -27,13 +27,16 @@ import {
     versionStatuses
 } from './support/agreement-stuck-decrease-fixtures.js';
 
-const { loggerError } = vi.hoisted(() => ({ loggerError: vi.fn() }));
+const { loggerError, loggerWarn } = vi.hoisted(() => ({
+    loggerError: vi.fn(),
+    loggerWarn: vi.fn()
+}));
 vi.mock('@repo/logger', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/logger')>()),
     createLogger: () => ({
         log: vi.fn(),
         info: vi.fn(),
-        warn: vi.fn(),
+        warn: loggerWarn,
         error: loggerError,
         debug: vi.fn()
     })
@@ -143,7 +146,7 @@ describe('AC-8.9 anything else only marks', () => {
         await run(x);
 
         await expectMarked(x);
-        expect(JSON.stringify(alerts(x.f.payerId))).not.toContain('buyer@example.test');
+        expect(JSON.stringify(loggerWarn.mock.calls)).not.toContain('buyer@example.test');
     });
 
     it('when the payer has no preapproval', async () => {
@@ -236,6 +239,8 @@ describe('AC-8.18 the version moved between the read and the write', () => {
         const result = await run(x);
 
         expect(result.subscriptionIds).not.toContain(x.f.payerId);
+        // Skipped, not failed: the mismatch is an answer, not an error.
+        expect(result.failedPayerIds).not.toContain(x.f.payerId);
         expect((await payerRow(x))?.agreementVersionId).toBe(x.f.versionId);
         expect(await priceMails(x)).toEqual([]);
         expect(await stuckMarks(x.f.payerId)).toMatchObject([{ liftedAt: null }]);
@@ -250,7 +255,8 @@ describe('one version failing', () => {
         second.f.clock.set({ at: first.f.clock.now() });
         const real = db.agreementModel.lockVersions.bind(db.agreementModel);
         vi.spyOn(db.agreementModel, 'lockVersions').mockImplementation(async (input) => {
-            if (input.agreementId === first.f.agreementId) throw new Error('lock failed');
+            if (input.agreementId === first.f.agreementId)
+                throw new Error('lock failed buyer@example.test');
             return real(input);
         });
         // Each agreement has its own fake: one provider answers for both.
@@ -273,6 +279,8 @@ describe('one version failing', () => {
         expect(result.subscriptionIds).toContain(second.f.payerId);
         expect(await versionStatuses(second)).toEqual(['SUPERSEDED', 'ACTIVE']);
         expect(alerts(first.f.payerId)).toHaveLength(1);
+        const [meta] = alerts(first.f.payerId)[0] ?? [];
+        expect(meta.error.message).not.toContain('buyer@example.test');
     });
 });
 
