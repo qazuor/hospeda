@@ -1093,11 +1093,9 @@
         }
     },
     "ownerPromotions": {
-        "ownerDeleted": "Usuario eliminado",
-        "ownerUnnamed": "Usuario sin nombre",
-        "entityDeleted": "Ficha eliminada",
         "description": "Gestiona promociones especiales ofrecidas por propietarios de alojamientos",
         "confirmDelete": "¿Estás seguro de eliminar la promoción",
+        "confirmDeleteOwner": "Es de:",
         "columns": {
             "title": "Título",
             "owner": "Propietario",
@@ -2020,6 +2018,7 @@
         "alreadyCancelled": "Esta suscripción ya está cancelada. No hay nada más que revocar.",
         "title": "Revocar una suscripción (derecho de arrepentimiento)",
         "motive": "Motivo: revocación del derecho de arrepentimiento.",
+        "subject": "Vas a revocar la suscripción de:",
         "loading": "Revisando el último cobro de la suscripción…",
         "notFound": "Esta suscripción no existe.",
         "forbidden": "No podés revocar esta suscripción: es tuya o es de una cuenta del sistema. La revoca otra persona del equipo con el permiso.",
@@ -2466,6 +2465,7 @@
     },
     "subscriptionCancellation": {
         "title": "Dar de baja una suscripción (sin devolución)",
+        "subject": "Suscripción de:",
         "loading": "Revisando la suscripción…",
         "loadError": "No pudimos revisar la suscripción. Volvé a intentar.",
         "retry": "Reintentar",
